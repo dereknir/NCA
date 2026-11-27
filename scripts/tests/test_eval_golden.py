@@ -63,7 +63,7 @@ def _run_evaluate(monkeypatch, tmp_path, capsys, list_wrong):
     monkeypatch.setattr(eg, 'run_pipeline', lambda c, song, songs: dict(anchors=machine[c['vid']], grade='A'))
     cache = tmp_path / 'cache.json'
     cache.write_text(eg.json.dumps({v: dict(vid=v) for v in gold}), encoding='utf-8')
-    eg.evaluate({}, cache, 'dev', False, None, list_wrong)
+    eg.evaluate({'nishina-test': {}}, cache, 'dev', False, None, list_wrong)
     return capsys.readouterr().out
 
 
@@ -126,11 +126,11 @@ def test_evaluate_list_big_wiring(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(eg, 'run_pipeline', lambda c, song, songs: dict(anchors=machine[c['vid']], grade='A'))
     cache = tmp_path / 'cache.json'
     cache.write_text(eg.json.dumps({v: dict(vid=v) for v in gold}), encoding='utf-8')
-    eg.evaluate({}, cache, 'dev', False, None, False, True)
+    eg.evaluate({'nishina-test': {}}, cache, 'dev', False, None, False, True)
     out = capsys.readouterr().out
     assert '[dev] >3s 大錯 3 句 / 2 支 (從零手標 2 句 · 看模型改 1 句)' in out
     assert '{1: -3.2, 2: 5.7}' in out and '{4: -3.04}' in out
-    eg.evaluate({}, cache, 'dev', False, None, False, False)
+    eg.evaluate({'nishina-test': {}}, cache, 'dev', False, None, False, False)
     assert '大錯' not in capsys.readouterr().out
 
 
@@ -144,3 +144,26 @@ def test_main_passes_list_big(monkeypatch):
     monkeypatch.setattr(sys, 'argv', ['eval_golden.py', '--list-wrong'])
     got.clear(); eg.main()
     assert got['args'][-1] is False and got['args'][-2] is True
+
+
+# 同歌先驗: 留一法 + 不跨 split
+
+def _clip(line, **kw):
+    return dict(songId='s', status='done', anchors=[{'line': line, 't': 0}], **kw)
+
+
+def test_eval_prior_leave_one_out_and_same_split(monkeypatch):
+    split = {'a': 'dev', 'b': 'dev', 'c': 'test'}
+    monkeypatch.setattr(eg, 'split_of', lambda v: split[v])
+    H = {'a': _clip(0), 'b': _clip(4), 'c': _clip(9)}
+    assert eg.eval_prior(H, 's', 'a', 'dev', set()) == {4: 1.0}            # 不含自己、不含 test 的 c
+    assert eg.eval_prior(H, 's', 'c', 'test', set()) == {}                  # test 只看 test, 自己排掉後沒有
+    assert eg.eval_prior(H, 's', 'x', 'dev', set()) == {0: 0.5, 4: 0.5}
+
+
+def test_eval_prior_fresh_does_not_see_snapshot_clips(monkeypatch):
+    monkeypatch.setattr(eg, 'split_of', lambda v: 'dev')
+    H = {'a': _clip(0), 'n1': _clip(4), 'n2': _clip(5), 'm': _clip(7, autoGrade='A')}
+    seen = {'a'}                                                            # a 在快照裡 (= dev), n1 / n2 是新標的
+    assert eg.eval_prior(H, 's', 'n1', 'fresh', seen) == {5: 1.0}          # fresh 不吃 dev、不含自己、看模型改不算
+    assert eg.eval_prior(H, 's', 'a', 'dev', seen) == {}                    # dev 不吃 fresh
