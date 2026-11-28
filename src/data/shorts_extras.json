@@ -564,6 +564,16 @@
           "anchors": []
         },
         {
+          "videoId": "R0Fla0AsOWk",
+          "title": "Your lucky nishina track next week!?",
+          "url": "https://www.youtube.com/shorts/R0Fla0AsOWk",
+          "thumbnail": "https://i.ytimg.com/vi/R0Fla0AsOWk/hqdefault.jpg",
+          "viewCount": 2400,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": []
+        },
+        {
           "videoId": "ZoP8h5hdGP4",
           "title": "We'll meet again,don't need to promise",
           "url": "https://www.youtube.com/shorts/ZoP8h5hdGP4",
@@ -588,16 +598,6 @@
           "title": "Your lucky nishina track next week!?",
           "url": "https://www.youtube.com/shorts/s51HpglkuEI",
           "thumbnail": "https://i.ytimg.com/vi/s51HpglkuEI/hqdefault.jpg",
-          "viewCount": 2300,
-          "versionType": null,
-          "instrumental": false,
-          "anchors": []
-        },
-        {
-          "videoId": "R0Fla0AsOWk",
-          "title": "Your lucky nishina track next week!?",
-          "url": "https://www.youtube.com/shorts/R0Fla0AsOWk",
-          "thumbnail": "https://i.ytimg.com/vi/R0Fla0AsOWk/hqdefault.jpg",
           "viewCount": 2300,
           "versionType": null,
           "instrumental": false,
@@ -1179,6 +1179,19 @@
           "songTitle": "It's a piece of cake"
         },
         {
+          "videoId": "jlTBUZmo-6s",
+          "title": "🇰🇷WONDERLIVET",
+          "url": "https://www.youtube.com/shorts/jlTBUZmo-6s",
+          "thumbnail": "https://i.ytimg.com/vi/jlTBUZmo-6s/hqdefault.jpg",
+          "viewCount": 4200,
+          "versionType": "live",
+          "instrumental": false,
+          "anchors": [],
+          "appearanceName": "WONDERLIVET2026（韓国）",
+          "songId": "nishina-wawon",
+          "songTitle": "わをん"
+        },
+        {
           "videoId": "2-dSPN4afKc",
           "title": "🐤SUMMER SONIC 2026 TOKYO",
           "url": "https://www.youtube.com/shorts/2-dSPN4afKc",
@@ -1201,19 +1214,6 @@
           "instrumental": false,
           "anchors": [],
           "appearanceName": "TOKYO ISLAND 2026",
-          "songId": "nishina-wawon",
-          "songTitle": "わをん"
-        },
-        {
-          "videoId": "jlTBUZmo-6s",
-          "title": "🇰🇷WONDERLIVET",
-          "url": "https://www.youtube.com/shorts/jlTBUZmo-6s",
-          "thumbnail": "https://i.ytimg.com/vi/jlTBUZmo-6s/hqdefault.jpg",
-          "viewCount": 4000,
-          "versionType": "live",
-          "instrumental": false,
-          "anchors": [],
-          "appearanceName": "WONDERLIVET2026（韓国）",
           "songId": "nishina-wawon",
           "songTitle": "わをん"
         },
@@ -1749,7 +1749,7 @@
           "title": "そして僕は途方に暮れる covered by にしな",
           "url": "https://www.youtube.com/shorts/vqXZr5Fxd4U",
           "thumbnail": "https://i.ytimg.com/vi/vqXZr5Fxd4U/hqdefault.jpg",
-          "viewCount": 5300,
+          "viewCount": 5400,
           "versionType": "other",
           "instrumental": false,
           "anchors": []
