@@ -10,6 +10,7 @@
      開過的牌離線還能練; 沒開過的那副拿不到, 頁面自己會說「還沒開過」。放自己的快取 (新加的快取, 不用動 VERSION)
      跟其他「先走網路」的不一樣: 4 秒沒回又沒有快取時不放棄, 繼續等同一個請求 (慢網路第一次開某副牌);
      晚回來的也照樣存
+   - /fonts/pixel/page/ (每頁自己的像素字小檔, 一樣是內容 hash): 同上, 再另外一個快取 (一頁最多 5 個, 40 頁 = 200)
    - 標注工具 (/annotate/)、後台 (/admin/)、跨網域、Range 請求、預抓都不存
    改快取規則時把 VERSION 加一, 舊的快取會在 activate 時清掉 */
 const VERSION = 'v2';
@@ -17,8 +18,9 @@ const SHELL = `shell-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const FONTS = `page-fonts-${VERSION}`;
 const DECKS = `decks-${VERSION}`;
+const PXFONTS = `page-px-${VERSION}`;
 const OFFLINE = '/offline.html';
-const LIMIT = { [SHELL]: 150, [PAGES]: 40, [FONTS]: 120, [DECKS]: 80 };
+const LIMIT = { [SHELL]: 150, [PAGES]: 40, [FONTS]: 120, [DECKS]: 80, [PXFONTS]: 200 };
 const TIMEOUT = 4000;
 
 self.addEventListener('install', (e) => {
@@ -117,5 +119,6 @@ self.addEventListener('fetch', (e) => {
   if (p.startsWith('/_astro/')) return e.respondWith(cacheFirst(e, SHELL));
   if (p.startsWith('/fonts/openhuninn/page/')) return e.respondWith(cacheFirst(e, FONTS));
   if (/^\/extras\/flashcards\/decks\/[^/]+\.json$/.test(p)) return e.respondWith(deckFirst(e, url.origin + p));
+  if (p.startsWith('/fonts/pixel/page/')) return e.respondWith(cacheFirst(e, PXFONTS));
   if (/^\/(css|js|fonts|icons)\//.test(p)) return e.respondWith(networkFirst(e, SHELL, url.origin + p));
 });
