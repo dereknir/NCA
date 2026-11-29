@@ -21,7 +21,12 @@ test('兩支播放器的 iframe title 不一樣、帶歌名, 沒在播的那支 
   });
   await page.goto(PAGE);
   const frames = page.locator('.flp-pl iframe');
+  // 播放器按了才載 (見 full-live-lazy.spec.ts): 還沒按播放沒有 iframe, 兩支都不在畫面上
+  await expect(frames).toHaveCount(0);
+  expect(await page.locator('.flp-pl').evaluateAll((els) => els.map((e) => (e as HTMLElement).inert))).toEqual([true, true]);
+  await page.locator('[data-start]').click();
   await expect(frames).toHaveCount(2);
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
   await expect(frames.first()).not.toHaveAttribute('title', 'YouTube video player');
   const titles = await frames.evaluateAll((fs) => fs.map((f) => f.getAttribute('title') ?? ''));
   const song = await page.locator('h1').innerText();
@@ -30,8 +35,9 @@ test('兩支播放器的 iframe title 不一樣、帶歌名, 沒在播的那支 
   // 真的 widget API 換影片時會把 title 改成影片名稱: 要被設回來
   await frames.first().evaluate((f) => f.setAttribute('title', 'some short title'));
   await expect(frames.first()).toHaveAttribute('title', titles[0]);
-  // 還沒按播放: 兩支都不在畫面上
-  expect(await page.locator('.flp-pl').evaluateAll((els) => els.map((e) => (e as HTMLElement).inert))).toEqual([true, true]);
+  // 開播之後: 只有畫面上那支不是 inert
+  const st = await page.locator('.flp-pl').evaluateAll((els) => els.map((e) => [e.classList.contains('on'), (e as HTMLElement).inert]));
+  for (const [on, inert] of st) expect(inert).toBe(!on);
 });
 
 test('播放中: 只有畫面上那支不是 inert', async ({ page }) => {
