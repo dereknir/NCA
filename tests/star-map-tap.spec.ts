@@ -326,8 +326,22 @@ test('桌機: 釘選後點空白處, 焦點掉回 body 也能按 Esc 收起; 焦
   await page.mouse.click(b.x, b.y);
   await expect(side).toBeVisible();   // 點空白處卡片照樣留著
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  // 把圖拖走一段再按 Esc: 卡片收起, 鏡頭留在拖過去的地方 (不跳回那顆星)
+  const b3 = await blankSpot(page);
+  await page.mouse.move(b3.x, b3.y);
+  await page.mouse.down();
+  // 拖到那顆星跑出畫面外 (星還在畫面裡的話, 焦點回去本來就不用移鏡頭, 測不到)
+  const sky = (await page.locator('#sky').boundingBox())!;
+  const dx = p.x > sky.x + sky.width / 2 ? sky.width * 0.8 : -sky.width * 0.8;
+  await page.mouse.move(b3.x + dx, b3.y, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  const tf = () => page.evaluate(() => document.querySelector('#sky g')!.getAttribute('transform'));
+  const t0 = await tf();
   await page.keyboard.press('Escape');
   await expect(side).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(await tf()).toBe(t0);
   await expect.poll(() => pinnedIdx(page)).toBe(-1);
   expect(await page.evaluate(() => [...document.querySelectorAll('#sky circle[data-name]')].indexOf(document.activeElement!))).toBe(p.i);
   // 搜尋框的 Esc 是它自己的 (清字), 不能順便把卡片收掉
