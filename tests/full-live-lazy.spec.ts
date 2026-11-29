@@ -9,40 +9,48 @@ const PLAYER_HOSTS = /(^|\.)(youtube\.com|youtube-nocookie\.com|googlevideo\.com
 const THUMB = /^https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/(hq|mq)default\.jpg$/;
 
 // 假的 IFrame API: 跟真的一樣把 div 換成 iframe、非同步叫 onReady; loadVideoById 之後 0.1 秒開始「播」(時間會走)。
-// window.__yt 記下建了幾支、load 過哪些影片。
-const FAKE_YT = `window.__yt = { made: 0, loads: [] };
+// window.__yt 記下建了幾支、拆了幾支、load 過哪些影片。測試可以先設:
+//   window.__ytStartMs = load 之後停在 -1 多久才開播 (慢網路冷啟動; 預設 100)
+//   window.__ytNoReady = true → 播放器建了但不叫 onReady (iframe 卡住), 之後用 window.__yt.ready.shift()() 一支一支補叫
+const FAKE_YT = `window.__yt = window.__yt || { made: 0, destroyed: 0, loads: [], ready: [] };
 window.YT = { Player: function (el, o) {
   const f = document.createElement('iframe'); f.title = 'YouTube video player'; f.src = 'about:blank'; el.replaceWith(f);
   let vid = '', pos = 0, at = 0, on = false, st = -1;
   const cur = () => on ? pos + (performance.now() - at) / 1000 : pos;
   window.__yt.made++;
   this.loadVideoById = (a) => { window.__yt.loads.push(a.videoId); vid = a.videoId; pos = a.startSeconds || 0; on = false; st = -1;
-    setTimeout(() => { if (vid === a.videoId) { on = true; at = performance.now(); st = 1; } }, 100); };
+    setTimeout(() => { if (vid === a.videoId) { on = true; at = performance.now(); st = 1; } }, window.__ytStartMs ?? 100); };
   this.playVideo = () => { if (!on && vid) { on = true; at = performance.now(); st = 1; } };
   this.pauseVideo = () => { if (on) { pos = cur(); on = false; st = 2; } };
   this.seekTo = (s) => { pos = s; at = performance.now(); };
   this.mute = this.unMute = this.setVolume = () => {};
   this.getPlayerState = () => st; this.getCurrentTime = () => cur(); this.getDuration = () => 600; this.getIframe = () => f;
-  setTimeout(() => o.events.onReady({ target: this }));
+  this.destroy = () => { window.__yt.destroyed++; f.remove(); };
+  const ready = () => o.events.onReady({ target: this });
+  if (window.__ytNoReady) window.__yt.ready.push(ready); else setTimeout(ready);
 } }; window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`;
 
-type Mode = 'ok' | 'abort' | 'never';
-/** 外站全部換掉, 回傳「發出過的外站請求」跟一個可以中途改的 iframe_api 模式 */
+// 'noplayer' = 真的 iframe_api 的第一步: 先放一個還沒有 Player 的 window.YT, 再自己去抓 widget (這裡當它沒抓到)
+type Mode = 'ok' | 'abort' | 'never' | 'noplayer';
+/** 外站全部換掉, 回傳「發出過的外站請求」跟一個可以中途改的 iframe_api 模式; hold 放一個 Promise 就等它好了才回 iframe_api */
 async function stub(page: Page, mode: Mode = 'ok') {
   const seen: string[] = [];
-  const ctl = { mode, seen, api: () => seen.filter((u) => u.startsWith(API)).length };
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
+  const ctl = { mode, seen, hold: null as Promise<void> | null, api: () => seen.filter((u) => u.startsWith(API)).length };
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, async (route) => {
     const url = route.request().url();
     seen.push(url);
     if (url.startsWith(API)) {
       if (ctl.mode === 'abort') return route.abort('failed');
-      return route.fulfill({ status: 200, contentType: 'text/javascript', body: ctl.mode === 'never' ? '' : FAKE_YT });
+      await ctl.hold;
+      const body = ctl.mode === 'never' ? '' : ctl.mode === 'noplayer' ? 'window.YT = { loading: 1, loaded: 0 };' : FAKE_YT;
+      return route.fulfill({ status: 200, contentType: 'text/javascript', body });
     }
     return route.fulfill({ status: 404, body: '' });
   });
   return ctl;
 }
-const yt = (page: Page) => page.evaluate(() => (window as any).__yt as { made: number; loads: string[] } | undefined);
+const yt = (page: Page) => page.evaluate(() => (window as any).__yt as { made: number; destroyed: number; loads: string[] } | undefined);
+const apiScripts = (page: Page) => page.locator('script[src*="youtube.com/iframe_api"]');
 const segs = (page: Page) => page.evaluate(() => JSON.parse(document.querySelector<HTMLElement>('[data-flp]')!.dataset.song!).shorts.map((s: { v: string }) => s.v) as string[]);
 
 test('剛開頁: 不碰 YouTube 播放器 (只有縮圖), 舞台上是封面 + 播放鈕', async ({ page }) => {
@@ -197,6 +205,8 @@ test('播放器好的時候點擊已經過期: 顯示「再按一次播放」, �
   await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', i!);
   expect((await yt(page))!.loads.length).toBeGreaterThan(0);
   expect(net.api()).toBe(1);
+  // 開播了: 「再按一次播放」那句過期的話要清掉, 報讀器不會回頭又念到
+  await expect(page.locator('[data-say]')).toHaveText('');
 });
 
 // Safari / iPhone: 兩支播放器都要在點擊的同步流程裡碰過才准有聲播放 → 載好一律請使用者再按一次 (那一下把兩支都解鎖)
@@ -230,4 +240,148 @@ test('載入中再按一次播放鈕不會重複載', async ({ page }) => {
   await page.waitForTimeout(300);
   expect(net.api()).toBe(1);
   await expect(start).toContainText('載入中');
+});
+
+test('載入中點別段: 播放器好了去的是後來點的那段, 不是第一次按的', async ({ page }) => {
+  const net = await stub(page);
+  let release!: () => void;
+  net.hold = new Promise<void>((r) => { release = r; });
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]');
+  await start.click();                                    // 先按播放 (第 1 段)
+  await expect(start).toHaveAttribute('aria-busy', 'true');
+  const seg = page.locator('.flp-seg:not(.gap)').nth(2);
+  const i = await seg.getAttribute('data-i');
+  await seg.click();                                      // 還在載, 改點別段
+  await expect(start).toContainText('載入中');
+  release();
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', i!);
+  await expect(start).toBeHidden();
+  const y = (await yt(page))!;
+  expect(y.made).toBe(2);
+  expect(y.loads.length).toBe(1);                         // 沒有先去播第 1 段再跳
+  expect(net.api()).toBe(1);
+});
+
+test('載好開播之後過 31 秒: 不會跳出「載太久」(30 秒的計時有清掉)', async ({ page }) => {
+  await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]');
+  await start.click();
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(start).toBeHidden();
+  await page.clock.fastForward(31_000);
+  await page.waitForTimeout(300);
+  await expect(start).not.toContainText('載太久');
+  await expect(start).not.toContainText('再試一次');
+  await expect(start).not.toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('[data-say]')).toHaveText('');
+  await expect(page.locator('.flp-seg.cur')).toHaveCount(1);     // 還在播
+  await expect(page.locator('[data-play]')).toContainText('暫停');
+});
+
+// 慢網路第一支影片: 真的 YouTube 會停在 -1 五到八秒才開始。以前第一次開播的看門狗只等 5 秒 → 誤跳「點一下繼續」,
+// 再點還沒好就把這支當成壞的。現在跟平常一樣等 12 秒
+test('第一次開播慢 (停在 -1 九秒): 不會誤跳「點一下繼續」, 等到了就照播', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ytStartMs = 9000; });
+  await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await page.waitForTimeout(300);                         // 讓看門狗先記下「停在這裡」
+  await page.clock.fastForward(6500);                     // 過了 5 秒、影片還沒開始 (還在 -1)
+  await page.waitForTimeout(300);
+  // 看當下 (不用會重試的 expect: 誤跳之後影片一開始它又會自己收起來, 等一下就看不出來了)
+  expect(await start.isVisible(), '影片還在載就跳出「點一下繼續」').toBe(false);
+  expect(await page.locator('[data-play]').innerText()).toContain('暫停');
+  await page.clock.fastForward(3000);                     // 影片終於開始
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(2000);
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00');
+  await expect(start).toBeHidden();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  expect((await yt(page))!.loads.length).toBe(1);         // 沒被當成壞的換掉
+});
+
+test('第一次開播真的一直沒動: 過 12 秒才換成「點一下繼續」', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ytStartMs = 1e9; });
+  await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(11_000);
+  await page.waitForTimeout(300);
+  expect(await start.isVisible(), '還沒到 12 秒就跳出「點一下繼續」').toBe(false);
+  await page.clock.fastForward(2000);
+  await expect(start).toBeVisible();
+  await expect(start).toContainText('點一下繼續');
+});
+
+// 播放器建了 (iframe 都放上去了) 但 onReady 一直沒來: 30 秒後「再試一次」要真的重來 —
+// 以前看到「已經有播放器」就只是再等 30 秒, 按幾次都一樣
+test('播放器建了但一直沒好: 「再試一次」會拆掉重建, 被拆掉那批晚到的 onReady 不算數', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ytNoReady = true; });
+  const net = await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]');
+  await start.click();
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await expect(start).toContainText('載入中');
+  await page.clock.fastForward(31_000);
+  await expect(start).toContainText('再試一次');
+  await expect(start).toContainText('載太久');
+  // 重試: 舊的兩支拆掉、重建兩支 (這次還是沒好)
+  await start.click();
+  await expect.poll(async () => (await yt(page))!.made).toBe(4);
+  expect((await yt(page))!.destroyed).toBe(2);
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await expect(start).toHaveAttribute('aria-busy', 'true');
+  // 被拆掉的那兩支現在才回 onReady: 不能當成好了 (那兩支已經不在了, 叫它播會整個壞掉)
+  await page.evaluate(() => { const r = (window as any).__yt.ready; r.shift()(); r.shift()(); });
+  await page.waitForTimeout(200);
+  await expect(start).toContainText('載入中');
+  expect((await yt(page))!.loads).toEqual([]);
+  // 新的兩支好了 → 開播
+  await page.evaluate(() => { const r = (window as any).__yt.ready; r.shift()(); r.shift()(); });
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(page.locator('[data-say]')).toHaveText('');
+  expect((await yt(page))!.loads.length).toBe(1);
+  expect(net.api()).toBe(1);                              // iframe_api 本身有載到, 不用再抓
+});
+
+// iframe_api 有載到、放了 window.YT, 但它自己再去抓的 widget 沒到 (沒有 YT.Player): 重試要把卡住的 YT 清掉重抓
+test('window.YT 在但沒有 YT.Player: 30 秒後重試會重抓 iframe_api, <script> 不會越疊越多', async ({ page }) => {
+  const net = await stub(page, 'noplayer');
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]');
+  await start.click();
+  await expect.poll(() => page.evaluate(() => !!(window as any).YT && !(window as any).YT.Player)).toBe(true);
+  await page.clock.fastForward(31_000);
+  await expect(start).toContainText('再試一次');
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(0);
+  // 還是一樣: 再重試一次, 頁面上只留一支 iframe_api 的 <script>
+  await start.click();
+  await expect.poll(() => net.api()).toBe(2);
+  await expect(apiScripts(page)).toHaveCount(1);
+  await page.clock.fastForward(31_000);
+  await expect(start).toContainText('再試一次');
+  // 這次 widget 到了
+  net.mode = 'ok';
+  await start.click();
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(start).toBeHidden();
+  await expect(apiScripts(page)).toHaveCount(1);
+  expect(net.api()).toBe(3);
+  expect((await yt(page))!.made).toBe(2);                 // onYouTubeIframeAPIReady 沒有一層包一層、重複建
 });
