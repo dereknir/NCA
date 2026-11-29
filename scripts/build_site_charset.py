@@ -54,8 +54,10 @@ def frontmatter_fields(md: str) -> str:
     return " ".join(picked)
 
 
-def collect() -> str:
-    """掃一遍來源, 回傳排好的字集 (不寫檔) — check_sync.py 也拿這個比 repo 裡那份有沒有過期"""
+def collect(scheduled: bool = True) -> str:
+    """掃一遍來源, 回傳排好的字集 (不寫檔) — check_sync.py 也拿這個比 repo 裡那份有沒有過期。
+    scheduled=False: 不掃排程會自己改的資料 (live/upcoming.json、live/data/*.json) —
+    那幾個檔被排程推上來時不會重產字集, check_sync 對它們只警告, 不然每天的排程會讓之後每個 PR 都紅。"""
     chars: set[str] = set()
 
     for pattern in ["src/pages/**/*.astro", "src/layouts/*.astro"]:
@@ -83,25 +85,29 @@ def collect() -> str:
 
     # 資料驅動、但會被「像素字型」渲染的字串: footprint 側欄 .sgh 顯示系列名/巡演名
     import json as _json
+    sched: set[str] = set()   # 下面這段 (live/data、upcoming) 是排程會改的, 先收在這裡
     series = ROOT / "live" / "data" / "nishina_appearance_series.json"
     if series.exists():
         for s in _json.loads(series.read_text(encoding="utf-8"))["series"]:
-            chars |= set(s["series"])
+            sched |= set(s["series"])
     tours = ROOT / "live" / "data" / "tour_stops.json"
     if tours.exists():
         for t in _json.loads(tours.read_text(encoding="utf-8"))["tours"]:
-            chars |= set(t["name"])
+            sched |= set(t["name"])
             for st in t["stops"]:
-                chars |= set(st["venue"] + st["pref"])
+                sched |= set(st["venue"] + st["pref"])
     # Live 頁雷達的 tooltip: 出演名稱 / 場地, 加上 e+ 抓到的未來場次
     events = ROOT / "live" / "data" / "nishina_live_events.json"
     if events.exists():
         for a in _json.loads(events.read_text(encoding="utf-8"))["appearance"]:
-            chars |= set(a["name"] + (a.get("venue") or ""))
+            sched |= set(a["name"] + (a.get("venue") or ""))
     upcoming = ROOT / "live" / "upcoming.json"
     if upcoming.exists():
         for e in _json.loads(upcoming.read_text(encoding="utf-8"))["events"]:
-            chars |= set(e["name"] + (e.get("venue") or "") + (e.get("pref") or ""))
+            sched |= set(e["name"] + (e.get("venue") or "") + (e.get("pref") or ""))
+
+    if scheduled:
+        chars |= sched
 
     # ガチャ (public/gacha): 卡面文字在 canvas 上用 fp12/fp10/fp8 畫, UI 字串藏在 JS 裡;
     # 卡池 pool.json 的歌詞行來自 md (已收), 但 songTitle/album/註解等欄位也一起掃, 過收無害。
