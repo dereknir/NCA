@@ -128,6 +128,29 @@ test.describe('service worker', () => {
     expect(errors).toEqual([]);
   });
 
+  // N83: 第一次來 sw 還沒接手, 以前這頁跟它的牌什麼都沒存 (只來過一次就斷線 → 離線頁)。sw 接手後頁面會自己把用到的再要一次
+  test('第一次造訪不用重新整理: 這頁、它的 CSS / JS、單字卡那副牌都進快取, 斷線重開還在', async ({ page, context }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const SONG = 'nishina-wawon';
+    const table = page.locator('#fc-table');
+    await context.addInitScript(() => { (window as any).__swTest = true; });
+    await page.goto(`/extras/flashcards/?song=${SONG}`);
+    await expect(table).toHaveAttribute('data-state', 'ready');
+    for (const need of ['/extras/flashcards/', `/extras/flashcards/decks/${SONG}.json`, '/css/site-shell.css', '/js/site-shell.js']) {
+      await expect.poll(async () => (await cached(page)).includes(need), { message: need, timeout: 15_000 }).toBe(true);
+    }
+    // 牌還是只進自己的快取, 沒開過的不會順便抓
+    const decks = (await cached(page)).filter((p) => p.startsWith('/extras/flashcards/decks/'));
+    expect(decks).toEqual([`/extras/flashcards/decks/${SONG}.json`]);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: '目前離線' })).toHaveCount(0);
+    await expect(table).toHaveAttribute('data-state', 'ready');
+    await context.setOffline(false);
+    expect(errors).toEqual([]);
+  });
+
   // 慢網路第一次開某副牌: 超過 4 秒 (其他規則在這裡就放棄) 也要等到, 而且存下來
   test('單字卡: 沒開過的牌回應超過 4 秒照樣載得到, 也進快取', async ({ page, context }) => {
     test.setTimeout(60_000);

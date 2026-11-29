@@ -419,7 +419,25 @@
 
   // 加到主畫面 + 斷線時看過的頁還打得開 (規則見 /sw.js); 本機 astro dev 不註冊, 免得改了程式還吃到舊快取
   if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || window.__swTest) {
-    addEventListener('load', () => navigator.serviceWorker?.register('/sw.js').catch(() => {}));
+    // 第一次來的時候 sw 還沒接手, 這頁跟它的 CSS / JS / 字型 / 單字卡的牌都沒經過 sw → 什麼都沒存,
+    // 只來過一次就斷線的人重開只會看到離線頁。sw 接手之後把這頁用到的再要一次 (走瀏覽器自己的快取, 幾乎不花流量),
+    // 讓 sw 照它的規則存起來。回訪的人本來就有 controller, 不會跑這段
+    const first = !navigator.serviceWorker?.controller;
+    const warm = () => {
+      const keep = /^\/(_astro|css|js|fonts|icons)\/|^\/extras\/flashcards\/decks\/[^/]+\.json$/;
+      const urls = new Set([location.pathname]);
+      for (const r of performance.getEntriesByType('resource')) {
+        let u; try { u = new URL(r.name); } catch { continue; }
+        if (u.origin === location.origin && keep.test(u.pathname)) urls.add(u.pathname);
+      }
+      [...urls].slice(0, 60).forEach(u => fetch(u).catch(() => {}));
+    };
+    addEventListener('load', () => {
+      const sw = navigator.serviceWorker;
+      if (!sw) return;
+      if (first) sw.addEventListener('controllerchange', () => (window.requestIdleCallback || setTimeout)(warm), { once: true });
+      sw.register('/sw.js').catch(() => {});
+    });
   }
 
   // 每頁自己的字型小檔 (build 時 page-fonts.mjs 加的; <style data-page-font> = 粉圓, <style data-page-px> = 像素字):
