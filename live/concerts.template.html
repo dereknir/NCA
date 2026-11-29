@@ -107,6 +107,9 @@
   .stops:focus-visible b{color:var(--gold)}
   /* 頁首黏在上面: Shift+Tab 往回走時焦點不躲在它底下 */
   html{scroll-padding-top:72px}
+  /* 卡片全部是下面那支 script 畫的; 網路慢時 HTML 先到, 會先畫出空的 #list + footer, 卡片塞進來再把 footer 推出畫面 (手機 CLS 0.04)。
+     第一次畫好之前先藏著 (visibility 不算位移), 跟年表一樣只管第一次: script 一開頭就排 setTimeout 掛 .cc-ready */
+  main:not(.cc-ready):has(#list:empty) > :not(#list){visibility:hidden}
   /* ===== hero 著陸場景像素字 (站內適配) ===== */
 </style>
 <link rel="stylesheet" href="/css/site-shell.css">
@@ -131,6 +134,7 @@
   <footer>news 連結指向官方・SETLIST 連結由站長自 lnk.to 各場短連結填入</footer>
 </main>
 <script>
+setTimeout(() => document.querySelector('main')?.classList.add('cc-ready'));
 const DATA = /*__DATA__*/null;
 /* TODO(Claude Code):填站上路徑;留空字串 = 停用該互通連結 */
 const ROUTES = { timeline: '/live/timeline/', footprint: '/live/footprint/' };
