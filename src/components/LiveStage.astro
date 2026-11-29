@@ -1075,6 +1075,17 @@ if (!shorts || shorts.length === 0) return null;
     }
   } catch {}
 
+  /* 舞台歌詞用 Noto Sans JP: 樣式表等第一次打開舞台才要 (以前每頁一進來就抓 60 KB, 但只有這裡用得到) */
+  const NOTO_JP_CSS = 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap';
+  function loadStageFont() {
+    if (document.querySelector('link[data-stage-font]')) return;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = NOTO_JP_CSS;
+    l.dataset.stageFont = '';
+    document.head.appendChild(l);
+  }
+
   /* ==== 開 / 關 Stage ==== */
   function openStage(videoId: string, opts: { filter?: string; pushHistory?: boolean; line?: number } = {}) {
     if (!shortsById.has(videoId)) return;
@@ -1085,6 +1096,7 @@ if (!shorts || shorts.length === 0) return null;
       return;
     }
     stage.dataset.open = 'true';
+    loadStageFont();
     stage.showModal();
     // 先推一筆歷史 (手機返回鍵 = 關掉), 之後 loadShort 只會原地改這筆的 #live=
     if (opts.pushHistory !== false) {
