@@ -89,7 +89,13 @@ export default defineConfig({
     // 年度回顧、作品集、關於、日記、主題標籤頁: 粉圓原本 250~670 KB, 切完都剩 ~160 KB。
     // 歌詞頁不用 (已經有每首歌自己的字型); 公演史那幾頁只用到第 0 片, 切了也省不到。
     // 像素字 (N74) 則是用到 site-shell.css 的每一頁都切 (全站一個大檔 94~169 KB → 每頁幾 KB)。
-    pageFonts({ pages: ['year', 'projects', 'about', 'diary', 'translations/tags'] }),
+    // 年表 / 公演清單 / 足跡的內容是 JS 畫的 (資料在頁面 script 裡): 那些字也要餵進小檔, 不然小檔 + 大檔都抓。
+    // 扭蛋不切: 畫卡片的 canvas 本來就把大檔整個載進來了。
+    pageFonts({
+      pages: ['year', 'projects', 'about', 'diary', 'translations/tags'],
+      pixelData: ['live/timeline', 'live/concerts', 'live/footprint'],
+      pixelSkip: ['gacha'],
+    }),
   ],
   markdown: {
     processor: satteri({ mdastPlugins: [cjkBold] }),
