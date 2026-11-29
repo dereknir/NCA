@@ -303,3 +303,16 @@ test('桌機: 滑鼠點星旁 15px 也釘選那顆; hover 在旁邊不會跳提�
   await expect.poll(() => pinnedIdx(page)).toBe(p.i);
   expect(errors).toEqual([]);
 });
+
+// 500ms 是從放手算到 click, 不是從按下算: 按住很久才放的點擊照樣要開 (防以後改成從按下算)
+test('手機: 慢手指 (按住 > 500ms 才放) 的點擊照樣開卡', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '只測窄版');
+  const errors = await open(page);
+  const p = await besideStar(page, 10);
+  await fire(page, [['down', p.x, p.y]]);
+  await page.waitForTimeout(800);
+  await fire(page, [['up', p.x, p.y], ['click', p.x, p.y]]);
+  await expect(page.locator('#side')).toBeVisible();
+  await expect.poll(() => pinnedIdx(page)).toBe(p.i);
+  expect(errors).toEqual([]);
+});

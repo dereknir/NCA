@@ -261,7 +261,7 @@ star.on('pointerover', (e, p) => {
 // 距離量到星的外緣, 直接點在星上就是 0; 兩顆都點在上面 (疊在一起) 再比到中心的距離。
 // 位置用按下那一刻的 (pointerdown), 不用 click 的 — 手機瀏覽器會把 click 的位置「吸」到它覺得想點的元素上。
 // 拖曳旗標只管「緊接在放手後」的那個 click: 放手超過 STALE_MS 才來的 click (拖完沒有 click 跟上, 旗標留到現在)
-// 當成過期; detail 0 的 click (鍵盤、讀螢幕軟體直接送的) 不是手指點的, 也不看旗標, 不然拖完下一次會被吞掉。
+// 當成過期; detail 0 的 click (讀螢幕軟體直接送的; 鍵盤 Enter 走 keydown 不經過這裡) 不是手指點的, 也不看旗標, 不然拖完下一次會被吞掉。
 const TAP_SLOP = 22, DRAG_PX = 6, STALE_MS = 500;
 let down = null;   // { id, x, y, moved, up }
 svg.node().addEventListener('pointerdown', e => {
