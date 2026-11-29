@@ -105,10 +105,9 @@ def main():
     # ガチャ (public/gacha): 卡面文字在 canvas 上用 fp12/fp10/fp8 畫, UI 字串藏在 JS 裡;
     # 卡池 pool.json 的歌詞行來自 md (已收), 但 songTitle/album/註解等欄位也一起掃, 過收無害。
     gacha = ROOT / "public" / "gacha"
-    for name in ["index.html", "backpack-test.html"]:
-        f = gacha / name
-        if f.exists():
-            chars |= set(strip_markup(f.read_text(encoding="utf-8"), keep_script=True))
+    f = gacha / "index.html"
+    if f.exists():
+        chars |= set(strip_markup(f.read_text(encoding="utf-8"), keep_script=True))
     for f in gacha.glob("*.js"):
         chars |= set(f.read_text(encoding="utf-8"))
     pool = gacha / "pool.json"
