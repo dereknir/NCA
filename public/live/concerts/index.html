@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="Derek's Site">
 <style>
   :root{--bg:#120b10;--panel:#141d31;--line:#243154;--text:#e8ecf6;--dim:#8b97b8;
-        --accent:#3d63ff;--gold:#e8c94a;--font:'DotGothic16','openhuninn',"Noto Sans TC","Hiragino Sans",system-ui,sans-serif}
+        --accent:#3d63ff;--gold:#e8c94a;--font:'DotGothic16','openhuninn','DG-fb',"Noto Sans TC","Hiragino Sans",system-ui,sans-serif}
   *{box-sizing:border-box;margin:0;padding:0}
   .site-topbar{position:sticky;top:0;z-index:50;height:57px;background:rgba(10,10,21,0.75);
         backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -81,26 +81,26 @@
   /* ===== A 級全像素換皮 (D 路線 2026-08) — chrome 像素, 巡演名/站點資料保留 Noto ===== */
   @font-face{font-family:'PX-ZH';src:url('/fonts/pixel/fp12-site-zh_hant.woff2') format('woff2');font-display:swap}
   @font-face{font-family:'PX-JA';src:url('/fonts/pixel/fp12-site-ja.woff2') format('woff2');font-display:swap}
-  h1{font-family:'PX-JA','PX-ZH',var(--font);font-weight:400;font-size:24px}
-  .site-topbar a:not(.crumb){font-family:'PX-ZH','PX-JA',var(--font);font-weight:400;font-size:24px}
-  .site-topbar a.crumb{font-family:'PX-ZH','PX-JA',var(--font);font-size:12px}
+  h1{font-family:'PX-JA','PX-ZH','DotGothic16','openhuninn','PX-fb-sp','PX-JA-fb',var(--font);font-weight:400;font-size:24px}
+  .site-topbar a:not(.crumb){font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-weight:400;font-size:24px}
+  .site-topbar a.crumb{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px}
   .card{border-radius:0;border-width:2px;
         clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,
           100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,
           6px 100%,6px calc(100% - 6px),0 calc(100% - 6px));
         filter:drop-shadow(5px 5px 0 rgba(0,0,0,.45))}
-  .num{font-family:'PX-ZH','PX-JA',var(--font);font-size:24px}
-  .links a,.stbtn{border-radius:0;border-width:2px;font-family:'PX-ZH','PX-JA',var(--font);font-size:12px;
+  .num{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:24px}
+  .links a,.stbtn{border-radius:0;border-width:2px;font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px;
         clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,
           100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,
           4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
   .stbtn{filter:drop-shadow(3px 3px 0 rgba(0,0,0,.5))}
   .stbtn:active{transform:translate(3px,3px);filter:none}
-  .stamp{font-family:'PX-ZH','PX-JA',var(--font);border-radius:0}
+  .stamp{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);border-radius:0}
   .slmenu{border-radius:0;border-width:2px;box-shadow:5px 5px 0 rgba(0,0,0,.5)}
-  .slmenu a{border-radius:0!important;font-family:'PX-ZH','PX-JA',var(--font);font-size:12px}
+  .slmenu a{border-radius:0!important;font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px}
   .stx{border-radius:0!important}
-  .stops b{font-family:'PX-ZH','PX-JA',var(--font)}
+  .stops b{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font)}
   /* 鍵盤焦點框: 缺角按鈕的 clip-path 會把畫在外面的框切掉, 畫在裡面 */
   .links a:focus-visible,.stbtn:focus-visible{outline:2px solid var(--gold);outline-offset:-4px}
   .stops:focus-visible{outline:2px solid var(--gold);outline-offset:2px}

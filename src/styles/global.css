@@ -241,18 +241,18 @@
 /* 字型 (@font-face) 寫在 /css/site-shell.css, 全站只登記一次 */
 
 /* 字型工具類 (中文優先 / 日文優先兩檔) */
-.px-font  { font-family: 'PX-ZH', 'PX-JA', var(--font-sans); font-weight: 400; }
-.px-ja    { font-family: 'PX-JA', 'PX-ZH', var(--font-sans); font-weight: 400; }
+.px-font  { font-family: 'PX-ZH', 'PX-JA', 'PX-fb', var(--font-sans); font-weight: 400; }
+.px-ja    { font-family: 'PX-JA', 'PX-ZH', 'PX-JA-fb', var(--font-sans); font-weight: 400; }
 
 /* 像素標題 — 蓋掉 tailwind 的 font-bold/text-* (unlayered 勝 utility layer) */
 h1.px, .px-h1 {
-  font-family: 'PX-ZH', 'PX-JA', var(--font-sans);
+  font-family: 'PX-ZH', 'PX-JA', 'PX-fb', var(--font-sans);
   font-weight: 400;
   font-size: 36px;
   letter-spacing: .06em;
 }
 h2.px, .px-h2 {
-  font-family: 'PX-ZH', 'PX-JA', var(--font-sans);
+  font-family: 'PX-ZH', 'PX-JA', 'PX-fb', var(--font-sans);
   font-weight: 400;
   font-size: 24px;
   letter-spacing: .05em;
@@ -283,7 +283,7 @@ h2.px, .px-h2 {
 /* 像素按鈕 — 缺角 + 硬影(drop-shadow) + 按壓位移吃影
    !important: 按壓位移不能被任何頁面自帶的 hover transform/transition 蓋掉 */
 .px-btn {
-  font-family: 'PX-ZH', 'PX-JA', var(--font-sans);
+  font-family: 'PX-ZH', 'PX-JA', 'PX-fb', var(--font-sans);
   font-weight: 400;
   font-size: 12px;
   border-radius: 0 !important;
@@ -314,7 +314,7 @@ h2.px, .px-h2 {
 
 /* 像素 badge/tab */
 .px-badge {
-  font-family: 'PX-ZH', 'PX-JA', var(--font-sans);
+  font-family: 'PX-ZH', 'PX-JA', 'PX-fb', var(--font-sans);
   font-weight: 400;
   border-radius: 0 !important;
   border-width: 2px;
@@ -362,14 +362,14 @@ h2.px, .px-h2 {
 
 /* 內文預設: 全站文字底色換像素 (Noto 墊後) */
 body {
-  font-family: 'PX10-ZH', 'PX10-JA', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  font-family: 'PX10-ZH', 'PX10-JA', 'PX10-fb', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 }
 
 /* prose 內文 → 20px (10 網格×2); 標題走 PX12 網格尺寸
    T 調參 (2026-08 拍板): 像素字的疲勞主因是「密」— 行高 2.2 / 字距 +5%
    (20px×.05em=1px, 正好一格) / 行寬限 36em / 對比降半階 */
 .prose p, .prose li, .prose blockquote {
-  font-family: 'openhuninn', 'PingFang TC', 'Microsoft JhengHei', sans-serif;   /* H 粉圓 */
+  font-family: 'openhuninn', 'OH-fb', 'PingFang TC', 'Microsoft JhengHei', sans-serif;   /* H 粉圓 */
   font-size: 1.25rem;
   line-height: 2.1;
   letter-spacing: .02em;
@@ -379,13 +379,13 @@ body {
 .prose p + p { margin-top: 1.4rem; }
 /* 表格: td 內容跟內文同聲 (粉圓); th 表頭維持像素 = 「標題是機器的聲音」規則 */
 .prose td {
-  font-family: 'openhuninn', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  font-family: 'openhuninn', 'OH-fb', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   font-size: 1.125rem;   /* 表格較密, 比內文收一級 */
   line-height: 1.9;
   color: #d4dcf0;
 }
 .prose th {
-  font-family: 'PX-ZH', 'PX-JA', var(--font-sans);
+  font-family: 'PX-ZH', 'PX-JA', 'PX-fb', var(--font-sans);
   font-weight: 400;
   font-size: 12px;   /* PX12 網格點, crisp */
   letter-spacing: .08em;
@@ -398,13 +398,13 @@ body {
   .prose td { font-size: 1rem; }
 }
 .prose h2 {
-  font-family: 'PX-ZH', 'PX-JA', var(--font-sans);
+  font-family: 'PX-ZH', 'PX-JA', 'PX-fb', var(--font-sans);
   font-size: 24px;
   font-weight: 400;
   letter-spacing: .05em;
 }
 .prose h3 {
-  font-family: 'PX-ZH', 'PX-JA', var(--font-sans);
+  font-family: 'PX-ZH', 'PX-JA', 'PX-fb', var(--font-sans);
   font-size: 24px;
   font-weight: 400;
 }
@@ -415,13 +415,13 @@ body {
    繁中沒有 DotGothic16 等級的字型 (cubic-11 已是天花板且已內建於 PX), 故不對稱 */
 .lyrics-line :is(.ja, .zh) { text-wrap: balance; }   /* 一句歌詞折兩行時, 兩行差不多長 */
 .lyrics-line .ja, .lyrics-ja {
-  font-family: 'DotGothic16', 'PX10-JA', 'PX10-ZH', var(--font-jp);
+  font-family: 'DotGothic16', 'PX10-JA', 'PX10-ZH', 'DG-fb', var(--font-jp);
   font-size: 20px;
   line-height: 2.15;
   letter-spacing: .03em;
 }
 .lyrics-line .zh, .lyrics-zh {
-  font-family: 'openhuninn', var(--font-sans);   /* H 粉圓 */
+  font-family: 'openhuninn', 'OH-fb', var(--font-sans);   /* H 粉圓 */
   font-size: 1.25rem;
   line-height: 2.05;
   letter-spacing: .02em;
@@ -430,7 +430,7 @@ body {
 .lyrics-line .romaji {
   /* 跟日文行同家 DotGothic16 (拉丁字型有, 輪廓字不吃網格紀律);
      之前繼承 body PX10 → 12px 非 10 的倍數, 又小又微糊 */
-  font-family: 'DotGothic16', monospace;
+  font-family: 'DotGothic16', 'DG-fb', monospace;
   font-size: 14px;
   letter-spacing: .05em;
 }
