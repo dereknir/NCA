@@ -10,6 +10,7 @@ check_sync.py — 驗證「有鏡像副本」的衍生資料檔兩邊一致 (CI 
 也檢查 kwic / 歌詞宇宙 / 星圖這三個「範本 + 注入資料」的產出頁: 範本那部分要逐字一樣
 (只改資料照舊不會紅)。最後順便跑 check_data.py (主要資料檔的結構檢查), 以及 live/inject.py --check
 (live 三頁是範本 + 資料產生的, 手改產出檔的修正會被排程重產蓋掉), CI 只要跑這一支就都檢查到。
+另外 data/site_charset.txt 要跟頁面重掃出來的一樣 (有裝 fonttools 的話連像素字型子集收齊沒也一起看)。
 
 用法: python scripts/check_sync.py      (exit 0 = 全部一致且資料結構正確)
 """
@@ -62,6 +63,54 @@ def check_templated(out, tpl):
     return None
 
 
+def check_charset() -> int:
+    """data/site_charset.txt 要跟現在的頁面/資料重掃出來的一樣。
+    以前只有 refresh-lyric-data 排程 (歌詞資料有變) 才會重產, 改 UI 文案加了新字沒人重跑 →
+    像素字型子集少那幾個字, 頁面上那幾格掉回系統字型。這裡只比字集, 字型檔要不要重切看下面。"""
+    import build_site_charset
+    want = build_site_charset.collect()
+    have = build_site_charset.OUT.read_text(encoding='utf-8') if build_site_charset.OUT.exists() else ''
+    bad = 0
+    if want != have:
+        add = ''.join(sorted(set(want) - set(have)))
+        drop = ''.join(sorted(set(have) - set(want)))
+        print(f'✗ data/site_charset.txt 過期 (少了 {add[:40]!r}, 多了 {drop[:40]!r})'
+              '  → 跑 scripts/build_site_charset.py && scripts/build_pixel_fonts.py')
+        bad += 1
+    else:
+        print('✓ data/site_charset.txt 跟頁面一致')
+    # 字型子集有沒有收齊字集: 要 fontTools + brotli 才讀得了 woff2, 沒裝 (CI 的這一步) 就跳過
+    try:
+        from fontTools.ttLib import TTFont
+        import brotli  # noqa: F401
+    except ImportError:
+        print('· 沒裝 fonttools/brotli, 略過像素字型覆蓋檢查')
+        return bad
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import build_pixel_fonts as bpf
+    for size in bpf.SIZES:
+        cov = set()
+        for lang in bpf.LANGS:
+            f = bpf.OUT_DIR / f'fp{size}-site-{lang}.woff2'
+            if f.exists():
+                cov |= set(TTFont(f).getBestCmap())
+        # 來源字型本身沒有的 (emoji、少數符號) 本來就收不到, 只抓「來源有、子集沒有」= 忘了重切
+        src = [bpf.SRC_DIR / f'fusion-pixel-{size}px-proportional-{l}.ttf' for l in bpf.LANGS]
+        if all(p.exists() for p in src):
+            avail = set()
+            for p in src:
+                avail |= set(TTFont(p).getBestCmap())
+            miss = [c for c in want if ord(c) in avail and ord(c) not in cov]
+        else:   # 沒有來源字型快取: 只看 CJK 漢字 (fusion-pixel 都有), 誤報少
+            miss = [c for c in want if 0x4E00 <= ord(c) <= 0x9FFF and ord(c) not in cov]
+        if miss:
+            print(f'✗ fp{size} 子集缺 {len(miss)} 字: {"".join(miss[:40])}  → 跑 scripts/build_pixel_fonts.py')
+            bad += 1
+        else:
+            print(f'✓ fp{size} 子集收齊字集')
+    return bad
+
+
 def main() -> int:
     bad = 0
     for src, mirror, owner in PAIRS:
@@ -92,12 +141,14 @@ def main() -> int:
     else:
         print('✓ live 產出檔都跟範本一致')
 
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    bad += check_charset()
+
     if bad:
         print(f'\n{bad} 項有問題', file=sys.stderr)
     else:
         print('\n全部一致')
 
-    sys.path.insert(0, str(ROOT / 'scripts'))
     import check_data
     data_rc = check_data.main()
     return 1 if bad or data_rc else 0
