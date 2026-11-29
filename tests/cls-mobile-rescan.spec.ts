@@ -77,3 +77,10 @@ test('年表第一次畫完之後 #tl 再空掉 (例如 render 出錯): 搜尋�
   await expect(page.locator('#q')).toBeVisible();
   await expect(page.locator('#chips button').first()).toBeVisible();
 });
+
+test('公演史第一次畫完之後 #list 再空掉: footer 不會跟著被藏', async ({ page }) => {
+  await page.goto('/live/concerts/');
+  await expect(page.locator('main.cc-ready')).toBeAttached();
+  await page.evaluate(() => { document.getElementById('list')!.innerHTML = ''; });
+  await expect(page.locator('main footer, body > footer').first()).toBeVisible();
+});
