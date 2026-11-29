@@ -6,6 +6,7 @@ build_font_fallbacks.py — 字型還沒到時的替身 (@font-face local() + si
 系統字英數、「·」的寬度跟行高都跟像素字不一樣, 字一到 hero 換行、整頁往下推 (CLS)。
 這支照 public/fonts/ 裡的字型檔量出每個字的寬度、上下高, 產生替身 family
 (PX-fb / PX-JA-fb / PX10-fb / OH-fb / PX-fb-sp / DG-fb), 寫進 public/css/site-shell.css 兩個註解標記之間。
+整組包在 @supports 裡, WebKit (iOS 上所有瀏覽器 + Mac Safari) 不登記替身 (見 GUARD)。
 font-family 裡替身排在網路字型後面、系統字前面 → 字到了就用不到, 畫面跟以前一樣。
 
 - 英數: Arial 同寬的字 (Arial / Liberation Sans / Arimo …), 照「像素字寬 ÷ Arial 寬」分桶 (每桶 ±1%; ±2.5% 的時候長段落累積幾 px 就會多換一行), 各自 size-adjust
@@ -49,6 +50,13 @@ _SP = ("local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Liber
 SP_TC = ("local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), "
          + _SP)
 SP_JA = "local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), " + _SP
+# WebKit (iPhone / iPad 上所有瀏覽器、Mac Safari) 只吃 size-adjust、不認 ascent / descent / line-gap-override,
+# 替身寬度對了、行高沒對, 模擬起來公演清單頁反而更跳 (最大位移 8px → 116px)。所以 WebKit 整組替身都不登記:
+# 沒登記的 family 名在 font-family 裡直接跳過, 字型堆疊就跟加替身之前一模一樣。
+# @supports 測不到 @font-face 的描述子, 只能認引擎: font: -apple-system-body (Dynamic Type 字) 只有 WebKit 認,
+# -webkit-touch-callout 只有 iOS WebKit 認 (多一道保險)。Chrome / Firefox 兩個都不認 → 照常用替身。
+# 不認 @supports 的老瀏覽器整段跳過 = 沒替身, 錯也是錯在安全那邊
+GUARD = ("@supports not ((font: -apple-system-body) or (-webkit-touch-callout: none)) {", "}")
 CJK_R = "U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF"
 SYM_R = "U+2014, U+2026, U+203B, U+2160-216B, U+2190-21FF, U+2460-2473, U+2500-25FF"
 
@@ -191,7 +199,7 @@ def main():
     a, b = css.find(MARK[0]), css.find(MARK[1])
     if a < 0 or b < a:
         sys.exit(f"{CSS} 找不到替身標記")
-    new = css[: a + len(MARK[0])] + "\n" + build() + "\n" + css[b:]
+    new = css[: a + len(MARK[0])] + "\n" + GUARD[0] + "\n" + build() + "\n" + GUARD[1] + "\n" + css[b:]
     if new != css:
         CSS.write_text(new, encoding="utf-8")
     print(f"✓ {CSS.relative_to(ROOT)}: {build().count('@font-face')} 條替身 @font-face")
