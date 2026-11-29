@@ -69,16 +69,24 @@ def check_charset() -> int:
     像素字型子集少那幾個字, 頁面上那幾格掉回系統字型。這裡只比字集, 字型檔要不要重切看下面。"""
     import build_site_charset
     want = build_site_charset.collect()
-    have = build_site_charset.OUT.read_text(encoding='utf-8') if build_site_charset.OUT.exists() else ''
+    strict = set(build_site_charset.collect(scheduled=False))
+    have = set(build_site_charset.OUT.read_text(encoding='utf-8')) if build_site_charset.OUT.exists() else set()
     bad = 0
-    if want != have:
-        add = ''.join(sorted(set(want) - set(have)))
-        drop = ''.join(sorted(set(have) - set(want)))
-        print(f'✗ data/site_charset.txt 過期 (少了 {add[:40]!r}, 多了 {drop[:40]!r})'
-              '  → 跑 scripts/build_site_charset.py && scripts/build_pixel_fonts.py')
+    # 少字才算錯 (像素字型會缺字); 多收的字不會壞任何東西, 只提醒
+    # 只出現在排程資料 (e+ 場次、live/data) 的新字也只提醒: 排程推上來時不重產字集, 擋 PR 沒意義
+    miss = ''.join(sorted(strict - have))
+    miss_sched = ''.join(sorted(set(want) - have - strict))
+    extra = ''.join(sorted(have - set(want)))
+    if miss:
+        print(f'✗ data/site_charset.txt 過期 (少了 {miss[:40]!r})'
+              '  → 跑 scripts/build_site_charset.py && scripts/build_pixel_fonts.py && scripts/build_font_fallbacks.py')
         bad += 1
     else:
-        print('✓ data/site_charset.txt 跟頁面一致')
+        print('✓ data/site_charset.txt 收齊頁面用到的字')
+    if miss_sched:
+        print(f'· 排程資料 (live/upcoming.json、live/data) 有字集沒收的字 {miss_sched[:40]!r} (只提醒, 下次重產字集時會收)')
+    if extra:
+        print(f'· 字集多收了 {extra[:40]!r} (只提醒, 不影響)')
     # 字型子集有沒有收齊字集: 要 fontTools + brotli 才讀得了 woff2, 沒裝 (CI 的這一步) 就跳過
     try:
         from fontTools.ttLib import TTFont
@@ -100,9 +108,9 @@ def check_charset() -> int:
             avail = set()
             for p in src:
                 avail |= set(TTFont(p).getBestCmap())
-            miss = [c for c in want if ord(c) in avail and ord(c) not in cov]
+            miss = [c for c in sorted(strict) if ord(c) in avail and ord(c) not in cov]
         else:   # 沒有來源字型快取: 只看 CJK 漢字 (fusion-pixel 都有), 誤報少
-            miss = [c for c in want if 0x4E00 <= ord(c) <= 0x9FFF and ord(c) not in cov]
+            miss = [c for c in sorted(strict) if 0x4E00 <= ord(c) <= 0x9FFF and ord(c) not in cov]
         if miss:
             print(f'✗ fp{size} 子集缺 {len(miss)} 字: {"".join(miss[:40])}  → 跑 scripts/build_pixel_fonts.py')
             bad += 1
