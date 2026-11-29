@@ -6,28 +6,46 @@ import { test, expect } from '@playwright/test';
 // 字型上限照 perf-budget 的算法: 現況 × 1.12 進位到 10。
 const FONT_KB = 550;
 
-test('年度回顧只抓第 0 片粉圓 + 自己的小檔', async ({ page, context, baseURL }) => {
-  const origin = new URL(baseURL!).origin;
-  await context.route('**/*', (r) => (r.request().url().startsWith(origin) ? r.continue() : r.abort('blockedbyclient')));
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Network.enable');
-  const reqs = new Map<string, { url?: string; type?: string; bytes?: number }>();
-  cdp.on('Network.responseReceived', (e) => reqs.set(e.requestId, { ...reqs.get(e.requestId), url: e.response.url, type: e.type }));
-  cdp.on('Network.loadingFinished', (e) => reqs.set(e.requestId, { ...reqs.get(e.requestId), bytes: e.encodedDataLength }));
+// N59: 作品集、關於、日記、主題標籤頁也照同一套 (astro.config.mjs 的 pageFonts pages)。
+// 每頁都只該抓第 0 片 + 自己的小檔; 多抓共用切片 = 那頁的小檔漏收字。
+const PAGES: [string, number | null][] = [
+  ['/year/2026/', FONT_KB],
+  ['/projects/', null],
+  ['/projects/how-nca-works/', null],
+  ['/projects/rpu-system/', null],
+  ['/about/', null],
+  ['/diary/', 0],   // 列表頁中文都是像素字, 粉圓只用到第 0 片 → 不會抓小檔, 只檢查沒多抓共用切片
+  ['/diary/2026-03-23-first-diary/', null],
+  ['/translations/tags/', 0],   // 同上
+  ['/translations/tags/seasons/', null],
+];
 
-  await page.goto('/year/2026/', { waitUntil: 'load' });
-  await page.waitForLoadState('networkidle').catch(() => {});
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(500);
+for (const [path, limit] of PAGES) {
+  test(`${path} 只抓第 0 片粉圓 + 自己的小檔`, async ({ page, context, baseURL }) => {
+    const origin = new URL(baseURL!).origin;
+    await context.route('**/*', (r) => (r.request().url().startsWith(origin) ? r.continue() : r.abort('blockedbyclient')));
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Network.enable');
+    const reqs = new Map<string, { url?: string; type?: string; bytes?: number }>();
+    cdp.on('Network.responseReceived', (e) => reqs.set(e.requestId, { ...reqs.get(e.requestId), url: e.response.url, type: e.type }));
+    cdp.on('Network.loadingFinished', (e) => reqs.set(e.requestId, { ...reqs.get(e.requestId), bytes: e.encodedDataLength }));
 
-  const fonts = [...reqs.values()].filter((r) => r.type === 'Font' && r.bytes != null && r.url?.startsWith(origin));
-  const paths = fonts.map((r) => new URL(r.url!).pathname);
-  const shared = paths.filter((p) => /^\/fonts\/openhuninn\/oh-\d+\.woff2$/.test(p));
-  expect(shared, '共用粉圓切片只該剩第 0 片').toEqual(['/fonts/openhuninn/oh-00.woff2']);
-  expect(paths.some((p) => p.startsWith('/fonts/openhuninn/page/')), '這頁自己的粉圓小檔').toBe(true);
-  const kb = fonts.reduce((n, r) => n + r.bytes!, 0) / 1024;
-  expect(kb, `字型總量 ${kb.toFixed(1)} KB`).toBeLessThan(FONT_KB);
-});
+    await page.goto(path, { waitUntil: 'load' });
+    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
+
+    const fonts = [...reqs.values()].filter((r) => r.type === 'Font' && r.bytes != null && r.url?.startsWith(origin));
+    const paths = fonts.map((r) => new URL(r.url!).pathname);
+    const shared = paths.filter((p) => /^\/fonts\/openhuninn\/oh-\d+\.woff2$/.test(p));
+    expect(shared, '共用粉圓切片只該剩第 0 片').toEqual(['/fonts/openhuninn/oh-00.woff2']);
+    if (limit !== 0) expect(paths.some((p) => p.startsWith('/fonts/openhuninn/page/')), '這頁自己的粉圓小檔').toBe(true);
+    if (limit) {
+      const kb = fonts.reduce((n, r) => n + r.bytes!, 0) / 1024;
+      expect(kb, `字型總量 ${kb.toFixed(1)} KB`).toBeLessThan(limit);
+    }
+  });
+}
 
 // 切小檔只是省流量: 字型檔壞掉 / 讀不到 site-shell.css 時只 warn, 那頁照舊用共用切片, 不能把整個 build 擋下來
 test.describe('page-fonts 出錯時降級, 不擋 build', () => {
