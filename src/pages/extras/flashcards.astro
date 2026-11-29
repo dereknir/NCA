@@ -75,14 +75,27 @@ const data = flashcardDecks();
       const r = await fetch(`/extras/flashcards/decks/${encodeURIComponent(id)}.json`, { signal });
       if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
       const d = await r.json();
-      if (!d || !Array.isArray(d.cards)) throw new Error('bad deck');
-      return d;
+      // 檔案壞了 (部署到一半、被別的東西蓋掉) 就當沒抓到, 不拿半套的牌去畫。每張卡的欄位看 src/lib/flashcards.ts 的 Card
+      const str = v => typeof v === 'string', num = v => typeof v === 'number' && isFinite(v);
+      const ok = d && str(d.title) && Array.isArray(d.cards) && d.cards.length > 0 && d.cards.every(c => c && typeof c === 'object'
+        && str(c.k) && c.k && str(c.h) && c.h && str(c.r) && str(c.p) && str(c.ja) && str(c.zh)
+        && num(c.n) && num(c.s) && num(c.e) && Array.isArray(c.f) && c.f.every(str));
+      if (!ok) throw new Error('bad deck');
+      // id 用我要的那個, 不看檔案裡寫的: 進度、「上次看的」都記在下拉選單的 id 底下
+      return { id, title: d.title, cards: d.cards };
+    }
+    const btns = [$('fc-again'), $('fc-flip'), $('fc-know')];
+    // 沒牌的時候 (載入中、沒載到) 三顆按鈕按了也沒用, 直接關掉; 載入中另外標 aria-busy
+    function setState(state) {
+      table.dataset.state = state;
+      if (state === 'loading') table.setAttribute('aria-busy', 'true'); else table.removeAttribute('aria-busy');
+      for (const b of btns) b.disabled = state !== 'ready';
     }
     // 桌上三種樣子: loading (空白的卡, 位置先佔著, 版面不跳)、ready、error (訊息 + 重試)
     function clearTable(state) {
       deck = null; queue = []; cur = null; flipped = false;
       cancelAnimationFrame(raf); x = 0; v = 0; returning = false; place();
-      table.dataset.state = state;
+      setState(state);
       front.textContent = ''; front.hidden = false; back.hidden = true;
       card.setAttribute('aria-pressed', 'false');
       done.hidden = true;
@@ -119,7 +132,7 @@ const data = flashcardDecks();
         DECKS.set(id, d);
       }
       deck = d;
-      table.dataset.state = 'ready';
+      setState('ready');
       err.hidden = true;
       store.last = deck.id;
       const known = new Set(knownOf(deck.id));
@@ -148,7 +161,7 @@ const data = flashcardDecks();
         back.innerHTML =
           `<span class="fc-h" lang="ja">${esc(cur.h)}</span>` +
           (cur.r ? `<span class="fc-r" lang="ja">${esc(cur.r)}</span>` : '') +
-          `<span class="fc-p">${esc(cur.p)} · 在 ${cur.n} 句出現</span>` +
+          `<span class="fc-p">${esc(cur.p)} · 在 ${esc(String(cur.n))} 句出現</span>` +
           `<span class="fc-line" lang="ja">${line}</span>` +
           (cur.zh ? `<span class="fc-zh">${esc(cur.zh)}</span>` : '') +
           (cur.f.length > 1 ? `<span class="fc-f" lang="ja">變化: ${cur.f.map(esc).join('、')}</span>` : '');
@@ -234,9 +247,9 @@ const data = flashcardDecks();
       v = dir * Math.sqrt(2 * FRICTION * (w + Math.max(0, -dir * x)));   // 算到整個桌寬: 每幀離散減速會少走一點, 留餘裕過 0.9 那條線
       step();
     };
-    $('fc-know').addEventListener('click', () => fling(1));
-    $('fc-again').addEventListener('click', () => fling(-1));
-    $('fc-flip').addEventListener('click', flip);
+    btns[2].addEventListener('click', () => fling(1));
+    btns[0].addEventListener('click', () => fling(-1));
+    btns[1].addEventListener('click', flip);
     reset.addEventListener('click', () => { store[deck.id] = []; save(); load(deck.id); card.focus(); });
     sel.addEventListener('change', () => load(sel.value));
     retry.addEventListener('click', () => load(wantId));
@@ -286,6 +299,7 @@ const data = flashcardDecks();
   .fc-done { text-align: center; }
   .fc-btns { display: flex; gap: .6rem; justify-content: center; }
   .fc-btns button, .fc-done button { min-height: 44px; min-width: 88px; background: #15142c; color: #fff; border: 1px solid #6c7bd8; border-radius: 6px; padding: 0 .8rem; }
+  .fc-btns button:disabled { opacity: .5; }
   .fc-btns button:focus-visible, .fc-done button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
   .fc-help { color: #b8c2e0; font-size: .8rem; text-align: center; margin: 0; }
 </style>
