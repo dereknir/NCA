@@ -78,6 +78,10 @@
     /* 圖例改一排橫滑 (原本折成 6~7 行, 吃掉 240px) */
     #legend{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
     #legend span{flex:none}
+    /* 句數是 script 跑完才填: 空著時搜尋框擠上第一排, 填了又被擠下去, 整排工具列跟星圖往下跳 (CLS 0.09)。
+       手機本來就是句數自己一排, 先把那排佔好 */
+    .meta{flex:1 0 100%;min-height:1.6em}
+    .spacer{display:none}
     aside{display:none;position:fixed;left:8px;right:8px;bottom:8px;max-height:45vh;z-index:8;
       border:1px solid var(--line);border-radius:12px;background:rgba(12,18,34,.97);padding:14px 16px}
     aside.has-pin{display:block}
