@@ -12,7 +12,7 @@ const PAGES = [
 ];
 
 for (const path of PAGES) {
-  test(`手機慢網路 ${path} script 跑完不跳版 (CLS < 0.05)`, async ({ page, context }, info) => {
+  test(`手機慢網路 ${path} script 跑完不跳版 (CLS < 0.01)`, async ({ page, context }, info) => {
     test.skip(info.project.name !== 'mobile', '只有手機寬會換行');
     test.setTimeout(60_000);
     await page.route(/\.woff2/, (r) => r.abort());
@@ -26,9 +26,11 @@ for (const path of PAGES) {
       }).observe({ type: 'layout-shift', buffered: true });
     });
     await page.goto(path, { waitUntil: 'load' });
-    // 打字機每字 70ms, 最長的歌名打完要 2 秒多
-    await page.waitForTimeout(3000);
+    // 等 script 真的跑完: 星圖句數填好 / 歌名打完 (打完會放掉 min-height), 再多等一下讓位移記錄進來
+    if (path === '/star-map/') await expect(page.locator('#meta')).not.toBeEmpty();
+    else await expect.poll(() => page.locator('#songTitle').evaluate((el) => el.dataset.typed === '1' && el.style.minHeight === ''), { timeout: 10_000 }).toBe(true);
+    await page.waitForTimeout(500);
     const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
-    expect(cls, `CLS ${cls.toFixed(3)}`).toBeLessThan(0.05);
+    expect(cls, `CLS ${cls.toFixed(3)}`).toBeLessThan(0.01);   // 修好後是 0
   });
 }
