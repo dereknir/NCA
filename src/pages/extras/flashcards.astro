@@ -28,7 +28,7 @@ const data = flashcardDecks();
     <p class="fc-stat" id="fc-stat" aria-live="polite"></p>
 
     <div class="fc-table" id="fc-table">
-      <button class="fc-card" id="fc-card" type="button" aria-describedby="fc-help">
+      <button class="fc-card" id="fc-card" type="button" aria-pressed="false" aria-describedby="fc-help">
         <span class="fc-front" lang="ja"></span>
         <span class="fc-back" hidden></span>
       </button>
@@ -43,18 +43,25 @@ const data = flashcardDecks();
     <p class="fc-help" id="fc-help">空白鍵翻面, ← / → 分類; 手機直接拖卡片甩出去。</p>
   </section>
 
-  <script is:inline type="application/json" id="fc-data" set:html={JSON.stringify(data)}></script>
+  <script is:inline type="application/json" id="fc-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')}></script>
   <script is:inline>
   (() => {
     const DATA = JSON.parse(document.getElementById('fc-data').textContent);
     const KEY = 'nca-flashcards-v1';
+    // 進度: { last: 歌的 id, <歌的 id>: [記得的原形…] }。讀到壞掉的東西 (別的版本、手動改過) 就當沒有, 不讓整頁掛掉
     let store = {};
     try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+    if (!store || typeof store !== 'object' || Array.isArray(store)) store = {};
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+    const knownOf = id => {
+      const a = Array.isArray(store[id]) ? store[id].filter(k => typeof k === 'string') : [];
+      store[id] = a;
+      return a;
+    };
 
     const $ = id => document.getElementById(id);
     const sel = $('fc-song'), card = $('fc-card'), front = card.querySelector('.fc-front'), back = card.querySelector('.fc-back');
-    const stat = $('fc-stat'), done = $('fc-done'), table = $('fc-table');
+    const stat = $('fc-stat'), done = $('fc-done'), table = $('fc-table'), reset = $('fc-reset');
     let deck = null, queue = [], cur = null, flipped = false;
 
     const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -63,20 +70,23 @@ const data = flashcardDecks();
       deck = DATA.find(d => d.id === id) || DATA[0];
       sel.value = deck.id;
       store.last = deck.id;
-      const known = new Set((store[deck.id] || []));
+      const known = new Set(knownOf(deck.id));
       queue = deck.cards.filter(c => !known.has(c.k));
       save(); next();
     }
     function next() {
-      const known = (store[deck.id] || []).length;
-      stat.textContent = `${deck.title}: 記得 ${known} / ${deck.cards.length}, 剩 ${queue.length} 張`;
+      // 只算現在這副牌裡還有的詞 (歌詞索引重建之後, 舊進度裡可能有已經不在牌裡的詞)
+      const known = new Set(knownOf(deck.id));
+      const n = deck.cards.filter(c => known.has(c.k)).length;
+      const hadFocus = card.contains(document.activeElement);
       cur = queue[0] || null;
       card.hidden = !cur; done.hidden = !!cur;
-      if (!cur) return;
+      stat.textContent = `${deck.title}: 記得 ${n} / ${deck.cards.length}, 剩 ${queue.length} 張` + (cur ? `。下一張: ${cur.h}` : '');
+      x = 0; v = 0; returning = false; place();
+      if (!cur) { if (hadFocus) reset.focus(); return; }
       flipped = false; back.hidden = true; front.hidden = false;
+      card.setAttribute('aria-pressed', 'false');
       front.textContent = cur.h;
-      card.setAttribute('aria-label', `${cur.h}, 按一下翻面`);
-      x = 0; v = 0; place();
     }
     function flip() {
       if (!cur) return;
@@ -90,45 +100,49 @@ const data = flashcardDecks();
           `<span class="fc-line" lang="ja">${line}</span>` +
           (cur.zh ? `<span class="fc-zh">${esc(cur.zh)}</span>` : '') +
           (cur.f.length > 1 ? `<span class="fc-f" lang="ja">變化: ${cur.f.map(esc).join('、')}</span>` : '');
-        card.setAttribute('aria-label', `${cur.h}${cur.r ? ' 讀作 ' + cur.r : ''}, ${cur.p}`);
-      } else card.setAttribute('aria-label', `${cur.h}, 按一下翻面`);
+      }
+      // 按鈕的名字就是卡片上看得到的字 (翻面後含例句跟中文), 不另外蓋 aria-label
+      card.setAttribute('aria-pressed', String(flipped));
       back.hidden = !flipped; front.hidden = flipped;
     }
     function decide(know) {
       if (!cur) return;
       queue.shift();
-      if (know) (store[deck.id] = store[deck.id] || []).push(cur.k);
+      if (know) knownOf(deck.id).push(cur.k);
       else queue.splice(Math.min(queue.length, 4), 0, cur);   // 再看: 隔幾張再出來
       save(); next();
     }
 
-    // 拖曳: 1:1 跟手, 放手後照放手速度滑, 只有摩擦減速 (沒有回彈彈簧); 速度不夠就停在原地, 之後用摩擦滑回中間
-    let x = 0, v = 0, drag = null, raf = 0, moved = false;
+    // 拖曳: 1:1 跟手, 放手後照放手速度滑, 只有摩擦減速 (沒有回彈彈簧)。
+    // 速度不夠、停在桌上 → 用同樣的摩擦滑回中間 (只有這段會停在 0); 往反方向甩得夠快就照物理越過中間繼續走
+    let x = 0, v = 0, drag = null, raf = 0, moved = false, returning = false;
     const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const FRICTION = 2600;          // px/s², 跟桌面摩擦一樣固定減速
     function place() { card.style.transform = `translateX(${x}px) rotate(${x / 40}deg)`; }
-    function step(t0) {
+    function step() {
       cancelAnimationFrame(raf);
-      let last = t0;
+      let last = performance.now();
       const tick = now => {
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
         const w = table.clientWidth;
-        if (Math.abs(x) > w * 0.9) { const k = x > 0; x = 0; v = 0; place(); decide(k); return; }
+        if (Math.abs(x) > w * 0.9) { const k = x > 0; x = 0; v = 0; returning = false; place(); decide(k); return; }
         const dv = FRICTION * dt;
-        if (Math.abs(v) <= dv) {
-          // 停下來: 沒甩出去就讓它自己滑回中間 (同樣的摩擦, 用剛好能停在 0 的初速)
+        if (!returning && Math.abs(v) <= dv) {
           if (Math.abs(x) < 0.5) { x = 0; v = 0; place(); return; }
+          // 停下來了, 沒甩出去: 給剛好能用同樣摩擦停在 0 的初速滑回去
+          returning = true;
           v = -Math.sign(x) * Math.sqrt(2 * FRICTION * Math.abs(x));
-        } else v -= Math.sign(v) * dv;
+        } else if (Math.abs(v) > dv) v -= Math.sign(v) * dv;
         const nx = x + v * dt;
-        if (Math.sign(nx) !== Math.sign(x) && Math.abs(x) < w * 0.9 && x !== 0 && Math.sign(v) !== Math.sign(x)) { x = 0; v = 0; place(); return; }
+        if (returning && (nx === 0 || Math.sign(nx) !== Math.sign(x) || Math.abs(v) <= dv)) { x = 0; v = 0; returning = false; place(); return; }
         x = nx; place();
         raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
     }
     card.addEventListener('pointerdown', e => {
-      cancelAnimationFrame(raf);
+      if (drag || e.button !== 0) return;          // 第二根手指、右鍵不接手
+      cancelAnimationFrame(raf); returning = false;
       drag = { id: e.pointerId, sx: e.clientX - x, hist: [[e.timeStamp, e.clientX]] };
       moved = false;
       card.setPointerCapture(e.pointerId);
@@ -138,13 +152,14 @@ const data = flashcardDecks();
       x = e.clientX - drag.sx;
       if (Math.abs(x) > 6) moved = true;
       drag.hist.push([e.timeStamp, e.clientX]);
-      if (drag.hist.length > 6) drag.hist.shift();
+      while (drag.hist.length > 2 && e.timeStamp - drag.hist[0][0] > 100) drag.hist.shift();   // 只看最後約 100ms
       place();
     });
     const up = e => {
       if (!drag || e.pointerId !== drag.id) return;
       const h = drag.hist, a = h[0], b = h[h.length - 1];
-      v = b[0] > a[0] && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / ((b[0] - a[0]) / 1000) : 0;
+      // pointercancel = 瀏覽器接手 (例如改成捲動), 不算甩
+      v = e.type === 'pointerup' && b[0] > a[0] && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / ((b[0] - a[0]) / 1000) : 0;
       drag = null;
       if (reduce()) {   // 減少動態: 不滑, 拖過一半就直接分類, 不然直接放回中間
         const w = table.clientWidth, k = x > 0, out = Math.abs(x) > w * 0.4;
@@ -152,29 +167,40 @@ const data = flashcardDecks();
         if (out) decide(k);
         return;
       }
-      step(performance.now());
+      step();
     };
     card.addEventListener('pointerup', up);
     card.addEventListener('pointercancel', up);
     card.addEventListener('click', e => { if (moved) { e.preventDefault(); moved = false; return; } flip(); });
 
-    // 按鈕 / 鍵盤: 給它一個剛好能滑出桌面的初速, 跟手甩的路徑一樣
-    const fling = dir => { if (!cur) return; if (reduce()) { decide(dir > 0); return; } const w = table.clientWidth; v = dir * Math.sqrt(2 * FRICTION * w); step(performance.now()); };
+    // 按鈕 / 鍵盤: 給它一個剛好能從中間滑出桌面的初速, 跟手甩的路徑一樣
+    const fling = dir => {
+      if (!cur || drag) return;
+      if (reduce()) { decide(dir > 0); return; }
+      const w = table.clientWidth;
+      returning = false;
+      v = dir * Math.sqrt(2 * FRICTION * (w + Math.max(0, -dir * x)));   // 算到整個桌寬: 每幀離散減速會少走一點, 留餘裕過 0.9 那條線
+      step();
+    };
     $('fc-know').addEventListener('click', () => fling(1));
     $('fc-again').addEventListener('click', () => fling(-1));
     $('fc-flip').addEventListener('click', flip);
-    $('fc-reset').addEventListener('click', () => { store[deck.id] = []; save(); load(deck.id); });
+    reset.addEventListener('click', () => { store[deck.id] = []; save(); load(deck.id); card.focus(); });
     sel.addEventListener('change', () => load(sel.value));
     document.addEventListener('keydown', e => {
-      if (e.target instanceof HTMLSelectElement || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      // 在輸入框 (指令列、搜尋)、下拉選單裡打字, 或有對話框開著時不搶鍵 (跟 site-shell.js 一樣的判斷)
+      if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (t instanceof Element && (t.isContentEditable || t.closest('input, textarea, select'))) return;
+      if (document.querySelector('dialog:modal, dialog[open]')) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); fling(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); fling(-1); }
-      else if (e.key === ' ' && e.target !== card && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); flip(); }
+      else if (e.key === ' ' && t !== card && !(t instanceof HTMLButtonElement)) { e.preventDefault(); flip(); }
     });
     // 歌詞頁的入口帶 ?song=, 比上次看的那副優先
     let want = null;
     try { want = new URLSearchParams(location.search).get('song'); } catch (e) {}
-    load(DATA.some(d => d.id === want) ? want : (store.last || DATA[0].id));
+    load(DATA.some(d => d.id === want) ? want : (typeof store.last === 'string' ? store.last : DATA[0].id));
   })();
   </script>
 </BaseLayout>
