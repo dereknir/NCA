@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""
+build_font_fallbacks.py — 字型還沒到時的替身 (@font-face local() + size-adjust / ascent-override)
+
+慢網路像素字 (PX / PX10)、DotGothic16、粉圓要好幾秒才到, 之前先用系統字排:
+系統字英數、「·」的寬度跟行高都跟像素字不一樣, 字一到 hero 換行、整頁往下推 (CLS)。
+這支照 public/fonts/ 裡的字型檔量出每個字的寬度、上下高, 產生替身 family
+(PX-fb / PX-JA-fb / PX10-fb / OH-fb / PX-fb-sp / DG-fb), 寫進 public/css/site-shell.css 兩個註解標記之間。
+font-family 裡替身排在網路字型後面、系統字前面 → 字到了就用不到, 畫面跟以前一樣。
+
+- 英數: Arial 同寬的字 (Arial / Liberation Sans / Arimo …), 照「像素字寬 ÷ Arial 寬」分桶 (每桶 ±2.5%), 各自 size-adjust
+- 像素字是全形、Arial 很窄的 (· “ ” © …): 等寬字 (.6em) 放大成 1em
+- 中日文、箭頭、框線: 系統 CJK 字本來就 1em, 只對齊上下高度
+- 空白: 像素字沒有, 但替身要收 U+20 才會變成「第一個可用字型」(行高照它算), 不縮放、用各平台 sans-serif 本來那套
+- unicode-range 只收網路字型有的字 → 沒有的字字到前後都走後面的系統字
+
+重切像素字 (build_pixel_fonts.py) 之後重跑一次就好 (新字會進對的桶):
+    python scripts/build_font_fallbacks.py
+依賴: pip install fonttools brotli
+"""
+import math
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+from fontTools.ttLib import TTFont
+
+ROOT = Path(__file__).parent.parent
+FONTS = ROOT / "public" / "fonts"
+CSS = ROOT / "public" / "css" / "site-shell.css"
+MARK = ("/* 字型替身: scripts/build_font_fallbacks.py 產生, 別手改 */", "/* 字型替身結束 */")
+
+# local() 用字型的全名 / PostScript 名比對 (不是 family 名), 所以兩種都列。順序: Apple → Windows → Linux → Android
+LAT = ("local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), "
+       "local('Helvetica'), local('Roboto'), local('Roboto-Regular')")
+MONO = ("local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), "
+        "local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), "
+        "local('DroidSansMono'), local('Roboto Mono')")
+_CJK = ("local('Noto Sans CJK TC'), local('NotoSansCJKtc-Regular'), local('Noto Sans TC'), local('Source Han Sans TC'), "
+        "local('WenQuanYi Zen Hei'), local('Droid Sans Fallback')")
+CJK_TC = ("local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), "
+          + _CJK)
+CJK_JA = ("local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), "
+          "local('Noto Sans CJK JP'), local('NotoSansCJKjp-Regular'), local('Microsoft JhengHei'), "
+          "local('MicrosoftJhengHeiRegular'), " + _CJK + ", local('PingFang TC'), local('PingFangTC-Regular')")
+# 空白: 跟後面的系統字堆疊 (PingFang TC / 正黑體 / sans-serif; 日文 Hiragino / Yu Gothic) 拿到的同一套, 字到之後空白一樣寬
+_SP = ("local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), "
+       "local('Roboto'), local('Roboto-Regular')")
+SP_TC = ("local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), "
+         + _SP)
+SP_JA = "local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), " + _SP
+CJK_R = "U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF"
+SYM_R = "U+2014, U+2026, U+203B, U+2160-216B, U+2190-21FF, U+2460-2473, U+2500-25FF"
+
+# Arial 的 advance (units/2048; Liberation Sans 跟它同寬)。像素字 / 粉圓有、這裡沒有的字不進替身
+ARIAL = {
+    0x21: 569, 0x22: 727, 0x23: 1139, 0x24: 1139, 0x25: 1821, 0x26: 1366, 0x27: 391, 0x28: 682, 0x29: 682,
+    0x2A: 797, 0x2B: 1196, 0x2C: 569, 0x2D: 682, 0x2E: 569, 0x2F: 569, 0x30: 1139, 0x31: 1139, 0x32: 1139,
+    0x33: 1139, 0x34: 1139, 0x35: 1139, 0x36: 1139, 0x37: 1139, 0x38: 1139, 0x39: 1139, 0x3A: 569, 0x3B: 569,
+    0x3C: 1196, 0x3D: 1196, 0x3E: 1196, 0x3F: 1139, 0x40: 2079, 0x41: 1366, 0x42: 1366, 0x43: 1479,
+    0x44: 1479, 0x45: 1366, 0x46: 1251, 0x47: 1593, 0x48: 1479, 0x49: 569, 0x4A: 1024, 0x4B: 1366,
+    0x4C: 1139, 0x4D: 1706, 0x4E: 1479, 0x4F: 1593, 0x50: 1366, 0x51: 1593, 0x52: 1479, 0x53: 1366,
+    0x54: 1251, 0x55: 1479, 0x56: 1366, 0x57: 1933, 0x58: 1366, 0x59: 1366, 0x5A: 1251, 0x5B: 569, 0x5C: 569,
+    0x5D: 569, 0x5E: 961, 0x5F: 1139, 0x60: 682, 0x61: 1139, 0x62: 1139, 0x63: 1024, 0x64: 1139, 0x65: 1139,
+    0x66: 569, 0x67: 1139, 0x68: 1139, 0x69: 455, 0x6A: 455, 0x6B: 1024, 0x6C: 455, 0x6D: 1706, 0x6E: 1139,
+    0x6F: 1139, 0x70: 1139, 0x71: 1139, 0x72: 682, 0x73: 1024, 0x74: 569, 0x75: 1139, 0x76: 1024, 0x77: 1479,
+    0x78: 1024, 0x79: 1024, 0x7A: 1024, 0x7B: 684, 0x7C: 532, 0x7D: 684, 0x7E: 1196, 0xA9: 1509, 0xB0: 819,
+    0xB1: 1124, 0xB2: 682, 0xB7: 682, 0xD7: 1196, 0xE9: 1139, 0x14D: 1139, 0x1D0: 455, 0x3B2: 1178,
+    0x2013: 1139, 0x2014: 2048, 0x201C: 682, 0x201D: 682, 0x2026: 2048, 0x2039: 682, 0x203A: 682,
+    0x203C: 1024, 0x2190: 2048, 0x2191: 1024, 0x2192: 2048, 0x2193: 1024, 0x2212: 1196, 0x2248: 1124,
+    0x2260: 1124, 0x2264: 1124, 0x2265: 1124, 0x2500: 1451, 0x25A0: 1237, 0x25B2: 2027, 0x2640: 1536,
+    0x2642: 1536, 0x266A: 1024,
+}
+
+
+def advances(path: Path) -> dict[int, float]:
+    f = TTFont(path)
+    upm = f["head"].unitsPerEm
+    hmtx = f["hmtx"]
+    return {cp: hmtx[g][0] / upm for cp, g in f.getBestCmap().items()}
+
+
+def ranges(cps) -> str:
+    cps = sorted(cps)
+    out, i = [], 0
+    while i < len(cps):
+        j = i
+        while j + 1 < len(cps) and cps[j + 1] == cps[j] + 1:
+            j += 1
+        out.append(f"U+{cps[i]:X}" if i == j else f"U+{cps[i]:X}-{cps[j]:X}")
+        i = j + 1
+    return ", ".join(out)
+
+
+def parse_ranges(s: str) -> set[int]:
+    out = set()
+    for part in filter(None, (p.strip() for p in s.split(","))):
+        a, _, b = part[2:].partition("-")
+        out.update(range(int(a, 16), int(b or a, 16) + 1))
+    return out
+
+
+def pct(v: float) -> str:
+    return f"{v * 100:.1f}".rstrip("0").rstrip(".") + "%"
+
+
+def face(fam, src, rng, size, asc, desc) -> str:
+    sz = f" size-adjust: {pct(size)};" if abs(size - 1) > 1e-6 else ""
+    # size-adjust 會連 ascent-override 一起放大, 所以先除掉
+    ov = f" ascent-override: {pct(asc / size)}; descent-override: {pct(desc / size)}; line-gap-override: 0%;"
+    return f"@font-face {{ font-family: '{fam}'; src: {src}; unicode-range: {rng};{sz}{ov} }}"
+
+
+def vmetrics(path: Path) -> tuple[float, float]:
+    f = TTFont(path)
+    upm = f["head"].unitsPerEm
+    return f["hhea"].ascent / upm, -f["hhea"].descent / upm
+
+
+def family(fam, font, space, cjk, extra_cjk="") -> list[str]:
+    """一個替身 family: 空白 + 英數分桶 + 全形標點 + CJK"""
+    path = FONTS / font
+    adv = advances(path)
+    asc, desc = vmetrics(path)
+    sym = parse_ranges(extra_cjk + ", " + SYM_R)
+    arial = {cp: w / 2048 for cp, w in ARIAL.items()}
+    half, wide = [], []
+    for cp, w in adv.items():
+        if not (0x21 <= cp < 0x2E80) or cp in sym or not w or cp not in arial:
+            continue
+        r = w / arial[cp]
+        if w < 0.9 and r < 1.5:
+            half.append((cp, r))
+        elif w >= 0.9 and arial[cp] < 0.8:
+            wide.append(cp)
+    out = [f"/* {fam} ({font}) */"]
+    if space:
+        out.append(face(fam, space, "U+20", 1, asc, desc))
+    bins = defaultdict(list)
+    for cp, r in half:
+        bins[round(math.log(r) / math.log(1.05))].append((cp, r))
+    for k in sorted(bins):
+        items = bins[k]
+        size = math.exp(sum(math.log(r) for _, r in items) / len(items))
+        out.append(face(fam, LAT, ranges(cp for cp, _ in items), size, asc, desc))
+    if wide:
+        out.append(face(fam, MONO, ranges(wide), 1 / 0.6, asc, desc))
+    out.append(face(fam, cjk, (extra_cjk + ", " if extra_cjk else "") + SYM_R + ", " + CJK_R, 1, asc, desc))
+    return out
+
+
+def build() -> str:
+    out = []
+    out += family("PX-fb", "pixel/fp12-site-zh_hant.woff2", SP_TC, CJK_TC)
+    out += family("PX-JA-fb", "pixel/fp12-site-ja.woff2", SP_JA, CJK_JA)
+    out += family("PX10-fb", "pixel/fp10-site-zh_hant.woff2", SP_TC, CJK_TC)
+    # 粉圓自己的 unicode-range 就不含空白 (字到之後行高也照系統字), 替身也不收空白, 前後一樣
+    out += family("OH-fb", "openhuninn/oh-00.woff2", None, CJK_TC, "U+203C, U+22EF")
+    # live 三頁的像素字後面接 DotGothic16 (它有 .5em 的空白): 空白替身用等寬字縮到 .5em, 高度照像素字
+    asc, desc = vmetrics(FONTS / "pixel/fp12-site-zh_hant.woff2")
+    out.append("/* PX-fb-sp: live 三頁 (像素字 → DotGothic16) 的空白 */")
+    out.append(face("PX-fb-sp", MONO, "U+20", 0.5 / 0.6, asc, desc))
+    # DotGothic16: 半形一律 .5em 等寬 (空白也有) → 等寬字 .6 縮成 .5
+    dg = FONTS / "dotgothic16/dg16-site.woff2"
+    asc, desc = vmetrics(dg)
+    adv = advances(dg)
+    half = [cp for cp, w in adv.items() if 0x20 <= cp < 0x2E80 and abs(w - 0.5) < 1e-6]
+    out.append("/* DG-fb (dotgothic16/dg16-site.woff2) */")
+    out.append(face("DG-fb", MONO, ranges(half), 0.5 / 0.6, asc, desc))
+    full = [cp for cp, w in adv.items() if 0x20 <= cp < 0x2E80 and w >= 0.9]
+    out.append(face("DG-fb", CJK_JA, ranges(sorted(set(full) | parse_ranges(SYM_R))) + ", " + CJK_R, 1, asc, desc))
+    return "\n".join(out)
+
+
+def main():
+    css = CSS.read_text(encoding="utf-8")
+    a, b = css.find(MARK[0]), css.find(MARK[1])
+    if a < 0 or b < a:
+        sys.exit(f"{CSS} 找不到替身標記")
+    new = css[: a + len(MARK[0])] + "\n" + build() + "\n" + css[b:]
+    if new != css:
+        CSS.write_text(new, encoding="utf-8")
+    print(f"✓ {CSS.relative_to(ROOT)}: {build().count('@font-face')} 條替身 @font-face")
+
+
+if __name__ == "__main__":
+    main()
