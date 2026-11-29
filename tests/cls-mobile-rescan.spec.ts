@@ -34,3 +34,38 @@ for (const path of PAGES) {
     expect(cls, `CLS ${cls.toFixed(3)}`).toBeLessThan(0.01);   // 修好後是 0
   });
 }
+
+// 年表: 今日卡片、chips、整條時間軸都是最後那支 script 畫的。慢手機 (CPU 4x) 先畫出空的 main + 搜尋框 + footer,
+// script 跑完再塞進來 → 搜尋框被推下去 200px、footer 推出畫面 (0.12, 大概一半的機率)。#tl 還空著時先藏住
+test('手機慢網路 + 慢 CPU /live/timeline/ script 跑完不跳版 (CLS < 0.01)', async ({ page, context }, info) => {
+  test.skip(info.project.name !== 'mobile', '只量手機');
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.route(/\.woff2/, (r) => r.abort());
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 100_000, uploadThroughput: 1_000_000 });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.addInitScript(() => {
+    (window as unknown as { __cls: number }).__cls = 0;
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as (PerformanceEntry & { value: number })[]) (window as unknown as { __cls: number }).__cls += e.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await page.goto('/live/timeline/', { waitUntil: 'load' });
+  await expect(page.locator('#tl .item').first()).toBeAttached();
+  await page.waitForTimeout(1000);
+  const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+  expect(cls, `CLS ${cls.toFixed(3)}`).toBeLessThan(0.01);
+});
+
+test('年表搜尋不到東西: 搜尋框、chips 照樣看得到 (#tl 不會空著把上面藏掉)', async ({ page }) => {
+  await page.goto('/live/timeline/');
+  await expect(page.locator('#tl .item').first()).toBeAttached();
+  await page.locator('#q').fill('zzzz-一定找不到-zzzz');
+  await expect(page.locator('#tl .tl-none')).toBeVisible();
+  await expect(page.locator('#q')).toBeVisible();
+  await expect(page.locator('#chips button').first()).toBeVisible();
+  await page.locator('#q').fill('');
+  await expect(page.locator('#tl .item').first()).toBeVisible();
+});

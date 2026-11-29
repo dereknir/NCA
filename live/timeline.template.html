@@ -110,6 +110,10 @@
   #today .go{border-radius:0;font-family:'PX-ZH','PX-JA',var(--font)}
   #today .dot{border-radius:0}
   #q{border-radius:0;border-width:2px}
+  /* 年表整頁都是最後那支 script 畫的; 慢手機會先畫出空的 main + 搜尋框 + footer, script 跑完再塞進來 → 整片往下跳。
+     script 畫好 #tl 之前先藏著 (visibility 不佔位移), 塞好的那一幀一起出來 */
+  main:has(#tl:empty) > :not(#tl){visibility:hidden}
+  .tl-none{color:var(--dim);padding:12px 0}
   .item::before{border-radius:0}
   /* ===== hero 著陸場景像素字 (站內適配) ===== */
 </style>
@@ -245,6 +249,8 @@ function render() {
     const yc = document.getElementById(`yc-${y}`);
     if (yc) yc.textContent = `${count} 件`;
   }
+  // 篩到一條都沒有也要放東西進去: #tl 空著時上面的 CSS 會把搜尋框、chips 一起藏掉
+  if (!tl.firstChild) tl.innerHTML = '<p class="tl-none">沒有符合條件的消息</p>';
 }
 const chips = document.getElementById('chips');
 for (const [k, label] of Object.entries(CLS)) {
