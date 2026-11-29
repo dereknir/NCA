@@ -170,7 +170,6 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   }
   document.addEventListener('click', e => {
     const t = e.target as HTMLElement;
-    if (performance.now() - scrubEnd < 500 && t.closest('[data-ll-head]')) return;   // 拖完放開: 已經跳過去了, 瀏覽器補發的那一下 click 不要再算一次
     const m = t.closest<HTMLElement>('.ll-mark');
     if (m && m.closest('[data-song-content]')) { m === cur ? close() : open(m); return; }
     const bar = t.closest<HTMLElement>('[data-ll-head] .wv-b, [data-ll-stick] .wv-b');
@@ -202,9 +201,9 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   }
 
   // ---- 手指在聲波上左右拖: 手指正下方那根 (空的根算最近有短片的) 就是選到的句子, 上面跟著顯示那句; 放開才跳 ----
-  // 直的拖照樣捲頁 (CSS touch-action: pan-y, 瀏覽器接手時會送 pointercancel); 橫向動超過 6px 才算拖, 不然交給 click
+  // 直的拖照樣捲頁、兩指照樣縮放 (CSS touch-action: pan-y pinch-zoom, 瀏覽器接手時會送 pointercancel); 橫向動超過 6px 才算拖, 不然交給 click
   let sc: { id: number; x0: number; y0: number; on: boolean; strip: HTMLElement; pick: HTMLElement | null } | null = null;
-  let scrubEnd = -Infinity;
+  let eatClick = 0;   // 拖完放開的時間; 瀏覽器可能補發一下 click (落點是捲過去之後手指下面的東西), 只吃這一下
   function pickAt(x: number) {
     if (!sc) return;
     const b = nearestBar(sc.strip, x); if (!b || b === sc.pick) return;
@@ -215,8 +214,9 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     lab.querySelector('b')!.textContent = (b.getAttribute('aria-label') || `第 ${i + 1} 句`).replace(': ', '・');
     lab.querySelector('span')!.textContent = lines[i] ? txt(lines[i], '.ja') : '';
     lab.hidden = false;
+    // absolute 是對 padding box 定位: 扣掉框線寬, 右邊界用 clientWidth
     const hr = head.getBoundingClientRect(), br = b.getBoundingClientRect(), w = lab.offsetWidth;
-    lab.style.left = Math.max(0, Math.min(br.left + br.width / 2 - hr.left - w / 2, hr.width - w)) + 'px';
+    lab.style.left = Math.max(0, Math.min(br.left + br.width / 2 - hr.left - head.clientLeft - w / 2, head.clientWidth - w)) + 'px';
   }
   function endScrub(go: boolean) {
     if (!sc) return;
@@ -224,10 +224,17 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     s.strip.classList.remove('scrubbing'); s.pick?.classList.remove('pick');
     const lab = document.querySelector<HTMLElement>('[data-ll-pick]'); if (lab) lab.hidden = true;
     if (!s.on) return;
-    scrubEnd = performance.now();
+    eatClick = performance.now();
     if (go && s.pick) jump(+s.pick.dataset.i!);
   }
+  document.addEventListener('click', e => {
+    if (!eatClick) return;
+    const fresh = performance.now() - eatClick < 400; eatClick = 0;
+    if (fresh && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   document.addEventListener('pointerdown', e => {
+    eatClick = 0;   // 新的一下就是新的點擊, 不吃
+    if (sc && e.pointerId !== sc.id) { endScrub(false); return; }   // 第二根手指 (要縮放): 取消選句
     if (e.pointerType === 'mouse' || !e.isPrimary) return;
     const strip = (e.target as HTMLElement).closest<HTMLElement>('[data-ll-head] .wv');
     if (strip) sc = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, strip, pick: null };
@@ -330,7 +337,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(onScroll); }, { passive: true });
   addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(onScroll); });
 
-  document.addEventListener('astro:before-swap', () => { close(false); document.querySelector('[data-ll-pop]')?.remove(); document.querySelector('[data-ll-stick]')?.remove(); });
+  document.addEventListener('astro:before-swap', () => { endScrub(false); close(false); document.querySelector('[data-ll-pop]')?.remove(); document.querySelector('[data-ll-stick]')?.remove(); });
   document.addEventListener('astro:page-load', mount);
 </script>
 
@@ -363,14 +370,16 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   .wv-head figcaption { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 10px; font: 12px var(--sh-px); color: var(--sh-ink2); }
   .wv-head figcaption .hint { color: var(--sh-ink3); font-size: 11px; }
   .wv-head { position: relative; }
-  .wv-head .wv { touch-action: pan-y; }   /* 橫向拖交給頁面 (選句), 直的照樣捲頁 */
+  .wv-head .wv { touch-action: pan-y pinch-zoom; }   /* 橫向拖交給頁面 (選句), 直的照樣捲頁 */
   .wv-head .wv-b { cursor: pointer; }
   .wv-head .wv-b.pick .l { background: #fff; }
   .wv-head .wv-b.pick .r { background: rgb(255 255 255 / .35); }
   .wv-head .wv-b.pick::after { content: ''; position: absolute; left: 50%; translate: -50% 0; bottom: -2px; border: 4px solid transparent; border-bottom-color: #fff; border-top: 0; }
-  .wv-pick { position: absolute; top: 6px; z-index: 2; max-width: min(100%, 320px); padding: 4px 8px; background: #0b0b16; border: 2px solid var(--sh-gold); color: var(--sh-ink); font: 12px var(--sh-px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .wv-head .wv-b.pick .o { background: #d9d3ff; }   /* 只有其他版本 (沒有現場) 的根也看得出選中 */
+  .wv-pick { position: absolute; top: 2px; z-index: 2; display: grid; max-width: min(100%, 320px); padding: 3px 8px; background: #0b0b16; border: 2px solid var(--sh-gold); color: var(--sh-ink); font: 12px/1.4 var(--sh-px); pointer-events: none; }
+  .wv-pick > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 兩行: 第幾句・幾支 / 那句日文 (手機上一行放不下, 日文會被切掉) */
   .wv-pick[hidden] { display: none; }
-  .wv-pick b { color: var(--sh-gold); font-weight: normal; margin-right: 6px; }
+  .wv-pick b { color: var(--sh-gold); font-weight: normal; }
   :root[data-paper="on"] .wv-pick { background: #fffaf0; color: #3d3226; }
   .wv-head .wv-b:disabled { cursor: default; pointer-events: none; }   /* 沒有短片的根: 點下去交給整條聲波, 算最近那根 (disabled 按鈕瀏覽器不派發 click, 不然會變死區) */
   .wv-head .wv-b:not(:disabled):hover .l, .wv-head .wv-b:focus-visible .l { background: #fff3c4; }
@@ -394,6 +403,11 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   :root[data-paper="on"] .wv-key { color: #8a7a66; }
   :root[data-paper="on"] .wv-key .k2 { background: #8f86c4; }
   :root[data-paper="on"] .wv-key .me { color: #6b5d4d; }
+  :root[data-paper="on"] .wv-head .wv-b.pick .l { background: #3d3226; }
+  :root[data-paper="on"] .wv-head .wv-b.pick .r { background: rgb(61 50 38 / .3); }
+  :root[data-paper="on"] .wv-head .wv-b.pick::after { border-bottom-color: #3d3226; }
+  :root[data-paper="on"] .wv-pick { border-color: #c9a227; }
+  :root[data-paper="on"] .wv-pick b { color: #8e2c18; }
 
   /* ② 捲進歌詞後: 導覽列下面一條細的 */
   .wv-stick { position: fixed; z-index: 45; padding: 6px 10px; background: #0b0b16; border: 2px solid #1f1838; border-top: 0; box-shadow: 0 4px 0 rgb(0 0 0 / .35); pointer-events: auto; }

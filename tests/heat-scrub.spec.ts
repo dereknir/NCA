@@ -85,9 +85,9 @@ test.describe('現場熱度: 手指左右拖選句', () => {
     await expect(pop.locator('.ll-q [lang=ja]')).toHaveText(ja!);
   });
 
-  test('聲波可以橫向拖 (touch-action: pan-y), 直的還是捲頁', async ({ page }) => {
+  test('聲波可以橫向拖 (touch-action: pan-y pinch-zoom), 兩指照樣能縮放', async ({ page }) => {
     await page.goto(SONG);
     const ta = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ll-head] .wv')!).touchAction);
-    expect(ta).toBe('pan-y');
+    expect(ta).toBe('pan-y pinch-zoom');
   });
 });

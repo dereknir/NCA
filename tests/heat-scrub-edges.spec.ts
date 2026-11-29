@@ -1,0 +1,100 @@
+import { test, expect, type Page } from '@playwright/test';
+// N46 審查補的邊角: 拖完補發的 click、拖完馬上點別根、直的拖捲頁、紙張模式看得出選中、滑鼠拖不選句
+const SONG = '/translations/nishina-wawon/';
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  return (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+}
+async function liveBars(page: Page, block: ScrollLogicalPosition = 'center') {
+  return page.evaluate((block) => {
+    const head = document.querySelector<HTMLElement>('[data-ll-head]')!;
+    head.scrollIntoView({ block });
+    return [...head.querySelectorAll<HTMLButtonElement>('.wv-b:not(:disabled)')].map((b) => {
+      const r = b.getBoundingClientRect(); return { i: +b.dataset.i!, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+  }, block);
+}
+const popJa = (page: Page) => page.locator('[data-ll-pop] .ll-q [lang=ja]');
+const lineJa = (page: Page, i: number) => page.evaluate((i) => document.querySelectorAll('[data-song-content] .lyrics-line')[i]?.querySelector('.ja')?.textContent?.replace(/\s+/g, ' ').trim(), i);
+
+test.describe('現場熱度: 拖曳的邊角', () => {
+  test.skip(({ isMobile }) => !isMobile, '只測手機 (觸控)');
+
+  test('小幅拖 (在點擊容許範圍內) 放開: 補發的 click 不會落到捲過去之後的歌詞上', async ({ page }) => {
+    await page.goto(SONG);
+    const touch = await finger(page);
+    for (const k of [2, 5, 8, 11, 14]) {
+      const b = (await liveBars(page))[k];
+      await page.evaluate(() => { (window as any).__leak = 0; document.addEventListener('click', () => { (window as any).__leak++; }, { once: true }); });
+      await touch('touchStart', b.x, b.y); await touch('touchMove', b.x + 9, b.y);
+      const pickedNow = () => page.evaluate(() => Number(document.querySelector<HTMLElement>('[data-ll-head] .wv-b.pick')?.dataset.i ?? -1));
+      await expect.poll(pickedNow).toBeGreaterThanOrEqual(0);
+      const picked = await pickedNow();
+      await touch('touchEnd');
+      await expect(popJa(page)).toHaveText((await lineJa(page, picked))!);
+      expect(await page.evaluate(() => (window as any).__leak), `bar ${b.i}`).toBe(0);
+      await expect(page.locator('.wcard:not([hidden])')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+    }
+  });
+
+  test('拖完馬上點另一根: 不會被吃掉', async ({ page }) => {
+    await page.goto(SONG);
+    const touch = await finger(page);
+    const bs = await liveBars(page);
+    await touch('touchStart', bs[6].x, bs[6].y);
+    for (let k = 1; k <= 8; k++) await touch('touchMove', bs[6].x + (bs[0].x - bs[6].x) * k / 8, bs[6].y);
+    await touch('touchEnd');
+    await expect(popJa(page)).toHaveText((await lineJa(page, bs[0].i))!);
+    const now = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-ll-head] .wv-b:not(:disabled)')].map((b) => { const r = b.getBoundingClientRect(); return { i: +b.dataset.i!, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }));
+    expect(now[4].y).toBeGreaterThan(0);   // 聲波還在畫面上
+    await page.touchscreen.tap(now[4].x, now[4].y);
+    await expect(popJa(page)).toHaveText((await lineJa(page, now[4].i))!);
+  });
+
+  test('直的拖: 照樣捲頁, 沒有選句、沒有標籤、沒有打開小卡', async ({ page }) => {
+    await page.goto(SONG);
+    const touch = await finger(page);
+    const b = (await liveBars(page))[5];
+    const y0 = await page.evaluate(() => scrollY);
+    await touch('touchStart', b.x, b.y);
+    for (let k = 1; k <= 10; k++) await touch('touchMove', b.x + k, b.y - k * 12);
+    await touch('touchEnd');
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y0 + 40);
+    await expect(page.locator('[data-ll-head] .wv-b.pick')).toHaveCount(0);
+    await expect(page.locator('[data-ll-pick]')).toBeHidden();
+    await expect(page.locator('[data-ll-pop]')).toBeHidden();
+  });
+
+  test('紙本: 選到的那根看得出來', async ({ page }) => {
+    await page.goto(SONG);
+    await page.evaluate(() => { document.documentElement.dataset.paper = 'on'; });
+    const touch = await finger(page);
+    const bs = await liveBars(page);
+    await touch('touchStart', bs[2].x, bs[2].y);
+    for (let k = 1; k <= 6; k++) await touch('touchMove', bs[2].x + (bs[10].x - bs[2].x) * k / 6, bs[2].y);
+    const c = await page.evaluate(() => {
+      const p = document.querySelector('[data-ll-head] .wv-b.pick')!, o = p.nextElementSibling!.matches('.none') ? p.previousElementSibling! : p.nextElementSibling!;
+      return [getComputedStyle(p.querySelector('.l')!).backgroundColor, getComputedStyle(o.querySelector('.l')!).backgroundColor, getComputedStyle(document.querySelector('[data-ll-pick] b')!).color];
+    });
+    expect(c[0]).not.toBe(c[1]);
+    expect(c[2]).not.toBe('rgb(232, 201, 74)');   // 淡金字在米色紙上 1.6:1
+    await touch('touchEnd');
+  });
+});
+
+test('桌機: 滑鼠按住拖不會選句, 點一下照舊', async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  await page.goto(SONG);
+  const bs = await liveBars(page);
+  await page.mouse.move(bs[2].x, bs[2].y); await page.mouse.down();
+  await page.mouse.move(bs[12].x, bs[2].y, { steps: 10 });
+  await expect(page.locator('[data-ll-head] .wv-b.pick')).toHaveCount(0);
+  await expect(page.locator('[data-ll-pick]')).toBeHidden();
+  await page.mouse.up();
+  await page.keyboard.press('Escape');
+  const again = await liveBars(page);
+  await page.mouse.click(again[3].x, again[3].y);
+  await expect(popJa(page)).toHaveText((await lineJa(page, again[3].i))!);
+});
