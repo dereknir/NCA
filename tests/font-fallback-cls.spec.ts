@@ -12,6 +12,10 @@ const CASES: [string, number][] = [
   ['/diary/2026-03-23-first-diary/', 360],
   ['/live/timeline/', 360],
   ['/setlists/', 360],
+  // 替身少收了 i l / ( ) [ ] 這些 (像素字比 Arial 寬 1.5 倍以上): 指令那行字到才換行 (0.24~0.25)
+  ['/live/concerts/', 390],
+  ['/year/2026/', 390],
+  ['/translations/tags/', 390],
 ];
 
 type W = Window & { __cls: number };
