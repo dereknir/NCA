@@ -128,6 +128,36 @@ test.describe('service worker', () => {
     expect(errors).toEqual([]);
   });
 
+  // 慢網路第一次開某副牌: 超過 4 秒 (其他規則在這裡就放棄) 也要等到, 而且存下來
+  test('單字卡: 沒開過的牌回應超過 4 秒照樣載得到, 也進快取', async ({ page, context }) => {
+    test.setTimeout(60_000);
+    const SONG = 'nishina-wawon';
+    const table = page.locator('#fc-table'), sel = page.locator('#fc-song');
+    await withSW(page, `/extras/flashcards/?song=${SONG}`);
+    await expect(table).toHaveAttribute('data-state', 'ready');
+    const other = await sel.locator('option').evaluateAll((os, cur) => os.map((o) => (o as HTMLOptionElement).value).find((v) => v !== cur)!, SONG);
+    const path = `/extras/flashcards/decks/${other}.json`;
+    // service worker 自己發的請求要掛在 context 上才攔得到
+    let hits = 0;
+    await context.route((u) => u.pathname === path, async (route) => {
+      hits++;
+      await new Promise((r) => setTimeout(r, 5500));
+      await route.continue();
+    });
+    const t0 = Date.now();
+    await sel.selectOption(other);
+    await expect(table).toHaveAttribute('data-state', 'loading');
+    await expect(table).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
+    expect(Date.now() - t0).toBeGreaterThan(5000);          // 真的慢過 4 秒, 不是沒攔到
+    expect(hits).toBe(1);                                    // 等的是原本那個請求, 沒有重發
+    await expect(page.locator('#fc-err')).toBeHidden();
+    await expect(sel).toHaveValue(other);
+    await expect.poll(() => page.evaluate(async (p) => {
+      const c = await caches.open('decks-v2');
+      return (await c.keys()).map((r) => new URL(r.url).pathname).includes(p);
+    }, path)).toBe(true);
+  });
+
   test('資料檔、標注工具、404 不進快取; css 部署後馬上拿新版', async ({ page }) => {
     await withSW(page, '/');
     await page.evaluate(async () => {
