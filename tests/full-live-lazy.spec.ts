@@ -30,6 +30,8 @@ window.YT = { Player: function (el, o) {
   if (window.__ytNoReady) window.__yt.ready.push(ready); else setTimeout(ready);
 } }; window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`;
 
+const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+
 // 'noplayer' = 真的 iframe_api 的第一步: 先放一個還沒有 Player 的 window.YT, 再自己去抓 widget (這裡當它沒抓到)
 type Mode = 'ok' | 'abort' | 'never' | 'noplayer';
 /** 外站全部換掉, 回傳「發出過的外站請求」跟一個可以中途改的 iframe_api 模式; hold 放一個 Promise 就等它好了才回 iframe_api */
@@ -45,6 +47,8 @@ async function stub(page: Page, mode: Mode = 'ok') {
       const body = ctl.mode === 'never' ? '' : ctl.mode === 'noplayer' ? 'window.YT = { loading: 1, loaded: 0 };' : FAKE_YT;
       return route.fulfill({ status: 200, contentType: 'text/javascript', body });
     }
+    // 縮圖給一張 1×1 的真圖 (封面那張 <img> 抓不到會被拿掉, 見「縮圖抓不到」那條)
+    if (THUMB.test(url)) return route.fulfill({ status: 200, contentType: 'image/gif', body: GIF });
     return route.fulfill({ status: 404, body: '' });
   });
   return ctl;
@@ -75,6 +79,15 @@ test('剛開頁: 不碰 YouTube 播放器 (只有縮圖), 舞台上是封面 + �
   await expect(page.locator('[data-cover] img')).toHaveAttribute('src', THUMB);
   const box = (await start.boundingBox())!;
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+});
+
+test('縮圖抓不到 (擋廣告 / 連不到 ytimg): 封面不留破圖示, 只剩底下的格子, 播放鈕照常', async ({ page }) => {
+  await stub(page);
+  await page.route(/ytimg\.com/, (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto(PAGE, { waitUntil: 'load' });
+  await expect(page.locator('[data-cover]')).toBeVisible();
+  await expect(page.locator('[data-cover] img')).toHaveCount(0);
+  await expect(page.locator('[data-start]')).toContainText('播放');
 });
 
 test('按播放: 這時候才載 iframe API、建兩支播放器, 不用按第二次就開播', async ({ page }) => {
