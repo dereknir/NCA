@@ -58,7 +58,8 @@ SP_JA = "local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic R
 # 不認 @supports 的老瀏覽器整段跳過 = 沒替身, 錯也是錯在安全那邊
 GUARD = ("@supports not ((font: -apple-system-body) or (-webkit-touch-callout: none)) {", "}")
 CJK_R = "U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF"
-SYM_R = "U+2014, U+2026, U+203B, U+2160-216B, U+2190-21FF, U+2460-2473, U+2500-25FF"
+# U+2300-23FF (⏸ ⏭ ⌘ …)、U+2600-27BF (★ ☰ ⚙ ✓ …) 也算符號: 只收網路字型真的有的, 照 CJK 那套 1em 系統字對齊上下高
+SYM_R = "U+2014, U+2026, U+203B, U+2160-216B, U+2190-21FF, U+2300-23FF, U+2460-2473, U+2500-25FF, U+2600-27BF"
 
 # Arial 的 advance (units/2048; Liberation Sans 跟它同寬)。像素字 / 粉圓有、這裡沒有的字不進替身
 ARIAL = {
@@ -142,12 +143,13 @@ def family(fam, font, space, cjk, extra_cjk="", slices="") -> list[str]:
         if not (0x21 <= cp < 0x2E80) or cp in sym or not w or cp not in arial:
             continue
         r = w / arial[cp]
-        if w < 0.9 and r < 1.5:
-            half.append((cp, r))
-        elif r >= 1.5 or (w >= 0.9 and arial[cp] < 0.8):
+        if r >= 1.5 or (w >= 0.9 and arial[cp] < 0.8):
             # 像素字比 Arial 寬很多的: 全形 · “ ” ©, 還有半形的 i l / ( ) [ ] - ' { } (像素字一格至少 .33em)。
             # 拿 Arial 放大 1.5 倍以上會又粗又高, 改用等寬字 (.6em) 縮放到像素字寬
             mono.append((cp, w / 0.6))
+        else:
+            # 其他都用 Arial 縮放。以前多擋了一條「寬度 < .9em」, 粉圓的 M W 本身就 .9em 以上, 兩邊都不收 (字到時小跳)
+            half.append((cp, r))
     out = [f"/* {fam} ({font}) */"]
     if space:
         out.append(face(fam, space, "U+20", 1, asc, desc))
