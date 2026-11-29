@@ -66,6 +66,37 @@ test('替身的行高跟像素字一樣 (12px 那行)', async ({ browser }, info
   expect(fallback, `替身 ${fallback}px / 像素字 ${loaded}px`).toBe(loaded);
 });
 
+// live 三頁 (公演史 / 年表 / 出演足跡) 是範本產的, 自己有一份 <style>, 但 hero 走的是 site-shell.css 那套 (--sh-px / --sh-read 裡的替身)。
+// 沒替身的時候像素字一到, hero 標題、說明、按鈕整排往下掉 4px (390 寬; 1440 寬 1px), 公演史 CLS 0.0116、年表 0.0073 —
+// 上面那條 CLS < 0.05 抓不到這麼小的跳, 所以這裡直接比位置: 擋掉字型 (= 一直用替身) 跟字型到齊, hero 每一排的 top 要一樣。
+// 只比上下 (替身的上下高是 ascent / descent-override 定的, 不看系統裝哪套字), 不比寬度
+const LIVE_HERO = ['/live/concerts/', '/live/timeline/', '/live/footprint/'];
+const HERO_ROWS = ['.sh-prompt', '.sh-title', '.sh-desc', '.sh-row', 'main'];
+
+for (const path of LIVE_HERO) {
+  for (const width of [390, 1440]) {
+    test(`替身撐住 live hero ${path} @${width}: 字到前後標題、說明不上下移`, async ({ browser }, info) => {
+      test.skip(info.project.name !== 'mobile', '自己開兩種寬度, 跑一次就好');
+      const tops = async (block: boolean) => {
+        const ctx = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, serviceWorkers: 'block' });
+        const page = await ctx.newPage();
+        if (block) await page.route(/\.woff2/, (r) => r.abort());
+        await page.goto(path, { waitUntil: 'load' });
+        await page.evaluate(() => document.fonts.ready);
+        if (!block) expect(await page.evaluate(() => document.fonts.check("12px 'PX-ZH'"))).toBe(true);
+        const out = await page.evaluate(
+          (sels) => sels.map((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().top * 10) / 10),
+          HERO_ROWS,
+        );
+        await ctx.close();
+        return out;
+      };
+      const [fallback, loaded] = [await tops(true), await tops(false)];
+      expect(fallback, `${HERO_ROWS.join(' / ')} 的 top: 替身 ${fallback} / 像素字 ${loaded}`).toEqual(loaded);
+    });
+  }
+}
+
 // WebKit (iPhone / iPad 上所有瀏覽器、Mac Safari) 不認 ascent / descent / line-gap-override, 只套 size-adjust 反而更跳 →
 // 替身整組包在 @supports not ((font: -apple-system-body) or (-webkit-touch-callout: none)) 裡, WebKit 不登記。
 // CI 只有 Chromium: 這裡檢查 (1) 每條替身 @font-face 都在那段 @supports 裡 (2) Chromium 照常登記替身
