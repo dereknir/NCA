@@ -13,7 +13,7 @@ import { test, expect } from '@playwright/test';
 //   target = N10 報告訂的目標值。超過只在 log + test annotations 提醒, 不擋 CI。
 // JS 不會因為內容變多而長, hard 直接用現況 + ~5 KB。CLS 是頁面本身的問題, hard 就是目標。
 // N74 (像素字每頁自己的小檔) 之後字型 / 總量的上限照新的現況 × 1.12 收緊; 行尾「→ N74 …」是新量到的字型 / 總量。
-// 年表、公演清單、足跡、扭蛋這幾頁內容是 JS 抓資料畫的, 小檔收不到那些字、大檔照抓, 上限沒動。
+// 年表、公演清單、足跡的內容是 JS 畫的, 資料裡的字也餵進小檔 (pixelData); 扭蛋不切 (canvas 本來就載整個大檔), 上限沒動。
 // 修好一項就收緊一項 (字型瘦身完把 font / total 的 hard 降到新的現況 × 1.12; 降到 target 以下就可以把 hard 改成 target)。
 //
 // 註: playwright.config 的 mobile project 只模擬 viewport 390 + touch, UA 還是桌機 Chrome;
@@ -35,10 +35,10 @@ export const BUDGETS: Record<string, Budget> = {
   translations: budget('/translations/',                 { js: 21,  font: 230,  total: 370,  cls: 0.05 }), // 16.3 / 557 / 683 / 0 → N74 像素字每頁小檔後 197 / 329
   // 歌詞頁字型含自己放的 DotGothic16 (N25, 168 KB; 以前從 Google Fonts 載, 外部請求這裡擋掉不算)。
   // 粉圓改成「第 0 片 + 每首歌自己的小檔」(N17) 之後: わをん 1175 → 758、真白 1103 → 755, 上限照 × 1.12 收緊。
-  'song-wawon': budget('/translations/nishina-wawon/',   { js: 35,  font: 600,  total: 760, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 758 / 894 / 0 → N74 像素字每頁小檔後 530 / 675
-  'song-mashiro': budget('/translations/nishina-mashiro/', { js: 35,  font: 570,  total: 730, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 755 / 890 / 0 → N74 像素字每頁小檔後 500 / 644
+  'song-wawon': budget('/translations/nishina-wawon/',   { js: 35,  font: 475,  total: 640, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 758 / 894 / 0 → N74 像素字每頁小檔後 421 / 568
+  'song-mashiro': budget('/translations/nishina-mashiro/', { js: 35,  font: 440,  total: 605, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 755 / 890 / 0 → N74 像素字每頁小檔後 392 / 538
   live: budget('/live/',                         { js: 18,  font: 250,  total: 320,  cls: 0.05 }), // 13.1 / 557 / 610 / 0 → N74 像素字每頁小檔後 221 / 280
-  'live-full': budget('/live/full/nishina-1999/',       { js: 24,  font: 620,  total: 700,  cls: 0.05 }), // 20.6 / 591 / 657 / 0 → N74 像素字每頁小檔後 549 / 616 (N69 YouTube 播放器按了才載: 外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋)
+  'live-full': budget('/live/full/nishina-1999/',       { js: 24,  font: 295,  total: 370,  cls: 0.05 }), // 20.6 / 591 / 657 / 0 → N74 像素字每頁小檔後 261 / 330 (N69 YouTube 播放器按了才載: 外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋)
   setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 320,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286
   about: budget('/about/',                        { js: 15,  font: 230,  total: 290,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258
   // 作品集已經超過 target (N10 基準時 596 / 742): 頁面字變多 → 要載的 oh-* 字型分包跟著變多。字型瘦身後拉回來。
@@ -53,9 +53,9 @@ export const BUDGETS: Record<string, Budget> = {
   'lyric-universe': budget('/lyric-universe/',               { js: 28,  font: 210,  total: 290,  cls: 0.05 }), // 22.9 / 370 / 437 / 0 → N74 像素字每頁小檔後 182 / 257
   // N43: 公演史 (排程會重產)、扭蛋、年度回顧、日記、標籤頁、番外。量法同上, 2026-11-27 develop (三次一樣)。
   // 年度回顧字型 849 已經超過 target 680 (一頁把整年的歌名 / 歌詞摘句都放上去, 要載的字型分包多), 先只擋再變胖。
-  timeline: budget('/live/timeline/',              { js: 16,  font: 610,  total: 660,  cls: 0.05 }), // 10.9 / 539 / 588 / 0.002
-  concerts: budget('/live/concerts/',              { js: 16,  font: 610,  total: 660,  cls: 0.05 }), // 10.9 / 539 / 581 / 0.014
-  footprint: budget('/live/footprint/',            { js: 16,  font: 610,  total: 680,  cls: 0.05 }), // 10.9 / 539 / 602 / 0.001
+  timeline: budget('/live/timeline/',              { js: 16,  font: 255,  total: 320,  cls: 0.05 }), // 10.9 / 539 / 588 / 0.002 → N74 像素字每頁小檔後 227 / 284
+  concerts: budget('/live/concerts/',              { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 539 / 581 / 0.014 → N74 像素字每頁小檔後 213 / 264
+  footprint: budget('/live/footprint/',            { js: 16,  font: 255,  total: 335,  cls: 0.05 }), // 10.9 / 539 / 602 / 0.001 → N74 像素字每頁小檔後 224 / 297
   gacha: budget('/gacha/',                         { js: 27,  font: 780,  total: 890,  cls: 0.05 }), // 21.8 / 689 / 789 / 0
   year: budget('/year/2026/',                      { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
   diary: budget('/diary/',                         { js: 16,  font: 460,  total: 520,  cls: 0.05 }), // 10.9 / 557 / 602 / 0 → N74 像素字每頁小檔後 406 / 456

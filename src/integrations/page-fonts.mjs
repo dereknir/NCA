@@ -52,7 +52,10 @@ function toRange(cps) {
 function pageText(/** @type {string} */ html) {
   const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('');
   const content = [...css.matchAll(/content:\s*(?:"([^"]*)"|'([^']*)')/g)].map(m => m[1] ?? m[2]).join('');
-  const body = html
+  // 輸入框的提示字、按鈕的 value 也是畫在畫面上的字 (title / aria-label 不是用網頁字型畫的, 不用)
+  // data-xxx='{…}' 是塞給元件的資料 (完整 Live 的歌詞在 data-song), JS 會整包畫出來
+  const attrs = [...html.matchAll(/\s(?:placeholder|value)="([^"]*)"|\sdata-[\w-]+="((?:\{|\[)[^"]*)"/g)].map(m => m[1] ?? m[2]).join(' ');
+  const body = (html + ' ' + attrs)
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<[^>]+>/g, ' ')
@@ -82,11 +85,27 @@ const PX_FACES = [
   { family: 'DotGothic16', url: '/fonts/dotgothic16/dg16-site.woff2', extra: ' font-weight: 400; font-style: normal;' },
 ];
 
-/** 內嵌資料 (<script type="application/json"> 之類、不是程式) 裡的字: 頁面 JS 之後會畫出來 (單字卡的牌組、完整 Live 的歌單) */
-function inlineData(/** @type {string} */ html) {
-  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
-    .filter(m => /type="?application\/(ld\+)?json/.test(m[1]) && !/ld\+json/.test(m[1]))
-    .map(m => m[2].replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))).join(' ');
+const INLINE_MAX = 600;   // 一段 script 裡不同的非英數字超過這個數 = 資料, 不是介面文字
+
+/**
+ * 頁面自己的 <script> 裡的字 (JS 之後才畫上去的: 歌詞頁快捷鍵說明的「羅馬拼音」、完整 Live 的歌單、單字卡的牌組)。
+ * follow = 內容整個是 JS 畫的頁 (年表 / 公演清單 / 足跡 / 扭蛋): script 裡 fetch / import 的站內 json、js 也收, 只跟一層
+ * (扭蛋: pool.json、live_pool.json、engine.js …)。這些字不收的話小檔 + 大檔都抓, 比沒切還胖。
+ */
+async function scriptData(/** @type {string} */ html, /** @type {string} */ root, /** @type {boolean} */ follow) {
+  const unesc = (/** @type {string} */ s) => s.replace(/\\u\{([0-9a-f]+)\}/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  // 不是 follow 的頁: 字很多的 script 是整包資料 (星圖的星點、KWIC 的語料, 滑過去 / 搜尋才會畫其中幾個字), 全收的話小檔比大檔還大 → 不收,
+  // 真的畫到再從大檔補。type="application/json" 的內嵌資料 (單字卡牌組、完整 Live 歌單) 是整包都會畫的, 照收。
+  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/\bsrc=|ld\+json/.test(m[1]))
+    .map(m => /application\/json/.test(m[1]) ? m[2] : m[2].replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/.*$/gm, ' '))
+    .filter(t => follow || /^\s*[[{]/.test(t) || new Set(t.replace(/[\x00-\x7f]/g, '')).size <= INLINE_MAX).join('\n');
+  let out = unesc(inline);
+  if (follow) for (const ref of new Set([...inline.matchAll(/['"`](\/[\w\-./]+\.(?:json|js))['"`]/g)].map(m => m[1]))) {
+    if (ref === '/js/site-shell.js' || ref === '/site-index.json') continue;   // shellText 收過了
+    // 讀不到就丟出去: 這頁整個不切 (照舊用大檔), 比切一個漏字的小檔好
+    out += unesc(await readFile(join(root, ref), 'utf-8'));
+  }
+  return out.replace(/[\x00-\x7f]/g, '');
 }
 
 /** 字型檔裡有哪些字 (woff2 → sfnt → cmap) */
@@ -100,13 +119,22 @@ async function coverage(/** @type {Buffer} */ woff2) {
 }
 
 /** 大檔的 unicode-range: U+3000 以下照實列, 以上 (假名、漢字、全形) 用 256 字一段的整段 */
-function baseRange(/** @type {Set<number>} */ cps) {
+function baseRange(/** @type {Set<number>} */ cps, /** @type {Set<number>} */ site) {
   const low = [...cps].filter(c => c < 0x3000), rows = [...new Set([...cps].filter(c => c >= 0x3000).map(c => c >> 8))].sort((a, b) => a - b);
+  // 整段裡「站上有出現、這個字型其實沒有」的字要挖掉 (DotGothic16 沒有「內」, 頁尾有這個字 → 白抓 169 KB 去找)
+  const holes = [...site].filter(c => c >= 0x3000 && !cps.has(c) && rows.includes(c >> 8)).sort((a, b) => a - b);
   const hex = (/** @type {number} */ n) => n.toString(16).toUpperCase(), out = [];
   for (let i = 0; i < rows.length; i++) {
     let j = i;
     while (j + 1 < rows.length && rows[j + 1] === rows[j] + 1) j++;
-    out.push(`U+${hex(rows[i] << 8)}-${hex((rows[j] << 8) | 0xff)}`);
+    let a = rows[i] << 8;
+    const b = (rows[j] << 8) | 0xff;
+    for (const h of holes) {
+      if (h < a || h > b) continue;
+      if (h > a) out.push(a === h - 1 ? `U+${hex(a)}` : `U+${hex(a)}-${hex(h - 1)}`);
+      a = h + 1;
+    }
+    if (a <= b) out.push(a === b ? `U+${hex(a)}` : `U+${hex(a)}-${hex(b)}`);
     i = j;
   }
   return [toRange(low), ...out].join(', ');
@@ -119,8 +147,8 @@ async function shellText(/** @type {string} */ root) {
   return (js + idx.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))).replace(/[\x00-\x7f]/g, '');
 }
 
-/** @param {string} root dist @param {string[]} skip 不處理的資料夾 @param {any} logger */
-async function pixelPages(root, skip, logger) {
+/** @param {string} root dist @param {string[]} skip 不處理的資料夾 @param {string[]} dataDirs 內容是 JS 畫的資料夾 @param {any} logger */
+async function pixelPages(root, skip, dataDirs, logger) {
   /** @type {{ family: string, url: string, extra?: string, src: Buffer, cps: Set<number> }[]} */
   const fonts = [];
   try {
@@ -129,28 +157,27 @@ async function pixelPages(root, skip, logger) {
       fonts.push({ ...f, src, cps: await coverage(src) });
     }
   } catch (e) { logger.warn(`像素字讀不到 / 讀不出字集, 跳過 (${e})`); return; }
-  // dist 的 site-shell.css: 大檔補 unicode-range (對不上原本那行就整個不做, 不然小檔白切)
   const cssFile = join(root, 'css', 'site-shell.css');
   let css, shell;
   try { css = await readFile(cssFile, 'utf-8'); shell = await shellText(root); } catch (e) { logger.warn(`像素字: 讀不到 dist 的 site-shell.css / js, 跳過 (${e})`); return; }
   for (const f of fonts) {
-    const at = css.indexOf(`url('${f.url}') format('woff2');`), end = css.indexOf('}', at);
-    if (at < 0 || css.slice(at, end).includes('unicode-range')) { logger.warn(`像素字: site-shell.css 裡 ${f.family} 的宣告跟預期不一樣, 跳過`); return; }
-    css = css.slice(0, end) + `unicode-range: ${baseRange(f.cps)}; ` + css.slice(end);
+    const at = css.indexOf(`url('${f.url}') format('woff2');`);
+    if (at < 0 || css.slice(at, css.indexOf('}', at)).includes('unicode-range')) { logger.warn(`像素字: site-shell.css 裡 ${f.family} 的宣告跟預期不一樣, 跳過`); return; }
   }
-  await writeFile(cssFile, css);
   const outDir = join(root, 'fonts', 'pixel', 'page');
   await mkdir(outDir, { recursive: true });
-  const files = (await readdir(root, { recursive: true }))
-    .filter(f => f.endsWith('.html') && !skip.some(s => f === s || f.startsWith(s + '/')));
+  const all = (await readdir(root, { recursive: true })).filter(f => f.endsWith('.html'));
+  const skipped = (/** @type {string} */ f) => skip.some(s => f === s || f.startsWith(s + '/'));
   /** @type {Map<string, string>} */
   const jsCache = new Map();
-  let before = 0, after = 0, n = 0;
-  for (const rel of files) try {
-    const file = join(root, rel);
-    let html = await readFile(file, 'utf-8');
+  // 第一輪: 每頁會畫到哪些字 (收不齊的頁 = null, 那頁不切)
+  /** @type {Map<string, Set<number> | null>} */
+  const pageCps = new Map();
+  const site = new Set();
+  for (const rel of all) try {
+    const html = await readFile(join(root, rel), 'utf-8');
     if (!html.includes('/css/site-shell.css') || html.includes('data-page-px')) continue;
-    // 這頁自己掛的 JS (/_astro/ 元件的 script) 裡的字串: 按鈕切換的字 (歌詞頁的「羅馬」) 也是之後才畫的
+    // 這頁自己掛的 JS (/_astro/ 元件的 script) 裡的字串: 按鈕切換的字也是之後才畫的
     let own = '';
     for (const m of html.matchAll(/<script\b[^>]*\bsrc="(\/_astro\/[^"?]+\.js)"/g)) {
       if (!jsCache.has(m[1])) jsCache.set(m[1], (await readFile(join(root, m[1]), 'utf-8').catch(() => '')).replace(/[\x00-\x7f]/g, ''));
@@ -164,33 +191,63 @@ async function pixelPages(root, skip, logger) {
       }
       own += jsCache.get(m[1]);
     }
-    const cps = new Set([...pageText(html) + inlineData(html) + shell + own].map(c => /** @type {number} */ (c.codePointAt(0))));
+    own += await scriptData(html, root, dataDirs.some(d => rel.startsWith(d + '/')));
+    const cps = new Set([...pageText(html) + shell + own].map(c => /** @type {number} */ (c.codePointAt(0))));
     for (let c = 0x21; c <= 0x7e; c++) cps.add(c);   // 英數符號一律收: 指令列打字、JS 拼出來的數字不用為了一個字去抓大檔
-    const faces = [];
-    for (const f of fonts) {
-      const mine = [...cps].filter(c => f.cps.has(c));
-      const buf = await subsetFont(f.src, String.fromCodePoint(...mine), { targetFormat: 'woff2' });
-      const name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
-      await writeFile(join(outDir, name), buf);
-      const url = `/fonts/pixel/page/${name}`;
-      faces.push(`@font-face { font-family: '${f.family}'; src: url('${url}') format('woff2');${f.extra ?? ''} font-display: swap; unicode-range: ${toRange([0x20, ...mine])}; }`);
-      html = html.replaceAll(`href="${f.url}"`, `href="${url}"`);   // preload 換成小檔
-      before += f.src.length; after += buf.length;
-    }
-    await writeFile(file, html.replace('</head>', `<style data-page-px>${faces.join('\n')}</style></head>`));
-    n++;
+    for (const c of cps) site.add(c);
+    pageCps.set(rel, cps);
   } catch (e) {
-    logger.warn(`${rel}: 切像素字小檔失敗, 這頁照舊用全站大檔 (${e})`);
+    pageCps.set(rel, null);
+    logger.warn(`${rel}: 像素字收不齊這頁的字, 這頁照舊用全站大檔 (${e})`);
   }
-  logger.info(`像素字: ${n} 頁各自的小檔, 平均每頁 ${Math.round(before / n / 1024)}KB → ${Math.round(after / n / 1024)}KB`);
+  // dist 的 site-shell.css: 大檔補 unicode-range
+  for (const f of fonts) {
+    const end = css.indexOf('}', css.indexOf(`url('${f.url}') format('woff2');`));
+    css = css.slice(0, end) + `unicode-range: ${baseRange(f.cps, site)}; ` + css.slice(end);
+  }
+  await writeFile(cssFile, css);
+  // 不切的頁 (pixelSkip、上面收不齊的): 大檔的宣告已經不收空白了, 補一份「空白歸大檔」的宣告, 行高才會照原本那樣從像素字算。
+  // 扭蛋就是這種: 畫卡片的 canvas 本來就自己把六個大檔整個載進來, 再切小檔只是多抓。
+  const whole = `<style data-page-px>${fonts.map(f => `@font-face { font-family: '${f.family}'; src: url('${f.url}') format('woff2');${f.extra ?? ''} font-display: swap; unicode-range: U+20; }`).join('\n')}</style>`;
+  let before = 0, after = 0, n = 0;
+  for (const [rel, cps] of pageCps) {
+    const file = join(root, rel);
+    let html = await readFile(file, 'utf-8');
+    try {
+      if (!cps || skipped(rel)) throw null;
+      const faces = [];
+      let b = 0, a = 0;
+      for (const f of fonts) {
+        const mine = [...cps].filter(c => f.cps.has(c));
+        const buf = await subsetFont(f.src, String.fromCodePoint(...mine), { targetFormat: 'woff2' });
+        const name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
+        await writeFile(join(outDir, name), buf);
+        const url = `/fonts/pixel/page/${name}`;
+        faces.push(`@font-face { font-family: '${f.family}'; src: url('${url}') format('woff2');${f.extra ?? ''} font-display: swap; unicode-range: ${toRange([0x20, ...mine])}; }`);
+        html = html.replaceAll(`href="${f.url}"`, `href="${url}"`);   // preload 換成小檔
+        b += f.src.length; a += buf.length;
+      }
+      // 公演史那幾頁 (public/live/ 下排程重產的) 自己的 <style> 又宣告了一次大檔, 沒有 unicode-range → 照樣整個抓。
+      // 跟 site-shell.css 那份重複 (這頁有掛 site-shell.css 才會走到這裡), 拿掉。
+      html = html.replace(/@font-face\s*\{[^}]*\}/g, m => fonts.some(f => m.includes(`url('${f.url}')`)) && !m.includes('unicode-range') ? '' : m);
+      await writeFile(file, html.replace('</head>', `<style data-page-px>${faces.join('\n')}</style></head>`));
+      before += b; after += a; n++;
+    } catch (e) {
+      if (e) logger.warn(`${rel}: 切像素字小檔失敗, 這頁照舊用全站大檔 (${e})`);
+      // html 這個變數可能換了一半的 preload, 從檔案重讀
+      await writeFile(file, (await readFile(file, 'utf-8')).replace('</head>', `${whole}</head>`)).catch(() => {});
+    }
+  }
+  logger.info(`像素字: ${n} 頁各自的小檔, 平均每頁 ${Math.round(before / (n || 1) / 1024)}KB → ${Math.round(after / (n || 1) / 1024)}KB`);
 }
 
 /**
- * @param {{ pages: string[], pixelSkip?: string[] }} opts
+ * @param {{ pages: string[], pixelSkip?: string[], pixelData?: string[] }} opts
  *   pages = dist 底下的資料夾 (例 'year'), 底下每個 index.html 都切粉圓小檔
- *   pixelSkip = 不切像素字小檔的資料夾 (內容幾乎都是 JS 抓資料畫的, 切了反而小檔 + 大檔都抓)
+ *   pixelSkip = 不切像素字小檔的資料夾
+ *   pixelData = 內容是 JS 抓資料畫的資料夾: 頁面 script 裡的字、script 抓的站內 json / js 的字也收進小檔
  */
-export default function pageFonts({ pages, pixelSkip = [] }) {
+export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
   return {
     name: 'page-fonts',
     hooks: {
@@ -238,7 +295,7 @@ export default function pageFonts({ pages, pixelSkip = [] }) {
             logger.warn(`${file.slice(root.length)}: 切粉圓小檔失敗, 這頁照舊用共用切片 (${e})`);
           }
         }
-        await pixelPages(root, pixelSkip, logger);
+        await pixelPages(root, pixelSkip, pixelData, logger);
       },
     },
   };
