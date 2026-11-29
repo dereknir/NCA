@@ -351,7 +351,7 @@ a.sh-card:hover, a.sh-card:focus-visible { border-color: var(--sh-gold); transla
 .sh-help .x:hover { color: var(--sh-gold); }
 .sh-help .x:focus-visible { color: var(--sh-gold); outline: 2px solid var(--sh-gold); outline-offset: 2px; }
 .sh-help-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; padding: 18px 16px 6px; }
-.sh-help h3 { margin: 0 0 8px; font-size: 12px; font-weight: 400; letter-spacing: .14em; color: var(--sh-gold); }
+.sh-help h2 { margin: 0 0 8px; font-size: 12px; font-weight: 400; letter-spacing: .14em; color: var(--sh-gold); }
 .sh-help dl { margin: 0; display: grid; gap: 6px; }
 .sh-help .row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px; font-size: 13px; }
 .sh-help dt { display: flex; gap: 4px; }
