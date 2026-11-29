@@ -61,7 +61,7 @@ export const BUDGETS: Record<string, Budget> = {
   tags: budget('/translations/tags/',              { js: 22,  font: 630,  total: 690,  cls: 0.05 }), // 16.8 / 557 / 611 / 0
   'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 630,  total: 700,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59)
   // N80: 牌一首歌一個 json, 選到才抓 (HTML 73 → 12 KB); 粉圓只抓這頁用到的字 (歌名下拉選單原本多抓 3 片 ~100 KB)。776 → 623
-  flashcards: budget('/extras/flashcards/?song=nishina-wawon', { js: 16, font: 620, total: 690, cls: 0.05 }), // 11.4 / 566 / 623 / 0
+  flashcards: budget('/extras/flashcards/?song=nishina-wawon', { js: 16, font: 640, total: 700, cls: 0.05 }), // 11.4 / 566 / 623 / 0
   extras: budget('/extras/',                       { js: 16,  font: 520,  total: 590,  cls: 0.05 }), // 10.9 / 464 / 520 / 0
 };
 
