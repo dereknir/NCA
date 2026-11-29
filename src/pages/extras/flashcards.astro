@@ -3,6 +3,8 @@
  * extras/flashcards.astro — 從歌詞學單字
  *
  * 牌組在 src/lib/flashcards.ts 算 (跟歌詞頁「點詞」同一份歌詞索引): 每首歌一副牌, 常見的詞排前面;
+ * 這頁的 HTML 只放歌單 (id、歌名、張數), 牌本身一首歌一個檔 (decks/[slug].json.ts), 選到才抓 —
+ * 以前 42 副全部內嵌, HTML gzip 完 73 KB, 手機第一次開要等最久。
  * 卡片背面是讀音、詞性、這首歌裡出現的那一句 (含中文) 和常見變化形。
  * 操作: 點卡片翻面; 手指 / 滑鼠 1:1 拖著卡片走, 放手照速度滑出去 (摩擦減速), 甩右 = 記得、甩左 = 再看一次;
  * 鍵盤: 空白鍵翻面、→ 記得、← 再看。進度存在這台裝置。
@@ -33,6 +35,7 @@ const data = flashcardDecks();
         <span class="fc-back" hidden></span>
       </button>
       <p class="fc-done" id="fc-done" hidden>這副牌都記得了 ✦ <button type="button" id="fc-reset">重來</button></p>
+      <p class="fc-done" id="fc-err" role="alert" hidden><span id="fc-err-msg"></span> <button type="button" id="fc-retry">重試</button></p>
     </div>
 
     <div class="fc-btns">
@@ -43,11 +46,8 @@ const data = flashcardDecks();
     <p class="fc-help" id="fc-help">空白鍵翻面, ← / → 分類; 手機直接拖卡片甩出去。</p>
   </section>
 
-  <script is:inline type="application/json" id="fc-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')}></script>
   <script is:inline>
   (() => {
-    const DATA = JSON.parse(document.getElementById('fc-data').textContent);
-    if (!Array.isArray(DATA) || !DATA.length) return;   // 歌詞索引壞掉時頁面留著說明就好, 不丟錯
     const KEY = 'nca-flashcards-v1';
     // 進度: { last: 歌的 id, <歌的 id>: [記得的原形…] }。讀到壞掉的東西 (別的版本、手動改過) 就當沒有, 不讓整頁掛掉
     let store = {};
@@ -63,13 +63,64 @@ const data = flashcardDecks();
     const $ = id => document.getElementById(id);
     const sel = $('fc-song'), card = $('fc-card'), front = card.querySelector('.fc-front'), back = card.querySelector('.fc-back');
     const stat = $('fc-stat'), done = $('fc-done'), table = $('fc-table'), reset = $('fc-reset');
+    const err = $('fc-err'), errMsg = $('fc-err-msg'), retry = $('fc-retry');
+    const IDS = [...sel.options].map(o => o.value);   // 歌單就是下拉選單; 牌選到才抓
+    const DECKS = new Map();                          // 這次開頁抓過的牌, 換回來不用再抓
     let deck = null, queue = [], cur = null, flipped = false;
+    let wantId = null, seq = 0, ctl = null;
 
     const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-    function load(id) {
-      deck = DATA.find(d => d.id === id) || DATA[0];
-      sel.value = deck.id;
+    async function fetchDeck(id, signal) {
+      const r = await fetch(`/extras/flashcards/decks/${encodeURIComponent(id)}.json`, { signal });
+      if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+      const d = await r.json();
+      if (!d || !Array.isArray(d.cards)) throw new Error('bad deck');
+      return d;
+    }
+    // 桌上三種樣子: loading (空白的卡, 位置先佔著, 版面不跳)、ready、error (訊息 + 重試)
+    function clearTable(state) {
+      deck = null; queue = []; cur = null; flipped = false;
+      cancelAnimationFrame(raf); x = 0; v = 0; returning = false; place();
+      table.dataset.state = state;
+      front.textContent = ''; front.hidden = false; back.hidden = true;
+      card.setAttribute('aria-pressed', 'false');
+      done.hidden = true;
+    }
+    async function load(id) {
+      if (!IDS.includes(id)) id = IDS[0];
+      // 連續換歌: 每次換都記一個號碼, 抓回來時號碼不是最新的就丟掉 → 慢回來的舊牌不會蓋掉新選的
+      const my = ++seq;
+      if (ctl) ctl.abort();
+      wantId = id; sel.value = id;
+      let d = DECKS.get(id);
+      if (!d) {
+        const refocus = err.contains(document.activeElement);
+        clearTable('loading');
+        card.hidden = false; err.hidden = true;
+        if (refocus) card.focus();
+        stat.textContent = '牌載入中…';
+        ctl = new AbortController();
+        try { d = await fetchDeck(id, ctl.signal); }
+        catch (e) {
+          if (my !== seq) return;
+          const hadFocus = card.contains(document.activeElement);
+          clearTable('error');
+          card.hidden = true; err.hidden = false;
+          if (hadFocus) retry.focus();
+          // 沒網路時, 開過的牌 service worker 有留一份; 會走到這裡就是這副還沒開過
+          errMsg.textContent = navigator.onLine === false
+            ? '現在離線, 這副牌還沒在這台裝置上開過。連上網路再試一次。'
+            : `這副牌載入失敗 (${e && e.status ? e.status : '網路問題'})。`;
+          stat.textContent = '這副牌沒載到。';
+          return;
+        }
+        if (my !== seq) return;
+        DECKS.set(id, d);
+      }
+      deck = d;
+      table.dataset.state = 'ready';
+      err.hidden = true;
       store.last = deck.id;
       const known = new Set(knownOf(deck.id));
       queue = deck.cards.filter(c => !known.has(c.k));
@@ -193,6 +244,9 @@ const data = flashcardDecks();
     $('fc-flip').addEventListener('click', flip);
     reset.addEventListener('click', () => { store[deck.id] = []; save(); load(deck.id); card.focus(); });
     sel.addEventListener('change', () => load(sel.value));
+    retry.addEventListener('click', () => load(wantId));
+    // 網路回來了就自己再抓一次, 不用按
+    addEventListener('online', () => { if (table.dataset.state === 'error') load(wantId); });
     document.addEventListener('keydown', e => {
       const t = e.target;
       // 在輸入框 (指令列、搜尋)、下拉選單裡打字, 或有對話框開著時不搶鍵 (跟 site-shell.js 一樣的判斷)
@@ -207,7 +261,7 @@ const data = flashcardDecks();
     // 歌詞頁的入口帶 ?song=, 比上次看的那副優先
     let want = null;
     try { want = new URLSearchParams(location.search).get('song'); } catch (e) {}
-    load(DATA.some(d => d.id === want) ? want : (typeof store.last === 'string' ? store.last : DATA[0].id));
+    load(IDS.includes(want) ? want : (typeof store.last === 'string' ? store.last : IDS[0]));
   })();
   </script>
 </BaseLayout>

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // 單字卡 (/extras/flashcards/): 歌詞頁入口、翻面、分類、進度存在這台裝置、拖曳甩出去
+// 牌一首歌一個檔 (/extras/flashcards/decks/<id>.json), 選到才抓: 讀卡片上的字之前先等牌到 (ready)
 const SONG = 'nishina-wawon';
 const PAGE = `/extras/flashcards/?song=${SONG}`;
 
@@ -17,6 +18,8 @@ async function stubExternal(page: Page) {
 test.beforeEach(async ({ page }) => { await stubExternal(page); });
 
 const statText = (page: Page) => page.locator('#fc-stat').textContent();
+const ready = (page: Page) => expect(page.locator('#fc-table')).toHaveAttribute('data-state', 'ready');
+const DECK = /\/extras\/flashcards\/decks\/([^/]+)\.json$/;
 
 test('歌詞頁的「單字卡」按鈕帶到那首歌的牌', async ({ page }) => {
   await page.goto(`/translations/${SONG}/`);
@@ -47,6 +50,7 @@ test('點卡片翻面: 背面有讀音、這首歌的那一句 (標出詞)', asy
 test('鍵盤 → 記得、← 再看; 重新整理後進度還在', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });   // 不等動畫
   await page.goto(PAGE);
+  await ready(page);
   const front = page.locator('#fc-card .fc-front');
   const first = await front.textContent();
   await expect(page.locator('#fc-stat')).toContainText('記得 0 /');
@@ -96,6 +100,7 @@ test('換歌: 下拉選單換一副牌', async ({ page }) => {
   const sel = page.locator('#fc-song');
   const other = await sel.locator('option').evaluateAll((os, cur) => os.map(o => (o as HTMLOptionElement).value).find(v => v !== cur), SONG);
   expect(other).toBeTruthy();
+  await ready(page);
   const before = await statText(page);
   await sel.selectOption(other!);
   await expect(page.locator('#fc-stat')).not.toHaveText(before!);
@@ -137,6 +142,7 @@ for (const [name, raw] of [['null', 'null'], ['牌是物件', `{"${SONG}":{}}`],
 test('一副牌做完: 焦點落在「重來」, 重來後回到卡片', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(PAGE);
+  await ready(page);
   await page.locator('#fc-card').focus();
   for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowRight');
   await expect(page.locator('#fc-done')).toBeVisible();
@@ -160,6 +166,7 @@ test('按 → 之後馬上按 ←: 一定分到某一邊, 不會停在中間', a
 
 test('翻面後按鈕的名字含這首歌的那一句', async ({ page }) => {
   await page.goto(PAGE);
+  await ready(page);
   const card = page.locator('#fc-card');
   await card.click();
   const line = (await card.locator('.fc-line').textContent())!;
@@ -217,4 +224,110 @@ test('手機一進頁面: 「← 再看」沒有被左下角的指令列小鈕�
     const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.id ?? null, [b.x + b.width * fx, b.y + b.height / 2]);
     expect(hit).toBe('fc-again');
   }
+});
+
+test('頁面只放歌單, 牌選到才抓: HTML 裡沒有牌, 只抓現在這一副', async ({ page }) => {
+  const got: string[] = [];
+  page.on('request', r => { const m = new URL(r.url()).pathname.match(DECK); if (m) got.push(m[1]); });
+  const res = await page.goto(PAGE);
+  await ready(page);
+  const html = await res!.text();
+  expect(html).not.toContain('fc-data');
+  expect(html.length).toBeLessThan(60_000);                // 以前 42 副內嵌是 337 KB
+  expect(got).toEqual([SONG]);
+  // 歌單跟 build 出來的牌對得上: 每個選項都抓得到, 張數跟括號裡的一樣
+  const opts = await page.locator('#fc-song option').evaluateAll(os => os.map(o => ({ id: (o as HTMLOptionElement).value, label: o.textContent ?? '' })));
+  expect(opts.length).toBeGreaterThan(30);
+  for (const o of opts) {
+    const r = await page.request.get(`/extras/flashcards/decks/${o.id}.json`);
+    expect(r.status(), o.id).toBe(200);
+    const d = await r.json();
+    expect(d.id).toBe(o.id);
+    expect(o.label).toBe(`${d.title} (${d.cards.length})`);
+  }
+  // 換過去再換回來: 這次開頁抓過的不再抓
+  const other = opts.find(o => o.id !== SONG)!.id;
+  await page.locator('#fc-song').selectOption(other);
+  await ready(page);
+  await page.locator('#fc-song').selectOption(SONG);
+  await ready(page);
+  expect(got).toEqual([SONG, other]);
+});
+
+test('牌抓不到 (404 / 斷線): 有訊息跟「重試」, 不是空白; 重試抓到就能用', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  let mode: '404' | 'down' | 'ok' = '404';
+  await page.route(DECK, route => mode === '404' ? route.fulfill({ status: 404, contentType: 'text/html', body: '<h1>404</h1>' })
+    : mode === 'down' ? route.abort('internetdisconnected') : route.continue());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(PAGE);
+  const err = page.locator('#fc-err'), retry = page.locator('#fc-retry'), card = page.locator('#fc-card');
+  await expect(err).toBeVisible();
+  await expect(err).toContainText('這副牌載入失敗 (404)');
+  await expect(card).toBeHidden();
+  await expect(page.locator('#fc-done')).toBeHidden();
+  await expect(page.locator('#fc-song')).toHaveValue(SONG);
+  const box = (await retry.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+  // 沒牌的時候按鍵、按鈕都不出事
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press(' ');
+  await page.locator('#fc-know').click();
+  await page.locator('#fc-flip').click();
+
+  mode = 'down';
+  await retry.click();
+  await expect(err).toContainText('這副牌載入失敗 (網路問題)');
+  await expect(card).toBeHidden();
+
+  mode = 'ok';
+  await retry.focus();
+  await page.keyboard.press('Enter');
+  await ready(page);
+  await expect(err).toBeHidden();
+  await expect(card.locator('.fc-front')).toBeVisible();
+  await expect(card).toBeFocused();                        // 「重試」不見了, 焦點交給卡片
+  await expect(page.locator('#fc-stat')).toContainText('記得 0 / 40, 剩 40 張');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#fc-stat')).toContainText('記得 1 / 40, 剩 39 張');
+  // 沒抓到的那幾次不寫進度; 抓到之後才記「上次看的」
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nca-flashcards-v1')!).last)).toBe(SONG);
+  expect(errors).toEqual([]);
+});
+
+test('快速連續換歌: 慢回來的舊牌不會蓋掉最後選的那副', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(PAGE);
+  await ready(page);
+  const sel = page.locator('#fc-song');
+  const ids = await sel.locator('option').evaluateAll((os, cur) => os.map(o => (o as HTMLOptionElement).value).filter(v => v !== cur), SONG);
+  const [slow, mid, last] = ids;
+  // 先選的最慢回來: slow 900ms、mid 400ms、last 馬上
+  const delay: Record<string, number> = { [slow]: 900, [mid]: 400 };
+  let slowDone = 0;
+  await page.route(DECK, async route => {
+    const id = new URL(route.request().url()).pathname.match(DECK)![1];
+    const body = await (await page.request.get(route.request().url())).body();
+    await new Promise(r => setTimeout(r, delay[id] ?? 0));
+    if (id === slow || id === mid) slowDone++;
+    await route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body }).catch(() => {});   // 被新的一次換歌取消的請求
+  });
+  // 三次 change 同一個 tick 裡發出去, 不等前一副
+  await sel.evaluate((el, order) => {
+    for (const id of order) { (el as HTMLSelectElement).value = id; el.dispatchEvent(new Event('change', { bubbles: true })); }
+  }, [slow, mid, last]);
+  const want = await (await page.request.get(`/extras/flashcards/decks/${last}.json`)).json();
+  await ready(page);
+  await expect(page.locator('#fc-stat')).toContainText(`${want.title}: 記得 0 / ${want.cards.length}`);
+  await expect(page.locator('#fc-card .fc-front')).toHaveText(want.cards[0].h);
+  // 等慢的那兩副都回來之後, 畫面、下拉選單、進度還是最後選的那副
+  await expect.poll(() => slowDone).toBe(2);
+  await page.waitForTimeout(200);
+  await expect(sel).toHaveValue(last);
+  await expect(page.locator('#fc-stat')).toContainText(`${want.title}: 記得 0 / ${want.cards.length}`);
+  await expect(page.locator('#fc-card .fc-front')).toHaveText(want.cards[0].h);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nca-flashcards-v1')!).last)).toBe(last);
+  expect(errors).toEqual([]);
 });

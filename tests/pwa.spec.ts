@@ -65,6 +65,69 @@ test.describe('service worker', () => {
     await context.setOffline(false);
   });
 
+  // N80: 單字卡的牌一首歌一個 json, 選到才抓。資料檔裡只有它會存 (自己的快取 decks-*)
+  test('單字卡: 開過的牌斷線還能練, 沒開過的那副說「還沒開過」+ 重試, 連上之後抓得到', async ({ page, context }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const SONG = 'nishina-wawon';
+    const deckPath = (id: string) => `/extras/flashcards/decks/${id}.json`;
+    const table = page.locator('#fc-table'), stat = page.locator('#fc-stat'), sel = page.locator('#fc-song');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await withSW(page, `/extras/flashcards/?song=${SONG}`);
+    await expect(table).toHaveAttribute('data-state', 'ready');
+    await expect.poll(async () => (await cached(page)).includes(deckPath(SONG))).toBe(true);
+    await expect.poll(async () => (await cached(page)).includes('/extras/flashcards/')).toBe(true);
+    // 牌放自己的快取, 不擠外殼; 也只存開過的那一副
+    const byCache = await page.evaluate(async () => {
+      const out: Record<string, string[]> = {};
+      for (const k of await caches.keys()) out[k.replace(/-v\d+$/, '')] = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname);
+      return out;
+    });
+    expect(byCache.decks).toEqual([deckPath(SONG)]);
+    expect((byCache.shell ?? []).filter((p) => p.endsWith('.json'))).toEqual([]);
+    await page.keyboard.press('ArrowRight');
+    await expect(stat).toContainText('記得 1 / 40, 剩 39 張');
+
+    await context.setOffline(true);
+    await page.goto(`/extras/flashcards/?song=${SONG}`);
+    await expect(table).toHaveAttribute('data-state', 'ready');
+    await expect(stat).toContainText('記得 1 / 40, 剩 39 張');
+    await page.locator('#fc-card').click();
+    await expect(page.locator('#fc-card .fc-back .fc-line mark')).toHaveCount(1);
+
+    // 沒開過的那副: 訊息 + 重試, 卡片收起來; 換回開過的照樣能用
+    const other = await sel.locator('option').evaluateAll((os, cur) => os.map((o) => (o as HTMLOptionElement).value).find((v) => v !== cur)!, SONG);
+    await sel.selectOption(other);
+    const err = page.locator('#fc-err');
+    await expect(err).toBeVisible();
+    await expect(err).toContainText('現在離線, 這副牌還沒在這台裝置上開過');
+    await expect(page.locator('#fc-card')).toBeHidden();
+    await page.locator('#fc-retry').click();
+    await expect(err).toBeVisible();
+    await sel.selectOption(SONG);
+    await expect(table).toHaveAttribute('data-state', 'ready');
+    await expect(stat).toContainText('記得 1 / 40, 剩 39 張');
+    // 斷線時重新整理, 還是回到開得了的那副 (沒抓到的不會記成「上次看的」)
+    await sel.selectOption(other);
+    await expect(err).toBeVisible();
+    await page.goto('/extras/flashcards/');
+    await expect(table).toHaveAttribute('data-state', 'ready');
+    await expect(sel).toHaveValue(SONG);
+
+    await sel.selectOption(other);
+    await expect(err).toBeVisible();
+    await context.setOffline(false);
+    // 網路回來 (online 事件) 頁面會自己再抓一次; 那一下 service worker 可能還沒連上, 沒抓到就按「重試」
+    await expect(async () => {
+      if (await page.locator('#fc-retry').isVisible()) await page.locator('#fc-retry').click();
+      await expect(table).toHaveAttribute('data-state', 'ready', { timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    await expect(sel).toHaveValue(other);
+    await expect(err).toBeHidden();
+    await expect.poll(async () => (await cached(page)).includes(deckPath(other))).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
   test('資料檔、標注工具、404 不進快取; css 部署後馬上拿新版', async ({ page }) => {
     await withSW(page, '/');
     await page.evaluate(async () => {
