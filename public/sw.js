@@ -62,9 +62,16 @@ async function networkFirst(e, name, key) {
 }
 
 // 只查自己那個快取: 粉圓小檔不會跑去外殼快取裡找, 外殼也不會被小檔擠掉
+// 拿到快取時在背景重存一次, 排到最後面 → 超過上限先丟的是最久沒用到的, 不是最早存的
+// (不然常看的那頁 HTML 還在, 小檔卻先被丟, 斷線時字會掉回系統字)
 async function cacheFirst(e, name) {
-  const hit = await (await caches.open(name)).match(e.request);
-  if (hit) return hit;
+  const cache = await caches.open(name);
+  const hit = await cache.match(e.request);
+  if (hit) {
+    const copy = hit.clone();
+    e.waitUntil(cache.delete(e.request).then(() => cache.put(e.request, copy)));
+    return hit;
+  }
   const res = await fetch(e.request);
   if (res.status === 200 && res.type === 'basic') e.waitUntil(store(name, e.request, res.clone()));
   return res;
