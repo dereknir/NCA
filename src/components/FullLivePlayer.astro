@@ -4,18 +4,24 @@
  *
  * 兩個 YouTube 播放器輪流用: 下一段提早在背景靜音載好、停在切入點, 時間到按播放接上 (中間蓋一層雜訊轉場)。
  * 排段規則在 src/lib/fullLive.ts; 某支播不了就從當下那句重排, 不整段跳過。
+ * YouTube 的 iframe API 跟兩支播放器等按了播放 (或點歌詞 / 片段 / 格子) 才載 — 一開頁就建的話要多抓 1.3 MB 左右,
+ * 慢網路整頁要 20 秒。按之前舞台上是第一段的縮圖 (i.ytimg.com, CSP 本來就放行; 抓不到就是底下的 CSS 格子)。
  * ?mock=1 換成假播放器 (自動測試用, 參數見 mockPlayer)。
  */
-import type { FLSong } from '../lib/fullLive';
+import { plan, type FLSong } from '../lib/fullLive';
 
 interface Props { song: FLSong }
 const { song } = Astro.props;
+// 封面: 第一段有人拍到的那支 short 的縮圖 (跟右邊清單用同一張, 不多抓一種尺寸)
+const first = plan(song).find(s => !s.gap);
+const coverV = first && !first.gap ? first.v : '';
 ---
 
 <div class="flp" data-flp data-song={JSON.stringify(song)}>
   <div class="flp-main">
     <div>
       <div class="flp-stage" data-stage>
+        <div class="flp-cover" data-cover>{coverV && <img src={`https://i.ytimg.com/vi/${coverV}/hqdefault.jpg`} alt="" decoding="async">}</div>
         <div class="flp-pl" data-pl="0" inert><div></div></div>
         <div class="flp-pl" data-pl="1" inert><div></div></div>
         <div class="flp-nosig" data-nosig><div><b>NO SIGNAL</b>這句還沒有人拍到<br><span data-nosig-t></span></div></div>
@@ -25,6 +31,7 @@ const { song } = Astro.props;
         <div class="flp-osd-big" data-osd-big></div>
         <div class="flp-cap" data-cap></div>
         <button class="flp-start" data-start type="button"><div><span>▶ 播放</span>從第一句聽到最後一句</div></button>
+        <p class="flp-sr" data-say role="status"></p>
       </div>
       <div class="flp-ctl">
         <button data-prev type="button">‹ 上一段</button>
@@ -48,6 +55,10 @@ const { song } = Astro.props;
   .flp-stage { position: relative; width: var(--flp-stage); height: var(--flp-h); background: #000; border: 2px solid var(--sh-line);
     box-shadow: 0 0 0 6px #0b0b16, 0 0 80px rgb(var(--glow) / .35); transition: box-shadow .4s; overflow: hidden; }
   .flp-stage.alt { box-shadow: 0 0 0 6px #0b0b16, 0 0 80px rgb(182 194 224 / .25); }
+  /* 還沒按播放 / 播完: 第一段的縮圖 (照 9:16 裁中間); 圖抓不到就只剩底下的格子 */
+  .flp-cover { position: absolute; inset: 0; background: #0a0a15 repeating-conic-gradient(#0d1020 0 25%, #141a30 0 50%) 0 0 / 16px 16px; }
+  .flp-cover[hidden] { display: none; }
+  .flp-cover img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.8); }
   .flp-pl { position: absolute; inset: 0; opacity: 0; transition: opacity .12s; }
   .flp-pl.on { opacity: 1; }
   .flp-pl iframe, .flp-pl > div { width: 100%; height: 100%; border: 0; pointer-events: none; }
@@ -70,10 +81,12 @@ const { song } = Astro.props;
   .flp-nosig.on { display: grid; }
   .flp-nosig b { display: block; font: 24px var(--sh-px); color: var(--sh-ink); letter-spacing: .1em; margin-bottom: 6px; }
   .flp-start { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: rgb(5 5 10 / .72);
-    cursor: pointer; border: 0; color: var(--sh-ink2); font: 12px/1.6 var(--sh-px); }
+    cursor: pointer; border: 0; color: var(--sh-ink2); font: 12px/1.6 var(--sh-px); text-shadow: 1px 1px 0 #000; }
   .flp-start span { display: block; font: 24px var(--sh-px); color: #fff; margin-bottom: 8px; }
   .flp-start[hidden] { display: none; }
-  .flp-start:disabled { cursor: progress; }
+  /* 播放器載入中: 不 disabled (鍵盤焦點會掉), 只換游標 + 一個閃的底線 */
+  .flp-start[aria-busy="true"] { cursor: progress; }
+  .flp-start[aria-busy="true"] span::after { content: '_'; animation: sh-blink 1s steps(2) infinite; }
   .flp-ctl { display: flex; gap: 8px; margin-top: 16px; }
   .flp-ctl button { flex: 1; font: 12px var(--sh-px); color: var(--sh-ink); background: rgb(10 10 21 / .6); border: 2px solid var(--sh-line);
     padding: 8px 10px; cursor: pointer; }
@@ -288,7 +301,7 @@ const { song } = Astro.props;
     const song: FLSong = JSON.parse(root.dataset.song!);
     const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)! as unknown as T;
     const stage = q('[data-stage]'), lyrIn = q('[data-lyr-in]'), lyr = q('[data-lyr]'), list = q('[data-list]'), track = q('[data-track]');
-    const startBtn = q<HTMLButtonElement>('[data-start]'), playBtn = q('[data-play]'), cap = q('[data-cap]');
+    const startBtn = q<HTMLButtonElement>('[data-start]'), playBtn = q('[data-play]'), cap = q('[data-cap]'), coverEl = q('[data-cover]');
     const osdL = q('[data-osd-l]'), osdR = q('[data-osd-r]'), osdBig = q('[data-osd-big]'), nosig = q('[data-nosig]');
     const plEls = [...root.querySelectorAll<HTMLElement>('[data-pl]')];
     // 兩支播放器輪流接力 (一支播這段、另一支在背景預載下一段)。YouTube 給的 iframe title 兩支都是「YouTube video player」,
@@ -324,7 +337,7 @@ const { song } = Astro.props;
     let curLim = Infinity;                                 // 這段已經開始淡出時, 對準的淡完時間 (上一拍算的; 還沒在淡 = Infinity)
     let paused = false, lost = false, tapped = false, gate: number | null = null, gateFix = false, seen = { t: NaN, at: 0 };
     let gapT0 = 0, gapAt = 0, durs: number[] = [], curLine = -2, vol = -1;
-    let players: Player[] = [], ready: Promise<void> = Promise.resolve(), isReady = MOCK;
+    let players: Player[] = [], isReady = MOCK;
     const segDur = (s: FLSeg) => s.gap ? s.len : s.end - s.start;
     // 新段第一句起音前的換氣: 淡入 / 跟上一段重疊都只用這一段 (淡入在起音前 0.05 秒就到滿)。
     // 起音貼著切入點 (連唱 / 影片一開頭就在唱) 就不淡入也不重疊, 免得吃掉第一個字
@@ -372,21 +385,61 @@ const { song } = Astro.props;
       (window as any).__flpMock = { probe: () => mocks.map(m => m.probe()), segs: () => segs,
         state: () => ({ k, act, lat, paused, worker: !!tw, pre: pre && { n: pre.n, parked: pre.parked, fired: !!pre.fired } }),
         sysPause: () => mocks[act].pauseVideo(), sysPlay: () => mocks[act].playVideo() };   // 模擬系統 / 媒體鍵在背後暫停 / 播放
-    } else ready = new Promise(res => {
-      const make = () => {
-        let n = 0;
-        const opts = { width: '100%', height: '100%',
-          playerVars: { controls: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin },
-          events: { onReady: () => { syncPl(); if (++n === 2) res(); }, onError: (e: any) => onPlayerError(e.target),
-                    onAutoplayBlocked: (e: any) => onBlocked(e.target) } };
-        players = plEls.map(el => new YT.Player(el.firstElementChild, opts));
-        syncPl();
-      };
-      if ((window as any).YT?.Player) return make();
-      const prev = (window as any).onYouTubeIframeAPIReady;
-      (window as any).onYouTubeIframeAPIReady = () => { prev?.(); make(); };
-      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
-    });
+    }
+
+    /* ---------- YouTube 播放器: 按了才載 ----------
+     * 第一次按 (播放 / 歌詞 / 片段 / 格子) → 載 iframe API、建兩支播放器 → 兩支都 onReady 才算好。
+     * 問題是「按」跟「好」中間隔了一次網路: 好的時候那一下點擊可能已經不算數了, 這時候叫它播會被瀏覽器擋。
+     *   點擊還算數 (navigator.userActivation.isActive) → 直接從要去的那段開播, 使用者只按一次
+     *   已經不算數 (載太久) / Safari、iPhone、iPad → 舞台上換成「▶ 再按一次播放」, 那一下點擊裡開播 + 把兩支都解鎖 (見 unlock)
+     *     (Safari 兩支播放器都要在點擊的同步流程裡碰過, 不然第一次換段另一支會被擋、歌聽到一半停下來 — 寧可開頭多按一下)
+     *   直接開播還是被擋 → onAutoplayBlocked / 看門狗 (這次只等 5 秒, 不是 12 秒) 會換成「▶ 點一下繼續」
+     * 載不到 (連不上 / 30 秒還沒好) → 「↻ 再試一次」 */
+    const W = window as any, API_WAIT = 30000;
+    const WEBKIT = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent));
+    let api: 'idle' | 'loading' | 'ready' | 'error' = MOCK ? 'ready' : 'idle';
+    let want: number | null = null;                        // 播放器好了之後要去的段 (載入中又點別的就改成新的)
+    let apiTimer = 0, late = false;                        // late = 這次開播不是在點擊裡下的 (看門狗等短一點)
+    const say = (t: string) => { q('[data-say]').textContent = t; };
+    const busy = (v: boolean) => { if (v) startBtn.setAttribute('aria-busy', 'true'); else startBtn.removeAttribute('aria-busy'); };
+    function makePlayers() {
+      if (players.length) return;
+      let n = 0;
+      const opts = { width: '100%', height: '100%',
+        playerVars: { controls: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin },
+        events: { onReady: () => { syncPl(); if (++n === 2) apiReady(); }, onError: (e: any) => onPlayerError(e.target),
+                  onAutoplayBlocked: (e: any) => onBlocked(e.target) } };
+      players = plEls.map(el => new YT.Player(el.firstElementChild, opts));
+      syncPl();
+    }
+    function loadApi(n: number) {
+      want = n;
+      if (api === 'loading') return;
+      api = 'loading'; busy(true); startBtn.hidden = false;
+      startLabel('載入中', '正在接上 YouTube 播放器'); say('播放器載入中');
+      clearTimeout(apiTimer); apiTimer = window.setTimeout(() => apiFail(false), API_WAIT);
+      if (players.length) return;                          // 上次等太久、播放器其實已經在建了: 繼續等它 onReady
+      if (W.YT?.Player) return makePlayers();
+      // 上次 iframe_api 有載到、它自己再去抓的 widget 沒到: 不清掉的話它以為還在載, 重試什麼都不會做
+      if (W.YT) W.YT = undefined;
+      const prev = W.onYouTubeIframeAPIReady;
+      W.onYouTubeIframeAPIReady = () => { prev?.(); makePlayers(); };
+      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = () => { s.remove(); if (api === 'loading') apiFail(true); };
+      document.head.append(s);
+    }
+    function apiFail(net: boolean) {
+      clearTimeout(apiTimer); api = 'error'; busy(false);
+      const why = net ? '連不上 YouTube，播放器載不進來' : 'YouTube 播放器載太久了';
+      startLabel('↻ 再試一次', why); startBtn.hidden = false; say(`${why}。按「再試一次」重新載入`);
+    }
+    function apiReady() {
+      clearTimeout(apiTimer); isReady = true; api = 'ready'; busy(false);
+      if (k >= 0) return;
+      const ua = (navigator as any).userActivation;
+      if (want != null && !WEBKIT && (!ua || ua.isActive)) { say(''); late = true; return jump(want); }
+      startLabel('▶ 再按一次播放', '播放器準備好了'); startBtn.hidden = false; say('播放器準備好了，再按一次播放');
+    }
 
     /** 第 i 支現在播到哪。我們對停住的播放器按播放後, Chrome / Edge 會先回報 3、等 ~0.27 秒 (第一個 timeupdate) 才回報 1,
      *  這段 getCurrentTime() 停住不動, 聲音卻 ~20 ms 就出來了 → 用牆鐘推算 (最多 0.4 秒); 收到 1 就改回 API 的時間, 順便量 lat */
@@ -426,7 +479,7 @@ const { song } = Astro.props;
     // 播不出聲 (Safari 擋下不是點擊開始的有聲播放 / 被系統暫停): 停下來請使用者點一下, 點擊裡的播放會解鎖
     function needTap() {
       if (paused || k < 0) return;
-      setPaused(true); tapped = true;
+      setPaused(true); tapped = true; late = false;
       startLabel('▶ 點一下繼續', ''); startBtn.dataset.resume = '1'; startBtn.hidden = false;
     }
     // 看門狗被觸發後, 使用者用媒體鍵 / 耳機 / 系統控制在外面恢復了播放: 跟著繼續 (不要再把它停掉)
@@ -436,13 +489,14 @@ const { song } = Astro.props;
       queueMicrotask(pace);
     }
     // 看門狗: 這段一直沒往前走 — 被暫停 (2) 1.5 秒就請使用者點一下; 一直沒開始 (-1 / 5 / 讀不到) 等 12 秒
+    // (播放器剛載好、不是在點擊裡開播的那一次只等 5 秒: 那次最可能是被擋, 不要讓人對著黑畫面等)
     // (真的 YouTube 慢網路冷載入會停在 -1 五到八秒; 被擋主要靠 onAutoplayBlocked), 點過還是不動就當成這支壞了, 換別支; 緩衝中 (3) 就等
     function watchdog(st: number | undefined, t: number): boolean {   // true = 動了狀態 (這一拍別再往下做)
       const now = performance.now();
-      if (t !== seen.t) { if (Number.isFinite(seen.t)) tapped = false; seen = { t, at: now }; return false; }
+      if (t !== seen.t) { if (Number.isFinite(seen.t)) { tapped = false; late = false; } seen = { t, at: now }; return false; }
       const idle = (now - seen.at) / 1000 * SPEED;
       if (st === 2 && idle > 1.5) { needTap(); return true; }
-      if ((st === -1 || st === 5 || st == null) && idle > 12) { if (tapped) recover(); else needTap(); return true; }
+      if ((st === -1 || st === 5 || st == null) && idle > (late ? 5 : 12)) { if (tapped) recover(); else needTap(); return true; }
       return false;
     }
     function startLabel(big: string, small: string) { startBtn.firstElementChild!.innerHTML = `<span>${big}</span>${small}`; }
@@ -535,6 +589,7 @@ const { song } = Astro.props;
     function show(n: number) {
       const s = segs[n];
       k = n; seen = { t: NaN, at: performance.now() }; tapped = false; curLim = Infinity;
+      coverEl.hidden = true;
       root.style.setProperty('--glow', hex2rgb(s.gap ? '#6f7a99' : s.color));
       glitch(s.gap ? 'NO SIGNAL' : s.live ? `CAM ${String(n + 1).padStart(2, '0')}` : s.kind);
       osdR.textContent = `${n + 1} / ${segs.length}`;
@@ -643,7 +698,7 @@ const { song } = Astro.props;
       stopAll(); k = -1; setLine(-1); paused = false; lost = false;
       osdL.textContent = 'END'; osdL.classList.remove('rec'); osdR.textContent = `${segs.length} / ${segs.length}`;
       delete startBtn.dataset.resume; startLabel('↺ 再聽一次', '從第一句聽到最後一句'); startBtn.hidden = false;
-      cap.replaceChildren();
+      cap.replaceChildren(); coverEl.hidden = false;
       root.dispatchEvent(new CustomEvent('flp:end'));
     }
 
@@ -808,13 +863,14 @@ const { song } = Astro.props;
 
     /* ---------- 操作 (都在點擊的同步流程裡做, Safari 才會把播放器解鎖) ---------- */
     function jump(n: number) {
-      if (!isReady) return;
+      if (!isReady) return loadApi(n);                     // 播放器還沒載: 先載, 好了再去第 n 段
+      want = null;
       startBtn.hidden = true; delete startBtn.dataset.resume;
       paused = false; lost = false; playBtn.textContent = '⏸ 暫停';
       go(n);
       unlock(act);
     }
-    startBtn.addEventListener('click', () => startBtn.dataset.resume ? setPaused(false) : jump(0));
+    startBtn.addEventListener('click', () => startBtn.dataset.resume ? setPaused(false) : jump(want ?? 0));
     playBtn.addEventListener('click', () => setPaused(!paused));
     q('[data-prev]').addEventListener('click', () => { if (k > 0) jump(k - 1); });
     q('[data-next]').addEventListener('click', () => { if (k >= 0) jump(k + 1); });
@@ -826,11 +882,6 @@ const { song } = Astro.props;
     setLine(-1);
     osdR.textContent = `— / ${segs.length}`;
     setLine(-1);
-    // YouTube 播放器準備好之前不能按播放 (點擊要直接開播, Safari 才放行)
-    if (!isReady) {
-      startBtn.disabled = true; startLabel('載入中…', '從第一句聽到最後一句');
-      ready.then(() => { isReady = true; startBtn.disabled = false; if (k < 0) startLabel('▶ 播放', '從第一句聽到最後一句'); });
-    }
   }
 
   document.querySelectorAll<HTMLElement>('[data-flp]').forEach(mount);
