@@ -167,3 +167,54 @@ test('翻面後按鈕的名字含這首歌的那一句', async ({ page }) => {
   expect(await card.evaluate(el => (el as HTMLElement).innerText)).toContain(line);
   await expect(page.getByRole('button', { name: new RegExp(line.slice(0, 4).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })).toBeVisible();
 });
+
+test('做完一副: 再看 / 翻面 / 記得 關掉, 按「重來」又能用', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(PAGE);
+  await expect(page.locator('#fc-stat')).toContainText('剩 40 張');
+  for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#fc-done')).toBeVisible();
+  await expect(page.locator('#fc-card')).toBeHidden();
+  for (const id of ['#fc-again', '#fc-flip', '#fc-know']) await expect(page.locator(id)).toBeDisabled();
+  await page.locator('#fc-reset').click();
+  await expect(page.locator('#fc-stat')).toContainText('記得 0 / 40');
+  for (const id of ['#fc-again', '#fc-flip', '#fc-know']) await expect(page.locator(id)).toBeEnabled();
+});
+
+test('拖到一半被瀏覽器接手 (pointercancel) 之後, 鍵盤 Enter 第一次就翻面', async ({ page }) => {
+  await page.goto(PAGE);
+  const card = page.locator('#fc-card');
+  await expect(card.locator('.fc-front')).toBeVisible();
+  await card.evaluate(el => {
+    const r = el.getBoundingClientRect(), y = r.top + r.height / 2, x0 = r.left + r.width / 2;
+    const ev = (type: string, x: number) => new PointerEvent(type, { pointerId: 7, clientX: x, clientY: y, button: 0, bubbles: true, isPrimary: true });
+    el.dispatchEvent(ev('pointerdown', x0));
+    el.dispatchEvent(ev('pointermove', x0 + 30));
+    el.dispatchEvent(ev('pointercancel', x0 + 30));
+  });
+  await expect.poll(() => card.evaluate(el => getComputedStyle(el).transform)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  await card.focus();
+  await page.keyboard.press('Enter');
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await expect(card.locator('.fc-back')).toBeVisible();
+});
+
+test('焦點在連結上按空白鍵: 不翻卡 (照瀏覽器原本的捲頁)', async ({ page }) => {
+  await page.goto(PAGE);
+  await expect(page.locator('#fc-card .fc-front')).toBeVisible();
+  await page.locator('main a[href], footer a[href]').last().focus();
+  await page.keyboard.press(' ');
+  await expect(page.locator('#fc-card .fc-back')).toBeHidden();
+});
+
+test('手機一進頁面: 「← 再看」沒有被左下角的指令列小鈕蓋住', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '只有手機版有左下角小鈕');
+  await page.goto(PAGE);
+  const btn = page.locator('#fc-again');
+  await expect(btn).toBeVisible();
+  const b = (await btn.boundingBox())!;
+  for (const fx of [0.1, 0.5, 0.9]) {
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.id ?? null, [b.x + b.width * fx, b.y + b.height / 2]);
+    expect(hit).toBe('fc-again');
+  }
+});
