@@ -113,8 +113,12 @@ const data = flashcardDecks();
         card.hidden = false; err.hidden = true;
         if (refocus) card.focus();
         stat.textContent = '牌載入中…';
-        ctl = new AbortController();
-        try { d = await fetchDeck(id, ctl.signal); }
+        const c = ctl = new AbortController();
+        // 網路卡住 (請求一直不回、也不失敗) 時不能永遠停在「載入中」又沒有重試可按。
+        // 慢網路 4~5 秒照樣等 (service worker 那邊也是), 等到 20 秒還沒回才放棄, 讓「重試」出來
+        let late = false;
+        const timer = setTimeout(() => { late = true; c.abort(); }, 20000);
+        try { d = await fetchDeck(id, c.signal); }
         catch (e) {
           if (my !== seq) return;
           const hadFocus = card.contains(document.activeElement);
@@ -124,10 +128,11 @@ const data = flashcardDecks();
           // 沒網路時, 開過的牌 service worker 有留一份; 會走到這裡就是這副還沒開過
           errMsg.textContent = navigator.onLine === false
             ? '現在離線, 這副牌還沒在這台裝置上開過。連上網路再試一次。'
-            : `這副牌載入失敗 (${e && e.status ? e.status : '網路問題'})。`;
+            : `這副牌載入失敗 (${late ? '等太久沒有回應' : e && e.status ? e.status : '網路問題'})。`;
           stat.textContent = '這副牌沒載到。';
           return;
         }
+        finally { clearTimeout(timer); }
         if (my !== seq) return;
         DECKS.set(id, d);
       }
