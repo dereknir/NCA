@@ -130,15 +130,17 @@ def summarize(rows):
 
 def wrong_sections(detail):
     """從 evaluate 的 detail [(videoId, 人工標註, 機器 anchors, score_clip 結果)] 挑出選錯段的片段。
-    判斷直接用 score_clip 的 wrong_sec, 所以數量一定跟 summarize 印的「選錯段」一樣。"""
+    判斷直接用 score_clip 的 wrong_sec (機器對到的人工句不到一半), 所以數量一定跟 summarize 印的「選錯段」一樣。
+    不一定是選到另一段: 也包含只對到同一段的一小部分, 所以每支附上對到幾句 (hit / 人工句數)。"""
     return [dict(vid=v, song=h['songId'], assisted=bool(h.get('autoGrade')),
-                 machine=sorted({a['line'] for a in anc}), human=sorted({a['line'] for a in h['anchors']}))
+                 machine=sorted({a['line'] for a in anc}), human=sorted({a['line'] for a in h['anchors']}),
+                 hit=int(r['tp']))
             for v, h, anc, r in detail if r['wrong_sec']]
 
 
 def format_wrong(w):
     return (f'  {w["vid"]} {w["song"]:<24} {"看模型改" if w["assisted"] else "從零手標"} '
-            f'機器 {w["machine"]} 人工 {w["human"]}')
+            f'對到 {w["hit"]}/{len(w["human"])} 句 機器 {w["machine"]} 人工 {w["human"]}')
 
 
 def evaluate(songs, cache_f, split, verbose, only=None, list_wrong=False):
@@ -191,7 +193,7 @@ def main():
     ap.add_argument('--force', action='store_true', help='--snapshot 覆蓋既有快照')
     ap.add_argument('--only', nargs='*')
     ap.add_argument('-v', '--verbose', action='store_true')
-    ap.add_argument('--list-wrong', action='store_true', help='最後逐支列出選錯段的片段 (機器選的句 vs 人工)')
+    ap.add_argument('--list-wrong', action='store_true', help='最後逐支列出選錯段 (機器對到的人工句不到一半) 的片段: 對到幾句、機器選的句 vs 人工')
     args = ap.parse_args()
     songs = aa.load_songs()
     if args.snapshot:
