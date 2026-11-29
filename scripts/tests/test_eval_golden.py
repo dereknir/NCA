@@ -79,3 +79,68 @@ def test_evaluate_list_wrong_wiring(monkeypatch, tmp_path, capsys):
 def test_evaluate_without_flag_prints_no_list(monkeypatch, tmp_path, capsys):
     out = _run_evaluate(monkeypatch, tmp_path, capsys, False)
     assert '選錯段 2 支' not in out and '對到' not in out
+
+
+# --list-big: >3s 大錯逐句列出, 句數加總要等於摘要的 >3s
+
+def timed(vid, human_t, machine_t, assisted=False):
+    """human_t / machine_t: {句: 秒}"""
+    h = dict(songId='nishina-test', anchors=[dict(line=l, t=t) for l, t in human_t.items()])
+    if assisted:
+        h['autoGrade'] = 'A'
+    m = [dict(line=l, t=t) for l, t in machine_t.items()]
+    return (vid, h, m, eg.score_clip(m, h['anchors']))
+
+
+BIG = [
+    timed('fine', {1: 0, 2: 5}, {1: 0.5, 2: 5.9}),                     # ≤1s
+    timed('edge', {1: 0, 2: 5}, {1: 3.0, 2: 5}),                       # 剛好 3 秒不算
+    timed('two', {1: 0, 2: 5, 3: 9, 5: 20, 6: 30}, {1: -3.2, 2: 10.7, 3: 9, 5: 22.5, 6: 33.0}),  # 2 句大錯; 差 2.5、剛好 3.0 不算
+    timed('one', {4: 20}, {4: 16.96, 9: 30}, assisted=True),          # 1 句 (差 -3.04), 多標的句不算
+]
+
+
+def test_big_errors_lines_and_sign():
+    bs = eg.big_errors(BIG)
+    assert [b['vid'] for b in bs] == ['two', 'one']
+    assert bs[0]['lines'] == {1: -3.2, 2: 5.7} and bs[0]['assisted'] is False
+    assert bs[1]['lines'] == {4: -3.04} and bs[1]['assisted'] is True
+
+
+def test_big_errors_total_matches_summarize():
+    total = sum(len(b['lines']) for b in eg.big_errors(BIG))
+    assert f'>3s {total:3d} 句' in eg.summarize([r for *_, r in BIG])
+
+
+def test_format_big():
+    line = eg.format_big(eg.big_errors(BIG)[0])
+    assert 'two' in line and '從零手標' in line and '2 句' in line and '{1: -3.2, 2: 5.7}' in line
+
+
+def test_evaluate_list_big_wiring(monkeypatch, tmp_path, capsys):
+    gold = {v: h for v, h, *_ in BIG}
+    machine = {v: m for v, _, m, _ in BIG}
+    monkeypatch.setattr(eg, 'golden', lambda songs: gold)
+    monkeypatch.setattr(eg, 'seen_ids', lambda: set())
+    monkeypatch.setattr(eg, 'in_split', lambda v, split, seen: True)
+    monkeypatch.setattr(eg, 'run_pipeline', lambda c, song, songs: dict(anchors=machine[c['vid']], grade='A'))
+    cache = tmp_path / 'cache.json'
+    cache.write_text(eg.json.dumps({v: dict(vid=v) for v in gold}), encoding='utf-8')
+    eg.evaluate({}, cache, 'dev', False, None, False, True)
+    out = capsys.readouterr().out
+    assert '[dev] >3s 大錯 3 句 / 2 支 (從零手標 2 句 · 看模型改 1 句)' in out
+    assert '{1: -3.2, 2: 5.7}' in out and '{4: -3.04}' in out
+    eg.evaluate({}, cache, 'dev', False, None, False, False)
+    assert '大錯' not in capsys.readouterr().out
+
+
+def test_main_passes_list_big(monkeypatch):
+    got = {}
+    monkeypatch.setattr(eg.aa, 'load_songs', lambda: {})
+    monkeypatch.setattr(eg, 'evaluate', lambda *a: got.setdefault('args', a))
+    monkeypatch.setattr(sys, 'argv', ['eval_golden.py', '--list-big'])
+    eg.main()
+    assert got['args'][-1] is True and got['args'][-2] is False
+    monkeypatch.setattr(sys, 'argv', ['eval_golden.py', '--list-wrong'])
+    got.clear(); eg.main()
+    assert got['args'][-1] is False and got['args'][-2] is True
