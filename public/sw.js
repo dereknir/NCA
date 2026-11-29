@@ -6,14 +6,17 @@
    - /_astro/ (檔名帶 hash, 內容不會變): 先拿快取
    - /fonts/openhuninn/page/ (每頁自己的粉圓小檔, 檔名是內容 hash): 先拿快取, 另外放一個快取、自己的上限。
      資料一變就換檔名, 舊檔不會再用到, 放在外殼快取裡會越積越多、把 CSS/JS 擠掉 (看 30 頁就有 81 個)
+   - /extras/flashcards/decks/*.json (單字卡一首歌一副牌, 選到才抓): 資料裡唯一會存的。先走網路, 斷線才拿快取 →
+     開過的牌離線還能練; 沒開過的那副拿不到, 頁面自己會說「還沒開過」。放自己的快取 (新加的快取, 不用動 VERSION)
    - 標注工具 (/annotate/)、後台 (/admin/)、跨網域、Range 請求、預抓都不存
    改快取規則時把 VERSION 加一, 舊的快取會在 activate 時清掉 */
 const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const FONTS = `page-fonts-${VERSION}`;
+const DECKS = `decks-${VERSION}`;
 const OFFLINE = '/offline.html';
-const LIMIT = { [SHELL]: 150, [PAGES]: 40, [FONTS]: 120 };
+const LIMIT = { [SHELL]: 150, [PAGES]: 40, [FONTS]: 120, [DECKS]: 80 };
 const TIMEOUT = 4000;
 
 self.addEventListener('install', (e) => {
@@ -90,5 +93,6 @@ self.addEventListener('fetch', (e) => {
   if (html) return e.respondWith(networkFirst(e, PAGES, pageKey(url)));
   if (p.startsWith('/_astro/')) return e.respondWith(cacheFirst(e, SHELL));
   if (p.startsWith('/fonts/openhuninn/page/')) return e.respondWith(cacheFirst(e, FONTS));
+  if (/^\/extras\/flashcards\/decks\/[^/]+\.json$/.test(p)) return e.respondWith(networkFirst(e, DECKS, url.origin + p));
   if (/^\/(css|js|fonts|icons)\//.test(p)) return e.respondWith(networkFirst(e, SHELL, url.origin + p));
 });
