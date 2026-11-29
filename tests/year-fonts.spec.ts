@@ -121,3 +121,54 @@ test('標籤頁之間 ClientRouter 換頁不多抓共用粉圓切片、換完只
   expect([...new Set(shared)], '共用粉圓切片只該剩第 0 片').toEqual(['/fonts/openhuninn/oh-00.woff2']);
   expect(styles, '換完只剩新頁的小檔宣告').toEqual([1, 1]);
 });
+
+// N60 補: 上一頁 / 下一頁 (popstate) 也走同一條換頁, 每一步都只該剩新頁那份宣告、沒有殘留、不多抓共用切片
+test('標籤頁之間上一頁 / 下一頁也不多抓共用粉圓切片、不留舊宣告', async ({ page, context, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await context.route('**/*', (r) => (r.request().url().startsWith(origin) ? r.continue() : r.abort('blockedbyclient')));
+  const shared: string[] = [];
+  page.on('request', (r) => {
+    const p = new URL(r.url()).pathname;
+    if (/^\/fonts\/openhuninn\/oh-\d+\.woff2$/.test(p)) shared.push(p);
+  });
+  const settle = async (slug: string) => {
+    await page.waitForURL(slug ? `**/translations/tags/${slug}/` : '**/translations/tags/');
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-astro-transition'));
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    const s = await page.evaluate(() => ({
+      mark: (window as unknown as { __n60?: number }).__n60,
+      fonts: document.querySelectorAll('style[data-page-font]').length,
+      old: document.querySelectorAll('[data-page-font-old]').length,
+    }));
+    return `${slug || 'tags'} ${s.mark} ${s.fonts} ${s.old}`;
+  };
+
+  await page.goto('/translations/tags/', { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => { (window as unknown as { __n60: number }).__n60 = 1; });
+  const steps: string[] = [];
+  for (const slug of ['seasons', 'love']) {
+    await page.locator(`a[href="/translations/tags/${slug}/"]`).first().click();
+    steps.push(await settle(slug));
+  }
+  await page.goBack(); steps.push(await settle('seasons'));
+  await page.goBack(); steps.push(await settle(''));
+  await page.goForward(); steps.push(await settle('seasons'));
+  // 每一步: 沒整頁重載 (標記 1)、data-page-font 剛好 1 個、舊宣告 0 個
+  expect(steps).toEqual(['seasons 1 1 0', 'love 1 1 0', 'seasons 1 1 0', 'tags 1 1 0', 'seasons 1 1 0']);
+  expect([...new Set(shared)], '共用粉圓切片只該剩第 0 片').toEqual(['/fonts/openhuninn/oh-00.woff2']);
+});
+
+// 換到沒有粉圓小檔的頁 (歌詞頁用自己的每首歌字型): 舊頁的宣告換完要拿掉, 不留在新頁
+test('從標籤頁換到歌詞頁: 不留粉圓小檔宣告', async ({ page }) => {
+  await page.goto('/translations/tags/love/', { waitUntil: 'load' });
+  await page.evaluate(() => { (window as unknown as { __n60: number }).__n60 = 1; });
+  expect(await page.locator('style[data-page-font]').count()).toBe(1);
+  await page.locator('a[href="/translations/nishina-rendezvous"]').first().click();
+  await page.waitForURL('**/translations/nishina-rendezvous**');
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-astro-transition'));
+  expect(await page.evaluate(() => (window as unknown as { __n60?: number }).__n60), '沒有整頁重載').toBe(1);
+  expect(await page.locator('style[data-page-font]').count()).toBe(0);
+  expect(await page.locator('[data-page-font-old]').count()).toBe(0);
+});
