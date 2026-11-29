@@ -4,7 +4,9 @@ import { test, expect } from '@playwright/test';
 // 用到它的頁面不能再跟 Google 要 DotGothic16, 自己的字型檔要抓得到, 而且真的有套上去。
 
 const PAGES = ['/translations/nishina-1999/', '/live/timeline/', '/live/concerts/', '/live/footprint/'];
-const SELF = '/fonts/dotgothic16/dg16-site.woff2';
+// N74 之後字都印在 HTML 裡的頁 (歌詞頁) 抓的是 build 時切的這頁小檔 /fonts/pixel/page/<hash>.woff2,
+// JS 畫內容的頁 (年表、公演清單) 照舊抓全站那份; 兩種都算自己放的。
+const SELF = /^\/fonts\/(dotgothic16\/dg16-site|pixel\/page\/[0-9a-f]{12})\.woff2$/;
 
 for (const path of PAGES) {
   test(`DotGothic16 自己放: ${path}`, async ({ page }) => {
@@ -15,7 +17,7 @@ for (const path of PAGES) {
       if (/fonts\.(googleapis|gstatic)\.com/.test(url) && /dotgothic/i.test(url)) googleDG.push(url);
       return route.abort();
     });
-    const self = page.waitForResponse((r) => new URL(r.url()).pathname === SELF, { timeout: 15_000 });
+    const self = page.waitForResponse((r) => new URL(r.url()).pathname.match(SELF) !== null, { timeout: 15_000 });
 
     const res = await page.goto(path, { waitUntil: 'load' });
     expect(res?.status()).toBe(200);
