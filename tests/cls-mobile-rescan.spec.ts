@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test';
+
+// N61 手機慢網路重掃: 全部 layout-shift 都算 (不過濾 hadRecentInput, 手機模擬時載入初期的位移會被標成有輸入)。
+// 字型擋掉: 像素字 / 粉圓晚到的重排是另一個問題, 這裡只抓 script 跑完才改版面的頁。
+// - 星圖: 句數 script 才填, 空著時搜尋框先擠上第一排、填了又掉下去 (0.09)
+// - 長歌名: 打字機清空標題, 手機上兩行的歌名先縮一行再撐回來, 整頁跳兩次 (0.05)
+const PAGES = [
+  '/star-map/',
+  '/translations/nishina-toumei-na-kuro/',
+  '/translations/nishina-cranberry-jam/',
+  '/translations/nishina-friday-kids-china-town/',
+];
+
+for (const path of PAGES) {
+  test(`手機慢網路 ${path} script 跑完不跳版 (CLS < 0.05)`, async ({ page, context }, info) => {
+    test.skip(info.project.name !== 'mobile', '只有手機寬會換行');
+    test.setTimeout(60_000);
+    await page.route(/\.woff2/, (r) => r.abort());
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 20, downloadThroughput: 100_000, uploadThroughput: 1_000_000 });
+    await page.addInitScript(() => {
+      (window as unknown as { __cls: number }).__cls = 0;
+      new PerformanceObserver((l) => {
+        for (const e of l.getEntries() as (PerformanceEntry & { value: number })[]) (window as unknown as { __cls: number }).__cls += e.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto(path, { waitUntil: 'load' });
+    // 打字機每字 70ms, 最長的歌名打完要 2 秒多
+    await page.waitForTimeout(3000);
+    const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+    expect(cls, `CLS ${cls.toFixed(3)}`).toBeLessThan(0.05);
+  });
+}
