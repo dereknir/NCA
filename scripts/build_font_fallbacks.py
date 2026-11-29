@@ -8,9 +8,9 @@ build_font_fallbacks.py — 字型還沒到時的替身 (@font-face local() + si
 (PX-fb / PX-JA-fb / PX10-fb / OH-fb / PX-fb-sp / DG-fb), 寫進 public/css/site-shell.css 兩個註解標記之間。
 font-family 裡替身排在網路字型後面、系統字前面 → 字到了就用不到, 畫面跟以前一樣。
 
-- 英數: Arial 同寬的字 (Arial / Liberation Sans / Arimo …), 照「像素字寬 ÷ Arial 寬」分桶 (每桶 ±2.5%), 各自 size-adjust
-- 像素字是全形、Arial 很窄的 (· “ ” © …): 等寬字 (.6em) 放大成 1em
-- 中日文、箭頭、框線: 系統 CJK 字本來就 1em, 只對齊上下高度
+- 英數: Arial 同寬的字 (Arial / Liberation Sans / Arimo …), 照「像素字寬 ÷ Arial 寬」分桶 (每桶 ±1%; ±2.5% 的時候長段落累積幾 px 就會多換一行), 各自 size-adjust
+- 像素字比 Arial 寬 1.5 倍以上的 (全形 · “ ” ©, 半形 i l / ( ) [ ] …): 等寬字 (.6em) 縮放到像素字寬, 一樣分桶
+- 中日文、箭頭、框線: 系統 CJK 字本來就 1em, 只對齊上下高度; 符號只收網路字型有的 (沒有的字字到前後都是系統字)
 - 空白: 像素字沒有, 但替身要收 U+20 才會變成「第一個可用字型」(行高照它算), 不縮放、用各平台 sans-serif 本來那套
 - unicode-range 只收網路字型有的字 → 沒有的字字到前後都走後面的系統字
 
@@ -117,35 +117,49 @@ def vmetrics(path: Path) -> tuple[float, float]:
     return f["hhea"].ascent / upm, -f["hhea"].descent / upm
 
 
-def family(fam, font, space, cjk, extra_cjk="") -> list[str]:
+def cmap_union(pattern: str) -> set[int]:
+    return {cp for p in sorted(FONTS.glob(pattern)) for cp in TTFont(p).getBestCmap()}
+
+
+def family(fam, font, space, cjk, extra_cjk="", slices="") -> list[str]:
     """一個替身 family: 空白 + 英數分桶 + 全形標點 + CJK"""
     path = FONTS / font
+    have = cmap_union(slices or font)
     adv = advances(path)
     asc, desc = vmetrics(path)
     sym = parse_ranges(extra_cjk + ", " + SYM_R)
     arial = {cp: w / 2048 for cp, w in ARIAL.items()}
-    half, wide = [], []
+    half, mono = [], []
     for cp, w in adv.items():
         if not (0x21 <= cp < 0x2E80) or cp in sym or not w or cp not in arial:
             continue
         r = w / arial[cp]
         if w < 0.9 and r < 1.5:
             half.append((cp, r))
-        elif w >= 0.9 and arial[cp] < 0.8:
-            wide.append(cp)
+        elif r >= 1.5 or (w >= 0.9 and arial[cp] < 0.8):
+            # 像素字比 Arial 寬很多的: 全形 · “ ” ©, 還有半形的 i l / ( ) [ ] - ' { } (像素字一格至少 .33em)。
+            # 拿 Arial 放大 1.5 倍以上會又粗又高, 改用等寬字 (.6em) 縮放到像素字寬
+            mono.append((cp, w / 0.6))
     out = [f"/* {fam} ({font}) */"]
     if space:
         out.append(face(fam, space, "U+20", 1, asc, desc))
     bins = defaultdict(list)
     for cp, r in half:
-        bins[round(math.log(r) / math.log(1.05))].append((cp, r))
+        bins[round(math.log(r) / math.log(1.02))].append((cp, r))
     for k in sorted(bins):
         items = bins[k]
         size = math.exp(sum(math.log(r) for _, r in items) / len(items))
         out.append(face(fam, LAT, ranges(cp for cp, _ in items), size, asc, desc))
-    if wide:
-        out.append(face(fam, MONO, ranges(wide), 1 / 0.6, asc, desc))
-    out.append(face(fam, cjk, (extra_cjk + ", " if extra_cjk else "") + SYM_R + ", " + CJK_R, 1, asc, desc))
+    mbins = defaultdict(list)
+    for cp, r in mono:
+        mbins[round(math.log(r) / math.log(1.05))].append((cp, r))
+    for k in sorted(mbins):
+        items = mbins[k]
+        size = math.exp(sum(math.log(r) for _, r in items) / len(items))
+        out.append(face(fam, MONO, ranges(cp for cp, _ in items), size, asc, desc))
+    # 符號 (● ★ ♪ 箭頭 …) 只收網路字型真的有的: 沒有的字字到之後也是系統字畫, 替身收了的話會變成替身那套 CJK 字的樣子
+    # (live/full 的「● LIVE」字到之後點點變大)。中日文整段收: 不在子集裡的字前後都是同一套系統 CJK 字
+    out.append(face(fam, cjk, ranges(sym & have) + ", " + CJK_R, 1, asc, desc))
     return out
 
 
@@ -155,7 +169,7 @@ def build() -> str:
     out += family("PX-JA-fb", "pixel/fp12-site-ja.woff2", SP_JA, CJK_JA)
     out += family("PX10-fb", "pixel/fp10-site-zh_hant.woff2", SP_TC, CJK_TC)
     # 粉圓自己的 unicode-range 就不含空白 (字到之後行高也照系統字), 替身也不收空白, 前後一樣
-    out += family("OH-fb", "openhuninn/oh-00.woff2", None, CJK_TC, "U+203C, U+22EF")
+    out += family("OH-fb", "openhuninn/oh-00.woff2", None, CJK_TC, "U+203C, U+22EF", "openhuninn/oh-*.woff2")
     # live 三頁的像素字後面接 DotGothic16 (它有 .5em 的空白): 空白替身用等寬字縮到 .5em, 高度照像素字
     asc, desc = vmetrics(FONTS / "pixel/fp12-site-zh_hant.woff2")
     out.append("/* PX-fb-sp: live 三頁 (像素字 → DotGothic16) 的空白 */")
@@ -168,7 +182,7 @@ def build() -> str:
     out.append("/* DG-fb (dotgothic16/dg16-site.woff2) */")
     out.append(face("DG-fb", MONO, ranges(half), 0.5 / 0.6, asc, desc))
     full = [cp for cp, w in adv.items() if 0x20 <= cp < 0x2E80 and w >= 0.9]
-    out.append(face("DG-fb", CJK_JA, ranges(sorted(set(full) | parse_ranges(SYM_R))) + ", " + CJK_R, 1, asc, desc))
+    out.append(face("DG-fb", CJK_JA, ranges(full) + ", " + CJK_R, 1, asc, desc))
     return "\n".join(out)
 
 
