@@ -589,8 +589,8 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
         el.dataset.typed = '1';
         const full = el.textContent;
         if (!full || full.length > 40) return;   // 異常長標題不玩
+        el.style.minHeight = el.offsetHeight + 'px';   // 先釘住完整歌名的高度: 長歌名在手機是兩行, 清空再打字會先縮一行再撐回來, 下面整頁跟著跳兩次
         el.textContent = '';
-        el.style.minHeight = '1.2em';            // 防抖動
         let i = 0;
         (function tick() {
           el.textContent = full.slice(0, ++i);
