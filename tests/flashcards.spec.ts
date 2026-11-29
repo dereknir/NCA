@@ -436,3 +436,25 @@ test('檔案裡的 id 跟要的不一樣: 進度、「上次看的」還是記�
   await page.reload();
   await expect(page.locator('#fc-stat')).toContainText('記得 1 / 40, 剩 39 張');
 });
+
+test('牌的請求一直不回 (網路卡住): 20 秒後放棄, 出「重試」, 不會永遠停在載入中', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.clock.install();
+  let stall = true;
+  await page.route(DECK, route => stall ? undefined : route.continue());   // 卡住: 不回也不失敗
+  await page.goto(PAGE);
+  const table = page.locator('#fc-table');
+  await expect(table).toHaveAttribute('data-state', 'loading');
+  await page.clock.runFor(10_000);
+  await expect(table).toHaveAttribute('data-state', 'loading');            // 慢網路還在等
+  await page.clock.runFor(11_000);
+  await expect(table).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('#fc-err')).toContainText('這副牌載入失敗 (等太久沒有回應)');
+  await expect(page.locator('#fc-retry')).toBeVisible();
+  stall = false;
+  await page.locator('#fc-retry').click();
+  await ready(page);
+  await expect(page.locator('#fc-stat')).toContainText('記得 0 / 40, 剩 40 張');
+  expect(errors).toEqual([]);
+});
