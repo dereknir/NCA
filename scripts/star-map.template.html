@@ -246,6 +246,11 @@ const labelSim = d3.forceSimulation(cent)
 for (let i = 0; i < 140; i++) labelSim.tick();
 for (const d of cent) d.vx = d.vy = 0;
 keepIn();
+// 窄畫布最後再收一次尾: 不要彈簧, 只照字框推開 + 夾回畫布, 推到沒有重疊為止 (最多 60 次)。
+// 標籤位置看系統字型的寬度, 換一台機器模擬的結果就不一樣, 只靠上面那段偶爾還會留一對疊著
+const boxOverlap = () => cent.some((a, i) => cent.some((b, j) =>
+  j > i && a.half + b.half - Math.abs(a.x - b.x) > 1 && 24 - Math.abs(a.y - b.y) > 1));
+for (let i = 0; W < 600 && i < 60 && boxOverlap(); i++) { boxCollide(); keepIn(); }
 clabel.attr('x', d => d.x).attr('y', d => d.y);
 
 // 標籤偏移超過閾值時, 畫細引線回原質心
