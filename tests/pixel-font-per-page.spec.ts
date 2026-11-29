@@ -116,8 +116,8 @@ test('歌詞頁: DotGothic16 換成這首歌自己的小檔, 像素字比以前�
   const got = await open(page, '/translations/nishina-1999/');
   expect(got.map((g) => g.path)).not.toContain('/fonts/dotgothic16/dg16-site.woff2');
   const kb = got.reduce((s, g) => s + g.bytes, 0) / 1024;
-  // 以前 578 (像素字 409 + DotGothic16 169), 現在 359; 還會抓一個 fp12 大檔 (頁面上有小檔沒收到的字, 待查)
-  expect(kb, `${kb.toFixed(0)} KB`).toBeLessThan(420);
+  // 以前 578 (像素字 409 + DotGothic16 169), 現在 249
+  expect(kb, `${kb.toFixed(0)} KB`).toBeLessThan(330);
 });
 
 test('換頁 (ClientRouter) 之後換成新頁的小檔, 不抓大檔、不留舊宣告', async ({ page }) => {
@@ -132,4 +132,77 @@ test('換頁 (ClientRouter) 之後換成新頁的小檔, 不抓大檔、不留�
   expect(await page.locator('style[data-page-px]').count()).toBe(1);
   expect(await page.locator('[data-page-font-old]').count()).toBe(0);
   expect(got.filter((g) => BIG.test(g.path)).map((g) => g.path)).toEqual([]);
+});
+
+// 內容是 JS 畫的頁 (資料在頁面 script 裡): build 時那些字也餵進小檔 (astro.config 的 pixelData),
+// 不然小檔 + 大檔都抓, 比沒切還胖。上限 = 2026-11 現況 (年表 79、公演清單 65、足跡 75) × ~1.5。
+const JS_PAGES: [string, number][] = [['/live/timeline/', 120], ['/live/concerts/', 100], ['/live/footprint/', 115]];
+for (const [path, limit] of JS_PAGES) {
+  test(`內容是 JS 畫的頁也只抓小檔: ${path}`, async ({ page }) => {
+    const got = await open(page, path);
+    await page.waitForTimeout(800);   // 資料抓回來、畫完
+    expect(got.filter((g) => BIG.test(g.path)).map((g) => g.path), '不該抓全站大檔 (資料檔裡的字沒收進小檔?)').toEqual([]);
+    expect(got.some((g) => g.path.startsWith('/fonts/pixel/page/'))).toBe(true);
+    const kb = got.reduce((s, g) => s + g.bytes, 0) / 1024;
+    expect(kb, `像素字傳輸量 ${kb.toFixed(0)} KB`).toBeLessThan(limit);
+    expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
+  });
+}
+
+test('扭蛋不切小檔 (canvas 本來就載整個大檔): 不多抓, 行高照舊從像素字算', async ({ page }) => {
+  const got = await open(page, '/gacha/');
+  expect(got.filter((g) => g.path.startsWith('/fonts/pixel/page/'))).toEqual([]);
+  // 大檔的宣告不收空白, 不切的頁要自己補「空白歸大檔」(不然行高會改從後備字型算, 版面會跳)
+  const st = await page.locator('style[data-page-px]').textContent();
+  expect(st).toContain('/fonts/pixel/fp12-site-zh_hant.woff2');
+  expect(st).toContain('unicode-range: U+20;');
+  expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
+});
+
+test('歌詞頁一個大檔都不抓 (快捷鍵說明的「羅馬拼音」寫在頁面 script 裡, 也要收)', async ({ page }) => {
+  const got = await open(page, '/translations/nishina-1999/');
+  expect(got.filter((g) => BIG.test(g.path)).map((g) => g.path)).toEqual([]);
+});
+
+test('小檔抓不到 (壞掉 / 被擋) 時退回全站大檔, 字照樣是像素字', async ({ page }) => {
+  await page.route('**/fonts/pixel/page/**', (route) => route.abort());
+  const got = await open(page, '/about/');
+  const big = got.filter((g) => BIG.test(g.path)).map((g) => g.path);
+  expect(big.length, '小檔失敗後應該改抓大檔').toBeGreaterThan(0);
+  // 頁面上的中文字有像素字可用 (大檔載好了), 不是掉到系統字
+  const zh = await page.evaluate(() => (document.body.innerText.match(/[一-鿿]/) ?? [''])[0]);
+  expect(zh).not.toBe('');
+  const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')));
+  expect(loaded.some((f) => /^PX|DotGothic16/.test(f))).toBe(true);
+});
+
+test('小檔離線可用: 看過的頁斷線再開, 像素字小檔從快取來', async ({ page, context }) => {
+  await context.addInitScript(() => { (window as unknown as { __swTest: boolean }).__swTest = true; });
+  await page.goto('/about/');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();   // 第一次載入還沒被 SW 接管
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await page.evaluate(() => document.fonts.ready);
+  const want = await page.evaluate(() => [...document.querySelectorAll('link[rel=preload][as=font]')].map((l) => l.getAttribute('href')!));
+  expect(want.length).toBeGreaterThan(0);
+  const cached = () => page.evaluate(async () => {
+    const out: string[] = [];
+    for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname);
+    return out;
+  });
+  await expect.poll(async () => { const c = await cached(); return c.includes('/about/') && want.every((w) => c.includes(w)); }).toBe(true);
+
+  await context.setOffline(true);
+  const ok: string[] = [], bad: string[] = [];
+  page.on('response', (r) => { const p = new URL(r.url()).pathname; if (p.startsWith('/fonts/pixel/page/') && r.status() === 200 && r.fromServiceWorker()) ok.push(p); });
+  page.on('requestfailed', (r) => { const p = new URL(r.url()).pathname; if (p.startsWith('/fonts/')) bad.push(p); });
+  await page.goto('/about/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  const st = await page.evaluate(() => [...document.fonts].map((f) => f.status));
+  expect(st.filter((s) => s === 'error')).toEqual([]);
+  expect(bad, '斷線時不該有抓不到的字型').toEqual([]);
+  // 小檔真的是從快取拿到的 (不是剛好沒用到)
+  expect(ok.length).toBeGreaterThan(0);
+  await context.setOffline(false);
 });
