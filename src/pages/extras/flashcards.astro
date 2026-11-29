@@ -47,6 +47,7 @@ const data = flashcardDecks();
   <script is:inline>
   (() => {
     const DATA = JSON.parse(document.getElementById('fc-data').textContent);
+    if (!Array.isArray(DATA) || !DATA.length) return;   // 歌詞索引壞掉時頁面留著說明就好, 不丟錯
     const KEY = 'nca-flashcards-v1';
     // 進度: { last: 歌的 id, <歌的 id>: [記得的原形…] }。讀到壞掉的東西 (別的版本、手動改過) 就當沒有, 不讓整頁掛掉
     let store = {};
@@ -78,9 +79,12 @@ const data = flashcardDecks();
       // 只算現在這副牌裡還有的詞 (歌詞索引重建之後, 舊進度裡可能有已經不在牌裡的詞)
       const known = new Set(knownOf(deck.id));
       const n = deck.cards.filter(c => known.has(c.k)).length;
-      const hadFocus = card.contains(document.activeElement);
+      const ae = document.activeElement;
+      const hadFocus = card.contains(ae) || !!(ae && ae.closest && ae.closest('.fc-btns'));   // 按鈕等一下會被關掉, 焦點也要接住
       cur = queue[0] || null;
       card.hidden = !cur; done.hidden = !!cur;
+      // 做完一副: 下面三顆按了也沒事做, 直接關掉, 不要看起來還能按
+      document.querySelectorAll('.fc-btns button').forEach(b => { b.disabled = !cur; });
       stat.textContent = `${deck.title}: 記得 ${n} / ${deck.cards.length}, 剩 ${queue.length} 張` + (cur ? `。下一張: ${cur.h}` : '');
       x = 0; v = 0; returning = false; place();
       if (!cur) { if (hadFocus) reset.focus(); return; }
@@ -161,6 +165,8 @@ const data = flashcardDecks();
       // pointercancel = 瀏覽器接手 (例如改成捲動), 不算甩
       v = e.type === 'pointerup' && b[0] > a[0] && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / ((b[0] - a[0]) / 1000) : 0;
       drag = null;
+      // 被取消就不會有 click 跟著來, 不清掉的話下一次鍵盤 Enter / 空白鍵翻面會被當成拖曳吞掉
+      if (e.type === 'pointercancel') moved = false;
       if (reduce()) {   // 減少動態: 不滑, 拖過一半就直接分類, 不然直接放回中間
         const w = table.clientWidth, k = x > 0, out = Math.abs(x) > w * 0.4;
         x = 0; v = 0; place();
@@ -195,7 +201,8 @@ const data = flashcardDecks();
       if (document.querySelector('dialog:modal, dialog[open]')) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); fling(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); fling(-1); }
-      else if (e.key === ' ' && t !== card && !(t instanceof HTMLButtonElement)) { e.preventDefault(); flip(); }
+      // 空白鍵只在焦點沒落在任何控制項上時翻面; 焦點在連結上時照舊捲頁
+      else if (e.key === ' ' && (t === document.body || t === document.documentElement)) { e.preventDefault(); flip(); }
     });
     // 歌詞頁的入口帶 ?song=, 比上次看的那副優先
     let want = null;
@@ -232,5 +239,11 @@ const data = flashcardDecks();
   .fc-btns { display: flex; gap: .6rem; justify-content: center; }
   .fc-btns button, .fc-done button { min-height: 44px; min-width: 88px; background: #15142c; color: #fff; border: 1px solid #6c7bd8; border-radius: 6px; padding: 0 .8rem; }
   .fc-btns button:focus-visible, .fc-done button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+  .fc-btns button:disabled { opacity: .45; cursor: default; }
+  /* 手機: 卡片矮一點, 按鈕列不會落到左下角固定的指令列小鈕底下 (390×844 一進頁面就會蓋到「← 再看」) */
+  @media (max-width: 640px) {
+    .fc-table { min-height: 270px; }
+    .fc-card { min-height: 230px; }
+  }
   .fc-help { color: #b8c2e0; font-size: .8rem; text-align: center; margin: 0; }
 </style>
