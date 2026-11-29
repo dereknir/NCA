@@ -200,6 +200,9 @@ def identify(tr_hira: str, songs):
     return scored[:3]
 
 # ---------- 對齊: 歌詞句 → 轉寫文字子串 → 時間 ----------
+TIE_EARLY = 5.0   # 同一句在剩餘文字裡有兩個位置分數差在這之內 → 取前面的
+
+
 def _chain_from(lines, hira, j0):
     """從第 j0 句開始貪婪往下對, 回傳 (total, chain[(idx, pos, score)]); 含補漏/前導/結尾估計句"""
     n = len(lines)
@@ -220,6 +223,12 @@ def _chain_from(lines, hira, j0):
                 break
             pending.append((idx, pos))
             continue
+        if al.dest_start >= len(lh) // 2:
+            # 同一段文字前面也有一樣好的位置 (例如連續兩句歌詞一模一樣, ASR 兩次都轉到): 取前面那個,
+            # 不然這句會吃掉後一次、下一句就沒有文字可對
+            early = fuzz.partial_ratio_alignment(lh, hira[pos:pos + al.dest_start], score_cutoff=al.score - TIE_EARLY)
+            if early is not None:
+                al = early
         misses = 0
         start = pos + al.dest_start
         for p_idx, p_pos in pending:
