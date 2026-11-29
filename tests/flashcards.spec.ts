@@ -82,10 +82,11 @@ test('拖著甩右 = 記得; 拖一點點放手會滑回中間', async ({ page }
   await expect(page.locator('#fc-stat')).toContainText('記得 0 /');
   await expect(card.locator('.fc-back')).toBeHidden();     // 拖完放手不算點一下, 不翻面
 
-  // 快速甩右
+  // 拖過桌緣再放手 → 甩出去記得 (不靠測試機的速度估計)
+  const tb = (await page.locator('#fc-table').boundingBox())!;
   await page.mouse.move(cx, cy);
   await page.mouse.down();
-  for (let i = 1; i <= 8; i++) await page.mouse.move(cx + i * 25, cy);
+  for (let i = 1; i <= 6; i++) await page.mouse.move(cx + (tb.width * 0.95) * i / 6, cy);
   await page.mouse.up();
   await expect(page.locator('#fc-stat')).toContainText('記得 1 /', { timeout: 3000 });
 });
@@ -99,4 +100,70 @@ test('換歌: 下拉選單換一副牌', async ({ page }) => {
   await sel.selectOption(other!);
   await expect(page.locator('#fc-stat')).not.toHaveText(before!);
   await expect(sel).toHaveValue(other!);
+});
+
+test('指令列打字: 空白、方向鍵照常輸入, 不翻卡、不甩卡', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機的指令列是選單');
+  await page.goto(PAGE);
+  await expect(page.locator('#fc-card .fc-front')).toBeVisible();
+  await page.keyboard.press('/');
+  const input = page.getByRole('combobox', { name: '指令列' });
+  await expect(input).toBeFocused();
+  await page.keyboard.type('a b');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
+  await expect(input).toHaveValue('a b');
+  await expect(page.locator('#fc-card .fc-back')).toBeHidden();
+  await expect(page.locator('#fc-stat')).toContainText('記得 0 /');
+  await expect(page.locator('#fc-stat')).toContainText('剩 40 張');
+});
+
+for (const [name, raw] of [['null', 'null'], ['牌是物件', `{"${SONG}":{}}`], ['牌是字串', `{"${SONG}":"abc"}`], ['數字', '5'], ['壞掉的 JSON', '{'], ['舊的詞', `{"${SONG}":["x","y","z"]}`]] as const) {
+  test(`進度壞掉 (${name}) 也能用, 數字對得上`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, ['nca-flashcards-v1', raw]);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(PAGE);
+    await expect(page.locator('#fc-stat')).toContainText('記得 0 / 40, 剩 40 張');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#fc-stat')).toContainText('記得 1 / 40, 剩 39 張');
+    await page.reload();
+    await expect(page.locator('#fc-stat')).toContainText('記得 1 / 40, 剩 39 張');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('一副牌做完: 焦點落在「重來」, 重來後回到卡片', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(PAGE);
+  await page.locator('#fc-card').focus();
+  for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#fc-done')).toBeVisible();
+  await expect(page.locator('#fc-reset')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#fc-stat')).toContainText('記得 0 / 40');
+  await expect(page.locator('#fc-card')).toBeFocused();
+});
+
+test('按 → 之後馬上按 ←: 一定分到某一邊, 不會停在中間', async ({ page }) => {
+  await page.goto(PAGE);
+  const front = page.locator('#fc-card .fc-front');
+  await expect(front).toBeVisible();
+  const first = (await front.textContent())!;
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(60);
+  await page.keyboard.press('ArrowLeft');
+  await expect(front).not.toHaveText(first, { timeout: 3000 });   // 換到下一張 = 有分類
+  await expect.poll(() => page.locator('#fc-card').evaluate(el => getComputedStyle(el).transform)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+});
+
+test('翻面後按鈕的名字含這首歌的那一句', async ({ page }) => {
+  await page.goto(PAGE);
+  const card = page.locator('#fc-card');
+  await card.click();
+  const line = (await card.locator('.fc-line').textContent())!;
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  expect(await card.evaluate(el => (el as HTMLElement).innerText)).toContain(line);
+  await expect(page.getByRole('button', { name: new RegExp(line.slice(0, 4).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })).toBeVisible();
 });
