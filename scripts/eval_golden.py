@@ -5,6 +5,7 @@ eval_golden.py — 用「全部人工 done」當 golden set, 離線評估 align(
 逐字稿 (含逐字時間) 只需轉寫一次存起來, 之後每改一次演算法重算只要幾秒:
   1) 轉寫 (一次, ~10s/支, 可續跑):  .venv-qwen/bin/python scripts/eval_golden.py --dump
   2) 評估:                          .venv-qwen/bin/python scripts/eval_golden.py [--split dev|test|all] [-v]
+     逐支列出選錯段的片段 (機器選的句 vs 人工):  加 --list-wrong
 
 golden = status=done、真歌、≥3 anchors。videoId 雜湊分成 dev (2/3, 調參數用) / test (1/3, 最後驗收用)。
 test 被看過幾次之後就不乾淨了: --split fresh 只評「快照之後才標成 done」的片段 (快照 = eval_seen.txt 裡的 videoId),
@@ -127,7 +128,20 @@ def summarize(rows):
             f'≤1s {s["ok1"] / max(s["n_t"], 1):4.0%} | >3s {s["big"]:3d} 句 | 選錯段 {s["wrong_sec"]:3d} | 開頭漏 {s["lead_miss"]:3d} 結尾漏 {s["trail_miss"]:3d} | 空 {s["empty"]}{bias}')
 
 
-def evaluate(songs, cache_f, split, verbose, only=None):
+def wrong_sections(detail):
+    """從 evaluate 的 detail [(videoId, 人工標註, 機器 anchors, score_clip 結果)] 挑出選錯段的片段。
+    判斷直接用 score_clip 的 wrong_sec, 所以數量一定跟 summarize 印的「選錯段」一樣。"""
+    return [dict(vid=v, song=h['songId'], assisted=bool(h.get('autoGrade')),
+                 machine=sorted({a['line'] for a in anc}), human=sorted({a['line'] for a in h['anchors']}))
+            for v, h, anc, r in detail if r['wrong_sec']]
+
+
+def format_wrong(w):
+    return (f'  {w["vid"]} {w["song"]:<24} {"看模型改" if w["assisted"] else "從零手標"} '
+            f'機器 {w["machine"]} 人工 {w["human"]}')
+
+
+def evaluate(songs, cache_f, split, verbose, only=None, list_wrong=False):
     gold = golden(songs)
     cache = json.loads(cache_f.read_text(encoding='utf-8'))
     seen = seen_ids()
@@ -160,6 +174,11 @@ def evaluate(songs, cache_f, split, verbose, only=None):
             A = {a['line']: a['t'] for a in anc}; Hm = {a['line']: a['t'] for a in h['anchors']}
             dt = {l: round(A[l] - Hm[l], 1) for l in sorted(A.keys() & Hm.keys()) if abs(A[l] - Hm[l]) > 1}
             print(f'  {v} {h["songId"][8:]:<18} 機器 {sorted(A)} 人工 {sorted(Hm)} Δt>1s {dt}')
+    if list_wrong:
+        ws = wrong_sections(detail)
+        print(f'[{split}] 選錯段 {len(ws)} 支 (從零手標 {sum(not w["assisted"] for w in ws)} · 看模型改 {sum(w["assisted"] for w in ws)})')
+        for w in ws:
+            print(format_wrong(w))
     return rows
 
 
@@ -172,6 +191,7 @@ def main():
     ap.add_argument('--force', action='store_true', help='--snapshot 覆蓋既有快照')
     ap.add_argument('--only', nargs='*')
     ap.add_argument('-v', '--verbose', action='store_true')
+    ap.add_argument('--list-wrong', action='store_true', help='最後逐支列出選錯段的片段 (機器選的句 vs 人工)')
     args = ap.parse_args()
     songs = aa.load_songs()
     if args.snapshot:
@@ -179,7 +199,7 @@ def main():
     elif args.dump:
         dump(songs, args.cache)
     else:
-        evaluate(songs, args.cache, args.split, args.verbose, set(args.only or []))
+        evaluate(songs, args.cache, args.split, args.verbose, set(args.only or []), args.list_wrong)
 
 
 if __name__ == '__main__':
