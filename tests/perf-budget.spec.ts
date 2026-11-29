@@ -38,9 +38,9 @@ export const BUDGETS: Record<string, Budget> = {
   live: budget('/live/',                         { js: 18,  font: 630,  total: 690,  cls: 0.05 }), // 13.1 / 557 / 610 / 0
   'live-full': budget('/live/full/nishina-1999/',       { js: 24,  font: 670,  total: 730,  cls: 0.05 }), // 19.1 / 591 / 651 / 0
   setlists: budget('/setlists/',                     { js: 15,  font: 630,  total: 810,  cls: 0.05 }), // 10.5 / 557 / 722 / 0
-  about: budget('/about/',                        { js: 15,  font: 720,  total: 770,  cls: 0.05 }), // 10.5 / 636 / 681 / 0
+  about: budget('/about/',                        { js: 15,  font: 540,  total: 590,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字)
   // 作品集已經超過 target (N10 基準時 596 / 742): 頁面字變多 → 要載的 oh-* 字型分包跟著變多。字型瘦身後拉回來。
-  projects: budget('/projects/',                     { js: 15,  font: 810,  total: 970,  cls: 0.05 }), // 10.5 / 715 / 861 / 0
+  projects: budget('/projects/',                     { js: 15,  font: 540,  total: 660,  cls: 0.05 }), // 10.9 / 481 / 588 / 0 (N59)
   // 星圖: HTML 原檔 ~300 KB (星點資料直接內嵌)。d3 只留用到部分之後 JS 102 → 41、總量 424 → 363 (N27)。
   'star-map': budget('/star-map/',                   { js: 46,  font: 250,  total: 410,  cls: 0.05 }), // 41 / 222 / 363 / 0.003
   // CLS 以前桌機 0.079: 天體 canvas 的 left/top 要等第一個 rAF frame() 才設, 在那之前先被排版在 (0,0)。
@@ -57,9 +57,9 @@ export const BUDGETS: Record<string, Budget> = {
   gacha: budget('/gacha/',                         { js: 27,  font: 780,  total: 890,  cls: 0.05 }), // 21.8 / 689 / 789 / 0
   year: budget('/year/2026/',                      { js: 16,  font: 550,  total: 600,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字)
   diary: budget('/diary/',                         { js: 16,  font: 630,  total: 680,  cls: 0.05 }), // 10.9 / 557 / 602 / 0
-  'diary-post': budget('/diary/2026-03-23-first-diary/', { js: 16, font: 680, total: 730, cls: 0.05 }), // 10.9 / 603 / 650 / 0
+  'diary-post': budget('/diary/2026-03-23-first-diary/', { js: 16, font: 540, total: 590, cls: 0.05 }), // 10.9 / 474 / 522 / 0 (N59)
   tags: budget('/translations/tags/',              { js: 22,  font: 630,  total: 690,  cls: 0.05 }), // 16.8 / 557 / 611 / 0
-  'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 710,  total: 770,  cls: 0.05 }), // 16.8 / 627 / 683 / 0
+  'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 630,  total: 700,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59)
   extras: budget('/extras/',                       { js: 16,  font: 520,  total: 590,  cls: 0.05 }), // 10.9 / 464 / 520 / 0
 };
 
