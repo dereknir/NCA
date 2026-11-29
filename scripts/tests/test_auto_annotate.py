@@ -697,3 +697,26 @@ def test_merge_dropped_but_touched_by_human_is_kept(tmp_path, monkeypatch):
         anc.write_text(json.dumps({'x': dict(base, **extra)}), encoding='utf-8')
         aa.merge(out)
         assert json.loads(anc.read_text(encoding='utf-8'))['x']['status'] == 'pending', extra
+
+
+# 連續兩句歌詞一模一樣 (L113-b): 第一次轉得稍差 (前面多一個幻聽字) 也要先配前面那次, 下一句才有文字可對
+
+def test_adjacent_identical_lines_take_earlier_occurrence():
+    rep = 'ただひっしになっておよいでいくよるのうみをこえて'
+    lines = [(0, '', 'さらばともよわすれてしまえよ'), (1, '', rep), (2, '', rep)]
+    hira = 'さらばともよわすれてしまえよ' + 'ただひっしになっておよいでゆくよるのうみをこえて' + rep   # 第一次 いく→ゆく
+    total, chain = aa._chain_from(lines, hira, 0)
+    got = {i: p for i, p, _ in chain}
+    assert set(got) == {0, 1, 2}
+    assert got[1] < got[2]
+    assert got[2] >= len(hira) - len(rep) - 1        # 第 2 次留給後一句
+
+
+def test_early_occurrence_much_worse_is_not_taken():
+    # 前面那個位置差太多 (超過 TIE_EARLY) 就不換, 照舊取分數高的
+    rep = 'ただひっしになっておよいでいく'
+    lines = [(0, '', 'さらばともよわすれてしまえよ'), (1, '', rep)]
+    hira = 'さらばともよわすれてしまえよ' + 'たたかいになってあそんでいた' + rep
+    total, chain = aa._chain_from(lines, hira, 0)
+    got = {i: p for i, p, _ in chain}
+    assert got[1] == len(hira) - len(rep)
