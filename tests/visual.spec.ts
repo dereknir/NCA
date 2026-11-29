@@ -24,6 +24,8 @@ const PAGES: [string, string][] = [
 // 「下一場」那行名稱長短會改變行數、把下面整頁推下去 (手機試過換一個長名稱 → 6% 像素差), 所以截圖時直接拿掉
 const HIDE: Record<string, string> = {
   live: '.sh-row:has([data-next-date]) { display: none !important; }',
+  // 星座名跟引線直接藏起來 (不用遮罩): 標籤會照字寬排開、夾回畫布, 位置看系統字型, 遮罩框跟著跑一樣會對不上
+  'star-map': '#sky text.cl, #sky line.leader { visibility: hidden !important; }',
 };
 // 星圖自己的字 (計數、星座名、圖例、搜尋框、側欄說明) 用的是系統字型 ("Noto Sans TC", system-ui), 不是站上自己放的字型;
 // CI 的 ubuntu 跟本機裝的 CJK 字型不一樣, 手機那張光字的反鋸齒就差 3% → 遮掉, 只比星點、星座殼、版面
@@ -31,9 +33,8 @@ const MASK: Record<string, string[]> = {
   live: ['.sh-facts', '.lr-box', '.hub-num'],
   about: ['.ab-term ul'],
   // 星圖自己的字是系統字型 (CI 跟本機裝的不同): 計數、搜尋框、星座名、圖例、按鈕遮掉; 側欄整塊遮 (寬高固定, 內容改了不用重產)
-  // 星座名的引線也遮: 標籤會夾回畫布裡, 夾多少看字寬, 字型不同引線終點就不同
   // 星點是 embed_star_map.py 手動重算的 (UMAP), 重算後要 --update-snapshots 重產這兩張
-  'star-map': ['#meta', '#filter', '#sky text.cl', '#sky line.leader', '#legend span', '.seg button', '#reset', 'aside#side'],
+  'star-map': ['#meta', '#filter', '#legend span', '.seg button', '#reset', 'aside#side'],
 };
 
 // 固定時間 (首頁房間的今日の一曲 / 月曆 / 鬧鐘看日期畫) + 固定亂數 (星星位置)
