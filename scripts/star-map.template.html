@@ -307,6 +307,13 @@ function pin(el, p) {
   side.classList.add('has-pin');
   pinned = el;
   rove(el);
+  // 點在星「旁邊」選中時 mousedown 落在背景上, 焦點會掉回 body, Esc 就收不起來 → 焦點移到那顆星。
+  // 不捲頁面、不移鏡頭 (星就在手指旁邊), 也不畫焦點框 (Chrome 會把這種從 body 移過來的焦點當成 focus-visible)
+  if (document.activeElement !== el) {
+    noJump = noRing = true;
+    el.focus({ preventScroll: true });
+    noJump = noRing = false;
+  }
   clearOfCard(el, p);
 }
 // 窄版的卡片貼在畫面底部: 釘選的星如果被卡片蓋住, 鏡頭直接移到讓星在卡片上方 (跟方向鍵出界一樣不做過場)
@@ -325,6 +332,7 @@ function clearOfCard(el, p) {
   svg.call(zoom.translateTo, sx(p.x), sy(p.y), [q.x, q.y]);
 }
 let noJump = false;   // 用手指按 × 收起時, 焦點還給星但鏡頭不跳回去 (使用者可能已經把圖拖走了)
+let noRing = false;   // 點星旁邊釘選、焦點跟過去時不畫焦點框
 function unpin(byPointer) {
   if (!pinned) return;
   side.innerHTML = sidePH;
@@ -358,7 +366,7 @@ function keepInView(el, p) {
 star.on('focus', function (e, p) {
   rove(this);
   if (!noJump) keepInView(this, p);
-  if (!this.matches(':focus-visible')) return;   // 滑鼠點的不畫框
+  if (noRing || !this.matches(':focus-visible')) return;   // 滑鼠點的不畫框
   const h = Math.ceil(R(p)) + 4;
   ring.style('display', null).selectAll('rect')
     .attr('x', sx(p.x) - h).attr('y', sy(p.y) - h).attr('width', h * 2).attr('height', h * 2);

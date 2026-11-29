@@ -232,6 +232,29 @@ test('手機: 點空白處 (22px 內沒星) 跟原本一樣 — 沒釘選就不�
   expect(errors).toEqual([]);
 });
 
+test('桌機: 點星旁邊釘選後焦點在那顆星上, Esc 收得起來、焦點留在星上, 頁面不捲動', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '只測桌機');
+  const errors = await open(page);
+  const side = page.locator('#side .pin');
+  const p = await besideStar(page, 15);
+  const y0 = await page.evaluate(() => scrollY);
+  await page.mouse.click(p.x, p.y);
+  await expect.poll(() => pinnedIdx(page)).toBe(p.i);
+  await expect(side).toBeVisible();
+  // 點在旁邊時 mousedown 落在 svg 背景上, 焦點本來會掉回 body
+  expect(await page.evaluate(() => [...document.querySelectorAll('#sky circle[data-name]')].indexOf(document.activeElement!))).toBe(p.i);
+  expect(await page.evaluate(() => scrollY)).toBe(y0);
+  await expect(page.locator('#sky .ring')).toBeHidden();   // 滑鼠點的不畫鍵盤焦點框
+  await page.keyboard.press('Escape');
+  await expect(side).toHaveCount(0);
+  await expect.poll(() => pinnedIdx(page)).toBe(-1);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#sky circle[data-name]')].indexOf(document.activeElement!))).toBe(p.i);
+  // 收起後鍵盤接著用: Enter 再釘選同一顆
+  await page.keyboard.press('Enter');
+  await expect(side).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('桌機: 滑鼠點星旁 15px 也釘選那顆; hover 在旁邊不會跳提示', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '只測桌機');
   const errors = await open(page);
