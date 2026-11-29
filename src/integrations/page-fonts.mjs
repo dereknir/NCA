@@ -7,6 +7,7 @@
 //   2. 照 site-shell.css 的 unicode-range 找出每個字在哪一片; 第 0 片全站共用 (多半已經快取), 不動
 //   3. 其他片各自用 subset-font 切成只剩這頁的字 → dist/fonts/openhuninn/page/<hash>.woff2
 //   4. 在 </head> 前面宣告 (同一個 'openhuninn', 在 site-shell.css 後面 → 這些字先用小檔)
+//      <style data-page-font>: ClientRouter 換頁時 site-shell.js 靠這個認出來 (N60)
 // 沒收到的字 (例如 JS 之後才塞進來的) 照舊從共用切片補, 不會掉到後備字型。
 // 一片切一個檔而不是合成一個: harfbuzz 只能切不能合併, 每個小檔 1~3KB, 多幾個請求換掉 ~380KB。
 // 檔名是內容的 hash, 資料一變字就跟著變, 快取不會吃到舊檔。dev server 不經過這裡 → 照舊用共用切片。
@@ -101,7 +102,7 @@ export default function pageFonts({ pages }) {
               faces.push(`@font-face { font-family: 'openhuninn'; src: url('/fonts/openhuninn/page/${name}') format('woff2'); font-display: swap; unicode-range: ${toRange(mine)}; }`);
             }
             if (!faces.length) continue;
-            await writeFile(file, html.replace('</head>', `<style>${faces.join('\n')}</style></head>`));
+            await writeFile(file, html.replace('</head>', `<style data-page-font>${faces.join('\n')}</style></head>`));
             logger.info(`${file.slice(root.length)}: 粉圓 ${faces.length} 片 ${Math.round(before / 1024)}KB → 自己的小檔 ${Math.round(bytes / 1024)}KB`);
           } catch (e) {
             // 這頁的 HTML 沒動 → 照舊用共用切片
