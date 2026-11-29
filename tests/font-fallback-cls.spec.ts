@@ -65,3 +65,56 @@ test('替身的行高跟像素字一樣 (12px 那行)', async ({ browser }, info
   const [fallback, loaded] = [await measure(true), await measure(false)];
   expect(fallback, `替身 ${fallback}px / 像素字 ${loaded}px`).toBe(loaded);
 });
+
+// WebKit (iPhone / iPad 上所有瀏覽器、Mac Safari) 不認 ascent / descent / line-gap-override, 只套 size-adjust 反而更跳 →
+// 替身整組包在 @supports not ((font: -apple-system-body) or (-webkit-touch-callout: none)) 裡, WebKit 不登記。
+// CI 只有 Chromium: 這裡檢查 (1) 每條替身 @font-face 都在那段 @supports 裡 (2) Chromium 照常登記替身
+// (3) 把 not 拿掉 (= WebKit 看到的結果) 一條替身都不登記
+const GUARD = '@supports not ((font: -apple-system-body) or (-webkit-touch-callout: none))';
+const FB = /^(PX|PX-JA|PX10|OH|DG)-fb$|^PX-fb-sp$/;
+
+test('替身只在 WebKit 以外登記 (CSS 有 @supports 擋)', async ({ request }, info) => {
+  test.skip(info.project.name !== 'mobile', '跑一次就好');
+  const css = await (await request.get('/css/site-shell.css')).text();
+  const start = css.indexOf(GUARD + ' {');
+  expect(start, 'site-shell.css 找不到 WebKit 的 @supports').toBeGreaterThan(-1);
+  const end = css.indexOf('\n}\n/* 字型替身結束 */', start);
+  expect(end).toBeGreaterThan(start);
+  const fams = [...css.matchAll(/@font-face\s*\{\s*font-family:\s*'([^']+)'/g)].filter((m) => FB.test(m[1]));
+  expect(fams.length).toBeGreaterThan(50);
+  for (const m of fams) expect(m.index! > start && m.index! < end, `${m[1]} 在 @supports 外面`).toBe(true);
+});
+
+test('Chromium 用得到替身, WebKit 條件成立時一條都不登記', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'mobile', '跑一次就好');
+  const families = async (asWebKit: boolean) => {
+    // service worker 會自己抓 css, 擋掉才攔得到
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    await page.route(/\.woff2/, (r) => r.abort());
+    if (asWebKit) {
+      await page.route(/\/css\/site-shell\.css/, async (r) => {
+        const res = await r.fetch();
+        // 拿掉 not: Chromium 這兩個都不認 → 條件不成立, 跟 WebKit 看 not (...) 的結果一樣
+        const body = (await res.text()).replace(GUARD, GUARD.replace('not ', ''));
+        await r.fulfill({ response: res, body });
+      });
+    }
+    await page.goto('/translations/nishina-eden/', { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    const out = await page.evaluate(() => ({
+      supported: CSS.supports('font', '-apple-system-body') || CSS.supports('-webkit-touch-callout', 'none'),
+      fams: [...new Set([...document.fonts].map((f) => f.family.replace(/["']/g, '')))],
+      loaded: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')),
+    }));
+    await ctx.close();
+    return out;
+  };
+  const cr = await families(false);
+  expect(cr.supported, 'Chromium 不該被當成 WebKit').toBe(false);
+  expect(cr.fams.filter((f) => FB.test(f)).sort()).toEqual(['DG-fb', 'OH-fb', 'PX-JA-fb', 'PX-fb', 'PX-fb-sp', 'PX10-fb'].sort());
+  // 網路字型擋掉 → 頁面真的拿替身排版 (local() 系統字載入成功)
+  expect(cr.loaded.some((f) => FB.test(f)), `已載入: ${cr.loaded.join(', ')}`).toBe(true);
+  const wk = await families(true);
+  expect(wk.fams.filter((f) => FB.test(f))).toEqual([]);
+});
