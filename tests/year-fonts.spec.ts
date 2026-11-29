@@ -92,3 +92,32 @@ test.describe('page-fonts 出錯時降級, 不擋 build', () => {
     expect(warns.length).toBeGreaterThan(0);
   });
 });
+
+// N60: 標籤頁之間是 ClientRouter 換頁, 先換 head 再換 body。中間那一下舊頁的字對上新頁的小檔 (不含那些字),
+// 瀏覽器就去抓共用切片 (oh-02 ~30KB)。換頁前把舊頁的小檔宣告帶進新頁, 換完再拿掉。
+test('標籤頁之間 ClientRouter 換頁不多抓共用粉圓切片、換完只剩新頁的小檔宣告', async ({ page, context, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await context.route('**/*', (r) => (r.request().url().startsWith(origin) ? r.continue() : r.abort('blockedbyclient')));
+  const shared: string[] = [];
+  page.on('request', (r) => {
+    const p = new URL(r.url()).pathname;
+    if (/^\/fonts\/openhuninn\/oh-\d+\.woff2$/.test(p)) shared.push(p);
+  });
+
+  await page.goto('/translations/tags/', { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => { (window as unknown as { __n60: number }).__n60 = 1; });
+  const styles: number[] = [];
+  for (const slug of ['seasons', 'love']) {
+    await page.locator(`a[href="/translations/tags/${slug}/"]`).first().click();
+    await page.waitForURL(`**/translations/tags/${slug}/`);
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-astro-transition'));
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    // 確定真的是 ClientRouter 換頁 (整頁重載的話 window 上的標記會不見)
+    expect(await page.evaluate(() => (window as unknown as { __n60?: number }).__n60), `${slug}: 沒有整頁重載`).toBe(1);
+    styles.push(await page.locator('style[data-page-font]').count());
+  }
+  expect([...new Set(shared)], '共用粉圓切片只該剩第 0 片').toEqual(['/fonts/openhuninn/oh-00.woff2']);
+  expect(styles, '換完只剩新頁的小檔宣告').toEqual([1, 1]);
+});
