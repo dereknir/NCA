@@ -69,3 +69,11 @@ test('年表搜尋不到東西: 搜尋框、chips 照樣看得到 (#tl 不會空
   await page.locator('#q').fill('');
   await expect(page.locator('#tl .item').first()).toBeVisible();
 });
+
+test('年表第一次畫完之後 #tl 再空掉 (例如 render 出錯): 搜尋框、chips 不會跟著被藏', async ({ page }) => {
+  await page.goto('/live/timeline/');
+  await expect(page.locator('main.tl-ready')).toBeAttached();
+  await page.evaluate(() => { document.getElementById('tl')!.innerHTML = ''; });
+  await expect(page.locator('#q')).toBeVisible();
+  await expect(page.locator('#chips button').first()).toBeVisible();
+});
