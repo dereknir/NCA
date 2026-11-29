@@ -304,6 +304,13 @@ const coverV = first && !first.gap ? first.v : '';
     const startBtn = q<HTMLButtonElement>('[data-start]'), playBtn = q('[data-play]'), cap = q('[data-cap]'), coverEl = q('[data-cover]');
     const osdL = q('[data-osd-l]'), osdR = q('[data-osd-r]'), osdBig = q('[data-osd-big]'), nosig = q('[data-nosig]');
     const plEls = [...root.querySelectorAll<HTMLElement>('[data-pl]')];
+    // 封面縮圖抓不到 (擋廣告 / 連不到 ytimg): 把 <img> 拿掉, 不然 Chrome 會在舞台左上角畫一個破圖示壓在 LIVE 上;
+    // 拿掉之後就只剩底下的格子。可能在這段 script 跑之前就已經失敗了, 所以兩種都要看
+    const coverImg = coverEl.querySelector('img');
+    if (coverImg) {
+      if (coverImg.complete && !coverImg.naturalWidth) coverImg.remove();
+      else coverImg.addEventListener('error', () => coverImg.remove(), { once: true });
+    }
     // 兩支播放器輪流接力 (一支播這段、另一支在背景預載下一段)。YouTube 給的 iframe title 兩支都是「YouTube video player」,
     // 報讀器分不出來 → 各給自己的名字、標出現在誰在播; 沒在畫面上的那支 inert, 報讀器跟 Tab 都跳過它
     // (widget API 每次換影片會把 title 改回影片名稱, 所以盯著 title, 被改掉就再設回來)
