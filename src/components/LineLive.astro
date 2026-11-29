@@ -4,7 +4,7 @@
  * - 每句右邊距一根 5 格的像素音量表: 越多支現場短片唱到越多格亮 (滑過才出現 ♪ 確切數字)
  * - 點了跳出小卡: 這句被哪幾支唱到 (現場 / THE FIRST TAKE / MV …分頁, 照觀看數排)
  *   點一支 = 打開 LIVE 播放器從這句開始播; 「連播這句」= 每個版本只播這一句, 播完接下一個
- * - 整首聲波 (src/lib/lineHeat.ts): ① 歌詞開頭一條, 點一根跳到那句; ② 捲進歌詞後縮成導覽列下面一條細的, ▲ 跟著讀到的那句;
+ * - 整首聲波 (src/lib/lineHeat.ts): ① 歌詞開頭一條, 點一根跳到那句; 手機一根只有幾 px, 手指按住左右拖, 手指下面那根就是選到的句子 (1:1 跟手), 放開跳過去; ② 捲進歌詞後縮成導覽列下面一條細的, ▲ 跟著讀到的那句;
  *   ③ LIVE 播放器裡那條在 LiveStage.astro
  * - 短片資料直接讀 LIVE 播放器 (#live-stage) 已經放在頁面上的那份, 這裡只多帶場次名 (annotation/shorts_anchors.json 有填的)
  * - 鍵盤: 音量表、聲波都只佔一個 Tab 位置 (方向鍵換句), Enter 打開, Esc 關掉、焦點回原處
@@ -23,6 +23,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
 <figure class="wv-head" data-ll-head data-lyr-other>
   <figcaption><span>現場熱度</span><span class="hint">一句一根・越高 = 越多支現場短片唱到・點一下看那句的現場</span></figcaption>
   <div class="wv" role="group" aria-label="整首歌每一句的現場熱度 (左右鍵換句)" style="--half: 26px"><Fragment set:html={waveHTML(heat, 26, 'button')} /></div>
+  <div class="wv-pick" data-ll-pick aria-hidden="true" hidden><b></b><span lang="ja"></span></div>
   <div class="wv-key" aria-hidden="true"><span><i class="k1"></i>現場</span><span><i class="k2"></i>THE FIRST TAKE / MV 等</span><span class="me">▲ 讀到這裡</span></div>
 </figure>
 {/* 搬到歌詞的最前面: 放在這裡馬上跑, 畫面出來之前就到位 (換頁也重跑) */}
@@ -169,6 +170,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   }
   document.addEventListener('click', e => {
     const t = e.target as HTMLElement;
+    if (performance.now() - scrubEnd < 500 && t.closest('[data-ll-head]')) return;   // 拖完放開: 已經跳過去了, 瀏覽器補發的那一下 click 不要再算一次
     const m = t.closest<HTMLElement>('.ll-mark');
     if (m && m.closest('[data-song-content]')) { m === cur ? close() : open(m); return; }
     const bar = t.closest<HTMLElement>('[data-ll-head] .wv-b, [data-ll-stick] .wv-b');
@@ -198,6 +200,50 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     });
     return best as HTMLElement | null;
   }
+
+  // ---- 手指在聲波上左右拖: 手指正下方那根 (空的根算最近有短片的) 就是選到的句子, 上面跟著顯示那句; 放開才跳 ----
+  // 直的拖照樣捲頁 (CSS touch-action: pan-y, 瀏覽器接手時會送 pointercancel); 橫向動超過 6px 才算拖, 不然交給 click
+  let sc: { id: number; x0: number; y0: number; on: boolean; strip: HTMLElement; pick: HTMLElement | null } | null = null;
+  let scrubEnd = -Infinity;
+  function pickAt(x: number) {
+    if (!sc) return;
+    const b = nearestBar(sc.strip, x); if (!b || b === sc.pick) return;
+    sc.pick?.classList.remove('pick'); b.classList.add('pick'); sc.pick = b;
+    const lab = document.querySelector<HTMLElement>('[data-ll-pick]'), head = sc.strip.closest<HTMLElement>('[data-ll-head]');
+    if (!lab || !head) return;
+    const i = +b.dataset.i!;
+    lab.querySelector('b')!.textContent = (b.getAttribute('aria-label') || `第 ${i + 1} 句`).replace(': ', '・');
+    lab.querySelector('span')!.textContent = lines[i] ? txt(lines[i], '.ja') : '';
+    lab.hidden = false;
+    const hr = head.getBoundingClientRect(), br = b.getBoundingClientRect(), w = lab.offsetWidth;
+    lab.style.left = Math.max(0, Math.min(br.left + br.width / 2 - hr.left - w / 2, hr.width - w)) + 'px';
+  }
+  function endScrub(go: boolean) {
+    if (!sc) return;
+    const s = sc; sc = null;
+    s.strip.classList.remove('scrubbing'); s.pick?.classList.remove('pick');
+    const lab = document.querySelector<HTMLElement>('[data-ll-pick]'); if (lab) lab.hidden = true;
+    if (!s.on) return;
+    scrubEnd = performance.now();
+    if (go && s.pick) jump(+s.pick.dataset.i!);
+  }
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || !e.isPrimary) return;
+    const strip = (e.target as HTMLElement).closest<HTMLElement>('[data-ll-head] .wv');
+    if (strip) sc = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, strip, pick: null };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!sc || e.pointerId !== sc.id) return;
+    if (!sc.on) {
+      const dx = Math.abs(e.clientX - sc.x0), dy = Math.abs(e.clientY - sc.y0);
+      if (dx < 6 || dx < dy) return;
+      sc.on = true; sc.strip.classList.add('scrubbing');
+      try { sc.strip.setPointerCapture(sc.id); } catch { /* 已經放開 */ }
+    }
+    pickAt(e.clientX);
+  });
+  document.addEventListener('pointerup', e => { if (sc && e.pointerId === sc.id) endScrub(true); });
+  document.addEventListener('pointercancel', e => { if (sc && e.pointerId === sc.id) endScrub(false); });
 
   // 聲波點一根: 捲到那句, 打開那句的小卡
   function jump(i: number) {
@@ -316,7 +362,16 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   .wv-head { margin: 0 0 2rem; padding: 14px 16px 12px; border: 2px solid #1f1838; background: rgb(10 10 21 / .45); }
   .wv-head figcaption { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 10px; font: 12px var(--sh-px); color: var(--sh-ink2); }
   .wv-head figcaption .hint { color: var(--sh-ink3); font-size: 11px; }
+  .wv-head { position: relative; }
+  .wv-head .wv { touch-action: pan-y; }   /* 橫向拖交給頁面 (選句), 直的照樣捲頁 */
   .wv-head .wv-b { cursor: pointer; }
+  .wv-head .wv-b.pick .l { background: #fff; }
+  .wv-head .wv-b.pick .r { background: rgb(255 255 255 / .35); }
+  .wv-head .wv-b.pick::after { content: ''; position: absolute; left: 50%; translate: -50% 0; bottom: -2px; border: 4px solid transparent; border-bottom-color: #fff; border-top: 0; }
+  .wv-pick { position: absolute; top: 6px; z-index: 2; max-width: min(100%, 320px); padding: 4px 8px; background: #0b0b16; border: 2px solid var(--sh-gold); color: var(--sh-ink); font: 12px var(--sh-px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .wv-pick[hidden] { display: none; }
+  .wv-pick b { color: var(--sh-gold); font-weight: normal; margin-right: 6px; }
+  :root[data-paper="on"] .wv-pick { background: #fffaf0; color: #3d3226; }
   .wv-head .wv-b:disabled { cursor: default; pointer-events: none; }   /* 沒有短片的根: 點下去交給整條聲波, 算最近那根 (disabled 按鈕瀏覽器不派發 click, 不然會變死區) */
   .wv-head .wv-b:not(:disabled):hover .l, .wv-head .wv-b:focus-visible .l { background: #fff3c4; }
   .wv-head .wv-b:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 1px; }
