@@ -720,3 +720,13 @@ def test_early_occurrence_much_worse_is_not_taken():
     total, chain = aa._chain_from(lines, hira, 0)
     got = {i: p for i, p, _ in chain}
     assert got[1] == len(hira) - len(rep)
+
+
+def test_echo_of_line_tail_does_not_pull_line_earlier():
+    # 前一句後面先出現這句的句尾 (回音 / 和聲): 那只像句子的一部分, 不能把句頭拉到那裡
+    l1, l2 = 'さらばともよわすれてしまえよ', 'ふりかえらずにすすんでいけ'
+    lines = [(0, '', l1), (1, '', l2)]
+    hira = l1 + 'すすんでいけ' + l2
+    total, chain = aa._chain_from(lines, hira, 0)
+    got = {i: p for i, p, _ in chain}
+    assert got[1] == len(l1) + len('すすんでいけ')
