@@ -214,10 +214,27 @@ const clabel = root.append('g').attr('aria-hidden', 'true').selectAll('text').da
   .text(d => cName(d.c))
   .each(function (d) { d.half = this.getBBox().width / 2 + 4; });
 // 每一步都把標籤夾回畫布裡 (左右各留 4px), 被夾住的標籤一樣參與碰撞, 旁邊的會被推開而不是疊上去
+// d3 每一步是先跑完所有 force 才 x += vx, 所以夾的時候要連這一步的速度一起算, 撞牆就把速度歸零;
+// 不然標籤每步都滑出界一點, 最後補夾那一下沒再跑碰撞, 會壓到旁邊的標籤
+const clampAxis = (d, p, v, lo, hi) => {
+  if (lo >= hi) { d[p] = (lo + hi) / 2; d[v] = 0; return; }
+  const n = d[p] + (d[v] || 0);
+  if (n < lo) { d[p] = lo; d[v] = 0; } else if (n > hi) { d[p] = hi; d[v] = 0; }
+};
 const keepIn = () => {
   for (const d of cent) {
-    d.x = d.half * 2 >= W ? W / 2 : Math.max(d.half, Math.min(W - d.half, d.x));
-    d.y = Math.max(16, Math.min(H - 6, d.y));
+    clampAxis(d, 'x', 'vx', d.half, W - d.half);
+    clampAxis(d, 'y', 'vy', 18, H - 6);   // 字 14px + 描邊 2.5px, 上緣留 18 才不會切到描邊
+  }
+};
+// 窄畫布 (手機) 上圓形碰撞擋不住長條的標籤 (320 寬會疊), 再加一道照字框算的碰撞: 兩個框重疊就沿著重疊比較少的方向各推一半
+const boxCollide = () => {
+  for (let i = 0; i < cent.length; i++) for (let j = i + 1; j < cent.length; j++) {
+    const a = cent[i], b = cent[j];
+    const ox = a.half + b.half - Math.abs(a.x - b.x), oy = 24 - Math.abs(a.y - b.y);
+    if (ox <= 0 || oy <= 0) continue;
+    if (oy < ox) { const s = (a.y < b.y ? -1 : 1) * oy / 2; a.y += s; b.y -= s; }
+    else { const s = (a.x < b.x ? -1 : 1) * ox / 2; a.x += s; b.x -= s; }
   }
 };
 // 抗撞短算:centroid 為彈簧目標, 彼此以圓形碰撞推開
@@ -225,9 +242,11 @@ const labelSim = d3.forceSimulation(cent)
   .force('x', d3.forceX(d => d.x0).strength(0.5))
   .force('y', d3.forceY(d => d.y0).strength(0.5))
   .force('collide', d3.forceCollide(58))
+  .force('box', W < 600 ? boxCollide : null)
   .force('keepIn', keepIn)
   .stop();
 for (let i = 0; i < 140; i++) labelSim.tick();
+for (const d of cent) d.vx = d.vy = 0;
 keepIn();
 clabel.attr('x', d => d.x).attr('y', d => d.y);
 
