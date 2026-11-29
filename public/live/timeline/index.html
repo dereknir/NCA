@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="Derek's Site">
 <style>
   :root{--bg:#0b0c16;--panel:#141d31;--line:#243154;--text:#e8ecf6;--dim:#8b97b8;
-        --accent:#3d63ff;--gold:#e8c94a;--font:'DotGothic16','openhuninn',"Noto Sans TC","Hiragino Sans",system-ui,sans-serif;
+        --accent:#3d63ff;--gold:#e8c94a;--font:'DotGothic16','openhuninn','DG-fb',"Noto Sans TC","Hiragino Sans",system-ui,sans-serif;
         --c-LIVE:#3aa981;--c-RELEASE:#e2603a;--c-TIEUP:#8a63c9;--c-COLLAB:#e1518e;
         --c-GOODS:#ef9f27;--c-OTHER:#7c8db5}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -85,11 +85,11 @@
   /* ===== A 級全像素換皮 (D 路線 2026-08) — chrome 像素, 資料文字保留 Noto ===== */
   @font-face{font-family:'PX-ZH';src:url('/fonts/pixel/fp12-site-zh_hant.woff2') format('woff2');font-display:swap}
   @font-face{font-family:'PX-JA';src:url('/fonts/pixel/fp12-site-ja.woff2') format('woff2');font-display:swap}
-  h1{font-family:'PX-JA','PX-ZH',var(--font);font-weight:400;font-size:24px}
-  .site-topbar a:not(.crumb){font-family:'PX-ZH','PX-JA',var(--font);font-weight:400;font-size:24px}
-  .site-topbar a.crumb{font-family:'PX-ZH','PX-JA',var(--font);font-size:12px}
-  .yr{font-family:'PX-ZH','PX-JA',var(--font);font-size:24px}
-  .chip{font-family:'PX-ZH','PX-JA',var(--font);font-size:12px;border-radius:0;border-width:2px;
+  h1{font-family:'PX-JA','PX-ZH','DotGothic16','openhuninn','PX-fb-sp','PX-JA-fb',var(--font);font-weight:400;font-size:24px}
+  .site-topbar a:not(.crumb){font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-weight:400;font-size:24px}
+  .site-topbar a.crumb{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px}
+  .yr{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:24px}
+  .chip{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px;border-radius:0;border-width:2px;
         clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,
           100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,
           4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
@@ -99,15 +99,15 @@
   .chip:focus-visible{outline:2px solid var(--gold);outline-offset:-4px}
   .yr:focus{outline:none}
   a.badge{display:inline-block;min-height:24px;line-height:22px;padding:0 6px}
-  .badge,.sbadge,.ics{border-radius:0;font-family:'PX-ZH','PX-JA',var(--font)}
+  .badge,.sbadge,.ics{border-radius:0;font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font)}
   #next,#today{border-radius:0;border-width:2px;
         clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,
           100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,
           6px 100%,6px calc(100% - 6px),0 calc(100% - 6px));
         filter:drop-shadow(5px 5px 0 rgba(0,0,0,.45))}
-  #today .hd{font-family:'PX-ZH','PX-JA',var(--font);font-size:12px}
-  #today .big{font-family:'PX-ZH','PX-JA',var(--font);font-size:24px}
-  #today .go{border-radius:0;font-family:'PX-ZH','PX-JA',var(--font)}
+  #today .hd{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px}
+  #today .big{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:24px}
+  #today .go{border-radius:0;font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font)}
   #today .dot{border-radius:0}
   #q{border-radius:0;border-width:2px}
   /* 年表整頁都是最後那支 script 畫的; 慢手機會先畫出空的 main + 搜尋框 + footer, script 跑完再塞進來 → 整片往下跳。
