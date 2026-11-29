@@ -306,24 +306,25 @@ test('快速連續換歌: 慢回來的舊牌不會蓋掉最後選的那副', asy
   const [slow, mid, last] = ids;
   // 先選的最慢回來: slow 900ms、mid 400ms、last 馬上
   const delay: Record<string, number> = { [slow]: 900, [mid]: 400 };
-  let slowDone = 0;
+  let started = 0, finished = 0;
   await page.route(DECK, async route => {
+    started++;
     const id = new URL(route.request().url()).pathname.match(DECK)![1];
     const body = await (await page.request.get(route.request().url())).body();
     await new Promise(r => setTimeout(r, delay[id] ?? 0));
-    if (id === slow || id === mid) slowDone++;
-    await route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body }).catch(() => {});   // 被新的一次換歌取消的請求
+    await route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body }).catch(() => {});   // 被下一次換歌取消的請求
+    finished++;
   });
-  // 三次 change 同一個 tick 裡發出去, 不等前一副
-  await sel.evaluate((el, order) => {
-    for (const id of order) { (el as HTMLSelectElement).value = id; el.dispatchEvent(new Event('change', { bubbles: true })); }
-  }, [slow, mid, last]);
+  // 前一副的請求發出去了 (還沒回來) 就換下一副
+  for (const id of [slow, mid]) await Promise.all([page.waitForRequest(r => r.url().endsWith(`/decks/${id}.json`)), sel.selectOption(id)]);
+  await sel.selectOption(last);
   const want = await (await page.request.get(`/extras/flashcards/decks/${last}.json`)).json();
   await ready(page);
   await expect(page.locator('#fc-stat')).toContainText(`${want.title}: 記得 0 / ${want.cards.length}`);
   await expect(page.locator('#fc-card .fc-front')).toHaveText(want.cards[0].h);
   // 等慢的那兩副都回來之後, 畫面、下拉選單、進度還是最後選的那副
-  await expect.poll(() => slowDone).toBe(2);
+  await expect.poll(() => started).toBe(3);
+  await expect.poll(() => finished).toBe(3);
   await page.waitForTimeout(200);
   await expect(sel).toHaveValue(last);
   await expect(page.locator('#fc-stat')).toContainText(`${want.title}: 記得 0 / ${want.cards.length}`);
