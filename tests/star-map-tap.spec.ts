@@ -315,6 +315,31 @@ test('桌機: 點星旁邊釘選後焦點在那顆星上, Esc 收得起來、焦
   expect(errors).toEqual([]);
 });
 
+test('桌機: 釘選後點空白處, 焦點掉回 body 也能按 Esc 收起; 焦點在搜尋框時 Esc 不收卡片', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '只測桌機');
+  const errors = await open(page);
+  const side = page.locator('#side .pin');
+  const p = await besideStar(page, 0);
+  await page.mouse.click(p.x, p.y);
+  await expect(side).toBeVisible();
+  const b = await blankSpot(page);
+  await page.mouse.click(b.x, b.y);
+  await expect(side).toBeVisible();   // 點空白處卡片照樣留著
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(side).toHaveCount(0);
+  await expect.poll(() => pinnedIdx(page)).toBe(-1);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#sky circle[data-name]')].indexOf(document.activeElement!))).toBe(p.i);
+  // 搜尋框的 Esc 是它自己的 (清字), 不能順便把卡片收掉
+  const p2 = await besideStar(page, 0);
+  await page.mouse.click(p2.x, p2.y);
+  await expect(side).toBeVisible();
+  await page.locator('#filter').click();
+  await page.keyboard.press('Escape');
+  await expect(side).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('桌機: 滑鼠點星旁 15px 也釘選那顆; hover 在旁邊不會跳提示', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '只測桌機');
   const errors = await open(page);
