@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // 加到主畫面 (N14): manifest 齊全、service worker 規則 (見 public/sw.js)。
 // 本機 127.0.0.1 平常不註冊 SW (免得其他測試吃到快取), 這裡用 __swTest 打開。
@@ -79,10 +81,94 @@ test.describe('service worker', () => {
     expect(keys).not.toContain('/no-such-page-xyz/');
     // 未 hash 的 css: 先走網路 → 回應要跟伺服器上的一樣, 不是快取的舊版
     const css = await page.evaluate(async () => {
-      const c = await caches.open('shell-v1');
+      const c = await caches.open('shell-v2');
       await c.put('/css/site-shell.css', new Response('/* stale */', { headers: { 'content-type': 'text/css' } }));
       return (await fetch('/css/site-shell.css')).text();
     });
     expect(css).not.toBe('/* stale */');
+  });
+
+  // N57: 每頁的粉圓小檔 (/fonts/openhuninn/page/<hash>.woff2) 放自己的快取、先拿快取、有上限
+  test('看過 30 頁有小檔的頁, 斷線打開最早那頁, 小檔還是從快取來', async ({ page, context }) => {
+    test.setTimeout(120_000);
+    // dist 裡有宣告小檔的頁; /projects/ 排第一 (列表頁、標籤總頁只用第 0 片, 不會真的抓小檔)
+    const pages: string[] = [];
+    const walk = (dir: string) => {
+      for (const d of readdirSync(dir, { withFileTypes: true })) {
+        const f = join(dir, d.name);
+        if (d.isDirectory()) walk(f);
+        else if (d.name === 'index.html' && readFileSync(f, 'utf-8').includes('/fonts/openhuninn/page/')) pages.push('/' + f.slice('dist/'.length, -'index.html'.length));
+      }
+    };
+    walk('dist');
+    const first = '/projects/';
+    expect(pages).toContain(first);
+    expect(pages.length).toBeGreaterThanOrEqual(25);
+    const order = [first, ...pages.filter((p) => p !== first)];
+
+    await withSW(page, first);
+    const firstFonts = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname).filter((p) => p.startsWith('/fonts/openhuninn/page/'));
+    });
+    expect(firstFonts.length).toBeGreaterThan(0);
+    for (const p of order.slice(1)) {
+      await page.goto(p);
+      await page.evaluate(() => document.fonts.ready);
+    }
+    await expect.poll(async () => {
+      const keys = await cached(page);
+      return firstFonts.every((f) => keys.includes(f));
+    }).toBe(true);
+
+    await context.setOffline(true);
+    const got: { path: string; status: number; sw: boolean }[] = [];
+    page.on('response', (r) => {
+      const path = new URL(r.url()).pathname;
+      if (path.startsWith('/fonts/openhuninn/page/')) got.push({ path, status: r.status(), sw: r.fromServiceWorker() });
+    });
+    await page.goto(first);
+    const failed = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts].filter((f) => f.status === 'error').length;
+    });
+    expect(failed).toBe(0);
+    expect(got.map((g) => g.path).sort()).toEqual([...firstFonts].sort());
+    expect(got.every((g) => g.status === 200 && g.sw)).toBe(true);
+    await context.setOffline(false);
+  });
+
+  test('粉圓小檔的快取有上限, 塞再多也不會擠掉外殼快取裡的 css/js', async ({ page, context }) => {
+    test.setTimeout(60_000);
+    await withSW(page, '/about/');
+    await page.goto('/');
+    await expect.poll(async () => (await cached(page)).includes('/css/site-shell.css')).toBe(true);
+    const shellBefore = await page.evaluate(async () => {
+      const k = (await caches.keys()).find((n) => n.startsWith('shell-'))!;
+      return (await (await caches.open(k)).keys()).map((r) => { const u = new URL(r.url); return u.pathname + u.search; });
+    });
+
+    // 檔名一直換、一直進來 (資料每天變的情況): 拿 dist 裡一個真的小檔, 加不同的 ?v= 當成不同的檔
+    const real = readdirSync('dist/fonts/openhuninn/page').find((f) => f.endsWith('.woff2'))!;
+    const url = (i: number) => `/fonts/openhuninn/page/${real}?v=${i}`;
+    const N = 200;
+    await page.evaluate(async (urls) => { for (const u of urls) await fetch(u); }, Array.from({ length: N }, (_, i) => url(i)));
+
+    const state = () => page.evaluate(async () => {
+      const names = await caches.keys();
+      const list = async (prefix: string) => {
+        const k = names.find((n) => n.startsWith(prefix));
+        return k ? (await (await caches.open(k)).keys()).map((r) => { const u = new URL(r.url); return u.pathname + u.search; }) : [];
+      };
+      return { fonts: await list('page-fonts-'), shell: await list('shell-') };
+    });
+    await expect.poll(async () => (await state()).fonts.includes(url(N - 1))).toBe(true);
+    await page.waitForTimeout(500);
+    const { fonts, shell } = await state();
+    expect(fonts.length).toBeLessThanOrEqual(120);
+    expect(fonts.length).toBeGreaterThan(100);
+    expect(fonts).not.toContain(url(0));   // 最舊的先丟
+    expect(shell.filter((p) => p.startsWith('/fonts/openhuninn/page/'))).toEqual([]);
+    for (const p of shellBefore) expect(shell).toContain(p);
   });
 });
