@@ -16,8 +16,8 @@ const { song } = Astro.props;
   <div class="flp-main">
     <div>
       <div class="flp-stage" data-stage>
-        <div class="flp-pl" data-pl="0"><div></div></div>
-        <div class="flp-pl" data-pl="1"><div></div></div>
+        <div class="flp-pl" data-pl="0" inert><div></div></div>
+        <div class="flp-pl" data-pl="1" inert><div></div></div>
         <div class="flp-nosig" data-nosig><div><b>NO SIGNAL</b>這句還沒有人拍到<br><span data-nosig-t></span></div></div>
         <div class="flp-crt"></div>
         <canvas class="flp-noise" data-noise width="90" height="160"></canvas>
@@ -291,6 +291,24 @@ const { song } = Astro.props;
     const startBtn = q<HTMLButtonElement>('[data-start]'), playBtn = q('[data-play]'), cap = q('[data-cap]');
     const osdL = q('[data-osd-l]'), osdR = q('[data-osd-r]'), osdBig = q('[data-osd-big]'), nosig = q('[data-nosig]');
     const plEls = [...root.querySelectorAll<HTMLElement>('[data-pl]')];
+    // 兩支播放器輪流接力 (一支播這段、另一支在背景預載下一段)。YouTube 給的 iframe title 兩支都是「YouTube video player」,
+    // 報讀器分不出來 → 各給自己的名字、標出現在誰在播; 沒在畫面上的那支 inert, 報讀器跟 Tab 都跳過它
+    // (widget API 每次換影片會把 title 改回影片名稱, 所以盯著 title, 被改掉就再設回來)
+    const plTitle = (i: number) => `${song.title} 完整 Live・播放器 ${i + 1}（${plEls[i].classList.contains('on') ? '正在播放' : '備用：預載下一段'}）`;
+    const watched = new WeakSet<Element>();
+    function syncPl() {
+      plEls.forEach((e, i) => {
+        e.inert = !e.classList.contains('on');
+        const f = e.querySelector('iframe');
+        if (!f) return;
+        if (f.title !== plTitle(i)) f.title = plTitle(i);
+        if (!watched.has(f)) {
+          watched.add(f);
+          new MutationObserver(() => { if (f.title !== plTitle(i)) f.title = plTitle(i); }).observe(f, { attributes: true, attributeFilter: ['title'] });
+        }
+      });
+    }
+    const showPl = (a: number) => { plEls.forEach((e, i) => e.classList.toggle('on', i === a)); syncPl(); };
 
     // pre = 背景預載的下一段: parked = 已經緩衝好、停在切入點 (parkedAt = 停好的時間); fired = 按下播放的時間 (0 = 還沒);
     //       vol = 它現在的音量; oe = 按了之後上一段淡完的時間 (上一段的時間軸);
@@ -359,9 +377,10 @@ const { song } = Astro.props;
         let n = 0;
         const opts = { width: '100%', height: '100%',
           playerVars: { controls: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin },
-          events: { onReady: () => { if (++n === 2) res(); }, onError: (e: any) => onPlayerError(e.target),
+          events: { onReady: () => { syncPl(); if (++n === 2) res(); }, onError: (e: any) => onPlayerError(e.target),
                     onAutoplayBlocked: (e: any) => onBlocked(e.target) } };
         players = plEls.map(el => new YT.Player(el.firstElementChild, opts));
+        syncPl();
       };
       if ((window as any).YT?.Player) return make();
       const prev = (window as any).onYouTubeIframeAPIReady;
@@ -509,7 +528,7 @@ const { song } = Astro.props;
     function stopAll() {
       clearTimeout(fireTimer); fireTimer = 0; stopFade(); gate = null;
       players.forEach((p, i) => { try { p.pauseVideo(); } catch (e) {} kick[i] = null; });
-      pre = null; plEls.forEach(e => e.classList.remove('on')); nosig.classList.remove('on');
+      pre = null; showPl(-1); nosig.classList.remove('on');
     }
 
     /** 畫面 / 狀態切到第 n 段 (聲音由呼叫的地方負責) */
@@ -523,11 +542,11 @@ const { song } = Astro.props;
       osdL.classList.toggle('rec', !s.gap && s.live);
       stage.classList.toggle('alt', !s.gap && !s.live);
       if (s.gap) {
-        plEls.forEach(e => e.classList.remove('on'));
+        showPl(-1);
         nosig.classList.add('on'); gapT0 = performance.now(); gapAt = 0; cap.replaceChildren();
       } else {
         nosig.classList.remove('on');
-        plEls.forEach((e, i) => e.classList.toggle('on', i === act));
+        showPl(act);
         cap.innerHTML = `<div>${esc(s.title)}</div>`;      // 只放影片名稱; 第幾段 / 觀看數 / 第幾句右邊清單有
       }
       mark(n);
