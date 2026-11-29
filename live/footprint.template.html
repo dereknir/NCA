@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="Derek's Site">
 <style>
   :root{--bg:#120b10;--panel:#141d31;--line:#243154;--text:#e8ecf6;--dim:#8b97b8;
-        --accent:#3d63ff;--gold:#e8c94a;--font:'DotGothic16','openhuninn',"Noto Sans TC","Hiragino Sans",system-ui,sans-serif}
+        --accent:#3d63ff;--gold:#e8c94a;--font:'DotGothic16','openhuninn','DG-fb',"Noto Sans TC","Hiragino Sans",system-ui,sans-serif}
   *{box-sizing:border-box;margin:0;padding:0}
   .site-topbar{position:sticky;top:0;z-index:50;height:57px;background:rgba(10,10,21,0.75);
         backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -112,24 +112,24 @@
   /* ===== A 級全像素換皮 (D 路線 2026-08) — chrome 像素, 場次/場地資料保留 Noto ===== */
   @font-face{font-family:'PX-ZH';src:url('/fonts/pixel/fp12-site-zh_hant.woff2') format('woff2');font-display:swap}
   @font-face{font-family:'PX-JA';src:url('/fonts/pixel/fp12-site-ja.woff2') format('woff2');font-display:swap}
-  h1{font-family:'PX-JA','PX-ZH',var(--font);font-weight:400;font-size:24px}
-  .site-topbar a:not(.crumb){font-family:'PX-ZH','PX-JA',var(--font);font-weight:400;font-size:24px}
-  .site-topbar a.crumb{font-family:'PX-ZH','PX-JA',var(--font);font-size:12px}
+  h1{font-family:'PX-JA','PX-ZH','DotGothic16','openhuninn','PX-fb-sp','PX-JA-fb',var(--font);font-weight:400;font-size:24px}
+  .site-topbar a:not(.crumb){font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-weight:400;font-size:24px}
+  .site-topbar a.crumb{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px}
   #map,#side,#unmapped,.fact,#cardBox{border-radius:0;border-width:2px}
   #map,#side{box-shadow:6px 6px 0 rgba(0,0,0,.45)}
   /* 缺角只給按鈕; #map/#side 大面板保留 box-shadow — 足跡の旅每 430ms 重繪 SVG, drop-shadow 濾鏡太貴 */
   #play,.ly,#mkcard,#cardBox button{border-radius:0;border-width:2px;
-    font-family:'PX-ZH','PX-JA',var(--font);font-size:12px;
+    font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px;
     clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,
       100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,
       4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
     filter:drop-shadow(3px 3px 0 rgba(0,0,0,.5))}
   #play:active,.ly:active,#mkcard:active,#cardBox button:active{transform:translate(3px,3px);filter:none}
   .ly i{border-radius:0}
-  #side h3{font-family:'PX-ZH','PX-JA',var(--font);font-weight:400;font-size:24px}
-  .sgh{font-family:'PX-ZH','PX-JA',var(--font);font-size:12px}
+  #side h3{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-weight:400;font-size:24px}
+  .sgh{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px}
   .tnum{font-family:'PX-ZH','PX-JA',monospace;font-size:12px}
-  .fact b{font-family:'PX-ZH','PX-JA',var(--font);font-size:12px}
+  .fact b{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:12px}
   .stx{border-radius:0!important}
   #sideNav button{border-radius:0;border-width:2px}
   .icsb{border-radius:0}
