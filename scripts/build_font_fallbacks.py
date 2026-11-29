@@ -5,7 +5,7 @@ build_font_fallbacks.py — 字型還沒到時的替身 (@font-face local() + si
 慢網路像素字 (PX / PX10)、DotGothic16、粉圓要好幾秒才到, 之前先用系統字排:
 系統字英數、「·」的寬度跟行高都跟像素字不一樣, 字一到 hero 換行、整頁往下推 (CLS)。
 這支照 public/fonts/ 裡的字型檔量出每個字的寬度、上下高, 產生替身 family
-(PX-fb / PX-JA-fb / PX10-fb / OH-fb / PX-fb-sp / DG-fb), 寫進 public/css/site-shell.css 兩個註解標記之間。
+(PX-fb / PX-JA-fb / PX10-fb / OH-fb / PX-fb-sp / DG-fb / DG-fb-hw), 寫進 public/css/site-shell.css 兩個註解標記之間。
 整組包在 @supports 裡, WebKit (iOS 上所有瀏覽器 + Mac Safari) 不登記替身 (見 GUARD)。
 font-family 裡替身排在網路字型後面、系統字前面 → 字到了就用不到, 畫面跟以前一樣。
 
@@ -196,6 +196,10 @@ def build() -> str:
     out.append(face("DG-fb", MONO, ranges(half), 0.5 / 0.6, asc, desc))
     full = [cp for cp, w in adv.items() if 0x20 <= cp < 0x2E80 and w >= 0.9]
     out.append(face("DG-fb", CJK_JA, ranges(full) + ", " + CJK_R, 1, asc, desc))
+    # live 三頁內文是 DotGothic16 → 粉圓: 粉圓先到的那零點幾秒, 英數會先用粉圓排 (比 .5em 窄), DotGothic16 一到又變寬,
+    # 360 寬剛好卡在換行邊緣的那行就折一下再折回來。半形另外開一個名字排在粉圓前面, 粉圓先到也照 .5em 排
+    out.append("/* DG-fb-hw: live 三頁內文的半形 (排在粉圓前面) */")
+    out.append(face("DG-fb-hw", MONO, ranges(half), 0.5 / 0.6, asc, desc))
     return "\n".join(out)
 
 
