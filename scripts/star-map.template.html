@@ -30,7 +30,9 @@
   /* 只管星圖自己的工具列; 寫成 header{} 會連全站頁首 .sh-hd 一起吃到 padding, logo、選單被往內推 */
   #star-main>header{display:flex;align-items:center;gap:14px;padding:10px 24px;flex-wrap:wrap}
   h1{font-size:20px;letter-spacing:.08em}
-  .meta{color:var(--dim);font-size:12px}
+  /* 句數是 script 跑完才填 (資料在頁尾, 慢網路要等整頁到齊): 空著時搜尋框會先擠上去, 填了又掉下去, 工具列跟星圖整個往下跳 (手機 CLS 0.09)。
+     先照「1276 句 · 12 星座 · encoder: e5」的寬高把位子佔好, 任何寬度換行都跟填好之後一樣 */
+  .meta{color:var(--dim);font-size:12px;min-width:14.5em;min-height:1.6em}
   .spacer{flex:1}
   input[type=search]{background:var(--panel);border:1px solid var(--line);border-radius:9px;
     padding:8px 14px;color:var(--text);font-size:13.5px;font-family:inherit;width:230px}
@@ -78,10 +80,6 @@
     /* 圖例改一排橫滑 (原本折成 6~7 行, 吃掉 240px) */
     #legend{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
     #legend span{flex:none}
-    /* 句數是 script 跑完才填: 空著時搜尋框擠上第一排, 填了又被擠下去, 整排工具列跟星圖往下跳 (CLS 0.09)。
-       手機本來就是句數自己一排, 先把那排佔好 */
-    .meta{flex:1 0 100%;min-height:1.6em}
-    .spacer{display:none}
     aside{display:none;position:fixed;left:8px;right:8px;bottom:8px;max-height:45vh;z-index:8;
       border:1px solid var(--line);border-radius:12px;background:rgba(12,18,34,.97);padding:14px 16px}
     aside.has-pin{display:block}
