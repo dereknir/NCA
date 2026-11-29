@@ -54,8 +54,14 @@ def frontmatter_fields(md: str) -> str:
     return " ".join(picked)
 
 
-def collect() -> str:
-    """掃一遍來源, 回傳排好的字集 (不寫檔) — check_sync.py 也拿這個比 repo 裡那份有沒有過期"""
+# 每天排程 (scrape-shorts 的 e+ 哨兵) 自己改寫、而且不會跟著重切字型的來源。
+# check_sync 對這些來源只提醒不擋: 不然 e+ 一上新場次, develop 跟所有分支的 CI 就一起變紅。
+AUTO_SOURCES = ["live/upcoming.json"]
+
+
+def collect(include_auto: bool = True) -> str:
+    """掃一遍來源, 回傳排好的字集 (不寫檔) — check_sync.py 也拿這個比 repo 裡那份有沒有過期。
+    include_auto=False: 不算 AUTO_SOURCES (排程自己會改的資料)。"""
     chars: set[str] = set()
 
     for pattern in ["src/pages/**/*.astro", "src/layouts/*.astro"]:
@@ -99,7 +105,7 @@ def collect() -> str:
         for a in _json.loads(events.read_text(encoding="utf-8"))["appearance"]:
             chars |= set(a["name"] + (a.get("venue") or ""))
     upcoming = ROOT / "live" / "upcoming.json"
-    if upcoming.exists():
+    if include_auto and upcoming.exists():
         for e in _json.loads(upcoming.read_text(encoding="utf-8"))["events"]:
             chars |= set(e["name"] + (e.get("venue") or "") + (e.get("pref") or ""))
 

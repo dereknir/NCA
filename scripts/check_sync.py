@@ -64,21 +64,31 @@ def check_templated(out, tpl):
 
 
 def check_charset() -> int:
-    """data/site_charset.txt 要跟現在的頁面/資料重掃出來的一樣。
+    """data/site_charset.txt 有沒有收齊現在的頁面/資料會用到的字。
     以前只有 refresh-lyric-data 排程 (歌詞資料有變) 才會重產, 改 UI 文案加了新字沒人重跑 →
-    像素字型子集少那幾個字, 頁面上那幾格掉回系統字型。這裡只比字集, 字型檔要不要重切看下面。"""
-    import build_site_charset
-    want = build_site_charset.collect()
-    have = build_site_charset.OUT.read_text(encoding='utf-8') if build_site_charset.OUT.exists() else ''
+    像素字型子集少那幾個字, 頁面上那幾格掉回系統字型。這裡只比字集, 字型檔要不要重切看下面。
+    - 少字才算錯; 多出來的字 (例如 e+ 場次結束、那幾個字沒人用了) 只是多收, 無害, 不擋。
+    - 只出現在排程自己會改的資料 (build_site_charset.AUTO_SOURCES) 的新字只提醒:
+      那支排程不重切字型, 擋下來會讓 develop 跟每個分支的 CI 一起紅, 卻不是那些分支造成的。"""
+    import build_site_charset as bsc
+    want = set(bsc.collect())
+    strict = set(bsc.collect(include_auto=False))
+    have = set(bsc.OUT.read_text(encoding='utf-8')) if bsc.OUT.exists() else set()
     bad = 0
-    if want != have:
-        add = ''.join(sorted(set(want) - set(have)))
-        drop = ''.join(sorted(set(have) - set(want)))
-        print(f'✗ data/site_charset.txt 過期 (少了 {add[:40]!r}, 多了 {drop[:40]!r})'
+    miss = want - have
+    hard = ''.join(sorted(miss & strict))
+    soft = ''.join(sorted(miss - strict))
+    extra = ''.join(sorted(have - want))
+    if hard:
+        print(f'✗ data/site_charset.txt 過期 (少了 {hard[:40]!r})'
               '  → 跑 scripts/build_site_charset.py && scripts/build_pixel_fonts.py')
         bad += 1
     else:
-        print('✓ data/site_charset.txt 跟頁面一致')
+        print('✓ data/site_charset.txt 收齊頁面用到的字')
+    if soft:
+        print(f'· e+ 等排程資料多了 {soft[:40]!r} (不擋; 有空重跑上面兩支)')
+    if extra:
+        print(f'· 字集多收 {len(extra)} 字 (無害, 下次重產會清掉)')
     # 字型子集有沒有收齊字集: 要 fontTools + brotli 才讀得了 woff2, 沒裝 (CI 的這一步) 就跳過
     try:
         from fontTools.ttLib import TTFont
@@ -86,7 +96,6 @@ def check_charset() -> int:
     except ImportError:
         print('· 沒裝 fonttools/brotli, 略過像素字型覆蓋檢查')
         return bad
-    sys.path.insert(0, str(ROOT / 'scripts'))
     import build_pixel_fonts as bpf
     for size in bpf.SIZES:
         cov = set()
@@ -100,14 +109,18 @@ def check_charset() -> int:
             avail = set()
             for p in src:
                 avail |= set(TTFont(p).getBestCmap())
-            miss = [c for c in want if ord(c) in avail and ord(c) not in cov]
+            lack = {c for c in want if ord(c) in avail and ord(c) not in cov}
         else:   # 沒有來源字型快取: 只看 CJK 漢字 (fusion-pixel 都有), 誤報少
-            miss = [c for c in want if 0x4E00 <= ord(c) <= 0x9FFF and ord(c) not in cov]
-        if miss:
-            print(f'✗ fp{size} 子集缺 {len(miss)} 字: {"".join(miss[:40])}  → 跑 scripts/build_pixel_fonts.py')
+            lack = {c for c in want if 0x4E00 <= ord(c) <= 0x9FFF and ord(c) not in cov}
+        lack_hard = ''.join(sorted(lack & strict))
+        lack_soft = ''.join(sorted(lack - strict))
+        if lack_hard:
+            print(f'✗ fp{size} 子集缺 {len(lack_hard)} 字: {lack_hard[:40]}  → 跑 scripts/build_pixel_fonts.py')
             bad += 1
         else:
             print(f'✓ fp{size} 子集收齊字集')
+        if lack_soft:
+            print(f'· fp{size} 子集缺排程資料的 {len(lack_soft)} 字: {lack_soft[:40]} (不擋)')
     return bad
 
 
