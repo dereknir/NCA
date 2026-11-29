@@ -17,6 +17,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import subsetFont from 'subset-font';
+import fontverter from 'fontverter';
+import harfbuzz from 'harfbuzzjs';
 
 const CSS = 'public/css/site-shell.css';
 const FACE = /@font-face\s*\{[^}]*font-family:\s*'openhuninn'[^}]*url\('(\/fonts\/openhuninn\/oh-\d+\.woff2)'\)[^}]*unicode-range:\s*([^;]+);[^}]*\}/g;
@@ -60,8 +62,135 @@ function pageText(/** @type {string} */ html) {
   return body + content;
 }
 
-/** @param {{ pages: string[] }} opts pages = dist 底下的資料夾 (例 'year'), 底下每個 index.html 都處理 */
-export default function pageFonts({ pages }) {
+// ── 像素字 (N74) ──────────────────────────────────────────────────────────────
+// 像素字 (PX-ZH / PX-JA / PX10-*) 跟 DotGothic16 是全站一個大檔 (94~169 KB), 每頁 preload 兩三個就 300 KB 起跳,
+// 但一頁實際用到的字只有幾百個。做法跟上面粉圓一樣: build 完照這頁印出來的字各切一個小檔
+// → dist/fonts/pixel/page/<hash>.woff2, 在 </head> 前用同一個 family 名 + unicode-range 宣告 (<style data-page-px>),
+// preload 也換成小檔。沒收到的字 (指令列打的字、JS 之後才塞的字) 照舊從 site-shell.css 的全站大檔補。
+// 兩個前提, 少一個就白切 (小檔 + 大檔都抓):
+//   1. 大檔的宣告原本沒有 unicode-range = 「什麼字都歸我」, 頁面上只要有一個像素字沒有的字 (emoji、✦、空白以外的怪符號)
+//      瀏覽器就去抓大檔找。所以 build 時順手在 dist 的 site-shell.css 給大檔補上 unicode-range (照字型檔的 cmap;
+//      U+3000 以上整段算, 不然五份清單 CSS 會胖 100 KB)。
+//      空白 (U+20) 像素字沒有這個字: 大檔不收 (收了每頁都會為了空白去抓大檔), 小檔的 unicode-range 收 —
+//      行高照「第一個 unicode-range 收空白的字型」算, 小檔的行高數字跟大檔一樣, 版面才不會變。所以用 site-shell.css 的頁全部都要切。
+//   2. 外殼 JS 之後才畫的字 (選單、指令列說明: site-shell.js 裡的字串 + site-index.json) 每頁都要收進小檔。
+const PX_FACES = [
+  { family: 'PX-ZH', url: '/fonts/pixel/fp12-site-zh_hant.woff2' },
+  { family: 'PX-JA', url: '/fonts/pixel/fp12-site-ja.woff2' },
+  { family: 'PX10-ZH', url: '/fonts/pixel/fp10-site-zh_hant.woff2' },
+  { family: 'PX10-JA', url: '/fonts/pixel/fp10-site-ja.woff2' },
+  { family: 'DotGothic16', url: '/fonts/dotgothic16/dg16-site.woff2', extra: ' font-weight: 400; font-style: normal;' },
+];
+
+/** 內嵌資料 (<script type="application/json"> 之類、不是程式) 裡的字: 頁面 JS 之後會畫出來 (單字卡的牌組、完整 Live 的歌單) */
+function inlineData(/** @type {string} */ html) {
+  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
+    .filter(m => /type="?application\/(ld\+)?json/.test(m[1]) && !/ld\+json/.test(m[1]))
+    .map(m => m[2].replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))).join(' ');
+}
+
+/** 字型檔裡有哪些字 (woff2 → sfnt → cmap) */
+async function coverage(/** @type {Buffer} */ woff2) {
+  const hb = await harfbuzz;
+  const blob = hb.createBlob(await fontverter.convert(woff2, 'sfnt'));
+  const face = hb.createFace(blob, 0);
+  const cps = new Set(face.collectUnicodes());
+  face.destroy(); blob.destroy();
+  return cps;
+}
+
+/** 大檔的 unicode-range: U+3000 以下照實列, 以上 (假名、漢字、全形) 用 256 字一段的整段 */
+function baseRange(/** @type {Set<number>} */ cps) {
+  const low = [...cps].filter(c => c < 0x3000), rows = [...new Set([...cps].filter(c => c >= 0x3000).map(c => c >> 8))].sort((a, b) => a - b);
+  const hex = (/** @type {number} */ n) => n.toString(16).toUpperCase(), out = [];
+  for (let i = 0; i < rows.length; i++) {
+    let j = i;
+    while (j + 1 < rows.length && rows[j + 1] === rows[j] + 1) j++;
+    out.push(`U+${hex(rows[i] << 8)}-${hex((rows[j] << 8) | 0xff)}`);
+    i = j;
+  }
+  return [toRange(low), ...out].join(', ');
+}
+
+/** 外殼 JS 會畫出來的字: site-shell.js 的字串 (註解拿掉) + site-index.json (選單、頁名) */
+async function shellText(/** @type {string} */ root) {
+  const js = (await readFile(join(root, 'js', 'site-shell.js'), 'utf-8')).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/.*$/gm, ' ');
+  const idx = await readFile(join(root, 'site-index.json'), 'utf-8').catch(() => '');
+  return (js + idx.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))).replace(/[\x00-\x7f]/g, '');
+}
+
+/** @param {string} root dist @param {string[]} skip 不處理的資料夾 @param {any} logger */
+async function pixelPages(root, skip, logger) {
+  /** @type {{ family: string, url: string, extra?: string, src: Buffer, cps: Set<number> }[]} */
+  const fonts = [];
+  try {
+    for (const f of PX_FACES) {
+      const src = await readFile(join('public', f.url));
+      fonts.push({ ...f, src, cps: await coverage(src) });
+    }
+  } catch (e) { logger.warn(`像素字讀不到 / 讀不出字集, 跳過 (${e})`); return; }
+  // dist 的 site-shell.css: 大檔補 unicode-range (對不上原本那行就整個不做, 不然小檔白切)
+  const cssFile = join(root, 'css', 'site-shell.css');
+  let css, shell;
+  try { css = await readFile(cssFile, 'utf-8'); shell = await shellText(root); } catch (e) { logger.warn(`像素字: 讀不到 dist 的 site-shell.css / js, 跳過 (${e})`); return; }
+  for (const f of fonts) {
+    const at = css.indexOf(`url('${f.url}') format('woff2');`), end = css.indexOf('}', at);
+    if (at < 0 || css.slice(at, end).includes('unicode-range')) { logger.warn(`像素字: site-shell.css 裡 ${f.family} 的宣告跟預期不一樣, 跳過`); return; }
+    css = css.slice(0, end) + `unicode-range: ${baseRange(f.cps)}; ` + css.slice(end);
+  }
+  await writeFile(cssFile, css);
+  const outDir = join(root, 'fonts', 'pixel', 'page');
+  await mkdir(outDir, { recursive: true });
+  const files = (await readdir(root, { recursive: true }))
+    .filter(f => f.endsWith('.html') && !skip.some(s => f === s || f.startsWith(s + '/')));
+  /** @type {Map<string, string>} */
+  const jsCache = new Map();
+  let before = 0, after = 0, n = 0;
+  for (const rel of files) try {
+    const file = join(root, rel);
+    let html = await readFile(file, 'utf-8');
+    if (!html.includes('/css/site-shell.css') || html.includes('data-page-px')) continue;
+    // 這頁自己掛的 JS (/_astro/ 元件的 script) 裡的字串: 按鈕切換的字 (歌詞頁的「羅馬」) 也是之後才畫的
+    let own = '';
+    for (const m of html.matchAll(/<script\b[^>]*\bsrc="(\/_astro\/[^"?]+\.js)"/g)) {
+      if (!jsCache.has(m[1])) jsCache.set(m[1], (await readFile(join(root, m[1]), 'utf-8').catch(() => '')).replace(/[\x00-\x7f]/g, ''));
+      own += jsCache.get(m[1]);
+    }
+    // 外部樣式表的 content: '…' (歌詞頁「羅馬」開關的字是 ::after 畫的)
+    for (const m of html.matchAll(/<link\b[^>]*\bhref="(\/(?:_astro|css)\/[^"?]+\.css)"/g)) {
+      if (!jsCache.has(m[1])) {
+        const css = await readFile(join(root, m[1]), 'utf-8').catch(() => '');
+        jsCache.set(m[1], [...css.matchAll(/content:\s*(?:"([^"]*)"|'([^']*)')/g)].map(c => c[1] ?? c[2]).join(''));
+      }
+      own += jsCache.get(m[1]);
+    }
+    const cps = new Set([...pageText(html) + inlineData(html) + shell + own].map(c => /** @type {number} */ (c.codePointAt(0))));
+    for (let c = 0x21; c <= 0x7e; c++) cps.add(c);   // 英數符號一律收: 指令列打字、JS 拼出來的數字不用為了一個字去抓大檔
+    const faces = [];
+    for (const f of fonts) {
+      const mine = [...cps].filter(c => f.cps.has(c));
+      const buf = await subsetFont(f.src, String.fromCodePoint(...mine), { targetFormat: 'woff2' });
+      const name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
+      await writeFile(join(outDir, name), buf);
+      const url = `/fonts/pixel/page/${name}`;
+      faces.push(`@font-face { font-family: '${f.family}'; src: url('${url}') format('woff2');${f.extra ?? ''} font-display: swap; unicode-range: ${toRange([0x20, ...mine])}; }`);
+      html = html.replaceAll(`href="${f.url}"`, `href="${url}"`);   // preload 換成小檔
+      before += f.src.length; after += buf.length;
+    }
+    await writeFile(file, html.replace('</head>', `<style data-page-px>${faces.join('\n')}</style></head>`));
+    n++;
+  } catch (e) {
+    logger.warn(`${rel}: 切像素字小檔失敗, 這頁照舊用全站大檔 (${e})`);
+  }
+  logger.info(`像素字: ${n} 頁各自的小檔, 平均每頁 ${Math.round(before / n / 1024)}KB → ${Math.round(after / n / 1024)}KB`);
+}
+
+/**
+ * @param {{ pages: string[], pixelSkip?: string[] }} opts
+ *   pages = dist 底下的資料夾 (例 'year'), 底下每個 index.html 都切粉圓小檔
+ *   pixelSkip = 不切像素字小檔的資料夾 (內容幾乎都是 JS 抓資料畫的, 切了反而小檔 + 大檔都抓)
+ */
+export default function pageFonts({ pages, pixelSkip = [] }) {
   return {
     name: 'page-fonts',
     hooks: {
@@ -109,6 +238,7 @@ export default function pageFonts({ pages }) {
             logger.warn(`${file.slice(root.length)}: 切粉圓小檔失敗, 這頁照舊用共用切片 (${e})`);
           }
         }
+        await pixelPages(root, pixelSkip, logger);
       },
     },
   };

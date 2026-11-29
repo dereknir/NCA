@@ -422,15 +422,19 @@
     addEventListener('load', () => navigator.serviceWorker?.register('/sw.js').catch(() => {}));
   }
 
-  // 粉圓小檔 (<style data-page-font>, build 時 page-fonts.mjs 加的): ClientRouter 先換 head 再換 body,
-  // 中間舊頁的字對上新頁的小檔 (沒收那些字) 會去抓共用切片 (oh-02 ~30KB)。
+  // 每頁自己的字型小檔 (build 時 page-fonts.mjs 加的; <style data-page-font> = 粉圓, <style data-page-px> = 像素字):
+  // ClientRouter 先換 head 再換 body, 中間舊頁的字對上新頁的小檔 (沒收那些字) 會去抓共用切片 (oh-02 ~30KB) / 全站大檔 (~100KB)。
   // 換頁前把舊頁的宣告塞進新頁 (內容一樣的 <style> ClientRouter 會原地留著), 換完再拿掉。沒有小檔的頁什麼都不做
+  const PAGE_FONT = ['data-page-font', 'data-page-px'];
   document.addEventListener('astro:before-swap', e => {
-    const head = e.newDocument.head, mine = head.querySelector('style[data-page-font]');
-    document.querySelectorAll('head style[data-page-font]').forEach(s => {
-      if (mine && mine.textContent === s.textContent) return;   // 兩頁小檔一樣: 本來就會留著
-      s.setAttribute('data-page-font-old', '');
-      head.insertBefore(s.cloneNode(true), mine);   // 放在新頁的前面 → 兩邊都有的字以新頁為準
+    const head = e.newDocument.head;
+    PAGE_FONT.forEach(attr => {
+      const mine = head.querySelector('style[' + attr + ']');
+      document.querySelectorAll('head style[' + attr + ']').forEach(s => {
+        if (mine && mine.textContent === s.textContent) return;   // 兩頁小檔一樣: 本來就會留著
+        s.setAttribute('data-page-font-old', '');
+        head.insertBefore(s.cloneNode(true), mine);   // 放在新頁的前面 → 兩邊都有的字以新頁為準
+      });
     });
   });
   document.addEventListener('astro:after-swap', () => document.querySelectorAll('style[data-page-font-old]').forEach(s => s.remove()));
