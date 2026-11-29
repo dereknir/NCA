@@ -81,7 +81,7 @@ test.describe('service worker', () => {
     expect(keys).not.toContain('/no-such-page-xyz/');
     // 未 hash 的 css: 先走網路 → 回應要跟伺服器上的一樣, 不是快取的舊版
     const css = await page.evaluate(async () => {
-      const c = await caches.open('shell-v2');
+      const c = await caches.open('shell-v3');
       await c.put('/css/site-shell.css', new Response('/* stale */', { headers: { 'content-type': 'text/css' } }));
       return (await fetch('/css/site-shell.css')).text();
     });
