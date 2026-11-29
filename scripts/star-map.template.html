@@ -448,11 +448,11 @@ star.on('keydown', function (e, p) {
 document.getElementById('sky').addEventListener('keydown', e => { if (e.key === 'Escape') unpin(); });
 side.addEventListener('keydown', e => { if (e.key === 'Escape') unpin(); });
 // 釘選後點了空白處 (或拖了一下圖), 焦點掉回 body, 上面兩個都收不到 Esc → 只在焦點是 body 時補收;
-// 焦點在搜尋框、頁首選單、卡片連結時照它們自己的 Esc, 不搶
+// 焦點在搜尋框、頁首選單、對話框時照它們自己的 Esc, 不搶 (卡片裡的連結本來就由 side 收)
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || !pinned) return;
   if (document.activeElement && document.activeElement !== document.body) return;
-  unpin();
+  unpin(true);   // 使用者可能剛把圖拖走: 焦點還給星, 但鏡頭不跳回去
 });
 side.addEventListener('click', e => { if (e.target.closest('.x')) unpin(e.detail > 0); });   // detail 0 = 鍵盤按的
 
