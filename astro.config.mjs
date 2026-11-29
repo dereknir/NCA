@@ -89,6 +89,7 @@ export default defineConfig({
     // 年度回顧、作品集、關於、日記、主題標籤頁: 粉圓原本 250~670 KB, 切完都剩 ~160 KB。
     // 歌詞頁不用 (已經有每首歌自己的字型); 公演史那幾頁只用到第 0 片, 切了也省不到。
     // 單字卡: 下拉選單裡 42 個歌名讓它多抓 3 片 (~100 KB); 卡片上的字是選了歌才畫的, 照舊從共用切片補。
+    // 像素字 (N74) 則是用到 site-shell.css 的每一頁都切 (全站一個大檔 94~169 KB → 每頁幾 KB)。
     pageFonts({ pages: ['year', 'projects', 'about', 'diary', 'translations/tags', 'extras/flashcards'] }),
   ],
   markdown: {
