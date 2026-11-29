@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // 慢網路像素字 / 粉圓要 7~10 秒才到; 之前先用系統字排, 字一到 hero 換行、整頁往下推 (歌詞頁 0.27~0.29、
 // 日記 / 演出時間軸 / 公演清單在 360 寬 0.21~0.26)。現在 site-shell.css 有 local() 系統字做的替身
-// (PX-fb / PX10-fb / OH-fb / DG-fb), 用 size-adjust / ascent-override 撐成跟像素字一樣大的框。
+// (PX-fb / PX10-fb / OH-fb / DG-fb / DG-fb-hw), 用 size-adjust / ascent-override 撐成跟像素字一樣大的框。
 // 跟 cls-mobile-rescan 相反: 這裡「不」擋字型, 要的就是字型晚到那一下。
 // 替身是系統字 (CI 跟本機裝的不一樣, iPhone 又是另一套), 所以不比位置, 只看總 CLS; 改之前這幾頁都 > 0.2。
 const CASES: [string, number][] = [
@@ -97,12 +97,49 @@ for (const path of LIVE_HERO) {
   }
 }
 
+// live 三頁內文是 DotGothic16 → 粉圓。慢網路粉圓 (5.2s) 比 DotGothic16 (5.6s) 早到一點, 中間那 0.4 秒英數以前先用粉圓排
+// (比 DotGothic16 的 .5em 窄): 360 寬公演史 #att 兩行 → 一行 → 兩行、年表今日卡片的公演名一行 → 兩行 → 一行, 下面跟著跳 22px。
+// 現在半形有自己的替身 (DG-fb-hw) 排在粉圓前面。不靠節流搶那 0.4 秒 (機器忙會飄): 直接擋掉 DotGothic16 = 停在「只有粉圓到」,
+// 高度要跟字到齊一樣 (改之前 #att 22px vs 44px、今日卡片的公演名 49px vs 25px)。
+// 公演名「…」收尾那種還是會差一行 (行尾的 」 只有 DotGothic16 自己會縮成半形), 所以只比這兩塊。
+const GAP: [string, string, string][] = [
+  ['/live/concerts/', '#att', '公演史 #att'],
+  ['/live/timeline/', '#today .ev', '年表今日卡片'],
+];
+for (const [path, sel, label] of GAP) {
+  test(`只有粉圓先到時 ${label} @360 行數跟字到齊一樣`, async ({ browser }, info) => {
+    test.skip(info.project.name !== 'mobile', '跑一次就好');
+    const measure = async (blockDG: boolean) => {
+      const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
+      const page = await ctx.newPage();
+      // 11/29 那天的公演名 (ZEPP TOUR 2024「SUPER COMPLEX」) 在 360 寬剛好卡在換行邊緣
+      await page.clock.setFixedTime(new Date('2026-11-29T12:00:00+09:00'));
+      if (blockDG) await page.route(/dotgothic16\/.*\.woff2/, (r) => r.abort());
+      await page.goto(path, { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator(sel).first()).toBeVisible();
+      const out = await page.evaluate((sel) => ({
+        h: Math.round(document.querySelector(sel)!.getBoundingClientRect().height),
+        dg: document.fonts.check("16px 'DotGothic16'"),
+        oh: [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'openhuninn' && f.status === 'loaded'),
+      }), sel);
+      await ctx.close();
+      return out;
+    };
+    const [mid, done] = [await measure(true), await measure(false)];
+    // 真的量到「只有粉圓」跟「都到了」這兩個狀態
+    expect(mid.dg, '擋掉之後 DotGothic16 不該到').toBe(false);
+    expect(mid.oh && done.oh && done.dg, `粉圓 ${mid.oh}/${done.oh} DotGothic16 ${done.dg}`).toBe(true);
+    expect(mid.h, `只有粉圓 ${mid.h}px / 到齊 ${done.h}px`).toBe(done.h);
+  });
+}
+
 // WebKit (iPhone / iPad 上所有瀏覽器、Mac Safari) 不認 ascent / descent / line-gap-override, 只套 size-adjust 反而更跳 →
 // 替身整組包在 @supports not ((font: -apple-system-body) or (-webkit-touch-callout: none)) 裡, WebKit 不登記。
 // CI 只有 Chromium: 這裡檢查 (1) 每條替身 @font-face 都在那段 @supports 裡 (2) Chromium 照常登記替身
 // (3) 把 not 拿掉 (= WebKit 看到的結果) 一條替身都不登記
 const GUARD = '@supports not ((font: -apple-system-body) or (-webkit-touch-callout: none))';
-const FB = /^(PX|PX-JA|PX10|OH|DG)-fb$|^PX-fb-sp$/;
+const FB = /^(PX|PX-JA|PX10|OH|DG)-fb$|^PX-fb-sp$|^DG-fb-hw$/;
 
 test('替身只在 WebKit 以外登記 (CSS 有 @supports 擋)', async ({ request }, info) => {
   test.skip(info.project.name !== 'mobile', '跑一次就好');
@@ -143,7 +180,7 @@ test('Chromium 用得到替身, WebKit 條件成立時一條都不登記', async
   };
   const cr = await families(false);
   expect(cr.supported, 'Chromium 不該被當成 WebKit').toBe(false);
-  expect(cr.fams.filter((f) => FB.test(f)).sort()).toEqual(['DG-fb', 'OH-fb', 'PX-JA-fb', 'PX-fb', 'PX-fb-sp', 'PX10-fb'].sort());
+  expect(cr.fams.filter((f) => FB.test(f)).sort()).toEqual(['DG-fb', 'DG-fb-hw', 'OH-fb', 'PX-JA-fb', 'PX-fb', 'PX-fb-sp', 'PX10-fb'].sort());
   // 網路字型擋掉 → 頁面真的拿替身排版 (local() 系統字載入成功)
   expect(cr.loaded.some((f) => FB.test(f)), `已載入: ${cr.loaded.join(', ')}`).toBe(true);
   const wk = await families(true);
