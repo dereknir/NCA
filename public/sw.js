@@ -4,13 +4,16 @@
      斷線或 4 秒沒回才拿上次看過的; 沒看過就給離線頁 (503), 不假裝是別頁
    - /css/ /js/ /fonts/ /icons/ (檔名不帶 hash, 部署會換內容): 一樣先走網路, 斷線才拿快取
    - /_astro/ (檔名帶 hash, 內容不會變): 先拿快取
+   - /fonts/openhuninn/page/ (每頁自己的粉圓小檔, 檔名是內容 hash): 先拿快取, 另外放一個快取、自己的上限。
+     資料一變就換檔名, 舊檔不會再用到, 放在外殼快取裡會越積越多、把 CSS/JS 擠掉 (看 30 頁就有 81 個)
    - 標注工具 (/annotate/)、後台 (/admin/)、跨網域、Range 請求、預抓都不存
    改快取規則時把 VERSION 加一, 舊的快取會在 activate 時清掉 */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
+const FONTS = `page-fonts-${VERSION}`;
 const OFFLINE = '/offline.html';
-const LIMIT = { [SHELL]: 150, [PAGES]: 40 };
+const LIMIT = { [SHELL]: 150, [PAGES]: 40, [FONTS]: 120 };
 const TIMEOUT = 4000;
 
 self.addEventListener('install', (e) => {
@@ -58,11 +61,12 @@ async function networkFirst(e, name, key) {
   }
 }
 
-async function cacheFirst(e) {
-  const hit = await caches.match(e.request);
+// 只查自己那個快取: 粉圓小檔不會跑去外殼快取裡找, 外殼也不會被小檔擠掉
+async function cacheFirst(e, name) {
+  const hit = await (await caches.open(name)).match(e.request);
   if (hit) return hit;
   const res = await fetch(e.request);
-  if (res.status === 200 && res.type === 'basic') e.waitUntil(store(SHELL, e.request, res.clone()));
+  if (res.status === 200 && res.type === 'basic') e.waitUntil(store(name, e.request, res.clone()));
   return res;
 }
 
@@ -77,6 +81,7 @@ self.addEventListener('fetch', (e) => {
   // ClientRouter 的 fetch 帶 Accept: */*, 只能看網址: 沒有副檔名的就當頁面 (存之前再確認是 text/html)
   const html = req.mode === 'navigate' || (req.destination === '' && !/\.[a-z0-9]+$/i.test(p));
   if (html) return e.respondWith(networkFirst(e, PAGES, pageKey(url)));
-  if (p.startsWith('/_astro/')) return e.respondWith(cacheFirst(e));
+  if (p.startsWith('/_astro/')) return e.respondWith(cacheFirst(e, SHELL));
+  if (p.startsWith('/fonts/openhuninn/page/')) return e.respondWith(cacheFirst(e, FONTS));
   if (/^\/(css|js|fonts|icons)\//.test(p)) return e.respondWith(networkFirst(e, SHELL, url.origin + p));
 });
