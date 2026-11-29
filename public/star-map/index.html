@@ -206,27 +206,38 @@ const cent = DATA.clusters.map(c => {
   const cy = d3.mean(ps, p => sy(p.y));
   return { c, x0: cx, y0: cy, x: cx, y: cy };
 });
+// 標籤先建出來量字寬 (手機畫布只有 340px 左右, 靠邊的「遠く・大人・バイブレーション」以前會超出 svg 被切掉)
+const leaderG = root.append('g').attr('aria-hidden', 'true');
+const clabel = root.append('g').attr('aria-hidden', 'true').selectAll('text').data(cent).join('text')
+  .attr('class', 'cl').attr('text-anchor', 'middle')
+  .attr('x', d => d.x).attr('y', d => d.y)
+  .text(d => cName(d.c))
+  .each(function (d) { d.half = this.getBBox().width / 2 + 4; });
+// 每一步都把標籤夾回畫布裡 (左右各留 4px), 被夾住的標籤一樣參與碰撞, 旁邊的會被推開而不是疊上去
+const keepIn = () => {
+  for (const d of cent) {
+    d.x = d.half * 2 >= W ? W / 2 : Math.max(d.half, Math.min(W - d.half, d.x));
+    d.y = Math.max(16, Math.min(H - 6, d.y));
+  }
+};
 // 抗撞短算:centroid 為彈簧目標, 彼此以圓形碰撞推開
 const labelSim = d3.forceSimulation(cent)
   .force('x', d3.forceX(d => d.x0).strength(0.5))
   .force('y', d3.forceY(d => d.y0).strength(0.5))
   .force('collide', d3.forceCollide(58))
+  .force('keepIn', keepIn)
   .stop();
 for (let i = 0; i < 140; i++) labelSim.tick();
+keepIn();
+clabel.attr('x', d => d.x).attr('y', d => d.y);
 
 // 標籤偏移超過閾值時, 畫細引線回原質心
-const leaderG = root.append('g').attr('aria-hidden', 'true');
 const leader = leaderG.selectAll('line').data(cent).join('line')
   .attr('class', 'leader')
   .attr('x1', d => d.x0).attr('y1', d => d.y0)
   .attr('x2', d => d.x).attr('y2', d => d.y)
   .attr('visibility', d =>
     Math.hypot(d.x - d.x0, d.y - d.y0) > 12 ? 'visible' : 'hidden');
-
-const clabel = root.append('g').attr('aria-hidden', 'true').selectAll('text').data(cent).join('text')
-  .attr('class', 'cl').attr('text-anchor', 'middle')
-  .attr('x', d => d.x).attr('y', d => d.y)
-  .text(d => cName(d.c));
 
 function paint() {
   halo.attr('fill', color);
