@@ -54,7 +54,8 @@ def frontmatter_fields(md: str) -> str:
     return " ".join(picked)
 
 
-def main():
+def collect() -> str:
+    """掃一遍來源, 回傳排好的字集 (不寫檔) — check_sync.py 也拿這個比 repo 裡那份有沒有過期"""
     chars: set[str] = set()
 
     for pattern in ["src/pages/**/*.astro", "src/layouts/*.astro"]:
@@ -127,10 +128,14 @@ def main():
     chars |= set("　、。・ー「」『』〜！？（）：…※→←↑↓")
 
     chars = {c for c in chars if (not c.isspace() or c == "　") and c.isprintable()}
+    return "".join(sorted(chars))
 
+
+def main():
+    text = collect()
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("".join(sorted(chars)), encoding="utf-8")
-    print(f"✓ {OUT.relative_to(ROOT)} — {len(chars)} chars")
+    OUT.write_text(text, encoding="utf-8")
+    print(f"✓ {OUT.relative_to(ROOT)} — {len(text)} chars")
 
 
 if __name__ == "__main__":
