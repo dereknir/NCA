@@ -122,6 +122,8 @@ def collect(scheduled: bool = True) -> str:
         chars |= set(pool.read_text(encoding="utf-8"))
 
     # 全站外殼: 頁首選單 / 指令列的字串在 JS 跟 site-nav.json 裡; 歌詞宇宙、索引、星圖的 hero 寫在靜態 HTML
+    # 單字卡的牌 (/extras/flashcards/decks/*.json, build 時從 src/data/kwic_index.json 算) 的原形、讀音、詞性、例句:
+    # 整份歌詞索引就內嵌在 public/kwic/index.html 裡, 下面連 script 一起掃 → 牌上的字都收得到
     for rel in ["public/js/site-shell.js", "public/js/n247i.js", "public/js/room.js", "src/data/site-nav.json",
                 "public/kwic/index.html", "public/lyric-universe/index.html", "public/star-map/index.html"]:
         f = ROOT / rel
