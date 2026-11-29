@@ -36,7 +36,7 @@ export const BUDGETS: Record<string, Budget> = {
   'song-wawon': budget('/translations/nishina-wawon/',   { js: 35,  font: 850,  total: 1000, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 758 / 894 / 0
   'song-mashiro': budget('/translations/nishina-mashiro/', { js: 35,  font: 850,  total: 1000, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 755 / 890 / 0
   live: budget('/live/',                         { js: 18,  font: 630,  total: 690,  cls: 0.05 }), // 13.1 / 557 / 610 / 0
-  'live-full': budget('/live/full/nishina-1999/',       { js: 24,  font: 670,  total: 730,  cls: 0.05 }), // 19.1 / 591 / 651 / 0
+  'live-full': budget('/live/full/nishina-1999/',       { js: 24,  font: 670,  total: 730,  cls: 0.05 }), // 20.6 / 591 / 657 / 0 (N69 YouTube 播放器按了才載: 外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋)
   setlists: budget('/setlists/',                     { js: 15,  font: 630,  total: 810,  cls: 0.05 }), // 10.5 / 557 / 722 / 0
   about: budget('/about/',                        { js: 15,  font: 540,  total: 590,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字)
   // 作品集已經超過 target (N10 基準時 596 / 742): 頁面字變多 → 要載的 oh-* 字型分包跟著變多。字型瘦身後拉回來。
