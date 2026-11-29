@@ -65,6 +65,11 @@ test('#7 /gacha 沒有斜線也能載入: 腳本、卡池都用絕對路徑', as
   expect(bad).toEqual([]);
 });
 
+test('/gacha/backpack-test.html 舊 demo 頁拿掉了, 網址打不開', async ({ request }) => {
+  const r = await request.get('/gacha/backpack-test.html');
+  expect(r.status()).toBe(404);
+});
+
 test('#8 歌詞列表: 選了專輯點進一首歌, 按上一頁回來篩選還在', async ({ page }) => {
   await page.goto('/translations/');
   const tab = page.locator('[data-song-tabs] button[data-tab]:not([data-tab=""])').nth(1);
