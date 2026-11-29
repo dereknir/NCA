@@ -12,6 +12,8 @@ import { test, expect } from '@playwright/test';
 //            上限貼著現況的話 develop 很快就紅, 而那不是退化。12% 吃得下正常的字集成長, 真的退化 (多載一整包字型、多一支大 JS) 還是會擋。
 //   target = N10 報告訂的目標值。超過只在 log + test annotations 提醒, 不擋 CI。
 // JS 不會因為內容變多而長, hard 直接用現況 + ~5 KB。CLS 是頁面本身的問題, hard 就是目標。
+// N74 (像素字每頁自己的小檔) 之後字型 / 總量的上限照新的現況 × 1.12 收緊; 行尾「→ N74 …」是新量到的字型 / 總量。
+// 年表、公演清單、足跡、扭蛋這幾頁內容是 JS 抓資料畫的, 小檔收不到那些字、大檔照抓, 上限沒動。
 // 修好一項就收緊一項 (字型瘦身完把 font / total 的 hard 降到新的現況 × 1.12; 降到 target 以下就可以把 hard 改成 target)。
 //
 // 註: playwright.config 的 mobile project 只模擬 viewport 390 + touch, UA 還是桌機 Chrome;
@@ -29,40 +31,40 @@ const budget = (path: string, hard: Limits, target = TARGET_OTHER): Budget => ({
 // 單位 KB。行尾 = 2026-11 現況 (桌機 / 手機取大的): js / font / total / cls
 export const BUDGETS: Record<string, Budget> = {
   // CLS 見下面 HOME_CLS 的說明
-  home: budget('/',                              { js: 28,  font: 340,  total: 580,  cls: 0.05 }), // 23.6 / 298 / 438~516 / 0
-  translations: budget('/translations/',                 { js: 21,  font: 630,  total: 770,  cls: 0.05 }), // 16.3 / 557 / 683 / 0
+  home: budget('/',                              { js: 28,  font: 50,  total: 300,  cls: 0.05 }), // 23.6 / 298 / 438~516 / 0 → N74 像素字每頁小檔後 32 / 263
+  translations: budget('/translations/',                 { js: 21,  font: 230,  total: 370,  cls: 0.05 }), // 16.3 / 557 / 683 / 0 → N74 像素字每頁小檔後 197 / 329
   // 歌詞頁字型含自己放的 DotGothic16 (N25, 168 KB; 以前從 Google Fonts 載, 外部請求這裡擋掉不算)。
   // 粉圓改成「第 0 片 + 每首歌自己的小檔」(N17) 之後: わをん 1175 → 758、真白 1103 → 755, 上限照 × 1.12 收緊。
-  'song-wawon': budget('/translations/nishina-wawon/',   { js: 35,  font: 850,  total: 1000, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 758 / 894 / 0
-  'song-mashiro': budget('/translations/nishina-mashiro/', { js: 35,  font: 850,  total: 1000, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 755 / 890 / 0
-  live: budget('/live/',                         { js: 18,  font: 630,  total: 690,  cls: 0.05 }), // 13.1 / 557 / 610 / 0
-  'live-full': budget('/live/full/nishina-1999/',       { js: 24,  font: 670,  total: 730,  cls: 0.05 }), // 19.1 / 591 / 651 / 0
-  setlists: budget('/setlists/',                     { js: 15,  font: 630,  total: 810,  cls: 0.05 }), // 10.5 / 557 / 722 / 0
-  about: budget('/about/',                        { js: 15,  font: 540,  total: 590,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字)
+  'song-wawon': budget('/translations/nishina-wawon/',   { js: 35,  font: 600,  total: 760, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 758 / 894 / 0 → N74 像素字每頁小檔後 530 / 675
+  'song-mashiro': budget('/translations/nishina-mashiro/', { js: 35,  font: 570,  total: 730, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 755 / 890 / 0 → N74 像素字每頁小檔後 500 / 644
+  live: budget('/live/',                         { js: 18,  font: 250,  total: 320,  cls: 0.05 }), // 13.1 / 557 / 610 / 0 → N74 像素字每頁小檔後 221 / 280
+  'live-full': budget('/live/full/nishina-1999/',       { js: 24,  font: 620,  total: 700,  cls: 0.05 }), // 19.1 / 591 / 651 / 0 → N74 像素字每頁小檔後 549 / 616
+  setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 320,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286
+  about: budget('/about/',                        { js: 15,  font: 230,  total: 290,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258
   // 作品集已經超過 target (N10 基準時 596 / 742): 頁面字變多 → 要載的 oh-* 字型分包跟著變多。字型瘦身後拉回來。
-  projects: budget('/projects/',                     { js: 15,  font: 540,  total: 660,  cls: 0.05 }), // 10.9 / 481 / 588 / 0 (N59)
+  projects: budget('/projects/',                     { js: 15,  font: 230,  total: 360,  cls: 0.05 }), // 10.9 / 481 / 588 / 0 (N59) → N74 像素字每頁小檔後 205 / 317
   // 星圖: HTML 原檔 ~300 KB (星點資料直接內嵌)。d3 只留用到部分之後 JS 102 → 41、總量 424 → 363 (N27)。
-  'star-map': budget('/star-map/',                   { js: 46,  font: 250,  total: 410,  cls: 0.05 }), // 41 / 222 / 363 / 0.003
+  'star-map': budget('/star-map/',                   { js: 46,  font: 40,  total: 210,  cls: 0.05 }), // 41 / 222 / 363 / 0.003 → N74 像素字每頁小檔後 26 / 179
   // CLS 以前桌機 0.079: 天體 canvas 的 left/top 要等第一個 rAF frame() 才設, 在那之前先被排版在 (0,0)。
   // 現在 script 結尾先 placeBodies() 一次, 第一次排版就在定位上。剩下的是行星每幀公轉 (left/top) 的零頭。
   galaxy: budget('/galaxy/',                       { js: 5,   font: 460,  total: 500,  cls: 0.05 }), // 0 / 409 / 439 / 0.001
-  kwic: budget('/kwic/',                         { js: 15,  font: 420,  total: 590,  cls: 0.05 }), // 10.5 / 370 / 524 / 0
+  kwic: budget('/kwic/',                         { js: 15,  font: 200,  total: 380,  cls: 0.05 }), // 10.5 / 370 / 524 / 0 → N74 像素字每頁小檔後 174 / 334
   // d3 只留這頁用到的部分 (力導向 + 拖曳 + select + max): JS 102 → 23 KB
-  'lyric-universe': budget('/lyric-universe/',               { js: 28,  font: 420,  total: 490,  cls: 0.05 }), // 22.9 / 370 / 437 / 0
+  'lyric-universe': budget('/lyric-universe/',               { js: 28,  font: 210,  total: 290,  cls: 0.05 }), // 22.9 / 370 / 437 / 0 → N74 像素字每頁小檔後 182 / 257
   // N43: 公演史 (排程會重產)、扭蛋、年度回顧、日記、標籤頁、番外。量法同上, 2026-11-27 develop (三次一樣)。
   // 年度回顧字型 849 已經超過 target 680 (一頁把整年的歌名 / 歌詞摘句都放上去, 要載的字型分包多), 先只擋再變胖。
   timeline: budget('/live/timeline/',              { js: 16,  font: 610,  total: 660,  cls: 0.05 }), // 10.9 / 539 / 588 / 0.002
   concerts: budget('/live/concerts/',              { js: 16,  font: 610,  total: 660,  cls: 0.05 }), // 10.9 / 539 / 581 / 0.014
   footprint: budget('/live/footprint/',            { js: 16,  font: 610,  total: 680,  cls: 0.05 }), // 10.9 / 539 / 602 / 0.001
   gacha: budget('/gacha/',                         { js: 27,  font: 780,  total: 890,  cls: 0.05 }), // 21.8 / 689 / 789 / 0
-  year: budget('/year/2026/',                      { js: 16,  font: 550,  total: 600,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字)
-  diary: budget('/diary/',                         { js: 16,  font: 630,  total: 680,  cls: 0.05 }), // 10.9 / 557 / 602 / 0
-  'diary-post': budget('/diary/2026-03-23-first-diary/', { js: 16, font: 540, total: 590, cls: 0.05 }), // 10.9 / 474 / 522 / 0 (N59)
-  tags: budget('/translations/tags/',              { js: 22,  font: 630,  total: 690,  cls: 0.05 }), // 16.8 / 557 / 611 / 0
-  'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 630,  total: 700,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59)
+  year: budget('/year/2026/',                      { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
+  diary: budget('/diary/',                         { js: 16,  font: 460,  total: 520,  cls: 0.05 }), // 10.9 / 557 / 602 / 0 → N74 像素字每頁小檔後 406 / 456
+  'diary-post': budget('/diary/2026-03-23-first-diary/', { js: 16, font: 480, total: 540, cls: 0.05 }), // 10.9 / 474 / 522 / 0 (N59) → N74 像素字每頁小檔後 422 / 474
+  tags: budget('/translations/tags/',              { js: 22,  font: 250,  total: 310,  cls: 0.05 }), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
+  'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 230,  total: 300,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265
   // N80: 牌一首歌一個 json, 選到才抓 (HTML 73 → 12 KB); 粉圓只抓這頁用到的字 (歌名下拉選單原本多抓 3 片 ~100 KB)。776 → 623
   flashcards: budget('/extras/flashcards/?song=nishina-wawon', { js: 16, font: 640, total: 700, cls: 0.05 }), // 11.4 / 566 / 623 / 0
-  extras: budget('/extras/',                       { js: 16,  font: 520,  total: 590,  cls: 0.05 }), // 10.9 / 464 / 520 / 0
+  extras: budget('/extras/',                       { js: 16,  font: 470,  total: 540,  cls: 0.05 }), // 10.9 / 464 / 520 / 0 → N74 像素字每頁小檔後 418 / 480
 };
 
 function kindOf(url: string, type: string, mime: string): 'js' | 'font' | 'other' {
