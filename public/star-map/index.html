@@ -260,14 +260,20 @@ star.on('pointerover', (e, p) => {
 // 點星: 星只有幾 px, 手指點不準 → 點一下 (不是拖) 時取手指 22px (螢幕像素, 跟縮放無關) 內最近的星。
 // 距離量到星的外緣, 直接點在星上就是 0; 兩顆都點在上面 (疊在一起) 再比到中心的距離。
 // 位置用按下那一刻的 (pointerdown), 不用 click 的 — 手機瀏覽器會把 click 的位置「吸」到它覺得想點的元素上。
-const TAP_SLOP = 22, DRAG_PX = 6;
-let down = null;   // { id, x, y, moved }
+// 拖曳旗標只管「緊接在放手後」的那個 click: 放手超過 STALE_MS 才來的 click (拖完沒有 click 跟上, 旗標留到現在)
+// 當成過期; detail 0 的 click (鍵盤、讀螢幕軟體直接送的) 不是手指點的, 也不看旗標, 不然拖完下一次會被吞掉。
+const TAP_SLOP = 22, DRAG_PX = 6, STALE_MS = 500;
+let down = null;   // { id, x, y, moved, up }
 svg.node().addEventListener('pointerdown', e => {
-  down = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false } : null;
+  if (e.isPrimary) down = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, up: 0 };
+  // 第二根手指 (兩指縮放): 這一下當拖曳, 放手不開卡片
+  else if (down) down.moved = true;
+  else down = { id: e.pointerId, moved: true, up: 0 };
 }, true);
 svg.node().addEventListener('pointermove', e => {
   if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_PX) down.moved = true;
 }, true);
+svg.node().addEventListener('pointerup', () => { if (down) down.up = performance.now(); }, true);
 function nearestStar(x, y) {
   const m = root.node().getScreenCTM();   // 圖的座標 → 螢幕 (含縮放、捲動)
   const k = Math.hypot(m.a, m.b);
@@ -281,10 +287,10 @@ function nearestStar(x, y) {
   return bd <= TAP_SLOP ? best : null;
 }
 svg.on('click', e => {
-  const t = down;
+  const t = down && e.detail !== 0 && down.up && performance.now() - down.up <= STALE_MS ? down : null;
   down = null;
   if (t && t.moved) return;   // 拖曳放手不算點
-  // 沒有按下的位置 (讀螢幕軟體直接對星送 click): 就是那顆星
+  // 沒有剛放手的按下位置 (讀螢幕軟體直接對星送 click): 就是那顆星
   const p = t ? nearestStar(t.x, t.y) : e.target.__data__ && starEl.get(e.target.__data__) === e.target ? e.target.__data__ : nearestStar(e.clientX, e.clientY);
   if (p) pin(starEl.get(p), p);
 });

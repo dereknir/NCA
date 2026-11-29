@@ -99,17 +99,23 @@ const blankSpot = (page: Page) =>
 const pinnedIdx = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll('#sky circle[data-name]')].findIndex((c) => c.getAttribute('aria-pressed') === 'true'));
 
-// Playwright 的 touchscreen 只有 tap; 拖曳用 CDP 送觸控事件
-async function touchDrag(page: Page, from: { x: number; y: number }, path: [number, number][]) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from.x, y: from.y }] });
-  for (const [dx, dy] of path) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + dx, y: from.y + dy }] });
-    await page.waitForTimeout(16);
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await cdp.detach();
-}
+// 直接在頁面裡送 pointer / click 事件 (送到那個位置底下的元素, 會冒泡到 #sky)。
+// 不用 CDP 的真觸控: Chromium 拖曳後自己就不送 click, 拿掉頁面的拖曳保護測試照樣過, 等於沒測。
+// 這裡 click 一定會送, 測的是頁面自己擋不擋。所有事件在同一個 evaluate 裡同步送完 (放手到 click 不到 500ms)。
+type Ev = [type: 'down' | 'move' | 'up' | 'click', x: number, y: number, opt?: { id?: number; primary?: boolean; detail?: number }];
+const fire = (page: Page, evs: Ev[]) =>
+  page.evaluate((evs) => {
+    for (const [type, x, y, o = {}] of evs) {
+      const el = document.elementFromPoint(x, y)!;
+      if (type === 'click')
+        el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: o.detail ?? 1 }));
+      else
+        el.dispatchEvent(new PointerEvent('pointer' + type, {
+          bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y,
+          pointerId: o.id ?? 1, isPrimary: o.primary ?? true, pointerType: 'touch',
+        }));
+    }
+  }, evs);
 
 test('手機: 點在星旁邊 15px (手指底下不是星) 也會開那顆星的卡片', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', '只測窄版');
@@ -195,19 +201,73 @@ test('手機: 放大之後 22px 是螢幕上的 22px (不是跟著圖放大)', a
   expect(errors).toEqual([]);
 });
 
-test('手機: 從星旁邊拖曳 (移動超過幾 px) 不會開卡片, 拖回原處放手也一樣', async ({ page }, info) => {
+test('手機: 從星旁邊拖曳 (移動超過 6px) 放手不會開卡片, 拖回原處放手也一樣', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', '只測窄版');
   const errors = await open(page);
   const side = page.locator('#side');
   const p = await besideStar(page, 10);
-  await touchDrag(page, p, [[10, 0], [20, 4], [30, 8], [40, 10]]);
-  await page.waitForTimeout(300);
-  await expect(side).toBeHidden();
-  // 拖曳會移動圖; 重新找一個點, 這次拖出去再拖回來
+  // 先確認同一個點「點一下」會開 (不然下面的不開什麼都證明不了)
+  await fire(page, [['down', p.x, p.y], ['up', p.x, p.y], ['click', p.x, p.y]]);
+  await expect(side).toBeVisible();
+  await expect.poll(() => pinnedIdx(page)).toBe(p.i);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(page.locator('#sky circle[data-name]').first()).toBeAttached();
   const q = await besideStar(page, 10);
-  await touchDrag(page, q, [[6, 0], [14, 0], [20, 0], [10, 0], [0, 0]]);
+  await fire(page, [['down', q.x, q.y], ['move', q.x + 10, q.y], ['move', q.x + 20, q.y + 4], ['up', q.x + 20, q.y + 4], ['click', q.x + 20, q.y + 4]]);
   await page.waitForTimeout(300);
   await expect(side).toBeHidden();
+  // 拖出去再拖回原處放手
+  await fire(page, [['down', q.x, q.y], ['move', q.x + 8, q.y], ['move', q.x + 20, q.y], ['move', q.x, q.y], ['up', q.x, q.y], ['click', q.x, q.y]]);
+  await page.waitForTimeout(300);
+  await expect(side).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('手機: 拖完之後讀螢幕軟體 / 鍵盤送的 click (detail 0) 照樣開卡, 不會被吞一次', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '只測窄版');
+  const errors = await open(page);
+  const side = page.locator('#side');
+  const p = await besideStar(page, 0);
+  // 拖一下 (這次 click 沒跟上), 馬上對星送 detail 0 的 click (沒有按下、放手)
+  await fire(page, [['down', p.x + 15, p.y], ['move', p.x + 35, p.y], ['up', p.x + 35, p.y], ['click', p.x, p.y, { detail: 0 }]]);
+  await expect(side).toBeVisible();
+  await expect.poll(() => pinnedIdx(page)).toBe(p.i);
+  expect(errors).toEqual([]);
+});
+
+test('手機: 拖完過了一陣子 (> 500ms) 才來的 click 不再當成拖曳', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '只測窄版');
+  const errors = await open(page);
+  const side = page.locator('#side');
+  const p = await besideStar(page, 0);
+  await fire(page, [['down', p.x + 15, p.y], ['move', p.x + 35, p.y], ['up', p.x + 35, p.y]]);
+  await page.waitForTimeout(700);
+  // 沒有按下的 click (例如讀螢幕軟體的點兩下啟動, detail 1) 直接送到星上
+  await fire(page, [['click', p.x, p.y]]);
+  await expect(side).toBeVisible();
+  await expect.poll(() => pinnedIdx(page)).toBe(p.i);
+  expect(errors).toEqual([]);
+});
+
+test('手機: 兩指 (第二根手指 isPrimary false) 放手不開卡片', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '只測窄版');
+  const errors = await open(page);
+  const side = page.locator('#side');
+  const p = await besideStar(page, 0);
+  await fire(page, [
+    ['down', p.x, p.y, { id: 1 }],
+    ['down', p.x + 40, p.y + 40, { id: 2, primary: false }],
+    ['up', p.x + 40, p.y + 40, { id: 2, primary: false }],
+    ['up', p.x, p.y, { id: 1 }],
+    ['click', p.x, p.y],
+  ]);
+  await page.waitForTimeout(300);
+  await expect(side).toBeHidden();
+  // 之後正常點一下照樣開
+  await fire(page, [['down', p.x, p.y], ['up', p.x, p.y], ['click', p.x, p.y]]);
+  await expect(side).toBeVisible();
+  await expect.poll(() => pinnedIdx(page)).toBe(p.i);
   expect(errors).toEqual([]);
 });
 
