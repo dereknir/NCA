@@ -111,8 +111,9 @@
   #today .dot{border-radius:0}
   #q{border-radius:0;border-width:2px}
   /* 年表整頁都是最後那支 script 畫的; 慢手機會先畫出空的 main + 搜尋框 + footer, script 跑完再塞進來 → 整片往下跳。
-     script 畫好 #tl 之前先藏著 (visibility 不佔位移), 塞好的那一幀一起出來 */
-  main:has(#tl:empty) > :not(#tl){visibility:hidden}
+     script 第一次畫好 #tl 之前先藏著 (visibility 不佔位移), 塞好的那一幀一起出來。
+     只管第一次: script 一開頭就排好 setTimeout 掛 .tl-ready, 就算之後 render() 出錯 #tl 空掉, 搜尋框、chips 也不會被藏 */
+  main:not(.tl-ready):has(#tl:empty) > :not(#tl){visibility:hidden}
   .tl-none{color:var(--dim);padding:12px 0}
   .item::before{border-radius:0}
   /* ===== hero 著陸場景像素字 (站內適配) ===== */
@@ -142,6 +143,7 @@
   <footer>資料源:nishina247.jp/news(2021.04 開站起)・僅日期/標題/連結,內文請至官方</footer>
 </main>
 <script>
+setTimeout(() => document.querySelector('main')?.classList.add('tl-ready'));
 const DATA = /*__DATA__*/null;
 const SERIES = /*__SERIES__*/null;
 const EVENTS = /*__EVENTS__*/null;   // 公演/出演事件(今日のにしな用)
@@ -151,7 +153,7 @@ const ROUTES = { concerts: '/live/concerts/', footprint: '/live/footprint/' };
 const TOURMAP = {};
 TOURS.tours.forEach((t, i) => TOURMAP[t.news_url] = { n: i + 1, tid: t.id });
 let visited = {};
-try { visited = JSON.parse(localStorage.getItem('nishina-visited') || '{}'); } catch (e) {}
+try { visited = JSON.parse(localStorage.getItem('nishina-visited') || '{}') || {}; } catch (e) {}
 /* 回訪查表:news_url → 第幾回/共幾回(僅 2 場以上的系列) */
 const SLOOK = {};
 if (SERIES) for (const s of SERIES.series) if (s.count >= 2)
