@@ -117,7 +117,7 @@ const fullTitle = title === SITE_CONFIG.title ? title : `${title} | ${SITE_CONFI
     }],
   })} />}
 
-  <!-- 不再向 Google Fonts 要 Noto Sans JP: 105 頁都抓這支 60 KB 的 CSS, 但前面的像素字 / 粉圓 / 系統字已經把字都畫完, 一頁都沒真的下載過 Noto 字型檔 -->
+  <!-- Noto Sans JP 不再每頁一進來就跟 Google 要: 只有歌詞頁的 Live 舞台歌詞用得到, 改成打開舞台時才載 (LiveStage.astro loadStageFont) -->
 
   <!-- 舊 theme 設定清理 (dark-only, 不再讀取) -->
   <script is:inline>
