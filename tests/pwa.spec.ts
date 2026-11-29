@@ -104,7 +104,8 @@ test.describe('service worker', () => {
     const first = '/projects/';
     expect(pages).toContain(first);
     expect(pages.length).toBeGreaterThanOrEqual(25);
-    const order = [first, ...pages.filter((p) => p !== first)];
+    // 只看 30 頁: 日記、標籤每天會變多, 全部看完小檔會超過快取上限 120, 最早那頁的就被丟掉了
+    const order = [first, ...pages.filter((p) => p !== first)].slice(0, 30);
 
     await withSW(page, first);
     const firstFonts = await page.evaluate(async () => {
@@ -116,10 +117,17 @@ test.describe('service worker', () => {
       await page.goto(p);
       await page.evaluate(() => document.fonts.ready);
     }
+    // 小檔要在自己的快取 (page-fonts-*), 不在外殼快取 (shell-*)
+    const byCache = () => page.evaluate(async () => {
+      const out: Record<string, string[]> = {};
+      for (const k of await caches.keys()) out[k.replace(/-v\d+$/, '')] = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname);
+      return out;
+    });
     await expect.poll(async () => {
-      const keys = await cached(page);
-      return firstFonts.every((f) => keys.includes(f));
+      const c = await byCache();
+      return firstFonts.every((f) => (c['page-fonts'] ?? []).includes(f));
     }).toBe(true);
+    expect(((await byCache()).shell ?? []).filter((p) => p.startsWith('/fonts/openhuninn/page/'))).toEqual([]);
 
     await context.setOffline(true);
     const got: { path: string; status: number; sw: boolean }[] = [];
@@ -152,8 +160,7 @@ test.describe('service worker', () => {
     const real = readdirSync('dist/fonts/openhuninn/page').find((f) => f.endsWith('.woff2'))!;
     const url = (i: number) => `/fonts/openhuninn/page/${real}?v=${i}`;
     const N = 200;
-    await page.evaluate(async (urls) => { for (const u of urls) await fetch(u); }, Array.from({ length: N }, (_, i) => url(i)));
-
+    const fetchAll = (from: number, to: number) => page.evaluate(async (urls) => { for (const u of urls) await fetch(u); }, Array.from({ length: to - from }, (_, i) => url(from + i)));
     const state = () => page.evaluate(async () => {
       const names = await caches.keys();
       const list = async (prefix: string) => {
@@ -162,12 +169,18 @@ test.describe('service worker', () => {
       };
       return { fonts: await list('page-fonts-'), shell: await list('shell-') };
     });
+    await fetchAll(0, 100);
+    await expect.poll(async () => (await state()).fonts.includes(url(99))).toBe(true);
+    // v=0 最早存, 但剛剛又用到 → 排到最後面, 不該被丟; 被丟的是 v=1 (最久沒用到)
+    await page.evaluate((u) => fetch(u), url(0));
+    await expect.poll(async () => (await state()).fonts.at(-1)).toBe(url(0));
+    await fetchAll(100, N);
     await expect.poll(async () => (await state()).fonts.includes(url(N - 1))).toBe(true);
-    await page.waitForTimeout(500);
+    await expect.poll(async () => (await state()).fonts.length).toBeLessThanOrEqual(120);
     const { fonts, shell } = await state();
-    expect(fonts.length).toBeLessThanOrEqual(120);
     expect(fonts.length).toBeGreaterThan(100);
-    expect(fonts).not.toContain(url(0));   // 最舊的先丟
+    expect(fonts).toContain(url(0));
+    expect(fonts).not.toContain(url(1));
     expect(shell.filter((p) => p.startsWith('/fonts/openhuninn/page/'))).toEqual([]);
     for (const p of shellBefore) expect(shell).toContain(p);
   });
