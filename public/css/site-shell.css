@@ -33,8 +33,10 @@
    慢網路像素字要 7 秒多才到, 之前先用系統字排, 英數、「·」的寬度跟行高都不一樣, 字一到 hero 就換行、整頁往下推 (歌詞頁 CLS 0.29)。
    替身是 local() 系統字 + size-adjust / ascent-override, 撐成跟像素字一樣大的框; 字到了就用不到替身, 畫面跟以前一樣。
    unicode-range 只收網路字型有的字。空白像素字沒有, 但替身要收 U+20 才是「第一個可用字型」(行高照它算), 寬度不縮放。
-   iOS Safari 不認 ascent-override (只吃 size-adjust), 那邊只修到寬度。數字由下面的腳本照字型檔量, 重切像素字後重跑。 */
+   WebKit (iPhone / iPad 上所有瀏覽器、Mac Safari) 只吃 size-adjust、不認 ascent-override, 只修到寬度反而更跳,
+   所以整組包在 @supports 裡、WebKit 不登記 (沒登記的 family 名直接跳過 = 跟加替身之前一樣)。數字由下面的腳本照字型檔量, 重切像素字後重跑。 */
 /* 字型替身: scripts/build_font_fallbacks.py 產生, 別手改 */
+@supports not ((font: -apple-system-body) or (-webkit-touch-callout: none)) {
 /* PX-fb (pixel/fp12-site-zh_hant.woff2) */
 @font-face { font-family: 'PX-fb'; src: local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+20; ascent-override: 108.3%; descent-override: 25%; line-gap-override: 0%; }
 @font-face { font-family: 'PX-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+40; size-adjust: 65.7%; ascent-override: 165%; descent-override: 38.1%; line-gap-override: 0%; }
@@ -141,6 +143,7 @@
 /* DG-fb (dotgothic16/dg16-site.woff2) */
 @font-face { font-family: 'DG-fb'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+20-7E, U+A0, U+A9, U+B0-B2, U+B7, U+D7, U+E9, U+2013-2014, U+201C-201D, U+2039-203A, U+2212; size-adjust: 83.3%; ascent-override: 139.2%; descent-override: 34.6%; line-gap-override: 0%; }
 @font-face { font-family: 'DG-fb'; src: local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), local('Noto Sans CJK JP'), local('NotoSansCJKjp-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), local('Noto Sans CJK TC'), local('NotoSansCJKtc-Regular'), local('Noto Sans TC'), local('Source Han Sans TC'), local('WenQuanYi Zen Hei'), local('Droid Sans Fallback'), local('PingFang TC'), local('PingFangTC-Regular'); unicode-range: U+3B2, U+2026, U+203B, U+2163, U+2190-2193, U+21D2, U+2260, U+2460-2463, U+2465, U+2500, U+25A0, U+25B2, U+25BD, U+25C6, U+2600-2601, U+2605, U+2640, U+2642, U+266A, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; ascent-override: 116%; descent-override: 28.8%; line-gap-override: 0%; }
+}
 /* 字型替身結束 */
 
 /* 只有深色: 表單、捲軸、預設底色也跟著深色走, 不會先閃白 */
