@@ -85,8 +85,10 @@ export default defineConfig({
     })] : []),
     // 靜態子站的 og:image / canonical、robots.txt 的 Sitemap (沒網域時不動)
     siteUrl({ site: SITE, staticPages: STATIC_PAGES }),
-    // 年度回顧只抓自己用到的粉圓字 (build 時從共用切片切, 資料每天更新也跟得上)
-    pageFonts({ pages: ['year'] }),
+    // 這幾頁只抓自己用到的粉圓字 (build 時從共用切片切, 資料每天更新也跟得上)。
+    // 年度回顧、作品集、關於、日記、主題標籤頁: 粉圓原本 250~670 KB, 切完都剩 ~160 KB。
+    // 歌詞頁不用 (已經有每首歌自己的字型); 公演史那幾頁只用到第 0 片, 切了也省不到。
+    pageFonts({ pages: ['year', 'projects', 'about', 'diary', 'translations/tags'] }),
   ],
   markdown: {
     processor: satteri({ mdastPlugins: [cjkBold] }),
