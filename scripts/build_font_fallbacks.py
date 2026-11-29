@@ -58,8 +58,11 @@ SP_JA = "local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic R
 # 不認 @supports 的老瀏覽器整段跳過 = 沒替身, 錯也是錯在安全那邊
 GUARD = ("@supports not ((font: -apple-system-body) or (-webkit-touch-callout: none)) {", "}")
 CJK_R = "U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF"
-# U+2300-23FF (⏸ ⏭ ⌘ …)、U+2600-27BF (★ ☰ ⚙ ✓ …) 也算符號: 只收網路字型真的有的, 照 CJK 那套 1em 系統字對齊上下高
-SYM_R = "U+2014, U+2026, U+203B, U+2160-216B, U+2190-21FF, U+2300-23FF, U+2460-2473, U+2500-25FF, U+2600-27BF"
+# U+2300-23FF (⏸ ⏭ ⌘ …)、U+2600-27BF (★ ☰ …) 也算符號: 只收網路字型真的有的, 照 CJK 那套 1em 系統字對齊上下高。
+# ♀ ♂ ♪ (2640 / 2642 / 266A) 跳過, 照舊走等寬字: 等寬字一定有這三個字, 正黑體不一定有 ♪
+# (⏸ ⚙ 這類常見 CJK 系統字多半也沒有, 沒有的話照舊用後面的系統字, 跟以前一樣)
+SYM_R = ("U+2014, U+2026, U+203B, U+2160-216B, U+2190-21FF, U+2300-23FF, U+2460-2473, U+2500-25FF, "
+         "U+2600-263F, U+2641, U+2643-2669, U+266B-27BF")
 
 # Arial 的 advance (units/2048; Liberation Sans 跟它同寬)。像素字 / 粉圓有、這裡沒有的字不進替身
 ARIAL = {
