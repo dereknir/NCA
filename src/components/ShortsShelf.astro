@@ -24,9 +24,13 @@ interface Props {
 const { shorts } = Astro.props;
 if (!shorts || shorts.length === 0) return null;
 
+// 不認得的 versionType (annotator 新增類別還沒同步到這) 一律當 other: 角標顏色、篩選、計數都一致
+const KNOWN_TYPES = ['live', 'mv', 'acoustic', 'tft', 'other'];
+const vKey = (t?: string | null) => (t && KNOWN_TYPES.includes(t) ? t : 'other');
+
 const counts: Record<string, number> = { all: shorts.length };
 for (const s of shorts) {
-  const k = s.versionType || 'other';
+  const k = vKey(s.versionType);
   counts[k] = (counts[k] || 0) + 1;
 }
 
@@ -83,11 +87,11 @@ const componentId = `shelf-${Math.random().toString(36).slice(2, 9)}`;
           type="button"
           class="shelf-card"
           data-video-id={s.videoId}
-          data-version-type={s.versionType || 'other'}
+          data-version-type={vKey(s.versionType)}
         >
           <div class="shelf-thumb">
             <img src={s.thumbnail} loading="lazy" alt={s.title} />
-            <span class={`shelf-badge shelf-badge-${s.versionType || 'other'}`}>
+            <span class={`shelf-badge shelf-badge-${vKey(s.versionType)}`}>
               {vMeta(s.versionType).icon}
               {vMeta(s.versionType).label}
             </span>
