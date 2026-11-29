@@ -6,6 +6,7 @@ eval_golden.py — 用「全部人工 done」當 golden set, 離線評估 align(
   1) 轉寫 (一次, ~10s/支, 可續跑):  .venv-qwen/bin/python scripts/eval_golden.py --dump
   2) 評估:                          .venv-qwen/bin/python scripts/eval_golden.py [--split dev|test|all] [-v]
      逐支列出選錯段的片段 (機器選的句 vs 人工):  加 --list-wrong
+     逐支列出 >3s 大錯 (哪幾句、差幾秒):        加 --list-big
 
 golden = status=done、真歌、≥3 anchors。videoId 雜湊分成 dev (2/3, 調參數用) / test (1/3, 最後驗收用)。
 test 被看過幾次之後就不乾淨了: --split fresh 只評「快照之後才標成 done」的片段 (快照 = eval_seen.txt 裡的 videoId),
@@ -143,7 +144,25 @@ def format_wrong(w):
             f'對到 {w["hit"]}/{len(w["human"])} 句 機器 {w["machine"]} 人工 {w["human"]}')
 
 
-def evaluate(songs, cache_f, split, verbose, only=None, list_wrong=False):
+def big_errors(detail):
+    """從 evaluate 的 detail 挑出有 >3s 大錯的片段, 每支列出是哪幾句、機器減人工差幾秒 (取到 0.01 秒, 3.04 不會顯示成看起來沒超過的 3.0)。
+    判斷跟 score_clip 的 big 同一條 (共同句 |Δt| > 3), 所以句數加總一定等於 summarize 印的「>3s」。"""
+    out = []
+    for v, h, anc, r in detail:
+        if not r['big']:
+            continue
+        A = {a['line']: a['t'] for a in anc}; Hm = {a['line']: a['t'] for a in h['anchors']}
+        lines = {l: round(A[l] - Hm[l], 2) for l in sorted(A.keys() & Hm.keys()) if abs(A[l] - Hm[l]) > 3}
+        out.append(dict(vid=v, song=h['songId'], assisted=bool(h.get('autoGrade')), lines=lines))
+    return out
+
+
+def format_big(b):
+    return (f'  {b["vid"]} {b["song"]:<24} {"看模型改" if b["assisted"] else "從零手標"} '
+            f'{len(b["lines"])} 句 (句: 機器-人工秒) {b["lines"]}')
+
+
+def evaluate(songs, cache_f, split, verbose, only=None, list_wrong=False, list_big=False):
     gold = golden(songs)
     cache = json.loads(cache_f.read_text(encoding='utf-8'))
     seen = seen_ids()
@@ -181,6 +200,13 @@ def evaluate(songs, cache_f, split, verbose, only=None, list_wrong=False):
         print(f'[{split}] 選錯段 {len(ws)} 支 (從零手標 {sum(not w["assisted"] for w in ws)} · 看模型改 {sum(w["assisted"] for w in ws)})')
         for w in ws:
             print(format_wrong(w))
+    if list_big:
+        bs = big_errors(detail)
+        n = lambda xs: sum(len(b['lines']) for b in xs)
+        print(f'[{split}] >3s 大錯 {n(bs)} 句 / {len(bs)} 支 (從零手標 {n([b for b in bs if not b["assisted"]])} 句 · '
+              f'看模型改 {n([b for b in bs if b["assisted"]])} 句)')
+        for b in bs:
+            print(format_big(b))
     return rows
 
 
@@ -194,6 +220,7 @@ def main():
     ap.add_argument('--only', nargs='*')
     ap.add_argument('-v', '--verbose', action='store_true')
     ap.add_argument('--list-wrong', action='store_true', help='最後逐支列出選錯段 (機器對到的人工句不到一半) 的片段: 對到幾句、機器選的句 vs 人工')
+    ap.add_argument('--list-big', action='store_true', help='最後逐支列出有 >3s 大錯的片段: 哪幾句、機器減人工差幾秒 (句數加總 = 摘要的 >3s)')
     args = ap.parse_args()
     songs = aa.load_songs()
     if args.snapshot:
@@ -201,7 +228,7 @@ def main():
     elif args.dump:
         dump(songs, args.cache)
     else:
-        evaluate(songs, args.cache, args.split, args.verbose, set(args.only or []), args.list_wrong)
+        evaluate(songs, args.cache, args.split, args.verbose, set(args.only or []), args.list_wrong, args.list_big)
 
 
 if __name__ == '__main__':
