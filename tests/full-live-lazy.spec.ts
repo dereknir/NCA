@@ -503,6 +503,39 @@ test('等太久放棄之後播放器才好 (onReady 晚到): 停在「再試一�
   expect(net.api()).toBe(1);
 });
 
+test('等太久放棄之後 iframe_api 才到: 不建播放器、不會自己開播, 按「再試一次」馬上就播', async ({ page }) => {
+  const net = await stub(page);
+  let release!: () => void;
+  net.hold = new Promise<void>((r) => { release = r; });
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await page.clock.fastForward(31_000);
+  await expect(start).toContainText('再試一次');
+  release();   // 放棄之後 iframe_api 才回來
+  await expect.poll(() => page.evaluate(() => !!(window as any).YT?.Player)).toBe(true);
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(1000);
+  await page.waitForTimeout(200);
+  expect((await yt(page))?.made ?? 0, '放棄之後不該再建播放器').toBe(0);
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(0);
+  expect(await start.isVisible(), '「再試一次」不見了').toBe(true);
+  await expect(start).toContainText('再試一次');
+  await expect(play).not.toContainText('暫停');
+  await expect(page.locator('.flp-pl.on')).toHaveCount(0);
+  // 再試一次: YT.Player 已經在, 不用重抓 iframe_api, 直接建、直接播
+  await start.click();
+  await expect.poll(async () => (await yt(page))!.made).toBe(2);
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+  const y = (await yt(page))!;
+  expect(y.loads.length).toBe(1);
+  expect(y.dead, '用到已拆掉的播放器').toEqual([]);
+  expect(net.api()).toBe(1);
+});
+
 // iframe_api 有載到、放了 window.YT, 但它自己再去抓的 widget 沒到 (沒有 YT.Player): 重試要把卡住的 YT 清掉重抓
 test('window.YT 在但沒有 YT.Player: 30 秒後重試會重抓 iframe_api, <script> 不會越疊越多', async ({ page }) => {
   const net = await stub(page, 'noplayer');
