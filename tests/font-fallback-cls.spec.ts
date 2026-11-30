@@ -106,30 +106,67 @@ const GAP: [string, string, string][] = [
   ['/live/concerts/', '#att', '公演史 #att'],
   ['/live/timeline/', '#today .ev', '年表今日卡片'],
 ];
+// DotGothic16 是哪幾個檔不能寫死: 像素字每頁切自己的小檔之後, 同一個名字會有兩條 @font-face
+// (這頁的小檔 /fonts/pixel/page/<hash>.woff2 + 補缺字的全站大檔), 大檔沒用到就不抓。
+// 所以 (1) 要擋哪些檔: 從這頁樣式表裡 DotGothic16 的 @font-face src 找 (2) 到了沒: 看 FontFace 的 status, 有一條 loaded 就算
+// (document.fonts.check 要每一條都到才 true, 沒用到的大檔會讓它永遠 false)。只有一條 @font-face 的時候結果跟以前一樣。
+type FontState = { files: string[]; dg: string[]; oh: boolean };
+const fontState = (): FontState => {
+  const fam = (v: string) => v.replace(/["']/g, '').trim();
+  const files = new Set<string>();
+  const walk = (rules: CSSRuleList, base: string) => {
+    for (const r of rules) {
+      if (r instanceof CSSFontFaceRule) {
+        if (fam(r.style.getPropertyValue('font-family')) !== 'DotGothic16') continue;
+        for (const m of r.style.getPropertyValue('src').matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) files.add(new URL(m[1], base).pathname);
+      } else if (r instanceof CSSImportRule) {
+        if (r.styleSheet) walk(r.styleSheet.cssRules, r.styleSheet.href ?? base);
+      } else if ('cssRules' in r) walk((r as CSSGroupingRule).cssRules, base);
+    }
+  };
+  for (const s of document.styleSheets) {
+    try { walk(s.cssRules, s.href ?? location.href); } catch { /* 外站的樣式表讀不到, 字型也不在那裡 */ }
+  }
+  const faces = [...document.fonts];
+  return {
+    files: [...files].sort(),
+    dg: faces.filter((f) => fam(f.family) === 'DotGothic16').map((f) => f.status),
+    oh: faces.some((f) => fam(f.family) === 'openhuninn' && f.status === 'loaded'),
+  };
+};
+
 for (const [path, sel, label] of GAP) {
   test(`只有粉圓先到時 ${label} @360 行數跟字到齊一樣`, async ({ browser }, info) => {
     test.skip(info.project.name !== 'mobile', '跑一次就好');
-    const measure = async (blockDG: boolean) => {
+    // block = 要擋掉的字型檔 (路徑); 空的就是不擋
+    const measure = async (block: string[]) => {
       const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
       const page = await ctx.newPage();
       // 11/29 那天的公演名 (ZEPP TOUR 2024「SUPER COMPLEX」) 在 360 寬剛好卡在換行邊緣
       await page.clock.setFixedTime(new Date('2026-11-29T12:00:00+09:00'));
-      if (blockDG) await page.route(/dotgothic16\/.*\.woff2/, (r) => r.abort());
+      let aborted = 0;
+      if (block.length) {
+        await page.route((url) => block.includes(url.pathname), (r) => { aborted++; return r.abort(); });
+      }
       await page.goto(path, { waitUntil: 'load' });
       await page.evaluate(() => document.fonts.ready);
       await expect(page.locator(sel).first()).toBeVisible();
-      const out = await page.evaluate((sel) => ({
-        h: Math.round(document.querySelector(sel)!.getBoundingClientRect().height),
-        dg: document.fonts.check("16px 'DotGothic16'"),
-        oh: [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'openhuninn' && f.status === 'loaded'),
-      }), sel);
+      const h = await page.evaluate((sel) => Math.round(document.querySelector(sel)!.getBoundingClientRect().height), sel);
+      const fonts = await page.evaluate(fontState);
       await ctx.close();
-      return out;
+      return { h, aborted, ...fonts };
     };
-    const [mid, done] = [await measure(true), await measure(false)];
+    // 先量字到齊的, 順便問出這頁的 DotGothic16 是哪幾個檔; 再把那幾個檔擋掉量一次
+    const done = await measure([]);
+    expect(done.files.length, '這頁找不到 DotGothic16 的 @font-face').toBeGreaterThan(0);
+    for (const f of done.files) expect(f, 'DotGothic16 的檔不是 woff2').toMatch(/\.woff2$/);
+    const mid = await measure(done.files);
     // 真的量到「只有粉圓」跟「都到了」這兩個狀態
-    expect(mid.dg, '擋掉之後 DotGothic16 不該到').toBe(false);
-    expect(mid.oh && done.oh && done.dg, `粉圓 ${mid.oh}/${done.oh} DotGothic16 ${done.dg}`).toBe(true);
+    expect(mid.files, '兩次開頁 DotGothic16 指到的檔不一樣').toEqual(done.files);
+    expect(mid.aborted, '擋掉的檔這頁根本沒去抓').toBeGreaterThan(0);
+    expect(mid.dg, `擋掉之後 DotGothic16 不該到 (${mid.dg})`).not.toContain('loaded');
+    expect(done.dg, `字到齊那次 DotGothic16 沒到 (${done.dg})`).toContain('loaded');
+    expect(mid.oh && done.oh, `粉圓 ${mid.oh}/${done.oh}`).toBe(true);
     expect(mid.h, `只有粉圓 ${mid.h}px / 到齊 ${done.h}px`).toBe(done.h);
   });
 }
