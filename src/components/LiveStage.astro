@@ -97,6 +97,7 @@ if (!shorts || shorts.length === 0) return null;
 
     <div class="stage-error" hidden>
       <p class="stage-error-msg">此影片不允許嵌入</p>
+      <button type="button" class="stage-error-retry" hidden>↻ 再試一次</button>
       <a class="stage-error-link" href="#" target="_blank" rel="noopener">到 YouTube 觀看 →</a>
     </div>
   </div>
@@ -561,6 +562,27 @@ if (!shorts || shorts.length === 0) return null;
     font-weight: 500;
   }
   .stage-error-link:hover { background: rgb(239 68 68); }
+  .stage-error-msg { margin: 0; padding: 0 1rem; text-align: center; }
+  .stage-error-retry {
+    min-height: 40px;
+    padding: 10px 22px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .stage-error-retry:hover { background: rgba(255, 255, 255, 0.14); }
+  /* 播放器還沒來 (YouTube 還在載): 黑框裡先有一行字, 不要整塊黑 */
+  .stage-player:empty {
+    display: grid;
+    place-items: center;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.9rem;
+  }
+  .stage-player:empty::before { content: '播放器載入中…'; }
 
   /* ── 手機堆疊: 影片 + 縮圖固定在上, 只有歌詞欄自己捲 (跟隨置中 = 歌詞可見區的中央) ── */
   @media (max-width: 1023px) {
@@ -626,12 +648,13 @@ if (!shorts || shorts.length === 0) return null;
     getCurrentTime: () => number;
     seekTo: (t: number, allow: boolean) => void;
     getPlayerState: () => number;
+    destroy?: () => void;
   }
   interface YTEvent { data: number }
   declare global {
     interface Window {
       YT?: {
-        Player: new (el: HTMLElement | string, opts: Record<string, unknown>) => YTPlayerLike;
+        Player?: new (el: HTMLElement | string, opts: Record<string, unknown>) => YTPlayerLike;
       };
       onYouTubeIframeAPIReady?: () => void;
     }
@@ -701,63 +724,88 @@ if (!shorts || shorts.length === 0) return null;
   const stripArrowLeft = stage.querySelector<HTMLButtonElement>('.stage-strip-arrow-left')!;
   const stripArrowRight = stage.querySelector<HTMLButtonElement>('.stage-strip-arrow-right')!;
   const closeBtn = stage.querySelector<HTMLButtonElement>('.stage-close')!;
-  const playerEl = stage.querySelector<HTMLElement>('#stage-player')!;
+  let playerEl = stage.querySelector<HTMLElement>('#stage-player')!;
+  const playerShell = playerEl.parentElement!;
   const lyricsEl = stage.querySelector<HTMLElement>('#stage-lyrics')!;
   const followBackBtn = stage.querySelector<HTMLButtonElement>('.stage-followback')!;
   const followBackArrow = followBackBtn.querySelector<HTMLElement>('.stage-followback-arrow')!;
   const romajiToggle = stage.querySelector<HTMLButtonElement>('.stage-romaji-toggle')!;
   const instPill = stage.querySelector<HTMLElement>('.stage-inst-pill')!;
   const errorPanel = stage.querySelector<HTMLElement>('.stage-error')!;
+  const errorMsg = stage.querySelector<HTMLElement>('.stage-error-msg')!;
+  const errorRetry = stage.querySelector<HTMLButtonElement>('.stage-error-retry')!;
   const errorLink = stage.querySelector<HTMLAnchorElement>('.stage-error-link')!;
   const waveEl = stage.querySelector<HTMLElement>('.stage-wave .wv')!;
   const waveCap = stage.querySelector<HTMLElement>('.stage-wave .cap')!;
 
-  /* ==== YT API ==== */
-  function loadYouTubeAPI(): Promise<void> {
-    return new Promise(resolve => {
-      if (window.YT && window.YT.Player) { resolve(); return; }
-      if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-        const s = document.createElement('script');
-        s.src = 'https://www.youtube.com/iframe_api';
-        document.body.appendChild(s);
-      }
-      const prev = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => { prev?.(); resolve(); };
+  /* ==== YT API ====
+     載不到 (連不上 / 卡住 / 播放器建了一直沒好) 都要有字、有「再試一次」, 不能整塊黑在那裡。做法跟完整 Live 那頁一樣。 */
+  const API_WAIT = 20000;
+  const API_SRC = 'script[src*="youtube.com/iframe_api"]';
+  let apiBusy = false, apiTimer = 0, apiHooked = false;
+
+  function makePlayer() {
+    if (!apiBusy || state.player || !window.YT?.Player) return;
+    const p: YTPlayerLike = state.player = new window.YT.Player(playerEl, {
+      width: '100%',
+      height: '100%',
+      videoId: '',
+      playerVars: {
+        rel: 0, modestbranding: 1, playsinline: 1, controls: 1,
+        origin: window.location.origin,
+      },
+      events: {
+        onReady: () => {
+          if (state.player !== p) return;   // 等太久被拆掉的那支晚到: 不算
+          clearTimeout(apiTimer); apiBusy = false;
+          state.ready = true;
+          if (state.pendingLoad) {
+            p.loadVideoById(state.pendingLoad);
+            state.pendingLoad = null;
+          }
+        },
+        onError: (ev: YTEvent) => {
+          // 101 / 150 禁止嵌入; 100 已移除; 2 無效 ID
+          if ([101, 150, 100, 2].includes(ev.data)) {
+            showError(state.activeShort?.videoId || '');
+          }
+        },
+      },
     });
   }
 
-  function ensurePlayer(): Promise<YTPlayerLike> {
-    return new Promise((resolve) => {
-      if (state.player) { resolve(state.player); return; }
-      loadYouTubeAPI().then(() => {
-        if (!window.YT) return;
-        state.player = new window.YT.Player(playerEl, {
-          width: '100%',
-          height: '100%',
-          videoId: '',
-          playerVars: {
-            rel: 0, modestbranding: 1, playsinline: 1, controls: 1,
-            origin: window.location.origin,
-          },
-          events: {
-            onReady: () => {
-              state.ready = true;
-              if (state.pendingLoad) {
-                state.player!.loadVideoById(state.pendingLoad);
-                state.pendingLoad = null;
-              }
-              resolve(state.player!);
-            },
-            onError: (ev: YTEvent) => {
-              // 101 / 150 禁止嵌入; 100 已移除; 2 無效 ID
-              if ([101, 150, 100, 2].includes(ev.data)) {
-                showError(state.activeShort?.videoId || '');
-              }
-            },
-          },
-        });
-      });
-    });
+  function apiFail(net: boolean) {
+    clearTimeout(apiTimer); apiBusy = false;
+    // 沒結果的 <script> 拿掉, 重試才會真的重抓 (留著的話下次以為還在載)
+    document.querySelectorAll(API_SRC).forEach(s => s.remove());
+    // 建了但一直沒好的播放器: 拆掉、補回空的 div, 重試才有地方重建
+    if (state.player) { try { state.player.destroy?.(); } catch {} }
+    state.player = null; state.ready = false;
+    playerEl = document.createElement('div');
+    playerEl.id = 'stage-player'; playerEl.className = 'stage-player';
+    playerShell.replaceChildren(playerEl);
+    showError(state.activeShort?.videoId || '', net ? '連不上 YouTube，播放器載不進來' : 'YouTube 播放器載太久了', true);
+  }
+
+  function ensurePlayer() {
+    if (state.player || apiBusy) return;
+    apiBusy = true;
+    clearTimeout(apiTimer); apiTimer = window.setTimeout(() => apiFail(false), API_WAIT);
+    if (window.YT?.Player) return makePlayer();
+    if (!apiHooked) {   // 只掛一次, 重試不要一層包一層
+      apiHooked = true;
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { prev?.(); makePlayer(); };
+    }
+    let s = document.querySelector<HTMLScriptElement>(API_SRC);
+    if (!s) {
+      // 上次 iframe_api 有到、它自己再去抓的那包沒到: 不清掉它會以為還在載, 重抓什麼都不做
+      if (window.YT && !window.YT.Player) window.YT = undefined;
+      s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      document.body.appendChild(s);
+    }
+    s.addEventListener('error', () => { if (apiBusy && !state.player) apiFail(true); });
   }
 
   /* ==== 版本 tabs & 縮圖 strip ==== */
@@ -1055,10 +1103,21 @@ if (!shorts || shorts.length === 0) return null;
   }
 
   /* ==== 錯誤 fallback ==== */
-  function showError(videoId: string) {
+  function showError(videoId: string, msg = '此影片不允許嵌入', retry = false) {
+    errorMsg.textContent = msg;
+    errorRetry.hidden = !retry;
     errorLink.href = `https://www.youtube.com/shorts/${videoId}`;
     errorPanel.hidden = false;
+    if (retry && stage.open) errorRetry.focus();
   }
+  errorRetry.addEventListener('click', () => {
+    const id = state.activeShort?.videoId;
+    if (!id) return;
+    errorPanel.hidden = true;
+    closeBtn.focus();   // 按鈕要藏起來了, 焦點先交給關閉鈕
+    state.pendingLoad = id;
+    ensurePlayer();
+  });
 
   /* ==== Romaji toggle ==== */
   romajiToggle.addEventListener('click', () => {
