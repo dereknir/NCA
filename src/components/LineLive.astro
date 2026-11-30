@@ -269,18 +269,23 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   const box = () => document.querySelector<HTMLDialogElement>('[data-ll-box]');
   // 載不到 (連不上 / 15 秒沒好) 就把那支 <script> 拿掉: 留著的話下次以為還在載, 再按也不會重抓, 只能重新整理
   const API_SRC = 'script[src*="youtube.com/iframe_api"]';
-  let ytBusy = false;
+  let ytBusy = false, ytTries = 0;
   const ytReady = () => new Promise<void>((res, rej) => {
     const w = window as unknown as { YT?: { Player?: unknown } };
     if (w.YT?.Player) return res();
-    let s = document.querySelector<HTMLScriptElement>(API_SRC);
+    let s = document.querySelector<HTMLScriptElement>(API_SRC), own = false;
     if (!s) {
       if (w.YT) w.YT = undefined;   // 上次 iframe_api 有到、它再去抓的那包沒到: 清掉才會重抓
-      s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.body.append(s);
+      // 重試的網址加個編號: 同一個網址瀏覽器會排在上次卡住的那個後面等
+      own = true; s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api' + (ytTries ? `?r=${ytTries}` : ''); document.body.append(s);
+      ytTries++;
     }
-    const fail = () => { clearInterval(t); document.querySelectorAll(API_SRC).forEach(x => x.remove()); rej(); };
-    const t0 = Date.now(), t = setInterval(() => { if (w.YT?.Player) { clearInterval(t); res(); } else if (Date.now() - t0 > 15000) fail(); }, 100);
-    s.addEventListener('error', fail);
+    const mine = s;
+    let done = false;
+    // 只拿掉自己掛的那支 (舞台掛的不動); 已經結束的這一輪晚到的失敗不算
+    const fail = () => { if (done) return; done = true; clearInterval(t); if (own) mine.remove(); rej(); };
+    const t0 = Date.now(), t = setInterval(() => { if (w.YT?.Player) { done = true; clearInterval(t); res(); } else if (Date.now() - t0 > 15000) fail(); }, 100);
+    mine.addEventListener('error', () => { if (mine.isConnected) fail(); });
   });
   async function chain(i: number, list: Hit[]) {
     const d = box(); if (!d) return;
