@@ -8,7 +8,7 @@
 <style>
   :root{
     --bg:#0c1322; --panel:#141d31; --panel-2:#1a2440; --line:#243154;
-    --text:#e8ecf6; --dim:#8b97b8; --accent:#3d63ff; --accent-soft:#2b3f86;
+    --text:#e8ecf6; --dim:#8b97b8; --accent:#3d63ff; --accent-text:#6f8bff; --accent-soft:#2b3f86;
     --ok:#39c07f; --warn:#e2b03a; --danger:#e05656; --hint:#8a5cf6;
     --mono:"SFMono-Regular",Consolas,monospace;
   }
@@ -21,7 +21,7 @@
   header .spacer{flex:1}
   button{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit}
   button:hover{border-color:var(--accent)}
-  button.primary{background:var(--accent);border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button.ghost{background:transparent}
 
   main{display:grid;grid-template-columns:270px 400px 1fr;flex:1;min-height:0}
@@ -37,6 +37,8 @@
   .short-item img{width:34px;height:60px;object-fit:cover;border-radius:5px;flex-shrink:0}
   .short-item .t{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
   .short-item .vc{color:var(--dim);font-size:10.5px}
+  .short-item.active .vc{color:#c9d2ea}
+  .short-item.active .vt{color:#9fb6ff}
   .badge{font-size:10px;padding:1.5px 6px;border-radius:99px;flex-shrink:0}
   .badge.done{background:rgba(57,192,127,.15);color:var(--ok)}
   .badge.skip{background:rgba(226,176,58,.15);color:var(--warn)}
@@ -47,9 +49,9 @@
   #autoPanel .ah{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--dim);margin-bottom:6px}
   #autoPanel .grade{font-weight:700;padding:1px 8px;border-radius:99px;background:rgba(61,99,255,.18);color:#9fb6ff}
   #autoPanel .grade.C{background:rgba(226,176,58,.18);color:var(--warn)}
-  #autoPanel .cand{cursor:pointer;color:var(--accent);text-decoration:underline dotted}
+  #autoPanel .cand{cursor:pointer;color:var(--accent-text);text-decoration:underline dotted}
   #autoPanel .seg{display:flex;gap:8px;padding:2px 0;border-top:1px dashed var(--line)}
-  #autoPanel .seg .st{color:var(--accent);font-variant-numeric:tabular-nums;cursor:pointer;flex-shrink:0;width:48px}
+  #autoPanel .seg .st{color:var(--accent-text);font-variant-numeric:tabular-nums;cursor:pointer;flex-shrink:0;width:48px}
   #autoPanel .abtn{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
   /* 評級 C 的原因提示: 黃字深底, 左邊實線框 (像素風), 對比 ≥ 4.5 */
   #autoPanel .why{margin:4px 0;padding:3px 8px;border-left:3px solid var(--warn);background:rgba(226,176,58,.10);color:var(--warn);min-height:24px;line-height:1.6}
@@ -67,7 +69,7 @@
   #songSelect:focus{outline:1px solid var(--accent);border-color:var(--accent)}
   .short-item .method{font-size:9.5px;color:var(--dim);padding:0 4px;border-radius:3px;background:var(--panel-2);display:inline-block;margin-top:2px}
   .short-item .method.hashtag{color:var(--ok)}
-  .short-item .method.lyric_match{color:var(--accent)}
+  .short-item .method.lyric_match{color:var(--accent-text)}
   .short-item .method.review{color:var(--warn)}
   .short-item .method.out_of_catalog{color:var(--hint)}
   .short-item .method.non_song{color:var(--danger)}
@@ -100,7 +102,7 @@
   header .stats.sync{cursor:default}
   header .stats.sync[data-state="dirty"]{color:var(--warn)}
   header .stats.sync[data-state="saved"]{color:var(--ok)}
-  header .stats.sync[data-state="saving"]{color:var(--accent)}
+  header .stats.sync[data-state="saving"]{color:var(--accent-text)}
   header .stats.sync[data-state="error"]{color:var(--danger)}
   button.gh{background:linear-gradient(180deg,#2ea043,#22863a);border-color:#22863a;color:#fff}
   button.gh:hover{background:linear-gradient(180deg,#37b048,#2ea043)}
@@ -121,9 +123,9 @@
   #settingsPanel input{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 8px;font-family:var(--mono);font-size:12px}
   #settingsPanel .row{display:flex;gap:8px;margin-top:8px}
   #settingsPanel .hint{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.5}
-  .short-item .vt{font-size:10.5px;color:var(--accent);padding:0 4px}
+  .short-item .vt{font-size:10.5px;color:var(--accent-text);padding:0 4px}
   #timeRow{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px}
-  #curTime{color:var(--accent);font-size:17px;font-weight:600}
+  #curTime{color:var(--accent-text);font-size:17px;font-weight:600}
   .controls{display:flex;gap:8px;flex-wrap:wrap}
   .controls button{padding:6px 10px;font-size:12px}
   #anchorList{display:flex;flex-direction:column;gap:5px}
@@ -134,7 +136,7 @@
   #repeatBar .r-chip{background:var(--panel);border:1px solid var(--line);color:var(--dim);border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer;font-family:inherit}
   #repeatBar .r-chip.active{background:rgba(226,176,58,.22);color:#fff;border-color:var(--warn)}
   .anchor-row{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
-  .anchor-row .at{font-family:var(--mono);color:var(--accent);cursor:pointer;min-width:52px}
+  .anchor-row .at{font-family:var(--mono);color:var(--accent-text);cursor:pointer;min-width:52px}
   .anchor-row .al{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .anchor-row .del{color:var(--danger);cursor:pointer;background:none;border:none;font-size:14px;padding:0 4px}
   .done-row{display:flex;gap:8px;margin-top:4px}
@@ -184,11 +186,13 @@
   #lyricsPanel.no-romaji .lyr .rm{display:none}
   #romajiBtn{flex-shrink:0;padding:4px 10px;font-size:12px;color:var(--dim)}
   #romajiBtn.on{color:#9fb6ff;border-color:var(--accent)}
-  .lyr .idx{position:absolute;right:10px;top:9px;font-family:var(--mono);font-size:10px;color:var(--dim);opacity:.6}
+  .lyr .idx{position:absolute;right:10px;top:9px;font-family:var(--mono);font-size:10px;color:var(--dim);opacity:.9}
   .lyr.hint{border-color:var(--hint)}
   .lyr.hint::before{content:"標題句?";position:absolute;right:8px;bottom:7px;font-size:10px;color:var(--hint)}
   .lyr.anchored{border-left:3px solid var(--accent)}
   .lyr.playing{background:var(--accent-soft);border-color:var(--accent)}
+  .lyr.playing .zh,.lyr.playing .idx{color:#c9d2ea}
+  .lyr.playing .rm{opacity:1}
 
   #dropzone{position:fixed;inset:0;background:rgba(12,19,34,.96);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:50}
   #dropzone.hidden{display:none}
@@ -199,7 +203,7 @@
   @media (max-width:760px){
     body{height:auto;min-height:100vh;overflow:visible}
     header{gap:8px;padding:8px 10px;overflow-x:auto;white-space:nowrap;background:var(--bg)}
-    header h1{display:none}
+    header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     header button{padding:7px 10px;flex-shrink:0}
     header .stats{flex-shrink:0}
     .m-only{display:revert}
@@ -264,7 +268,7 @@
 </div>
 
 <main>
-  <nav id="queuePanel"></nav>
+  <nav id="queuePanel" tabindex="0" aria-label="Shorts 清單"></nav>
 
   <section id="playerPanel">
     <div id="playerBox">
@@ -313,7 +317,7 @@
 
 <div id="dropzone">
   <p><b>載入資料</b><br>把 <code>annotation_queue.json</code> 和 <code>lyrics.json</code> 一起拖進來,<br>或用 <code>python -m http.server</code> 啟動後放同目錄自動載入。</p>
-  <input type="file" id="filePick" multiple accept=".json">
+  <input type="file" id="filePick" multiple accept=".json" aria-label="選擇 annotation_queue.json 與 lyrics.json">
 </div>
 
 <script>
@@ -690,7 +694,7 @@ function renderQueue(){
         ? VERSION_TYPES.find(v=>v.key===a.versionType)?.short : null;
       const instMark = a?.instrumental ? '<span class="vt inst" title="純演奏">🎵</span>' : '';
       row.innerHTML = `
-        <img src="${it.thumbnail||''}" loading="lazy" onerror="this.style.visibility='hidden'">
+        <img src="${it.thumbnail||''}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
         <div style="min-width:0;flex:1">
           <div class="t">${escapeHtml(it.title.split('#')[0].trim() || it.title)}</div>
           <div class="vc">${(it.viewCount||0).toLocaleString()} views
@@ -901,7 +905,7 @@ function renderLyrics(){
     .join('');
   const head = `
     <div id="songPicker">
-      <label>歌曲</label>
+      <label for="songSelect">歌曲</label>
       <select id="songSelect">${options}</select>
       <button id="romajiBtn" class="ghost${S.romaji ? ' on' : ''}" title="歌詞下面顯示 / 隱藏羅馬拼音">Aa 拼音</button>
     </div>`;

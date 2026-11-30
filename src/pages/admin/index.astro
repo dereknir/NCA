@@ -8,6 +8,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>Admin - 文章管理</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -56,23 +57,23 @@
 </head>
 <body>
 
-<div id="app" class="container">
+<main id="app" class="container">
   <!-- Login Screen -->
   <div id="login-screen" class="login-box">
     <div class="card">
       <h1>Admin 登入</h1>
       <p style="margin-bottom:16px;color:#666;font-size:14px;">請輸入 GitHub Personal Access Token 來管理文章</p>
       <div class="form-group">
-        <label>GitHub Token</label>
+        <label for="github-token">GitHub Token</label>
         <input type="password" id="github-token" placeholder="ghp_xxxxxxxxxxxx">
         <p class="help-text">需要 repo 權限。前往 GitHub Settings → Developer settings → Personal access tokens 建立</p>
       </div>
       <div class="form-group">
-        <label>Repository（擁有者/名稱）</label>
+        <label for="github-repo">Repository（擁有者/名稱）</label>
         <input type="text" id="github-repo" placeholder="username/my-personal-site" value="">
       </div>
       <div class="form-group">
-        <label>Branch</label>
+        <label for="github-branch">Branch</label>
         <input type="text" id="github-branch" value="main">
       </div>
       <button class="btn btn-primary" onclick="login()">登入</button>
@@ -118,7 +119,7 @@
       </div>
       <div class="card">
         <div class="form-group">
-          <label>檔案名稱</label>
+          <label for="file-name">檔案名稱</label>
           <input type="text" id="file-name" placeholder="my-article.md">
           <p class="help-text">使用英文小寫、連字號分隔，例如：nishina-1999.md</p>
         </div>
@@ -127,7 +128,7 @@
         <div id="frontmatter-fields"></div>
 
         <div class="form-group">
-          <label>文章內容 (Markdown)</label>
+          <label for="content-body">文章內容 (Markdown)</label>
           <div class="toolbar">
             <button onclick="insertMd('## ', '')">H2</button>
             <button onclick="insertMd('### ', '')">H3</button>
@@ -150,7 +151,7 @@
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <script is:inline>
   // State
@@ -424,7 +425,7 @@
         </div>`;
       }
       return `<div class="form-group">
-        <label>${f.label}${f.required ? ' *' : ''}</label>
+        <label for="field-${f.name}">${f.label}${f.required ? ' *' : ''}</label>
         <input type="${f.type === 'date' ? 'date' : 'text'}" id="field-${f.name}" ${f.required ? 'required' : ''}>
         ${f.help ? `<p class="help-text">${f.help}</p>` : ''}
       </div>`;
