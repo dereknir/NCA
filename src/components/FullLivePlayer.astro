@@ -35,7 +35,7 @@ const coverV = first && !first.gap ? first.v : '';
       </div>
       <div class="flp-ctl">
         <button data-prev type="button">‹ 上一段</button>
-        <button data-play type="button">⏸ 暫停</button>
+        <button data-play type="button">▶ 播放</button>
         <button data-next type="button">下一段 ›</button>
       </div>
     </div>
@@ -713,6 +713,7 @@ const coverV = first && !first.gap ? first.v : '';
       stopAll(); k = -1; setLine(-1); paused = false; lost = false;
       osdL.textContent = 'END'; osdL.classList.remove('rec'); osdR.textContent = `${segs.length} / ${segs.length}`;
       delete startBtn.dataset.resume; startLabel('↺ 再聽一次', '從第一句聽到最後一句'); startBtn.hidden = false;
+      playBtn.textContent = '▶ 播放';
       cap.replaceChildren(); coverEl.hidden = false;
       root.dispatchEvent(new CustomEvent('flp:end'));
     }
@@ -886,7 +887,8 @@ const coverV = first && !first.gap ? first.v : '';
       unlock(act);
     }
     startBtn.addEventListener('click', () => startBtn.dataset.resume ? setPaused(false) : jump(want ?? 0));
-    playBtn.addEventListener('click', () => setPaused(!paused));
+    // 還沒開播 / 播完了: 這顆沒東西可以暫停, 當成播放鈕 (跟按舞台上那顆一樣), 不要按了沒反應
+    playBtn.addEventListener('click', () => k < 0 ? jump(want ?? 0) : setPaused(!paused));
     q('[data-prev]').addEventListener('click', () => { if (k > 0) jump(k - 1); });
     q('[data-next]').addEventListener('click', () => { if (k >= 0) jump(k + 1); });
     track.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('.flp-seg'); if (b) jump(+b.dataset.i!); });
