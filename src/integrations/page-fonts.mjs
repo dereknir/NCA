@@ -180,6 +180,8 @@ async function pixelPages(root, skip, dataDirs, logger) {
   // 小檔照收 (同一個字沒接 U+FE0F 時還是像素字)。
   /** @type {Set<number>} */
   const emoji = new Set();
+  /** @type {Map<number, string>} 第一個用到的頁, 只給 log 用 */
+  const emojiAt = new Map();
   for (const rel of all) try {
     const html = await readFile(join(root, rel), 'utf-8');
     if (!html.includes('/css/site-shell.css') || html.includes('data-page-px')) continue;
@@ -199,7 +201,13 @@ async function pixelPages(root, skip, dataDirs, logger) {
     }
     own += await scriptData(html, root, dataDirs.some(d => rel.startsWith(d + '/')));
     const text = pageText(html) + shell + own;
-    for (const m of text.matchAll(/(.)\uFE0F/gu)) emoji.add(/** @type {number} */ (m[1].codePointAt(0)));
+    // 只認 Unicode 標了 Emoji 的字 (☀ ✈ ❤ ▶ …): 別的字後面剛好接到 U+FE0F 不算, 不然那個字全站都會從大檔消失。英數 (1️⃣ 的 1) 也不挖。
+    for (const m of text.matchAll(/(\p{Emoji})\uFE0F/gu)) {
+      const c = /** @type {number} */ (m[1].codePointAt(0));
+      if (c <= 0x7f) continue;
+      if (!emojiAt.has(c)) emojiAt.set(c, rel);
+      emoji.add(c);
+    }
     const cps = new Set([...text].map(c => /** @type {number} */ (c.codePointAt(0))));
     for (let c = 0x21; c <= 0x7e; c++) cps.add(c);   // 英數符號一律收: 指令列打字、JS 拼出來的數字不用為了一個字去抓大檔
     for (const c of cps) site.add(c);
@@ -208,6 +216,9 @@ async function pixelPages(root, skip, dataDirs, logger) {
     pageCps.set(rel, null);
     logger.warn(`${rel}: 像素字收不齊這頁的字, 這頁照舊用全站大檔 (${e})`);
   }
+  // 被挖掉的字印出來: 以後哪一頁用 JS 畫了同一個字 (沒接 U+FE0F、build 時又收不到) 會掉成系統字, 看 log 才知道是這裡挖的
+  const dug = [...emoji].filter(c => fonts.some(f => f.cps.has(c))).sort((a, b) => a - b);
+  if (dug.length) logger.info(`像素字: 當 emoji 用的字大檔不收 (小檔照收): ${dug.map(c => `${String.fromCodePoint(c)} U+${c.toString(16).toUpperCase()} (${emojiAt.get(c)})`).join('、')}`);
   // dist 的 site-shell.css: 大檔補 unicode-range
   for (const f of fonts) {
     const end = css.indexOf('}', css.indexOf(`url('${f.url}') format('woff2');`));
