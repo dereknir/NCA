@@ -149,13 +149,23 @@ for (const [path, limit] of JS_PAGES) {
   });
 }
 
+// 「☀️」(U+2600 + U+FE0F) 這種字瀏覽器要的是彩色 emoji: 大檔的 unicode-range 還收著 U+2600 的話, PX-ZH、PX-JA 的大檔各白抓一個 (222 KB)
+for (const path of ['/diary/', '/diary/2026-03-23-first-diary/', '/extras/']) {
+  test(`有 emoji (字後面接 U+FE0F) 的頁也不抓大檔: ${path}`, async ({ page }) => {
+    const got = await open(page, path);
+    expect(got.filter((g) => BIG.test(g.path)).map((g) => g.path)).toEqual([]);
+    expect(got.some((g) => g.path.startsWith('/fonts/pixel/page/'))).toBe(true);
+    expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
+  });
+}
+
 test('扭蛋不切小檔 (canvas 本來就載整個大檔): 不多抓, 行高照舊從像素字算', async ({ page }) => {
   const got = await open(page, '/gacha/');
   expect(got.filter((g) => g.path.startsWith('/fonts/pixel/page/'))).toEqual([]);
   // 大檔的宣告不收空白, 不切的頁要自己補「空白歸大檔」(不然行高會改從後備字型算, 版面會跳)
   const st = await page.locator('style[data-page-px]').textContent();
   expect(st).toContain('/fonts/pixel/fp12-site-zh_hant.woff2');
-  expect(st).toContain('unicode-range: U+20;');
+  expect(st).toMatch(/unicode-range: U\+20[,;]/);
   expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
 });
 
@@ -199,6 +209,14 @@ test('小檔離線可用: 看過的頁斷線再開, 像素字小檔從快取來'
   await page.goto('/about/');
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
+  // 放自己的快取 (page-px-*), 不擠外殼快取
+  const where = await page.evaluate(async () => {
+    const out: Record<string, string[]> = {};
+    for (const k of await caches.keys()) out[k.replace(/-v\d+$/, '')] = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname).filter((p) => p.startsWith('/fonts/pixel/page/'));
+    return out;
+  });
+  for (const w of want) expect(where['page-px'] ?? []).toContain(w);
+  expect(where.shell ?? []).toEqual([]);
   const st = await page.evaluate(() => [...document.fonts].map((f) => f.status));
   expect(st.filter((s) => s === 'error')).toEqual([]);
   expect(bad, '斷線時不該有抓不到的字型').toEqual([]);
