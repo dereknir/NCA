@@ -13,16 +13,20 @@ const THUMB = /^https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/(hq|mq)default\.jpg$/;
 //   window.__ytStartMs = load 之後停在 -1 多久才開播 (慢網路冷啟動; 預設 100)
 //   window.__ytNoReady = true → 播放器建了但不叫 onReady (iframe 卡住), 之後用 window.__yt.ready.shift()() 一支一支補叫
 // destroy 之後再叫它任何方法就丟例外, 並記在 window.__yt.dead (真的 YouTube 拆掉的播放器再用也是壞的; 抓「用到已拆掉的播放器」)。
+//   window.__ytStuck = true → playVideo() 沒有用 (點了「點一下繼續」還是播不起來的那種壞影片)
 // window.__yt.active = 每支 onReady 當下 navigator.userActivation.isActive 是多少 (確認測試真的等到點擊過期)
-const FAKE_YT = `window.__yt = window.__yt || { made: 0, destroyed: 0, loads: [], ready: [], dead: [], active: [] };
+// window.__yt.players = 每支建的時候拿到的 events 跟它自己 (照建的順序): 測試用 emit() 替它發 onError / onAutoplayBlocked
+// window.__yt.by = 每次 loadVideoById 是第幾支播放器被叫的 (跟 loads 同一個順序; 用來知道現在是哪一支在播)
+const FAKE_YT = `window.__yt = window.__yt || { made: 0, destroyed: 0, loads: [], ready: [], dead: [], active: [], players: [], by: [] };
 window.YT = { Player: function (el, o) {
   const f = document.createElement('iframe'); f.title = 'YouTube video player'; f.src = 'about:blank'; el.replaceWith(f);
   let vid = '', pos = 0, at = 0, on = false, st = -1;
   const cur = () => on ? pos + (performance.now() - at) / 1000 : pos;
-  window.__yt.made++;
-  this.loadVideoById = (a) => { window.__yt.loads.push(a.videoId); vid = a.videoId; pos = a.startSeconds || 0; on = false; st = -1;
+  const id = window.__yt.made++;
+  window.__yt.players.push({ events: o.events, target: this });
+  this.loadVideoById = (a) => { window.__yt.loads.push(a.videoId); window.__yt.by.push(id); vid = a.videoId; pos = a.startSeconds || 0; on = false; st = -1;
     setTimeout(() => { if (vid === a.videoId) { on = true; at = performance.now(); st = 1; } }, window.__ytStartMs ?? 100); };
-  this.playVideo = () => { if (!on && vid) { on = true; at = performance.now(); st = 1; } };
+  this.playVideo = () => { if (!on && vid && !window.__ytStuck) { on = true; at = performance.now(); st = 1; } };
   this.pauseVideo = () => { if (on) { pos = cur(); on = false; st = 2; } };
   this.seekTo = (s) => { pos = s; at = performance.now(); };
   this.mute = this.unMute = this.setVolume = () => {};
@@ -54,7 +58,10 @@ async function stub(page: Page, mode: Mode = 'ok') {
   });
   return ctl;
 }
-const yt = (page: Page) => page.evaluate(() => (window as any).__yt as { made: number; destroyed: number; loads: string[]; dead: string[]; active: boolean[] } | undefined);
+const yt = (page: Page) => page.evaluate(() => (window as any).__yt as { made: number; destroyed: number; loads: string[]; dead: string[]; active: boolean[]; by: number[] } | undefined);
+/** 替第 i 支 (照建的順序) 假播放器發一個事件, 跟真的 YouTube 一樣帶 target; 那支沒掛這個事件就直接丟例外 (不會靜靜什麼都沒做) */
+const emit = (page: Page, i: number, ev: 'onError' | 'onAutoplayBlocked', data?: number) =>
+  page.evaluate(([i, ev, data]) => { const p = (window as any).__yt.players[i as number]; p.events[ev as string]({ target: p.target, data }); }, [i, ev, data] as const);
 const apiScripts = (page: Page) => page.locator('script[src*="youtube.com/iframe_api"]');
 const segs = (page: Page) => page.evaluate(() => JSON.parse(document.querySelector<HTMLElement>('[data-flp]')!.dataset.song!).shorts.map((s: { v: string }) => s.v) as string[]);
 
@@ -562,4 +569,271 @@ test('window.YT 在但沒有 YT.Player: 30 秒後重試會重抓 iframe_api, <sc
   await expect(apiScripts(page)).toHaveCount(1);
   expect(net.api()).toBe(3);
   expect((await yt(page))!.made).toBe(2);                 // onYouTubeIframeAPIReady 沒有一層包一層、重複建
+});
+
+/* ---------- 開播被瀏覽器擋下 / 影片壞掉的退路 ----------
+ * 現在是「這一頁被按過就直接開播」, 萬一瀏覽器還是擋 (例如 Firefox 自己把自動播放關掉的人), 只剩 onAutoplayBlocked 跟看門狗接著出「點一下繼續」。
+ * 下面用 __ytStartMs = 1e9 當「被擋住的影片」: load 之後一直停在 -1, 要等使用者那一下點擊裡的 playVideo() 才會動 */
+test('開播被瀏覽器擋下 (onAutoplayBlocked): 馬上換成「點一下繼續」不用等 12 秒, 點了就開播', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ytStartMs = 1e9; });
+  await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+  const by = (await yt(page))!.by;
+  expect(by.length).toBe(1);
+  await emit(page, by[0], 'onAutoplayBlocked');           // 正在播的那一支被擋
+  await expect(start).toBeVisible();
+  await expect(start).toContainText('點一下繼續');
+  await expect(start).toBeEnabled();
+  await expect(start).not.toHaveAttribute('aria-busy', 'true');
+  await expect(play).toContainText('繼續');
+  await expect(page.locator('[data-now]')).toHaveText('0:00');
+  // 點了: 在這一下點擊裡叫它播 → 真的走起來, 用的還是同一支影片 (沒被當成壞的換掉、也沒重新載)
+  await start.click();
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(2000);
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00');
+  await expect(start).toBeHidden();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  const y = (await yt(page))!;
+  expect(y.loads.length).toBe(1);
+  expect(y.made).toBe(2);
+});
+
+test('被擋之後用控制列中間那顆「繼續」也能開播, 不一定要按舞台上那顆', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ytStartMs = 1e9; });
+  await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await emit(page, (await yt(page))!.by[0], 'onAutoplayBlocked');
+  await expect(start).toContainText('點一下繼續');
+  await play.click();
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(2000);
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00');
+  expect((await yt(page))!.loads.length).toBe(1);
+});
+
+// 備用那支 (在背景、還沒輪到它出聲) 報被擋跟現在這段無關: 不能因為它就把好好在播的停下來
+test('備用那支播放器報 onAutoplayBlocked: 正在播的不受影響, 不會跳「點一下繼續」', async ({ page }) => {
+  await stub(page);
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00', { timeout: 8000 });
+  const by = (await yt(page))!.by;
+  expect(by.length).toBe(1);
+  await emit(page, 1 - by[0], 'onAutoplayBlocked');
+  await page.waitForTimeout(500);
+  expect(await start.isVisible(), '備用那支被擋就跳出「點一下繼續」').toBe(false);
+  expect(await play.innerText()).toContain('暫停');
+});
+
+// 看門狗那條 (瀏覽器擋了但沒發 onAutoplayBlocked): 12 秒出「點一下繼續」那半已經有測試, 這裡看點下去之後
+test('一直沒開始、12 秒後出「點一下繼續」: 點了就開播, 之後不會再跳出來', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ytStartMs = 1e9; });
+  await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await page.waitForTimeout(300);                         // 讓看門狗先記下「停在這裡」
+  await page.clock.fastForward(13_000);
+  await expect(start).toBeVisible();
+  await expect(start).toContainText('點一下繼續');
+  await expect(play).toContainText('繼續');
+  expect((await yt(page))!.loads.length).toBe(1);
+  await start.click();
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(2000);
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00');
+  // 已經在走了: 再過 13 秒也不會又被看門狗停下來、不會被當成壞的換掉
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(13_000);
+  await page.waitForTimeout(300);
+  expect(await start.isVisible(), '在播了還跳出「點一下繼續」').toBe(false);
+  expect(await play.innerText()).toContain('暫停');
+  // 這 13 秒裡可能已經在預載下一段 (loads 會多), 所以看時間軸: 第一段還是原本那支, 沒被當成壞的排掉
+  const first = (await yt(page))!.loads[0];
+  expect(await page.locator('.flp-seg[data-i="0"]').evaluate((e) => (e as HTMLElement).style.backgroundImage)).toContain(`/${first}/`);
+});
+
+// 點了「點一下繼續」還是不動: 不是瀏覽器擋, 是這支影片壞了 → 再等 12 秒就換別人拍的同一句, 不會一直叫使用者點
+test('點了「點一下繼續」還是播不起來: 再過 12 秒把這支當壞的, 換另一支影片接著播', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ytStartMs = 1e9; (window as any).__ytStuck = true; });
+  await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(13_000);
+  await expect(start).toContainText('點一下繼續');
+  await start.click();
+  await expect(start).toBeHidden();
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(11_000);
+  await page.waitForTimeout(300);
+  expect((await yt(page))!.loads.length, '點完還沒到 12 秒就換影片').toBe(1);
+  expect(await start.isVisible()).toBe(false);
+  await page.clock.fastForward(2000);
+  await expect.poll(async () => (await yt(page))!.loads.length).toBe(2);
+  const y = (await yt(page))!;
+  expect(y.loads[1], '換到的還是同一支壞掉的影片').not.toBe(y.loads[0]);
+  expect(y.by[1]).not.toBe(y.by[0]);                      // 換另一支播放器接
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+  expect(y.dead, '用到已拆掉的播放器').toEqual([]);
+});
+
+/* ---------- onError: 影片播不了 (被下架 / 不准嵌入) ---------- */
+test('正在播的影片報錯 (onError): 換另一支影片從同一句接著播, 不會停在那裡', async ({ page }) => {
+  await stub(page);
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  const before = (await yt(page))!;
+  expect(before.loads.length).toBe(1);
+  await emit(page, before.by[0], 'onError', 150);
+  await expect.poll(async () => (await yt(page))!.loads.length).toBe(2);
+  const y = (await yt(page))!;
+  expect(y.loads[1], '換到的還是同一支壞掉的影片').not.toBe(y.loads[0]);
+  expect(y.by[1]).not.toBe(y.by[0]);
+  expect(await segs(page)).toContain(y.loads[1]);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00', { timeout: 8000 });   // 換上來的那支真的在走
+  // 壞掉的那支不會再被排回來
+  const again = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.flp-seg:not(.gap)')].map((e) => e.style.backgroundImage));
+  expect(again.length).toBeGreaterThan(0);
+  expect(again.filter((b) => b.includes(`/${y.loads[0]}/`)), '壞掉的影片還排在時間軸上').toEqual([]);
+});
+
+test('暫停的時候影片報錯: 先不動 (不會自己出聲), 按「繼續」才換另一支', async ({ page }) => {
+  await stub(page);
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(play).toContainText('暫停');
+  await play.click();
+  await expect(play).toContainText('繼續');
+  const before = (await yt(page))!;
+  await emit(page, before.by[0], 'onError', 150);
+  await page.waitForTimeout(500);
+  expect((await yt(page))!.loads.length, '暫停中就自己換影片開播了').toBe(1);
+  expect(await play.innerText()).toContain('繼續');
+  await play.click();
+  await expect.poll(async () => (await yt(page))!.loads.length).toBe(2);
+  const y = (await yt(page))!;
+  expect(y.loads[1]).not.toBe(y.loads[0]);
+  await expect(play).toContainText('暫停');
+  await expect(start).toBeHidden();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+});
+
+/* ---------- 沒有 navigator.userActivation 的瀏覽器 (舊版 Firefox / 舊 Chromium) ----------
+ * 沒辦法問「這一頁有沒有被按過」: 當成按過, 直接開播 (只按一次); 真的被擋再由上面那條「點一下繼續」接 */
+test('瀏覽器沒有 navigator.userActivation: 照樣只按一次就開播, 不會跳「再按一次播放」', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'userActivation', { configurable: true, get: () => undefined });
+  });
+  const net = await stub(page);
+  await page.goto(PAGE);
+  expect(await page.evaluate(() => (navigator as any).userActivation), '這個測試要在沒有 userActivation 的頁面上跑').toBeUndefined();
+  const seg = page.locator('.flp-seg:not(.gap)').nth(1);
+  const i = await seg.getAttribute('data-i');
+  await seg.click();
+  const start = page.locator('[data-start]');
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', i!);
+  await expect(start).toBeHidden();
+  await expect(page.locator('[data-say]')).toHaveText('');
+  await expect(page.locator('[data-play]')).toContainText('暫停');
+  const y = (await yt(page))!;
+  expect(y.active, '假播放器看到的 userActivation 也要是沒有').toEqual([undefined, undefined]);
+  expect(y.loads.length).toBe(1);
+  expect(net.api()).toBe(1);
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00', { timeout: 8000 });
+});
+
+test('沒有 navigator.userActivation 又被瀏覽器擋: 一樣接到「點一下繼續」, 點了開播', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'userActivation', { configurable: true, get: () => undefined });
+    (window as any).__ytStartMs = 1e9;
+  });
+  await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]');
+  await start.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await emit(page, (await yt(page))!.by[0], 'onAutoplayBlocked');
+  await expect(start).toContainText('點一下繼續');
+  await start.click();
+  await expect(start).toBeHidden();
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(2000);
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00');
+});
+
+/* ---------- 第幾批 (gen): 被拆掉那批播放器晚到的事件不算數 ---------- */
+test('重試之後, 被拆掉那批播放器晚到的 onAutoplayBlocked / onError: 不會把新的這批停下來或換影片', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ytNoReady = true; });
+  await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await page.clock.fastForward(31_000);
+  await expect(start).toContainText('再試一次');
+  await start.click();
+  await expect.poll(async () => (await yt(page))!.made).toBe(4);
+  // 舊的兩支 (0, 1) 的 onReady 丟掉不叫, 新的兩支 (2, 3) 好了 → 開播
+  await page.evaluate(() => { const r = (window as any).__yt.ready; r.shift(); r.shift(); r.shift()(); r.shift()(); });
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(play).toContainText('暫停');
+  const by = (await yt(page))!.by;
+  expect(by.length).toBe(1);
+  expect(by[0], '在播的應該是新的那批').toBeGreaterThanOrEqual(2);
+  // 等它真的走起來再發 (假播放器跟真的一樣, 剛 load 完那 0.1 秒下的暫停壓不住 → 這時候被停下來會自己又播起來, 看不出差別)
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(1500);
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00');
+  // 舊的兩支這時候才報被擋 / 報錯
+  for (const i of [0, 1]) { await emit(page, i, 'onAutoplayBlocked'); await emit(page, i, 'onError', 150); }
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(1000);
+  await page.waitForTimeout(200);
+  expect(await start.isVisible(), '舊播放器的事件讓「點一下繼續」跳出來').toBe(false);
+  expect(await play.innerText()).toContain('暫停');
+  const y = (await yt(page))!;
+  expect(y.loads.length, '舊播放器的 onError 讓新的這批換影片了').toBe(1);
+  expect(y.dead, '用到已拆掉的播放器').toEqual([]);
+  // 對照: 同樣的事件由新的這批正在播的那支發, 就真的會跳 (確定上面不是事件根本沒送到)
+  await emit(page, by[0], 'onAutoplayBlocked');
+  await expect(start).toContainText('點一下繼續');
 });
