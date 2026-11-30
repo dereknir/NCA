@@ -15,20 +15,23 @@ window.YT = { Player: function (el, o) {
   this.playVideo = this.pauseVideo = this.stopVideo = this.seekTo = () => {};
   this.getPlayerState = () => -1; this.getCurrentTime = () => 0; this.getDuration = () => 60; this.getIframe = () => f;
   this.destroy = () => { window.__yt.destroyed++; f.remove(); };
-  if (!window.__ytNoReady) setTimeout(() => o.events.onReady({ target: this }));
+  const ready = () => o.events.onReady({ target: this });
+  if (window.__ytNoReady) (window.__yt.ready = window.__yt.ready || []).push(ready); else setTimeout(ready);
 } }; window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`;
 
 // 'never' = 請求一直不回; 'noplayer' = iframe_api 有到, 但它再去抓的那包沒到 (window.YT 有、Player 沒有)
 type Mode = 'ok' | 'abort' | 'never' | 'noplayer';
 async function stub(page: Page, mode: Mode) {
   // 卡住的那個請求: 同一個網址 Chromium 會讓後面的排在它後面等 (快取鎖), 所以重試前用 giveUp() 讓它斷掉 (回空的)
-  const stuck: (() => void)[] = [];
-  const ctl = { mode, n: 0, giveUp: () => { stuck.splice(0).forEach((f) => f()); } };
+  // kill() = 卡住的那個請求這時才斷線; arrive() = 卡住的那個這時才到 (回假的 API)
+  const stuck: ((how?: 'kill' | 'ok') => void)[] = [];
+  const ctl = { mode, n: 0, giveUp: () => { stuck.splice(0).forEach((f) => f()); }, kill: () => { stuck.splice(0).forEach((f) => f('kill')); }, arrive: () => { stuck.splice(0).forEach((f) => f('ok')); } };
+  (ctl as any).first = () => { stuck.shift()?.('kill'); };
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, async (route) => {
     if (!route.request().url().startsWith(API)) return route.fulfill({ status: 404, body: '' });
     ctl.n++;
     if (ctl.mode === 'abort') return route.abort('failed');
-    if (ctl.mode === 'never') { stuck.push(() => { route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }).catch(() => {}); }); return; }
+    if (ctl.mode === 'never') { stuck.push((how) => { (how === 'kill' ? route.abort('failed') : route.fulfill({ status: 200, contentType: 'text/javascript', body: how === 'ok' ? FAKE_YT : '' })).catch(() => {}); }); return; }
     return route.fulfill({ status: 200, contentType: 'text/javascript', body: ctl.mode === 'noplayer' ? 'window.YT = { loading: 1, loaded: 0 };' : FAKE_YT });
   });
   return ctl;
@@ -112,6 +115,82 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     await expect(page.locator('.stage-video-shell iframe')).toHaveCount(1);
     await expect.poll(async () => (await yt(page))?.loads).toEqual([id]);
     expect(net.n, 'API 已經在了, 不用重抓').toBe(1);
+  });
+
+  test('出錯誤訊息的時候: 關閉鈕沒被蓋住, 點得到、關得掉; 底下不疊「載入中」', async ({ page }) => {
+    await stub(page, 'abort');
+    await openStage(page);
+    await expect(err(page)).toBeVisible();
+    expect(await page.locator('#stage-player').evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+    // 訊息只蓋影片那一塊: 縮圖、歌詞也還點得到
+    await page.locator('.stage-strip .stage-thumb').first().click({ trial: true, timeout: 3000 });
+    await page.locator('#stage-lyrics').click({ trial: true, timeout: 3000, position: { x: 20, y: 20 } });
+    await page.locator('.stage-close').click({ timeout: 3000 });
+    await expect(page.locator('.stage-close')).toBeHidden();
+    expect(await page.evaluate(() => !!document.querySelector('dialog[open]'))).toBe(false);
+  });
+
+  test('卡住時不等它斷, 直接再試一次: 真的發出第 2 個請求; 舊的那個之後才斷線也不會把新的弄掉', async ({ page }) => {
+    const net = await stub(page, 'never');
+    const id = await openStage(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(20_500);
+    await expect(retry(page)).toBeVisible();
+    net.mode = 'ok';                                       // 舊的還卡著, 不放
+    await retry(page).click();
+    await expect.poll(() => net.n, '網址要不一樣才不會排在卡住的後面').toBe(2);
+    await expect(page.locator('.stage-video-shell iframe')).toHaveCount(1);
+    await expect.poll(async () => (await yt(page))?.loads).toEqual([id]);
+    net.kill();                                            // 第 1 個這時才斷
+    await page.waitForTimeout(300);
+    await expect(err(page)).toBeHidden();
+    await expect(page.locator('.stage-video-shell iframe')).toHaveCount(1);
+  });
+
+  test('舊的請求斷線晚到, 新的一輪還在載: 不會被誤判成連不上', async ({ page }) => {
+    const net = await stub(page, 'never');
+    await openStage(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(20_500);
+    await expect(retry(page)).toBeVisible();
+    await retry(page).click();                             // 第 2 個也卡著
+    await expect.poll(() => net.n).toBe(2);
+    await page.evaluate(() => document.querySelectorAll('script[src*="youtube.com/iframe_api"]').length).then((k) => expect(k).toBe(1));
+    // 只讓第 1 個斷線
+    const first = (net as any).first as () => void; first();
+    await page.waitForTimeout(400);
+    await expect(err(page)).toBeHidden();
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(1);
+  });
+
+  test('慢網路: API 15 秒才到、播放器再 10 秒才好 (共 25 秒): 不會在 20 秒被拆掉', async ({ page }) => {
+    const net = await stub(page, 'never');
+    await page.addInitScript(() => { (window as any).__ytNoReady = true; });
+    const id = await openStage(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(15_000);
+    net.arrive();
+    await expect.poll(async () => (await yt(page))?.made).toBe(1);
+    await page.clock.runFor(10_000);
+    await expect(err(page)).toBeHidden();
+    expect((await yt(page))!.destroyed).toBe(0);
+    await page.evaluate(() => (window as any).__yt.ready.shift()());
+    await expect.poll(async () => (await yt(page))?.loads).toEqual([id]);
+    await page.clock.runFor(25_000);
+    await expect(err(page)).toBeHidden();
+  });
+
+  test('還在載就關掉: 之後不會在關著的舞台裡跳錯誤, 再打開會重新載', async ({ page }) => {
+    const net = await stub(page, 'never');
+    const id = await openStage(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.locator('.stage-close').click();
+    await page.clock.runFor(25_000);
+    expect(await err(page).evaluate((el) => (el as HTMLElement).hidden)).toBe(true);
+    net.mode = 'ok';
+    await page.locator('[data-video-id]:not(.stage-thumb)').first().click();
+    await expect.poll(async () => (await yt(page))?.loads).toEqual([id]);
+    expect(net.n).toBe(2);
   });
 
   test('正常: 不出錯誤區塊, 播放器載這支', async ({ page }) => {
