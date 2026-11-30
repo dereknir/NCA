@@ -148,17 +148,25 @@ def test_main_passes_list_big(monkeypatch):
 
 # ---- --fresh-todo: 快照之後新標、還沒轉寫的清單 ----
 
+SONGS = {'nishina-a', 'nishina-b', 'nishina-c', 'nishina-d', 'nishina-e'}
+
+
 def _fresh_setup(monkeypatch, tmp_path, cache):
     seen = tmp_path / 'eval_seen.txt'
     seen.write_text('# 測試快照\nold1\nold2\n', encoding='utf-8')
     monkeypatch.setattr(eg, 'SEEN_F', seen)
-    gold = {
-        'old1': dict(songId='nishina-a', anchors=anc([1, 2, 3])),                      # 快照裡: 不算 fresh
-        'new1': dict(songId='nishina-b', anchors=anc([1, 2, 3])),                      # 新標, 已轉寫
-        'new2': dict(songId='nishina-c', anchors=anc([1, 2, 3])),                      # 新標, 還沒轉寫
-        'new3': dict(songId='nishina-d', anchors=anc([1, 2, 3]), autoGrade='B'),       # 新標, 上次轉寫失敗
+    H = {
+        'old1': dict(status='done', songId='nishina-a', anchors=anc([1, 2, 3])),                   # 快照裡: 不算 fresh
+        'new1': dict(status='done', songId='nishina-b', anchors=anc([1, 2, 3])),                   # 新標, 已轉寫
+        'new2': dict(status='done', songId='nishina-c', anchors=anc([1, 2, 3])),                   # 新標, 還沒轉寫
+        'new3': dict(status='done', songId='nishina-d', anchors=anc([1, 2, 3]), autoGrade='B'),    # 新標, 上次轉寫失敗
+        '-dash': dict(status='done', songId='nishina-e', anchors=anc([1, 2, 3])),                  # 以 - 開頭的 videoId
+        'new4': dict(status='done', songId='nishina-e', anchors=anc([1, 2])),                      # 新標但 anchors 不到 3: 不算 golden
+        'new5': dict(status='todo', songId='nishina-e', anchors=anc([1, 2, 3])),                   # 沒標完
     }
-    monkeypatch.setattr(eg, 'golden', lambda songs: gold)
+    af = tmp_path / 'anchors.json'
+    af.write_text(__import__('json').dumps(H), encoding='utf-8')
+    monkeypatch.setattr(eg.aa, 'ANCHORS_F', af)
     cf = tmp_path / 'cache.json'
     cf.write_text(__import__('json').dumps(cache), encoding='utf-8')
     return cf
@@ -166,19 +174,51 @@ def _fresh_setup(monkeypatch, tmp_path, cache):
 
 def test_fresh_todo_lists_untranscribed(monkeypatch, tmp_path, capsys):
     cf = _fresh_setup(monkeypatch, tmp_path, {'old1': {'qwen': {}}, 'new1': {'qwen': {}}, 'new3': {'error': 'HTTPError: 403'}})
-    r = eg.fresh_todo({}, cf)
-    assert r['new'] == ['new1', 'new2', 'new3']
+    r = eg.fresh_todo(SONGS, cf)
+    assert r['new'] == ['-dash', 'new1', 'new2', 'new3']
     assert r['done'] == ['new1'] and r['scratch'] == ['new1']
-    assert r['todo'] == ['new2', 'new3']
+    assert r['todo'] == ['-dash', 'new2', 'new3']
+    assert r['skipped'] == ['new4']
     out = capsys.readouterr().out
-    assert '新標的 golden 3 支 · 已轉寫 1 支 (從零手標 1 支) · 待轉寫 2 支' in out
+    assert '新標的 golden 4 支 · 已轉寫 1 支 (從零手標 1 支) · 待轉寫 3 支' in out
+    assert '另有 1 支快照之後標成 done 但不算 golden' in out
     assert '上次失敗: HTTPError: 403' in out and '看模型改' in out
-    assert f'--dump --cache {cf} --only new2 new3' in out
+    assert f'--dump --cache {cf} --only=-dash,new2,new3' in out
+
+
+def test_fresh_todo_command_parses(monkeypatch, tmp_path, capsys):
+    """印出來的指令真的貼回 main() 時, --only 要拿到同一份清單 (含 - 開頭的 id、含空白的 cache 路徑)"""
+    import shlex
+    d = tmp_path / 'with space'
+    d.mkdir()
+    cf = _fresh_setup(monkeypatch, d, {})
+    eg.fresh_todo(SONGS, cf)
+    line = next(l for l in capsys.readouterr().out.splitlines() if '--dump' in l)
+    argv = shlex.split(line)[1:]
+    got = {}
+    monkeypatch.setattr(eg.aa, 'load_songs', lambda: SONGS)
+    monkeypatch.setattr(eg, 'dump', lambda songs, cache_f, only: got.update(cache=cache_f, only=only))
+    monkeypatch.setattr(sys, 'argv', argv)
+    eg.main()
+    assert got['cache'] == cf and got['only'] == {'-dash', 'new1', 'new2', 'new3'}
+
+
+def test_fresh_todo_default_cache_omitted(monkeypatch, tmp_path, capsys):
+    cf = _fresh_setup(monkeypatch, tmp_path, {})
+    monkeypatch.setattr(eg, 'CACHE_F', cf)
+    eg.fresh_todo(SONGS, cf)
+    out = capsys.readouterr().out
+    assert '--cache' not in out and '--dump --only=-dash,new1,new2,new3' in out
+
+
+def test_parse_only():
+    assert eg.parse_only(None) == set()
+    assert eg.parse_only(['a', 'b,-c', '']) == {'a', 'b', '-c'}
 
 
 def test_fresh_todo_nothing_new(monkeypatch, tmp_path, capsys):
-    cf = _fresh_setup(monkeypatch, tmp_path, {'new1': {'qwen': {}}, 'new2': {'qwen': {}}, 'new3': {'qwen': {}}})
-    r = eg.fresh_todo({}, cf)
+    cf = _fresh_setup(monkeypatch, tmp_path, {k: {'qwen': {}} for k in ('-dash', 'new1', 'new2', 'new3')})
+    r = eg.fresh_todo(SONGS, cf)
     assert r['todo'] == []
     assert '--dump' not in capsys.readouterr().out
 
@@ -189,7 +229,7 @@ def test_dump_only_retries_errors(monkeypatch, tmp_path):
     tr = {k: k for k in eg.KEYS}
     monkeypatch.setattr(eg.aa, 'download', lambda v, d: calls.append(v) or v)
     monkeypatch.setattr(eg.aa, 'transcribe', lambda *a: tr)
-    eg.dump({}, cf, {'new1', 'new3'})
+    eg.dump(SONGS, cf, {'new1', 'new3'})
     assert calls == ['new3']                       # 已轉寫的不重跑, 失敗的重轉, 沒指定的 (new2) 不碰
     d = __import__('json').loads(cf.read_text(encoding='utf-8'))
     assert 'error' not in d['new3'] and 'new2' not in d
