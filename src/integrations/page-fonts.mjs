@@ -12,7 +12,7 @@
 // 一片切一個檔而不是合成一個: harfbuzz 只能切不能合併, 每個小檔 1~3KB, 多幾個請求換掉 ~380KB。
 // 檔名是內容的 hash, 資料一變字就跟著變, 快取不會吃到舊檔。dev server 不經過這裡 → 照舊用共用切片。
 // 這只是省流量: 讀不到 CSS、切字失敗都只 warn, 那頁留著共用切片照樣能看, 不擋整個 build / 部署。
-// 切字很慢 (一次幾十 ms, 一次 build 近三千次): 一律經過 subset-cache.mjs — 同一份 (來源檔, 字集) 只切一次,
+// 切字很慢 (一次幾十 ms, 一次 build 快九百次): 一律經過 subset-cache.mjs — 同一份 (來源檔, 字集) 只切一次,
 // 切好的存在 node_modules/.cache/page-fonts/, 下次 build 內容沒變的直接讀 (N94)。PAGE_FONTS_CACHE=0 可以關掉硬碟那層。
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
