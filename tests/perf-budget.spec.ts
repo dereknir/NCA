@@ -63,7 +63,7 @@ export const BUDGETS: Record<string, Budget> = {
   tags: budget('/translations/tags/',              { js: 22,  font: 250,  total: 310,  cls: 0.05 }), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
   'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 230,  total: 300,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265
   // N80: 牌一首歌一個 json, 選到才抓 (HTML 73 → 12 KB); 粉圓只抓這頁用到的字 (歌名下拉選單原本多抓 3 片 ~100 KB)。776 → 623
-  flashcards: budget('/extras/flashcards/?song=nishina-wawon', { js: 16, font: 640, total: 700, cls: 0.05 }), // 11.4 / 566 / 623 / 0
+  flashcards: budget('/extras/flashcards/?song=nishina-wawon', { js: 16, font: 340, total: 410, cls: 0.05 }), // 11.4 / 566 / 623 / 0 → N74 像素字每頁小檔後 302 / 363
   extras: budget('/extras/',                       { js: 16,  font: 470,  total: 540,  cls: 0.05 }), // 10.9 / 464 / 520 / 0 → N74 像素字每頁小檔後 418 / 480
 };
 
