@@ -25,13 +25,15 @@ test('選單資料卡住: 手機「選單」照樣按得開、再按收起來', 
 
 test('選單資料卡住: 8 秒後先往下走, 星空照畫; 之前不畫 (還在等)', async ({ page }) => {
   await page.clock.install();
-  await page.route('**/site-index.json', () => {});
+  let asked = 0;
+  await page.route('**/site-index.json', () => { asked++; });
   await page.goto(PAGE);
   const hero = page.locator('[data-sh-hero]');
   await expect(hero).toHaveCount(1);
-  await page.clock.runFor(7000);
+  await expect.poll(() => asked).toBe(1);   // init 已經開始等了
+  await page.clock.runFor(5000);
   expect(await hero.getAttribute('data-drawn')).toBeNull();
-  await page.clock.runFor(1500);
+  await page.clock.runFor(3500);
   await expect(hero).toHaveAttribute('data-drawn', '1');
 });
 
@@ -70,11 +72,11 @@ test('選單資料卡住: 30 秒後才真的放棄, 換頁會再問', async ({ p
   let asked = 0;
   await page.route('**/site-index.json', () => { asked++; });
   await page.goto(PAGE);
-  await page.clock.runFor(29000);
+  await page.clock.runFor(20000);
   await page.evaluate(() => document.dispatchEvent(new Event('astro:page-load')));
-  await page.clock.runFor(500);
-  expect(asked).toBe(1);   // 還在等同一個
-  await page.clock.runFor(1500);
+  await page.clock.runFor(5000);
+  expect(asked).toBe(1);   // 還在等同一個 (真實時間也在走, 離 30 秒留 5 秒)
+  await page.clock.runFor(6000);
   await page.evaluate(() => document.dispatchEvent(new Event('astro:page-load')));
   await expect.poll(() => asked).toBe(2);
 });
@@ -86,8 +88,10 @@ test('靜態頁 (頁首靠 js 補): 選單資料抓不到時點頁面不丟錯; 
   await page.route('**/site-index.json', (route) => (fail ? route.abort() : route.continue()));
   await page.goto('/gacha/');
   await page.waitForLoadState('load');
-  await page.mouse.click(200, 400);
-  await page.mouse.click(200, 420);
+  // 點固定的空白處 (頁首那條的右半邊, 抓不到資料時那裡什麼都沒有), 事件照樣冒到 document
+  const hb = (await page.locator('[data-sh-header]').boundingBox())!;
+  await page.mouse.click(hb.x + hb.width - 30, hb.y + hb.height / 2);
+  await page.mouse.click(hb.x + hb.width - 40, hb.y + hb.height / 2);
   expect(errs).toEqual([]);
   fail = false;
   await page.reload();
