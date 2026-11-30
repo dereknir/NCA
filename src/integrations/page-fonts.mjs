@@ -12,6 +12,8 @@
 // 一片切一個檔而不是合成一個: harfbuzz 只能切不能合併, 每個小檔 1~3KB, 多幾個請求換掉 ~380KB。
 // 檔名是內容的 hash, 資料一變字就跟著變, 快取不會吃到舊檔。dev server 不經過這裡 → 照舊用共用切片。
 // 這只是省流量: 讀不到 CSS、切字失敗都只 warn, 那頁留著共用切片照樣能看, 不擋整個 build / 部署。
+// 切字很慢 (一次幾十 ms, 一次 build 近三千次): 一律經過 subset-cache.mjs — 同一份 (來源檔, 字集) 只切一次,
+// 切好的存在 node_modules/.cache/page-fonts/, 下次 build 內容沒變的直接讀 (N94)。PAGE_FONTS_CACHE=0 可以關掉硬碟那層。
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -19,8 +21,10 @@ import { join } from 'node:path';
 import subsetFont from 'subset-font';
 import fontverter from 'fontverter';
 import harfbuzz from 'harfbuzzjs';
+import { createSubsetCache, depVersions } from './subset-cache.mjs';
 
 const CSS = 'public/css/site-shell.css';
+const CACHE_DIR = 'node_modules/.cache/page-fonts';
 const FACE = /@font-face\s*\{[^}]*font-family:\s*'openhuninn'[^}]*url\('(\/fonts\/openhuninn\/oh-\d+\.woff2)'\)[^}]*unicode-range:\s*([^;]+);[^}]*\}/g;
 
 /** "U+21-7E, U+A9" → Set<code point> */
@@ -148,8 +152,8 @@ async function shellText(/** @type {string} */ root) {
   return (js + idx.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))).replace(/[\x00-\x7f]/g, '');
 }
 
-/** @param {string} root dist @param {string[]} skip 不處理的資料夾 @param {string[]} dataDirs 內容是 JS 畫的資料夾 @param {any} logger */
-async function pixelPages(root, skip, dataDirs, logger) {
+/** @param {string} root dist @param {string[]} skip 不處理的資料夾 @param {string[]} dataDirs 內容是 JS 畫的資料夾 @param {any} logger @param {ReturnType<typeof createSubsetCache>} cache */
+async function pixelPages(root, skip, dataDirs, logger, cache) {
   /** @type {{ family: string, url: string, extra?: string, src: Buffer, cps: Set<number> }[]} */
   const fonts = [];
   try {
@@ -239,7 +243,7 @@ async function pixelPages(root, skip, dataDirs, logger) {
       let b = 0, a = 0;
       for (const f of fonts) {
         const mine = [...cps].filter(c => f.cps.has(c));
-        const buf = await subsetFont(f.src, String.fromCodePoint(...mine), { targetFormat: 'woff2' });
+        const buf = await cache.get(f.src, mine);
         const name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
         await writeFile(join(outDir, name), buf);
         const url = `/fonts/pixel/page/${name}`;
@@ -273,6 +277,23 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
         const root = fileURLToPath(dir);
+        const t0 = performance.now();
+        const cache = createSubsetCache({
+          dir: CACHE_DIR, subset: subsetFont, versions: await depVersions(), disk: process.env.PAGE_FONTS_CACHE !== '0',
+        });
+        try { await run(root, logger, cache); } finally {
+          const removed = await cache.prune();
+          const { hit, cut, reused, bad, ms } = cache.stats;
+          logger.info(`字型小檔快取${cache.enabled ? '' : ' (硬碟快取沒開, 只有同一次 build 裡不重切)'}: 命中 ${hit}、重切 ${cut}、同一次 build 重複的 ${reused} 次直接沿用`
+            + `${bad ? `、壞掉重切的快取檔 ${bad}` : ''}${removed ? `、清掉舊項目 ${removed}` : ''}; 切字 / 讀快取 ${(ms / 1000).toFixed(1)} 秒, 整段 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`);
+        }
+      },
+    },
+  };
+
+  // 原本 hook 裡的內容原封不動搬下來 (縮排沒動, diff 才看得出改了哪幾行): 外面包一層是為了中途 return 也會印快取那一行、清舊檔
+  /** @param {string} root @param {any} logger @param {ReturnType<typeof createSubsetCache>} cache */
+  async function run(root, logger, cache) {
         let css;
         try { css = await readFile(CSS, 'utf-8'); } catch (e) { logger.warn(`讀不到 ${CSS}, 跳過 (${e})`); return; }
         const slices = [...css.matchAll(FACE)].map(m => ({ url: m[1], cps: parseRange(m[2]) }));
@@ -300,7 +321,7 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
               if (!mine.length) continue;
               if (!srcCache.has(s.url)) srcCache.set(s.url, await readFile(join('public', s.url)));
               const src = /** @type {Buffer} */ (srcCache.get(s.url));
-              const buf = await subsetFont(src, String.fromCodePoint(...mine), { targetFormat: 'woff2' });
+              const buf = await cache.get(src, mine);
               const name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
               await writeFile(join(outDir, name), buf);
               bytes += buf.length;
@@ -315,8 +336,6 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
             logger.warn(`${file.slice(root.length)}: 切粉圓小檔失敗, 這頁照舊用共用切片 (${e})`);
           }
         }
-        await pixelPages(root, pixelSkip, pixelData, logger);
-      },
-    },
-  };
+        await pixelPages(root, pixelSkip, pixelData, logger, cache);
+  }
 }
