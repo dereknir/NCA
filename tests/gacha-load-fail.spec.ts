@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
 
 // ガチャ頁的三種請求 (卡池 pool.json、LIVE 池 live_pool.json、像素字型) 失敗或卡住不回時:
 // 卡池抓不到 → 講人話 + 「再試一次」; 另外兩種沒有也能抽, 不能拖住整頁。
@@ -33,10 +33,73 @@ async function expectCanDraw(page: Page) {
   await expect(page.locator('#heroSong a')).toHaveAttribute('href', /^\/translations\/[a-z0-9-]+$/);
 }
 
-test('正常情況: 載完能抽, 沒有「再試一次」', async ({ page }) => {
+// 6 個像素字型都真的進了 document.fonts
+const pixelFonts = (page: Page) => page.evaluate(() =>
+  [...document.fonts].filter((f) => /^(JP|TC)\d+$/.test(f.family) && f.status === 'loaded').length);
+// 機率固定成 0 → 一定抽最高那級; LIVE 池有注入才會是 LIVE
+const rigLive = (page: Page) => page.evaluate(() => { Math.random = () => 0; });
+const logLength = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('nishina-gacha-log') || '[]').length);
+
+test('正常情況: 載完能抽, 沒有「再試一次」; LIVE 池跟像素字都有進來, 抽一次只記一筆', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto(PAGE);
+  await expect(page.locator('#hint')).toContainText('點機器抽一張');
+  expect(await pixelFonts(page)).toBe(6);
+  await rigLive(page);
   await expectCanDraw(page);
+  await expect(page.locator('#heroRarity')).toHaveText('LIVE');
+  expect(await logLength(page)).toBe(1);
+  await expect(page.locator('#backpack > *')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('斷網開頁 (卡池、LIVE 池、字型全掛) → 再試一次成功後, LIVE 池跟像素字也一起回來', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  let offline = true;
+  for (const u of [POOL, LIVE, FONT]) await page.route(u, (route) => offline ? route.abort('failed') : route.continue());
+  await page.goto(PAGE);
+  await expect(page.locator('#hint')).toHaveText('卡池載入失敗 (網路問題)。');
+  expect(await pixelFonts(page)).toBe(0);
+  offline = false;
+  await page.locator('#retry').click();
+  await expect(page.locator('#hint')).toContainText('點機器抽一張');
+  expect(await pixelFonts(page)).toBe(6);
+  await rigLive(page);
+  await expectCanDraw(page);
+  await expect(page.locator('#heroRarity')).toHaveText('LIVE');
+  expect(await logLength(page)).toBe(1);
+  await expect(page.locator('#backpack > *')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('卡池回 200 但內容不是卡池: 一樣「卡池載入失敗」+ 再試一次, 點機器不會炸', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  let broken = true;
+  await page.route(POOL, (route) => broken ? route.fulfill({ json: { meta: {} } }) : route.continue());
+  await page.goto(PAGE);
+  await expect(page.locator('#hint')).toHaveText('卡池載入失敗 (資料不完整)。');
+  await expect(page.locator('#retry')).toBeVisible();
+  await clickKnob(page);
+  await expect(page.locator('#hint')).toHaveText('卡池載入失敗 (資料不完整)。');
+  await expect(page.locator('#hero')).toBeHidden();
+  broken = false;
+  await page.locator('#retry').click();
+  await expectCanDraw(page);
+  expect(errors).toEqual([]);
+});
+
+test('再試一次同時被觸發兩次: 只重抓一次, 圖鑑只建一個', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  let broken = true, hits = 0;
+  await page.route(POOL, (route) => { hits++; return broken ? route.abort('failed') : route.continue(); });
+  await page.goto(PAGE);
+  await expect(page.locator('#retry')).toBeVisible();
+  broken = false;
+  await page.evaluate(() => { const b = document.getElementById('retry')!; b.click(); b.click(); });
+  await expectCanDraw(page);
+  expect(hits).toBe(2);
+  await expect(page.locator('#backpack > *')).toHaveCount(1);
+  expect(await logLength(page)).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -57,17 +120,21 @@ test('卡池 500: 講人話 + 「再試一次」, 按了真的重抓, 成功後�
   await clickKnob(page);
   await expect(page.locator('#hero')).toBeHidden();
 
-  // 還是壞的: 再按一次照樣回到同一個畫面
-  await retry.click();
+  // 鍵盤連續重試: 還是壞的 → 回到同一個畫面, 焦點還在按鈕上, 不用重新找
+  await retry.focus();
+  await page.keyboard.press('Enter');
   await expect.poll(() => hits).toBe(2);
   await expect(hint).toHaveText('卡池載入失敗 (500)。');
-  await expect(retry).toBeVisible();
+  await expect(retry).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => hits).toBe(3);
+  await expect(hint).toHaveText('卡池載入失敗 (500)。');
+  await expect(retry).toBeFocused();
 
   broken = false;
-  await retry.focus();
-  await page.keyboard.press('Enter');          // 鍵盤也按得到
+  await page.keyboard.press('Enter');
   await expectCanDraw(page);
-  expect(hits).toBe(3);
+  expect(hits).toBe(4);
   expect(errors).toEqual([]);
 });
 
@@ -101,10 +168,10 @@ test('卡池一直不回 (網路卡住): 20 秒後放棄, 出「再試一次」,
   // 重試又卡住: 回到載入中, 再 20 秒一樣出重試 (不會因為上一輪的計時器提早跳)
   await retry.click();
   await expect(hint).toHaveText('載入中…');
-  await expect(retry).toBeHidden();
-  await page.clock.fastForward(19_000);
+  await expect(retry).toBeDisabled();                                         // 重試中按鈕關著但不藏
+  await page.clock.fastForward(15_000);
   await expect(hint).toHaveText('載入中…');
-  await page.clock.fastForward(2_000);
+  await page.clock.fastForward(6_000);
   await expect(hint).toHaveText('卡池載入失敗 (等太久沒有回應)。');
 
   stall = false;
@@ -118,14 +185,29 @@ test('卡池一直不回 (網路卡住): 20 秒後放棄, 出「再試一次」,
   expect(errors).toEqual([]);
 });
 
-test('LIVE 池一直不回: 不拖住整頁, 等一下就照常能抽', async ({ page }) => {
+test('LIVE 池卡住: 不拖住整頁, 等一下就照常能抽; 晚到的照樣放進 LIVE 池', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.clock.install();
-  await page.route(LIVE, () => undefined);
+  const held: Route[] = [];
+  await page.route(LIVE, (route) => { held.push(route); });
   await page.goto(PAGE);
   await expect(page.locator('#hint')).toHaveText('載入中…');
   await page.clock.fastForward(9_000);
+  await rigLive(page);
   await expectCanDraw(page);
+  await expect(page.locator('#heroRarity')).not.toHaveText('LIVE');           // LIVE 池還沒到, 降級
+  await page.locator('#heroKeep').click();
+  await expect(page.locator('#hint')).toHaveText('再點機器抽下一張');
+
+  const arrived = page.waitForResponse((r) => r.url().endsWith('/gacha/live_pool.json'));
+  for (const r of held) await r.continue();
+  await (await arrived).finished();
+  await expect(async () => {
+    if (await page.locator('#hero').isVisible()) await page.locator('#heroKeep').click();
+    await expect(page.locator('#hero')).toBeHidden();
+    await clickKnob(page);
+    await expect(page.locator('#heroRarity')).toHaveText('LIVE', { timeout: 1000 });
+  }).toPass();
   expect(errors).toEqual([]);
 });
 
@@ -137,15 +219,38 @@ test('LIVE 池 500: 照常能抽', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('像素字型一直不回: 不拖住整頁, 等一下就照常能抽', async ({ page }) => {
+test('像素字型卡住: 不拖住整頁, 等一下就照常能抽; 晚到之後縮圖跟開著的卡會重畫', async ({ page, request }) => {
   const errors = watchPageErrors(page);
+  // 圖鑑裡先有一張, 才有縮圖可以比
+  const pool = await (await request.get('/gacha/pool.json')).json();
+  const song = pool.pool[0];
+  await page.addInitScript((id) => {
+    if (!localStorage.getItem('nishina-gacha-log'))
+      localStorage.setItem('nishina-gacha-log', JSON.stringify([{ id, rarity: 'N', seed: 7, ts: 1 }]));
+  }, `${song.id}#${song.lines[0].i}`);
   await page.clock.install();
-  await page.route(FONT, () => undefined);
+  const held: Route[] = [];
+  await page.route(FONT, (route) => { held.push(route); });
   // 字型卡住的時候 load 事件不會來 (站殼 CSS 也在等同一批字型), 不能等它
   await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#hint')).toHaveText('載入中…');
   await page.clock.fastForward(9_000);
-  await expectCanDraw(page);
+  await expect(page.locator('#hint')).toContainText('點機器抽一張');
+  expect(await pixelFonts(page)).toBe(0);
+  const slot = page.locator('#backpack .bp-slot.has-art').first();
+  await expect(slot).toBeVisible();
+  const thumb = () => slot.evaluate((e) => (e as HTMLElement).style.backgroundImage);
+  const hero = () => page.locator('#heroCard').evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  await clickKnob(page);
+  await expect(page.locator('#hero')).toBeVisible();
+  const thumb0 = await thumb(), hero0 = await hero();
+  expect(thumb0).toContain('data:image/png');
+
+  for (const r of held.splice(0)) await r.continue();
+  await expect.poll(async () => { for (const r of held.splice(0)) await r.continue(); return pixelFonts(page); }).toBe(6);
+  await expect.poll(thumb).not.toBe(thumb0);
+  await expect.poll(hero).not.toBe(hero0);
+  expect(await logLength(page)).toBe(2);                                      // 重畫不會多記一筆
   expect(errors).toEqual([]);
 });
 
