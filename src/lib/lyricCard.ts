@@ -35,6 +35,7 @@ const parsers = { ja: new Parser(jaModel), zh: new Parser(zhHantModel) };
 // 手寫字型: 第一次開卡片才把 Google Fonts 的 CSS 掛上去, 等它載完再等這次要用到的字
 let fontsCss: Promise<void> | null = null;
 const FONT_WAIT = 5000;
+let fontsSlow = false;
 export async function loadFonts(text: string) {
   fontsCss ??= new Promise<void>(res => {
     const l = document.createElement('link');
@@ -43,12 +44,14 @@ export async function loadFonts(text: string) {
     document.head.append(l);
   });
   // 字型 (CSS 或字型檔) 卡住不回: 最多等 5 秒, 等不到就先用系統字畫, 不要一直「拿紙筆中」
+  // 等不到過一次就記住, 之後 (切選項重畫) 不再每次都等 5 秒
+  if (fontsSlow) return;
   await Promise.race([
     fontsCss.then(() => Promise.all([
       document.fonts.load('56px "Klee One"', text), document.fonts.load('600 56px "Klee One"', text),
       document.fonts.load('44px "LXGW WenKai TC"', text),
     ])).catch(() => {}),
-    new Promise<void>(res => setTimeout(res, FONT_WAIT)),
+    new Promise<void>(res => setTimeout(() => { fontsSlow = true; res(); }, FONT_WAIT)),
   ]);
 }
 
