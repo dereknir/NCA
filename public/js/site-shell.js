@@ -17,7 +17,13 @@
   const norm = p => (p.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/');
 
   let indexP = null;
-  const loadIndex = () => indexP ||= fetch('/site-index.json').then(r => r.json()).catch(() => null);
+  // 抓不到 (失敗、或 30 秒都不回) 就當沒有, 下次換頁再抓一次。init() 自己只等 8 秒, 見下面
+  let indexLate = false;
+  const loadIndex = () => indexP ||= (() => {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
+    return fetch('/site-index.json', { signal: ac.signal }).then(r => r.json())
+      .finally(() => clearTimeout(t)).catch(() => (indexP = null));
+  })();
 
   // 歌詞全文 (/lyrics-index.json): 指令列真的開始搜的時候才抓, 抓到之前照樣先列歌名、頁面
   let lyrP = null, LYR = null;
@@ -76,7 +82,7 @@
   // 頁首: 每組是一顆展開按鈕 (aria-expanded) + 一串連結。滑鼠滑過去照樣會開 (CSS :hover);
   // 鍵盤是按 Enter / 空白鍵開, Esc 關回按鈕上, Tab 離開那組就收起來
   function wireHeader(hd) {
-    if (hd.dataset.wired) return;
+    if (hd.dataset.wired || !hd.querySelector('.sh-burger')) return;   // 空的頁首 (靜態頁還沒補上) 先不綁, 補上了再來
     hd.dataset.wired = '1';
     const signal = fresh('header');
     const nav = hd.querySelector('.sh-nav'), burger = hd.querySelector('.sh-burger');
@@ -386,7 +392,16 @@
   async function init() {
     const hero = document.querySelector('[data-sh-hero]');
     let hd = document.querySelector('[data-sh-header]');
-    const idx = await loadIndex();
+    // 頁首已經在 HTML 裡的頁先綁按鈕, 不等選單資料 (它卡住的時候「選單」不能跟著按不動)
+    const hd0 = hd?.children.length ? hd : document.querySelector('.sh-hd');
+    if (hd0?.querySelector('.sh-burger')) wireHeader(hd0);
+    // 最多等 8 秒就先往下走 (星空照畫); 資料晚到再跑一次把指令列、快捷鍵補上
+    const got = await Promise.race([loadIndex(), new Promise(r => setTimeout(r, 8000))]);
+    if (got === undefined && !indexLate) {
+      indexLate = true;
+      loadIndex().then(i => { indexLate = false; if (i) init(); });
+    }
+    const idx = got || null;
     if (idx && hd && !hd.children.length) hd.innerHTML = headerHTML(idx, currentItem(idx));
     hd = hd || document.querySelector('.sh-hd');
     if (hd) wireHeader(hd);
