@@ -74,6 +74,12 @@ if (!shorts || shorts.length === 0) return null;
           <div class="stage-video-shell">
             <div id="stage-player" class="stage-player"></div>
           </div>
+          <!-- 錯誤訊息只蓋影片這一塊: 關閉鈕、版本、縮圖、歌詞都還點得到 -->
+          <div class="stage-error" hidden>
+            <p class="stage-error-msg" role="alert">此影片不允許嵌入</p>
+            <button type="button" class="stage-error-retry" hidden>↻ 再試一次</button>
+            <a class="stage-error-link" href="#" target="_blank" rel="noopener">到 YouTube 觀看 →</a>
+          </div>
         </div>
         <div class="stage-wave" aria-hidden="true"><div class="cap"></div><div class="wv"></div></div>
         <div class="stage-strip-wrap">
@@ -95,11 +101,6 @@ if (!shorts || shorts.length === 0) return null;
       </div>
     </div>
 
-    <div class="stage-error" hidden>
-      <p class="stage-error-msg">此影片不允許嵌入</p>
-      <button type="button" class="stage-error-retry" hidden>↻ 再試一次</button>
-      <a class="stage-error-link" href="#" target="_blank" rel="noopener">到 YouTube 觀看 →</a>
-    </div>
   </div>
 </dialog>
 
@@ -347,6 +348,7 @@ if (!shorts || shorts.length === 0) return null;
     gap: 0.5rem;
   }
   .stage-video-wrap {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -544,8 +546,9 @@ if (!shorts || shorts.length === 0) return null;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
-    background: rgba(10, 10, 16, 0.85);
+    gap: 0.75rem;
+    border-radius: 0.75rem;
+    background: rgba(10, 10, 16, 0.92);
     backdrop-filter: blur(6px);
   }
   .stage-error-msg {
@@ -576,13 +579,15 @@ if (!shorts || shorts.length === 0) return null;
   }
   .stage-error-retry:hover { background: rgba(255, 255, 255, 0.14); }
   /* 播放器還沒來 (YouTube 還在載): 黑框裡先有一行字, 不要整塊黑 */
-  .stage-player:empty {
+  div.stage-player:empty {
     display: grid;
     place-items: center;
     color: rgba(255, 255, 255, 0.75);
     font-size: 0.9rem;
   }
-  .stage-player:empty::before { content: '播放器載入中…'; }
+  div.stage-player:empty::before { content: '播放器載入中…'; }
+  /* 出錯誤訊息的時候底下不要再疊一行「載入中」 */
+  .stage-video-wrap:has(.stage-error:not([hidden])) div.stage-player:empty::before { content: none; }
 
   /* ── 手機堆疊: 影片 + 縮圖固定在上, 只有歌詞欄自己捲 (跟隨置中 = 歌詞可見區的中央) ── */
   @media (max-width: 1023px) {
@@ -743,9 +748,20 @@ if (!shorts || shorts.length === 0) return null;
   const API_WAIT = 20000;
   const API_SRC = 'script[src*="youtube.com/iframe_api"]';
   let apiBusy = false, apiTimer = 0, apiHooked = false;
+  let apiScript: HTMLScriptElement | null = null, apiTries = 0;   // 我自己掛的那支 <script> (「連播這句」掛的不歸我管)、試過幾次
+  const apiClock = () => { clearTimeout(apiTimer); apiTimer = window.setTimeout(() => apiFail(false), API_WAIT); };
+  /** 建了但還沒好的播放器: 拆掉、補回空的 div, 之後才有地方重建 */
+  function dropPlayer() {
+    if (state.player) { try { state.player.destroy?.(); } catch {} }
+    state.player = null; state.ready = false;
+    playerEl = document.createElement('div');
+    playerEl.id = 'stage-player'; playerEl.className = 'stage-player';
+    playerShell.replaceChildren(playerEl);
+  }
 
   function makePlayer() {
     if (!apiBusy || state.player || !window.YT?.Player) return;
+    apiClock();   // API 到了, 建播放器另外再給 20 秒 (慢網路兩段加起來常常超過)
     const p: YTPlayerLike = state.player = new window.YT.Player(playerEl, {
       width: '100%',
       height: '100%',
@@ -776,36 +792,37 @@ if (!shorts || shorts.length === 0) return null;
 
   function apiFail(net: boolean) {
     clearTimeout(apiTimer); apiBusy = false;
-    // 沒結果的 <script> 拿掉, 重試才會真的重抓 (留著的話下次以為還在載)
-    document.querySelectorAll(API_SRC).forEach(s => s.remove());
-    // 建了但一直沒好的播放器: 拆掉、補回空的 div, 重試才有地方重建
-    if (state.player) { try { state.player.destroy?.(); } catch {} }
-    state.player = null; state.ready = false;
-    playerEl = document.createElement('div');
-    playerEl.id = 'stage-player'; playerEl.className = 'stage-player';
-    playerShell.replaceChildren(playerEl);
+    // 我掛的那支沒結果的 <script> 拿掉 (別人掛的不動)
+    apiScript?.remove(); apiScript = null;
+    dropPlayer();
     showError(state.activeShort?.videoId || '', net ? '連不上 YouTube，播放器載不進來' : 'YouTube 播放器載太久了', true);
   }
 
   function ensurePlayer() {
     if (state.player || apiBusy) return;
     apiBusy = true;
-    clearTimeout(apiTimer); apiTimer = window.setTimeout(() => apiFail(false), API_WAIT);
+    apiClock();
     if (window.YT?.Player) return makePlayer();
     if (!apiHooked) {   // 只掛一次, 重試不要一層包一層
       apiHooked = true;
       const prev = window.onYouTubeIframeAPIReady;
       window.onYouTubeIframeAPIReady = () => { prev?.(); makePlayer(); };
     }
-    let s = document.querySelector<HTMLScriptElement>(API_SRC);
+    // 第一次: 頁面上已經有人在載 (連播這句) 就搭它的; 重試一律自己重掛一支
+    let s = apiTries ? null : document.querySelector<HTMLScriptElement>(API_SRC);
     if (!s) {
       // 上次 iframe_api 有到、它自己再去抓的那包沒到: 不清掉它會以為還在載, 重抓什麼都不做
       if (window.YT && !window.YT.Player) window.YT = undefined;
-      s = document.createElement('script');
-      s.src = 'https://www.youtube.com/iframe_api';
+      apiScript?.remove();
+      s = apiScript = document.createElement('script');
+      // 重試的網址加個編號: 同一個網址瀏覽器會排在上次卡住的那個後面等, 等於沒重抓
+      s.src = 'https://www.youtube.com/iframe_api' + (apiTries ? `?r=${apiTries}` : '');
       document.body.appendChild(s);
     }
-    s.addEventListener('error', () => { if (apiBusy && !state.player) apiFail(true); });
+    apiTries++;
+    const mine = s;
+    // 只認還掛在頁面上的這一支: 上一輪被拿掉的那支晚到的失敗不算
+    mine.addEventListener('error', () => { if (mine.isConnected && apiBusy && !state.player) apiFail(true); });
   }
 
   /* ==== 版本 tabs & 縮圖 strip ==== */
@@ -1179,6 +1196,8 @@ if (!shorts || shorts.length === 0) return null;
     delete stage.dataset.open;
     if (stage.open) stage.close();
     stopPoll();
+    // 還在載就關掉: 計時停掉 (不然 20 秒後在關著的舞台裡出錯誤訊息), 建到一半的播放器拆掉, 下次打開重新來
+    if (apiBusy) { clearTimeout(apiTimer); apiBusy = false; if (state.player) dropPlayer(); }
     // 清歌詞 clone 以釋放記憶體
     setTimeout(() => {
       if (stage.dataset.open !== 'true') {
