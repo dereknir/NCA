@@ -153,6 +153,31 @@ test('還沒載的時候用鍵盤按播放 (Enter) 也會載、會播', async ({
   expect(net.api()).toBe(1);
 });
 
+// 下面那排中間那顆以前一開頁就寫「⏸ 暫停」, 還沒開播時按了什麼都不會發生 (鍵盤 / 報讀器按了沒有任何回饋)。
+// 現在沒在播的時候它就是播放鈕, 開播後才變暫停
+test('還沒開播: 控制列中間那顆是「播放」, 按了會載、會播, 之後才變「暫停」', async ({ page }) => {
+  const net = await stub(page);
+  await page.goto(PAGE);
+  const play = page.locator('[data-play]');
+  await expect(play).toContainText('播放');
+  await expect(play).not.toContainText('暫停');
+  await play.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(page.locator('[data-start]')).toBeHidden();
+  await expect(play).toContainText('暫停');
+  expect(net.api()).toBe(1);
+  // 開播後照舊: 按一下暫停、再按繼續
+  await play.click();
+  await expect(play).toContainText('繼續');
+  await play.click();
+  await expect(play).toContainText('暫停');
+  const box = (await play.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+});
+
 test('還沒載的時候用鍵盤選時間軸的格子 (空白鍵): 載好直接去那一段', async ({ page }) => {
   const net = await stub(page);
   await page.goto(PAGE);
