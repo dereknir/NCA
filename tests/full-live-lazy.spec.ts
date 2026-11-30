@@ -178,6 +178,27 @@ test('還沒開播: 控制列中間那顆是「播放」, 按了會載、會播,
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
 });
 
+test('控制列中間那顆: 載不到時按它等於「再試一次」; 播完變回「播放」, 再按從第一段重聽', async ({ page }) => {
+  const net = await stub(page, 'abort');
+  await page.goto(PAGE);
+  const play = page.locator('[data-play]'), start = page.locator('[data-start]');
+  await play.click();
+  await expect(start).toContainText('再試一次');
+  net.mode = 'ok';
+  await play.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(play).toContainText('暫停');
+  // 跳到最後一段再按下一段 = 播完
+  await page.locator('.flp-seg').last().click();
+  await page.locator('[data-next]').click();
+  await expect(start).toContainText('再聽一次');
+  await expect(play).toContainText('播放');
+  await play.click();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+});
+
 test('還沒載的時候用鍵盤選時間軸的格子 (空白鍵): 載好直接去那一段', async ({ page }) => {
   const net = await stub(page);
   await page.goto(PAGE);
