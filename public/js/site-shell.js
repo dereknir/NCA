@@ -406,7 +406,11 @@
       loadIndex().then(i => { indexLate = false; if (i) init(); });
     }
     const idx = got || null;
-    if (idx && hd && !hd.querySelector('.sh-burger')) hd.innerHTML = headerHTML(idx, currentItem(idx));
+    if (idx && hd && !hd.querySelector('.sh-burger')) {
+      const onLogo = document.activeElement?.matches('[data-sh-header] .sh-logo');
+      hd.innerHTML = headerHTML(idx, currentItem(idx));
+      if (onLogo) hd.querySelector('.sh-logo').focus();   // 鍵盤正停在先放的站名上: 換完焦點還給新的, 不掉回頁首
+    }
     hd = hd || document.querySelector('.sh-hd');
     if (hd) wireHeader(hd);
 
@@ -424,11 +428,10 @@
       hero.dataset.drawn = '1';
       const bg = hero.querySelector('.sh-hero-bg');
       if (hero.dataset.cover) mosaic(bg, hero.dataset.cover);
-      else {
-        starfield(bg, pkey ? pkey.length * 7.3 : 3);
-        if (planet && hero.dataset.orb !== 'off') orb(hero, planet);
-      }
+      else starfield(bg, pkey ? pkey.length * 7.3 : 3);
     }
+    // 行星不跟星空綁在一起: 靜態頁的配色要靠選單資料, 資料 8 秒後才到的話星空已經畫了, 行星這時候補
+    if (hero && planet && !hero.dataset.cover && hero.dataset.orb !== 'off' && !hero.querySelector('.sh-orb')) orb(hero, planet);
     if (idx) { buildCli(idx); buildHelp(idx); }   // ClientRouter 換頁會換掉 body, 指令列、說明要重建 (自己防重複)
     if (idx && !window.__shellKeys) {
       window.__shellKeys = true;
