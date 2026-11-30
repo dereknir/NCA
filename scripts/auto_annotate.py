@@ -227,8 +227,9 @@ def _chain_from(lines, hira, j0):
             # 同一段文字前面也有一樣好的位置 (例如連續兩句歌詞一模一樣, ASR 兩次都轉到): 取前面那個,
             # 不然這句會吃掉後一次、下一句就沒有文字可對
             early = fuzz.partial_ratio_alignment(lh, hira[pos:pos + al.dest_start], score_cutoff=al.score - TIE_EARLY)
-            # 前面那段比這句短時, rapidfuzz 會拿那段去比句子的一部分 (例如回音只唱了句尾) → 要從句子開頭對起才換
-            if early is not None and early.src_start <= len(lh) // 4:
+            # 前面那段比這句短時, rapidfuzz 會拿那段去比句子的一部分 (例如回音只唱了句尾 / 句頭) → 要從句子開頭對起、
+            # 而且對到句子的大半段才換 (只唱半句的回音分數一樣是 100, 不能把句頭拉過去)
+            if early is not None and early.src_start <= len(lh) // 4 and early.src_end - early.src_start >= len(lh) * 3 // 4:
                 al = early
         misses = 0
         start = pos + al.dest_start
