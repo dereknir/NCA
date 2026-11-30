@@ -12,7 +12,9 @@ const THUMB = /^https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/(hq|mq)default\.jpg$/;
 // window.__yt 記下建了幾支、拆了幾支、load 過哪些影片。測試可以先設:
 //   window.__ytStartMs = load 之後停在 -1 多久才開播 (慢網路冷啟動; 預設 100)
 //   window.__ytNoReady = true → 播放器建了但不叫 onReady (iframe 卡住), 之後用 window.__yt.ready.shift()() 一支一支補叫
-const FAKE_YT = `window.__yt = window.__yt || { made: 0, destroyed: 0, loads: [], ready: [] };
+// destroy 之後再叫它任何方法就丟例外, 並記在 window.__yt.dead (真的 YouTube 拆掉的播放器再用也是壞的; 抓「用到已拆掉的播放器」)。
+// window.__yt.active = 每支 onReady 當下 navigator.userActivation.isActive 是多少 (確認測試真的等到點擊過期)
+const FAKE_YT = `window.__yt = window.__yt || { made: 0, destroyed: 0, loads: [], ready: [], dead: [], active: [] };
 window.YT = { Player: function (el, o) {
   const f = document.createElement('iframe'); f.title = 'YouTube video player'; f.src = 'about:blank'; el.replaceWith(f);
   let vid = '', pos = 0, at = 0, on = false, st = -1;
@@ -25,8 +27,11 @@ window.YT = { Player: function (el, o) {
   this.seekTo = (s) => { pos = s; at = performance.now(); };
   this.mute = this.unMute = this.setVolume = () => {};
   this.getPlayerState = () => st; this.getCurrentTime = () => cur(); this.getDuration = () => 600; this.getIframe = () => f;
-  this.destroy = () => { window.__yt.destroyed++; f.remove(); };
-  const ready = () => o.events.onReady({ target: this });
+  let gone = false;
+  for (const m of Object.keys(this)) { const fn = this[m];
+    this[m] = (...a) => { if (gone) { window.__yt.dead.push(m); throw new Error('用到已拆掉的播放器: ' + m); } return fn(...a); }; }
+  this.destroy = () => { gone = true; window.__yt.destroyed++; f.remove(); };
+  const ready = () => { window.__yt.active.push(navigator.userActivation && navigator.userActivation.isActive); o.events.onReady({ target: this }); };
   if (window.__ytNoReady) window.__yt.ready.push(ready); else setTimeout(ready);
 } }; window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`;
 
@@ -49,7 +54,7 @@ async function stub(page: Page, mode: Mode = 'ok') {
   });
   return ctl;
 }
-const yt = (page: Page) => page.evaluate(() => (window as any).__yt as { made: number; destroyed: number; loads: string[] } | undefined);
+const yt = (page: Page) => page.evaluate(() => (window as any).__yt as { made: number; destroyed: number; loads: string[]; dead: string[]; active: boolean[] } | undefined);
 const apiScripts = (page: Page) => page.locator('script[src*="youtube.com/iframe_api"]');
 const segs = (page: Page) => page.evaluate(() => JSON.parse(document.querySelector<HTMLElement>('[data-flp]')!.dataset.song!).shorts.map((s: { v: string }) => s.v) as string[]);
 
@@ -199,6 +204,27 @@ test('控制列中間那顆: 載不到時按它等於「再試一次」; 播完�
   await expect(play).toContainText('暫停');
 });
 
+// 「再試一次」的畫面上不一定按那顆大的: 直接點時間軸的片段也是重試, 而且載好去的是點的那一段
+test('載不到的時候點時間軸的片段: 等於「再試一次」, 載好直接去那一段', async ({ page }) => {
+  const net = await stub(page, 'abort');
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]');
+  await start.click();
+  await expect(start).toContainText('再試一次');
+  expect(net.api()).toBe(1);
+  net.mode = 'ok';
+  const seg = page.locator('.flp-seg:not(.gap)').nth(2);
+  const i = await seg.getAttribute('data-i');
+  await seg.click();
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', i!);
+  await expect(start).toBeHidden();
+  expect(net.api()).toBe(2);
+  const y = (await yt(page))!;
+  expect(y.made).toBe(2);
+  expect(y.loads.length).toBe(1);                         // 沒有先去播第 1 段再跳
+});
+
 test('還沒載的時候用鍵盤選時間軸的格子 (空白鍵): 載好直接去那一段', async ({ page }) => {
   const net = await stub(page);
   await page.goto(PAGE);
@@ -226,11 +252,40 @@ test('還沒載的時候點歌詞: 載好從那一句的段落開始', async ({ 
   expect((await yt(page))!.loads.length).toBeGreaterThan(0);
 });
 
-// 載太久, 好的時候那一下點擊已經不算數 (navigator.userActivation.isActive = false): 不能自己開播 (會被擋),
+// 慢網路: 按了播放、iframe API 過 6 秒多才到, 那一下點擊早就過期 (isActive 只撐 5 秒左右)。以前看 isActive → 跳「再按一次播放」,
+// 慢網路的人每次都要按兩次。Chrome / Firefox 准不准有聲播放看的是這一頁有沒有被按過 (hasBeenActive, 不會過期) → 照樣只按一次。
+// 這裡是真的等 6.5 秒 (點擊過期是瀏覽器自己算的, 假時鐘快轉不了)。從按下去到播放器好了這中間不能碰 page.evaluate / expect(locator):
+// Playwright 在頁面裡跑東西會被瀏覽器當成又按了一次, 點擊就不會過期 → 只在 node 這邊乾等, 最後用 __yt.active 確認真的過期了
+test('載入花了 6 秒多 (點擊早就過期): 還是只按一次就開播, 不會跳「再按一次播放」', async ({ page }) => {
+  const net = await stub(page);
+  let release!: () => void;
+  net.hold = new Promise<void>((r) => { release = r; });
+  await page.goto(PAGE);
+  const seg = page.locator('.flp-seg:not(.gap)').nth(1);
+  const i = await seg.getAttribute('data-i');
+  await seg.click();
+  const start = page.locator('[data-start]');
+  await new Promise((r) => setTimeout(r, 6500));
+  release();
+  await new Promise((r) => setTimeout(r, 1000));          // iframe_api 回來、兩支 onReady (這段也不能碰頁面)
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', i!);
+  await expect(start).toBeHidden();
+  await expect(page.locator('[data-say]')).toHaveText('');
+  const y = (await yt(page))!;
+  expect(y.active, '播放器好的時候點擊應該已經過期 (不然這個測試沒測到東西)').toEqual([false, false]);
+  expect(y.loads.length).toBe(1);
+  expect(net.api()).toBe(1);
+  // 真的在走, 沒有卡在「點一下繼續」
+  await expect(page.locator('[data-now]')).not.toHaveText('0:00', { timeout: 8000 });
+  await expect(start).toBeHidden();
+});
+
+// 這一頁從來沒被按過 (hasBeenActive = false, 例如不是使用者按的點擊): 不能自己開播 (會被擋),
 // 要換成看得懂的「再按一次播放」, 而且記得原本要去哪一段
-test('播放器好的時候點擊已經過期: 顯示「再按一次播放」, 再按就從原本點的那段開始', async ({ page }) => {
+test('這一頁沒被按過就載好了: 顯示「再按一次播放」, 再按就從原本點的那段開始', async ({ page }) => {
   await page.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, 'userActivation', { configurable: true, get: () => ({ isActive: false, hasBeenActive: true }) });
+    Object.defineProperty(Navigator.prototype, 'userActivation', { configurable: true, get: () => ({ isActive: false, hasBeenActive: false }) });
   });
   const net = await stub(page);
   await page.goto(PAGE);
@@ -402,6 +457,50 @@ test('播放器建了但一直沒好: 「再試一次」會拆掉重建, 被拆�
   await expect(page.locator('[data-say]')).toHaveText('');
   expect((await yt(page))!.loads.length).toBe(1);
   expect(net.api()).toBe(1);                              // iframe_api 本身有載到, 不用再抓
+  expect((await yt(page))!.dead, '用到已拆掉的播放器').toEqual([]);
+});
+
+// 等了 30 秒放棄、畫面上是「再試一次」, 這時候那兩支才好 (onReady 晚到): 以前會當成載好了、自己從第一段開播 —
+// 畫面上明明寫載不到, 聲音卻自己出來。放棄的那批晚到的事件一律不算, 要等使用者自己按
+test('等太久放棄之後播放器才好 (onReady 晚到): 停在「再試一次」不會自己開播, 點片段重試去那一段', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__ytNoReady = true; });
+  const net = await stub(page);
+  await page.clock.install();
+  await page.goto(PAGE);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await start.click();
+  await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
+  await page.clock.fastForward(31_000);
+  await expect(start).toContainText('再試一次');
+  // 放棄之後那兩支才回 onReady
+  await page.evaluate(() => { const r = (window as any).__yt.ready; r.shift()(); r.shift()(); });
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(1000);
+  await page.waitForTimeout(200);
+  expect(await start.isVisible(), '「再試一次」不見了').toBe(true);
+  await expect(start).toContainText('再試一次');
+  await expect(start).toContainText('載太久');
+  await expect(play).toContainText('播放');
+  await expect(play).not.toContainText('暫停');
+  await expect(page.locator('.flp-seg.cur')).toHaveCount(0);
+  await expect(page.locator('.flp-pl.on')).toHaveCount(0);
+  expect((await yt(page))!.loads, '放棄之後自己開播了').toEqual([]);
+  // 這時候點時間軸的片段 = 再試一次: 重建兩支, 好了去點的那一段
+  const seg = page.locator('.flp-seg:not(.gap)').nth(2);
+  const i = await seg.getAttribute('data-i');
+  await seg.click();
+  await expect.poll(async () => (await yt(page))!.made).toBe(4);
+  expect((await yt(page))!.destroyed).toBe(2);
+  await expect(start).toHaveAttribute('aria-busy', 'true');
+  await page.evaluate(() => { const r = (window as any).__yt.ready; r.shift()(); r.shift()(); });
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', i!);
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+  const y = (await yt(page))!;
+  expect(y.loads.length).toBe(1);
+  expect(y.dead, '用到已拆掉的播放器').toEqual([]);
+  expect(net.api()).toBe(1);
 });
 
 // iframe_api 有載到、放了 window.YT, 但它自己再去抓的 widget 沒到 (沒有 YT.Player): 重試要把卡住的 YT 清掉重抓
