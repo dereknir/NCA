@@ -88,28 +88,56 @@ for (const [path, limit] of PAGES) {
 test('小檔沒收的字 (之後才出現的字) 有退路: 從全站大檔補, 照樣是像素字', async ({ page }) => {
   const got = await open(page, '/about/');
   expect(got.filter((g) => BIG.test(g.path))).toEqual([]);
-  // 找一個大檔有、這頁小檔沒收的漢字塞進頁面
-  const ch = await page.evaluate(() => {
-    const st = document.querySelector('style[data-page-px]')!.textContent!;
-    const mine = st.split('@font-face').find((f) => f.includes("'PX-ZH'"))!;
-    for (const c of '鱗鯨鷹麒麟齒龜霧靄驟雛雙釀鑰闖') if (!mine.includes('U+' + c.codePointAt(0)!.toString(16).toUpperCase())) return c;
+  // 找一個「別頁有 (歌詞列表)、這頁小檔沒收、大檔的 unicode-range 有收」的漢字塞進頁面。
+  // 站上出現過又在大檔 unicode-range 裡的字, 字型檔裡一定有 (沒有的 build 時會從 unicode-range 挖掉) → 大檔一定會被抓
+  const ch = await page.evaluate(async () => {
+    const parse = (s: string) => [...s.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/gi)].map((m) => [parseInt(m[1], 16), m[2] ? parseInt(m[2], 16) : parseInt(m[1], 16)]);
+    const has = (r: number[][], c: number) => r.some(([a, b]) => c >= a && c <= b);
+    let small: number[][] = [], big: number[][] = [];
+    for (const sheet of [...document.styleSheets]) {
+      let rules: CSSRule[] = [];
+      try { rules = [...sheet.cssRules]; } catch { continue; }
+      for (const r of rules) {
+        if (!(r instanceof CSSFontFaceRule) || r.style.getPropertyValue('font-family').replace(/["']/g, '') !== 'PX-ZH') continue;
+        const src = r.style.getPropertyValue('src'), range = parse(r.style.getPropertyValue('unicode-range'));
+        if (src.includes('/fonts/pixel/page/')) small = range;
+        else if (src.includes('/fonts/pixel/fp12-site-zh_hant.woff2')) big = range;
+      }
+    }
+    const other = new DOMParser().parseFromString(await (await fetch('/translations/')).text(), 'text/html').body.textContent ?? '';
+    for (const c of other) {
+      const cp = c.codePointAt(0)!;
+      if (cp >= 0x4e00 && cp <= 0x9fff && !has(small, cp) && has(big, cp)) return c;
+    }
     return '';
   });
-  expect(ch).not.toBe('');
-  const big = page.waitForResponse((r) => new URL(r.url()).pathname === '/fonts/pixel/fp12-site-zh_hant.woff2', { timeout: 10_000 }).catch(() => null);
+  expect(ch, '歌詞列表上找不到 /about/ 小檔沒收的漢字 (換一頁來找)').not.toBe('');
+  const big = page.waitForResponse((r) => new URL(r.url()).pathname === '/fonts/pixel/fp12-site-zh_hant.woff2', { timeout: 10_000 });
   await page.evaluate((c) => {
     const s = document.createElement('span');
     s.id = 'n74-probe';
-    s.style.cssText = "font: 12px 'PX-ZH', 'PX-JA', monospace; position: fixed; top: 0; left: 0;";
+    s.style.cssText = "font: 12px 'PX-ZH', monospace; position: fixed; top: 0; left: 0;";
     s.textContent = c;
     document.body.appendChild(s);
   }, ch);
-  const r = await big;
-  // 這個字全站字集裡不一定有 (沒有的話大檔也不會抓, 走系統字); 有抓就要成功
-  if (r) expect(r.status()).toBe(200);
+  expect((await big).status(), '小檔沒收的字要去抓大檔').toBe(200);
   await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'PX-ZH' && f.status === 'loaded' && !!f.unicodeRange && !f.unicodeRange.startsWith('U+20,')))).toBe(true);
   expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
-  expect(await page.locator('#n74-probe').evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThan(0);
+  // 真的是用像素字畫的, 不是掉到後備字型: 同一個字用「PX-ZH, monospace」跟只用 monospace 畫出來的點陣要不一樣
+  const same = await page.evaluate((c) => {
+    const draw = (font: string) => {
+      const cv = document.createElement('canvas');
+      cv.width = 48; cv.height = 48;
+      const g = cv.getContext('2d')!;
+      g.font = font; g.textBaseline = 'top'; g.fillText(c, 4, 4);
+      return g.getImageData(0, 0, 48, 48).data;
+    };
+    const a = draw("24px 'PX-ZH', monospace"), b = draw('24px monospace');
+    return { same: a.every((v, i) => v === b[i]), ink: a.some((v) => v > 0) };
+  }, ch);
+  expect(same.ink, '字有畫出來').toBe(true);
+  expect(same.same, `「${ch}」不該跟後備字型畫得一模一樣`).toBe(false);
 });
 
 test('歌詞頁: DotGothic16 換成這首歌自己的小檔, 像素字比以前少一半', async ({ page }) => {
