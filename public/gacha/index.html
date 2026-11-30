@@ -88,6 +88,7 @@
         font-size:13px;cursor:pointer;font-family:inherit}
   #hero button:hover,#modal button:hover,#retry:hover{border-color:var(--artist-accent)}
   #retry{margin-top:10px}
+  #retry:disabled{opacity:.55;cursor:wait}
   #heroSong a{color:var(--text);text-decoration:none}
   #heroSong a:hover{color:var(--artist-accent)}
 
@@ -566,7 +567,7 @@ const FONTS = [
 ];
 // 網路卡住 (請求一直不回、也不失敗) 時不能永遠停在「載入中…」。
 // 卡池是一定要的: 慢網路照樣等, 20 秒還沒回才放棄 (跟單字卡一樣), 出「再試一次」。
-// 字型跟 LIVE 池沒有也能抽 (字型退回系統字、LIVE 降級成 N), 最多等 8 秒就不等了。
+// 字型跟 LIVE 池沒有也能抽 (字型退回系統字、LIVE 降級), 最多等 8 秒就先讓人抽。
 const POOL_WAIT = 20000, EXTRA_WAIT = 8000;
 function fetchJson(url, ms) {
   const c = new AbortController();
@@ -577,37 +578,72 @@ function fetchJson(url, ms) {
     .catch(e => { throw { late, status: e && e.status, cause: e }; })
     .finally(() => clearTimeout(timer));
 }
-// 字型的 load() 沒辦法 abort: 個別失敗就略過, 整批最多等 EXTRA_WAIT; 晚到的照樣加進去, 之後畫的卡就會用到
-const fontsReady = Promise.race([
-  Promise.all(FONTS.map(([n, u]) => {
+// 字型跟 LIVE 池每次 boot 都看一下: 已經到的不重抓, 還在路上的繼續等它, 上次失敗的才重發。
+// 這樣斷網開頁、按「再試一次」成功之後, 像素字跟 LIVE 池也會一起回來。
+// 兩種都不 abort (字型的 load() 本來就不能), 只是最多等 EXTRA_WAIT; 晚到的照樣收。
+let ready = false, booting = false;
+const fontState = {};                       // 字型名 → 'busy' | 'ok' (失敗的拿掉, 下次再試)
+function loadFonts() {
+  let got = 0;
+  const jobs = FONTS.filter(([n]) => !fontState[n]).map(([n, u]) => {
+    fontState[n] = 'busy';
     const f = new FontFace(n, `url(${u})`);
-    return f.load().then(() => { document.fonts.add(f); }, () => {});
-  })),
-  new Promise(r => setTimeout(r, EXTRA_WAIT)),
-]);
-// 自動注入用的 LIVE 池 (從 annotation anchors 生的); 沒有、壞掉、等太久都當成空的
-const liveReady = fetchJson('/gacha/live_pool.json', EXTRA_WAIT).catch(() => []);
-
-async function boot() {
-  $('retry').hidden = true;
-  $('hint').textContent = '載入中…';
-  let pool;
-  try { pool = await fetchJson('/gacha/pool.json', POOL_WAIT); }
-  catch (e) {
-    $('hint').textContent = `卡池載入失敗 (${e.late ? '等太久沒有回應' : e.status ? e.status : '網路問題'})。`;
-    $('retry').hidden = false;
-    console.error(e.cause || e);
-    return;
-  }
-  try {
-    await fontsReady;
-    const auto = await liveReady;
-    POOL = pool;
-    log = loadLog();
-    if (Array.isArray(auto) && auto.length) {
+    return f.load().then(() => { document.fonts.add(f); fontState[n] = 'ok'; got++; },
+                         () => { delete fontState[n]; });
+  });
+  // 字型比畫面晚到: 已經用系統字畫好的縮圖、開著的卡要重畫, 不然整個 session 都是系統字
+  return Promise.all(jobs).then(() => { if (got && ready) redrawCards(); });
+}
+function redrawCards() {
+  thumbCache.clear();
+  backpack.refresh(log);
+  if (current && $('hero').classList.contains('show'))
+    renderCardTo($('heroCard'), current.song, current.line, current.seed, current.rarity);
+  if (modalCur && $('modal').classList.contains('show'))
+    renderCardTo($('modalCard'), modalCur.song, modalCur.line, modalCur.seed, modalCur.rarity);
+}
+// 自動注入用的 LIVE 池 (從 annotation anchors 生的)。pickIdentity 每次抽都現讀 CURATED.LIVE, 晚注入沒問題
+let liveJob = null;
+function loadLive() {
+  return liveJob ||= fetch('/gacha/live_pool.json')
+    .then(r => { if (!r.ok) throw r.status; return r.json(); })
+    .then(auto => {
+      if (!Array.isArray(auto)) return;
       const seen = new Set(CURATED.LIVE);
       for (const id of auto) if (!seen.has(id)) { CURATED.LIVE.push(id); seen.add(id); }
-    }
+    })
+    .catch(() => { liveJob = null; });      // 沒有 live_pool 也沒差, 全池降級; 下次 boot 再試
+}
+
+async function boot() {
+  if (booting || ready) return;             // 不會同時跑兩個, 也不會建兩個圖鑑
+  booting = true;
+  const btn = $('retry');
+  const hadFocus = document.activeElement === btn;
+  btn.disabled = true;                      // 重試中不藏, 只關掉: 藏掉的話鍵盤焦點會掉回 body
+  $('hint').textContent = '載入中…';
+  const extras = Promise.race([
+    Promise.all([loadFonts(), loadLive()]),
+    new Promise(r => setTimeout(r, EXTRA_WAIT)),
+  ]);
+  let pool;
+  try {
+    pool = await fetchJson('/gacha/pool.json', POOL_WAIT);
+    if (!pool || !Array.isArray(pool.pool)) throw { bad: true };   // 200 但不是卡池 (被換成別的東西)
+  } catch (e) {
+    $('hint').textContent = `卡池載入失敗 (${e.late ? '等太久沒有回應' : e.status ? e.status : e.bad ? '資料不完整' : '網路問題'})。`;
+    btn.hidden = false;
+    btn.disabled = false;
+    if (hadFocus) btn.focus();
+    console.error('/gacha/pool.json', e.status || '', e.cause || e);
+    booting = false;
+    return;
+  }
+  btn.hidden = true;
+  try {
+    await extras;
+    POOL = pool;
+    log = loadLog();
 
     backpack = createBackpack($('backpack'), {
       artists: ARTISTS.map(a => ({
@@ -625,11 +661,14 @@ async function boot() {
       onTabSwitch: () => {},                        // showTabs:false 用不到
     });
     applyArtist();
+    ready = true;
     $('hint').textContent = `點機器抽一張(圖鑑 ${artistTotalCards('nishina')} 格)`;
   } catch (e) {
+    POOL = null;                            // 不留半套, 點機器才不會炸
     $('hint').textContent = '載入失敗, 請重新整理頁面。';
     console.error(e);
   }
+  booting = false;
 }
 $('retry').onclick = boot;
 renderRail();
