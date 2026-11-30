@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { mkdtemp, readdir, readFile, writeFile, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 // @ts-ignore subset-font 沒有型別宣告
 import subsetFont from 'subset-font';
 import { createSubsetCache, depVersions, subsetKey } from '../src/integrations/subset-cache.mjs';
@@ -155,7 +156,7 @@ test.describe('字型小檔快取', () => {
     expect((await c.get(src, cps('あいう'))).length).toBeGreaterThan(100);
   });
 
-  test('清舊項目: 這次沒用到又超過 30 天的刪掉, 這次有用到的、還新的留著', async () => {
+  test('清舊項目: 這次沒用到又超過 30 天的刪掉; 有用到的、沒用到但還新的、剛寫的暫存檔都留著', async () => {
     const src = await readFile(FONT);
     const a = make();
     await a.get(src, cps('あいう'));
@@ -163,22 +164,52 @@ test.describe('字型小檔快取', () => {
     await a.get(src, cps('さしす'));
     const old = new Date(Date.now() - 40 * 86400e3);
     for (const f of await entries()) await utimes(join(dir, f), old, old);
+    await a.get(src, cps('なにぬ'));   // 沒用到但還新 (下面那次 build 不會碰它)
+    const fresh = (await entries()).length;
+    expect(fresh).toBe(4);
     await writeFile(join(dir, 'dead.123.abcd.tmp'), 'x');
     await utimes(join(dir, 'dead.123.abcd.tmp'), old, old);
+    await writeFile(join(dir, 'live.456.ef01.tmp'), 'x');   // 另一個 build 正在寫的
 
     const b = make();
     await b.get(src, cps('あいう'));   // 很舊但這次有用到
     await b.get(src, cps('たちつ'));   // 這次新切的
-    expect(await b.prune()).toBe(3);   // かきく、さしす、沒寫完的暫存檔
-    expect(await entries()).toHaveLength(2);
-    expect(await readdir(dir)).toHaveLength(2);
+    // 把 あいう 的時間再改回很舊: 這樣它能留下來只可能是因為「這次有用到」, 不是因為命中時順手更新的時間
+    const keyOld = subsetKey({ srcHash: createHash('sha256').update(src).digest('hex'), cps: cps('あいう'), options: { targetFormat: 'woff2' }, versions: base.versions });
+    await new Promise((r) => setTimeout(r, 50));   // 等命中時那個不等結果的 utimes 做完
+    await utimes(join(dir, keyOld + '.bin'), old, old);
+    expect(await b.prune()).toBe(3);   // かきく、さしす、死掉的暫存檔
+    expect(await entries()).toHaveLength(3);   // あいう、たちつ、なにぬ
+    expect((await readdir(dir)).sort()).toContain('live.456.ef01.tmp');
+    expect(await readdir(dir)).toHaveLength(4);
+    expect(await readdir(dir)).toContain(keyOld + '.bin');
 
     calls = 0;
     const c = make();
     await c.get(src, cps('あいう'));
     await c.get(src, cps('たちつ'));
+    await c.get(src, cps('なにぬ'));
     expect(calls).toBe(0);
     await c.get(src, cps('かきく'));
     expect(calls).toBe(1);
+  });
+
+  test('清舊項目: 超過上限時從最舊的沒用到的開始刪, 這次有用到的不刪', async () => {
+    const src = await readFile(FONT);
+    const a = make();
+    const words = ['あいう', 'かきく', 'さしす', 'たちつ'];
+    for (const w of words) await a.get(src, cps(w));
+    const keyOf = (w: string) => subsetKey({ srcHash: createHash('sha256').update(src).digest('hex'), cps: cps(w), options: { targetFormat: 'woff2' }, versions: base.versions });
+    // 都還在 30 天內, 由舊到新: あいう < かきく < さしす < たちつ
+    for (let i = 0; i < words.length; i++) {
+      const t = new Date(Date.now() - (10 - i) * 86400e3);
+      await utimes(join(dir, keyOf(words[i]) + '.bin'), t, t);
+    }
+    const b = make({ maxEntries: 2 });
+    await b.get(src, cps('あいう'));   // 最舊, 但這次有用到
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await b.prune()).toBe(2);   // かきく、さしす (沒用到的裡面最舊的兩個)
+    const left = await entries();
+    expect(left.sort()).toEqual([keyOf('あいう') + '.bin', keyOf('たちつ') + '.bin'].sort());
   });
 });

@@ -1,4 +1,4 @@
-// 字型小檔的 build 快取 (N94): page-fonts.mjs 每次 build 要切 ~2900 次字 (580 頁 × 5 個像素字 + 粉圓),
+// 字型小檔的 build 快取 (N94): page-fonts.mjs 每次 build 要切快 900 次字 (113 頁 × 5 個像素字 + 粉圓),
 // 切字 + woff2 壓縮是 wasm 一個一個算, build 從 9 秒變 2 分鐘。內容沒變的頁其實每次切出來都一樣, 所以:
 //   1. 同一次 build 裡 (來源檔, 字集) 一樣的只切一次 (很多頁用到某個字型的字一模一樣)
 //   2. 切好的 woff2 存在 node_modules/.cache/page-fonts/<key>.bin, 下次 build key 一樣就直接讀
@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 
 const FORMAT = 1;                 // 快取檔的格式 / key 的算法有改就加一, 舊的全部失效
 const MAX_AGE_DAYS = 30;          // 這次 build 沒用到、又這麼久沒人用的項目清掉
-const MAX_ENTRIES = 6000;         // 清完還超過這個數, 從最舊的沒用到的開始刪 (一次 build 大約 560 個, 一個 1~40 KB)
+const MAX_ENTRIES = 6000;         // 清完還超過這個數, 從最舊的沒用到的開始刪 (一次 build 大約 700 個, 一個 1~40 KB)
 const sha256 = (/** @type {string | Uint8Array} */ b) => createHash('sha256').update(b).digest();
 
 /** 套件的版本: 從它的進入點往上找到自己的 package.json (不靠 node_modules 的擺法, 巢狀安裝也找得到) */
@@ -57,9 +57,11 @@ export function subsetKey({ srcHash, cps, options, versions }) {
  *   versions: Record<string, string> | null,
  *   options?: Record<string, unknown>,
  *   disk?: boolean,
+ *   maxEntries?: number,
+ *   maxAgeDays?: number,
  * }} p  versions = null 或 disk = false: 不讀不寫硬碟, 只做同一次 build 裡的去重
  */
-export function createSubsetCache({ dir, subset, versions, options = { targetFormat: 'woff2' }, disk = true }) {
+export function createSubsetCache({ dir, subset, versions, options = { targetFormat: 'woff2' }, disk = true, maxEntries = MAX_ENTRIES, maxAgeDays = MAX_AGE_DAYS }) {
   const useDisk = disk && !!versions;
   const stats = { hit: 0, cut: 0, reused: 0, bad: 0, ms: 0 };
   /** @type {WeakMap<object, string>} */
@@ -127,6 +129,7 @@ export function createSubsetCache({ dir, subset, versions, options = { targetFor
   async function prune(now = Date.now()) {
     if (!useDisk) return 0;
     let removed = 0;
+    const rm = async (/** @type {string} */ file) => { try { await unlink(file); removed++; } catch { /* 刪不掉就留著 */ } };
     try {
       /** @type {{ file: string, mtime: number }[]} */
       const idle = [];
@@ -136,16 +139,16 @@ export function createSubsetCache({ dir, subset, versions, options = { targetFor
         const st = await stat(file).catch(() => null);
         if (!st?.isFile()) continue;
         if (name.endsWith('.tmp')) {
-          if (now - st.mtimeMs > 3600e3) { await unlink(file).catch(() => {}); removed++; }   // 一小時前的暫存檔 = 那次 build 早就死了
+          if (now - st.mtimeMs > 3600e3) await rm(file);   // 一小時前的暫存檔 = 那次 build 早就死了
           continue;
         }
         if (!name.endsWith('.bin')) continue;
         if (used.has(name.slice(0, -4))) { kept++; continue; }
-        if (now - st.mtimeMs > MAX_AGE_DAYS * 86400e3) { await unlink(file).catch(() => {}); removed++; continue; }
+        if (now - st.mtimeMs > maxAgeDays * 86400e3) { await rm(file); continue; }
         idle.push({ file, mtime: st.mtimeMs });
       }
       idle.sort((a, b) => a.mtime - b.mtime);
-      for (let i = 0; kept + idle.length - i > MAX_ENTRIES && i < idle.length; i++) { await unlink(idle[i].file).catch(() => {}); removed++; }
+      for (let i = 0; kept + idle.length - i > maxEntries && i < idle.length; i++) await rm(idle[i].file);
     } catch { /* 資料夾還不存在之類 */ }
     return removed;
   }
