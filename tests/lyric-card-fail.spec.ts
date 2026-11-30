@@ -94,10 +94,16 @@ test('Google Fonts 的 CSS 卡住不回: 5 秒後先用系統字畫出來', asyn
   await page.route(GF_CSS, () => { n++; });               // 不回
   await openCard(page);
   await expect.poll(() => n).toBe(1);
-  await page.clock.runFor(2_000);
+  // 時鐘停住, 之後時間只由 runFor 推 (不會被機器忙不忙影響)
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+  await page.clock.runFor(4_000);
   await expect(wait(page)).toBeVisible();
   await expect(wait(page).locator('p')).toHaveText('拿紙筆中…');
-  await page.clock.runFor(3_500);
+  await expect(save(page)).toBeHidden();
+  await page.clock.runFor(1_000);
+  await drawn(page);
+  // 等不到過一次就記住: 切選項重畫不再等 5 秒 (時鐘停著, 一毫秒都沒過也畫得出來)
+  await card(page).locator('[data-o=ro]').check();
   await drawn(page);
   expect(errs).toEqual([]);
 });
