@@ -7,6 +7,7 @@ eval_golden.py — 用「全部人工 done」當 golden set, 離線評估 align(
   2) 評估:                          .venv-qwen/bin/python scripts/eval_golden.py [--split dev|test|all] [-v]
      逐支列出選錯段的片段 (機器選的句 vs 人工):  加 --list-wrong
      逐支列出 >3s 大錯 (哪幾句、差幾秒):        加 --list-big
+  3) fresh 還差哪幾支沒轉寫 (列清單 + 印出要貼的指令):  python3 scripts/eval_golden.py --fresh-todo
 
 golden = status=done、真歌、≥3 anchors。videoId 雜湊分成 dev (2/3, 調參數用) / test (1/3, 最後驗收用)。
 test 被看過幾次之後就不乾淨了: --split fresh 只評「快照之後才標成 done」的片段 (快照 = eval_seen.txt 裡的 videoId),
@@ -72,12 +73,19 @@ def split_of(vid):
     return 'test' if int(hashlib.md5(vid.encode()).hexdigest(), 16) % 3 == 0 else 'dev'
 
 
-def dump(songs, cache_f):
+def dump(songs, cache_f, only=None):
+    """only 有給時只轉那幾支, 而且上次失敗 (error) 的會重轉"""
     aa.ENGINE = 'hybrid'
     gold = golden(songs)
     out = json.loads(cache_f.read_text(encoding='utf-8')) if cache_f.exists() else {}
-    todo = [v for v in gold if v not in out]
-    print(f'golden {len(gold)} · 已轉寫 {len(gold) - len(todo)} · 待跑 {len(todo)}', flush=True)
+    if only:
+        todo = [v for v in gold if v in only and (v not in out or 'error' in out[v])]
+    else:
+        todo = [v for v in gold if v not in out]
+    if only:
+        print(f'指定 {len(only)} 支 (在 golden 裡 {len(only & gold.keys())} 支) · 待跑 {len(todo)}', flush=True)
+    else:
+        print(f'golden {len(gold)} · 已轉寫 {len(gold) - len(todo)} · 待跑 {len(todo)}', flush=True)
     t0 = time.time()
     for k, v in enumerate(todo, 1):
         try:
@@ -88,6 +96,29 @@ def dump(songs, cache_f):
         cache_f.write_text(json.dumps(out, ensure_ascii=False), encoding='utf-8')
         el = time.time() - t0
         print(f'[{k}/{len(todo)}] {v} {"ERR" if "error" in out[v] else "ok"} · 剩約 {el / k * (len(todo) - k) / 60:.0f} 分', flush=True)
+
+
+def fresh_todo(songs, cache_f):
+    """快照之後新標成 done 的 golden, 分成已轉寫 / 還沒轉寫 (含上次轉寫失敗的)。不動標註、不跑模型。"""
+    seen = seen_ids()
+    if not seen:
+        sys.exit(f'缺 {SEEN_F.name}, 先 --snapshot <日期>')
+    cache = json.loads(cache_f.read_text(encoding='utf-8')) if cache_f.exists() else {}
+    gold = golden(songs)
+    new = [v for v in gold if v not in seen]
+    done = [v for v in new if v in cache and 'error' not in cache[v]]
+    todo = [v for v in new if v not in done]
+    scratch = [v for v in done if not gold[v].get('autoGrade')]
+    print(f'[fresh] 快照之後新標的 golden {len(new)} 支 · 已轉寫 {len(done)} 支 (從零手標 {len(scratch)} 支) · 待轉寫 {len(todo)} 支')
+    for v in todo:
+        h = gold[v]
+        why = f' (上次失敗: {cache[v]["error"][:80]})' if v in cache else ''
+        print(f'  {v}  {h["songId"]}  {"看模型改" if h.get("autoGrade") else "從零手標"}{why}')
+    if todo:
+        print('\n在有音訊 / Qwen 的機器上貼這行 (可續跑, 上次失敗的也會重轉):')
+        print(f'  .venv-qwen/bin/python scripts/eval_golden.py --dump --cache {cache_f} --only {" ".join(todo)}')
+        print(f'  python3 scripts/eval_golden.py --fresh-todo --cache {cache_f}   # 確認待轉寫變 0')
+    return dict(new=new, done=done, todo=todo, scratch=scratch)
 
 
 def run_pipeline(c, sid, songs):
@@ -217,6 +248,7 @@ def main():
     ap.add_argument('--split', choices=['dev', 'test', 'all', 'fresh'], default='dev')
     ap.add_argument('--snapshot', metavar='LABEL', help='把目前所有 done 的片段寫成快照 (之後 --split fresh 只評快照之後新標的)')
     ap.add_argument('--force', action='store_true', help='--snapshot 覆蓋既有快照')
+    ap.add_argument('--fresh-todo', action='store_true', help='列出快照之後新標、還沒轉寫的片段, 印出要貼的 --dump 指令')
     ap.add_argument('--only', nargs='*')
     ap.add_argument('-v', '--verbose', action='store_true')
     ap.add_argument('--list-wrong', action='store_true', help='最後逐支列出選錯段 (機器對到的人工句不到一半) 的片段: 對到幾句、機器選的句 vs 人工')
@@ -225,8 +257,10 @@ def main():
     songs = aa.load_songs()
     if args.snapshot:
         snapshot(args.snapshot, args.force)
+    elif args.fresh_todo:
+        fresh_todo(songs, args.cache)
     elif args.dump:
-        dump(songs, args.cache)
+        dump(songs, args.cache, set(args.only or []))
     else:
         evaluate(songs, args.cache, args.split, args.verbose, set(args.only or []), args.list_wrong, args.list_big)
 

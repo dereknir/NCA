@@ -144,3 +144,52 @@ def test_main_passes_list_big(monkeypatch):
     monkeypatch.setattr(sys, 'argv', ['eval_golden.py', '--list-wrong'])
     got.clear(); eg.main()
     assert got['args'][-1] is False and got['args'][-2] is True
+
+
+# ---- --fresh-todo: 快照之後新標、還沒轉寫的清單 ----
+
+def _fresh_setup(monkeypatch, tmp_path, cache):
+    seen = tmp_path / 'eval_seen.txt'
+    seen.write_text('# 測試快照\nold1\nold2\n', encoding='utf-8')
+    monkeypatch.setattr(eg, 'SEEN_F', seen)
+    gold = {
+        'old1': dict(songId='nishina-a', anchors=anc([1, 2, 3])),                      # 快照裡: 不算 fresh
+        'new1': dict(songId='nishina-b', anchors=anc([1, 2, 3])),                      # 新標, 已轉寫
+        'new2': dict(songId='nishina-c', anchors=anc([1, 2, 3])),                      # 新標, 還沒轉寫
+        'new3': dict(songId='nishina-d', anchors=anc([1, 2, 3]), autoGrade='B'),       # 新標, 上次轉寫失敗
+    }
+    monkeypatch.setattr(eg, 'golden', lambda songs: gold)
+    cf = tmp_path / 'cache.json'
+    cf.write_text(__import__('json').dumps(cache), encoding='utf-8')
+    return cf
+
+
+def test_fresh_todo_lists_untranscribed(monkeypatch, tmp_path, capsys):
+    cf = _fresh_setup(monkeypatch, tmp_path, {'old1': {'qwen': {}}, 'new1': {'qwen': {}}, 'new3': {'error': 'HTTPError: 403'}})
+    r = eg.fresh_todo({}, cf)
+    assert r['new'] == ['new1', 'new2', 'new3']
+    assert r['done'] == ['new1'] and r['scratch'] == ['new1']
+    assert r['todo'] == ['new2', 'new3']
+    out = capsys.readouterr().out
+    assert '新標的 golden 3 支 · 已轉寫 1 支 (從零手標 1 支) · 待轉寫 2 支' in out
+    assert '上次失敗: HTTPError: 403' in out and '看模型改' in out
+    assert f'--dump --cache {cf} --only new2 new3' in out
+
+
+def test_fresh_todo_nothing_new(monkeypatch, tmp_path, capsys):
+    cf = _fresh_setup(monkeypatch, tmp_path, {'new1': {'qwen': {}}, 'new2': {'qwen': {}}, 'new3': {'qwen': {}}})
+    r = eg.fresh_todo({}, cf)
+    assert r['todo'] == []
+    assert '--dump' not in capsys.readouterr().out
+
+
+def test_dump_only_retries_errors(monkeypatch, tmp_path):
+    cf = _fresh_setup(monkeypatch, tmp_path, {'new1': {'qwen': {}}, 'new3': {'error': 'x'}})
+    calls = []
+    tr = {k: k for k in eg.KEYS}
+    monkeypatch.setattr(eg.aa, 'download', lambda v, d: calls.append(v) or v)
+    monkeypatch.setattr(eg.aa, 'transcribe', lambda *a: tr)
+    eg.dump({}, cf, {'new1', 'new3'})
+    assert calls == ['new3']                       # 已轉寫的不重跑, 失敗的重轉, 沒指定的 (new2) 不碰
+    d = __import__('json').loads(cf.read_text(encoding='utf-8'))
+    assert 'error' not in d['new3'] and 'new2' not in d
