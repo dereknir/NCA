@@ -689,11 +689,12 @@ test('點了「點一下繼續」還是播不起來: 再過 12 秒把這支當�
   await start.click();
   await expect(start).toBeHidden();
   await page.waitForTimeout(300);
-  await page.clock.fastForward(11_000);
+  // 假時鐘沒有停住真的時間 (真的幾百 ms 也會算進去), 所以只快轉 8 秒: 機器忙的時候離 12 秒還有 3 秒多的餘裕
+  await page.clock.fastForward(8_000);
   await page.waitForTimeout(300);
   expect((await yt(page))!.loads.length, '點完還沒到 12 秒就換影片').toBe(1);
   expect(await start.isVisible()).toBe(false);
-  await page.clock.fastForward(2000);
+  await page.clock.fastForward(5000);
   await expect.poll(async () => (await yt(page))!.loads.length).toBe(2);
   const y = (await yt(page))!;
   expect(y.loads[1], '換到的還是同一支壞掉的影片').not.toBe(y.loads[0]);
@@ -799,6 +800,7 @@ test('沒有 navigator.userActivation 又被瀏覽器擋: 一樣接到「點一�
 });
 
 /* ---------- 第幾批 (gen): 被拆掉那批播放器晚到的事件不算數 ---------- */
+// 這條守的是結果 (舊那批的事件不影響新的), 不是哪一層擋的: 現在有 gen 跟「是不是現在這支」兩層, 單拿掉 gen 那層它還是綠, 兩層都拿掉才紅
 test('重試之後, 被拆掉那批播放器晚到的 onAutoplayBlocked / onError: 不會把新的這批停下來或換影片', async ({ page }) => {
   await page.addInitScript(() => { (window as any).__ytNoReady = true; });
   await stub(page);
