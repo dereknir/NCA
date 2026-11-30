@@ -67,11 +67,12 @@
       .sort((a, b) => b.href.length - a.href.length)[0] || null;
   };
 
+  const LOGO = `<a class="sh-logo" href="/">Derek's Site</a>`;
   function headerHTML(idx, cur) {
     const groups = idx.groups.map((g, gi) => `<div class="sh-grp${cur && cur.group === g.name ? ' on' : ''}">
       <button type="button" aria-expanded="false" aria-controls="sh-menu-${gi}">${esc(g.name)}</button><div class="sh-menu" id="sh-menu-${gi}">${g.items.map(it =>
         `<a href="${it.href}"${cur && cur.href === it.href ? ' class="cur" aria-current="page"' : ''}><kbd>[${it.key}]</kbd>${esc(it.name)}<span>${esc((idx.planets[it.planet] || {}).ja || '')}</span></a>`).join('')}</div></div>`).join('');
-    return `<div class="sh-wrap"><a class="sh-logo" href="/">Derek's Site</a><span class="sh-dock"></span>
+    return `<div class="sh-wrap">${LOGO}<span class="sh-dock"></span>
       <button class="sh-burger" type="button" aria-expanded="false" aria-controls="sh-nav">選單</button><nav class="sh-nav" id="sh-nav" aria-label="全站">${groups}</nav></div><div class="sh-prog"></div>`;
   }
 
@@ -392,6 +393,9 @@
   async function init() {
     const hero = document.querySelector('[data-sh-hero]');
     let hd = document.querySelector('[data-sh-header]');
+    // 靜態頁的頁首是空的, 整條靠這裡補: 先放站名 (回首頁), 選單資料抓到再換成完整的。
+    // 抓不到的時候至少還有路回首頁, 不會只剩瀏覽器的上一頁
+    if (hd && !hd.children.length) hd.innerHTML = `<div class="sh-wrap">${LOGO}</div>`;
     // 頁首已經在 HTML 裡的頁先綁按鈕, 不等選單資料 (它卡住的時候「選單」不能跟著按不動)
     const hd0 = hd?.children.length ? hd : document.querySelector('.sh-hd');
     if (hd0?.querySelector('.sh-burger')) wireHeader(hd0);
@@ -402,7 +406,7 @@
       loadIndex().then(i => { indexLate = false; if (i) init(); });
     }
     const idx = got || null;
-    if (idx && hd && !hd.children.length) hd.innerHTML = headerHTML(idx, currentItem(idx));
+    if (idx && hd && !hd.querySelector('.sh-burger')) hd.innerHTML = headerHTML(idx, currentItem(idx));
     hd = hd || document.querySelector('.sh-hd');
     if (hd) wireHeader(hd);
 
