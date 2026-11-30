@@ -119,10 +119,11 @@ async function coverage(/** @type {Buffer} */ woff2) {
 }
 
 /** 大檔的 unicode-range: U+3000 以下照實列, 以上 (假名、漢字、全形) 用 256 字一段的整段 */
-function baseRange(/** @type {Set<number>} */ cps, /** @type {Set<number>} */ site) {
-  const low = [...cps].filter(c => c < 0x3000), rows = [...new Set([...cps].filter(c => c >= 0x3000).map(c => c >> 8))].sort((a, b) => a - b);
+function baseRange(/** @type {Set<number>} */ cps, /** @type {Set<number>} */ site, /** @type {Set<number>} */ emoji) {
+  const low = [...cps].filter(c => c < 0x3000 && !emoji.has(c)), rows = [...new Set([...cps].filter(c => c >= 0x3000).map(c => c >> 8))].sort((a, b) => a - b);
   // 整段裡「站上有出現、這個字型其實沒有」的字要挖掉 (DotGothic16 沒有「內」, 頁尾有這個字 → 白抓 169 KB 去找)
-  const holes = [...site].filter(c => c >= 0x3000 && !cps.has(c) && rows.includes(c >> 8)).sort((a, b) => a - b);
+  // 後面接 U+FE0F 的字 (emoji) 也挖掉, 見 pixelPages 裡 emoji 的說明
+  const holes = [...site].filter(c => c >= 0x3000 && (!cps.has(c) || emoji.has(c)) && rows.includes(c >> 8)).sort((a, b) => a - b);
   const hex = (/** @type {number} */ n) => n.toString(16).toUpperCase(), out = [];
   for (let i = 0; i < rows.length; i++) {
     let j = i;
@@ -174,6 +175,11 @@ async function pixelPages(root, skip, dataDirs, logger) {
   /** @type {Map<string, Set<number> | null>} */
   const pageCps = new Map();
   const site = new Set();
+  // 後面接 U+FE0F 的字 (「☀️」= U+2600 U+FE0F): 瀏覽器要的是彩色 emoji, 像素字不是, 小檔試完會接著試同一個 family 的大檔,
+  // PX-ZH、PX-JA 各白抓一個 (日記、番外就是這樣多 222 KB), 最後還是用系統的 emoji。全站有這樣用到的字, 大檔的 unicode-range 都不收;
+  // 小檔照收 (同一個字沒接 U+FE0F 時還是像素字)。
+  /** @type {Set<number>} */
+  const emoji = new Set();
   for (const rel of all) try {
     const html = await readFile(join(root, rel), 'utf-8');
     if (!html.includes('/css/site-shell.css') || html.includes('data-page-px')) continue;
@@ -192,7 +198,9 @@ async function pixelPages(root, skip, dataDirs, logger) {
       own += jsCache.get(m[1]);
     }
     own += await scriptData(html, root, dataDirs.some(d => rel.startsWith(d + '/')));
-    const cps = new Set([...pageText(html) + shell + own].map(c => /** @type {number} */ (c.codePointAt(0))));
+    const text = pageText(html) + shell + own;
+    for (const m of text.matchAll(/(.)\uFE0F/gu)) emoji.add(/** @type {number} */ (m[1].codePointAt(0)));
+    const cps = new Set([...text].map(c => /** @type {number} */ (c.codePointAt(0))));
     for (let c = 0x21; c <= 0x7e; c++) cps.add(c);   // 英數符號一律收: 指令列打字、JS 拼出來的數字不用為了一個字去抓大檔
     for (const c of cps) site.add(c);
     pageCps.set(rel, cps);
@@ -203,12 +211,13 @@ async function pixelPages(root, skip, dataDirs, logger) {
   // dist 的 site-shell.css: 大檔補 unicode-range
   for (const f of fonts) {
     const end = css.indexOf('}', css.indexOf(`url('${f.url}') format('woff2');`));
-    css = css.slice(0, end) + `unicode-range: ${baseRange(f.cps, site)}; ` + css.slice(end);
+    css = css.slice(0, end) + `unicode-range: ${baseRange(f.cps, site, emoji)}; ` + css.slice(end);
   }
   await writeFile(cssFile, css);
   // 不切的頁 (pixelSkip、上面收不齊的): 大檔的宣告已經不收空白了, 補一份「空白歸大檔」的宣告, 行高才會照原本那樣從像素字算。
+  // 上面從大檔挖掉的 emoji 字這裡也加回來 (這些頁沒有小檔可以收)。
   // 扭蛋就是這種: 畫卡片的 canvas 本來就自己把六個大檔整個載進來, 再切小檔只是多抓。
-  const whole = `<style data-page-px>${fonts.map(f => `@font-face { font-family: '${f.family}'; src: url('${f.url}') format('woff2');${f.extra ?? ''} font-display: swap; unicode-range: U+20; }`).join('\n')}</style>`;
+  const whole = `<style data-page-px>${fonts.map(f => `@font-face { font-family: '${f.family}'; src: url('${f.url}') format('woff2');${f.extra ?? ''} font-display: swap; unicode-range: ${toRange([0x20, ...[...emoji].filter(c => f.cps.has(c))])}; }`).join('\n')}</style>`;
   let before = 0, after = 0, n = 0;
   for (const [rel, cps] of pageCps) {
     const file = join(root, rel);

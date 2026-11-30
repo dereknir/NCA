@@ -58,13 +58,13 @@ export const BUDGETS: Record<string, Budget> = {
   footprint: budget('/live/footprint/',            { js: 16,  font: 255,  total: 335,  cls: 0.05 }), // 10.9 / 539 / 602 / 0.001 → N74 像素字每頁小檔後 224 / 297
   gacha: budget('/gacha/',                         { js: 27,  font: 780,  total: 890,  cls: 0.05 }), // 21.8 / 689 / 789 / 0
   year: budget('/year/2026/',                      { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
-  diary: budget('/diary/',                         { js: 16,  font: 460,  total: 520,  cls: 0.05 }), // 10.9 / 557 / 602 / 0 → N74 像素字每頁小檔後 406 / 456
-  'diary-post': budget('/diary/2026-03-23-first-diary/', { js: 16, font: 480, total: 540, cls: 0.05 }), // 10.9 / 474 / 522 / 0 (N59) → N74 像素字每頁小檔後 422 / 474
+  diary: budget('/diary/',                         { js: 16,  font: 210,  total: 265,  cls: 0.05 }), // 10.9 / 557 / 602 / 0 → N74 像素字每頁小檔後 406 / 456 → emoji 不再拖大檔 184 / 236
+  'diary-post': budget('/diary/2026-03-23-first-diary/', { js: 16, font: 225, total: 285, cls: 0.05 }), // 10.9 / 474 / 522 / 0 (N59) → N74 像素字每頁小檔後 422 / 474 → emoji 不再拖大檔 201 / 255
   tags: budget('/translations/tags/',              { js: 22,  font: 250,  total: 310,  cls: 0.05 }), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
   'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 230,  total: 300,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265
   // N80: 牌一首歌一個 json, 選到才抓 (HTML 73 → 12 KB); 粉圓只抓這頁用到的字 (歌名下拉選單原本多抓 3 片 ~100 KB)。776 → 623
   flashcards: budget('/extras/flashcards/?song=nishina-wawon', { js: 16, font: 340, total: 410, cls: 0.05 }), // 11.4 / 566 / 623 / 0 → N74 像素字每頁小檔後 302 / 363
-  extras: budget('/extras/',                       { js: 16,  font: 470,  total: 540,  cls: 0.05 }), // 10.9 / 464 / 520 / 0 → N74 像素字每頁小檔後 418 / 480
+  extras: budget('/extras/',                       { js: 16,  font: 225,  total: 295,  cls: 0.05 }), // 10.9 / 464 / 520 / 0 → N74 像素字每頁小檔後 418 / 480 → emoji 不再拖大檔 197 / 260
 };
 
 function kindOf(url: string, type: string, mime: string): 'js' | 'font' | 'other' {
