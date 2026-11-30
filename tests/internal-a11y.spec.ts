@@ -1,0 +1,100 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+// 內部工具 (/admin/、/annotate/) 的無障礙底線: 欄位有名稱、有 main、縮圖有 alt、清單鍵盤捲得到、藍色字對比 ≥ 4.5。
+// 以前 admin 三個欄位的 <label> 沒接 for、整頁沒有 main; annotate 的 #3d63ff 當字色壓在深底只有 3.9:1。
+// auto_anchors.json 用 route 換成假資料, 不動真的資料檔; 外部請求 (YouTube 等) 一律擋掉。
+
+const queue = JSON.parse(readFileSync('public/annotate/annotation_queue.json', 'utf-8')).queue;
+const first = Object.values(queue).flat()[0] as { videoId: string; songId: string };
+
+const fixture = {
+  meta: {},
+  items: {
+    [first.videoId]: {
+      videoId: first.videoId, songId: first.songId, queueSongId: first.songId, matchMethod: 'hashtag',
+      songCandidates: [], transcript: [], anchors: [], confidence: 70, conflict: false,
+      grade: 'C', needsReview: ['ambiguous_start'],
+    },
+  },
+};
+
+const lum = (rgb: number[]) => {
+  const c = rgb.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+// 字色對實際底色的對比: 底色往上找到第一個不透明的, 元素自己的 opacity 也算進去
+async function contrast(page: Page, sel: string) {
+  const got = await page.locator(sel).first().evaluate(el => {
+    const parse = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number);
+    const cs = getComputedStyle(el);
+    let bg = [0, 0, 0, 0];
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      const b = parse(getComputedStyle(n).backgroundColor);
+      if ((b[3] ?? 1) === 1) { bg = b; break; }
+    }
+    return { fg: parse(cs.color).slice(0, 3), bg: bg.slice(0, 3), alpha: Number(cs.opacity) };
+  });
+  const fg = got.fg.map((v, i) => v * got.alpha + got.bg[i] * (1 - got.alpha));
+  return ratio(fg, got.bg);
+}
+
+async function openAnnotate(page: Page) {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.fulfill({ status: 200, body: '' }));
+  await page.route('**/annotate/auto_anchors.json', (r) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fixture) }));
+  await page.goto('/annotate/');
+  await expect(page.locator('.short-item').first()).toBeAttached();
+}
+
+test('admin: 三個登入欄位都有名稱、內容在 main 裡、不給索引', async ({ page }) => {
+  await page.goto('/admin/');
+  await expect(page.getByLabel('GitHub Token')).toHaveAttribute('id', 'github-token');
+  await expect(page.getByLabel('Repository')).toHaveAttribute('id', 'github-repo');
+  await expect(page.getByLabel('Branch')).toHaveAttribute('id', 'github-branch');
+  await expect(page.locator('main')).toHaveCount(1);
+  await expect(page.locator('main #login-screen')).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+});
+
+test('annotate: 縮圖有 alt、清單鍵盤到得了、選檔鈕與歌曲選單有名稱', async ({ page }) => {
+  await openAnnotate(page);
+  expect(await page.locator('.short-item img').count()).toBeGreaterThan(0);
+  await expect(page.locator('.short-item img:not([alt])')).toHaveCount(0);
+  await expect(page.locator('.short-item img').first()).toHaveAttribute('alt', '');
+
+  const drawer = page.locator('#queueToggle');   // 手機版清單收在抽屜裡, 打開才 focus 得到
+  if (await drawer.isVisible()) await drawer.click();
+  const panel = page.locator('#queuePanel');
+  await expect(panel).toHaveAttribute('aria-label', /\S/);
+  await panel.focus();
+  await expect(panel).toBeFocused();
+
+  await expect(page.locator('#filePick')).toHaveAttribute('aria-label', /\S/);
+
+  await page.locator('.short-item').first().click();
+  await expect(page.getByLabel('歌曲', { exact: true })).toHaveAttribute('id', 'songSelect');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);   // 手機版標題只是看不到, 不是拿掉
+});
+
+test('annotate: 藍色字、主要按鈕、選中那列、行號對比 ≥ 4.5', async ({ page }) => {
+  await openAnnotate(page);
+  const drawer = page.locator('#queueToggle');
+  const mobile = await drawer.isVisible();
+  if (mobile) await drawer.click();
+  await page.locator('.short-item').first().click();
+  await expect(page.locator('#lyricsPanel .lyr').first()).toBeVisible();
+  if (mobile) await drawer.click();   // 點了會自動收起, 再打開才量得到選中那列
+
+  const sels = ['#curTime', '#doneBtn', '.short-item.active .vc', '#lyricsPanel .lyr .idx'];
+  if (await page.locator('.short-item.active .vt').count()) sels.push('.short-item.active .vt');
+  for (const sel of sels) expect(await contrast(page, sel), sel).toBeGreaterThanOrEqual(4.5);
+
+  // 正在唱的那句是亮藍底, 中譯與行號要跟著變亮
+  await page.locator('#lyricsPanel .lyr').first().evaluate(el => el.classList.add('playing'));
+  for (const sel of ['.lyr.playing .zh', '.lyr.playing .idx']) {
+    if (await page.locator(sel).count()) expect(await contrast(page, sel), sel).toBeGreaterThanOrEqual(4.5);
+  }
+});
