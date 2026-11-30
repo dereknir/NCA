@@ -29,7 +29,7 @@ const { songId, title, artist, cover } = Astro.props;
   </div>
   <div class="cp-paper">
     <canvas width="1080" height="1350" role="img" aria-label="抄好的歌詞"></canvas>
-    <p class="cp-wait" aria-live="polite">拿紙筆中…</p>
+    <div class="cp-wait"><p aria-live="polite">拿紙筆中…</p><button type="button" data-a="retry" hidden>↻ 再試一次</button></div>
   </div>
   <div class="cp-ft">
     <button type="button" class="sh-btn" data-a="share" hidden>分享</button>
@@ -132,45 +132,81 @@ const { songId, title, artist, cover } = Astro.props;
   // ---- 卡片 ----
   let cover: HTMLImageElement | null = null, coverFor = '';
   let lib: Promise<typeof import('../lib/lyricCard')> | null = null;
+  const LIB_WAIT = 12000;   // 卡片程式最多等這麼久, 卡住不回就當沒拿到
+  let drawN = 0;            // 第幾次畫 (切選項 / 重試會重畫, 晚到的舊結果不算)
+  /** 白紙中間那行字: 拿紙筆中 / 沒拿到 (加「再試一次」) / 畫好了收掉。沒有圖的時候不出下載、分享 */
+  function waiting(d: HTMLElement, msg: string | null, retry = false) {
+    const w = d.querySelector<HTMLElement>('.cp-wait')!;
+    w.hidden = msg === null;
+    if (msg !== null) {
+      w.querySelector('p')!.textContent = msg;
+      d.querySelector<HTMLElement>('[data-a=save]')!.hidden = true;
+      d.querySelector<HTMLElement>('[data-a=share]')!.hidden = true;
+    }
+    const r = w.querySelector<HTMLButtonElement>('[data-a=retry]')!;
+    const had = document.activeElement === r;
+    r.hidden = !retry;
+    if (had && !retry) d.querySelector<HTMLElement>('[data-a=close]')?.focus();   // 按了重試按鈕就藏起來, 焦點別掉到頁面外
+  }
   async function openCard() {
     const d = dlg(); if (!d || !sel) return;
-    d.querySelector<HTMLElement>('.cp-wait')!.hidden = false;
     const cv = d.querySelector('canvas')!; cv.getContext('2d')!.clearRect(0, 0, cv.width, cv.height);   // 上一張先擦掉
     d.showModal();
     await draw();
   }
   async function draw() {
     const d = dlg(); if (!d || !sel) return;
-    lib ??= import('../lib/lyricCard');
-    const src = d.dataset.cover || '', want = (d.querySelector('[data-o=photo]') as HTMLInputElement | null)?.checked;
-    if (want && src && coverFor !== src) {
-      coverFor = src; cover = new Image(); cover.src = src;
-      await cover.decode().catch(() => { cover = null; });
+    const n = ++drawN;
+    waiting(d, '拿紙筆中…');
+    let timer = 0;
+    try {
+      lib ??= import('../lib/lyricCard');
+      // 從按下去就開始算時間 (封面還在解的時候也算); 先接住失敗, 不然等封面的那一下它會變成沒人接的錯
+      const got = Promise.race([lib, new Promise<never>((_, rej) => { timer = window.setTimeout(() => rej(new Error('lyricCard timeout')), LIB_WAIT); })]);
+      got.catch(() => {});
+      const src = d.dataset.cover || '', want = (d.querySelector('[data-o=photo]') as HTMLInputElement | null)?.checked;
+      if (want && src && coverFor !== src) {
+        coverFor = src; cover = new Image(); cover.src = src;
+        await cover.decode().catch(() => { cover = null; });
+      }
+      const picked = lines.slice(sel.a - 1, sel.b).map(el => ({ ja: txt(el, '.ja'), zh: txt(el, '.zh'), ro: txt(el, '.romaji') }));
+      const cv = d.querySelector('canvas')!;
+      const { drawCard } = await got;
+      clearTimeout(timer);
+      if (n !== drawN || !sel) return;
+      await drawCard(cv, {
+        lines: picked, withRo: (d.querySelector('[data-o=ro]') as HTMLInputElement).checked,
+        photo: want ? cover : null, title: d.dataset.title || '', artist: d.dataset.artist || '',
+      });
+      if (n !== drawN) return;
+      cv.setAttribute('aria-label', '抄好的歌詞: ' + picked.map(p => p.ja + ' ' + p.zh).join(' / '));
+      const name = `${d.dataset.song}-${range()}.png`;
+      const save = d.querySelector<HTMLAnchorElement>('[data-a=save]')!;
+      save.href = cv.toDataURL('image/png'); save.download = name;
+      waiting(d, null);
+      save.hidden = false;
+      // 手機: 可以直接丟到 IG / LINE (支援分享檔案的瀏覽器才出現)
+      const share = d.querySelector<HTMLButtonElement>('[data-a=share]')!;
+      cv.toBlob(blob => {
+        if (n !== drawN) return;
+        const file = blob && new File([blob], name, { type: 'image/png' });
+        share.hidden = !(file && navigator.canShare?.({ files: [file] }));
+        share.onclick = () => { if (file) navigator.share({ files: [file] }).catch(() => {}); };
+      }, 'image/png');
+    } catch {
+      // 卡片程式沒載到 / 卡住 / 畫的時候出錯: 記住的那次失敗清掉 (不然再按也是同一個失敗), 給一顆重試
+      clearTimeout(timer);
+      lib = null;
+      if (n !== drawN) return;
+      d.querySelector('canvas')!.getContext('2d')!.clearRect(0, 0, 1080, 1350);
+      waiting(d, '沒拿到紙筆（網路不順）', true);
     }
-    const picked = lines.slice(sel.a - 1, sel.b).map(el => ({ ja: txt(el, '.ja'), zh: txt(el, '.zh'), ro: txt(el, '.romaji') }));
-    const cv = d.querySelector('canvas')!;
-    const { drawCard } = await lib;
-    await drawCard(cv, {
-      lines: picked, withRo: (d.querySelector('[data-o=ro]') as HTMLInputElement).checked,
-      photo: want ? cover : null, title: d.dataset.title || '', artist: d.dataset.artist || '',
-    });
-    cv.setAttribute('aria-label', '抄好的歌詞: ' + picked.map(p => p.ja + ' ' + p.zh).join(' / '));
-    d.querySelector<HTMLElement>('.cp-wait')!.hidden = true;
-    const name = `${d.dataset.song}-${range()}.png`;
-    const save = d.querySelector<HTMLAnchorElement>('[data-a=save]')!;
-    save.href = cv.toDataURL('image/png'); save.download = name;
-    // 手機: 可以直接丟到 IG / LINE (支援分享檔案的瀏覽器才出現)
-    const share = d.querySelector<HTMLButtonElement>('[data-a=share]')!;
-    cv.toBlob(blob => {
-      const file = blob && new File([blob], name, { type: 'image/png' });
-      share.hidden = !(file && navigator.canShare?.({ files: [file] }));
-      share.onclick = () => { if (file) navigator.share({ files: [file] }).catch(() => {}); };
-    }, 'image/png');
   }
   document.addEventListener('change', e => { if ((e.target as HTMLElement).closest('[data-cp-card] .cp-opts')) draw(); });
   document.addEventListener('click', e => {
     const d = dlg(); if (!d?.open) return;
     if (e.target === d || (e.target as HTMLElement).closest('[data-cp-card] [data-a=close]')) d.close();
+    if ((e.target as HTMLElement).closest('[data-cp-card] [data-a=retry]')) draw();
   });
 
   document.addEventListener('astro:before-swap', () => { sel = null; document.documentElement.classList.remove('cp-picking'); });
@@ -228,7 +264,12 @@ const { songId, title, artist, cover } = Astro.props;
   .cp-opts input { accent-color: #e8c94a; width: 16px; height: 16px; margin: 0; }
   .cp-paper { position: relative; margin: 12px 14px; }
   .cp-paper canvas { display: block; width: 100%; height: auto; aspect-ratio: 1080 / 1350; border: 2px solid #1f1838; background: #fbfaf6; }
-  .cp-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 12px var(--sh-px); color: #7a7468; }
+  .cp-wait { position: absolute; inset: 0; display: grid; place-content: center; place-items: center; gap: 12px; margin: 0; font: 12px var(--sh-px); color: #5f5a50; }
+  .cp-wait p { margin: 0; }
+  .cp-wait button { min-height: 36px; padding: 8px 14px; font: inherit; color: #2b2620; background: #fbfaf6; border: 2px solid #2b2620; box-shadow: 3px 3px 0 rgb(0 0 0 / .25); cursor: pointer; }
+  .cp-wait button:hover { background: #efe9da; }
+  .cp-wait button:focus-visible { outline: 2px solid #8e2c18; outline-offset: 2px; }
+  .cp-wait button[hidden] { display: none; }
   .cp-wait[hidden] { display: none; }
   .cp-ft { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 14px; }
   .cp-ft [hidden] { display: none; }
