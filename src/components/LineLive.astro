@@ -267,13 +267,20 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   type YTP = { loadVideoById: (o: object) => void; stopVideo: () => void; getIframe: () => HTMLIFrameElement };
   let Q: Hit[] = [], qi = 0, qLine = 0, player: YTP | null = null;
   const box = () => document.querySelector<HTMLDialogElement>('[data-ll-box]');
+  // 載不到 (連不上 / 15 秒沒好) 就把那支 <script> 拿掉: 留著的話下次以為還在載, 再按也不會重抓, 只能重新整理
+  const API_SRC = 'script[src*="youtube.com/iframe_api"]';
+  let ytBusy = false;
   const ytReady = () => new Promise<void>((res, rej) => {
     const w = window as unknown as { YT?: { Player?: unknown } };
     if (w.YT?.Player) return res();
-    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.body.append(s);
+    let s = document.querySelector<HTMLScriptElement>(API_SRC);
+    if (!s) {
+      if (w.YT) w.YT = undefined;   // 上次 iframe_api 有到、它再去抓的那包沒到: 清掉才會重抓
+      s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.body.append(s);
     }
-    const t0 = Date.now(), t = setInterval(() => { if (w.YT?.Player) { clearInterval(t); res(); } else if (Date.now() - t0 > 15000) { clearInterval(t); rej(); } }, 100);
+    const fail = () => { clearInterval(t); document.querySelectorAll(API_SRC).forEach(x => x.remove()); rej(); };
+    const t0 = Date.now(), t = setInterval(() => { if (w.YT?.Player) { clearInterval(t); res(); } else if (Date.now() - t0 > 15000) fail(); }, 100);
+    s.addEventListener('error', fail);
   });
   async function chain(i: number, list: Hit[]) {
     const d = box(); if (!d) return;
@@ -283,8 +290,9 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     d.querySelector('.qzh')!.textContent = txt(lines[i], '.zh');
     d.querySelector('.ll-dots')!.innerHTML = list.map(() => '<li></li>').join('');
     d.querySelector('.ll-now')!.textContent = '載入中…';
-    d.showModal();
-    try { await ytReady(); } catch { d.querySelector('.ll-now')!.textContent = 'YouTube 播放器載入失敗'; return; }
+    if (!d.open) d.showModal();
+    ytBusy = true;
+    try { await ytReady(); } catch { d.querySelector('.ll-now')!.textContent = 'YouTube 播放器載入失敗・按「↺ 再一次」重試'; return; } finally { ytBusy = false; }
     if (!player || !document.contains(player.getIframe())) {
       const YT = (window as unknown as { YT: { Player: new (el: Element, o: object) => YTP } }).YT;
       player = await new Promise<YTP>(res => {
@@ -311,7 +319,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     if (e.target === d || c === 'close') d.close();
     if (c === 'prev') go(qi - 1);
     if (c === 'next') go(qi + 1);
-    if (c === 'replay') go(qi >= Q.length ? 0 : qi);
+    if (c === 'replay') { if (player) go(qi >= Q.length ? 0 : qi); else if (!ytBusy) chain(qLine, Q); }   // 播放器沒載到: 這顆就是重試
     if (c === 'full') { const h = Q[qi]; d.close(); openFull(h.s, qLine); }
   });
   document.addEventListener('close', e => { if ((e.target as HTMLElement).matches?.('[data-ll-box]')) { try { player?.stopVideo(); } catch { /* 播放器還沒好 */ } } }, true);
