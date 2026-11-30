@@ -83,10 +83,11 @@
   .chip{border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:12px;color:var(--dim)}
   .chip.r-R{border-color:var(--accent);color:var(--accent)}
   .chip.r-SR,.chip.r-LIVE{border-color:var(--gold);color:var(--gold)}
-  #hero button,#modal button{background:var(--panel-2);color:var(--text);
+  #hero button,#modal button,#retry{background:var(--panel-2);color:var(--text);
         border:1px solid var(--line);border-radius:10px;padding:8px 16px;
         font-size:13px;cursor:pointer;font-family:inherit}
-  #hero button:hover,#modal button:hover{border-color:var(--artist-accent)}
+  #hero button:hover,#modal button:hover,#retry:hover{border-color:var(--artist-accent)}
+  #retry{margin-top:10px}
   #heroSong a{color:var(--text);text-decoration:none}
   #heroSong a:hover{color:var(--artist-accent)}
 
@@ -150,7 +151,8 @@
   <section id="stagePanel">
     <div id="stageTitle"><b id="artistName">にしな</b> の扭蛋機</div>
     <canvas id="machine" width="600" height="550" title="點金色旋鈕抽卡(演出中再點旋鈕可跳過)"></canvas>
-    <div id="hint">載入中…</div>
+    <div id="hint" role="status">載入中…</div>
+    <button id="retry" type="button" hidden>再試一次</button>
     <div id="hero">
       <canvas id="heroCard" width="840" height="630" title="點卡片收進圖鑑"></canvas>
       <div id="heroMeta">
@@ -562,23 +564,50 @@ const FONTS = [
   ['TC10','/fonts/pixel/fp10-site-zh_hant.woff2'],
   ['TC8','/fonts/pixel/fp8-site-zh_hant.woff2'],
 ];
-(async () => {
-  renderRail();
-  try {
-    await Promise.all(FONTS.map(async ([n, u]) => {
-      const f = new FontFace(n, `url(${u})`); await f.load(); document.fonts.add(f);
-    }));
-    POOL = await fetch('/gacha/pool.json').then(r => r.json());
-    log = loadLog();
+// 網路卡住 (請求一直不回、也不失敗) 時不能永遠停在「載入中…」。
+// 卡池是一定要的: 慢網路照樣等, 20 秒還沒回才放棄 (跟單字卡一樣), 出「再試一次」。
+// 字型跟 LIVE 池沒有也能抽 (字型退回系統字、LIVE 降級成 N), 最多等 8 秒就不等了。
+const POOL_WAIT = 20000, EXTRA_WAIT = 8000;
+function fetchJson(url, ms) {
+  const c = new AbortController();
+  let late = false;
+  const timer = setTimeout(() => { late = true; c.abort(); }, ms);   // abort 掉, 晚到的回應就不會再進來
+  return fetch(url, { signal: c.signal })
+    .then(r => { if (!r.ok) throw { status: r.status }; return r.json(); })
+    .catch(e => { throw { late, status: e && e.status, cause: e }; })
+    .finally(() => clearTimeout(timer));
+}
+// 字型的 load() 沒辦法 abort: 個別失敗就略過, 整批最多等 EXTRA_WAIT; 晚到的照樣加進去, 之後畫的卡就會用到
+const fontsReady = Promise.race([
+  Promise.all(FONTS.map(([n, u]) => {
+    const f = new FontFace(n, `url(${u})`);
+    return f.load().then(() => { document.fonts.add(f); }, () => {});
+  })),
+  new Promise(r => setTimeout(r, EXTRA_WAIT)),
+]);
+// 自動注入用的 LIVE 池 (從 annotation anchors 生的); 沒有、壞掉、等太久都當成空的
+const liveReady = fetchJson('/gacha/live_pool.json', EXTRA_WAIT).catch(() => []);
 
-    // 自動注入 LIVE 池 (從 annotation anchors 生的)
-    try {
-      const auto = await fetch('/gacha/live_pool.json').then(r => r.ok ? r.json() : []);
-      if (Array.isArray(auto) && auto.length) {
-        const seen = new Set(CURATED.LIVE);
-        for (const id of auto) if (!seen.has(id)) { CURATED.LIVE.push(id); seen.add(id); }
-      }
-    } catch (e) { /* 沒有 live_pool 也沒差, 全池降級 N */ }
+async function boot() {
+  $('retry').hidden = true;
+  $('hint').textContent = '載入中…';
+  let pool;
+  try { pool = await fetchJson('/gacha/pool.json', POOL_WAIT); }
+  catch (e) {
+    $('hint').textContent = `卡池載入失敗 (${e.late ? '等太久沒有回應' : e.status ? e.status : '網路問題'})。`;
+    $('retry').hidden = false;
+    console.error(e.cause || e);
+    return;
+  }
+  try {
+    await fontsReady;
+    const auto = await liveReady;
+    POOL = pool;
+    log = loadLog();
+    if (Array.isArray(auto) && auto.length) {
+      const seen = new Set(CURATED.LIVE);
+      for (const id of auto) if (!seen.has(id)) { CURATED.LIVE.push(id); seen.add(id); }
+    }
 
     backpack = createBackpack($('backpack'), {
       artists: ARTISTS.map(a => ({
@@ -598,10 +627,13 @@ const FONTS = [
     applyArtist();
     $('hint').textContent = `點機器抽一張(圖鑑 ${artistTotalCards('nishina')} 格)`;
   } catch (e) {
-    $('hint').textContent = '載入失敗:請以 http server 啟動';
+    $('hint').textContent = '載入失敗, 請重新整理頁面。';
     console.error(e);
   }
-})();
+}
+$('retry').onclick = boot;
+renderRail();
+boot();
 </script>
 </body>
 </html>
