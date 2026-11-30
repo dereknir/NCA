@@ -390,17 +390,20 @@ const coverV = first && !first.gap ? first.v : '';
     /* ---------- YouTube 播放器: 按了才載 ----------
      * 第一次按 (播放 / 歌詞 / 片段 / 格子) → 載 iframe API、建兩支播放器 → 兩支都 onReady 才算好。
      * 問題是「按」跟「好」中間隔了一次網路: 好的時候那一下點擊可能已經不算數了, 這時候叫它播會被瀏覽器擋。
-     *   點擊還算數 (navigator.userActivation.isActive) → 直接從要去的那段開播, 使用者只按一次
-     *   已經不算數 (載太久) / Safari、iPhone、iPad → 舞台上換成「▶ 再按一次播放」, 那一下點擊裡開播 + 把兩支都解鎖 (見 unlock)
+     *   這一頁被按過 (navigator.userActivation.hasBeenActive) → 直接從要去的那段開播, 使用者只按一次。
+     *     不看 isActive: 那個按完 5 秒左右就過期, 慢網路載超過 5 秒的人就得按兩次 — 但 Chrome / Firefox 准不准有聲播放
+     *     看的是「這一頁有沒有被按過」(不會過期), 不是「剛剛才按」
+     *   沒被按過 / Safari、iPhone、iPad → 舞台上換成「▶ 再按一次播放」, 那一下點擊裡開播 + 把兩支都解鎖 (見 unlock)
      *     (Safari 兩支播放器都要在點擊的同步流程裡碰過, 不然第一次換段另一支會被擋、歌聽到一半停下來 — 寧可開頭多按一下)
      *   直接開播還是被擋 → onAutoplayBlocked / 看門狗 (跟平常一樣等 12 秒: 慢網路第一支影片本來就會停 5~8 秒, 等短了會誤判)
      *     會換成「▶ 點一下繼續」
-     * 載不到 (連不上 / 30 秒還沒好) → 「↻ 再試一次」: 卡住的 YT、建到一半沒好的播放器都清掉重來 */
+     * 載不到 (連不上 / 30 秒還沒好) → 「↻ 再試一次」: 卡住的 YT、建到一半沒好的播放器都清掉重來
+     *   (放棄的當下就拆: 不然那批晚到的 onReady 會在「再試一次」的畫面上自己開播) */
     const W = window as any, API_WAIT = 30000;
     const WEBKIT = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent));
     let api: 'idle' | 'loading' | 'ready' | 'error' = MOCK ? 'ready' : 'idle';
     let want: number | null = null;                        // 播放器好了之後要去的段 (載入中又點別的就改成新的)
-    let apiTimer = 0, gen = 0, hooked = false;             // gen = 第幾批播放器 (重試丟掉的那批晚到的 onReady 不算數)
+    let apiTimer = 0, gen = 0, hooked = false;             // gen = 第幾批播放器 (等太久放棄 / 重試丟掉的那批晚到的事件都不算數)
     let apiScript: HTMLScriptElement | null = null;
     const say = (t: string) => { const e = q('[data-say]'); if (e.textContent !== t) e.textContent = t; };
     const busy = (v: boolean) => { if (v) startBtn.setAttribute('aria-busy', 'true'); else startBtn.removeAttribute('aria-busy'); };
@@ -410,8 +413,9 @@ const coverV = first && !first.gap ? first.v : '';
       const g = ++gen;
       const opts = { width: '100%', height: '100%',
         playerVars: { controls: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin },
-        events: { onReady: () => { if (g !== gen) return; syncPl(); if (++n === 2) apiReady(); }, onError: (e: any) => onPlayerError(e.target),
-                  onAutoplayBlocked: (e: any) => onBlocked(e.target) } };
+        events: { onReady: () => { if (g !== gen) return; syncPl(); if (++n === 2) apiReady(); },
+                  onError: (e: any) => { if (g === gen) onPlayerError(e.target); },
+                  onAutoplayBlocked: (e: any) => { if (g === gen) onBlocked(e.target); } } };
       players = plEls.map(el => new YT.Player(el.firstElementChild, opts));
       syncPl();
     }
@@ -428,8 +432,6 @@ const coverV = first && !first.gap ? first.v : '';
       api = 'loading'; busy(true); startBtn.hidden = false;
       startLabel('載入中', '正在接上 YouTube 播放器'); say('播放器載入中');
       clearTimeout(apiTimer); apiTimer = window.setTimeout(() => apiFail(false), API_WAIT);
-      // 上次等太久, 播放器建了但到現在都沒好: 繼續等只會再空轉 30 秒 → 拆掉重建
-      if (players.length) dropPlayers();
       if (W.YT?.Player) return makePlayers();
       // 上次 iframe_api 有載到、它自己再去抓的 widget 沒到: 不清掉的話它以為還在載, 重試什麼都不會做
       if (W.YT) W.YT = undefined;
@@ -445,6 +447,8 @@ const coverV = first && !first.gap ? first.v : '';
     }
     function apiFail(net: boolean) {
       clearTimeout(apiTimer); api = 'error'; busy(false);
+      // 播放器建了但到現在都沒好: 現在就拆 (重試再重建)。留著的話它晚一點才 onReady, 會在「再試一次」的畫面上自己開播
+      if (players.length) dropPlayers();
       const why = net ? '連不上 YouTube，播放器載不進來' : 'YouTube 播放器載太久了';
       startLabel('↻ 再試一次', why); startBtn.hidden = false; say(`${why}。按「再試一次」重新載入`);
     }
@@ -452,7 +456,7 @@ const coverV = first && !first.gap ? first.v : '';
       clearTimeout(apiTimer); isReady = true; api = 'ready'; busy(false);
       if (k >= 0) return;
       const ua = (navigator as any).userActivation;
-      if (want != null && !WEBKIT && (!ua || ua.isActive)) return jump(want);
+      if (want != null && !WEBKIT && (!ua || ua.hasBeenActive)) return jump(want);
       startLabel('▶ 再按一次播放', '播放器準備好了'); startBtn.hidden = false; say('播放器準備好了，再按一次播放');
     }
 
