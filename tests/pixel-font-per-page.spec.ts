@@ -104,13 +104,16 @@ test('小檔沒收的字 (之後才出現的字) 有退路: 從全站大檔補, 
         else if (src.includes('/fonts/pixel/fp12-site-zh_hant.woff2')) big = range;
       }
     }
-    const other = new DOMParser().parseFromString(await (await fetch('/translations/')).text(), 'text/html').body.textContent ?? '';
-    for (const c of other) {
+    if (!small.length || !big.length) return 'no-face';
+    const doc = new DOMParser().parseFromString(await (await fetch('/translations/')).text(), 'text/html');
+    doc.querySelectorAll('script, style, template, noscript').forEach((e) => e.remove());   // 只要畫面上的字
+    for (const c of doc.body.textContent ?? '') {
       const cp = c.codePointAt(0)!;
       if (cp >= 0x4e00 && cp <= 0x9fff && !has(small, cp) && has(big, cp)) return c;
     }
     return '';
   });
+  expect(ch, 'PX-ZH 的小檔 / 大檔宣告要都在, 而且都有 unicode-range').not.toBe('no-face');
   expect(ch, '歌詞列表上找不到 /about/ 小檔沒收的漢字 (換一頁來找)').not.toBe('');
   const big = page.waitForResponse((r) => new URL(r.url()).pathname === '/fonts/pixel/fp12-site-zh_hant.woff2', { timeout: 10_000 });
   await page.evaluate((c) => {
@@ -122,15 +125,17 @@ test('小檔沒收的字 (之後才出現的字) 有退路: 從全站大檔補, 
   }, ch);
   expect((await big).status(), '小檔沒收的字要去抓大檔').toBe(200);
   await page.evaluate(() => document.fonts.ready);
-  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'PX-ZH' && f.status === 'loaded' && !!f.unicodeRange && !f.unicodeRange.startsWith('U+20,')))).toBe(true);
+  // 大檔那份宣告 (unicode-range 不收空白, 從 U+21 開始; 小檔的從 U+20 開始) 載好了
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'PX-ZH' && f.status === 'loaded' && /^U\+21\b/i.test(f.unicodeRange)))).toBe(true);
   expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
   // 真的是用像素字畫的, 不是掉到後備字型: 同一個字用「PX-ZH, monospace」跟只用 monospace 畫出來的點陣要不一樣
+  // (基線用 alphabetic + 固定 y: 用 top 的話位置照第一個字型的高度算, 就算字是後備字型畫的也會差一點, 永遠「不一樣」)
   const same = await page.evaluate((c) => {
     const draw = (font: string) => {
       const cv = document.createElement('canvas');
       cv.width = 48; cv.height = 48;
       const g = cv.getContext('2d')!;
-      g.font = font; g.textBaseline = 'top'; g.fillText(c, 4, 4);
+      g.font = font; g.textBaseline = 'alphabetic'; g.fillText(c, 4, 32);
       return g.getImageData(0, 0, 48, 48).data;
     };
     const a = draw("24px 'PX-ZH', monospace"), b = draw('24px monospace');
