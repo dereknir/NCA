@@ -432,13 +432,15 @@ const coverV = first && !first.gap ? first.v : '';
       api = 'loading'; busy(true); startBtn.hidden = false;
       startLabel('載入中', '正在接上 YouTube 播放器'); say('播放器載入中');
       clearTimeout(apiTimer); apiTimer = window.setTimeout(() => apiFail(false), API_WAIT);
+      if (players.length) dropPlayers();                   // 還留著沒好的那批 (照理放棄時就拆了): 不拆的話 makePlayers 什麼都不做
       if (W.YT?.Player) return makePlayers();
       // 上次 iframe_api 有載到、它自己再去抓的 widget 沒到: 不清掉的話它以為還在載, 重試什麼都不會做
       if (W.YT) W.YT = undefined;
       if (!hooked) {                                       // 只掛一次, 重試不要一層包一層
         hooked = true;
         const prev = W.onYouTubeIframeAPIReady;
-        W.onYouTubeIframeAPIReady = () => { prev?.(); makePlayers(); };
+        // 已經放棄了 iframe_api 才到: 不建 (建了它一好就會在「再試一次」的畫面上自己開播); 按重試時 YT.Player 已經在, 上面那行直接建
+        W.onYouTubeIframeAPIReady = () => { prev?.(); if (api === 'loading') makePlayers(); };
       }
       apiScript?.remove();                                 // 上次那支沒結果的 <script> 拿掉, 重試不要一直疊
       const s = apiScript = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
