@@ -921,3 +921,13 @@ def test_echo_of_line_tail_does_not_pull_line_earlier():
     total, chain = aa._chain_from(lines, hira, 0)
     got = {i: p for i, p, _ in chain}
     assert got[1] == len(l1) + len('すすんでいけ')
+
+
+def test_echo_of_line_head_does_not_pull_line_earlier():
+    # 句頭的回音 (只唱了前半句) 一樣只像句子的一部分: 分數 100 也不能把句頭拉到回音那裡
+    l1, l2 = 'さらばともよわすれてしまえよ', 'ふりかえらずにすすんでいけ'
+    lines = [(0, '', l1), (1, '', l2)]
+    hira = l1 + 'ふりかえらず' + l2
+    total, chain = aa._chain_from(lines, hira, 0)
+    got = {i: p for i, p, _ in chain}
+    assert got[1] == len(l1) + len('ふりかえらず')
