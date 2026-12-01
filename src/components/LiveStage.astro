@@ -621,7 +621,12 @@ if (!shorts || shorts.length === 0) return null;
        框窄成這樣時內距跟字級收小一點, 藥丸外框照舊 (兩邊還是留 12px、高度 24px 以上); 真的還放不下才在字中間折 */
     .stage-error { container-type: inline-size; }
     @container (max-width: 110px) {
-      .stage-error-link, .stage-error-retry { padding-inline: 6px; font-size: 0.75rem; overflow-wrap: anywhere; }
+      .stage-error-link, .stage-error-retry { padding-inline: 4px; font-size: 0.75rem; overflow-wrap: anywhere; }
+      .stage-error-msg { padding-inline: 0.25rem; }
+    }
+    /* 更窄的橫放 (740×360 框 77px、568×320 框 68px): 內距 4px 之外, 最窄那種兩邊再從 12px 讓到 8px, 「YouTube」才放得進一行 (42px) */
+    @container (max-width: 72px) {
+      .stage-error-link, .stage-error-retry { max-width: calc(100% - 16px); }
     }
     .stage-lyrics-wrap { max-width: none; flex: 1 1 auto; min-height: 0; }
     .stage-lyrics { padding-inline: 0.5rem; }
