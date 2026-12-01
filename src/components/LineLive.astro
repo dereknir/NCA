@@ -264,7 +264,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     document.dispatchEvent(new CustomEvent('shelf:play', { detail: { videoId: s.videoId, line }, cancelable: true }));
 
   // ---- 連播這句: 每支只播這一句, 播完接下一支 ----
-  type YTP = { loadVideoById: (o: object) => void; stopVideo: () => void; getIframe: () => HTMLIFrameElement };
+  type YTP = { loadVideoById: (o: object) => void; stopVideo: () => void; getIframe: () => HTMLIFrameElement; destroy?: () => void };
   let Q: Hit[] = [], qi = 0, qLine = 0, player: YTP | null = null;
   const box = () => document.querySelector<HTMLDialogElement>('[data-ll-box]');
   // 載不到 (連不上 / 15 秒沒好) 就把那支 <script> 拿掉: 留著的話下次以為還在載, 再按也不會重抓, 只能重新整理
@@ -297,18 +297,42 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     d.querySelector('.ll-dots')!.innerHTML = list.map(() => '<li></li>').join('');
     d.querySelector('.ll-now')!.textContent = '載入中…';
     if (!d.open) d.showModal();
+    const my = ++chainN;
     ytBusy = true;
-    try { await ytReady(); } catch { d.querySelector('.ll-now')!.textContent = 'YouTube 播放器載入失敗・按「↺ 再一次」重試'; return; } finally { ytBusy = false; }
-    if (!player || !document.contains(player.getIframe())) {
-      const YT = (window as unknown as { YT: { Player: new (el: Element, o: object) => YTP } }).YT;
-      player = await new Promise<YTP>(res => {
-        const p: YTP = new YT.Player(d.querySelector('[data-ll-player]')!, {
-          width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 0, origin: location.origin },
-          events: { onReady: () => res(p), onStateChange: (ev: { data: number }) => { if (ev.data === 0 && box()?.open) go(qi + 1); } },
-        });
-      });
-    }
+    try {
+      await ytReady();
+      if (!player || !document.contains(player.getIframe())) player = await makePlayer(d);
+    } catch {
+      if (my === chainN) d.querySelector('.ll-now')!.textContent = 'YouTube 播放器載入失敗・按「↺ 再一次」重試';
+      return;
+    } finally { if (my === chainN) ytBusy = false; }
+    // 等的時候關掉了 (或又按了別句): 不要在關著的框裡自己開始放聲音
+    if (my !== chainN || !d.open) return;
     go(0);
+  }
+  let chainN = 0, making: Promise<YTP> | null = null;
+  /** 建播放器: iframe 一直沒好 (onReady 不來) 最多等 15 秒, 拆掉、放回空的 div, 讓「↺ 再一次」有地方重建。同時只建一支 */
+  function makePlayer(d: HTMLElement) {
+    return making ||= new Promise<YTP>((res, rej) => {
+      const slot = d.querySelector<HTMLElement>('.ll-vid')!;
+      let el = slot.querySelector('[data-ll-player]');
+      if (!el) { el = document.createElement('div'); el.setAttribute('data-ll-player', ''); slot.replaceChildren(el); }
+      const YT = (window as unknown as { YT: { Player: new (el: Element, o: object) => YTP } }).YT;
+      let done = false, t = 0;
+      const p: YTP = new YT.Player(el, {
+        width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 0, origin: location.origin },
+        events: {
+          onReady: () => { if (done) return; done = true; clearTimeout(t); res(p); },   // 被拆掉的那支晚到的 onReady 不算
+          onStateChange: (ev: { data: number }) => { if (ev.data === 0 && player === p && box()?.open) go(qi + 1); },
+        },
+      });
+      t = window.setTimeout(() => {
+        done = true;
+        try { p.destroy?.(); } catch { /* 本來就沒好 */ }
+        const div = document.createElement('div'); div.setAttribute('data-ll-player', ''); slot.replaceChildren(div);
+        rej(new Error('player not ready'));
+      }, 15000);
+    }).finally(() => { making = null; });
   }
   function go(j: number) {
     const d = box(); if (!d || !player) return;
