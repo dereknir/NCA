@@ -216,12 +216,13 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     }
   });
 
-  test('最矮的手機橫放 (568×320 / 740×304): 錯誤框不疊到 LIVE / MV tabs, 兩顆藥丸不用捲就看得到', async ({ page }) => {
+  test('最矮的手機橫放 (568×320 / 740×304 / 844×340 / 740×340 / 667×331): 錯誤框不疊到 LIVE / MV tabs, 兩顆藥丸不用捲就看得到', async ({ page }) => {
     test.skip(test.info().project.name !== 'mobile', '只有手機會這麼矮');
     await stub(page, 'abort');
     await openStage(page);
     await expect(err(page)).toBeVisible();
-    for (const [w, h] of [[568, 320], [740, 304]]) {
+    // 844×340 / 740×340 是 iPhone 橫放扣掉網址列的高度; 667×331 是邊界 (以前的條件 330 以下剛好沒包到)
+    for (const [w, h] of [[568, 320], [740, 304], [844, 340], [740, 340], [667, 331]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(100);
       const frame = (await err(page).boundingBox())!;
@@ -242,6 +243,11 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
         expect(b.y + b.height, `${w}x${h} ${sel} 掉到畫面外`).toBeLessThanOrEqual(h);
         if (sel !== '.stage-error-msg') expect(Math.min(b.width, b.height), `${w}x${h} ${sel} 太小按不到`).toBeGreaterThanOrEqual(24);
       }
+    }
+    // 量完再試點: trial click 會把東西捲進畫面, 先點的話下一個尺寸量到的是捲過的位置
+    for (const [w, h] of [[568, 320], [740, 304], [844, 340], [740, 340], [667, 331]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(100);
       // 兩顆藥丸真的點得到 (沒被別的東西蓋住)
       await retry(page).click({ trial: true, timeout: 3000 });
       await page.locator('.stage-error-link').click({ trial: true, timeout: 3000 });
