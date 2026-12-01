@@ -19,8 +19,13 @@
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   };
+  // 抓 json: 8 秒沒回就放棄 (圏外), 500 / 404 也算失敗; 失敗的 Error.name 是 'AbortError' 代表逾時
+  function getJson(url) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
+    return fetch(url, { signal: ac.signal }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).finally(() => clearTimeout(t));
+  }
   let dataP = null;
-  const loadData = () => dataP || (dataP = fetch('/n247i.json').then(r => r.json()).catch(() => ({ songs: [], upcoming: [] })));
+  const loadData = () => dataP || (dataP = getJson('/n247i.json').catch(() => ({ songs: [], upcoming: [] })));
 
   /* ---------- 像素小圖示 ---------- */
   function bitmap(c, rows, color) {
@@ -146,37 +151,48 @@
     }
 
     /* ---------- App: 清單 (着うた的專輯 / 歌, ワンセグ的歌) ---------- */
-    let list = null;     // { title, items: [{ label, sub, act }], sel, back }
-    function openList(l) { list = { sel: 0, ...l }; renderList(); show('list'); }
+    let list = null;     // { title, msg, items: [{ label, sub, act }], sel, back }   msg: 項目上面的一行字 (読込中… / 失敗的原因)
+    function openList(l) { list = { sel: 0, ...l }; renderList(); show('list'); return list; }
     function renderList() {
-      views.list.innerHTML = `<div class="hd">${esc(list.title)}</div>` + list.items.map((it, i) =>
+      views.list.innerHTML = `<div class="hd">${esc(list.title)}</div>` + (list.msg ? `<p class="none">${esc(list.msg)}</p>` : '') + list.items.map((it, i) =>
         `<div class="it${i === list.sel ? ' sel' : ''}" data-i="${i}"><span class="n">${i < 9 ? i + 1 : ''}</span><span class="l">${esc(it.label)}</span>${it.sub ? `<span class="s">${esc(it.sub)}</span>` : ''}</div>`).join('');
       views.list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
     }
-    function listMove(d) { list.sel = (list.sel + d + list.items.length) % list.items.length; renderList(); }
+    function listMove(d) { if (!list.items.length) return; list.sel = (list.sel + d + list.items.length) % list.items.length; renderList(); }
+    // 抓不到的畫面: 一行原因 + 「再試行」, 左鍵「戻る」退回上一層
+    function openFail(title, e, back, retry) {
+      openList({ title, msg: e && e.name === 'AbortError' ? '応答がありません (圏外?)' : '読込に失敗しました', back, items: [{ label: '再試行', act: retry }] });
+    }
     views.list.addEventListener('click', e => { const it = e.target.closest('.it'); if (!it) return; active = phone; list.sel = +it.dataset.i; renderList(); list.items[list.sel].act(); });
 
     /* 着うた: 專輯資料夾 → 歌 → 歌詞 / 解説 (資料: /n247i/uta.json, /n247i/uta/<id>.json) */
     let utaP = null;
-    const loadUta = () => utaP || (utaP = fetch('/n247i/uta.json').then(r => r.json()));
+    const loadUta = () => utaP || (utaP = getJson('/n247i/uta.json').catch(e => { utaP = null; throw e; }));   // 失敗的不留著, 再試行才會真的再抓
     function openUta(albumIdx) {
+      const back = albumIdx == null ? () => show('menu') : () => openUta();
+      const waiting = openList({ title: '♪ 着うた', msg: '読込中…', items: [], back });
       loadUta().then(u => {
+        if (list !== waiting || view !== 'list') return;   // 等的時候已經按走了, 晚到的不搶畫面
         if (albumIdx == null) {
-          openList({ title: '♪ 着うた', back: () => show('menu'),
+          openList({ title: '♪ 着うた', back,
             items: u.albums.map((a, i) => ({ label: a.album, sub: `${a.year ? a.year + ' · ' : ''}${a.songs.length}曲`, act: () => openUta(i) })) });
           setRoute('uta');
         } else {
           const a = u.albums[albumIdx];
-          openList({ title: `♪ ${a.album}`, back: () => openUta(),
+          openList({ title: `♪ ${a.album}`, back,
             items: a.songs.map(sg => ({ label: sg.title, sub: sg.full ? '完整Live' : '', act: () => openSong(sg.id, () => openUta(albumIdx)) })) });
         }
-      });
+      }, e => { if (list === waiting && view === 'list') openFail('♪ 着うた', e, back, () => openUta(albumIdx)); });
     }
-    let cur = null, songMode = 'lyrics', songBack = null;
+    let cur = null, songMode = 'lyrics', songBack = null, songReq = 0;
     function openSong(id, back) {
       songBack = back || (() => openUta());
-      views.song.innerHTML = '<div class="hd">読込中…</div>'; show('song');
-      fetch(`/n247i/uta/${id}.json`).then(r => r.json()).then(d => { cur = d; songMode = 'lyrics'; renderSong(); setRoute('uta/' + id); });
+      const req = ++songReq;
+      cur = null;   // 読込中的時候中鍵 / 右鍵沒東西可切
+      views.song.innerHTML = '<div class="hd">読込中…</div>'; show('song', ['戻る', '', '']);
+      const stale = () => req !== songReq || view !== 'song';   // 等的時候已經按走了 (或又開了別首), 晚到的不管
+      getJson(`/n247i/uta/${id}.json`).then(d => { if (stale()) return; cur = d; songMode = 'lyrics'; renderSong(); setRoute('uta/' + id); },
+        e => { if (!stale()) openFail('♪ 着うた', e, songBack, () => openSong(id, back)); });
     }
     function renderSong() {
       const d = cur;
@@ -319,9 +335,10 @@
       if (!phone.isOpen()) return open();
       if (ringing) return openMail();
       if (view === 'standby') { if (w === 'L') openMail(); if (w === 'C') show('menu'); if (w === 'R') fullLive(); }
-      else if (view === 'list') { if (w === 'L') list.back(); if (w === 'C') list.items[list.sel].act(); }
+      else if (view === 'list') { if (w === 'L') list.back(); if (w === 'C') list.items[list.sel]?.act(); }
       else if (view === 'song') {
         if (w === 'L') songBack();
+        if (!cur) return;   // 還在読込中
         if (w === 'C') { songMode = songMode === 'lyrics' ? 'note' : 'lyrics'; renderSong(); }
         if (w === 'R') { if (cur.full) openSeg(cur.id, cur.title); else connect(`/translations/${cur.id}/`, true); }
       }
