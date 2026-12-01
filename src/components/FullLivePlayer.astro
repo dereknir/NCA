@@ -86,7 +86,8 @@ const coverV = first && !first.gap ? first.v : '';
   .flp-start[hidden] { display: none; }
   /* 播放器載入中: 不 disabled (鍵盤焦點會掉), 只換游標 + 一個閃的底線 */
   .flp-start[aria-busy="true"], .flp-ctl [aria-busy="true"] { cursor: progress; }
-  .flp-start[aria-busy="true"] span::after { content: '_'; animation: sh-blink 1s steps(2) infinite; }
+  /* 底線只是畫面上閃的, 「/ ''」讓報讀器不要把它念成名字的一部分 (以前會念「載入中_」) */
+  .flp-start[aria-busy="true"] span::after { content: '_' / ''; animation: sh-blink 1s steps(2) infinite; }
   .flp-ctl { display: flex; gap: 8px; margin-top: 16px; }
   .flp-ctl button { flex: 1; font: 12px var(--sh-px); color: var(--sh-ink); background: rgb(10 10 21 / .6); border: 2px solid var(--sh-line);
     padding: 8px 10px; cursor: pointer; }

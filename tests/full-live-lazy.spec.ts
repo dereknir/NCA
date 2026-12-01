@@ -420,6 +420,7 @@ test('控制列中間那顆: 載入中是 aria-busy +「載入中」, 再按不�
   await expect(play).toHaveAttribute('aria-busy', 'true');
   await expect(play).toHaveText('載入中');
   await expect(start).toHaveAttribute('aria-busy', 'true');
+  await expect(start).not.toHaveAccessibleName(/_/);               // 閃的底線是裝飾, 不能被念成「…_」
   await expect(play).toHaveAccessibleName('載入中');               // 撐寬度那個看不到的字不能被報讀器念出來
   sameRect(before, await rect(page), '載入中');
   // 載入中再按 (滑鼠、鍵盤都試): 不會再抓 iframe_api、不會建播放器, 還是載入中

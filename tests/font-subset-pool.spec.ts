@@ -133,3 +133,15 @@ test('還沒切完就 close(): 退回主執行緒的那些 close() 回來時已�
   expect(pool.stats.byWorker + pool.stats.byMain).toBe(6);
   await Promise.all(ps);
 });
+
+test('還沒切完就 close(), 退回主執行緒的有一個切壞了 → close() 照樣回來, 壞的那個丟錯給呼叫的人, 其他照切', async () => {
+  const src = Buffer.from('font');
+  const badMain = async (s: Buffer, text: string) => { if (text === 'c') throw new Error('壞掉的來源'); return fakeMain(s, text); };
+  const pool = createSubsetPool({ workers: 2, subset: badMain, file: FAKE_WORKER, logger });
+  const ps = ['a', 'b', 'c', 'd', 'e', 'f'].map(t => pool.subset(src, t, OPT).then(b => b.toString(), e => `錯:${e.message}`));
+  await pool.close();   // 不能因為 c 丟錯就跟著丟錯或卡住
+  const got = await Promise.all(ps);
+  // close() 的時候 a、b 還在 worker 手上、c~f 在排隊: 全部退回主執行緒切, 只有 c 丟錯
+  expect(got).toEqual(['m:a', 'm:b', '錯:壞掉的來源', 'm:d', 'm:e', 'm:f']);
+  expect(pool.stats).toMatchObject({ byWorker: 0, byMain: 5 });
+});
