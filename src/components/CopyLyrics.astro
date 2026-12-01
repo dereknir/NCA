@@ -134,6 +134,17 @@ const { songId, title, artist, cover } = Astro.props;
   let lib: Promise<typeof import('../lib/lyricCard')> | null = null;
   const LIB_WAIT = 12000;   // 卡片程式最多等這麼久, 卡住不回就當沒拿到
   let drawN = 0;            // 第幾次畫 (切選項 / 重試會重畫, 晚到的舊結果不算)
+  // 有的瀏覽器 (CI 上的 Chromium 就是) 會把抓失敗的模組記住, 同一個網址再 import 只會拿回同一個失敗、不會真的重抓。
+  // 失敗過一次就記下那個網址, 重試時後面加 ?r=N 換一個網址抓。
+  let libUrl = '', libTry = 0;
+  function loadLib(): Promise<typeof import('../lib/lyricCard')> {
+    const p = libUrl ? import(/* @vite-ignore */ `${libUrl}?r=${++libTry}`) : import('../lib/lyricCard');
+    return p.catch((e: unknown) => {
+      const m = String((e as Error)?.message ?? e).match(/https?:\/\/[^\s'"?]+\.js/);
+      if (m) libUrl = m[0];
+      throw e;
+    });
+  }
   /** 白紙中間那行字: 拿紙筆中 / 沒拿到 (加「再試一次」) / 畫好了收掉。沒有圖的時候不出下載、分享 */
   function waiting(d: HTMLElement, msg: string | null, retry = false) {
     const w = d.querySelector<HTMLElement>('.cp-wait')!;
@@ -160,7 +171,7 @@ const { songId, title, artist, cover } = Astro.props;
     waiting(d, '拿紙筆中…');
     let timer = 0;
     try {
-      lib ??= import('../lib/lyricCard');
+      lib ??= loadLib();
       // 從按下去就開始算時間 (封面還在解的時候也算); 先接住失敗, 不然等封面的那一下它會變成沒人接的錯
       const got = Promise.race([lib, new Promise<never>((_, rej) => { timer = window.setTimeout(() => rej(new Error('lyricCard timeout')), LIB_WAIT); })]);
       got.catch(() => {});
