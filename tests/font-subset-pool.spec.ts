@@ -64,6 +64,41 @@ test('worker 的檔不見了 → 全部退回主執行緒, 結果一樣, build �
   expect(Buffer.compare(await pool.subset(src, 'ん', OPT), await subsetFont(src, 'ん', OPT))).toBe(0);
 });
 
+// 假的 worker (data: URL, 不用另外放檔): 字串是 CRASH 就直接死、THROW 就丟錯, 其他回「w:」+ 字串; 主執行緒的假 subset 回「m:」+ 字串。
+// 這樣看得出每一個是誰切的, 專門驗 worker 切到一半掛掉的派工邏輯 (真的 subset-font 不會聽話在中途死)。
+const FAKE_WORKER = new URL('data:text/javascript,' + encodeURIComponent(`
+  import { parentPort } from 'node:worker_threads';
+  parentPort.on('message', m => {
+    if (m.text === 'CRASH') process.exit(3);
+    if (m.text === 'THROW') throw new Error('boom');
+    setTimeout(() => parentPort.postMessage({ id: m.id, buf: new Uint8Array(Buffer.from('w:' + m.text)) }), 5);
+  });`));
+const fakeMain = async (_src: Buffer, text: string) => { await new Promise(r => setTimeout(r, 5)); return Buffer.from('m:' + text); };
+
+test('worker 切到一半掛掉 → 它手上的退回主執行緒, 其他 worker 照切; 全掛了排隊的也全部退回', async () => {
+  const src = Buffer.from('font');
+  // 一條掛掉 (死掉、丟錯各一次), 另一條還活著: 只有掛掉那條手上的那一個在主執行緒切, 其他全是 worker 切的
+  for (const dead of ['CRASH', 'THROW']) {
+    warns.length = 0;
+    const pool = createSubsetPool({ workers: 2, subset: fakeMain, file: FAKE_WORKER, logger });
+    const texts = [dead, 'a', 'b', 'c', 'd', 'e'];
+    const got = await Promise.all(texts.map(t => pool.subset(src, t, OPT)));
+    await pool.close();
+    expect(got.map(b => b.toString())).toEqual([`m:${dead}`, 'w:a', 'w:b', 'w:c', 'w:d', 'w:e']);
+    expect(pool.stats).toMatchObject({ workers: 2, byWorker: 5, byMain: 1, died: 1 });
+    expect(warns.join('\n')).toContain('手上的工作退回主執行緒');
+    expect(warns.join('\n')).not.toContain('全部在主執行緒切');
+  }
+  // 兩條都掛: 手上的兩個 + 還在排隊的四個全部退回主執行緒, 一個都不能漏、順序不變
+  warns.length = 0;
+  const pool = createSubsetPool({ workers: 2, subset: fakeMain, file: FAKE_WORKER, logger });
+  const got = await Promise.all(['CRASH', 'CRASH', 'a', 'b', 'c', 'd'].map(t => pool.subset(src, t, OPT)));
+  await pool.close();
+  expect(got.map(b => b.toString())).toEqual(['m:CRASH', 'm:CRASH', 'm:a', 'm:b', 'm:c', 'm:d']);
+  expect(pool.stats).toMatchObject({ workers: 2, byWorker: 0, byMain: 6, died: 2 });
+  expect(warns.join('\n')).toContain('剩下的全部在主執行緒切');
+});
+
 test('worker 切不動的輸入 (不是字型檔) → 跟主執行緒一樣丟錯, worker 沒掛, 下一個照切', async () => {
   const src = await readFile(FONT);
   const pool = createSubsetPool({ workers: 1, subset: counted, logger });
