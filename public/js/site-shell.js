@@ -234,7 +234,7 @@
   // 失敗、或 8 秒沒回就放棄 (叫的人退回指令列), 壞的那支拿掉, 下次按再抓一次
   const PHONE_CSS = '/css/n247i.css';
   const phoneCssOk = () => [...document.styleSheets].some(ss => ss.href && ss.href.includes(PHONE_CSS));
-  // 卡住的那次請求瀏覽器不會放掉 (同一個網址再加一支 <script> 會黏在它後面一起等), 所以逾時之後再抓要換個網址 (?r=1)。sw 存快取只看路徑, 不受影響
+  // 卡住的那次請求瀏覽器不會放掉 (同一個網址再加一支 <script> 會黏在它後面一起等), 所以等太久之後再抓要換個網址 (?r=1)。sw 存快取只看路徑, 不受影響
   let phoneP = null, phoneTry = 0;
   function loadPhone() {
     return phoneP || (phoneP = new Promise((res, rej) => {
