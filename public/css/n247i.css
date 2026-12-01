@@ -130,7 +130,7 @@
 .n2-list::-webkit-scrollbar, .n2-song::-webkit-scrollbar { display: none; }      /* 小螢幕裡不放捲軸, 用方向鍵 / 手指捲 */
 .n2-list .hd, .n2-song .hd { position: sticky; top: 0; z-index: 2; padding: 3px 8px; background: #142047; color: var(--n2-gold); font: 12px var(--sh-pxja); }
 .n2-song .hd i { display: block; font-style: normal; color: #6f7a99; font-family: var(--sh-px); }
-.n2-list .it { display: flex; align-items: baseline; gap: 6px; padding: 5px 8px; border-bottom: 1px dashed #1c2a5c; color: #cfe8ff; cursor: pointer; font: 12px var(--sh-pxja); }
+.n2-list .it { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; border-bottom: 1px dashed #1c2a5c; color: #cfe8ff; cursor: pointer; font: 12px var(--sh-pxja); }
 .n2-list .it .n { width: 10px; color: #6f7a99; flex: none; font-family: var(--sh-px); }
 .n2-list .it .l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .n2-list .it .s { color: #6f7a99; font: 12px var(--sh-px); white-space: nowrap; }
@@ -139,8 +139,8 @@
 .n2-song .ln { padding: 5px 8px; border-bottom: 1px dashed #1c2a5c; }
 .n2-song .ln .ja { display: block; font: 12px/1.6 var(--sh-pxja); color: #fff; }
 .n2-song .ln .zh { display: block; font: 12px/1.6 var(--sh-px); color: #9fb0d8; }
-.n2-song p { margin: 0; padding: 6px 8px; font: 12px/1.75 var(--sh-px); color: #dfe6f7; }
-.n2-song p.none { color: #6f7a99; }
+.n2-song p, .n2-list p { margin: 0; padding: 6px 8px; font: 12px/1.75 var(--sh-px); color: #dfe6f7; }
+.n2-song p.none, .n2-list p.none { color: #6f7a99; }
 .n2-conn { display: none; place-items: center; align-content: center; text-align: center; color: #9fe3ff; background: #0b1022; }
 .n2-conn.on { display: grid; }
 .n2-conn b { display: block; font: 24px var(--sh-px); color: #fff; font-weight: 400; margin: 6px 0 10px; }
