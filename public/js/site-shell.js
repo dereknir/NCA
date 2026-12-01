@@ -452,36 +452,25 @@
 
   // 加到主畫面 + 斷線時看過的頁還打得開 (規則見 /sw.js); 本機 astro dev 不註冊, 免得改了程式還吃到舊快取
   if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || window.__swTest) {
-    // 第一次來的時候 sw 還沒接手, 這頁跟它的 CSS / JS / 字型 / 單字卡的牌都沒經過 sw → 什麼都沒存,
-    // 只來過一次就斷線的人重開只會看到離線頁。sw 接手之後把這頁用到的再要一次 (走瀏覽器自己的快取, 幾乎不花流量),
-    // 讓 sw 照它的規則存起來。回訪的人本來就有 controller, 不會跑這段
-    // 開了「節省數據」(Save-Data) 的人不做這一批: 他們寧可少存一點, 也不要多花流量
-    const first = !navigator.serviceWorker?.controller;
-    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    // 第一次來 sw 還沒接手, 這頁用到的都沒存; 接手後再要一次 (走瀏覽器快取) 讓 sw 存起來。
+    // 開了「節省數據」的不做; 接手時還在下載的 (還沒有 resource 紀錄) 下載完再補
+    const first = !navigator.serviceWorker?.controller && !navigator.connection?.saveData;
     const keep = /^\/(_astro|css|js|fonts|icons)\/|^\/extras\/flashcards\/decks\/[^/]+\.json$/;
-    const want = name => {
-      let u; try { u = new URL(name); } catch { return null; }
-      return u.origin === location.origin && keep.test(u.pathname) ? u.pathname : null;
-    };
-    // since = sw 接手的時間點。接手那一刻還在下載的 (慢網路的牌、大圖示…) 那時候還沒有 resource 紀錄, 下載完才出現,
-    // 以前會漏掉; 用 PerformanceObserver 等它們下載完再補要一次。接手之後才開始的本來就經過 sw, 不用補
-    const warm = since => {
+    const warm = t => {
       const done = new Set();
-      const get = u => { if (u && !done.has(u) && done.size < 60) { done.add(u); fetch(u).catch(() => {}); } };
+      const get = n => {
+        let u; try { u = new URL(n, location); } catch { return; }
+        const p = u.pathname;
+        if (u.origin === location.origin && (p === location.pathname || keep.test(p)) && !done.has(p) && done.size < 60) done.add(p), fetch(p).catch(() => {});
+      };
       get(location.pathname);
-      for (const r of performance.getEntriesByType('resource')) get(want(r.name));
-      if (!('PerformanceObserver' in window)) return;
-      const ob = new PerformanceObserver(list => { for (const r of list.getEntries()) if (r.startTime < since) get(want(r.name)); });
-      try { ob.observe({ type: 'resource' }); } catch { return; }
-      setTimeout(() => ob.disconnect(), 60000);
+      for (const r of performance.getEntriesByType('resource')) get(r.name);
+      try { new PerformanceObserver(l => l.getEntries().forEach(r => r.startTime < t && get(r.name))).observe({ type: 'resource' }); } catch {}
     };
     addEventListener('load', () => {
       const sw = navigator.serviceWorker;
       if (!sw) return;
-      if (first && !saveData) sw.addEventListener('controllerchange', () => {
-        const since = performance.now();
-        (window.requestIdleCallback || setTimeout)(() => warm(since));
-      }, { once: true });
+      if (first) sw.addEventListener('controllerchange', () => { const t = performance.now(); (window.requestIdleCallback || setTimeout)(() => warm(t)); }, { once: true });
       sw.register('/sw.js').catch(() => {});
     });
   }
