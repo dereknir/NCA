@@ -301,6 +301,8 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     ytBusy = true;
     try {
       await ytReady();
+      // 等 API 的時候關掉了 (按「完整版」會關掉這框、開舞台): 不要在關著的框裡建播放器, 不然 API 一到兩邊一起播
+      if (my !== chainN || !d.open) return;
       if (!player || !document.contains(player.getIframe())) player = await makePlayer(d);
     } catch {
       if (my === chainN) d.querySelector('.ll-now')!.textContent = 'YouTube 播放器載入失敗・按「↺ 再一次」重試';
