@@ -245,12 +245,9 @@
       if (phoneCssOk()) ok();
       else {
         if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.href = PHONE_CSS + q; document.head.append(link); }
-        // 回 200 卻不是樣式 (被導到 wifi 登入頁 / 代理回 HTML、空檔): 瀏覽器照樣發 load, 但規則是空的, 一樣當失敗;
-        // 不然當成載好了, 拿起手機那邊 phoneCssOk 又不過, 會一直重叫自己把整頁卡死
         link.addEventListener('load', () => phoneCssOk() ? ok() : fail(new Error('not css'))); link.addEventListener('error', fail);
       }
       if (window.N247i) ok();
-      // 程式那一半也一樣: 回 200 但不是程式 (HTML / 空檔) 也會發 load, 沒有 window.N247i 就當失敗, 不然會一直重叫自己
       else { sc = document.createElement('script'); sc.src = '/js/n247i.js' + q; sc.onload = () => window.N247i ? ok() : fail(new Error('not js')); sc.onerror = fail; document.head.append(sc); }
     }));
   }
