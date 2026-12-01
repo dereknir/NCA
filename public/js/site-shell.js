@@ -336,7 +336,14 @@
       if (restore && back?.isConnected) back.focus({ preventScroll: true });
       back = null;
     }
-    const tap = () => coarse ? loadPhone().then(() => window.N247i.overlay()).catch(() => open()) : open();
+    // 手機還在載的時候 (最多等 8 秒) 再按不要再排一次: 不然載好時一次開出兩支疊在一起
+    let phoneBusy = false;
+    const tap = () => {
+      if (!coarse) return open();
+      if (phoneBusy) return;
+      phoneBusy = true;
+      loadPhone().then(() => window.N247i.overlay()).catch(() => open()).finally(() => { phoneBusy = false; });
+    };
     pill.addEventListener('click', tap);
     box.querySelector('.esc').addEventListener('click', () => close());
     input.addEventListener('input', () => { sel = 0; render(); });
