@@ -151,6 +151,46 @@ test.describe('service worker', () => {
     expect(errors).toEqual([]);
   });
 
+  // N89: 開了省流量 (saveData) 的人, sw 接手後不要再把這頁用到的要一次
+  test('第一次造訪: 開了省流量就不補存, 一個請求都不多發', async ({ page, context }) => {
+    await context.addInitScript(() => {
+      (window as any).__swTest = true;
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+      navigator.serviceWorker.addEventListener('controllerchange', () => { (window as any).__ctl = performance.now(); });
+    });
+    await page.goto('/about/');
+    await expect.poll(() => page.evaluate(() => (window as any).__ctl ?? null), { timeout: 15_000 }).not.toBeNull();
+    await page.waitForTimeout(2000);   // 沒開省流量的話這時候早就補完了
+    const after = await page.evaluate(() => performance.getEntriesByType('resource')
+      .filter((r) => r.startTime > (window as any).__ctl && (r as PerformanceResourceTiming).initiatorType === 'fetch')
+      .map((r) => new URL(r.name).pathname));
+    expect(after).toEqual([]);
+    expect(await cached(page)).not.toContain('/about/');
+  });
+
+  // N89: sw 接手那一刻還在下載的 (還沒進 performance) 也要補存, 不能漏
+  test('第一次造訪: sw 接手時還在下載的牌, 下載完也補進快取', async ({ page, context }) => {
+    test.setTimeout(60_000);
+    const path = '/extras/flashcards/decks/nishina-mashiro.json';
+    // 只拖慢頁面自己發的第一次 (sw 接手前), sw 後來自己發的不攔
+    let hits = 0;
+    await page.route((u) => u.pathname === path, async (route) => {
+      hits++;
+      await new Promise((r) => setTimeout(r, 5000));
+      await route.continue();
+    });
+    await context.addInitScript((p) => {
+      (window as any).__swTest = true;
+      if (!navigator.serviceWorker.controller) fetch(p).then((r) => r.text()).then(() => { (window as any).__deck = true; }).catch(() => {});
+    }, path);
+    await page.goto('/about/');
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
+    await expect.poll(async () => (await cached(page)).includes('/about/'), { timeout: 15_000 }).toBe(true);
+    expect(await page.evaluate(() => !!(window as any).__deck)).toBe(false);   // sw 接手、補存都跑過了, 牌還在路上
+    await expect.poll(async () => (await cached(page)).includes(path), { timeout: 20_000 }).toBe(true);
+    expect(hits).toBe(1);
+  });
+
   // 慢網路第一次開某副牌: 超過 4 秒 (其他規則在這裡就放棄) 也要等到, 而且存下來
   test('單字卡: 沒開過的牌回應超過 4 秒照樣載得到, 也進快取', async ({ page, context }) => {
     test.setTimeout(60_000);
