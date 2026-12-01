@@ -57,20 +57,23 @@ for (const url of ['/about/', '/translations/nishina-wawon/']) {
 // 歌詞頁舞台 YouTube 出錯時的「到 YouTube 觀看」紅色膠囊: 白字壓在半透明紅底上, 紅底底下又是半透明黑幕。
 // 以前 rgba(239,68,68,.9) 疊上去只有 4.49:1, 差一點點沒到 4.5; 滑過去的實心 #ef4444 更只有 3.8:1。
 // 所以這裡把每一層半透明背景由下往上一層一層疊起來, 算出真正看到的底色, 不能只看第一個不透明的祖先。
-async function composited(page: Page, sel: string) {
-  return page.locator(sel).first().evaluate(el => {
+// pseudo 給 '::after' 之類的: 最上面那層用偽元素自己的底色跟字色, 再往下疊元素本身跟祖先
+async function composited(page: Page, sel: string, pseudo: string | null = null) {
+  return page.locator(sel).first().evaluate((el, pseudo) => {
     const parse = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number);
+    const styles = [getComputedStyle(el, pseudo)];
+    for (let n: Element | null = pseudo ? el : el.parentElement; n; n = n.parentElement) styles.push(getComputedStyle(n));
     const layers: number[][] = [];
-    for (let n: Element | null = el; n; n = n.parentElement) {
-      const b = parse(getComputedStyle(n).backgroundColor);
+    for (const cs of styles) {
+      const b = parse(cs.backgroundColor);
       const a = b[3] ?? 1;
       if (a > 0) layers.push([b[0], b[1], b[2], a]);
       if (a === 1) break;
     }
     let bg = [255, 255, 255];   // 一路都沒有不透明的就當白底 (畫布預設)
     for (const [r, g, b, a] of layers.reverse()) bg = [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)];
-    return { fg: parse(getComputedStyle(el).color).slice(0, 3), bg };
-  });
+    return { fg: parse(styles[0].color).slice(0, 3), bg };
+  }, pseudo);
 }
 
 test('歌詞頁 YouTube 錯誤框: 紅色膠囊白字對比 ≥ 4.5 (平常 + 滑過)', async ({ page }) => {
@@ -89,4 +92,63 @@ test('歌詞頁 YouTube 錯誤框: 紅色膠囊白字對比 ≥ 4.5 (平常 + �
   await expect.poll(async () => key(await composited(page, '.stage-error-link'))).not.toBe(key(idle));
   const hover = await composited(page, '.stage-error-link');
   expect(ratio(hover.fg, hover.bg), `滑過 ${hover.fg} on ${hover.bg.map(Math.round)}`).toBeGreaterThanOrEqual(4.5);
+});
+
+// 舞台其他用同一個紅的地方: 以前都是 239,68,68, 白字壓上去都沒到 4.5
+// (選中分頁 .9 透明約 4.48、「回到目前句」.95 約 4.10、縮圖 ▶ 實心 3.76)。
+// 分頁、縮圖都有 transition, 要等動畫跑完再量, 不然量到的是半路的顏色。
+async function openStageQuiet(page: Page) {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, r => r.fulfill({ status: 404, body: '' }));
+  await page.goto('/translations/nishina-1999/', { waitUntil: 'load' });
+  await page.locator('[data-video-id]').first().click();
+  await expect(page.locator('.stage-tab.active')).toBeVisible();
+  await page.mouse.move(0, 0);
+}
+const settled = (page: Page, sel: string) =>
+  expect.poll(() => page.locator(sel).first().evaluate(el => document.getAnimations().filter(a => {
+    const t = (a.effect as KeyframeEffect | null)?.target;
+    return a.playState === 'running' && t?.contains(el);   // 自己或祖先 (例如整個舞台淡入) 還在動
+  }).length)).toBe(0);
+const aa = (c: { fg: number[]; bg: number[] }, what: string) =>
+  expect(ratio(c.fg, c.bg), `${what} ${c.fg} on ${c.bg.map(Math.round)}`).toBeGreaterThanOrEqual(4.5);
+
+test('舞台選中的分頁: 白字對比 ≥ 4.5 (平常 + 滑過)', async ({ page }) => {
+  await openStageQuiet(page);
+  await settled(page, '.stage-tab.active');
+  aa(await composited(page, '.stage-tab.active'), '選中分頁');
+  await page.locator('.stage-tab.active').hover();
+  await settled(page, '.stage-tab.active');
+  aa(await composited(page, '.stage-tab.active'), '選中分頁滑過');
+});
+
+test('舞台「回到目前句」按鈕: 白字對比 ≥ 4.5', async ({ page }) => {
+  await openStageQuiet(page);
+  const btn = page.locator('.stage-followback');
+  // 在歌詞欄自己滾一下 = 不跟了, 按鈕才會出來
+  await page.locator('.stage-lyrics').hover();
+  await expect.poll(async () => { await page.mouse.wheel(0, 400); return btn.isVisible(); }).toBe(true);
+  aa(await composited(page, '.stage-followback'), '回到目前句');
+  await btn.hover();
+  aa(await composited(page, '.stage-followback'), '回到目前句滑過');
+});
+
+test('舞台縮圖正在播的 ▶ 角標: 白字對比 ≥ 4.5', async ({ page }) => {
+  await openStageQuiet(page);
+  await expect(page.locator('.stage-thumb.playing')).toHaveCount(1);
+  aa(await composited(page, '.stage-thumb.playing', '::after'), '▶ 角標');
+});
+
+test('admin 刪除鈕: 白字對比 ≥ 4.5 (平常 + 滑過)', async ({ page }) => {
+  await page.goto('/admin/', { waitUntil: 'load' });
+  // 沒登入看不到編輯畫面, 直接把那幾層的 hidden 拿掉來量顏色就好
+  await page.evaluate(() => document.querySelectorAll('#admin-panel, #editor-view, #delete-btn').forEach(e => e.classList.remove('hidden')));
+  const del = page.locator('#delete-btn');
+  await expect(del).toBeVisible();
+  await page.mouse.move(0, 0);
+  const idle = await composited(page, '#delete-btn');
+  aa(idle, '刪除鈕');
+  await del.hover();
+  const key = (c: { bg: number[] }) => c.bg.map(Math.round).join();
+  await expect.poll(async () => key(await composited(page, '#delete-btn'))).not.toBe(key(idle));
+  aa(await composited(page, '#delete-btn'), '刪除鈕滑過');
 });
