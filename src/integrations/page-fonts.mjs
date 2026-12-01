@@ -294,17 +294,21 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
       'astro:build:done': async ({ dir, logger }) => {
         const root = fileURLToPath(dir);
         const t0 = performance.now();
+        // worker 開了就一定要關 (開著的 thread 會讓 node 不結束, build 卡住): 所以要先算的 (depVersions 可能丟錯) 放在開 worker 之前
+        const versions = await depVersions();
         const pool = createSubsetPool({ subset: subsetFont, logger });
-        const cache = createSubsetCache({
-          dir: CACHE_DIR, subset: pool.subset, versions: await depVersions(), disk: process.env.PAGE_FONTS_CACHE !== '0',
-        });
+        /** @type {ReturnType<typeof createSubsetCache>} */
+        let cache;
+        try {
+          cache = createSubsetCache({ dir: CACHE_DIR, subset: pool.subset, versions, disk: process.env.PAGE_FONTS_CACHE !== '0' });
+        } catch (e) { await pool.close(); throw e; }
         try { await run(root, logger, cache); } finally {
           await pool.close();
           const removed = await cache.prune();
           const { hit, cut, reused, bad, ms } = cache.stats;
           const { workers, byWorker, byMain, died } = pool.stats;
           logger.info(`字型小檔快取${cache.enabled ? '' : ' (硬碟快取沒開, 只有同一次 build 裡不重切)'}: 命中 ${hit}、重切 ${cut}、同一次 build 重複的 ${reused} 次直接沿用`
-            + `${bad ? `、壞掉重切的快取檔 ${bad}` : ''}${removed ? `、清掉舊項目 ${removed}` : ''}; 切字 / 讀快取 ${(ms / 1000).toFixed(1)} 秒, 整段 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`
+            + `${bad ? `、壞掉重切的快取檔 ${bad}` : ''}${removed ? `、清掉舊項目 ${removed}` : ''}; 有在切字 / 讀快取的時間 ${(ms / 1000).toFixed(1)} 秒, 整段 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`
             + (cut ? `; 重切的${workers ? ` ${workers} 條 worker 切了 ${byWorker}、` : ''}主執行緒切了 ${byMain}${died ? ` (worker 掛了 ${died} 條)` : ''}` : ''));
         }
       },
