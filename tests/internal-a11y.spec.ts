@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-// 內部工具 (/admin/、/annotate/) 的無障礙底線: 欄位有名稱、有 main、縮圖有 alt、清單鍵盤捲得到、藍色字對比 ≥ 4.5。
+// 內部工具 (/admin/、/annotate/) 的無障礙底線: 欄位有名稱、有 main、縮圖有 alt、清單鍵盤捲得到、藍色字對比 ≥ 4.5、清單外框只在鍵盤 focus 時畫。
 // 以前 admin 三個欄位的 <label> 沒接 for、整頁沒有 main; annotate 的 #3d63ff 當字色壓在深底只有 3.9:1。
 // auto_anchors.json 用 route 換成假資料, 不動真的資料檔; 外部請求 (YouTube 等) 一律擋掉。
 
@@ -86,15 +86,60 @@ test('annotate: 藍色字、主要按鈕、選中那列、行號對比 ≥ 4.5',
   if (mobile) await drawer.click();
   await page.locator('.short-item').first().click();
   await expect(page.locator('#lyricsPanel .lyr').first()).toBeVisible();
-  if (mobile) await drawer.click();   // 點了會自動收起, 再打開才量得到選中那列
+  // 版本標籤 (.vt) 只有選了版本才會出現: 自己點一顆 chip 把它叫出來, 一定要量到, 不能因為資料沒有就靜靜跳過
+  await page.locator('.v-chip[data-v]:not(.active)').first().click();
+  if (mobile) await drawer.click();   // 點了清單會自動收起, 再打開才量得到選中那列
+  await expect(page.locator('.short-item.active .vt')).toHaveCount(1);
 
-  const sels = ['#curTime', '#doneBtn', '.short-item.active .vc', '#lyricsPanel .lyr .idx'];
-  if (await page.locator('.short-item.active .vt').count()) sels.push('.short-item.active .vt');
+  const sels = ['#curTime', '#doneBtn', '.short-item.active .vc', '.short-item.active .vt', '#lyricsPanel .lyr .idx'];
   for (const sel of sels) expect(await contrast(page, sel), sel).toBeGreaterThanOrEqual(4.5);
 
-  // 正在唱的那句是亮藍底, 中譯與行號要跟著變亮
+  // 正在唱的那句是亮藍底, 中譯與行號要跟著變亮 (兩個元素每句都有, 找不到就是標記壞了, 要紅)
   await page.locator('#lyricsPanel .lyr').first().evaluate(el => el.classList.add('playing'));
   for (const sel of ['.lyr.playing .zh', '.lyr.playing .idx']) {
-    if (await page.locator(sel).count()) expect(await contrast(page, sel), sel).toBeGreaterThanOrEqual(4.5);
+    await expect(page.locator(sel)).toHaveCount(1);
+    expect(await contrast(page, sel), sel).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+// 清單 (nav tabindex=0) 的外框: 滑鼠點不畫, 鍵盤 Tab 到才畫 (:focus-visible), 顏色對深底 ≥ 3:1
+const outlineOf = (page: Page) => page.locator('#queuePanel').evaluate(el => {
+  const cs = getComputedStyle(el);
+  return { style: cs.outlineStyle, width: cs.outlineWidth, color: cs.outlineColor };
+});
+
+test('annotate: 清單用滑鼠點不畫 focus 外框', async ({ page }) => {
+  await openAnnotate(page);
+  const drawer = page.locator('#queueToggle');
+  const mobile = await drawer.isVisible();
+  if (mobile) await drawer.click();
+  await page.locator('.short-item').first().click();
+  if (!mobile) await expect(page.locator('#queuePanel')).toBeFocused();   // 點了 focus 確實在清單上, 只是不畫框
+  const o = await outlineOf(page);
+  expect(o.style === 'none' || o.width === '0px', JSON.stringify(o)).toBe(true);
+});
+
+test('annotate: 清單用鍵盤 Tab 到要畫外框、對比 ≥ 3', async ({ page }) => {
+  await openAnnotate(page);
+  const drawer = page.locator('#queueToggle');
+  if (await drawer.isVisible()) await drawer.click();
+  const panel = page.locator('#queuePanel');
+  // 先退一格再 Tab 回來: 最後一次互動是鍵盤, :focus-visible 才會成立
+  await panel.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(panel).not.toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(panel).toBeFocused();
+  const o = await outlineOf(page);
+  expect(o.style, JSON.stringify(o)).toBe('solid');
+  expect(parseFloat(o.width)).toBeGreaterThanOrEqual(2);
+  const parse = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number).slice(0, 3);
+  const bg = await panel.evaluate(el => {
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      const b = getComputedStyle(n).backgroundColor;
+      if (!/rgba\(.*, 0\)$/.test(b)) return b;
+    }
+    return 'rgb(0, 0, 0)';
+  });
+  expect(ratio(parse(o.color), parse(bg)), `${o.color} on ${bg}`).toBeGreaterThanOrEqual(3);
 });

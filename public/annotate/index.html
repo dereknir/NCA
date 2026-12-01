@@ -28,6 +28,9 @@
 
   /* ── 佇列欄 ── */
   #queuePanel{border-right:1px solid var(--line);overflow-y:auto;padding:10px}
+  /* 清單用滑鼠點會把 focus 給到 nav, 不要畫瀏覽器預設的外框 (跟像素風不搭); 只有鍵盤 Tab 到才畫, 顏色用亮藍 (對深底 ≥ 3:1) */
+  #queuePanel:focus{outline:none}
+  #queuePanel:focus-visible{outline:2px solid var(--accent-text);outline-offset:-2px}
   .song-group{margin-bottom:6px}
   .song-group>.song-title{font-size:12.5px;font-weight:600;color:var(--dim);padding:6px 8px;cursor:pointer;border-radius:6px}
   .song-group>.song-title:hover{background:var(--panel)}
