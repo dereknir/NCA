@@ -1396,6 +1396,8 @@ function renderAnchors(){
   renderRepeatBar(); renderTicks();
   const eb = document.getElementById('autoEst');           // 調過的 ≈估 不再算, 按鈕上的數字跟著更新
   if(eb){ const n = estAnchors().length; eb.hidden = !n; eb.firstChild.textContent = `跳下一句 ≈估 (${n}) `; }
+  const tb = document.querySelector('.touch-bar [data-t="est"]');
+  if(tb) tb.hidden = !!(S.cur && isBlind(S.cur.videoId));  // 盲標中藏掉手機的「≈估 →」
   const el = document.getElementById('anchorList'); el.innerHTML='';
   if(!S.cur) return;
   const effectiveSid = S.ann[S.cur.videoId]?.songId;
@@ -1496,8 +1498,10 @@ function nudgeAnchor(d){
   persist(); renderAnchors(); renderLyrics();
   replayFrom(a.t);                                     // 改完馬上聽
 }
-/* anchor 還跟機器建議一模一樣 (同句、同秒) 就回傳那筆建議 (帶 est / peer 標記); 我動過的就不算 */
+/* anchor 還跟機器建議一模一樣 (同句、同秒) 就回傳那筆建議 (帶 est / peer 標記); 我動過的就不算。
+   盲標中一律不比對: 我從零打的點剛好落在機器的位置時, ≈估 / 🎧抄 標記 (跟 e 的計數) 會洩漏機器答案。 */
 function autoSug(a){
+  if(!S.cur || isBlind(S.cur.videoId)) return null;
   return (S.auto[S.cur?.videoId]?.anchors || []).find(x => x.line === a.line && Math.abs(x.t - a.t) < 0.01) || null;
 }
 /* e = 跳到下一句 ≈估: ≈估 要改的比例是實對到的 3 倍, 審核時主要就是聽這幾句。
@@ -1507,6 +1511,7 @@ function estAnchors(){
   return S.cur ? S.ann[S.cur.videoId].anchors.filter(a => autoSug(a)?.est) : [];
 }
 function nextEst(){
+  if(!S.cur || isBlind(S.cur.videoId)) return;          // 盲標中機器答案藏起來了, e 不作用 (按鈕也藏掉)
   const ests = estAnchors();
   if(!ests.length){ toast('這支沒有 ≈估 的句子'); return; }
   const sel = S.cur && S.ann[S.cur.videoId].anchors.find(a => a.line === S.selLine);
