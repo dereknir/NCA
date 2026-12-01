@@ -53,3 +53,40 @@ for (const url of ['/about/', '/translations/nishina-wawon/']) {
     if (url.startsWith('/translations/')) await expect(dlg.locator('section.pg h2')).toHaveCount(1);
   });
 }
+
+// 歌詞頁舞台 YouTube 出錯時的「到 YouTube 觀看」紅色膠囊: 白字壓在半透明紅底上, 紅底底下又是半透明黑幕。
+// 以前 rgba(239,68,68,.9) 疊上去只有 4.49:1, 差一點點沒到 4.5; 滑過去的實心 #ef4444 更只有 3.8:1。
+// 所以這裡把每一層半透明背景由下往上一層一層疊起來, 算出真正看到的底色, 不能只看第一個不透明的祖先。
+async function composited(page: Page, sel: string) {
+  return page.locator(sel).first().evaluate(el => {
+    const parse = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number);
+    const layers: number[][] = [];
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      const b = parse(getComputedStyle(n).backgroundColor);
+      const a = b[3] ?? 1;
+      if (a > 0) layers.push([b[0], b[1], b[2], a]);
+      if (a === 1) break;
+    }
+    let bg = [255, 255, 255];   // 一路都沒有不透明的就當白底 (畫布預設)
+    for (const [r, g, b, a] of layers.reverse()) bg = [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)];
+    return { fg: parse(getComputedStyle(el).color).slice(0, 3), bg };
+  });
+}
+
+test('歌詞頁 YouTube 錯誤框: 紅色膠囊白字對比 ≥ 4.5 (平常 + 滑過)', async ({ page }) => {
+  // iframe_api 直接斷線 → 舞台出錯誤框; 其他外站回空的
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, r =>
+    r.request().url().startsWith('https://www.youtube.com/iframe_api') ? r.abort('failed') : r.fulfill({ status: 404, body: '' }));
+  await page.goto('/translations/nishina-1999/', { waitUntil: 'load' });
+  await page.locator('[data-video-id]').first().click();
+  const link = page.locator('.stage-error-link');
+  await expect(link).toBeVisible();
+  await page.mouse.move(0, 0);
+  const idle = await composited(page, '.stage-error-link');
+  expect(ratio(idle.fg, idle.bg), `平常 ${idle.fg} on ${idle.bg.map(Math.round)}`).toBeGreaterThanOrEqual(4.5);
+  await link.hover();
+  const key = (c: { bg: number[] }) => c.bg.map(Math.round).join();
+  await expect.poll(async () => key(await composited(page, '.stage-error-link'))).not.toBe(key(idle));
+  const hover = await composited(page, '.stage-error-link');
+  expect(ratio(hover.fg, hover.bg), `滑過 ${hover.fg} on ${hover.bg.map(Math.round)}`).toBeGreaterThanOrEqual(4.5);
+});
