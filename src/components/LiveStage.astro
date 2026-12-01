@@ -602,6 +602,13 @@ if (!shorts || shorts.length === 0) return null;
     .stage-video-shell {
       height: 38vh;
     }
+    /* 影片框只有 180px 寬: 錯誤框裡的兩顆按鈕左右內距收一點、不能比框寬, 不然會凸出去 */
+    .stage-error-link, .stage-error-retry {
+      box-sizing: border-box;
+      max-width: calc(100% - 16px);
+      padding-inline: 12px;
+      text-align: center;
+    }
     .stage-lyrics-wrap { max-width: none; flex: 1 1 auto; min-height: 0; }
     .stage-lyrics { padding-inline: 0.5rem; }
     .stage-lyrics .lyrics-line .ja { font-size: 1.25rem; }
@@ -747,6 +754,8 @@ if (!shorts || shorts.length === 0) return null;
      載不到 (連不上 / 卡住 / 播放器建了一直沒好) 都要有字、有「再試一次」, 不能整塊黑在那裡。做法跟完整 Live 那頁一樣。 */
   const API_WAIT = 20000;
   const API_SRC = 'script[src*="youtube.com/iframe_api"]';
+  /** iframe_api 的網址: 這一頁第 1 次抓是原網址, 之後每次都帶 ?r=次數 (跟 LineLive.astro 共用 window.__ytApiN) */
+  const ytApiUrl = () => { const w = window as unknown as { __ytApiN?: number }; const n = w.__ytApiN = (w.__ytApiN || 0) + 1; return 'https://www.youtube.com/iframe_api' + (n > 1 ? `?r=${n - 1}` : ''); };
   let apiBusy = false, apiTimer = 0, apiHooked = false;
   let apiScript: HTMLScriptElement | null = null, apiTries = 0;   // 我自己掛的那支 <script> (「連播這句」掛的不歸我管)、試過幾次
   const apiClock = () => { clearTimeout(apiTimer); apiTimer = window.setTimeout(() => apiFail(false), API_WAIT); };
@@ -815,8 +824,9 @@ if (!shorts || shorts.length === 0) return null;
       if (window.YT && !window.YT.Player) window.YT = undefined;
       apiScript?.remove();
       s = apiScript = document.createElement('script');
-      // 重試的網址加個編號: 同一個網址瀏覽器會排在上次卡住的那個後面等, 等於沒重抓
-      s.src = 'https://www.youtube.com/iframe_api' + (apiTries ? `?r=${apiTries}` : '');
+      // 重試的網址加個編號: 同一個網址瀏覽器會排在上次卡住的那個後面等, 等於沒重抓。
+      // 編號跟「連播這句」共用 (整頁第幾次抓), 不然兩邊各自數會撞到同一個網址
+      s.src = ytApiUrl();
       document.body.appendChild(s);
     }
     apiTries++;
@@ -1196,8 +1206,9 @@ if (!shorts || shorts.length === 0) return null;
     delete stage.dataset.open;
     if (stage.open) stage.close();
     stopPoll();
-    // 還在載就關掉: 計時停掉 (不然 20 秒後在關著的舞台裡出錯誤訊息), 建到一半的播放器拆掉, 下次打開重新來
-    if (apiBusy) { clearTimeout(apiTimer); apiBusy = false; if (state.player) dropPlayer(); }
+    // 還在載就關掉: 計時停掉 (不然 20 秒後在關著的舞台裡出錯誤訊息), 建到一半的播放器拆掉, 下次打開重新來。
+    // 我掛的那支還沒結果的 <script> 也拿掉: 留著的話「連播這句」會一直搭它 (每按一次等 15 秒, 永遠不會自己重抓)
+    if (apiBusy) { clearTimeout(apiTimer); apiBusy = false; if (state.player) dropPlayer(); apiScript?.remove(); apiScript = null; }
     // 清歌詞 clone 以釋放記憶體
     setTimeout(() => {
       if (stage.dataset.open !== 'true') {
