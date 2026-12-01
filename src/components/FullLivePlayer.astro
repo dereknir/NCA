@@ -85,12 +85,15 @@ const coverV = first && !first.gap ? first.v : '';
   .flp-start span { display: block; font: 24px var(--sh-px); color: #fff; margin-bottom: 8px; }
   .flp-start[hidden] { display: none; }
   /* 播放器載入中: 不 disabled (鍵盤焦點會掉), 只換游標 + 一個閃的底線 */
-  .flp-start[aria-busy="true"] { cursor: progress; }
+  .flp-start[aria-busy="true"], .flp-ctl [aria-busy="true"] { cursor: progress; }
   .flp-start[aria-busy="true"] span::after { content: '_'; animation: sh-blink 1s steps(2) infinite; }
   .flp-ctl { display: flex; gap: 8px; margin-top: 16px; }
   .flp-ctl button { flex: 1; font: 12px var(--sh-px); color: var(--sh-ink); background: rgb(10 10 21 / .6); border: 2px solid var(--sh-line);
     padding: 8px 10px; cursor: pointer; }
   .flp-ctl button:hover { border-color: var(--sh-gold); }
+  /* 中間那顆會在「▶ 播放 / ⏸ 暫停 / 載入中」之間換字: 墊一個看不到、零高的「⏸ 暫停」撐住最窄的寬度,
+     ?embed=1 那種不換行、照字撐寬的版面換字的時候也不會跳 (「載入中」三個字比它窄) */
+  .flp-ctl [data-play]::after { content: '⏸ 暫停'; display: block; height: 0; overflow: hidden; visibility: hidden; }
 
   .flp-lyr { height: var(--flp-h); overflow: hidden; position: relative; mask-image: linear-gradient(transparent, #000 16%, #000 82%, transparent); }
   .flp-lyr.top { mask-image: linear-gradient(#000 82%, transparent); }   /* 第一句貼在最上面: 上緣不淡出 */
@@ -417,7 +420,12 @@ const coverV = first && !first.gap ? first.v : '';
     let apiTimer = 0, gen = 0, hooked = false;             // gen = 第幾批播放器 (等太久放棄 / 重試丟掉的那批晚到的事件都不算數)
     let apiScript: HTMLScriptElement | null = null;
     const say = (t: string) => { const e = q('[data-say]'); if (e.textContent !== t) e.textContent = t; };
-    const busy = (v: boolean) => { if (v) startBtn.setAttribute('aria-busy', 'true'); else startBtn.removeAttribute('aria-busy'); };
+    // 控制列中間那顆也要跟著: 以前載入中它還寫「▶ 播放」, 再按沒有新反應, 鍵盤 / 報讀器不知道正在載。
+    // 載好 (jump 會再改成「⏸ 暫停」) 或載不到都退回「▶ 播放」; 載入中再按照舊只改 want, 不會重複建播放器
+    const busy = (v: boolean) => {
+      for (const b of [startBtn, playBtn]) if (v) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+      playBtn.textContent = v ? '載入中' : '▶ 播放';
+    };
     function makePlayers() {
       if (players.length) return;
       let n = 0;

@@ -47,7 +47,7 @@ const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
 
 // 'noplayer' = 真的 iframe_api 的第一步: 先放一個還沒有 Player 的 window.YT, 再自己去抓 widget (這裡當它沒抓到)
 type Mode = 'ok' | 'abort' | 'never' | 'noplayer';
-/** 外站全部換掉, 回傳「發出過的外站請求」跟一個可以中途改的 iframe_api 模式; hold 放一個 Promise 就等它好了才回 iframe_api */
+/** 外站全部換掉, 回傳「發出過的外站請求」跟一個可以中途改的 iframe_api 模式; hold 放一個 Promise 就等它好了才回 iframe_api (abort 也是等它好了才斷) */
 async function stub(page: Page, mode: Mode = 'ok') {
   const seen: string[] = [];
   const ctl = { mode, seen, hold: null as Promise<void> | null, api: () => seen.filter((u) => u.startsWith(API)).length };
@@ -55,8 +55,8 @@ async function stub(page: Page, mode: Mode = 'ok') {
     const url = route.request().url();
     seen.push(url);
     if (url.startsWith(API)) {
-      if (ctl.mode === 'abort') return route.abort('failed');
       await ctl.hold;
+      if (ctl.mode === 'abort') return route.abort('failed');
       const body = ctl.mode === 'never' ? '' : ctl.mode === 'noplayer' ? 'window.YT = { loading: 1, loaded: 0 };' : FAKE_YT;
       return route.fulfill({ status: 200, contentType: 'text/javascript', body });
     }
@@ -393,6 +393,119 @@ test('載入中再按一次播放鈕不會重複載', async ({ page }) => {
   expect(net.api()).toBe(1);
   await expect(start).toContainText('載入中');
 });
+
+// 控制列中間那顆: 以前按了之後 YouTube 還在載, 它照樣寫「▶ 播放」, 再按也沒有新反應 (鍵盤 / 報讀器不知道正在載)。
+// 現在載入中是 aria-busy + 「載入中」, 載好 / 載不到都交回原本的流程; 換字的時候按鈕大小、位置都不能動
+// (按的時候頁面會捲, 所以量的是在整頁裡的位置; 字型 / 縮圖剛到的時候版面還會動, 先等它停下來再量「按之前」)
+const rect = (page: Page) => page.locator('[data-play]').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x + scrollX, r.y + scrollY, r.width, r.height]; });
+const sameRect = (a: number[], b: number[], why: string) => a.forEach((v, i) => expect(Math.abs(v - b[i]), `${why}: [x, y, w, h] ${a} → ${b}`).toBeLessThan(0.5));
+async function settled(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  let last = '';
+  await expect.poll(async () => { const now = JSON.stringify(await page.locator('.flp-ctl button').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [r.x + scrollX, r.y + scrollY, r.width, r.height]; }))); const same = now === last; last = now; return same; }, { intervals: [200] }).toBe(true);
+}
+
+test('控制列中間那顆: 載入中是 aria-busy +「載入中」, 再按不重複建; 載好就開播變「暫停」, 大小位置不動', async ({ page }) => {
+  const net = await stub(page);
+  let release!: () => void;
+  net.hold = new Promise<void>((r) => { release = r; });
+  await page.goto(PAGE);
+  const play = page.locator('[data-play]'), start = page.locator('[data-start]');
+  await expect(play).toHaveText('▶ 播放');
+  await expect(play).not.toHaveAttribute('aria-busy', 'true');
+  await settled(page);
+  const before = await rect(page);
+  await play.focus();
+  await page.keyboard.press('Enter');
+  await expect(play).toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveText('載入中');
+  await expect(start).toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveAccessibleName('載入中');               // 撐寬度那個看不到的字不能被報讀器念出來
+  sameRect(before, await rect(page), '載入中');
+  // 載入中再按 (滑鼠、鍵盤都試): 不會再抓 iframe_api、不會建播放器, 還是載入中
+  await play.click();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  expect(net.api()).toBe(1);
+  expect((await yt(page))?.made ?? 0).toBe(0);
+  await expect(play).toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveText('載入中');
+  release();
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(play).not.toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveText('⏸ 暫停');
+  await expect(start).toBeHidden();
+  await expect(play).toHaveAccessibleName('⏸ 暫停');
+  sameRect(before, await rect(page), '載好');
+  const y = (await yt(page))!;
+  expect(y.made).toBe(2);
+  expect(y.loads.length).toBe(1);
+  expect(net.api()).toBe(1);
+  const box = (await play.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+});
+
+test('控制列中間那顆: 載不到 (連不上) 之後拿掉 aria-busy、退回「▶ 播放」, 按它就是再試一次', async ({ page }) => {
+  const net = await stub(page, 'abort');
+  let release!: () => void;
+  net.hold = new Promise<void>((r) => { release = r; });
+  await page.goto(PAGE);
+  const play = page.locator('[data-play]'), start = page.locator('[data-start]');
+  await settled(page);
+  const before = await rect(page);
+  await play.click();
+  await expect(play).toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveText('載入中');
+  release();
+  await expect(start).toContainText('再試一次');
+  await expect(play).not.toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveText('▶ 播放');
+  sameRect(before, await rect(page), '載不到');
+  // 再試一次也一樣有載入中, 這次載好就開播
+  net.mode = 'ok';
+  net.hold = new Promise<void>((r) => { release = r; });
+  await play.click();
+  await expect(play).toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveText('載入中');
+  release();
+  await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+  await expect(play).toHaveText('⏸ 暫停');
+  await expect(play).not.toHaveAttribute('aria-busy', 'true');
+  expect(net.api()).toBe(2);
+});
+
+test('控制列中間那顆: 播放器一直沒好, 30 秒放棄後也退回「▶ 播放」', async ({ page }) => {
+  await stub(page, 'never');
+  await page.clock.install();
+  await page.goto(PAGE);
+  const play = page.locator('[data-play]'), start = page.locator('[data-start]');
+  await freeze(page);
+  await play.click();
+  await expect(play).toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveText('載入中');
+  await skip(page, 30_500);
+  await run(page, 100);
+  await expect(start).toContainText('載太久');
+  await expect(play).not.toHaveAttribute('aria-busy', 'true');
+  await expect(play).toHaveText('▶ 播放');
+});
+
+// 窄的手機、N247i ワンセグ 裡的精簡版 (?embed=1, 按鈕不換行、左右只留 4px): 「載入中」跟「▶ 播放」換來換去, 三顆的寬度都不能跟著變
+for (const [name, url, w, h] of [['320 寬手機', PAGE, 320, 640], ['ワンセグ 直的', `${PAGE}?embed=1`, 320, 568], ['ワンセグ 橫的', `${PAGE}?embed=1`, 640, 360]] as const) {
+  test(`控制列中間那顆換成「載入中」時三顆都不跳 (${name})`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await stub(page, 'never');
+    await page.goto(url);
+    const all = () => page.locator('.flp-ctl button').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [r.x + scrollX, r.y + scrollY, r.width, r.height]; }));
+    await settled(page);
+    const before = await all();
+    await page.locator('[data-play]').click();
+    await expect(page.locator('[data-play]')).toHaveText('載入中');
+    const during = await all();
+    before.forEach((r, i) => sameRect(r, during[i], `第 ${i + 1} 顆`));
+    expect(Math.min(during[1][2], during[1][3])).toBeGreaterThanOrEqual(24);
+  });
+}
 
 test('載入中點別段: 播放器好了去的是後來點的那段, 不是第一次按的', async ({ page }) => {
   const net = await stub(page);
