@@ -161,6 +161,36 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     expect(await page.evaluate(() => !!document.querySelector('dialog[open]'))).toBe(false);
   });
 
+  test('手機橫放 (844×390 / 667×375): 「到 YouTube 觀看」的每個字都在藥丸裡, 按得到', async ({ page }) => {
+    test.skip(test.info().project.name !== 'mobile', '只有手機會窄到 80px');
+    await stub(page, 'abort');
+    await openStage(page);
+    await expect(err(page)).toBeVisible();
+    for (const [w, h] of [[844, 390], [667, 375]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(100);
+      // 藥丸的內容區 (扣掉左右內距) vs 裡面每個字 (用 Range 量真的畫出來的寬, 不是 scrollWidth: 溢出的字 scrollWidth 有時量不到)
+      const m = await page.locator('.stage-error-link').evaluate((a) => {
+        const cs = getComputedStyle(a), r = a.getBoundingClientRect();
+        const box = { l: r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), r: r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) };
+        const t = a.firstChild as Text, words: { w: string; l: number; r: number }[] = [];
+        for (const mm of t.data.matchAll(/\S+/g)) {
+          const rg = document.createRange(); rg.setStart(t, mm.index!); rg.setEnd(t, mm.index! + mm[0].length);
+          const b = rg.getBoundingClientRect(); words.push({ w: mm[0], l: b.left, r: b.right });
+        }
+        return { box, words, pill: { w: r.width, h: r.height } };
+      });
+      for (const x of m.words) {
+        expect(x.l, `${w}x${h} 「${x.w}」凸出藥丸左邊 (內容區 ${(m.box.r - m.box.l).toFixed(1)}px, 字 ${(x.r - x.l).toFixed(1)}px)`).toBeGreaterThanOrEqual(m.box.l - 0.5);
+        expect(x.r, `${w}x${h} 「${x.w}」凸出藥丸右邊 (內容區 ${(m.box.r - m.box.l).toFixed(1)}px, 字 ${(x.r - x.l).toFixed(1)}px)`).toBeLessThanOrEqual(m.box.r + 0.5);
+      }
+      expect(Math.min(m.pill.w, m.pill.h), `${w}x${h} 藥丸太小按不到`).toBeGreaterThanOrEqual(24);
+      const frame = (await err(page).boundingBox())!, b = (await page.locator('.stage-error-link').boundingBox())!;
+      expect(b.x, `${w}x${h} 藥丸凸出框`).toBeGreaterThanOrEqual(frame.x);
+      expect(b.x + b.width, `${w}x${h} 藥丸凸出框`).toBeLessThanOrEqual(frame.x + frame.width);
+    }
+  });
+
   test('卡住時不等它斷, 直接再試一次: 真的發出第 2 個請求; 舊的那個之後才斷線也不會把新的弄掉', async ({ page }) => {
     const net = await stub(page, 'never');
     const id = await openStage(page);
@@ -396,6 +426,45 @@ test.describe('連播這句: YouTube 播放器載不到', () => {
     await expect(err(page)).toBeHidden();
     await page.clock.runFor(25_000);
     await expect(err(page), '舞台搭的那支有到, 之後不會跳「載太久了」').toBeHidden();
+  });
+
+  test('等的時候按「完整版」, 舞台搭的那支 script 之後連不上 (斷線): 舞台馬上出「連不上」, 不是等到 20 秒的「載太久了」', async ({ page }) => {
+    const net = await stub(page, 'never');
+    await openChain(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(3_000);
+    await page.locator('[data-ll-box] [data-c=full]').click();
+    await expect(page.locator('dialog.live-stage, [data-open="true"]').first()).toBeVisible();
+    await page.waitForTimeout(200);
+    expect(net.n).toBe(1);
+    net.kill();                                            // 連播掛的那支 (舞台在搭) 這時斷線
+    await expect(err(page)).toBeVisible();
+    await expect(page.locator('.stage-error-msg')).toHaveText('連不上 YouTube，播放器載不進來');
+    await expect(retry(page)).toBeVisible();
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(0);
+    // 再試一次: 舞台自己重抓 (網址帶編號), 建出播放器
+    net.mode = 'ok';
+    await retry(page).click();
+    await expect(err(page)).toBeHidden();
+    await expect.poll(() => net.n).toBe(2);
+    await expect(page.locator('.stage-video-shell iframe')).toHaveCount(1);
+    await page.clock.runFor(25_000);
+    await expect(err(page)).toBeHidden();
+  });
+
+  test('等的時候按「完整版」, 舞台搭的那支一直卡著不回: 連播 15 秒拿掉 script 也不算連不上, 舞台照自己的 20 秒出「載太久了」', async ({ page }) => {
+    const net = await stub(page, 'never');
+    await openChain(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(3_000);
+    await page.locator('[data-ll-box] [data-c=full]').click();
+    await expect(page.locator('dialog.live-stage, [data-open="true"]').first()).toBeVisible();
+    await page.clock.runFor(13_000);                       // 連播那邊 15 秒到了, 把它掛的 script 拿掉
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(0);
+    await expect(err(page)).toBeHidden();
+    await page.clock.runFor(8_000);                        // 舞台自己的 20 秒
+    await expect(err(page)).toBeVisible();
+    await expect(page.locator('.stage-error-msg')).toHaveText('YouTube 播放器載太久了');
   });
 
   test('iframe_api 有到但播放器那包沒到: 15 秒後出失敗訊息; 按「再一次」會重抓 (window.YT 清掉, 不然新的那支什麼都不做)', async ({ page }) => {
