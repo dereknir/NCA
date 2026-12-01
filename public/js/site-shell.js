@@ -233,7 +233,7 @@
   // 程式跟樣式都到了才算好 (樣式沒到會開出一支沒排版的手機, 一長串字蓋在頁面上)。
   // 失敗、或 8 秒沒回就放棄 (叫的人退回指令列), 壞的那支拿掉, 下次按再抓一次
   const PHONE_CSS = '/css/n247i.css';
-  // 樣式真的到了才算 (伺服器回 404 / 500 的時候瀏覽器也會掛一張空的進 styleSheets, 只看 href 會以為到了, 再按就開出沒排版的手機)
+  // 樣式真的到了才算 (回 404 / 500 的時候瀏覽器也會掛一張空的進 styleSheets, 只看 href 會以為到了, 再按就開出沒排版的手機)
   const phoneCssOk = () => [...document.styleSheets].some(ss => { try { return ss.href && ss.href.includes(PHONE_CSS) && ss.cssRules.length > 0; } catch (e) { return false; } });
   // 卡住的那次請求瀏覽器不會放掉 (同一個網址再加一支 <script> 會黏在它後面一起等), 所以等太久之後再抓要換個網址 (?r=1)。sw 存快取只看路徑, 不受影響
   let phoneP = null, phoneTry = 0;
@@ -242,7 +242,7 @@
       let left = 2, sc = null, link = document.querySelector(`link[href^="${PHONE_CSS}"]`);
       const q = phoneTry ? `?r=${phoneTry}` : '';
       const t = setTimeout(() => { phoneTry++; fail(new Error('timeout')); }, 8000);
-      let done = false;   // 收攤 (成功 / 失敗 / 逾時) 之後晚到的 load / error 不再管, 不然會把下一次正在抓的那份 phoneP 清掉
+      let done = false;   // 收攤 (成功 / 失敗 / 等太久) 之後晚到的 load / error 不再管, 不然會把下一次正在抓的那份 phoneP 清掉
       const ok = () => { if (done) return; if (--left === 0) { done = true; clearTimeout(t); res(); } };
       const fail = e => { if (done) return; done = true; clearTimeout(t); phoneP = null; if (!window.N247i) sc?.remove(); if (!phoneCssOk()) link?.remove(); rej(e); };
       if (phoneCssOk()) ok();
