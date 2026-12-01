@@ -161,7 +161,7 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     expect(await page.evaluate(() => !!document.querySelector('dialog[open]'))).toBe(false);
   });
 
-  test('手機橫放 (844×390 / 667×375): 「到 YouTube 觀看」的每個字都在藥丸裡, 按得到', async ({ page }) => {
+  test('手機橫放 (844×390 / 667×375): 「到 YouTube 觀看」「再試一次」每個字都在藥丸裡, 按得到', async ({ page }) => {
     test.skip(test.info().project.name !== 'mobile', '只有手機會窄到 80px');
     await stub(page, 'abort');
     await openStage(page);
@@ -169,25 +169,41 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     for (const [w, h] of [[844, 390], [667, 375]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(100);
-      // 藥丸的內容區 (扣掉左右內距) vs 裡面每個字 (用 Range 量真的畫出來的寬, 不是 scrollWidth: 溢出的字 scrollWidth 有時量不到)
-      const m = await page.locator('.stage-error-link').evaluate((a) => {
-        const cs = getComputedStyle(a), r = a.getBoundingClientRect();
-        const box = { l: r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), r: r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) };
-        const t = a.firstChild as Text, words: { w: string; l: number; r: number }[] = [];
-        for (const mm of t.data.matchAll(/\S+/g)) {
-          const rg = document.createRange(); rg.setStart(t, mm.index!); rg.setEnd(t, mm.index! + mm[0].length);
-          const b = rg.getBoundingClientRect(); words.push({ w: mm[0], l: b.left, r: b.right });
+      for (const sel of ['.stage-error-link', '.stage-error-retry']) {
+        await expect(page.locator(sel), `${w}x${h} ${sel}`).toBeVisible();
+        // 藥丸的內容區 (扣掉框線) vs 裡面每個字畫出來的每一段 (用 Range 的 getClientRects: 溢出的字 scrollWidth 有時量不到;
+        // 字被折成兩段時 getBoundingClientRect 會把兩段併成一塊, 看不出來, 所以一段一段量, 也數段數)
+        const m = await page.locator(sel).evaluate((a) => {
+          const cs = getComputedStyle(a), r = a.getBoundingClientRect();
+          const box = {
+            l: r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), r: r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight),
+            t: r.top + parseFloat(cs.borderTopWidth), b: r.bottom - parseFloat(cs.borderBottomWidth),
+          };
+          const tw = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), words: { w: string; parts: { l: number; r: number; t: number; b: number }[] }[] = [];
+          for (let t = tw.nextNode() as Text | null; t; t = tw.nextNode() as Text | null) {
+            for (const mm of t.data.matchAll(/\S+/g)) {
+              const rg = document.createRange(); rg.setStart(t, mm.index!); rg.setEnd(t, mm.index! + mm[0].length);
+              words.push({ w: mm[0], parts: [...rg.getClientRects()].map((q) => ({ l: q.left, r: q.right, t: q.top, b: q.bottom })) });
+            }
+          }
+          return { box, words, pill: { w: r.width, h: r.height } };
+        });
+        expect(m.words.length, `${w}x${h} ${sel} 沒有字`).toBeGreaterThan(0);
+        for (const x of m.words) {
+          if (x.w === 'YouTube') expect(x.parts.length, `${w}x${h} 「YouTube」被折成兩段`).toBe(1);
+          for (const q of x.parts) {
+            const why = `${w}x${h} ${sel} 「${x.w}」凸出藥丸 (內容區 ${(m.box.r - m.box.l).toFixed(1)}×${(m.box.b - m.box.t).toFixed(1)}px, 字 ${(q.r - q.l).toFixed(1)}px)`;
+            expect(q.l, why).toBeGreaterThanOrEqual(m.box.l - 0.5);
+            expect(q.r, why).toBeLessThanOrEqual(m.box.r + 0.5);
+            expect(q.t, why).toBeGreaterThanOrEqual(m.box.t - 0.5);
+            expect(q.b, why).toBeLessThanOrEqual(m.box.b + 0.5);
+          }
         }
-        return { box, words, pill: { w: r.width, h: r.height } };
-      });
-      for (const x of m.words) {
-        expect(x.l, `${w}x${h} 「${x.w}」凸出藥丸左邊 (內容區 ${(m.box.r - m.box.l).toFixed(1)}px, 字 ${(x.r - x.l).toFixed(1)}px)`).toBeGreaterThanOrEqual(m.box.l - 0.5);
-        expect(x.r, `${w}x${h} 「${x.w}」凸出藥丸右邊 (內容區 ${(m.box.r - m.box.l).toFixed(1)}px, 字 ${(x.r - x.l).toFixed(1)}px)`).toBeLessThanOrEqual(m.box.r + 0.5);
+        expect(Math.min(m.pill.w, m.pill.h), `${w}x${h} ${sel} 藥丸太小按不到`).toBeGreaterThanOrEqual(24);
+        const frame = (await err(page).boundingBox())!, b = (await page.locator(sel).boundingBox())!;
+        expect(b.x, `${w}x${h} ${sel} 藥丸凸出框`).toBeGreaterThanOrEqual(frame.x);
+        expect(b.x + b.width, `${w}x${h} ${sel} 藥丸凸出框`).toBeLessThanOrEqual(frame.x + frame.width);
       }
-      expect(Math.min(m.pill.w, m.pill.h), `${w}x${h} 藥丸太小按不到`).toBeGreaterThanOrEqual(24);
-      const frame = (await err(page).boundingBox())!, b = (await page.locator('.stage-error-link').boundingBox())!;
-      expect(b.x, `${w}x${h} 藥丸凸出框`).toBeGreaterThanOrEqual(frame.x);
-      expect(b.x + b.width, `${w}x${h} 藥丸凸出框`).toBeLessThanOrEqual(frame.x + frame.width);
     }
   });
 
