@@ -885,11 +885,12 @@ test('重試之後, 被拆掉那批播放器晚到的 onAutoplayBlocked / onErro
 /* ---------- 背景預載的下一段 (備用那支) 報錯 / 被擋 ----------
  * 這段快播完前 2.5 秒, 另一支播放器靜音載下一段、播起來就停回切入點等; 切點前一點點才對它按播放。
  * 時間整個停住, 用假播放器被叫過的動作 (__yt.calls) 認「開始預載了」「停好了」「被按播放了」, 不靠等幾秒 */
-/** 正在播的第 1 段離切點還有幾秒 (時間軸格子的 --w 是這段多長, 假播放器記得它從第幾秒開始) */
-const left = (page: Page) => page.evaluate(() => {
-  const y = (window as any).__yt, len = parseFloat(document.querySelector<HTMLElement>('.flp-seg[data-i="0"]')!.style.getPropertyValue('--w'));
+/** 正在播的那一段離切點還有幾秒 (時間軸格子的 --w 是這段多長, 假播放器記得它從第幾秒開始)。
+ * i = 第幾段 (從 0 算), 預設第 1 段; 只能用在「一開播就是這段」的時候 (第一次 load 的就是它, 從它的切入點開始) */
+const left = (page: Page, i = 0) => page.evaluate((i) => {
+  const y = (window as any).__yt, len = parseFloat(document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.style.getPropertyValue('--w'));
   return y.from[0] + len - y.players[y.by[0]].target.getCurrentTime();
-});
+}, i);
 /** 時間停著, 一次走 step ms, 走到 ok 為止 (最多 n 次) */
 async function stepUntil(page: Page, ok: (y: NonNullable<Awaited<ReturnType<typeof yt>>>) => boolean, what: string, step = 100, n = 10) {
   for (let i = 0; i < n; i++) { if (ok((await yt(page))!)) return; await run(page, step); }
@@ -1019,4 +1020,206 @@ test('切點前對預載那支按了播放卻被擋 (onAutoplayBlocked): 停下�
   const y = (await yt(page))!;
   expect(y.loads.length, '預載好的那支被丟掉重載了').toBe(2);
   expect(y.dead, '用到已拆掉的播放器').toEqual([]);
+});
+
+/* ---------- 預載的下一段從頭到尾沒播起來 (N101) ----------
+ * 上面幾條的預載那支都有播起來、停回切入點等。這裡是它在背景靜音載的時候就被瀏覽器擋了 (onAutoplayBlocked 那時候就來了,
+ * 還沒輪到它出聲所以當下不理它), 之後一直停在 -1。到了切點切過去, 畫面上是一支不會動的播放器, 沒有聲音。
+ * 假播放器: __ytStartMs = 1e9 → load 之後一直停在 -1; __ytStuck → 程式自己叫的 playVideo() 也沒有用 (要使用者那一下點擊才會動) */
+const nowMs = (page: Page) => page.evaluate(() => performance.now());
+/** 開播、走到離切點 2.8 秒 (還沒預載), 之後載進來的影片照 startMs 才開播; 再走到下一段開始預載。回傳備用那支是第幾支。
+ * i = 從第幾段開播 (從 0 算; 不是 0 就直接點時間軸上那一格開播) */
+async function preloading(page: Page, startMs: number, i = 0) {
+  await page.clock.install();
+  await page.goto(PAGE);
+  await freeze(page);
+  await page.locator(i ? `.flp-seg[data-i="${i}"]` : '[data-start]').click();
+  await boot(page);
+  await run(page, 150);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', String(i));
+  const r = await left(page, i);
+  expect(r, `第 ${i + 1} 段太短, 這個測試走不到預載`).toBeGreaterThan(4);
+  await skip(page, (r - 2.8) * 1000);
+  await run(page, 100);
+  expect((await yt(page))!.loads.length, '還沒到切點前 2.5 秒就預載了').toBe(1);
+  await page.evaluate((ms) => { (window as any).__ytStartMs = ms; }, startMs);
+  await stepUntil(page, (y) => y.loads.length === 2, '下一段開始預載');
+  const y = (await yt(page))!;
+  expect(y.by[1], '下一段要載在備用那支').toBe(1 - y.by[0]);
+  return y.by[1];
+}
+/** 從現在一次走 250 ms (假時鐘), 走到「點一下繼續」出來或超過 max 秒; 回傳出來的時候離 cutAt (頁面時間, ms) 幾秒, 沒出來就是 null */
+async function promptAfter(page: Page, cutAt: number, max: number) {
+  const start = page.locator('[data-start]');
+  for (;;) {
+    if (await start.isVisible()) return ((await nowMs(page)) - cutAt) / 1000;
+    if ((await nowMs(page)) - cutAt > max * 1000) return null;
+    await skip(page, 200);
+    await run(page, 50);
+  }
+}
+
+test('預載的下一段在背景就被擋 (onAutoplayBlocked)、一直沒播起來: 過了切點 1 秒內就出「點一下繼續」, 不用等 12 秒, 點了接著播', async ({ page }) => {
+  await stub(page);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  const spare = await preloading(page, 1e9);
+  await page.evaluate(() => { (window as any).__ytStuck = true; });
+  await run(page, 100);
+  await emit(page, spare, 'onAutoplayBlocked');           // 靜音預載就被擋: 這時候現在這段還在播, 不該打斷它
+  expect(await start.isVisible(), '現在這段還沒播完就被停下來').toBe(false);
+  expect(await play.innerText()).toContain('暫停');
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  const cutAt = (await nowMs(page)) + (await left(page)) * 1000;
+  // 切點前 0.3 秒: 還在播第 1 段, 沒有提早停
+  await skip(page, (await left(page)) * 1000 - 300);
+  await run(page, 50);
+  expect(await start.isVisible(), '還沒到切點就停下來').toBe(false);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+  const sec = await promptAfter(page, cutAt, 15);
+  test.info().annotations.push({ type: '切點後幾秒出「點一下繼續」', description: sec == null ? '15 秒內沒出' : sec.toFixed(2) });
+  console.log(`[N101] 預載被擋: 切點後 ${sec == null ? '15 秒內沒出' : sec.toFixed(2) + ' 秒出'}「點一下繼續」`);
+  expect(sec, '過了切點 15 秒都沒有「點一下繼續」').not.toBeNull();
+  expect(sec!, '切點後幾秒才出「點一下繼續」').toBeLessThanOrEqual(1);
+  await expect(start).toContainText('點一下繼續');
+  await expect(play).toContainText('繼續');
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '1');
+  // 點了: 用原本預載的那支接著播第 2 段, 不重載、沒被當成壞的換掉
+  const pre = (await yt(page))!.loads[1];
+  await page.evaluate(() => { (window as any).__ytStuck = false; });
+  await start.click();
+  await expect(start).toBeHidden();
+  await expect(play).toContainText('暫停');
+  await run(page, 100);
+  const now = await page.locator('[data-now]').innerText();
+  await skip(page, 2000);
+  await run(page, 100);
+  await expect(page.locator('[data-now]')).not.toHaveText(now);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '1');
+  expect(await start.isVisible(), '接上之後又跳出「點一下繼續」').toBe(false);
+  const y = (await yt(page))!;
+  expect(y.loads, '預載的那支被丟掉重載 / 換成別支').toEqual([y.loads[0], pre]);
+  expect(await bg(page, 1)).toContain(`/${pre}/`);
+  expect(y.dead, '用到已拆掉的播放器').toEqual([]);
+});
+
+// 對照: 沒被擋、只是載得慢 (過了切點才播起來) 的預載不能被當成被擋 — 不出「點一下繼續」, 它一好就自己接上
+test('預載的下一段只是載得慢 (切點過後才播起來, 沒報被擋): 不會跳「點一下繼續」, 好了自己接上', async ({ page }) => {
+  await stub(page);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  await preloading(page, 4000);                           // 切點前 2.5 秒開始載, 4 秒後才開播 = 切點後 1.5 秒左右 (已經切過去在等它了)
+  await page.evaluate(() => { (window as any).__ytStuck = true; });   // 還沒載好的時候叫 playVideo() 沒有用, 它載好才自己開播
+  const cutAt = (await nowMs(page)) + (await left(page)) * 1000;
+  const sec = await promptAfter(page, cutAt, 2.5);
+  expect(sec, '只是載得慢就跳出「點一下繼續」').toBeNull();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '1');
+  await expect(play).toContainText('暫停');
+  const now = await page.locator('[data-now]').innerText();
+  await skip(page, 2000);
+  await run(page, 100);
+  await expect(page.locator('[data-now]')).not.toHaveText(now);
+  expect(await start.isVisible()).toBe(false);
+  expect((await yt(page))!.loads.length, '慢的那支被丟掉重載了').toBe(2);
+});
+
+// 對照: 預載被擋但瀏覽器沒有報 onAutoplayBlocked (只是一直停在 -1) — 這跟慢網路分不出來, 照舊靠看門狗等 12 秒。
+// 量一下實際是切點後幾秒, 記下來 (不是要它變快, 是不要有人以為這條也在 1 秒內)
+test('預載的下一段一直沒播起來、也沒報被擋: 照舊由看門狗在切過去 12 秒後出「點一下繼續」', async ({ page }) => {
+  await stub(page);
+  const start = page.locator('[data-start]');
+  await preloading(page, 1e9);
+  await page.evaluate(() => { (window as any).__ytStuck = true; });
+  const cutAt = (await nowMs(page)) + (await left(page)) * 1000;
+  const sec = await promptAfter(page, cutAt, 16);
+  console.log(`[N101] 預載沒動也沒報被擋: 切點後 ${sec == null ? '16 秒內沒出' : sec.toFixed(2) + ' 秒出'}「點一下繼續」`);
+  expect(sec, '16 秒內都沒有「點一下繼續」').not.toBeNull();
+  expect(sec!).toBeGreaterThan(11.5);
+  // 12 秒 (看門狗) + 看門狗記位置最多晚 0.1 秒 + 量的時候一步 0.25 秒。這一段 end = safe, 沒有多播等它 (HOLD) 的空間, 所以不用再加 1.2 秒
+  expect(sec!).toBeLessThan(13);
+  await expect(start).toContainText('點一下繼續');
+});
+
+/* ---------- 預載被擋之後, 是使用者自己點過去的 (N101) ----------
+ * 上面第一條是計時器到切點自己切過去: 沒有人點, playVideo() 沒用, 所以馬上出提示。
+ * 使用者自己點過去的不一樣: 那一下點擊裡的 playVideo() 瀏覽器會放行 (假播放器: __ytStuck 沒開 = playVideo() 有用), 不該再叫他點第二次。
+ * 沒報被擋的那組是對照 (本來就不會出提示) */
+for (const blocked of [false, true]) {
+  test(`預載中 (還沒播起來)${blocked ? '報了被擋' : '沒報被擋'}, 使用者自己按「下一段」: 那一下點擊裡就播得起來, 不該再出「點一下繼續」`, async ({ page }) => {
+    await stub(page);
+    const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+    const spare = await preloading(page, 1e9);
+    await run(page, 100);
+    if (blocked) await emit(page, spare, 'onAutoplayBlocked');
+    await page.locator('[data-next]').click();              // 使用者的點擊: 裡面的 playVideo() 有用 (__ytStuck 沒開)
+    await run(page, 100);
+    await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '1');
+    expect(await start.isVisible(), '使用者才剛點過, 又跳「點一下繼續」要他再點一次').toBe(false);
+    await expect(play).toContainText('暫停');
+    const now = await page.locator('[data-now]').innerText();
+    await skip(page, 2000);
+    await run(page, 100);
+    await expect(page.locator('[data-now]')).not.toHaveText(now);
+    expect((await yt(page))!.loads.length).toBe(2);
+  });
+
+  test(`預載中${blocked ? '報了被擋' : '沒報被擋'}, 切點前 0.3 秒暫停再按繼續 (直接接下一段): 不該再出「點一下繼續」`, async ({ page }) => {
+    await stub(page);
+    const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+    const spare = await preloading(page, 1e9);
+    await run(page, 100);
+    if (blocked) await emit(page, spare, 'onAutoplayBlocked');
+    await skip(page, (await left(page)) * 1000 - 300);
+    await run(page, 30);
+    await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
+    await play.click();
+    await expect(play).toContainText('繼續');
+    await run(page, 100);
+    await play.click();
+    await run(page, 100);
+    await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '1');
+    expect(await start.isVisible(), '使用者才剛按繼續, 又跳「點一下繼續」').toBe(false);
+    await expect(play).toContainText('暫停');
+  });
+}
+
+// 被擋的旗標只管「到現在都沒播起來」的預載: 報了被擋、後來其實播起來停好了的, 要照常接 (不能因為報過一次就硬跳提示)
+test('預載先報被擋、1.5 秒後其實播起來停好了: 照常接上, 不出「點一下繼續」, 不重載', async ({ page }) => {
+  await stub(page);
+  const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+  const spare = await preloading(page, 1500);
+  await run(page, 100);
+  await emit(page, spare, 'onAutoplayBlocked');
+  await stepUntil(page, (y) => y.calls.includes(`${spare}:seekTo`), '預載那支後來播起來、被停回切入點', 100, 20);
+  expect(await left(page)).toBeGreaterThan(0.5);
+  const cutAt = (await nowMs(page)) + (await left(page)) * 1000;
+  const sec = await promptAfter(page, cutAt, 3);
+  expect(sec, '後來有播起來的預載還是跳「點一下繼續」').toBeNull();
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '1');
+  await expect(play).toContainText('暫停');
+  const y = (await yt(page))!;
+  expect(y.calls.filter((c) => c === `${spare}:playVideo`).length, '沒走「停好 → 切點前按播放」那條路').toBe(1);
+  expect(y.loads.length).toBe(2);
+  expect(await start.isVisible()).toBe(false);
+});
+
+// 下一段還沒準備好的時候, 這段平常會多播一點等它 (最多到 safe / end + 1.2 秒)。報了被擋的等也不會來, 所以在 end 就切、馬上出提示。
+// 第 1、2 段 end = safe, 本來就沒有多播的空間, 量不出差別; 要在 safe 比 end 晚的段上量 → 從第 3 段開播 (end 30.04 / safe 31.5), 看它換第 4 段
+test('預載被擋、這段後面還有多播的空間 (safe 比 end 晚): 在 end 就切過去出「點一下繼續」, 不多播 1.2 秒等它', async ({ page }) => {
+  await stub(page);
+  const start = page.locator('[data-start]');
+  const spare = await preloading(page, 1e9, 2);
+  await page.evaluate(() => { (window as any).__ytStuck = true; });
+  await run(page, 100);
+  await emit(page, spare, 'onAutoplayBlocked');
+  expect(await start.isVisible(), '現在這段還沒播完就被停下來').toBe(false);
+  const cutAt = (await nowMs(page)) + (await left(page, 2)) * 1000;
+  await skip(page, (await left(page, 2)) * 1000 - 300);
+  await run(page, 50);
+  expect(await start.isVisible(), '還沒到切點就停下來').toBe(false);
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '2');
+  const sec = await promptAfter(page, cutAt, 15);
+  console.log(`[N101] 預載被擋 (第 3 段, 有多播空間): 切點後 ${sec == null ? '15 秒內沒出' : sec.toFixed(2) + ' 秒出'}「點一下繼續」`);
+  expect(sec, '過了切點 15 秒都沒有「點一下繼續」').not.toBeNull();
+  expect(sec!, '多播了才切 (多播的話是 1.2 秒左右)').toBeLessThanOrEqual(0.6);   // 量的時候一步 0.25 秒
+  await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '3');
+  await expect(start).toContainText('點一下繼續');
 });
