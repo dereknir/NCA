@@ -91,3 +91,51 @@ test('沒有 ≈估 的片段: e 只提示, 不動選取也不跳', async ({ pag
   expect(await state(page)).toEqual({ sel: null, seek: undefined });
   await expect(page.locator('#toast')).toContainText('這支沒有 ≈估 的句子');
 });
+
+test('e 不改任何標註: anchors 時間、status、source 都跟跳之前一樣', async ({ page }) => {
+  const vid = await seed(page);
+  const snap = () => page.evaluate((v) => JSON.stringify((window as any).eval('S').ann[v]), vid);
+  const before = await snap();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('e');
+  expect(await snap()).toBe(before);
+  expect(JSON.parse(before).status).toBe('auto');
+});
+
+test('在輸入框打字時按 e 不會跳 (跟其他快捷鍵一樣擋 INPUT)', async ({ page }) => {
+  await seed(page);
+  await page.evaluate(() => {
+    const i = document.createElement('input'); i.id = 'tmpInput'; document.body.appendChild(i);
+  });
+  await page.locator('#tmpInput').focus();
+  await page.keyboard.press('e');
+  await expect(page.locator('#tmpInput')).toHaveValue('e');
+  expect(await state(page)).toEqual({ sel: null, seek: undefined });
+  await page.keyboard.press('Control+e');                               // ⌘/ctrl+e 也不算
+  await page.locator('#tmpInput').blur();
+  await page.keyboard.press('Control+e');
+  expect(await state(page)).toEqual({ sel: null, seek: undefined });
+});
+
+test('盲標中: ≈估 不標、e 無效、手機按鈕藏起來 (不洩漏機器答案)', async ({ page }) => {
+  await seed(page);
+  const res = await page.evaluate(() => {
+    const g = window as any, S = g.eval('S');
+    const it = (Object.values(S.queue).flat() as any[]).find((x) => x.songId && S.songs[x.songId] && g.eval('blindPick')(x.videoId));
+    const sug = [{ t: 1.5, line: 1, score: 90 }, { t: 4.2, line: 2, est: true }];
+    S.ann[it.videoId] = { songId: it.songId, anchors: sug.map(({ t, line }) => ({ t, line })), status: 'auto', source: 'auto', autoGrade: 'B', versionType: null, instrumental: false };
+    S.auto[it.videoId] = { songId: it.songId, anchors: sug, grade: 'B', confidence: 70 };
+    S.blind = true;
+    g.eval('loadShort')(it);
+    // 從零打的點剛好落在機器 ≈估 的位置
+    S.ann[it.videoId].anchors = [{ t: 4.2, line: 2 }];
+    g.eval('renderAnchors')();
+    return { blind: S.ann[it.videoId].blind, status: S.ann[it.videoId].status };
+  });
+  expect(res).toEqual({ blind: true, status: 'pending' });
+  await expect(page.locator('.anchor-row .est')).toHaveCount(0);
+  await expect(page.locator('#bar .tk.est')).toHaveCount(0);
+  await expect(page.locator('#autoEst')).toHaveCount(0);
+  await expect(page.locator('.touch-bar [data-t="est"]')).toBeHidden();
+  await page.keyboard.press('e');
+  expect(await state(page)).toEqual({ sel: null, seek: undefined });
+});
