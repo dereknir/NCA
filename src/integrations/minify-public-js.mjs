@@ -1,0 +1,48 @@
+// public/js/ 底下我自己手寫的外殼 JS 不經過 Vite, 原本是連註解一起原封不動送出去。
+// site-shell.js 每一頁都載 (gzip 後 ~13 KB, 一半是註解和長變數名), 歌詞頁的 JS 預算 35 KB 因此一直很緊,
+// 之前好幾次為了擠進預算只好砍註解 (N247i、N89)。
+// 改成 build 完在 dist/ 裡把這幾支壓過: 原始檔 (public/js/) 註解照寫, 送出去的是壓過的。
+// - 只動 dist/ 的副本, 原始檔不碰; 壓失敗 (語法錯之類) 就 warn 並保留原檔, 不擋 build
+// - 要放在 pageFonts 之後: 它從 dist/js/site-shell.js 收外殼會畫的字, 先讓它讀原檔
+// - 這幾支都是一般 <script> (不是 module), 最外層名字不會被改名 (window.N247i 之類照舊)
+// 用的是 Vite 自帶的壓縮器 (Astro 本來就裝了 Vite), 不多裝套件。
+import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { minify } from 'vite';
+
+export const FILES = ['site-shell.js', 'n247i.js', 'room.js'];
+
+/** @param {string} name @param {string} src */
+export async function minifyScript(name, src) {
+  const out = await minify(name, src, { compress: true, mangle: true });
+  if (out.errors?.length) throw new Error(out.errors.map(e => e.message).join('; '));
+  return out.code;
+}
+
+export default function minifyPublicJs() {
+  return {
+    name: 'minify-public-js',
+    hooks: {
+      'astro:build:done': async (/** @type {{ dir: URL, logger: any }} */ { dir, logger }) => {
+        const root = fileURLToPath(dir);
+        const done = [];
+        for (const name of FILES) {
+          const file = join(root, 'js', name);
+          let src;
+          try { src = await readFile(file, 'utf-8'); } catch { continue; }
+          try {
+            const code = await minifyScript(name, src);
+            await writeFile(file, code);
+            const kb = (/** @type {string} */ s) => (gzipSync(s).length / 1024).toFixed(1);
+            done.push(`${name} ${kb(src)} → ${kb(code)} KB`);
+          } catch (e) {
+            logger.warn(`${name} 壓縮失敗, 保留原檔: ${e instanceof Error ? e.message : e}`);
+          }
+        }
+        logger.info(`外殼 JS 壓縮 (gzip 後): ${done.join(', ') || '沒有檔案'}`);
+      },
+    },
+  };
+}
