@@ -462,20 +462,33 @@
     // 第一次來的時候 sw 還沒接手, 這頁跟它的 CSS / JS / 字型 / 單字卡的牌都沒經過 sw → 什麼都沒存,
     // 只來過一次就斷線的人重開只會看到離線頁。sw 接手之後把這頁用到的再要一次 (走瀏覽器自己的快取, 幾乎不花流量),
     // 讓 sw 照它的規則存起來。回訪的人本來就有 controller, 不會跑這段
+    // 開了「節省數據」(Save-Data) 的人不做這一批: 他們寧可少存一點, 也不要多花流量
     const first = !navigator.serviceWorker?.controller;
-    const warm = () => {
-      const keep = /^\/(_astro|css|js|fonts|icons)\/|^\/extras\/flashcards\/decks\/[^/]+\.json$/;
-      const urls = new Set([location.pathname]);
-      for (const r of performance.getEntriesByType('resource')) {
-        let u; try { u = new URL(r.name); } catch { continue; }
-        if (u.origin === location.origin && keep.test(u.pathname)) urls.add(u.pathname);
-      }
-      [...urls].slice(0, 60).forEach(u => fetch(u).catch(() => {}));
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    const keep = /^\/(_astro|css|js|fonts|icons)\/|^\/extras\/flashcards\/decks\/[^/]+\.json$/;
+    const want = name => {
+      let u; try { u = new URL(name); } catch { return null; }
+      return u.origin === location.origin && keep.test(u.pathname) ? u.pathname : null;
+    };
+    // since = sw 接手的時間點。接手那一刻還在下載的 (慢網路的牌、大圖示…) 那時候還沒有 resource 紀錄, 下載完才出現,
+    // 以前會漏掉; 用 PerformanceObserver 等它們下載完再補要一次。接手之後才開始的本來就經過 sw, 不用補
+    const warm = since => {
+      const done = new Set();
+      const get = u => { if (u && !done.has(u) && done.size < 60) { done.add(u); fetch(u).catch(() => {}); } };
+      get(location.pathname);
+      for (const r of performance.getEntriesByType('resource')) get(want(r.name));
+      if (!('PerformanceObserver' in window)) return;
+      const ob = new PerformanceObserver(list => { for (const r of list.getEntries()) if (r.startTime < since) get(want(r.name)); });
+      try { ob.observe({ type: 'resource' }); } catch { return; }
+      setTimeout(() => ob.disconnect(), 60000);
     };
     addEventListener('load', () => {
       const sw = navigator.serviceWorker;
       if (!sw) return;
-      if (first) sw.addEventListener('controllerchange', () => (window.requestIdleCallback || setTimeout)(warm), { once: true });
+      if (first && !saveData) sw.addEventListener('controllerchange', () => {
+        const since = performance.now();
+        (window.requestIdleCallback || setTimeout)(() => warm(since));
+      }, { once: true });
       sw.register('/sw.js').catch(() => {});
     });
   }

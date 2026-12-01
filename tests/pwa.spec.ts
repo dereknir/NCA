@@ -151,6 +151,59 @@ test.describe('service worker', () => {
     expect(errors).toEqual([]);
   });
 
+  // N89: 開了「節省數據」的人, 第一次來不做那一批補要 (sw 照樣註冊、接手)
+  const firstVisitFetches = async (page: Page, saveData: boolean) => {
+    if (saveData) await page.context().addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ saveData: true }) });
+    });
+    await page.context().addInitScript(() => { (window as any).__swTest = true; });
+    // 補要是用 fetch() 再要一次這頁跟它的 CSS / JS; 頁面本來的載入不是 fetch 類型 (這頁自己 fetch 的 json 不算)
+    const after: string[] = [];
+    const warmed = /^\/(_astro|css|js|fonts|icons)\/|^\/about\/$/;
+    page.on('request', (r) => {
+      const p = new URL(r.url()).pathname;
+      if (r.resourceType() === 'fetch' && warmed.test(p)) after.push(p);
+    });
+    await page.goto('/about/');
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
+    await page.waitForTimeout(2000);   // requestIdleCallback 之後才發, 等它有機會發
+    return { after, keys: await cached(page) };
+  };
+
+  test('節省數據 (saveData) 開著: 第一次來 sw 接手後不補要這頁的資源', async ({ page }) => {
+    const { after, keys } = await firstVisitFetches(page, true);
+    expect(await page.evaluate(() => (navigator as any).connection.saveData)).toBe(true);
+    expect(after).toEqual([]);
+    expect(keys).not.toContain('/about/');
+    expect(keys).not.toContain('/css/site-shell.css');
+  });
+
+  test('節省數據沒開: 第一次來 sw 接手後照樣補要 (對照組)', async ({ page }) => {
+    const { after } = await firstVisitFetches(page, false);
+    expect(after).toContain('/about/');
+    expect(after).toContain('/css/site-shell.css');
+  });
+
+  // N89: sw 接手那一刻還在下載的 (這裡讓單字卡的牌第一次慢 3 秒), 下載完也要補要一次進快取
+  test('第一次造訪: sw 接手時還在下載的牌, 下載完也進快取', async ({ page, context }) => {
+    test.setTimeout(60_000);
+    const SONG = 'nishina-wawon';
+    const path = `/extras/flashcards/decks/${SONG}.json`;
+    let hits = 0;
+    await context.route((u) => u.pathname === path, async (route) => {
+      if (++hits === 1) await new Promise((r) => setTimeout(r, 3000));
+      await route.continue();
+    });
+    await context.addInitScript(() => { (window as any).__swTest = true; });
+    await page.goto(`/extras/flashcards/?song=${SONG}`);
+    // 接手時牌還沒下載完 (不然這個測試沒測到東西)
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
+    expect(await page.locator('#fc-table').getAttribute('data-state')).not.toBe('ready');
+    await expect(page.locator('#fc-table')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
+    await expect.poll(async () => (await cached(page)).includes(path), { timeout: 15_000 }).toBe(true);
+    expect(hits).toBe(2);   // 原本那次 + 補要一次, 沒有重複要
+  });
+
   // 慢網路第一次開某副牌: 超過 4 秒 (其他規則在這裡就放棄) 也要等到, 而且存下來
   test('單字卡: 沒開過的牌回應超過 4 秒照樣載得到, 也進快取', async ({ page, context }) => {
     test.setTimeout(60_000);
