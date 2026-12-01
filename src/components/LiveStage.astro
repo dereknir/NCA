@@ -614,6 +614,8 @@ if (!shorts || shorts.length === 0) return null;
     .stage-error { overflow: auto; justify-content: flex-start; }
     .stage-error > :first-child { margin-top: auto; }
     .stage-error > :last-child { margin-bottom: auto; }
+    /* 放不下時是整個框捲, 不是把裡面的東西壓扁: 「再試一次」有 min-height 40px, 被壓回 40px 時折成兩三行的字會掉到藥丸外面 */
+    .stage-error > * { flex-shrink: 0; }
     .stage-error-msg { font-size: 1rem; padding-inline: 0.5rem; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
     /* 手機橫放: 影片框只剩 80px 上下, 藥丸內容區 35px, 放不下「YouTube」這個字 (凸出兩邊)。
        框窄成這樣時內距跟字級收小一點, 藥丸外框照舊 (兩邊還是留 12px、高度 24px 以上); 真的還放不下才在字中間折 */
