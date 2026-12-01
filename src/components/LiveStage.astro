@@ -611,7 +611,7 @@ if (!shorts || shorts.length === 0) return null;
       text-align: center;
     }
     /* 矮手機 / 橫放: 框比內容矮時可以捲, 不要上下凸出去疊到版本 tabs (justify center 在放不下時會往兩邊凸, 所以改 flex-start, 放得下時 auto margin 一樣置中) */
-    .stage-error { overflow: auto; overscroll-behavior: contain; justify-content: flex-start; }
+    .stage-error { overflow: auto; justify-content: flex-start; }
     .stage-error > :first-child { margin-top: auto; }
     .stage-error > :last-child { margin-bottom: auto; }
     .stage-error-msg { font-size: 1rem; padding-inline: 0.5rem; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
