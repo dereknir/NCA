@@ -93,6 +93,7 @@
   #conflictBtn.on{background:rgba(226,176,58,.22);color:#fff;border-color:var(--warn)}
   .anchor-row .est{color:var(--warn);font-size:11px;margin-left:4px;cursor:help}
   .anchor-row .peer{color:#7fd1a8;font-size:11px;margin-left:4px;cursor:help}
+  .anchor-row.sel{border-color:var(--warn)}
   .v-chip:hover{border-color:var(--accent)}
   .v-chip.active{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
   .v-chip-inst.active{background:rgba(138,92,246,.22);border-color:var(--hint);color:var(--text)}
@@ -295,6 +296,7 @@
       <button data-t="nudge+" title="選中的句點往後 0.1 秒">+0.1s</button>
       <button data-t="replay" title="從選中這句前一點開始重播">⟲ 重播</button>
       <button data-t="repeat" title="重複段: 換成下一次出現的位置">重複段</button>
+      <button data-t="est" title="跳到下一句 ≈估 (機器估計的句子), 從前 1 秒開始播">≈估 →</button>
     </div>
     <div class="pp-hint" style="font-size:12px;color:var(--dim)">點右側歌詞任一句 = 在目前時間打一個 anchor</div>
     <div id="repeatBar"></div>
@@ -313,7 +315,7 @@
 </main>
 
 <div id="boss"></div>
-<footer>快捷鍵: <kbd>space</kbd> 播放/暫停 · <kbd>←</kbd><kbd>→</kbd> ±2 秒 (加 <kbd>shift</kbd> ±0.5) · <kbd>v</kbd> 遮罩 · 按住 <kbd>b</kbd> 偷看 · <kbd>`</kbd> 老闆鍵 · <kbd>⌘z</kbd> 復原 anchor · <kbd>[</kbd><kbd>]</kbd> 選中的句子 ∓0.1 秒 · <kbd>q</kbd> 從那句前 1 秒重播 · <kbd>s</kbd> 0.75× · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd> 選版本 · <kbd>i</kbd> 純演奏 · <kbd>r</kbd> 重複段換下一次 · <kbd>enter</kbd> 完成並跳下一支</footer>
+<footer>快捷鍵: <kbd>space</kbd> 播放/暫停 · <kbd>←</kbd><kbd>→</kbd> ±2 秒 (加 <kbd>shift</kbd> ±0.5) · <kbd>v</kbd> 遮罩 · 按住 <kbd>b</kbd> 偷看 · <kbd>`</kbd> 老闆鍵 · <kbd>⌘z</kbd> 復原 anchor · <kbd>[</kbd><kbd>]</kbd> 選中的句子 ∓0.1 秒 · <kbd>q</kbd> 從那句前 1 秒重播 · <kbd>s</kbd> 0.75× · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd> 選版本 · <kbd>i</kbd> 純演奏 · <kbd>r</kbd> 重複段換下一次 · <kbd>e</kbd> 跳下一句 ≈估 · <kbd>enter</kbd> 完成並跳下一支</footer>
 
 <div id="dropzone">
   <p><b>載入資料</b><br>把 <code>annotation_queue.json</code> 和 <code>lyrics.json</code> 一起拖進來,<br>或用 <code>python -m http.server</code> 啟動後放同目錄自動載入。</p>
@@ -1234,6 +1236,7 @@ function renderAutoPanel(){
       ${hasSug && ann.status!=='auto' ? `<button id="autoApply">套用建議 anchors (${r.anchors.length})</button>` : ''}
       ${ann.status==='auto' && S.reviewOnly !== 'conflict' && !r.peer && confLevel(S.cur.videoId) === '高' ? `<button id="autoOk" title="聽過沒問題才按 — 跟 Enter 一樣 (審核通過, 會上線)">✓ 聽過了, 確認</button>` : ''}
       ${ann.status==='auto' ? `<button id="autoReject" title="清掉機器 anchors, 退回手動標注 (歌名保留)">建議不對, 退回手動</button>` : ''}
+      ${(n => n ? `<button id="autoEst" title="跳到下一句 ≈估 (機器估計的句子), 從前 1 秒開始播">跳下一句 ≈估 (${n}) <kbd>e</kbd></button>` : '')(ann.status==='auto' ? estAnchors().length : 0)}
       <button id="autoToggleTx">逐字稿 ${r.transcript?.length||0} 段</button>
     </div>
     <div id="autoTx" hidden>${segs}</div>`;
@@ -1242,6 +1245,8 @@ function renderAutoPanel(){
     sel.value = c.dataset.sid; sel.dispatchEvent(new Event('change'));
   });
   el.querySelectorAll('.seg .st').forEach(x => x.onclick = () => { if(S.ready) S.player.seekTo(Number(x.dataset.t), true); });
+  const eb = el.querySelector('#autoEst');
+  if(eb) eb.onclick = nextEst;
   el.querySelector('#autoToggleTx').onclick = () => { const x = el.querySelector('#autoTx'); x.hidden = !x.hidden; };
   const ok = el.querySelector('#autoOk');
   if(ok) ok.onclick = () => finishCurrent('done');
@@ -1389,14 +1394,16 @@ function renderRepeatBar(){
 
 function renderAnchors(){
   renderRepeatBar(); renderTicks();
+  const eb = document.getElementById('autoEst');           // 調過的 ≈估 不再算, 按鈕上的數字跟著更新
+  if(eb){ const n = estAnchors().length; eb.hidden = !n; eb.firstChild.textContent = `跳下一句 ≈估 (${n}) `; }
   const el = document.getElementById('anchorList'); el.innerHTML='';
   if(!S.cur) return;
   const effectiveSid = S.ann[S.cur.videoId]?.songId;
   const song = S.songs[effectiveSid] || { lyric_lines:[] };
   for(const [i,a] of S.ann[S.cur.videoId].anchors.entries()){
     const ja = song.lyric_lines.find(l=>l.index===a.line)?.ja || `line ${a.line}`;
-    const row = document.createElement('div'); row.className='anchor-row';
-    const sug = (S.auto[S.cur.videoId]?.anchors || []).find(x => x.line === a.line && Math.abs(x.t - a.t) < 0.01);
+    const row = document.createElement('div'); row.className='anchor-row' + (a.line === S.selLine ? ' sel' : '');
+    const sug = autoSug(a);
     const tag = sug?.peer ? '<span class="peer" title="跟已審的 shorts 是同一段錄音, 照抄人工答案">🎧抄</span>'
       : sug?.est ? '<span class="est" title="機器估計的句子 (沒直接對到字), 請確認">≈估</span>' : '';
     row.innerHTML = `<span class="at">${a.t.toFixed(2)}s</span><span class="al">${ja}${tag}</span><button class="del">×</button>`;
@@ -1488,6 +1495,27 @@ function nudgeAnchor(d){
   snapAnchors(); a.t = t; S.selLine = a.line;
   persist(); renderAnchors(); renderLyrics();
   replayFrom(a.t);                                     // 改完馬上聽
+}
+/* anchor 還跟機器建議一模一樣 (同句、同秒) 就回傳那筆建議 (帶 est / peer 標記); 我動過的就不算 */
+function autoSug(a){
+  return (S.auto[S.cur?.videoId]?.anchors || []).find(x => x.line === a.line && Math.abs(x.t - a.t) < 0.01) || null;
+}
+/* e = 跳到下一句 ≈估: ≈估 要改的比例是實對到的 3 倍, 審核時主要就是聽這幾句。
+   從選中的那句 (沒選就從目前播放位置) 往後找, 到底繞回第一句; 選中它 ([ ] q 直接作用) 並從前 1 秒播。
+   我調過時間的那句就不再是 ≈估, 自然被跳過。 */
+function estAnchors(){
+  return S.cur ? S.ann[S.cur.videoId].anchors.filter(a => autoSug(a)?.est) : [];
+}
+function nextEst(){
+  const ests = estAnchors();
+  if(!ests.length){ toast('這支沒有 ≈估 的句子'); return; }
+  const sel = S.cur && S.ann[S.cur.videoId].anchors.find(a => a.line === S.selLine);
+  const from = sel ? sel.t : ((S.ready && S.player.getCurrentTime()) || 0) - 0.01;
+  const a = ests.find(x => x.t > from + 0.001) || ests[0];
+  S.selLine = a.line;
+  renderAnchors();
+  replayFrom(a.t);
+  toast(`≈估 ${ests.indexOf(a) + 1} / ${ests.length}: 第 ${a.line} 句 ${a.t.toFixed(2)}s`);
 }
 function setRate(r){
   S.rate = r;
@@ -1736,9 +1764,8 @@ function lineAtTime(t){
 function renderTicks(){
   bar.querySelectorAll('.tk').forEach(e => e.remove());
   if(!S.cur) return;
-  const sugs = S.auto[S.cur.videoId]?.anchors || [];
   for(const a of S.ann[S.cur.videoId].anchors){
-    const sug = sugs.find(x => x.line === a.line && Math.abs(x.t - a.t) < 0.01);
+    const sug = autoSug(a);
     const d = document.createElement('div');
     d.className = 'tk' + (sug?.peer ? ' peer' : sug?.est ? ' est' : '') + (a.line === S.selLine ? ' sel' : '');
     d.style.left = barPct(a.t);
@@ -1882,6 +1909,8 @@ document.addEventListener('keydown', e=>{
   if(e.code === 'KeyI' && S.cur) toggleInstrumental();
   // R 鍵 = 重複段換到下一次出現的位置
   if(e.code === 'KeyR' && S.cur) cycleRepeat();
+  // E 鍵 = 跳到下一句 ≈估 (機器估計的句子)
+  if(e.code === 'KeyE' && S.cur && !e.metaKey && !e.ctrlKey) nextEst();
 });
 
 /* ---------- Settings 面板 + GitHub 存檔按鈕 ---------- */
@@ -1948,6 +1977,7 @@ document.querySelector('.touch-bar').addEventListener('click', e => {
   if(t === 'nudge+') nudgeAnchor(0.1);
   if(t === 'replay'){ const a = targetAnchor(); if(a) replayFrom(a.t); }
   if(t === 'repeat') cycleRepeat();
+  if(t === 'est') nextEst();
 });
 
 /* ---------- 🧠 本機跑模型 (scripts/local_runner.py) ----------
