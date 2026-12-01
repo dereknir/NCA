@@ -89,9 +89,10 @@ test('annotate: 藍色字、主要按鈕、選中那列、行號對比 ≥ 4.5',
   // 版本標籤 (.vt) 只有選了版本才會出現: 自己點一顆 chip 把它叫出來, 一定要量到, 不能因為資料沒有就靜靜跳過
   await page.locator('.v-chip[data-v]:not(.active)').first().click();
   if (mobile) await drawer.click();   // 點了清單會自動收起, 再打開才量得到選中那列
-  await expect(page.locator('.short-item.active .vt')).toHaveCount(1);
+  // .vt 這個 class 也用在純演奏 (.inst)、完整 Live 徽章 (.flp): 只數版本那顆, 第一支剛好有徽章也不會誤紅
+  await expect(page.locator('.short-item.active .vt:not(.inst):not(.flp)')).toHaveCount(1);
 
-  const sels = ['#curTime', '#doneBtn', '.short-item.active .vc', '.short-item.active .vt', '#lyricsPanel .lyr .idx'];
+  const sels = ['#curTime', '#doneBtn', '.short-item.active .vc', '.short-item.active .vt:not(.inst):not(.flp)', '#lyricsPanel .lyr .idx'];
   for (const sel of sels) expect(await contrast(page, sel), sel).toBeGreaterThanOrEqual(4.5);
 
   // 正在唱的那句是亮藍底, 中譯與行號要跟著變亮 (兩個元素每句都有, 找不到就是標記壞了, 要紅)
@@ -114,7 +115,9 @@ test('annotate: 清單用滑鼠點不畫 focus 外框', async ({ page }) => {
   const mobile = await drawer.isVisible();
   if (mobile) await drawer.click();
   await page.locator('.short-item').first().click();
-  if (!mobile) await expect(page.locator('#queuePanel')).toBeFocused();   // 點了 focus 確實在清單上, 只是不畫框
+  // 手機點了項目清單會自動收起 (focus 也走了), 這樣什麼都量不到: 再打開, 點清單左上角 (不是項目) 讓 focus 留在清單上
+  if (mobile) { await drawer.click(); await page.locator('#queuePanel').click({ position: { x: 2, y: 2 } }); }
+  await expect(page.locator('#queuePanel')).toBeFocused();   // 點了 focus 確實在清單上, 只是不畫框
   const o = await outlineOf(page);
   expect(o.style === 'none' || o.width === '0px', JSON.stringify(o)).toBe(true);
 });
