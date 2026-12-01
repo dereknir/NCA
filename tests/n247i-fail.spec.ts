@@ -52,6 +52,11 @@ for (const mode of ['abort', '500', 'hang'] as Mode[]) {
       await expect(onView(page)).toHaveAttribute('data-v', 'list');
       await expect(onView(page)).toContainText('読込中…');   // 卡住的時候至少看得到在等
       await expect.poll(() => st.asked).toBe(1);
+      // 還在等的時候按決定 / 方向鍵 / 數字: 清單是空的, 不能丟 JS 錯
+      await page.locator('.rm-pick [data-k="C"]').click();
+      await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.keyboard.press('1');
+      await expect(onView(page)).toContainText('読込中…');
+      expect(errors).toEqual([]);
       await page.clock.runFor(HANG);
     }
     await expect(onView(page)).toHaveAttribute('data-v', 'list');
@@ -86,6 +91,13 @@ for (const mode of ['abort', '500', 'hang'] as Mode[]) {
     if (mode === 'hang') {
       await expect(onView(page)).toContainText('読込中…');
       await expect.poll(() => st.asked).toBe(1);
+      // 還在等的時候按中鍵 (解説) / 右鍵 (PC): 歌還沒到, 不能丟 JS 錯、不能跳走
+      await page.locator('.rm-pick [data-k="C"]').click();
+      await page.locator('.rm-pick [data-k="R"]').click();
+      await page.keyboard.press('Enter');
+      await expect(onView(page)).toHaveAttribute('data-v', 'song');
+      await expect(onView(page)).toContainText('読込中…');
+      expect(errors).toEqual([]);
       await page.clock.runFor(HANG);
     }
     await expect(onView(page)).not.toContainText('読込中…');
@@ -130,6 +142,23 @@ test('一首歌還在読込中就按「戻る」: 晚到的資料不會把畫面
   expect(errors).toEqual([]);
 });
 
+test('歌單還在読込中就按「戻る」: 晚到的資料不會把 MENU 搶回去', async ({ page }) => {
+  const errors = watchErrors(page);
+  let release = () => {};
+  await page.route(UTA, (route) => { release = () => route.continue(); });
+  await page.goto('/?n2=uta');
+  await expect(onView(page)).toContainText('読込中…');
+  await softL(page).click();
+  await expect(onView(page)).toHaveAttribute('data-v', 'menu');
+  release();
+  await page.waitForTimeout(400);
+  await expect(onView(page)).toHaveAttribute('data-v', 'menu');
+  // 之後再進去: 剛才那份已經到了, 直接列出專輯
+  await page.locator('.rm-pick [data-k="C"]').click();
+  await expect(page.locator('.rm-pick .n2-list .it').first()).toContainText('曲');
+  expect(errors).toEqual([]);
+});
+
 test('手機: 左下 N247i 鈕 → MENU → 着うた, 歌單抓不到時一樣有訊息跟再試行', async ({ page, isMobile }) => {
   test.skip(!isMobile, '桌機左下是指令列');
   const errors = watchErrors(page);
@@ -169,18 +198,32 @@ test('手機: N247i 的程式卡住 → 8 秒後退回指令列; 之後再按會
   expect(errors).toEqual([]);
 });
 
-for (const mode of ['abort', 'hang'] as Mode[]) {
-  test(`手機: N247i 的樣式 ${mode} → 不開沒排版的手機, 退回指令列`, async ({ page, isMobile }) => {
+for (const mode of ['abort', '500', 'hang'] as Mode[]) {
+  test(`手機: N247i 的樣式 ${mode} → 不開沒排版的手機, 退回指令列; 再按一次會重抓樣式 (不是拿空的那張充數)`, async ({ page, isMobile }) => {
     test.skip(!isMobile, '桌機左下是指令列');
     const errors = watchErrors(page);
     if (mode === 'hang') await page.clock.install();
     const st = breakRoute(page, PHONE_CSS, mode);
     await page.goto('/translations/');
-    await page.locator('.sh-cli-pill').click();
+    const pill = page.locator('.sh-cli-pill');
+    await pill.click();
     await expect.poll(() => st.asked).toBe(1);
     if (mode === 'hang') await page.clock.runFor(HANG);
     await expect(page.locator('.sh-cli')).toHaveClass(/open/);
     await expect(page.locator('.n2-overlay')).toHaveCount(0);
+    // 伺服器回 404 / 500 的時候瀏覽器會掛一張空的樣式表進 document.styleSheets, 不能被它騙過: 再按一次要真的再抓, 不能開出沒排版的手機
+    await page.locator('.sh-cli .esc').click();
+    await pill.click();
+    await expect.poll(() => st.asked).toBe(2);
+    if (mode === 'hang') await page.clock.runFor(HANG);
+    await expect(page.locator('.sh-cli')).toHaveClass(/open/);
+    await expect(page.locator('.n2-overlay')).toHaveCount(0);
+    // 放行之後抓到就開 (有排版: 選單是格子, 不是一長串字)
+    await page.locator('.sh-cli .esc').click();
+    st.broken = false;
+    await pill.click();
+    await expect(page.locator('.n2-overlay .n2-view.on')).toHaveAttribute('data-v', 'menu');
+    expect(await page.locator('.n2-overlay .n2-menu').evaluate((el) => getComputedStyle(el).display)).toBe('grid');
     expect(errors).toEqual([]);
   });
 }
