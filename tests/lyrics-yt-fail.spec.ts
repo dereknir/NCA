@@ -216,6 +216,40 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     }
   });
 
+  test('最矮的手機橫放 (568×320 / 740×304): 錯誤框不疊到 LIVE / MV tabs, 兩顆藥丸不用捲就看得到', async ({ page }) => {
+    test.skip(test.info().project.name !== 'mobile', '只有手機會這麼矮');
+    await stub(page, 'abort');
+    await openStage(page);
+    await expect(err(page)).toBeVisible();
+    for (const [w, h] of [[568, 320], [740, 304]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(100);
+      const frame = (await err(page).boundingBox())!;
+      // tabs 的下緣: 一顆一顆量 (tabs 會折行), 取最下面的
+      const tabBottom = await page.locator('.stage-tab').evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
+      expect(tabBottom, `${w}x${h} 沒量到 tabs`).toBeGreaterThan(0);
+      expect(frame.y, `${w}x${h} 錯誤框上緣 ${frame.y.toFixed(1)} 疊到 tabs (下緣 ${tabBottom.toFixed(1)})`).toBeGreaterThanOrEqual(tabBottom);
+      const ov = await err(page).evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight, st: el.scrollTop }));
+      expect(ov.st, `${w}x${h} 框被捲過`).toBe(0);
+      expect(ov.sh, `${w}x${h} 內容比框高, 要捲才看得到`).toBeLessThanOrEqual(ov.ch + 1);
+      for (const sel of ['.stage-error-msg', '.stage-error-retry', '.stage-error-link']) {
+        const b = (await page.locator(sel).boundingBox())!;
+        const why = `${w}x${h} ${sel} 不在框裡看得到的地方 (框 y ${frame.y.toFixed(1)}~${(frame.y + frame.height).toFixed(1)}, 它 y ${b.y.toFixed(1)}~${(b.y + b.height).toFixed(1)})`;
+        expect(b.y, why).toBeGreaterThanOrEqual(frame.y - 0.5);
+        expect(b.y + b.height, why).toBeLessThanOrEqual(frame.y + frame.height + 0.5);
+        expect(b.x, why).toBeGreaterThanOrEqual(frame.x - 0.5);
+        expect(b.x + b.width, why).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
+        expect(b.y + b.height, `${w}x${h} ${sel} 掉到畫面外`).toBeLessThanOrEqual(h);
+        if (sel !== '.stage-error-msg') expect(Math.min(b.width, b.height), `${w}x${h} ${sel} 太小按不到`).toBeGreaterThanOrEqual(24);
+      }
+      // 兩顆藥丸真的點得到 (沒被別的東西蓋住)
+      await retry(page).click({ trial: true, timeout: 3000 });
+      await page.locator('.stage-error-link').click({ trial: true, timeout: 3000 });
+      // 縮圖也還點得到
+      await page.locator('.stage-strip .stage-thumb').first().click({ trial: true, timeout: 3000 });
+    }
+  });
+
   test('卡住時不等它斷, 直接再試一次: 真的發出第 2 個請求; 舊的那個之後才斷線也不會把新的弄掉', async ({ page }) => {
     const net = await stub(page, 'never');
     const id = await openStage(page);
