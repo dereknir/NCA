@@ -208,9 +208,10 @@ if (!shorts || shorts.length === 0) return null;
     background: rgba(255, 255, 255, 0.14);
     color: #fff;
   }
+  /* 選中的分頁跟錯誤框的紅膠囊同一個紅: 原本 239,68,68 白字只有 4.48:1, 差一點沒到 AA; 232,60,60 約 4.84 */
   .stage-tab.active {
-    background: rgba(239, 68, 68, 0.9);
-    border-color: rgba(239, 68, 68, 0.9);
+    background: rgba(232, 60, 60, 0.9);
+    border-color: rgba(232, 60, 60, 0.9);
     color: #fff;
   }
   .stage-tab-count {
@@ -306,8 +307,8 @@ if (!shorts || shorts.length === 0) return null;
     border-color: rgba(255, 255, 255, 0.35);
   }
   .stage-thumb.active {
-    border-color: rgb(239 68 68);
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.4);
+    border-color: rgb(220 38 38);
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.4);
   }
   .stage-thumb img {
     width: 100%;
@@ -315,12 +316,13 @@ if (!shorts || shorts.length === 0) return null;
     object-fit: cover;
     display: block;
   }
+  /* ▶ 角標是實心紅底白字: 原本 #ef4444 只有 3.76:1, 換成深一點的 220,38,38 (約 4.83); 外框也跟著換, 不然兩個紅貼在一起看得出不同 */
   .stage-thumb.playing::after {
     content: "▶";
     position: absolute;
     top: 3px;
     right: 3px;
-    background: rgb(239 68 68);
+    background: rgb(220 38 38);
     color: #fff;
     font-size: 0.55rem;
     padding: 1px 4px;
@@ -469,7 +471,7 @@ if (!shorts || shorts.length === 0) return null;
     bottom: 1rem;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(239, 68, 68, 0.95);
+    background: rgba(220, 38, 38, 0.95);   /* 原本 239,68,68 疊在深底上白字只有 4.10:1; 這個透明度快要實心, 所以用滑過那組深紅 (約 5.2) */
     color: #fff;
     border: 0;
     border-radius: 999px;
