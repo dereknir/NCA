@@ -618,15 +618,21 @@ if (!shorts || shorts.length === 0) return null;
     .stage-error > * { flex-shrink: 0; }
     .stage-error-msg { font-size: 1rem; padding-inline: 0.5rem; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
     /* 手機橫放: 影片框只剩 80px 上下, 藥丸內容區 35px, 放不下「YouTube」這個字 (凸出兩邊)。
-       框窄成這樣時內距跟字級收小一點, 藥丸外框照舊 (兩邊還是留 12px、高度 24px 以上); 真的還放不下才在字中間折 */
+       框窄成這樣時內距跟字級收小一點, 藥丸外框照舊 (兩邊留 12px, 再窄見下面; 高度 24px 以上); 真的還放不下才在字中間折 */
     .stage-error { container-type: inline-size; }
     @container (max-width: 110px) {
       .stage-error-link, .stage-error-retry { padding-inline: 4px; font-size: 0.75rem; overflow-wrap: anywhere; }
       .stage-error-msg { padding-inline: 0.25rem; }
     }
-    /* 更窄的橫放 (740×360 框 77px、568×320 框 68px): 內距 4px 之外, 最窄那種兩邊再從 12px 讓到 8px, 「YouTube」才放得進一行 (42px) */
-    @container (max-width: 72px) {
+    /* 更窄的橫放: 框寬只跟畫面高度有關 (約高 × 0.214), 手機瀏覽器橫放扣掉網址列、分頁列之後比整支手機的尺寸矮一截
+       (iPhone Safari 橫放約 340 高 → 框 73px)。框 75px 以下兩邊從 12px 讓到 8px, 「YouTube」(42px) 才放得進一行 */
+    @container (max-width: 75px) {
       .stage-error-link, .stage-error-retry { max-width: calc(100% - 16px); }
+    }
+    /* 再窄 (568×320、Android 橫放扣掉網址列約 300 高, 框 66px 以下): 字再小一級 */
+    @container (max-width: 66px) {
+      .stage-error-link, .stage-error-retry { font-size: 0.625rem; }
+      .stage-error-msg { font-size: 0.875rem; }
     }
     .stage-lyrics-wrap { max-width: none; flex: 1 1 auto; min-height: 0; }
     .stage-lyrics { padding-inline: 0.5rem; }
