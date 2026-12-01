@@ -7,11 +7,12 @@ const API = 'https://www.youtube.com/iframe_api';
 
 // 假的 IFrame API: 把 div 換成 iframe、非同步叫 onReady。window.__yt 記建了幾支、拆了幾支、load 過什麼。
 // window.__ytNoReady = true → 播放器建了但不叫 onReady (iframe 卡住)
-// 開頭跟真的一樣: window.YT 已經在 loading (上次 iframe_api 有到、播放器那包沒到) 就什麼都不做 → 重抓前沒把 window.YT 清掉等於沒抓
+// 開頭跟真的一樣: window.YT 已經在 loading (上次 iframe_api 有到: 播放器那包沒到、或已經好了) 就什麼都不做
+// → 重抓前沒把 window.YT 清掉等於沒抓; 兩支都到時第二支不會再覆寫 Player、再叫一次回呼
 const FAKE_YT = `(function () {
-if (window.YT && window.YT.loading && !window.YT.Player) return;
+if (window.YT && window.YT.loading) return;
 window.__yt = window.__yt || { made: 0, destroyed: 0, loads: [] };
-window.YT = { Player: function (el, o) {
+window.YT = { loading: 1, loaded: 1, Player: function (el, o) {
   const f = document.createElement('iframe'); f.title = 'YouTube video player'; f.src = 'about:blank'; el.replaceWith(f);
   window.__yt.made++;
   this.loadVideoById = (a) => { window.__yt.loads.push(typeof a === 'string' ? a : a.videoId); };
@@ -352,6 +353,22 @@ test.describe('連播這句: YouTube 播放器載不到', () => {
     await expect(now(page)).not.toContainText('失敗');
   });
 
+  test('還在載 (15 秒內) 連按「再一次」: 不會把 15 秒重算 (還是從第一次按起算)', async ({ page }) => {
+    const net = await stub(page, 'never');
+    await openChain(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(5_000);
+    await page.locator('[data-ll-box] [data-c=replay]').click();
+    await page.locator('[data-ll-box] [data-c=replay]').click();
+    await expect(now(page)).toHaveText('載入中…');
+    // 第一次按起算 16 秒: 要已經失敗了 (連按那兩下要是各開一輪新的等待, 這時才 11 秒, 會多等到 20 秒)
+    // 這裡不能用會自己等的 toContainText: 假時鐘平常跟著真的時間走, 等個 4 秒就追到 20 秒, 沒擋也會綠
+    await page.clock.runFor(11_000);
+    expect(await now(page).textContent(), '15 秒要從第一次按起算, 連按不重算').toContain('YouTube 播放器載入失敗');
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(0);
+    expect(net.n).toBe(1);
+  });
+
   test('等的時候按「完整版」: 舞台搭連播那支 script (不多發請求); API 到了只有舞台在播, 關著的連播框不建播放器', async ({ page }) => {
     const net = await stub(page, 'never');
     await openChain(page);
@@ -370,7 +387,8 @@ test.describe('連播這句: YouTube 播放器載不到', () => {
     await page.waitForTimeout(300);
     expect((await yt(page))!.made, '關著的連播框不該建播放器 (會跟舞台一起播)').toBe(1);
     expect((await yt(page))!.loads.length, '只有舞台載這支').toBe(1);
-    if (id) expect((await yt(page))!.loads).toEqual([id]);
+    expect(id, '舞台要有正在播的那支').toBeTruthy();
+    expect((await yt(page))!.loads).toEqual([id]);
     await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(0);
     await expect(err(page)).toBeHidden();
     await page.clock.runFor(25_000);
