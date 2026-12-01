@@ -30,8 +30,9 @@
     .btn-primary { background: #2563eb; color: white; }
     .btn-primary:hover { background: #1d4ed8; }
     .btn-secondary { background: #e5e7eb; color: #333; }
-    .btn-danger { background: #ef4444; color: white; }
-    .btn-danger:hover { background: #dc2626; }
+    /* 原本 #ef4444 白字只有 3.76:1; 平常改用原本滑過的 #dc2626 (4.83), 滑過再深一階 #b91c1c */
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-danger:hover { background: #b91c1c; }
     .actions { display: flex; gap: 8px; justify-content: flex-end; }
     .login-box { max-width: 400px; margin: 100px auto; }
     .file-list { list-style: none; }
