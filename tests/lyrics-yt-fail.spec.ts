@@ -161,13 +161,14 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     expect(await page.evaluate(() => !!document.querySelector('dialog[open]'))).toBe(false);
   });
 
-  test('手機橫放 (844×390 / 740×360 / 667×375 / 568×320): 「到 YouTube 觀看」「再試一次」每個字都在藥丸裡, 「YouTube」不斷成兩行, 按得到', async ({ page }) => {
+  test('手機橫放 (844×390 / 740×360 / 667×375 / 568×320, 加上瀏覽器扣掉網址列的高度): 「到 YouTube 觀看」「再試一次」每個字都在藥丸裡, 「YouTube」不斷成兩行, 按得到', async ({ page }) => {
     test.skip(test.info().project.name !== 'mobile', '只有手機會窄到 80px');
     await stub(page, 'abort');
     await openStage(page);
     await expect(err(page)).toBeVisible();
     // 740×360 是常見的 Android 橫放, 568×320 是最小的 (iPhone SE 一代); 這兩個的影片框比 844×390 更窄
-    for (const [w, h] of [[844, 390], [740, 360], [667, 375], [568, 320]]) {
+    // 後面幾組是手機瀏覽器橫放扣掉網址列的高度 (iPhone Safari ~340、Android Chrome ~300), 比整支手機的尺寸更窄
+    for (const [w, h] of [[844, 390], [740, 360], [667, 375], [568, 320], [844, 340], [740, 340], [740, 304], [568, 280]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(100);
       for (const sel of ['.stage-error-link', '.stage-error-retry']) {
