@@ -326,8 +326,9 @@ const coverV = first && !first.gap ? first.v : '';
     // pre = 背景預載的下一段: parked = 已經緩衝好、停在切入點 (parkedAt = 停好的時間); fired = 按下播放的時間 (0 = 還沒);
     //       vol = 它現在的音量; oe = 按了之後上一段淡完的時間 (上一段的時間軸);
     //       r2 = 停好時離切點還夠完整淡出 (之後這段照一般換段在 end 前淡完, 不再多播到 safe)
+    //       blocked = 還在背景載的時候就被瀏覽器擋了 (沒播起來): 到切點不多等它, 切過去馬上請使用者點一下
     let segs: Seg[] = [], bad = new Set<string>(), k = -1, act = 0;
-    let pre: { n: number; p: number; v: string; parked: boolean; parkedAt?: number; fired: number; vol?: number; oe?: number; r2?: boolean } | null = null;
+    let pre: { n: number; p: number; v: string; parked: boolean; parkedAt?: number; fired: number; vol?: number; oe?: number; r2?: boolean; blocked?: boolean } | null = null;
     let out: { p: number; end: number; v: number } | null = null;    // 交叉淡化中、正在淡出的上一段 (v = 目前音量上限, 淡出不會回升)
     // kick[i] = 剛對停住的第 i 支按了播放 (見 pos()): st0 = 按的當下回報的狀態, ack = 之後狀態變過 (播放器收到了), m = 拿來量 lat
     const kick: ({ at: number; from: number; m: boolean; st0?: number; ack: boolean } | null)[] = [null, null];
@@ -377,7 +378,10 @@ const coverV = first && !first.gap ? first.v : '';
       }
     }
     function onBlocked(p: Player) {
-      if (k >= 0 && (p === players[act] || (pre && pre.fired && players[pre.p] === p))) needTap();
+      if (k < 0) return;
+      if (p === players[act] || (pre && pre.fired && players[pre.p] === p)) return needTap();
+      // 背景靜音預載的那支還沒播起來就被擋: 現在這段照播, 先記著, 到切點才處理 (已經停好在等的不算, 那種照常接得上)
+      if (pre && !pre.parked && players[pre.p] === p) pre.blocked = true;
     }
     if (MOCK) {
       const mocks: Mock[] = [], durOf = (v: string) => song.shorts.find(x => x.v === v)?.dur ?? 1e9;
@@ -628,8 +632,8 @@ const coverV = first && !first.gap ? first.v : '';
       mark(n);
     }
 
-    /** 直接跳到第 n 段 (開始播放 / 手動跳段 / 下一段來不及接上時的退路) */
-    function go(n: number) {
+    /** 直接跳到第 n 段 (開始播放 / 手動跳段 / 下一段來不及接上時的退路); user = 在使用者的點擊裡叫的 (這裡面的 playVideo() 瀏覽器不會擋) */
+    function go(n: number, user = false) {
       if (n < 0 || n >= segs.length) return finish();
       queueMicrotask(pace);   // 開始播 / 換段: 拍子馬上切回快的, 不等下一個慢拍
       clearTimeout(fireTimer); fireTimer = 0; stopFade(); lost = false; gate = null;
@@ -640,6 +644,7 @@ const coverV = first && !first.gap ? first.v : '';
         return show(n);
       }
       const usePre = !!pre && pre.n === n && pre.v === s.v;
+      const stuck = usePre && !pre!.fired && !pre!.parked && !!pre!.blocked;   // 預載時就被擋、到現在都沒播起來
       const nextAct = usePre ? pre!.p : (prevAct + 1) % 2, p = players[nextAct];
       lastT[nextAct] = NaN;
       if (!usePre) {
@@ -660,6 +665,9 @@ const coverV = first && !first.gap ? first.v : '';
       if (nextAct !== prevAct) { players[prevAct].pauseVideo(); kick[prevAct] = null; }
       act = nextAct; pre = null;
       show(n);
+      // 計時器自己切過來的: 不用等看門狗 12 秒, 它不會自己動, 馬上請使用者點一下 (點擊裡的播放會解鎖)。
+      // 使用者自己點過來的 (下一段 / 時間軸 / 清單 / 歌詞 / 切點前暫停再繼續) 不用: 上面那個 playVideo() 就在他的點擊裡, 會播; 真的還是不動有看門狗
+      if (stuck && !user) needTap();
     }
 
     /** 下一段出聲了: 畫面切過去, 上一段交給 out 照原本的斜線淡完 */
@@ -750,7 +758,7 @@ const coverV = first && !first.gap ? first.v : '';
       else {
         const t = pos(act) ?? s.start;
         // 離切點不到 0.4 秒就不恢復這段 (Chrome 恢復後 ~0.27 秒時間不動, 會播過頭到下一句), 直接接下一段
-        if (segs[k + 1] && clip(act, s).end - t < 0.4) go(k + 1);
+        if (segs[k + 1] && clip(act, s).end - t < 0.4) go(k + 1, true);
         else kickOff(act, t, false);
       }
       unlock(act);
@@ -842,7 +850,8 @@ const coverV = first && !first.gap ? first.v : '';
         const fired = mine && !!pre!.fired;
         if (mine && pre!.parked && !parkedNow && c.end - t - ahead >= FADE) pre!.r2 = true;
         const ready2 = mine && !!pre!.r2;
-        const limit = fired ? pre!.oe! : ready2 ? c.end : nx && !nx.gap ? Math.min(c.safe, c.end + HOLD) : c.end;
+        const waitNext = !!nx && !nx.gap && !(mine && pre!.blocked && !pre!.parked);   // 預載被擋的等也不會來: 不多播, 在 end 就切
+        const limit = fired ? pre!.oe! : ready2 ? c.end : waitNext ? Math.min(c.safe, c.end + HOLD) : c.end;
         // 最後一段只淡人聲唱完後的尾巴 (影片唱完就結束的只留一點防喀聲, 不提早淡到最後一個字)
         const fo = k === segs.length - 1 ? Math.min(FADE_END, Math.max(0.05, c.end - Math.min(s.sung ?? c.end - FADE_END, c.end))) : FADE;
         let v = level(Math.min(fadeIn(s, t + ahead), (limit - t - ahead) / fo));
@@ -889,7 +898,7 @@ const coverV = first && !first.gap ? first.v : '';
       want = null; say('');                                // 開播了: 「載入中」「再按一次播放」那些過期的話清掉, 報讀器不會回頭又念到
       startBtn.hidden = true; delete startBtn.dataset.resume;
       paused = false; lost = false; playBtn.textContent = '⏸ 暫停';
-      go(n);
+      go(n, true);
       unlock(act);
     }
     startBtn.addEventListener('click', () => startBtn.dataset.resume ? setPaused(false) : jump(want ?? 0));
