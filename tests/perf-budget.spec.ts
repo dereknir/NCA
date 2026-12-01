@@ -46,6 +46,8 @@ export const BUDGETS: Record<string, Budget> = {
   // 作品集單頁 (求職時最常被點開的頁) 之前沒有預算, 變胖不會紅; 照同一套: JS 現況 + 5、字型 / 總量 × 1.12 進位到 10
   'project-nca': budget('/projects/how-nca-works/',  { js: 13,  font: 310,  total: 370,  cls: 0.05 }), // 2026-12 現況 7.7 / 272.7 / 325.2 / 0
   'project-rpu': budget('/projects/rpu-system/',     { js: 13,  font: 260,  total: 380,  cls: 0.05 }), // 2026-12 現況 7.7 / 226.8 / 337.8 / 0
+  // 完整 Live 總覽頁: 之前只量了單頁 /live/full/nishina-1999/
+  'live-full-index': budget('/live/full/',          { js: 13,  font: 220,  total: 300,  cls: 0.05 }), // 2026-12 現況 7.7 / 187.7 / 265 / 0
   // 星圖: HTML 原檔 ~300 KB (星點資料直接內嵌)。d3 只留用到部分之後 JS 102 → 41、總量 424 → 363 (N27)。
   'star-map': budget('/star-map/',                   { js: 46,  font: 40,  total: 210,  cls: 0.05 }), // 41 / 222 / 363 / 0.003 → N74 像素字每頁小檔後 26 / 179
   // CLS 以前桌機 0.079: 天體 canvas 的 left/top 要等第一個 rAF frame() 才設, 在那之前先被排版在 (0,0)。
