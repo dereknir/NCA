@@ -358,3 +358,31 @@ for (const mode of ['abort', '500', 'hang'] as Mode[]) {
     expect(errors).toEqual([]);
   });
 }
+
+// 等太久放棄之後, 上一次那支卡住的請求才回失敗: 晚到的 error 不能把這一次正在抓的那份清掉 (清掉的話再點會多掛一支 <script>, 跟這次的搶)
+test('首頁拿起手機, 程式卡住放棄後舊請求才失敗 → 不會清掉重抓中的那次, 再點不會多掛一支', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install();
+  const held: import('@playwright/test').Route[] = [];
+  let asked = 0;
+  await page.route(PHONE_JS, (route) => { asked++; held.push(route); });
+  await page.addInitScript(() => { try { sessionStorage.setItem('rm-intro', '1'); } catch {} });
+  await page.goto('/');
+  const spot = page.locator('.rm-hs[data-k="phone"]');
+  await spot.dispatchEvent('click');
+  await expect.poll(() => asked).toBe(1);
+  await page.clock.runFor(HANG);
+  await expect(page.locator('.rm-tip')).toContainText('載不進來');
+  await spot.dispatchEvent('click');            // 第二次: 換網址 ?r=1 重抓, 也先攔著
+  await expect.poll(() => asked).toBe(2);
+  await held[0].abort('failed');                // 第一次那支這時才回失敗
+  await page.waitForTimeout(300);
+  await spot.dispatchEvent('click');            // 第二次還在抓: 再點不該又掛一支
+  await page.waitForTimeout(300);
+  expect(asked).toBe(2);
+  // 同一個網址瀏覽器會黏在還在抓的那次後面, 光數請求看不出來; 頁面上只能有一支 n247i.js 在等
+  expect(await page.locator('script[src*="/js/n247i.js"]').count()).toBe(1);
+  await held[1].continue();
+  await expect(page.locator('.rm-pick .n2')).toHaveClass(/is-open/);
+  expect(errors).toEqual([]);
+});
