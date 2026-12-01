@@ -14,6 +14,8 @@
 // 這只是省流量: 讀不到 CSS、切字失敗都只 warn, 那頁留著共用切片照樣能看, 不擋整個 build / 部署。
 // 切字很慢 (一次幾十 ms, 一次 build 快九百次): 一律經過 subset-cache.mjs — 同一份 (來源檔, 字集) 只切一次,
 // 切好的存在 node_modules/.cache/page-fonts/, 下次 build 內容沒變的直接讀 (N94)。PAGE_FONTS_CACHE=0 可以關掉硬碟那層。
+// 快取沒有的 (冷 build: GitHub 檢查每次都是) 交給幾條 worker 同時切 (subset-pool.mjs, N98): 每頁每套字要切什麼先全部算好丟給快取,
+// 再照原本的順序一頁一頁等結果、寫檔, 所以切出來的檔、HTML 跟一個一個切的逐 byte 一樣。PAGE_FONTS_WORKERS=0 回到原本一個一個切。
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +24,7 @@ import subsetFont from 'subset-font';
 import fontverter from 'fontverter';
 import harfbuzz from 'harfbuzzjs';
 import { createSubsetCache, depVersions } from './subset-cache.mjs';
+import { createSubsetPool } from './subset-pool.mjs';
 
 const CSS = 'public/css/site-shell.css';
 const CACHE_DIR = 'node_modules/.cache/page-fonts';
@@ -234,16 +237,29 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
   // 扭蛋就是這種: 畫卡片的 canvas 本來就自己把六個大檔整個載進來, 再切小檔只是多抓。
   const whole = `<style data-page-px>${fonts.map(f => `@font-face { font-family: '${f.family}'; src: url('${f.url}') format('woff2');${f.extra ?? ''} font-display: swap; unicode-range: ${toRange([0x20, ...[...emoji].filter(c => f.cps.has(c))])}; }`).join('\n')}</style>`;
   let before = 0, after = 0, n = 0;
+  // 每頁每套字要切的先全部丟給快取 (N98): 快取沒有的 worker 會同時切好幾個; 下面的迴圈再照原本的順序一頁一頁等結果、寫檔
+  /** @type {Map<string, { mine: number[], buf: Promise<Buffer> }[]>} */
+  const jobs = new Map();
   for (const [rel, cps] of pageCps) {
+    if (!cps || skipped(rel)) continue;
+    jobs.set(rel, fonts.map(f => {
+      const mine = [...cps].filter(c => f.cps.has(c));
+      const buf = cache.get(f.src, mine);
+      buf.catch(() => {});   // 失敗的到下面 await 的時候才處理 (那頁照舊用大檔); 這裡先接住, 不然 Node 當成沒人管的 rejection
+      return { mine, buf };
+    }));
+  }
+  for (const [rel] of pageCps) {
     const file = join(root, rel);
     let html = await readFile(file, 'utf-8');
     try {
-      if (!cps || skipped(rel)) throw null;
+      const pending = jobs.get(rel);
+      if (!pending) throw null;
       const faces = [];
       let b = 0, a = 0;
-      for (const f of fonts) {
-        const mine = [...cps].filter(c => f.cps.has(c));
-        const buf = await cache.get(f.src, mine);
+      for (const [i, f] of fonts.entries()) {
+        const { mine } = pending[i];
+        const buf = await pending[i].buf;
         const name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
         await writeFile(join(outDir, name), buf);
         const url = `/fonts/pixel/page/${name}`;
@@ -278,14 +294,18 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
       'astro:build:done': async ({ dir, logger }) => {
         const root = fileURLToPath(dir);
         const t0 = performance.now();
+        const pool = createSubsetPool({ subset: subsetFont, logger });
         const cache = createSubsetCache({
-          dir: CACHE_DIR, subset: subsetFont, versions: await depVersions(), disk: process.env.PAGE_FONTS_CACHE !== '0',
+          dir: CACHE_DIR, subset: pool.subset, versions: await depVersions(), disk: process.env.PAGE_FONTS_CACHE !== '0',
         });
         try { await run(root, logger, cache); } finally {
+          await pool.close();
           const removed = await cache.prune();
           const { hit, cut, reused, bad, ms } = cache.stats;
+          const { workers, byWorker, byMain, died } = pool.stats;
           logger.info(`字型小檔快取${cache.enabled ? '' : ' (硬碟快取沒開, 只有同一次 build 裡不重切)'}: 命中 ${hit}、重切 ${cut}、同一次 build 重複的 ${reused} 次直接沿用`
-            + `${bad ? `、壞掉重切的快取檔 ${bad}` : ''}${removed ? `、清掉舊項目 ${removed}` : ''}; 切字 / 讀快取 ${(ms / 1000).toFixed(1)} 秒, 整段 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`);
+            + `${bad ? `、壞掉重切的快取檔 ${bad}` : ''}${removed ? `、清掉舊項目 ${removed}` : ''}; 切字 / 讀快取 ${(ms / 1000).toFixed(1)} 秒, 整段 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`
+            + (cut ? `; 重切的${workers ? ` ${workers} 條 worker 切了 ${byWorker}、` : ''}主執行緒切了 ${byMain}${died ? ` (worker 掛了 ${died} 條)` : ''}` : ''));
         }
       },
     },
@@ -304,6 +324,9 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
         /** @type {Map<string, Buffer>} */
         const srcCache = new Map();
 
+        // 每頁每片要切的字先算好、全部丟給快取 (N98: 快取沒有的 worker 同時切), 再照原本的順序一頁一頁等結果、寫檔
+        /** @type {{ file: string, html: string, jobs: { src: Buffer, mine: number[], buf: Promise<Buffer> }[] }[]} */
+        const plan = [];
         for (const sub of pages) {
           let files = [];
           try {
@@ -313,28 +336,40 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
           for (const file of files) try {
             const html = await readFile(file, 'utf-8');
             const cps = new Set([...pageText(html)].map(c => c.codePointAt(0)));
-            const faces = [];
-            let bytes = 0, before = 0;
+            const jobs = [];
             for (const s of slices) {
               if (s === head) continue;
               const mine = [...cps].filter(c => s.cps.has(c));
               if (!mine.length) continue;
               if (!srcCache.has(s.url)) srcCache.set(s.url, await readFile(join('public', s.url)));
               const src = /** @type {Buffer} */ (srcCache.get(s.url));
-              const buf = await cache.get(src, mine);
-              const name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
-              await writeFile(join(outDir, name), buf);
-              bytes += buf.length;
-              before += src.length;
-              faces.push(`@font-face { font-family: 'openhuninn'; src: url('/fonts/openhuninn/page/${name}') format('woff2'); font-display: swap; unicode-range: ${toRange(mine)}; }`);
+              const buf = cache.get(src, mine);
+              buf.catch(() => {});   // 失敗的到下面 await 的時候才處理; 先接住, 不然 Node 當成沒人管的 rejection
+              jobs.push({ src, mine, buf });
             }
-            if (!faces.length) continue;
-            await writeFile(file, html.replace('</head>', `<style data-page-font>${faces.join('\n')}</style></head>`));
-            logger.info(`${file.slice(root.length)}: 粉圓 ${faces.length} 片 ${Math.round(before / 1024)}KB → 自己的小檔 ${Math.round(bytes / 1024)}KB`);
+            plan.push({ file, html, jobs });
           } catch (e) {
             // 這頁的 HTML 沒動 → 照舊用共用切片
             logger.warn(`${file.slice(root.length)}: 切粉圓小檔失敗, 這頁照舊用共用切片 (${e})`);
           }
+        }
+        for (const { file, html, jobs } of plan) try {
+          const faces = [];
+          let bytes = 0, before = 0;
+          for (const { src, mine, buf: pending } of jobs) {
+            const buf = await pending;
+            const name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
+            await writeFile(join(outDir, name), buf);
+            bytes += buf.length;
+            before += src.length;
+            faces.push(`@font-face { font-family: 'openhuninn'; src: url('/fonts/openhuninn/page/${name}') format('woff2'); font-display: swap; unicode-range: ${toRange(mine)}; }`);
+          }
+          if (!faces.length) continue;
+          await writeFile(file, html.replace('</head>', `<style data-page-font>${faces.join('\n')}</style></head>`));
+          logger.info(`${file.slice(root.length)}: 粉圓 ${faces.length} 片 ${Math.round(before / 1024)}KB → 自己的小檔 ${Math.round(bytes / 1024)}KB`);
+        } catch (e) {
+          // 這頁的 HTML 沒動 → 照舊用共用切片
+          logger.warn(`${file.slice(root.length)}: 切粉圓小檔失敗, 這頁照舊用共用切片 (${e})`);
         }
         await pixelPages(root, pixelSkip, pixelData, logger, cache);
   }
