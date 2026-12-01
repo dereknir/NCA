@@ -240,7 +240,8 @@
         link.addEventListener('load', () => phoneCssOk() ? ok() : fail(new Error('not css'))); link.addEventListener('error', fail);
       }
       if (window.N247i) ok();
-      else { sc = document.createElement('script'); sc.src = '/js/n247i.js' + q; sc.onload = ok; sc.onerror = fail; document.head.append(sc); }
+      // 程式那一半也一樣: 回 200 但不是程式 (HTML / 空檔) 也會發 load, 沒有 window.N247i 就當失敗, 不然會一直重叫自己
+      else { sc = document.createElement('script'); sc.src = '/js/n247i.js' + q; sc.onload = () => window.N247i ? ok() : fail(new Error('not js')); sc.onerror = fail; document.head.append(sc); }
     }));
   }
   const phoneSpot = stage.querySelector('[data-k="phone"]');
