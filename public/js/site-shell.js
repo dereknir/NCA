@@ -230,14 +230,26 @@
     + '<rect x="2" y="8" width="8" height="1" fill="#3b335f"/>'
     + '<rect x="3" y="10" width="2" height="1" fill="#3b335f"/><rect x="7" y="10" width="2" height="1" fill="#3b335f"/>'
     + '<rect x="3" y="12" width="2" height="1" fill="#3b335f"/><rect x="7" y="12" width="2" height="1" fill="#3b335f"/></svg>';
-  let phoneP = null;
+  // 程式跟樣式都到了才算好 (樣式沒到會開出一支沒排版的手機, 一長串字蓋在頁面上)。
+  // 失敗、或 8 秒沒回就放棄 (叫的人退回指令列), 壞的那支拿掉, 下次按再抓一次
+  const PHONE_CSS = '/css/n247i.css';
+  const phoneCssOk = () => [...document.styleSheets].some(ss => ss.href && ss.href.includes(PHONE_CSS));
+  // 卡住的那次請求瀏覽器不會放掉 (同一個網址再加一支 <script> 會黏在它後面一起等), 所以逾時之後再抓要換個網址 (?r=1)。sw 存快取只看路徑, 不受影響
+  let phoneP = null, phoneTry = 0;
   function loadPhone() {
-    if (window.N247i) return Promise.resolve();
-    if (!document.querySelector('link[href="/css/n247i.css"]')) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/n247i.css'; document.head.append(l);
-    }
     return phoneP || (phoneP = new Promise((res, rej) => {
-      const sc = document.createElement('script'); sc.src = '/js/n247i.js'; sc.onload = res; sc.onerror = rej; document.head.append(sc);
+      let left = 2, sc = null, link = document.querySelector(`link[href^="${PHONE_CSS}"]`);
+      const q = phoneTry ? `?r=${phoneTry}` : '';
+      const t = setTimeout(() => { phoneTry++; fail(new Error('timeout')); }, 8000);
+      const ok = () => { if (--left === 0) { clearTimeout(t); res(); } };
+      const fail = e => { clearTimeout(t); phoneP = null; if (!window.N247i) sc?.remove(); if (!phoneCssOk()) link?.remove(); rej(e); };
+      if (phoneCssOk()) ok();
+      else {
+        if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.href = PHONE_CSS + q; document.head.append(link); }
+        link.addEventListener('load', ok); link.addEventListener('error', fail);
+      }
+      if (window.N247i) ok();
+      else { sc = document.createElement('script'); sc.src = '/js/n247i.js' + q; sc.onload = ok; sc.onerror = fail; document.head.append(sc); }
     }));
   }
 

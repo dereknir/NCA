@@ -218,20 +218,42 @@
 
   /* ---------- 拿起手機 ---------- */
   // N247i 的程式跟樣式第一眼用不到: 滑到手機上、或真的拿起來的時候才載
-  let phoneP = null;
+  // 程式跟樣式都到了才算好 (樣式沒到會拿起一支沒排版的手機)。失敗、或 8 秒沒回就放棄, 壞的那支拿掉, 再點一次會重抓
+  const PHONE_CSS = '/css/n247i.css';
+  const phoneCssOk = () => [...document.styleSheets].some(ss => ss.href && ss.href.includes(PHONE_CSS));
+  // 卡住的那次請求瀏覽器不會放掉 (同一個網址再加一支 <script> 會黏在它後面一起等), 所以逾時之後再抓要換個網址 (?r=1)。sw 存快取只看路徑, 不受影響
+  let phoneP = null, phoneTry = 0;
   function loadPhone() {
-    if (window.N247i) return Promise.resolve();
-    if (!document.querySelector('link[href="/css/n247i.css"]')) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/n247i.css'; document.head.append(l);
-    }
-    return phoneP || (phoneP = new Promise((ok, no) => {
-      const sc = document.createElement('script'); sc.src = '/js/n247i.js'; sc.onload = ok; sc.onerror = () => { phoneP = null; no(); }; document.head.append(sc);
+    return phoneP || (phoneP = new Promise((res, rej) => {
+      let left = 2, sc = null, link = document.querySelector(`link[href^="${PHONE_CSS}"]`);
+      const q = phoneTry ? `?r=${phoneTry}` : '';
+      const t = setTimeout(() => { phoneTry++; fail(new Error('timeout')); }, 8000);
+      const ok = () => { if (--left === 0) { clearTimeout(t); res(); } };
+      const fail = e => { clearTimeout(t); phoneP = null; if (!window.N247i) sc?.remove(); if (!phoneCssOk()) link?.remove(); rej(e); };
+      if (phoneCssOk()) ok();
+      else {
+        if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.href = PHONE_CSS + q; document.head.append(link); }
+        link.addEventListener('load', ok); link.addEventListener('error', fail);
+      }
+      if (window.N247i) ok();
+      else { sc = document.createElement('script'); sc.src = '/js/n247i.js' + q; sc.onload = ok; sc.onerror = fail; document.head.append(sc); }
     }));
   }
-  stage.querySelector('[data-k="phone"]')?.addEventListener('pointerenter', () => loadPhone().catch(() => {}), { once: true });
+  const phoneSpot = stage.querySelector('[data-k="phone"]');
+  phoneSpot?.addEventListener('pointerenter', () => loadPhone().catch(() => {}), { once: true });
+  // 手機旁邊的小字 (跟滑過去的提示同一個框): 載入中、載不進來
+  const say = (text, ms) => {
+    if (!phoneSpot) return;
+    tip.textContent = text; place(phoneSpot); tip.classList.add('show');
+    if (ms) setTimeout(() => { if (tip.textContent === text) hideTip(); }, ms);
+  };
   function pickUp() {
     if (document.querySelector('.rm-pick')) return;
-    if (!window.N247i) { loadPhone().then(pickUp, () => {}); return; }
+    if (!window.N247i || !phoneCssOk()) {
+      say('手機載入中…');
+      loadPhone().then(pickUp, () => say('手機載不進來 (網路?), 再點一次試試', 5000));
+      return;
+    }
     hideTip();
     // <dialog> (showModal): 背後的房間點不到、Tab 不會跑出去, 放下手機時焦點回到書桌上的手機
     const wrap = document.createElement('dialog'); wrap.className = 'rm-pick';
