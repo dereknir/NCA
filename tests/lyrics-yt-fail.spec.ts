@@ -161,12 +161,13 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     expect(await page.evaluate(() => !!document.querySelector('dialog[open]'))).toBe(false);
   });
 
-  test('手機橫放 (844×390 / 667×375): 「到 YouTube 觀看」「再試一次」每個字都在藥丸裡, 按得到', async ({ page }) => {
+  test('手機橫放 (844×390 / 740×360 / 667×375 / 568×320): 「到 YouTube 觀看」「再試一次」每個字都在藥丸裡, 「YouTube」不斷成兩行, 按得到', async ({ page }) => {
     test.skip(test.info().project.name !== 'mobile', '只有手機會窄到 80px');
     await stub(page, 'abort');
     await openStage(page);
     await expect(err(page)).toBeVisible();
-    for (const [w, h] of [[844, 390], [667, 375]]) {
+    // 740×360 是常見的 Android 橫放, 568×320 是最小的 (iPhone SE 一代); 這兩個的影片框比 844×390 更窄
+    for (const [w, h] of [[844, 390], [740, 360], [667, 375], [568, 320]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(100);
       for (const sel of ['.stage-error-link', '.stage-error-retry']) {
@@ -204,6 +205,13 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
         expect(b.x, `${w}x${h} ${sel} 藥丸凸出框`).toBeGreaterThanOrEqual(frame.x);
         expect(b.x + b.width, `${w}x${h} ${sel} 藥丸凸出框`).toBeLessThanOrEqual(frame.x + frame.width);
       }
+      // 上面那句「連不上 YouTube，…」裡的 YouTube 也不能斷成兩行
+      const msgParts = await page.locator('.stage-error-msg').evaluate((p) => {
+        const t = p.firstChild as Text, i = t.data.indexOf('YouTube');
+        const rg = document.createRange(); rg.setStart(t, i); rg.setEnd(t, i + 7);
+        return rg.getClientRects().length;
+      });
+      expect(msgParts, `${w}x${h} 訊息的「YouTube」被折成兩段`).toBe(1);
     }
   });
 
