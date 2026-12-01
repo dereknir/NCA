@@ -6,6 +6,7 @@ import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import siteUrl from './src/integrations/site-url.mjs';
 import pageFonts from './src/integrations/page-fonts.mjs';
+import minifyPublicJs from './src/integrations/minify-public-js.mjs';
 
 // 正式網域還沒定: 買好之後填在這裡 (例 'https://example.com'), 或在 Vercel 設環境變數 SITE_URL,
 // sitemap、canonical、og:image 絕對網址、RSS、robots.txt 的 Sitemap 會一起打開。留空時這些都不輸出。
@@ -97,6 +98,8 @@ export default defineConfig({
       pixelData: ['live/timeline', 'live/concerts', 'live/footprint'],
       pixelSkip: ['gacha'],
     }),
+    // public/js/ 的外殼 JS 送出去前壓過 (原始檔註解照寫)。要排在 pageFonts 後面: 它從 dist 的 site-shell.js 收字
+    minifyPublicJs(),
   ],
   markdown: {
     processor: satteri({ mdastPlugins: [cjkBold] }),
