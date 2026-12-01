@@ -198,6 +198,26 @@ test('手機: N247i 的程式卡住 → 8 秒後退回指令列; 之後再按會
   expect(errors).toEqual([]);
 });
 
+test('手機: N247i 還在載的時候連按兩下左下鈕 → 載好只開一支 (不會兩支疊在一起)', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '桌機左下是指令列');
+  const errors = watchErrors(page);
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  let asked = 0;
+  await page.route(PHONE_JS, async (route) => { asked++; await held; await route.continue(); });
+  await page.goto('/translations/');
+  const pill = page.locator('.sh-cli-pill');
+  await pill.click();
+  await expect.poll(() => asked).toBe(1);
+  await pill.click();
+  release();
+  await expect(page.locator('.n2-overlay .n2-view.on').first()).toHaveAttribute('data-v', 'menu');
+  await page.waitForTimeout(300);
+  await expect(page.locator('.n2-overlay')).toHaveCount(1);
+  expect(asked).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 for (const mode of ['abort', '500', 'hang'] as Mode[]) {
   test(`手機: N247i 的樣式 ${mode} → 不開沒排版的手機, 退回指令列; 再按一次會重抓樣式 (不是拿空的那張充數)`, async ({ page, isMobile }) => {
     test.skip(!isMobile, '桌機左下是指令列');
