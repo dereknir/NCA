@@ -22,9 +22,10 @@ function watchErrors(page: Page): string[] {
 // 失敗的三種樣子: 斷線、伺服器 500、卡住不回 (攔住不放)。放行 (release) 之後再抓就會成功
 type Mode = 'abort' | '500' | 'hang';
 function breakRoute(page: Page, url: string | RegExp, mode: Mode) {
-  const st = { asked: 0, broken: true };
+  const st = { asked: 0, broken: true, urls: [] as string[] };
   page.route(url, (route) => {
     st.asked++;
+    st.urls.push(route.request().url());
     if (!st.broken) return route.continue();
     if (mode === 'abort') return route.abort('failed');
     if (mode === '500') return route.fulfill({ status: 500, contentType: 'text/html', body: 'Internal Server Error' });
@@ -247,6 +248,34 @@ for (const mode of ['abort', 'hang'] as Mode[]) {
     await spot.dispatchEvent('click');
     await expect(page.locator('.rm-pick .n2')).toHaveClass(/is-open/);
     expect(st.asked).toBe(2);
+    expect(errors).toEqual([]);
+  });
+}
+
+// 首頁拿起手機, 樣式那一半壞掉: 不能拿起沒排版的手機; 卡住的那次瀏覽器不會放掉, 再點要換網址 (?r=1) 真的重抓
+for (const mode of ['abort', '500', 'hang'] as Mode[]) {
+  test(`首頁拿起手機, 樣式 ${mode} → 手機旁有提示、不拿起沒排版的手機; 再點一次會重抓樣式, 抓到就拿得起來`, async ({ page }) => {
+    const errors = watchErrors(page);
+    if (mode === 'hang') await page.clock.install();
+    const st = breakRoute(page, PHONE_CSS, mode);
+    await page.addInitScript(() => { try { sessionStorage.setItem('rm-intro', '1'); } catch {} });
+    await page.goto('/');
+    const spot = page.locator('.rm-hs[data-k="phone"]');
+    await spot.dispatchEvent('click');
+    await expect.poll(() => st.asked).toBe(1);
+    if (mode === 'hang') await page.clock.runFor(HANG);
+    const tip = page.locator('.rm-tip');
+    await expect(tip).toContainText('載不進來');
+    await expect(page.locator('.rm-pick')).toHaveCount(0);
+    // 404 / 500 的空樣式表、卡住那支 <link> 都要拿掉, 頁面上不能留著一張假的
+    await expect(page.locator('link[href^="/css/n247i.css"]')).toHaveCount(0);
+    st.broken = false;
+    await spot.dispatchEvent('click');
+    await expect(page.locator('.rm-pick .n2')).toHaveClass(/is-open/);
+    expect(st.asked).toBe(2);
+    // 卡住過才換網址; 斷線 / 500 那次請求已經結束, 同一個網址再抓就好
+    if (mode === 'hang') expect(new URL(st.urls[1]).search).toBe('?r=1');
+    expect(await page.locator('.rm-pick .n2-menu').evaluate((el) => getComputedStyle(el).display)).toBe('grid');
     expect(errors).toEqual([]);
   });
 }
