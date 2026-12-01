@@ -118,6 +118,7 @@ async function scriptData(/** @type {string} */ html, /** @type {string} */ root
 /**
  * JS / json 裡的字只要非 ASCII 的 (英數符號小檔一律收), 但緊接在 U+FE0F 前面的那個 ASCII 字留著:
  * 整個拿掉的話「▶ 1️⃣」會黏成「▶️⃣」, ▶ 就被當成 emoji 從大檔挖掉 (別頁沒接 U+FE0F 的 ▶ 補不到像素字)。
+ * 反過來: JS 裡拆開寫的 "☀"+"\uFE0F" 不會被認成 emoji (字留在大檔, 只是那裡畫成像素字), 要當 emoji 就寫在同一個字串裡。
  * @param {string} s
  */
 export function stripAscii(s) {

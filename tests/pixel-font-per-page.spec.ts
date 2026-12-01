@@ -291,7 +291,7 @@ test.describe('emoji 判斷 (build 時)', () => {
     // 「▶ 1️⃣」: 1 後面才是 U+FE0F, ▶ 沒有; 整個拿掉英數的話會黏成「▶️⃣」
     expect(show(emojiCps(stripAscii('▶ 1\uFE0F\u20E3')))).toEqual([]);
     expect(show(emojiCps(stripAscii('"▶"+n+"\uFE0F"')))).toEqual([]);
-    expect(show(emojiCps(stripAscii('const a = "★", b = "x\uFE0F";')))).toEqual([]);
+    expect(show(emojiCps(stripAscii('const a = "✈", b = "x\uFE0F";')))).toEqual([]);
   });
   test('真的 emoji 照樣認得, 英數照樣拿掉', () => {
     expect(show(emojiCps(stripAscii('t("☀\uFE0F ok"); go("✈\uFE0F")')))).toEqual(['☀', '✈']);
