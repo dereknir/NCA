@@ -634,13 +634,13 @@ if (!shorts || shorts.length === 0) return null;
       .stage-error-link, .stage-error-retry { font-size: 0.625rem; }
       .stage-error-msg { font-size: 0.875rem; }
     }
-    /* 最矮的手機橫放 (568×320、Android 橫放扣掉網址列 740×304, 高 330 以下): 影片欄比可用的高還高, 置中後往上凸,
-       錯誤框的上緣疊到 LIVE / MV tabs, 框又只有 65~68px 寬, 「到 YouTube 觀看」要在框裡捲才看得到。
+    /* 最矮的手機橫放 (568×320、Android 橫放扣掉網址列 740×304、iPhone 橫放扣掉網址列 844×340 / 740×340, 高 350 以下): 影片欄比可用的高還高, 置中後往上凸,
+       錯誤框的上緣疊到 LIVE / MV tabs, 框又只有 65~73px 寬, 「到 YouTube 觀看」要在框裡捲才看得到。
        出錯時影片放不了, 底下那條聲波也沒用: 先收掉讓影片欄放得下 (不再往上凸); 錯誤框改成比影片寬、置中蓋在影片上,
        訊息一行、兩顆藥丸並排, 不用捲。縮圖、tabs 照樣點得到 */
-    @media (max-height: 330px) {
+    @media (max-height: 350px) {
       .stage-video-col:has(.stage-error:not([hidden])) .stage-wave { display: none; }
-      .stage-error { left: 50%; right: auto; width: min(320px, 100vw - 24px); translate: -50% 0; flex-flow: row wrap; justify-content: center; align-content: center; }
+      .stage-error:not([hidden]) { left: 50%; right: auto; width: min(320px, 100vw - 24px); translate: -50% 0; flex-flow: row wrap; justify-content: center; align-content: center; }
       .stage-error > :first-child, .stage-error > :last-child { margin-block: 0; }
       .stage-error-msg { flex-basis: 100%; }
     }
