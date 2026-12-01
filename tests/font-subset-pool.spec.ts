@@ -121,3 +121,15 @@ test('接在快取後面: 同一次 build 一樣的只切一次, 平行丟一堆
   expect(cache.stats).toMatchObject({ cut: distinct, reused: TEXTS.length * 2 - distinct });
   expect(pool.stats.byWorker).toBe(distinct);
 });
+
+test('還沒切完就 close(): 退回主執行緒的那些 close() 回來時已經全部切完, 不會留在背景', async () => {
+  const src = Buffer.from('font');
+  const pool = createSubsetPool({ workers: 2, subset: fakeMain, file: FAKE_WORKER, logger });
+  const settled: string[] = [];
+  const ps = ['a', 'b', 'c', 'd', 'e', 'f'].map(t => pool.subset(src, t, OPT).then(b => { settled.push(b.toString()); }));
+  await pool.close();
+  // close() 一回來就要全部有結果 (一個都不能還在切)
+  expect(settled).toHaveLength(6);
+  expect(pool.stats.byWorker + pool.stats.byMain).toBe(6);
+  await Promise.all(ps);
+});

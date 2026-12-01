@@ -42,7 +42,8 @@ export function createSubsetPool({ workers = workerCount(), subset, file = new U
     mainChain = p.then(() => {}, () => {});
     return p;
   };
-  if (!(workers > 0)) return { subset: onMain, close: async () => {}, stats };
+  const closeMain = async () => { await mainChain; };
+  if (!(workers > 0)) return { subset: onMain, close: closeMain, stats };
 
   /** @typedef {{ id: number, src: Buffer, text: string, options: any, resolve: (b: Buffer) => void, reject: (e: Error) => void }} Job */
   /** @type {Job[]} */
@@ -83,7 +84,7 @@ export function createSubsetPool({ workers = workerCount(), subset, file = new U
     w.on('exit', code => drop(slot, `exit ${code}`));
   }
   // 一條都開不起來 (new Worker 直接丟錯): 整個照原本的路徑
-  if (!pool.length) return { subset: onMain, close: async () => {}, stats };
+  if (!pool.length) return { subset: onMain, close: closeMain, stats };
 
   /** 有空的 worker 就派下一個 */
   function pump() {
@@ -118,6 +119,8 @@ export function createSubsetPool({ workers = workerCount(), subset, file = new U
       }
       for (const j of queue.splice(0)) onMain(j.src, j.text, j.options).then(j.resolve, j.reject);
       await Promise.all(pool.map(s => s.w.terminate().catch(() => {})));
+      // 退回來的也要切完才算關好 (不然 close() 回來了主執行緒還在背景切, 印出來的數字也少算)
+      await mainChain;
     },
     stats,
   };
