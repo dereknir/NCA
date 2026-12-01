@@ -5,18 +5,20 @@
 // - 只動 dist/ 的副本, 原始檔不碰; 壓失敗 (語法錯之類) 就 warn 並保留原檔, 不擋 build
 // - 要放在 pageFonts 之後: 它從 dist/js/site-shell.js 收外殼會畫的字, 先讓它讀原檔
 // - 這幾支都是一般 <script> (不是 module), 最外層名字不會被改名 (window.N247i 之類照舊)
-// 用的是 Vite 自帶的壓縮器 (Astro 本來就裝了 Vite), 不多裝套件。
+// 用的是 Vite 自帶的壓縮器 (Astro 本來就裝了 Vite), 不多裝套件。Vite 之後改版拿掉這個 export 的話只是不壓, 不會擋 build。
+// 輸出語法鎖在 es2022, 不讓壓縮器自己換成比原始檔更新的寫法。
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { minify } from 'vite';
 
 export const FILES = ['site-shell.js', 'n247i.js', 'room.js'];
 
 /** @param {string} name @param {string} src */
 export async function minifyScript(name, src) {
-  const out = await minify(name, src, { compress: true, mangle: true });
+  const { minify } = await import('vite');
+  if (typeof minify !== 'function') throw new Error('這版 Vite 沒有 minify');
+  const out = await minify(name, src, { compress: { target: 'es2022' }, mangle: true });
   if (out.errors?.length) throw new Error(out.errors.map(e => e.message).join('; '));
   return out.code;
 }
