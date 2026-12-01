@@ -7,7 +7,10 @@ const API = 'https://www.youtube.com/iframe_api';
 
 // 假的 IFrame API: 把 div 換成 iframe、非同步叫 onReady。window.__yt 記建了幾支、拆了幾支、load 過什麼。
 // window.__ytNoReady = true → 播放器建了但不叫 onReady (iframe 卡住)
-const FAKE_YT = `window.__yt = window.__yt || { made: 0, destroyed: 0, loads: [] };
+// 開頭跟真的一樣: window.YT 已經在 loading (上次 iframe_api 有到、播放器那包沒到) 就什麼都不做 → 重抓前沒把 window.YT 清掉等於沒抓
+const FAKE_YT = `(function () {
+if (window.YT && window.YT.loading && !window.YT.Player) return;
+window.__yt = window.__yt || { made: 0, destroyed: 0, loads: [] };
 window.YT = { Player: function (el, o) {
   const f = document.createElement('iframe'); f.title = 'YouTube video player'; f.src = 'about:blank'; el.replaceWith(f);
   window.__yt.made++;
@@ -17,7 +20,8 @@ window.YT = { Player: function (el, o) {
   this.destroy = () => { window.__yt.destroyed++; f.remove(); };
   const ready = () => o.events.onReady({ target: this });
   if (window.__ytNoReady) (window.__yt.ready = window.__yt.ready || []).push(ready); else setTimeout(ready);
-} }; window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`;
+} }; window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();
+})();`;
 
 // 'never' = 請求一直不回; 'noplayer' = iframe_api 有到, 但它再去抓的那包沒到 (window.YT 有、Player 沒有)
 type Mode = 'ok' | 'abort' | 'never' | 'noplayer';
@@ -122,15 +126,32 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     await openStage(page);
     await expect(err(page)).toBeVisible();
     expect(await page.locator('#stage-player').evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
-    // 「再試一次」「到 YouTube 觀看」要在錯誤框裡面, 而且兩邊都要留一點白: 手機影片框只有 180px 寬, 以前連結兩邊只剩 8px、貼到邊
+    // 「再試一次」「到 YouTube 觀看」要在錯誤框裡面, 而且兩邊都要留一點白: 手機影片框只有 120~180px 寬, 以前連結兩邊只剩 8px、貼到邊
     // (這裡的替身字比真手機的窄, 真手機看起來更滿; 字再寬也只會折行, 不會超出框)
-    const frame = (await err(page).boundingBox())!;
-    for (const sel of ['.stage-error-retry', '.stage-error-link']) {
-      const b = (await page.locator(sel).boundingBox())!;
-      expect(b.x - frame.x, `${sel} 左邊貼到框`).toBeGreaterThanOrEqual(10);
-      expect(frame.x + frame.width - (b.x + b.width), `${sel} 右邊貼到框`).toBeGreaterThanOrEqual(10);
-      expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(24);
+    // 手機多量幾個寬: 390 剛好一行放得下、375 / 360 / 320 會折行撐到 max-width, 貼不貼邊要在這幾個寬看才準
+    const sizes = test.info().project.name === 'mobile'
+      ? [[390, 844], [375, 667], [360, 640], [320, 568], [667, 375]]   // 最後一個是手機橫放
+      : [page.viewportSize()!].map((v) => [v.width, v.height]);
+    for (const [w, h] of sizes) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(100);
+      const frame = (await err(page).boundingBox())!;
+      for (const sel of ['.stage-error-retry', '.stage-error-link']) {
+        const b = (await page.locator(sel).boundingBox())!;
+        expect(b.x - frame.x, `${w}x${h} ${sel} 左邊貼到框`).toBeGreaterThanOrEqual(10);
+        expect(frame.x + frame.width - (b.x + b.width), `${w}x${h} ${sel} 右邊貼到框`).toBeGreaterThanOrEqual(10);
+        expect(Math.min(b.width, b.height), `${w}x${h} ${sel} 太小按不到`).toBeGreaterThanOrEqual(24);
+      }
+      // 矮手機 / 橫放: 內容比框高的話要能捲 (不是往上凸出去疊到版本 tabs); 放得下就要置中
+      const msg = (await page.locator('.stage-error-msg').boundingBox())!;
+      const link = (await page.locator('.stage-error-link').boundingBox())!;
+      const ov = await err(page).evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight, sw: el.scrollWidth, cw: el.clientWidth, st: el.scrollTop, y: getComputedStyle(el).overflowY }));
+      expect(msg.x, `${w}x${h} 訊息凸出框的左邊`).toBeGreaterThanOrEqual(frame.x - 0.5);
+      expect(msg.y + ov.st, `${w}x${h} 訊息凸出框的上面`).toBeGreaterThanOrEqual(frame.y - 0.5);
+      if (ov.sh > ov.ch || ov.sw > ov.cw) expect(ov.y, `${w}x${h} 內容比框大又不能捲`).toBe('auto');
+      else expect(Math.abs((msg.y - frame.y) - (frame.y + frame.height - (link.y + link.height))), `${w}x${h} 放得下時要上下置中`).toBeLessThanOrEqual(2);
     }
+    if (test.info().project.name === 'mobile') { await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(100); }
     // 訊息只蓋影片那一塊: 縮圖、歌詞也還點得到
     await page.locator('.stage-strip .stage-thumb').first().click({ trial: true, timeout: 3000 });
     await page.locator('#stage-lyrics').click({ trial: true, timeout: 3000, position: { x: 20, y: 20 } });
@@ -303,7 +324,9 @@ test.describe('連播這句: YouTube 播放器載不到', () => {
     await expect.poll(async () => (await yt(page))?.loads.length).toBe(1);
   });
 
-  test('還在載 (15 秒內) 連按「再一次」: 不會多發請求', async ({ page }) => {
+  test('還在載 (15 秒內) 連按「再一次」: 不會多發請求; API 到了也只建 1 支、只載 1 次', async ({ page }) => {
+    // 播放器建好後先不叫 onReady (真的 iframe 要好幾秒才好): 連按多跑的那幾輪 chain 這時醒來, 沒擋的話會各建一支
+    await page.addInitScript(() => { (window as any).__ytNoReady = true; });
     const net = await stub(page, 'never');
     await openChain(page);
     await expect.poll(() => net.n).toBe(1);
@@ -314,6 +337,60 @@ test.describe('連播這句: YouTube 播放器載不到', () => {
     expect(net.n).toBe(1);
     await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(1);
     await expect(now(page)).toHaveText('載入中…');
+    // API 這時才到: 連按過也只建 1 支播放器 (多按一次不會多跑一輪 chain → 多建一支)
+    net.arrive();
+    await expect.poll(async () => (await yt(page))?.made).toBe(1);
+    await page.waitForTimeout(500);
+    expect((await yt(page))!.made, '連按幾次都只建 1 支').toBe(1);
+    await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(1);
+    // 播放器好了: 只載 1 次
+    await page.evaluate(() => (window as any).__yt.ready.forEach((f: () => void) => f()));
+    await expect.poll(async () => (await yt(page))?.loads.length).toBe(1);
+    await page.waitForTimeout(300);
+    expect((await yt(page))!.loads.length, '連按幾次都只載 1 次').toBe(1);
+    expect((await yt(page))!.made).toBe(1);
+    await expect(now(page)).not.toContainText('失敗');
+  });
+
+  test('等的時候按「完整版」: 舞台搭連播那支 script (不多發請求); API 到了只有舞台在播, 關著的連播框不建播放器', async ({ page }) => {
+    const net = await stub(page, 'never');
+    await openChain(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(3_000);
+    await page.locator('[data-ll-box] [data-c=full]').click();
+    await expect(page.locator('[data-ll-box]')).toBeHidden();
+    await expect(page.locator('dialog.live-stage, [data-open="true"]').first()).toBeVisible();
+    const id = await page.evaluate(() => document.querySelector<HTMLElement>('.stage-thumb[aria-current]')?.dataset.videoId || '');
+    await page.waitForTimeout(200);
+    expect(net.n, '舞台要搭連播那支, 不要再發一個').toBe(1);
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(1);
+    net.arrive();
+    await expect(page.locator('.stage-video-shell iframe')).toHaveCount(1);
+    await expect.poll(async () => (await yt(page))?.loads.length).toBe(1);
+    await page.waitForTimeout(300);
+    expect((await yt(page))!.made, '關著的連播框不該建播放器 (會跟舞台一起播)').toBe(1);
+    expect((await yt(page))!.loads.length, '只有舞台載這支').toBe(1);
+    if (id) expect((await yt(page))!.loads).toEqual([id]);
+    await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(0);
+    await expect(err(page)).toBeHidden();
+    await page.clock.runFor(25_000);
+    await expect(err(page), '舞台搭的那支有到, 之後不會跳「載太久了」').toBeHidden();
+  });
+
+  test('iframe_api 有到但播放器那包沒到: 15 秒後出失敗訊息; 按「再一次」會重抓 (window.YT 清掉, 不然新的那支什麼都不做)', async ({ page }) => {
+    const net = await stub(page, 'noplayer');
+    await openChain(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(16_000);
+    await expect(now(page)).toContainText('YouTube 播放器載入失敗');
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(0);
+    net.mode = 'ok';
+    await page.locator('[data-ll-box] [data-c=replay]').click();
+    await expect.poll(() => net.n, '再按要真的重抓').toBe(2);
+    expect(net.urls[1]).toBe(`${API}?r=1`);
+    await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(1);
+    await expect.poll(async () => (await yt(page))?.loads.length).toBe(1);
+    await expect(now(page)).not.toContainText('失敗');
   });
 
   test('iframe_api 有到但播放器一直沒好 (onReady 不來): 15 秒後出失敗訊息; 按「再一次」拆掉重建、開播', async ({ page }) => {

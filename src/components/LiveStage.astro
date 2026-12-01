@@ -602,13 +602,19 @@ if (!shorts || shorts.length === 0) return null;
     .stage-video-shell {
       height: 38vh;
     }
-    /* 影片框只有 180px 寬: 錯誤框裡的兩顆按鈕左右內距收一點、不能比框寬, 不然會凸出去 */
+    /* 影片框只有 120~180px 寬: 錯誤框裡的兩顆按鈕左右內距收一點、不能比框寬, 不然會凸出去。
+       字比框寬時會折行、撐到 max-width, 所以這裡的 24px 就是「兩邊各留 12px」(16px 只剩 8px, 看起來貼邊) */
     .stage-error-link, .stage-error-retry {
       box-sizing: border-box;
-      max-width: calc(100% - 16px);
+      max-width: calc(100% - 24px);
       padding-inline: 12px;
       text-align: center;
     }
+    /* 矮手機 / 橫放: 框比內容矮時可以捲, 不要上下凸出去疊到版本 tabs (justify center 在放不下時會往兩邊凸, 所以改 flex-start, 放得下時 auto margin 一樣置中) */
+    .stage-error { overflow: auto; overscroll-behavior: contain; justify-content: flex-start; }
+    .stage-error > :first-child { margin-top: auto; }
+    .stage-error > :last-child { margin-bottom: auto; }
+    .stage-error-msg { font-size: 1rem; padding-inline: 0.5rem; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
     .stage-lyrics-wrap { max-width: none; flex: 1 1 auto; min-height: 0; }
     .stage-lyrics { padding-inline: 0.5rem; }
     .stage-lyrics .lyrics-line .ja { font-size: 1.25rem; }
