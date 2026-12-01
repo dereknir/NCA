@@ -46,13 +46,16 @@ export async function loadFonts(text: string) {
   // 字型 (CSS 或字型檔) 卡住不回: 最多等 5 秒, 等不到就先用系統字畫, 不要一直「拿紙筆中」
   // 等不到過一次就記住, 之後 (切選項重畫) 不再每次都等 5 秒
   if (fontsSlow) return;
+  // 計時器只在字型真的沒等到時才算「慢」; 字型先到就把它清掉, 不然 5 秒後照樣被記成慢, 之後換新的字 (別的 unicode-range 切片) 都不等就畫
+  let timer = 0;
   await Promise.race([
     fontsCss.then(() => Promise.all([
       document.fonts.load('56px "Klee One"', text), document.fonts.load('600 56px "Klee One"', text),
       document.fonts.load('44px "LXGW WenKai TC"', text),
     ])).catch(() => {}),
-    new Promise<void>(res => setTimeout(() => { fontsSlow = true; res(); }, FONT_WAIT)),
+    new Promise<void>(res => { timer = window.setTimeout(() => { fontsSlow = true; res(); }, FONT_WAIT); }),
   ]);
+  clearTimeout(timer);
 }
 
 export async function drawCard(cv: HTMLCanvasElement, o: CardOpts) {

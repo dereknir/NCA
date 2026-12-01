@@ -47,8 +47,18 @@ async function failed(page: Page) {
   await expect(card(page).locator('[data-a=share]')).toBeHidden();
 }
 
-for (const how of ['abort', '500'] as const) {
-  test(`卡片程式載不到 (${how}): 出「沒拿到紙筆」+ 再試一次, 不丟 JS 錯; 再試一次後畫得出來`, async ({ page }) => {
+// 有的 Chromium 會把抓失敗的模組記住 (同一個網址再 import 不重抓; GitHub CI 上就是這樣), 有的不會。
+// 兩種都跑: 預設那種, 加上強制「記住失敗」的那種 (關掉 ModuleMapDoNotCacheFailedFetch)。
+const closers: (() => Promise<void>)[] = [];
+test.afterEach(async () => { await Promise.all(closers.splice(0).map((c) => c())); });
+for (const caching of [false, true]) for (const how of ['abort', '500'] as const) {
+  test(`卡片程式載不到 (${how}${caching ? ', 瀏覽器記住失敗的模組' : ''}): 出「沒拿到紙筆」+ 再試一次, 不丟 JS 錯; 再試一次後畫得出來`, async ({ page: dflt, browser }, info) => {
+    let page = dflt;
+    if (caching) {
+      const b = await browser.browserType().launch({ args: ['--disable-blink-features=ModuleMapDoNotCacheFailedFetch'] });
+      page = await (await b.newContext({ ...info.project.use })).newPage();
+      closers.push(() => b.close());   // 測試結束一起關掉
+    }
     const errs = errors(page);
     await page.route(EXT, (r) => r.fulfill({ status: 404, body: '' }));
     let bad = true, n = 0;
@@ -131,5 +141,24 @@ test('正常 (字型抓不到, 馬上失敗): 直接畫出來, 沒有錯誤訊�
   // 切選項會重畫, 畫完一樣有圖
   await card(page).locator('[data-o=ro]').check();
   await drawn(page);
+  expect(errs).toEqual([]);
+});
+
+test('字型很快就到: 5 秒後換一段重抄, 還是會等新的字 (不會被當成「字型慢」直接用系統字)', async ({ page }) => {
+  const errs = errors(page);
+  await page.route(EXT, (r) => r.fulfill({ status: 404, body: '' }));
+  await openCard(page);
+  await drawn(page);
+  // 記下之後每次畫有沒有去要字型
+  await page.evaluate(() => {
+    const w = window as unknown as { fontLoads: number };
+    w.fontLoads = 0;
+    const orig = document.fonts.load.bind(document.fonts);
+    document.fonts.load = (...a: Parameters<FontFaceSet['load']>) => { w.fontLoads++; return orig(...a); };
+  });
+  await page.clock.runFor(6_000);
+  await card(page).locator('[data-o=ro]').check();
+  await drawn(page);
+  expect(await page.evaluate(() => (window as unknown as { fontLoads: number }).fontLoads)).toBeGreaterThan(0);
   expect(errs).toEqual([]);
 });
