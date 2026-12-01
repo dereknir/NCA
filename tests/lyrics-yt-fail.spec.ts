@@ -316,6 +316,41 @@ test.describe('連播這句: YouTube 播放器載不到', () => {
     await expect(now(page)).toHaveText('載入中…');
   });
 
+  test('iframe_api 有到但播放器一直沒好 (onReady 不來): 15 秒後出失敗訊息; 按「再一次」拆掉重建、開播', async ({ page }) => {
+    await page.addInitScript(() => { (window as any).__ytNoReady = true; });
+    await stub(page, 'ok');
+    await openChain(page);
+    await expect.poll(async () => (await yt(page))?.made).toBe(1);
+    await expect(now(page)).toHaveText('載入中…');
+    await page.clock.runFor(16_000);
+    await expect(now(page), '不能永遠停在「載入中」').toContainText('YouTube 播放器載入失敗');
+    expect((await yt(page))!.destroyed).toBe(1);
+    await expect(page.locator('[data-ll-box] .ll-vid [data-ll-player]'), '放回空的 div, 重試才有地方建').toHaveCount(1);
+    // 這次會好
+    await page.evaluate(() => { (window as any).__ytNoReady = false; });
+    await page.locator('[data-ll-box] [data-c=replay]').click();
+    await expect.poll(async () => (await yt(page))?.made).toBe(2);
+    await expect.poll(async () => (await yt(page))?.loads.length).toBe(1);
+    await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(1);
+    await expect(now(page)).not.toContainText('失敗');
+    // 被拆掉那支晚到的 onReady: 不算, 不會多播
+    await page.evaluate(() => (window as any).__yt.ready?.forEach((f: () => void) => f()));
+    await page.waitForTimeout(200);
+    expect((await yt(page))!.loads.length).toBe(1);
+  });
+
+  test('還在載就關掉: 之後播放器才好, 不會在關著的框裡自己開始放', async ({ page }) => {
+    await page.addInitScript(() => { (window as any).__ytNoReady = true; });
+    await stub(page, 'ok');
+    await openChain(page);
+    await expect.poll(async () => (await yt(page))?.made).toBe(1);
+    await page.locator('[data-ll-box] [data-c=close]').click();
+    await expect(page.locator('[data-ll-box]')).toBeHidden();
+    await page.evaluate(() => (window as any).__yt.ready.forEach((f: () => void) => f()));
+    await page.waitForTimeout(300);
+    expect((await yt(page))!.loads, '關掉了就不要載影片 (會在背景出聲)').toEqual([]);
+  });
+
   test('卡住不回: 15 秒後出失敗訊息; 關掉再按「連播這句」會重新抓', async ({ page }) => {
     const net = await stub(page, 'never');
     await openChain(page);
