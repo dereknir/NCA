@@ -235,10 +235,8 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
 });
 
 test.describe('連播這句: YouTube 播放器載不到', () => {
-  async function openChain(page: Page) {
-    await page.clock.install();
-    await page.goto(PAGE, { waitUntil: 'load' });
-    // 找一句有兩支以上短片的 (才有「連播這句」)
+  /** 找一句有兩支以上短片的 (才有「連播這句」), 按下去 */
+  async function pickChain(page: Page) {
     const marks = page.locator('[data-song-content] .ll-mark');
     const n = await marks.count();
     for (let i = 0; i < n; i++) {
@@ -248,6 +246,11 @@ test.describe('連播這句: YouTube 播放器載不到', () => {
     }
     await page.locator('[data-ll-pop] [data-p=chain]').click();
     await expect(page.locator('[data-ll-box]')).toBeVisible();
+  }
+  async function openChain(page: Page) {
+    await page.clock.install();
+    await page.goto(PAGE, { waitUntil: 'load' });
+    await pickChain(page);
   }
   const now = (page: Page) => page.locator('[data-ll-box] .ll-now');
 
@@ -432,6 +435,28 @@ test.describe('連播這句: YouTube 播放器載不到', () => {
     await page.evaluate(() => (window as any).__yt.ready?.forEach((f: () => void) => f()));
     await page.waitForTimeout(200);
     expect((await yt(page))!.loads.length).toBe(1);
+  });
+
+  test('播放器還在建 (onReady 沒來) 就關掉、再按「連播這句」: 共用還在建的那支, 不會再建一支', async ({ page }) => {
+    // 沒共用的話: 第二支會把第一支的 iframe 換掉 (第一支永遠不會好), 第一支 15 秒到了又把第二支正在播的拆掉
+    await page.addInitScript(() => { (window as any).__ytNoReady = true; });
+    await stub(page, 'ok');
+    await openChain(page);
+    await expect.poll(async () => (await yt(page))?.made).toBe(1);
+    await page.locator('[data-ll-box] [data-c=close]').click();
+    await expect(page.locator('[data-ll-box]')).toBeHidden();
+    await pickChain(page);
+    await expect(now(page)).toHaveText('載入中…');
+    await page.waitForTimeout(300);
+    expect((await yt(page))!.made, '還在建的那支要共用, 不要再建一支').toBe(1);
+    await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(1);
+    // 那支好了: 第二次開的這框接著播
+    await page.evaluate(() => (window as any).__yt.ready.forEach((f: () => void) => f()));
+    await expect.poll(async () => (await yt(page))?.loads.length).toBe(1);
+    await page.clock.runFor(16_000);
+    expect((await yt(page))!.destroyed, '第一輪的 15 秒到了不能把正在播的拆掉').toBe(0);
+    await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(1);
+    await expect(now(page)).not.toContainText('失敗');
   });
 
   test('還在載就關掉: 之後播放器才好, 不會在關著的框裡自己開始放', async ({ page }) => {
