@@ -166,12 +166,14 @@ test.describe('service worker', () => {
     });
     await page.goto('/about/');
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
-    await page.waitForTimeout(2000);   // requestIdleCallback 之後才發, 等它有機會發
-    return { after, keys: await cached(page) };
+    return after;
   };
 
   test('節省數據 (saveData) 開著: 第一次來 sw 接手後不補要這頁的資源', async ({ page }) => {
-    const { after, keys } = await firstVisitFetches(page, true);
+    const after = await firstVisitFetches(page, true);
+    // 補要排在 requestIdleCallback 裡; 等排在它後面的 idle 也跑過, 再多給一點時間讓 fetch 發出去
+    await page.evaluate(() => new Promise((r) => requestIdleCallback(() => setTimeout(r, 1000))));
+    const keys = await cached(page);
     expect(await page.evaluate(() => (navigator as any).connection.saveData)).toBe(true);
     expect(after).toEqual([]);
     expect(keys).not.toContain('/about/');
@@ -179,9 +181,10 @@ test.describe('service worker', () => {
   });
 
   test('節省數據沒開: 第一次來 sw 接手後照樣補要 (對照組)', async ({ page }) => {
-    const { after } = await firstVisitFetches(page, false);
-    expect(after).toContain('/about/');
-    expect(after).toContain('/css/site-shell.css');
+    const after = await firstVisitFetches(page, false);
+    // 不固定等幾秒: CI 忙的時候 idle 會晚到, 等到補要出現為止
+    await expect.poll(() => after, { timeout: 15_000 }).toContain('/about/');
+    await expect.poll(() => after, { timeout: 15_000 }).toContain('/css/site-shell.css');
   });
 
   // N89: sw 接手那一刻還在下載的 (這裡讓單字卡的牌第一次慢 3 秒), 下載完也要補要一次進快取
@@ -202,6 +205,80 @@ test.describe('service worker', () => {
     await expect(page.locator('#fc-table')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
     await expect.poll(async () => (await cached(page)).includes(path), { timeout: 15_000 }).toBe(true);
     expect(hits).toBe(2);   // 原本那次 + 補要一次, 沒有重複要
+  });
+
+  // N121: 補要用的假圖示 (1x1 png), 網址自己編的, 確定這頁本來不會載
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  const fakeIcons = (page: Page) => page.context().route(/\/icons\/zz-n121-/, (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
+  // 數補要的 fetch; 下載紀錄的 PerformanceObserver 被 disconnect 幾次記在 __resOff
+  const firstVisitSpy = async (page: Page, init?: () => void) => {
+    await page.context().addInitScript(() => {
+      const w = window as any;
+      w.__swTest = true;
+      w.__resOff = 0;
+      const P = PerformanceObserver;
+      w.PerformanceObserver = class extends P {
+        res = false;
+        observe(o?: PerformanceObserverInit) { this.res ||= o?.type === 'resource'; super.observe(o); }
+        disconnect() { if (this.res) w.__resOff++; super.disconnect(); }
+      };
+    });
+    if (init) await page.context().addInitScript(init);
+    const warmed: string[] = [];
+    page.on('request', (r) => { if (r.resourceType() === 'fetch') warmed.push(new URL(r.url()).pathname); });
+    return warmed;
+  };
+  const swOn = (page: Page) =>
+    expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
+
+  // N121: sw 接手後才開始、補要前就下載完的 (經過 sw, 已經存了) 不要再抓一次
+  test('第一次造訪: 接手後才開始下載的不重抓', async ({ page }) => {
+    const LATE = '/icons/zz-n121-late.png';
+    await fakeIcons(page);
+    // 讓補要晚 2 秒才跑, 中間插一張接手後才開始、很快就下載完的圖
+    const warmed = await firstVisitSpy(page, () => {
+      (window as any).requestIdleCallback = (f: () => void) => setTimeout(f, 2000);
+    });
+    await page.goto('/about/');
+    await swOn(page);
+    await page.evaluate((src) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = src; }), LATE);
+    // 補要跑完 (接手前開始的 CSS 也補了) 才看
+    await expect.poll(() => warmed, { timeout: 15_000 }).toContain('/css/site-shell.css');
+    await expect.poll(async () => (await cached(page)).includes(LATE), { timeout: 15_000 }).toBe(true);   // 經過 sw 本來就存了
+    await page.waitForTimeout(500);
+    expect(warmed).not.toContain(LATE);
+  });
+
+  // N121: 補滿 60 個就不再看下載紀錄
+  test('第一次造訪: 補滿 60 個就關掉下載紀錄的監看', async ({ page }) => {
+    await fakeIcons(page);
+    // 接手前這頁就開始下載 80 張圖示, 超過 60 個名額
+    const warmed = await firstVisitSpy(page, () => {
+      document.addEventListener('DOMContentLoaded', () => {
+        for (let i = 0; i < 80; i++) document.body.appendChild(new Image()).src = `/icons/zz-n121-${i}.png`;
+      });
+    });
+    await page.goto('/about/');
+    await swOn(page);
+    // 30 秒還沒到就要關
+    await expect.poll(() => page.evaluate(() => (window as any).__resOff), { timeout: 15_000 }).toBeGreaterThan(0);
+    const mine = /^\/about\/$|^\/(_astro|css|js|fonts|icons)\//;
+    const n = () => new Set(warmed.filter((p) => mine.test(p))).size;
+    await expect.poll(n, { timeout: 15_000 }).toBe(60);
+    await page.waitForTimeout(500);
+    expect(n()).toBe(60);   // 名額用完就不再多要
+  });
+
+  // N121: 沒補滿的話 30 秒後也關掉 (把 30 秒的計時器縮成 0.3 秒來測)
+  test('第一次造訪: 沒補滿 30 秒後也關掉下載紀錄的監看', async ({ page }) => {
+    const warmed = await firstVisitSpy(page, () => {
+      const st = window.setTimeout;
+      (window as any).setTimeout = (f: () => void, ms?: number, ...a: unknown[]) => st(f, ms === 30_000 ? 300 : ms, ...a);
+    });
+    await page.goto('/about/');
+    await swOn(page);
+    await expect.poll(() => warmed, { timeout: 15_000 }).toContain('/about/');
+    await expect.poll(() => page.evaluate(() => (window as any).__resOff), { timeout: 15_000 }).toBeGreaterThan(0);
   });
 
   // 慢網路第一次開某副牌: 超過 4 秒 (其他規則在這裡就放棄) 也要等到, 而且存下來
