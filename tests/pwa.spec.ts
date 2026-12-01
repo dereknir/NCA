@@ -242,6 +242,7 @@ test.describe('service worker', () => {
     await page.goto('/about/');
     await swOn(page);
     await page.evaluate((src) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = src; }), LATE);
+    expect(warmed, '圖下載完時補要還沒跑, 不然這條其實沒測到').not.toContain('/css/site-shell.css');
     // 補要跑完 (接手前開始的 CSS 也補了) 才看
     await expect.poll(() => warmed, { timeout: 15_000 }).toContain('/css/site-shell.css');
     await expect.poll(async () => (await cached(page)).includes(LATE), { timeout: 15_000 }).toBe(true);   // 經過 sw 本來就存了
