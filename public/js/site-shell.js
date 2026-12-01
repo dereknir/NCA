@@ -460,19 +460,19 @@
   // 加到主畫面 + 斷線時看過的頁還打得開 (規則見 /sw.js); 本機 astro dev 不註冊, 免得改了程式還吃到舊快取
   if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || window.__swTest) {
     // 第一次來 sw 還沒接手, 這頁用到的都沒存; 接手後再要一次 (走瀏覽器快取) 讓 sw 存起來。
-    // 開了「節省數據」的不做; 接手時還在下載的 (還沒有 resource 紀錄) 下載完再補
+    // 開了「節省數據」的不做; 只補接手 (t) 前開始的 (含下載中的), 補滿 60 個或 30 秒就停
     const first = !navigator.serviceWorker?.controller && !navigator.connection?.saveData;
     const keep = /^\/(_astro|css|js|fonts|icons)\/|^\/extras\/flashcards\/decks\/[^/]+\.json$/;
     const warm = t => {
       const done = new Set();
+      let o;
       const get = n => {
         let u; try { u = new URL(n, location); } catch { return; }
         const p = u.pathname;
-        if (u.origin === location.origin && (p === location.pathname || keep.test(p)) && !done.has(p) && done.size < 60) done.add(p), fetch(p).catch(() => {});
+        if (u.origin === location.origin && (p === location.pathname || keep.test(p)) && !done.has(p) && done.size < 60) done.add(p), fetch(p).catch(() => {}), done.size < 60 || o.disconnect();
       };
       get(location.pathname);
-      for (const r of performance.getEntriesByType('resource')) get(r.name);
-      try { new PerformanceObserver(l => l.getEntries().forEach(r => r.startTime < t && get(r.name))).observe({ type: 'resource' }); } catch {}
+      try { (o = new PerformanceObserver(l => l.getEntries().forEach(r => r.startTime < t && get(r.name)))).observe({ type: 'resource', buffered: true }); setTimeout(() => o.disconnect(), 3e4); } catch {}
     };
     addEventListener('load', () => {
       const sw = navigator.serviceWorker;
