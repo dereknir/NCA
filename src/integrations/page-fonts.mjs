@@ -112,7 +112,30 @@ async function scriptData(/** @type {string} */ html, /** @type {string} */ root
     // 讀不到就丟出去: 這頁整個不切 (照舊用大檔), 比切一個漏字的小檔好
     out += unesc(await readFile(join(root, ref), 'utf-8'));
   }
-  return out.replace(/[\x00-\x7f]/g, '');
+  return stripAscii(out);
+}
+
+/**
+ * JS / json 裡的字只要非 ASCII 的 (英數符號小檔一律收), 但緊接在 U+FE0F 前面的那個 ASCII 字留著:
+ * 整個拿掉的話「▶ 1️⃣」會黏成「▶️⃣」, ▶ 就被當成 emoji 從大檔挖掉 (別頁沒接 U+FE0F 的 ▶ 補不到像素字)。
+ * @param {string} s
+ */
+export function stripAscii(s) {
+  return s.replace(/[\x00-\x7f](?!\uFE0F)/g, '');
+}
+
+/**
+ * 被當成 emoji 用的字 (後面接 U+FE0F)。只認 Unicode 標了 Emoji 的字 (☀ ✈ ❤ ▶ …): 別的字後面剛好接到 U+FE0F 不算,
+ * 不然那個字全站都會從大檔消失。英數 (1️⃣ 的 1) 也不挖。
+ * @param {string} text
+ */
+export function emojiCps(text) {
+  const out = new Set();
+  for (const m of text.matchAll(/(\p{Emoji})\uFE0F/gu)) {
+    const c = /** @type {number} */ (m[1].codePointAt(0));
+    if (c > 0x7f) out.add(c);
+  }
+  return out;
 }
 
 /** 字型檔裡有哪些字 (woff2 → sfnt → cmap) */
@@ -152,7 +175,7 @@ function baseRange(/** @type {Set<number>} */ cps, /** @type {Set<number>} */ si
 async function shellText(/** @type {string} */ root) {
   const js = (await readFile(join(root, 'js', 'site-shell.js'), 'utf-8')).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/.*$/gm, ' ');
   const idx = await readFile(join(root, 'site-index.json'), 'utf-8').catch(() => '');
-  return (js + idx.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))).replace(/[\x00-\x7f]/g, '');
+  return stripAscii(js + idx.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))));
 }
 
 /** @param {string} root dist @param {string[]} skip 不處理的資料夾 @param {string[]} dataDirs 內容是 JS 畫的資料夾 @param {any} logger @param {ReturnType<typeof createSubsetCache>} cache */
@@ -195,7 +218,7 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
     // 這頁自己掛的 JS (/_astro/ 元件的 script) 裡的字串: 按鈕切換的字也是之後才畫的
     let own = '';
     for (const m of html.matchAll(/<script\b[^>]*\bsrc="(\/_astro\/[^"?]+\.js)"/g)) {
-      if (!jsCache.has(m[1])) jsCache.set(m[1], (await readFile(join(root, m[1]), 'utf-8').catch(() => '')).replace(/[\x00-\x7f]/g, ''));
+      if (!jsCache.has(m[1])) jsCache.set(m[1], stripAscii(await readFile(join(root, m[1]), 'utf-8').catch(() => '')));
       own += jsCache.get(m[1]);
     }
     // 外部樣式表的 content: '…' (歌詞頁「羅馬」開關的字是 ::after 畫的)
@@ -208,10 +231,7 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
     }
     own += await scriptData(html, root, dataDirs.some(d => rel.startsWith(d + '/')));
     const text = pageText(html) + shell + own;
-    // 只認 Unicode 標了 Emoji 的字 (☀ ✈ ❤ ▶ …): 別的字後面剛好接到 U+FE0F 不算, 不然那個字全站都會從大檔消失。英數 (1️⃣ 的 1) 也不挖。
-    for (const m of text.matchAll(/(\p{Emoji})\uFE0F/gu)) {
-      const c = /** @type {number} */ (m[1].codePointAt(0));
-      if (c <= 0x7f) continue;
+    for (const c of emojiCps(text)) {
       if (!emojiAt.has(c)) emojiAt.set(c, rel);
       emoji.add(c);
     }

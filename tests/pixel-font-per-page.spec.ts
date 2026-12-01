@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { stripAscii, emojiCps } from '../src/integrations/page-fonts.mjs';
 
 // 像素字每頁自己的小檔 (N74): build 時 src/integrations/page-fonts.mjs 照這頁印出來的字, 從全站大檔
 // (fp12 / fp10 各 94~111 KB、DotGothic16 169 KB) 切出 /fonts/pixel/page/<hash>.woff2, preload 也換成小檔。
@@ -85,65 +86,89 @@ for (const [path, limit] of PAGES) {
   });
 }
 
-test('小檔沒收的字 (之後才出現的字) 有退路: 從全站大檔補, 照樣是像素字', async ({ page }) => {
-  const got = await open(page, '/about/');
-  expect(got.filter((g) => BIG.test(g.path))).toEqual([]);
-  // 找一個「別頁有 (歌詞列表)、這頁小檔沒收、大檔的 unicode-range 有收」的漢字塞進頁面。
-  // 站上出現過又在大檔 unicode-range 裡的字, 字型檔裡一定有 (沒有的 build 時會從 unicode-range 挖掉) → 大檔一定會被抓
-  const ch = await page.evaluate(async () => {
-    const parse = (s: string) => [...s.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/gi)].map((m) => [parseInt(m[1], 16), m[2] ? parseInt(m[2], 16) : parseInt(m[1], 16)]);
-    const has = (r: number[][], c: number) => r.some(([a, b]) => c >= a && c <= b);
-    let small: number[][] = [], big: number[][] = [];
-    for (const sheet of [...document.styleSheets]) {
-      let rules: CSSRule[] = [];
-      try { rules = [...sheet.cssRules]; } catch { continue; }
-      for (const r of rules) {
-        if (!(r instanceof CSSFontFaceRule) || r.style.getPropertyValue('font-family').replace(/["']/g, '') !== 'PX-ZH') continue;
-        const src = r.style.getPropertyValue('src'), range = parse(r.style.getPropertyValue('unicode-range'));
-        if (src.includes('/fonts/pixel/page/')) small = range;
-        else if (src.includes('/fonts/pixel/fp12-site-zh_hant.woff2')) big = range;
+// 每一套像素字都要有退路: 以前只驗 PX-ZH, 其他四套的大檔壞了 / 宣告被拿掉 (build 時 unicode-range 算錯也算) 都不會紅。
+// 大檔路徑跟 page-fonts.mjs 的 PX_FACES 一樣
+const PX_BIG: [string, string][] = [
+  ['PX-ZH', '/fonts/pixel/fp12-site-zh_hant.woff2'],
+  ['PX-JA', '/fonts/pixel/fp12-site-ja.woff2'],
+  ['PX10-ZH', '/fonts/pixel/fp10-site-zh_hant.woff2'],
+  ['PX10-JA', '/fonts/pixel/fp10-site-ja.woff2'],
+  ['DotGothic16', '/fonts/dotgothic16/dg16-site.woff2'],
+];
+for (const [family, bigUrl] of PX_BIG) {
+  test(`小檔沒收的字 (之後才出現的字) 有退路: 從全站大檔補, 照樣是像素字 (${family})`, async ({ page }) => {
+    const got = await open(page, '/about/');
+    expect(got.filter((g) => BIG.test(g.path))).toEqual([]);
+    // 找一個「別頁有、這頁小檔沒收、大檔的 unicode-range 有收」的漢字 / 假名塞進頁面。
+    // 站上出現過又在大檔 unicode-range 裡的字, 字型檔裡一定有 (沒有的 build 時會從 unicode-range 挖掉) → 大檔一定會被抓
+    const ch = await page.evaluate(async ([family, bigUrl]) => {
+      const parse = (s: string) => [...s.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/gi)].map((m) => [parseInt(m[1], 16), m[2] ? parseInt(m[2], 16) : parseInt(m[1], 16)]);
+      const has = (r: number[][], c: number) => r.some(([a, b]) => c >= a && c <= b);
+      let small: number[][] = [], big: number[][] = [];
+      for (const sheet of [...document.styleSheets]) {
+        let rules: CSSRule[] = [];
+        try { rules = [...sheet.cssRules]; } catch { continue; }
+        for (const r of rules) {
+          if (!(r instanceof CSSFontFaceRule) || r.style.getPropertyValue('font-family').replace(/["']/g, '') !== family) continue;
+          const src = r.style.getPropertyValue('src'), range = parse(r.style.getPropertyValue('unicode-range'));
+          if (src.includes('/fonts/pixel/page/')) small = range;
+          else if (src.includes(bigUrl)) big = range;
+        }
       }
-    }
-    if (!small.length || !big.length) return 'no-face';
-    const doc = new DOMParser().parseFromString(await (await fetch('/translations/')).text(), 'text/html');
-    doc.querySelectorAll('script, style, template, noscript').forEach((e) => e.remove());   // 只要畫面上的字
-    for (const c of doc.body.textContent ?? '') {
-      const cp = c.codePointAt(0)!;
-      if (cp >= 0x4e00 && cp <= 0x9fff && !has(small, cp) && has(big, cp)) return c;
-    }
-    return '';
+      if (!small.length || !big.length) return 'no-face';
+      // 歌詞列表先找, 沒有再換頁 (假名要日文多的頁)
+      for (const path of ['/translations/', '/setlists/', '/live/']) {
+        const doc = new DOMParser().parseFromString(await (await fetch(path)).text(), 'text/html');
+        doc.querySelectorAll('script, style, template, noscript').forEach((e) => e.remove());   // 只要畫面上的字
+        for (const c of doc.body.textContent ?? '') {
+          const cp = c.codePointAt(0)!;
+          if (((cp >= 0x4e00 && cp <= 0x9fff) || (cp >= 0x3041 && cp <= 0x30fa)) && !has(small, cp) && has(big, cp)) return c;
+        }
+      }
+      return '';
+    }, [family, bigUrl]);
+    expect(ch, `${family} 的小檔 / 大檔宣告要都在, 而且都有 unicode-range`).not.toBe('no-face');
+    expect(ch, '別頁上找不到 /about/ 小檔沒收的字 (換一頁來找)').not.toBe('');
+    const big = page.waitForResponse((r) => new URL(r.url()).pathname === bigUrl, { timeout: 10_000 });
+    await page.evaluate(([c, family]) => {
+      const s = document.createElement('span');
+      s.id = 'n74-probe';
+      s.style.cssText = `font: 12px '${family}', monospace; position: fixed; top: 0; left: 0;`;
+      s.textContent = c;
+      document.body.appendChild(s);
+    }, [ch, family]);
+    expect((await big).status(), '小檔沒收的字要去抓大檔').toBe(200);
+    await page.evaluate(() => document.fonts.ready);
+    // 大檔那份宣告載好了。FontFace 看不到 src, 用 unicode-range 認: 跟 CSS 裡大檔那條一樣的就是大檔
+    // (不能只看開頭是不是 U+21: DotGothic16 字型裡有空白, 大檔的 unicode-range 也從 U+20 開始)
+    await expect.poll(() => page.evaluate(([family, bigUrl]) => {
+      const norm = (s: string) => s.toUpperCase().replace(/\s+/g, '');
+      let want = '';
+      for (const sheet of [...document.styleSheets]) {
+        let rules: CSSRule[] = [];
+        try { rules = [...sheet.cssRules]; } catch { continue; }
+        for (const r of rules) if (r instanceof CSSFontFaceRule && r.style.getPropertyValue('src').includes(bigUrl)) want = norm(r.style.getPropertyValue('unicode-range'));
+      }
+      return !!want && [...document.fonts].some((f) => f.family.replace(/["']/g, '') === family && f.status === 'loaded' && norm(f.unicodeRange) === want);
+    }, [family, bigUrl])).toBe(true);
+    expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
+    // 真的是用像素字畫的, 不是掉到後備字型: 同一個字用「<family>, monospace」跟只用 monospace 畫出來的點陣要不一樣
+    // (基線用 alphabetic + 固定 y: 用 top 的話位置照第一個字型的高度算, 就算字是後備字型畫的也會差一點, 永遠「不一樣」)
+    const same = await page.evaluate(([c, family]) => {
+      const draw = (font: string) => {
+        const cv = document.createElement('canvas');
+        cv.width = 48; cv.height = 48;
+        const g = cv.getContext('2d')!;
+        g.font = font; g.textBaseline = 'alphabetic'; g.fillText(c, 4, 32);
+        return g.getImageData(0, 0, 48, 48).data;
+      };
+      const a = draw(`24px '${family}', monospace`), b = draw('24px monospace');
+      return { same: a.every((v, i) => v === b[i]), ink: a.some((v) => v > 0) };
+    }, [ch, family]);
+    expect(same.ink, '字有畫出來').toBe(true);
+    expect(same.same, `「${ch}」不該跟後備字型畫得一模一樣`).toBe(false);
   });
-  expect(ch, 'PX-ZH 的小檔 / 大檔宣告要都在, 而且都有 unicode-range').not.toBe('no-face');
-  expect(ch, '歌詞列表上找不到 /about/ 小檔沒收的漢字 (換一頁來找)').not.toBe('');
-  const big = page.waitForResponse((r) => new URL(r.url()).pathname === '/fonts/pixel/fp12-site-zh_hant.woff2', { timeout: 10_000 });
-  await page.evaluate((c) => {
-    const s = document.createElement('span');
-    s.id = 'n74-probe';
-    s.style.cssText = "font: 12px 'PX-ZH', monospace; position: fixed; top: 0; left: 0;";
-    s.textContent = c;
-    document.body.appendChild(s);
-  }, ch);
-  expect((await big).status(), '小檔沒收的字要去抓大檔').toBe(200);
-  await page.evaluate(() => document.fonts.ready);
-  // 大檔那份宣告 (unicode-range 不收空白, 從 U+21 開始; 小檔的從 U+20 開始) 載好了
-  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'PX-ZH' && f.status === 'loaded' && /^U\+21\b/i.test(f.unicodeRange)))).toBe(true);
-  expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
-  // 真的是用像素字畫的, 不是掉到後備字型: 同一個字用「PX-ZH, monospace」跟只用 monospace 畫出來的點陣要不一樣
-  // (基線用 alphabetic + 固定 y: 用 top 的話位置照第一個字型的高度算, 就算字是後備字型畫的也會差一點, 永遠「不一樣」)
-  const same = await page.evaluate((c) => {
-    const draw = (font: string) => {
-      const cv = document.createElement('canvas');
-      cv.width = 48; cv.height = 48;
-      const g = cv.getContext('2d')!;
-      g.font = font; g.textBaseline = 'alphabetic'; g.fillText(c, 4, 32);
-      return g.getImageData(0, 0, 48, 48).data;
-    };
-    const a = draw("24px 'PX-ZH', monospace"), b = draw('24px monospace');
-    return { same: a.every((v, i) => v === b[i]), ink: a.some((v) => v > 0) };
-  }, ch);
-  expect(same.ink, '字有畫出來').toBe(true);
-  expect(same.same, `「${ch}」不該跟後備字型畫得一模一樣`).toBe(false);
-});
+}
 
 test('歌詞頁: DotGothic16 換成這首歌自己的小檔, 像素字比以前少一半', async ({ page }) => {
   const got = await open(page, '/translations/nishina-1999/');
@@ -256,4 +281,22 @@ test('小檔離線可用: 看過的頁斷線再開, 像素字小檔從快取來'
   // 小檔真的是從快取拿到的 (不是剛好沒用到)
   expect(ok.length).toBeGreaterThan(0);
   await context.setOffline(false);
+});
+
+// 不開瀏覽器: JS 字串拿掉英數之後, 前後兩個字黏起來變成「字 + U+FE0F」, 不該被當成 emoji
+// (被當成 emoji 的字全站大檔都不收, 別頁沒接 U+FE0F 的同一個字就補不到像素字)
+test.describe('emoji 判斷 (build 時)', () => {
+  const show = (s: Set<number>) => [...s].map((c) => String.fromCodePoint(c));
+  test('拿掉英數不會把前一個字黏到 U+FE0F 前面', () => {
+    // 「▶ 1️⃣」: 1 後面才是 U+FE0F, ▶ 沒有; 整個拿掉英數的話會黏成「▶️⃣」
+    expect(show(emojiCps(stripAscii('▶ 1\uFE0F\u20E3')))).toEqual([]);
+    expect(show(emojiCps(stripAscii('"▶"+n+"\uFE0F"')))).toEqual([]);
+    expect(show(emojiCps(stripAscii('const a = "★", b = "x\uFE0F";')))).toEqual([]);
+  });
+  test('真的 emoji 照樣認得, 英數照樣拿掉', () => {
+    expect(show(emojiCps(stripAscii('t("☀\uFE0F ok"); go("✈\uFE0F")')))).toEqual(['☀', '✈']);
+    expect(stripAscii('let 中 = "文" + 1;')).toBe('中文');
+    // 英數本身接 U+FE0F (1️⃣) 不算
+    expect(show(emojiCps('1\uFE0F\u20E3 #\uFE0F\u20E3'))).toEqual([]);
+  });
 });
