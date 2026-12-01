@@ -38,7 +38,7 @@ const phone = (page: Page) => page.locator('.rm-pick .n2');
 const onView = (page: Page) => page.locator('.rm-pick .n2-view.on');
 const softL = (page: Page) => page.locator('.rm-pick [data-k="L"]');
 const softLabel = (page: Page) => page.locator('.rm-pick .n2-soft span').first();   // 左鍵上面螢幕寫的字
-// 卡住逾時之後再抓會換個網址 (?r=1), 所以用 regex 連帶 query 一起攔
+// 卡住等太久之後再抓會換個網址 (?r=1), 所以用 regex 連帶 query 一起攔
 const PHONE_JS = /\/js\/n247i\.js(\?|$)/, PHONE_CSS = /\/css\/n247i\.css(\?|$)/;
 
 for (const mode of ['abort', '500', 'hang'] as Mode[]) {
