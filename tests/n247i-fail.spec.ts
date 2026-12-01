@@ -20,7 +20,7 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 // 失敗的三種樣子: 斷線、伺服器 500、卡住不回 (攔住不放)。放行 (release) 之後再抓就會成功
-type Mode = 'abort' | '500' | 'hang';
+type Mode = 'abort' | '500' | 'hang' | 'notcss';
 function breakRoute(page: Page, url: string | RegExp, mode: Mode) {
   const st = { asked: 0, broken: true, urls: [] as string[] };
   page.route(url, (route) => {
@@ -29,11 +29,13 @@ function breakRoute(page: Page, url: string | RegExp, mode: Mode) {
     if (!st.broken) return route.continue();
     if (mode === 'abort') return route.abort('failed');
     if (mode === '500') return route.fulfill({ status: 500, contentType: 'text/html', body: 'Internal Server Error' });
+    // 回 200 但內容不是樣式 (wifi 登入頁、代理塞的 HTML): 瀏覽器會發 load, 樣式表卻是空的
+    if (mode === 'notcss') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>login</title>' });
     // hang: 不回
   });
   return st;
 }
-const MSG = { abort: '読込に失敗しました', '500': '読込に失敗しました', hang: '応答がありません' } as const;
+const MSG = { abort: '読込に失敗しました', '500': '読込に失敗しました', hang: '応答がありません', notcss: '読込に失敗しました' } as const;
 
 const phone = (page: Page) => page.locator('.rm-pick .n2');
 const onView = (page: Page) => page.locator('.rm-pick .n2-view.on');
@@ -253,7 +255,7 @@ for (const mode of ['abort', 'hang'] as Mode[]) {
 }
 
 // 首頁拿起手機, 樣式那一半壞掉: 不能拿起沒排版的手機; 卡住的那次瀏覽器不會放掉, 再點要換網址 (?r=1) 真的重抓
-for (const mode of ['abort', '500', 'hang'] as Mode[]) {
+for (const mode of ['abort', '500', 'hang', 'notcss'] as Mode[]) {
   test(`首頁拿起手機, 樣式 ${mode} → 手機旁有提示、不拿起沒排版的手機; 再點一次會重抓樣式, 抓到就拿得起來`, async ({ page }) => {
     const errors = watchErrors(page);
     if (mode === 'hang') await page.clock.install();
@@ -279,6 +281,27 @@ for (const mode of ['abort', '500', 'hang'] as Mode[]) {
     expect(errors).toEqual([]);
   });
 }
+
+// 左下 N247i 鈕: 樣式回 200 卻不是樣式 (wifi 登入頁之類) → 不開沒排版的手機, 退回指令列; 放行後再按就開
+test('手機: N247i 的樣式回 200 但不是樣式 → 不開沒排版的手機, 退回指令列; 放行後再按會重抓', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '桌機左下是指令列');
+  const errors = watchErrors(page);
+  const st = breakRoute(page, PHONE_CSS, 'notcss');
+  await page.goto('/translations/');
+  const pill = page.locator('.sh-cli-pill');
+  await pill.click();
+  await expect.poll(() => st.asked).toBe(1);
+  await expect(page.locator('.sh-cli')).toHaveClass(/open/);
+  await expect(page.locator('.n2-overlay')).toHaveCount(0);
+  await expect(page.locator('link[href^="/css/n247i.css"]')).toHaveCount(0);
+  await page.locator('.sh-cli .esc').click();
+  st.broken = false;
+  await pill.click();
+  await expect(page.locator('.n2-overlay .n2-view.on')).toHaveAttribute('data-v', 'menu');
+  expect(st.asked).toBe(2);
+  expect(await page.locator('.n2-overlay .n2-menu').evaluate((el) => getComputedStyle(el).display)).toBe('grid');
+  expect(errors).toEqual([]);
+});
 
 for (const mode of ['abort', '500', 'hang'] as Mode[]) {
   test(`404 頁的候選清單 ${mode} → 「你要找的可能是」底下不是空的`, async ({ page }) => {
