@@ -456,14 +456,22 @@
     // 只來過一次就斷線的人重開只會看到離線頁。sw 接手之後把這頁用到的再要一次 (走瀏覽器自己的快取, 幾乎不花流量),
     // 讓 sw 照它的規則存起來。回訪的人本來就有 controller, 不會跑這段
     const first = !navigator.serviceWorker?.controller;
+    // 開了省流量就不要; 接手時還在下載的 (那時還沒進 performance) 下載完再補 (buffered: 已經在的也一起給), 接手之後才發的本來就經過 sw
     const warm = () => {
+      if (navigator.connection?.saveData) return;
       const keep = /^\/(_astro|css|js|fonts|icons)\/|^\/extras\/flashcards\/decks\/[^/]+\.json$/;
-      const urls = new Set([location.pathname]);
-      for (const r of performance.getEntriesByType('resource')) {
-        let u; try { u = new URL(r.name); } catch { continue; }
-        if (u.origin === location.origin && keep.test(u.pathname)) urls.add(u.pathname);
-      }
-      [...urls].slice(0, 60).forEach(u => fetch(u).catch(() => {}));
+      const t0 = performance.now(), urls = new Set();
+      const get = u => { if (!urls.has(u) && urls.size < 60) { urls.add(u); fetch(u).catch(() => {}); } };
+      get(location.pathname);
+      try {
+        new PerformanceObserver(l => {
+          for (const r of l.getEntries()) {
+            if (r.startTime > t0) continue;
+            let u; try { u = new URL(r.name); } catch { continue; }
+            if (u.origin === location.origin && keep.test(u.pathname)) get(u.pathname);
+          }
+        }).observe({ type: 'resource', buffered: true });
+      } catch {}
     };
     addEventListener('load', () => {
       const sw = navigator.serviceWorker;
