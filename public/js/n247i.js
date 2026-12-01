@@ -19,7 +19,7 @@
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   };
-  // 抓 json: 8 秒沒回就放棄 (圏外), 500 / 404 也算失敗; 失敗的 Error.name 是 'AbortError' 代表逾時
+  // 抓 json: 8 秒沒回就放棄 (圏外), 500 / 404 也算失敗; 失敗的 Error.name 是 'AbortError' 代表等太久
   function getJson(url) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
     return fetch(url, { signal: ac.signal }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).finally(() => clearTimeout(t));
