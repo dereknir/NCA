@@ -31,6 +31,7 @@ import PageHero from '../components/PageHero.astro';
   }
   .nf-list :global(a:hover), .nf-list :global(a:focus-visible) { border-color: rgb(var(--sh-accent)); outline: none; }
   .nf-list :global(a span:last-child) { color: var(--sh-ink3); white-space: nowrap; }
+  .nf-list :global(.nf-none) { margin: 0 0 4px; color: var(--sh-ink3); font: 12px/24px var(--sh-px, monospace); }
   .nf-tip { margin-top: 24px; color: var(--sh-ink3); font: 12px/24px var(--sh-px, monospace); }
   .nf-tip kbd { color: rgb(var(--sh-accent)); font: inherit; }
 </style>
@@ -42,7 +43,16 @@ import PageHero from '../components/PageHero.astro';
     document.getElementById('nfPath').textContent = raw;
     const list = document.getElementById('nfList');
     let idx;
-    try { idx = await (await fetch('/site-index.json')).json(); } catch (e) { return; }
+    // 抓不到 (斷線、500、8 秒沒回): 底下不留空的, 給一行話跟回首頁
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
+    try {
+      const r = await fetch('/site-index.json', { signal: ac.signal });
+      if (!r.ok) throw new Error(r.status);
+      idx = await r.json();
+    } catch (e) {
+      list.innerHTML = '<p class="nf-none">清單抓不到 (網路問題), 先從這裡走吧:</p><a href="/"><span>首頁</span><span>頁面</span></a><a href="/translations/"><span>日文歌翻譯</span><span>頁面</span></a>';
+      return;
+    } finally { clearTimeout(t); }
 
     const cands = [
       ...idx.groups.flatMap(g => g.items.map(it => ({ href: it.href, k: it.name, t: '頁面' }))),
