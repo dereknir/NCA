@@ -94,9 +94,12 @@ export function createSubsetCache({ dir, subset, versions, options = { targetFor
     }
   }
 
+  // stats.ms = 有切字 / 讀快取在跑的時間 (牆鐘): 同時叫好幾個 (N98 的 worker 平行切) 算一份, 不是每一次各自的加總; 一個一個叫的時候兩種算法一樣
+  let inFlight = 0, since = 0;
+
   /** @param {Buffer} src 來源字型檔 @param {number[]} cps 要留的字 */
   async function get(src, cps) {
-    const t0 = performance.now();
+    if (!inFlight++) since = performance.now();
     try {
       let srcHash = srcHashes.get(src);
       if (!srcHash) srcHashes.set(src, srcHash = sha256(src).toString('hex'));
@@ -122,7 +125,7 @@ export function createSubsetCache({ dir, subset, versions, options = { targetFor
       mem.set(key, p);
       p.catch(() => mem.delete(key));   // 切失敗的不留, 下一頁再試一次 (跟沒有快取時一樣)
       return await p;
-    } finally { stats.ms += performance.now() - t0; }
+    } finally { if (!--inFlight) stats.ms += performance.now() - since; }
   }
 
   /** build 最後叫一次: 沒寫完的暫存檔、太久沒用的、超過上限的清掉。失敗就算了。 */
