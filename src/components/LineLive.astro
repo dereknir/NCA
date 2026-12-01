@@ -269,16 +269,17 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   const box = () => document.querySelector<HTMLDialogElement>('[data-ll-box]');
   // 載不到 (連不上 / 15 秒沒好) 就把那支 <script> 拿掉: 留著的話下次以為還在載, 再按也不會重抓, 只能重新整理
   const API_SRC = 'script[src*="youtube.com/iframe_api"]';
-  let ytBusy = false, ytTries = 0;
+  let ytBusy = false;
+  /** iframe_api 的網址: 這一頁第 1 次抓是原網址, 之後每次都帶 ?r=次數 (跟 LiveStage.astro 共用 window.__ytApiN) */
+  const ytApiUrl = () => { const w = window as unknown as { __ytApiN?: number }; const n = w.__ytApiN = (w.__ytApiN || 0) + 1; return 'https://www.youtube.com/iframe_api' + (n > 1 ? `?r=${n - 1}` : ''); };
   const ytReady = () => new Promise<void>((res, rej) => {
     const w = window as unknown as { YT?: { Player?: unknown } };
     if (w.YT?.Player) return res();
     let s = document.querySelector<HTMLScriptElement>(API_SRC), own = false;
     if (!s) {
       if (w.YT) w.YT = undefined;   // 上次 iframe_api 有到、它再去抓的那包沒到: 清掉才會重抓
-      // 重試的網址加個編號: 同一個網址瀏覽器會排在上次卡住的那個後面等
-      own = true; s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api' + (ytTries ? `?r=${ytTries}` : ''); document.body.append(s);
-      ytTries++;
+      // 重試的網址加個編號 (跟舞台共用計數): 同一個網址瀏覽器會排在上次卡住的那個後面等
+      own = true; s = document.createElement('script'); s.src = ytApiUrl(); document.body.append(s);
     }
     const mine = s;
     let done = false;

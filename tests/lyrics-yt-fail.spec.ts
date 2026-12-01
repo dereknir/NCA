@@ -25,11 +25,11 @@ async function stub(page: Page, mode: Mode) {
   // 卡住的那個請求: 同一個網址 Chromium 會讓後面的排在它後面等 (快取鎖), 所以重試前用 giveUp() 讓它斷掉 (回空的)
   // kill() = 卡住的那個請求這時才斷線; arrive() = 卡住的那個這時才到 (回假的 API)
   const stuck: ((how?: 'kill' | 'ok') => void)[] = [];
-  const ctl = { mode, n: 0, giveUp: () => { stuck.splice(0).forEach((f) => f()); }, kill: () => { stuck.splice(0).forEach((f) => f('kill')); }, arrive: () => { stuck.splice(0).forEach((f) => f('ok')); } };
+  const ctl = { mode, n: 0, urls: [] as string[], giveUp: () => { stuck.splice(0).forEach((f) => f()); }, kill: () => { stuck.splice(0).forEach((f) => f('kill')); }, arrive: () => { stuck.splice(0).forEach((f) => f('ok')); } };
   (ctl as any).first = () => { stuck.shift()?.('kill'); };
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, async (route) => {
     if (!route.request().url().startsWith(API)) return route.fulfill({ status: 404, body: '' });
-    ctl.n++;
+    ctl.n++; ctl.urls.push(route.request().url());
     if (ctl.mode === 'abort') return route.abort('failed');
     if (ctl.mode === 'never') { stuck.push((how) => { (how === 'kill' ? route.abort('failed') : route.fulfill({ status: 200, contentType: 'text/javascript', body: how === 'ok' ? FAKE_YT : '' })).catch(() => {}); }); return; }
     return route.fulfill({ status: 200, contentType: 'text/javascript', body: ctl.mode === 'noplayer' ? 'window.YT = { loading: 1, loaded: 0 };' : FAKE_YT });
@@ -122,6 +122,15 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     await openStage(page);
     await expect(err(page)).toBeVisible();
     expect(await page.locator('#stage-player').evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+    // 「再試一次」「到 YouTube 觀看」要在錯誤框裡面, 而且兩邊都要留一點白: 手機影片框只有 180px 寬, 以前連結兩邊只剩 8px、貼到邊
+    // (這裡的替身字比真手機的窄, 真手機看起來更滿; 字再寬也只會折行, 不會超出框)
+    const frame = (await err(page).boundingBox())!;
+    for (const sel of ['.stage-error-retry', '.stage-error-link']) {
+      const b = (await page.locator(sel).boundingBox())!;
+      expect(b.x - frame.x, `${sel} 左邊貼到框`).toBeGreaterThanOrEqual(10);
+      expect(frame.x + frame.width - (b.x + b.width), `${sel} 右邊貼到框`).toBeGreaterThanOrEqual(10);
+      expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(24);
+    }
     // 訊息只蓋影片那一塊: 縮圖、歌詞也還點得到
     await page.locator('.stage-strip .stage-thumb').first().click({ trial: true, timeout: 3000 });
     await page.locator('#stage-lyrics').click({ trial: true, timeout: 3000, position: { x: 20, y: 20 } });
@@ -232,9 +241,79 @@ test.describe('連播這句: YouTube 播放器載不到', () => {
     net.mode = 'ok';
     await page.locator('[data-ll-box] [data-c=replay]').click();
     await expect.poll(() => net.n).toBe(3);
+    expect(net.urls).toEqual([API, `${API}?r=1`, `${API}?r=2`]);
     await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(1);
     await expect.poll(async () => (await yt(page))?.loads.length).toBe(1);
     await expect(now(page)).not.toContainText('失敗');
+  });
+
+  test('卡住不回, 不等它斷直接按「再一次」: 真的再發一個請求 (網址帶 ?r=次數), 失敗的那支 script 拿掉; 第 3 次到了就開播', async ({ page }) => {
+    const net = await stub(page, 'never');
+    await openChain(page);
+    await expect.poll(() => net.n).toBe(1);
+    expect(net.urls[0]).toBe(API);
+    await page.clock.runFor(16_000);
+    await expect(now(page)).toContainText('YouTube 播放器載入失敗');
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]'), '失敗的那支要拿掉, 不然下次以為還在載').toHaveCount(0);
+    // 第 1 個還卡著, 不放: 網址不一樣才不會排在它後面等
+    await page.locator('[data-ll-box] [data-c=replay]').click();
+    await expect(now(page)).toHaveText('載入中…');
+    await expect.poll(() => net.n, '再按要真的再發一個請求').toBe(2);
+    expect(net.urls[1]).toBe(`${API}?r=1`);
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(1);
+    // 第 2 個也卡住: 再失敗、再按 → ?r=2
+    await page.clock.runFor(16_000);
+    await expect(now(page)).toContainText('YouTube 播放器載入失敗');
+    await page.locator('[data-ll-box] [data-c=replay]').click();
+    await expect.poll(() => net.n).toBe(3);
+    expect(net.urls[2]).toBe(`${API}?r=2`);
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(1);
+    // 第 3 個到了 (前兩個這時才斷線也不影響): 建出播放器、開播
+    (net as any).first(); (net as any).first();
+    await page.waitForTimeout(300);
+    await expect(now(page)).toHaveText('載入中…');
+    net.arrive();
+    await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(1);
+    await expect.poll(async () => (await yt(page))?.loads.length).toBe(1);
+    await expect(now(page)).not.toContainText('失敗');
+    expect(net.n).toBe(3);
+  });
+
+  test('舞台還在載就關掉, 再按「連播這句」: 不會搭舞台那支卡住的 script, 自己重抓', async ({ page }) => {
+    const net = await stub(page, 'never');
+    await page.clock.install();
+    await page.goto(PAGE, { waitUntil: 'load' });
+    await page.locator('[data-video-id]').first().click();
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(5_000);
+    await page.locator('.stage-close').click();
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]'), '舞台關掉時自己那支沒結果的 script 要拿掉').toHaveCount(0);
+    net.mode = 'ok';
+    const marks = page.locator('[data-song-content] .ll-mark');
+    const n = await marks.count();
+    for (let i = 0; i < n; i++) {
+      await marks.nth(i).click();
+      if (await page.locator('[data-ll-pop] [data-p=chain]').count()) break;
+      await page.keyboard.press('Escape');
+    }
+    await page.locator('[data-ll-pop] [data-p=chain]').click();
+    await expect.poll(() => net.n, '連播這句要自己發請求, 不是等舞台那支').toBe(2);
+    expect(net.urls[1], '編號跟舞台共用: 網址要跟舞台卡住的那個不一樣, 不然會排在它後面').toBe(`${API}?r=1`);
+    await expect(page.locator('[data-ll-box] .ll-vid iframe')).toHaveCount(1);
+    await expect.poll(async () => (await yt(page))?.loads.length).toBe(1);
+  });
+
+  test('還在載 (15 秒內) 連按「再一次」: 不會多發請求', async ({ page }) => {
+    const net = await stub(page, 'never');
+    await openChain(page);
+    await expect.poll(() => net.n).toBe(1);
+    await page.clock.runFor(5_000);
+    await page.locator('[data-ll-box] [data-c=replay]').click();
+    await page.locator('[data-ll-box] [data-c=replay]').click();
+    await page.clock.runFor(2_000);
+    expect(net.n).toBe(1);
+    await expect(page.locator('script[src*="youtube.com/iframe_api"]')).toHaveCount(1);
+    await expect(now(page)).toHaveText('載入中…');
   });
 
   test('卡住不回: 15 秒後出失敗訊息; 關掉再按「連播這句」會重新抓', async ({ page }) => {
