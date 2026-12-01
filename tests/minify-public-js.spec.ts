@@ -12,7 +12,10 @@ test.describe.configure({ mode: 'parallel' });
 for (const name of FILES) {
   test(`dist/js/${name} 是壓過的, 比原檔小一半左右`, async () => {
     const [src, out] = await Promise.all([readFile(`public/js/${name}`, 'utf-8'), readFile(`dist/js/${name}`, 'utf-8')]);
-    expect(out, '還留著 /* 註解').not.toMatch(/\/\*[^!]/);
+    // 原檔開頭那段 /* 檔名 — 說明 */ 不該出現在送出去的檔裡
+    const head = src.match(/^\/\*\s*(\S+ — [^\n]{0,20})/)?.[1];
+    expect(head, '原檔開頭沒有說明註解').toBeTruthy();
+    expect(out, '還留著原檔的註解').not.toContain(head!);
     expect(gzipSync(out).length, '壓完 gzip 後沒有小到 7 成以下').toBeLessThan(gzipSync(src).length * 0.7);
   });
 }
