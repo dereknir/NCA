@@ -1,9 +1,9 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1431,
+    "totalInQueue": 1432,
     "songCount": 42,
-    "unmatchedCount": 846
+    "unmatchedCount": 847
   },
   "queue": {
     "nishina-wawon": [
@@ -180,7 +180,7 @@
       {
         "videoId": "WgeaUQs7FRs",
         "title": "SUMMER SONIC 2026 TOKYO #にしな #nishina #わをん #ライブ #shorts",
-        "viewCount": 7000,
+        "viewCount": 7100,
         "thumbnail": "https://i.ytimg.com/vi/WgeaUQs7FRs/hqdefault.jpg",
         "songId": "nishina-wawon",
         "lineHint": 50,
@@ -518,6 +518,16 @@
         "matchMethod": "lyric_match"
       },
       {
+        "videoId": "TNZZNDyi7pM",
+        "title": "誤魔化し笑う私は24/7  #にしな #nishina #わをん #ライブ #shorts",
+        "viewCount": 2300,
+        "thumbnail": "https://i.ytimg.com/vi/TNZZNDyi7pM/hqdefault.jpg",
+        "songId": "nishina-wawon",
+        "lineHint": 12,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
         "videoId": "6Y4H1CEBLno",
         "title": "in loneliness planet #nishina #newmusic #shorts",
         "viewCount": 2200,
@@ -534,16 +544,6 @@
         "thumbnail": "https://i.ytimg.com/vi/OPvr3zls_gg/hqdefault.jpg",
         "songId": "nishina-wawon",
         "lineHint": 48,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "TNZZNDyi7pM",
-        "title": "誤魔化し笑う私は24/7  #にしな #nishina #わをん #ライブ #shorts",
-        "viewCount": 2100,
-        "thumbnail": "https://i.ytimg.com/vi/TNZZNDyi7pM/hqdefault.jpg",
-        "songId": "nishina-wawon",
-        "lineHint": 12,
         "matchScore": 100.0,
         "matchMethod": "hashtag"
       },
@@ -682,7 +682,7 @@
       {
         "videoId": "FwSolzYaVQ0",
         "title": "艶やかにさぁ魅惑の花になる #にしな #nishina  #婀娜婀娜 #ライブ #shorts",
-        "viewCount": 3900,
+        "viewCount": 4000,
         "thumbnail": "https://i.ytimg.com/vi/FwSolzYaVQ0/hqdefault.jpg",
         "songId": "nishina-adaada",
         "lineHint": 19,
@@ -1368,22 +1368,22 @@
         "matchMethod": "hashtag"
       },
       {
+        "videoId": "zlXzg_G87Sg",
+        "title": "貴方色に私もなりたい #にしな #ヘビースモーク #shorts",
+        "viewCount": 3800,
+        "thumbnail": "https://i.ytimg.com/vi/zlXzg_G87Sg/hqdefault.jpg",
+        "songId": "nishina-heavy-smoke",
+        "lineHint": 13,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
         "videoId": "m6vF9Klairg",
         "title": "それか深く吸い込んで #にしな #ヘビースモーク #shorts",
         "viewCount": 3700,
         "thumbnail": "https://i.ytimg.com/vi/m6vF9Klairg/hqdefault.jpg",
         "songId": "nishina-heavy-smoke",
         "lineHint": 12,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "zlXzg_G87Sg",
-        "title": "貴方色に私もなりたい #にしな #ヘビースモーク #shorts",
-        "viewCount": 3700,
-        "thumbnail": "https://i.ytimg.com/vi/zlXzg_G87Sg/hqdefault.jpg",
-        "songId": "nishina-heavy-smoke",
-        "lineHint": 13,
         "matchScore": 100.0,
         "matchMethod": "hashtag"
       },
@@ -1512,7 +1512,7 @@
       {
         "videoId": "Ek8EhJd5P9o",
         "title": "貴方は私で君は僕 #にしな #nishina #ランデブー #ライブ #shorts",
-        "viewCount": 5800,
+        "viewCount": 5900,
         "thumbnail": "https://i.ytimg.com/vi/Ek8EhJd5P9o/hqdefault.jpg",
         "songId": "nishina-rendezvous",
         "lineHint": 35,
@@ -2826,7 +2826,7 @@
       {
         "videoId": "C29ytIk_uVs",
         "title": "永遠に僕は大人になれずに #にしな #nishina #青藍遊泳 #ライブ #shorts",
-        "viewCount": 5900,
+        "viewCount": 6000,
         "thumbnail": "https://i.ytimg.com/vi/C29ytIk_uVs/hqdefault.jpg",
         "songId": "nishina-seiran-yuuei",
         "lineHint": 20,
@@ -4080,7 +4080,7 @@
       {
         "videoId": "gmz_Ee5aE28",
         "title": "🐼ストレスで過食とまんない、ぱくぱく #にしな #nishina #パンダガール #ライブ #shorts",
-        "viewCount": 9700,
+        "viewCount": 9800,
         "thumbnail": "https://i.ytimg.com/vi/gmz_Ee5aE28/hqdefault.jpg",
         "songId": "nishina-panda-girl",
         "lineHint": 27,
@@ -5724,7 +5724,7 @@
       {
         "videoId": "fs8zHlzg7rE",
         "title": "いきものがかり meets 2 にしな「うるわしきひと」 #にしな #nishina #いきものがかり #うるわしきひと",
-        "viewCount": 6100,
+        "viewCount": 6200,
         "thumbnail": "https://i.ytimg.com/vi/fs8zHlzg7rE/hqdefault.jpg",
         "songId": "nishina-uruwashikihito",
         "lineHint": 6,
@@ -8022,6 +8022,16 @@
         "matchMethod": "out_of_catalog"
       },
       {
+        "videoId": "pwcDCe3HDrc",
+        "title": "Forever, we’ll never grow up #nishina #live #shorts",
+        "viewCount": 7900,
+        "thumbnail": "https://i.ytimg.com/vi/pwcDCe3HDrc/hqdefault.jpg",
+        "songId": "nishina-weekly",
+        "lineHint": 22,
+        "matchScore": 66.66666666666667,
+        "matchMethod": "review"
+      },
+      {
         "videoId": "WRM6ArVEdJs",
         "title": "My comrades, we keep the world spinning #nishina #live #shorts",
         "viewCount": 7900,
@@ -8052,6 +8062,16 @@
         "matchMethod": "review"
       },
       {
+        "videoId": "Luxu6lYGnEw",
+        "title": "にしな 日々散漫 フリーライブ #にしな #nishina #shorts",
+        "viewCount": 7800,
+        "thumbnail": "https://i.ytimg.com/vi/Luxu6lYGnEw/hqdefault.jpg",
+        "songId": "nishina-weekly",
+        "lineHint": 25,
+        "matchScore": 66.66666666666667,
+        "matchMethod": "review"
+      },
+      {
         "videoId": "UJoW9dtNeiQ",
         "title": "#にしな #nishina #日々散漫 #shorts",
         "viewCount": 7800,
@@ -8069,16 +8089,6 @@
         "songId": "nishina-centi",
         "lineHint": 6,
         "matchScore": 71.42857142857143,
-        "matchMethod": "review"
-      },
-      {
-        "videoId": "pwcDCe3HDrc",
-        "title": "Forever, we’ll never grow up #nishina #live #shorts",
-        "viewCount": 7800,
-        "thumbnail": "https://i.ytimg.com/vi/pwcDCe3HDrc/hqdefault.jpg",
-        "songId": "nishina-weekly",
-        "lineHint": 22,
-        "matchScore": 66.66666666666667,
         "matchMethod": "review"
       },
       {
@@ -8110,16 +8120,6 @@
         "lineHint": null,
         "matchScore": 60.0,
         "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "Luxu6lYGnEw",
-        "title": "にしな 日々散漫 フリーライブ #にしな #nishina #shorts",
-        "viewCount": 7700,
-        "thumbnail": "https://i.ytimg.com/vi/Luxu6lYGnEw/hqdefault.jpg",
-        "songId": "nishina-weekly",
-        "lineHint": 25,
-        "matchScore": 66.66666666666667,
-        "matchMethod": "review"
       },
       {
         "videoId": "rBP9WJCnmGQ",
@@ -8492,6 +8492,16 @@
         "matchMethod": "review"
       },
       {
+        "videoId": "alSL9J5Bl_Y",
+        "title": "(A structured algorithm) #nishina #newmusic #shorts",
+        "viewCount": 7100,
+        "thumbnail": "https://i.ytimg.com/vi/alSL9J5Bl_Y/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 33,
+        "matchScore": 66.66666666666667,
+        "matchMethod": "review"
+      },
+      {
         "videoId": "srZc-qtQ380",
         "title": "Passion beating at love’s rhythm #nishina #live #shorts",
         "viewCount": 7100,
@@ -8530,16 +8540,6 @@
         "lineHint": null,
         "matchScore": 55.55555555555556,
         "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "alSL9J5Bl_Y",
-        "title": "(A structured algorithm) #nishina #newmusic #shorts",
-        "viewCount": 7000,
-        "thumbnail": "https://i.ytimg.com/vi/alSL9J5Bl_Y/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 33,
-        "matchScore": 66.66666666666667,
-        "matchMethod": "review"
       },
       {
         "videoId": "p7cDyo70Zv0",
@@ -8732,6 +8732,16 @@
         "matchMethod": "out_of_catalog"
       },
       {
+        "videoId": "DYVhgfmA6x8",
+        "title": "🐾RUSH BALL 2026 from MJ's view #にしな #nishina #ライブ #フェス #shorts",
+        "viewCount": 6700,
+        "thumbnail": "https://i.ytimg.com/vi/DYVhgfmA6x8/hqdefault.jpg",
+        "songId": null,
+        "lineHint": null,
+        "matchScore": 50.0,
+        "matchMethod": "out_of_catalog"
+      },
+      {
         "videoId": "qCXlJ1M99eU",
         "title": "Twinkle Little Star #にしな #nishina #ライブ #shorts",
         "viewCount": 6700,
@@ -8850,16 +8860,6 @@
         "lineHint": 22,
         "matchScore": 66.66666666666667,
         "matchMethod": "review"
-      },
-      {
-        "videoId": "DYVhgfmA6x8",
-        "title": "🐾RUSH BALL 2026 from MJ's view #にしな #nishina #ライブ #フェス #shorts",
-        "viewCount": 6600,
-        "thumbnail": "https://i.ytimg.com/vi/DYVhgfmA6x8/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 50.0,
-        "matchMethod": "out_of_catalog"
       },
       {
         "videoId": "LGDFgeJH_DM",
@@ -9252,6 +9252,16 @@
         "matchMethod": "review"
       },
       {
+        "videoId": "chJ4yeAbW4A",
+        "title": "Still, I forgive myself for forgetting #nishina #live #shorts",
+        "viewCount": 6200,
+        "thumbnail": "https://i.ytimg.com/vi/chJ4yeAbW4A/hqdefault.jpg",
+        "songId": "nishina-friday-kids-china-town",
+        "lineHint": 22,
+        "matchScore": 70.0,
+        "matchMethod": "review"
+      },
+      {
         "videoId": "b3Fxtm51Hos",
         "title": "Creating all of the world’s borderlines #nishina #live #shorts",
         "viewCount": 6200,
@@ -9340,16 +9350,6 @@
         "lineHint": null,
         "matchScore": 63.1578947368421,
         "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "chJ4yeAbW4A",
-        "title": "Still, I forgive myself for forgetting #nishina #live #shorts",
-        "viewCount": 6100,
-        "thumbnail": "https://i.ytimg.com/vi/chJ4yeAbW4A/hqdefault.jpg",
-        "songId": "nishina-friday-kids-china-town",
-        "lineHint": 22,
-        "matchScore": 70.0,
-        "matchMethod": "review"
       },
       {
         "videoId": "k4a2zg4nvzM",
@@ -9702,6 +9702,16 @@
         "matchMethod": "out_of_catalog"
       },
       {
+        "videoId": "GanzPYquHv0",
+        "title": "Sugar Spot #nishina #jpop #shorts",
+        "viewCount": 5700,
+        "thumbnail": "https://i.ytimg.com/vi/GanzPYquHv0/hqdefault.jpg",
+        "songId": null,
+        "lineHint": null,
+        "matchScore": 57.14285714285714,
+        "matchMethod": "out_of_catalog"
+      },
+      {
         "videoId": "x8mRewvMWb8",
         "title": "A twisted mass, no longer a beast #にしな #nishina #newmusic #shorts",
         "viewCount": 5600,
@@ -9750,16 +9760,6 @@
         "lineHint": 22,
         "matchScore": 80.0,
         "matchMethod": "review"
-      },
-      {
-        "videoId": "GanzPYquHv0",
-        "title": "Sugar Spot #nishina #jpop #shorts",
-        "viewCount": 5600,
-        "thumbnail": "https://i.ytimg.com/vi/GanzPYquHv0/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 57.14285714285714,
-        "matchMethod": "out_of_catalog"
       },
       {
         "videoId": "8zamy2YvBZA",
@@ -12092,6 +12092,16 @@
         "matchMethod": "review"
       },
       {
+        "videoId": "-x5_kNu_R1E",
+        "title": "🇰🇷🎤🐾📸 #にしな #nishina #korea #live #shorts",
+        "viewCount": 3600,
+        "thumbnail": "https://i.ytimg.com/vi/-x5_kNu_R1E/hqdefault.jpg",
+        "songId": null,
+        "lineHint": null,
+        "matchScore": 0.0,
+        "matchMethod": "out_of_catalog"
+      },
+      {
         "videoId": "BRPBTmYE4Hg",
         "title": "🌳TOKYO ISLAND2026☀️ #にしな #nishina #ライブ #フェス #shorts",
         "viewCount": 3600,
@@ -12260,16 +12270,6 @@
         "lineHint": 22,
         "matchScore": 66.66666666666667,
         "matchMethod": "review"
-      },
-      {
-        "videoId": "-x5_kNu_R1E",
-        "title": "🇰🇷🎤🐾📸 #にしな #nishina #korea #live #shorts",
-        "viewCount": 3500,
-        "thumbnail": "https://i.ytimg.com/vi/-x5_kNu_R1E/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 0.0,
-        "matchMethod": "out_of_catalog"
       },
       {
         "videoId": "jph3x85pOK4",
@@ -12502,6 +12502,16 @@
         "matchMethod": "out_of_catalog"
       },
       {
+        "videoId": "Kqi_VQv4CY8",
+        "title": "にしな - ただいまそかり #にしな #nishina #ただいまそかり #shorts",
+        "viewCount": 3300,
+        "thumbnail": "https://i.ytimg.com/vi/Kqi_VQv4CY8/hqdefault.jpg",
+        "songId": "nishina-weekly",
+        "lineHint": 25,
+        "matchScore": 66.66666666666667,
+        "matchMethod": "review"
+      },
+      {
         "videoId": "LNxQOMtVpgs",
         "title": "More than a birthday or anniversary,I think  of you and shape my voice #nishina #newmusic #shorts",
         "viewCount": 3300,
@@ -12609,16 +12619,6 @@
         "songId": "nishina-in-your-eyes",
         "lineHint": 10,
         "matchScore": 73.6842105263158,
-        "matchMethod": "review"
-      },
-      {
-        "videoId": "Kqi_VQv4CY8",
-        "title": "にしな - ただいまそかり #にしな #nishina #ただいまそかり #shorts",
-        "viewCount": 3200,
-        "thumbnail": "https://i.ytimg.com/vi/Kqi_VQv4CY8/hqdefault.jpg",
-        "songId": "nishina-weekly",
-        "lineHint": 25,
-        "matchScore": 66.66666666666667,
         "matchMethod": "review"
       },
       {
@@ -12902,6 +12902,16 @@
         "matchMethod": "out_of_catalog"
       },
       {
+        "videoId": "ZwUZJGVaV30",
+        "title": "僕のせいだよ全て #にしな #nishina #ただいまそかり #弾き語り #shorts",
+        "viewCount": 2900,
+        "thumbnail": "https://i.ytimg.com/vi/ZwUZJGVaV30/hqdefault.jpg",
+        "songId": null,
+        "lineHint": null,
+        "matchScore": 57.14285714285714,
+        "matchMethod": "out_of_catalog"
+      },
+      {
         "videoId": "QkxirOTlfwQ",
         "title": "I’m okay with being alone now #nishina #jpop #shorts",
         "viewCount": 2900,
@@ -13019,16 +13029,6 @@
         "songId": null,
         "lineHint": null,
         "matchScore": 0.0,
-        "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "ZwUZJGVaV30",
-        "title": "僕のせいだよ全て #にしな #nishina #ただいまそかり #弾き語り #shorts",
-        "viewCount": 2800,
-        "thumbnail": "https://i.ytimg.com/vi/ZwUZJGVaV30/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 57.14285714285714,
         "matchMethod": "out_of_catalog"
       },
       {
@@ -13522,6 +13522,16 @@
         "matchMethod": "out_of_catalog"
       },
       {
+        "videoId": "y4J_-9A2aM8",
+        "title": "Because everyone believes in illusions #nishina #live #shorts",
+        "viewCount": 2400,
+        "thumbnail": "https://i.ytimg.com/vi/y4J_-9A2aM8/hqdefault.jpg",
+        "songId": null,
+        "lineHint": null,
+        "matchScore": 54.54545454545454,
+        "matchMethod": "out_of_catalog"
+      },
+      {
         "videoId": "gUMln_KM9Zs",
         "title": "I feel like I'm going to be crushed in my arms. #nishina #live #shorts",
         "viewCount": 2400,
@@ -13642,6 +13652,16 @@
         "matchMethod": "out_of_catalog"
       },
       {
+        "videoId": "5d2hZS0gP80",
+        "title": "Your lucky nishina track next week!? #にしな #nishina",
+        "viewCount": 2300,
+        "thumbnail": "https://i.ytimg.com/vi/5d2hZS0gP80/hqdefault.jpg",
+        "songId": "nishina-weekly",
+        "lineHint": 8,
+        "matchScore": 80.0,
+        "matchMethod": "review"
+      },
+      {
         "videoId": "SdW7Z2GaJUg",
         "title": "2月５日リリース にしな「つくし」 #nishina #newsong #shorts",
         "viewCount": 2300,
@@ -13689,16 +13709,6 @@
         "songId": null,
         "lineHint": null,
         "matchScore": 52.63157894736843,
-        "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "y4J_-9A2aM8",
-        "title": "Because everyone believes in illusions #nishina #live #shorts",
-        "viewCount": 2300,
-        "thumbnail": "https://i.ytimg.com/vi/y4J_-9A2aM8/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 54.54545454545454,
         "matchMethod": "out_of_catalog"
       },
       {
@@ -13770,16 +13780,6 @@
         "lineHint": null,
         "matchScore": 62.5,
         "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "5d2hZS0gP80",
-        "title": "Your lucky nishina track next week!? #にしな #nishina",
-        "viewCount": 2200,
-        "thumbnail": "https://i.ytimg.com/vi/5d2hZS0gP80/hqdefault.jpg",
-        "songId": "nishina-weekly",
-        "lineHint": 8,
-        "matchScore": 80.0,
-        "matchMethod": "review"
       },
       {
         "videoId": "reL64pblkLw",
@@ -13902,6 +13902,16 @@
         "matchMethod": "out_of_catalog"
       },
       {
+        "videoId": "6kzRhySOE7g",
+        "title": "Dreaming with a foolish innocence #nishina #live #shorts",
+        "viewCount": 2100,
+        "thumbnail": "https://i.ytimg.com/vi/6kzRhySOE7g/hqdefault.jpg",
+        "songId": "nishina-oto-ni-natteiku-yo",
+        "lineHint": 20,
+        "matchScore": 74.07407407407408,
+        "matchMethod": "review"
+      },
+      {
         "videoId": "Ns3sZ1vLIos",
         "title": "Don’t be scared, come on over #nishina #live #shorts",
         "viewCount": 2100,
@@ -13952,6 +13962,16 @@
         "matchMethod": "review"
       },
       {
+        "videoId": "qRHJdr9qYDc",
+        "title": "ただいまそかり #にしな #nishina #ただいまそかり #弾き語り #shorts",
+        "viewCount": 2000,
+        "thumbnail": "https://i.ytimg.com/vi/qRHJdr9qYDc/hqdefault.jpg",
+        "songId": null,
+        "lineHint": null,
+        "matchScore": 60.0,
+        "matchMethod": "out_of_catalog"
+      },
+      {
         "videoId": "vROTZ95QwjM",
         "title": "Oh, little swallow hurrying home #nishina #live #shorts",
         "viewCount": 2000,
@@ -13990,16 +14010,6 @@
         "lineHint": null,
         "matchScore": 54.54545454545454,
         "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "6kzRhySOE7g",
-        "title": "Dreaming with a foolish innocence #nishina #live #shorts",
-        "viewCount": 2000,
-        "thumbnail": "https://i.ytimg.com/vi/6kzRhySOE7g/hqdefault.jpg",
-        "songId": "nishina-oto-ni-natteiku-yo",
-        "lineHint": 20,
-        "matchScore": 74.07407407407408,
-        "matchMethod": "review"
       },
       {
         "videoId": "8mbu7HEvB-c",
@@ -14070,16 +14080,6 @@
         "lineHint": 36,
         "matchScore": 66.66666666666667,
         "matchMethod": "review"
-      },
-      {
-        "videoId": "qRHJdr9qYDc",
-        "title": "ただいまそかり #にしな #nishina #ただいまそかり #弾き語り #shorts",
-        "viewCount": 1900,
-        "thumbnail": "https://i.ytimg.com/vi/qRHJdr9qYDc/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 60.0,
-        "matchMethod": "out_of_catalog"
       },
       {
         "videoId": "HdY8dNZRG9Y",
@@ -14282,6 +14282,16 @@
         "matchMethod": "review"
       },
       {
+        "videoId": "V5dqMDzbv14",
+        "title": "僕のせいだよ全て(ただいまそかり) #にしな #nishina #ただいまそかり #newmusic",
+        "viewCount": 1600,
+        "thumbnail": "https://i.ytimg.com/vi/V5dqMDzbv14/hqdefault.jpg",
+        "songId": null,
+        "lineHint": null,
+        "matchScore": 57.14285714285714,
+        "matchMethod": "out_of_catalog"
+      },
+      {
         "videoId": "CoD-BkhEQIU",
         "title": "new goods🌞 #nishina #goods #shorts",
         "viewCount": 1600,
@@ -14296,6 +14306,16 @@
         "title": "nishina | bugs - 2.1 - 21:00 Music Video OUT #nishina  #music #shorts",
         "viewCount": 1600,
         "thumbnail": "https://i.ytimg.com/vi/2bpwRJBHO4E/hqdefault.jpg",
+        "songId": null,
+        "lineHint": null,
+        "matchScore": 57.14285714285714,
+        "matchMethod": "out_of_catalog"
+      },
+      {
+        "videoId": "B2HsqmAi_Ws",
+        "title": "君のせいだよ全て #にしな #nishina #ただいまそかり #弾き語り #shorts",
+        "viewCount": 1500,
+        "thumbnail": "https://i.ytimg.com/vi/B2HsqmAi_Ws/hqdefault.jpg",
         "songId": null,
         "lineHint": null,
         "matchScore": 57.14285714285714,
@@ -14382,23 +14402,13 @@
         "matchMethod": "review"
       },
       {
-        "videoId": "B2HsqmAi_Ws",
-        "title": "君のせいだよ全て #にしな #nishina #ただいまそかり #弾き語り #shorts",
-        "viewCount": 1200,
-        "thumbnail": "https://i.ytimg.com/vi/B2HsqmAi_Ws/hqdefault.jpg",
+        "videoId": "uMjn2uBB2EU",
+        "title": "自分すら愛せず誰を愛す？ #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 425,
+        "thumbnail": "https://i.ytimg.com/vi/uMjn2uBB2EU/hqdefault.jpg",
         "songId": null,
         "lineHint": null,
-        "matchScore": 57.14285714285714,
-        "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "V5dqMDzbv14",
-        "title": "僕のせいだよ全て(ただいまそかり) #にしな #nishina #ただいまそかり #newmusic",
-        "viewCount": 843,
-        "thumbnail": "https://i.ytimg.com/vi/V5dqMDzbv14/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 57.14285714285714,
+        "matchScore": 50.0,
         "matchMethod": "out_of_catalog"
       }
     ]
