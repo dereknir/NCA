@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 // 外站一律擋掉; 播放器換成假的, 只記 seekTo 的位置。
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nishina-annotator-gh-token', 'test-token'));   // 過門: 沒 token 只看得到門
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.fulfill({ status: 204, body: '' }));
 });
 

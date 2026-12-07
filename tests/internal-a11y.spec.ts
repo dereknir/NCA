@@ -45,6 +45,7 @@ async function openAnnotate(page: Page) {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.fulfill({ status: 200, body: '' }));
   await page.route('**/annotate/auto_anchors.json', (r) =>
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fixture) }));
+  await page.addInitScript(() => localStorage.setItem('nishina-annotator-gh-token', 'test-token'));   // 過門: 沒 token 只看得到門
   await page.goto('/annotate/');
   await expect(page.locator('.short-item').first()).toBeAttached();
 }
