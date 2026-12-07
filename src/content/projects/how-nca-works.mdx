@@ -11,6 +11,7 @@ featured: true
 import PipelineLayout from '../../components/PipelineLayout.astro';
 import PipelineLead from '../../components/PipelineLead.astro';
 import Stat from '../../components/PipelineStat.astro';
+import ToolShots from '../../components/ToolShots.astro';
 
 <PipelineLead>
 
@@ -36,7 +37,9 @@ GitHub Actions 每日排程以 yt-dlp 掃描官方頻道, 新增的 shorts 寫�
 
 <h2 id="step-4">4. 人工審核</h2>
 
-標注工具 [/annotate/](/annotate/) 可以一邊播放影片一邊標記每一句的時間點, 也可以直接修改模型初稿; 存檔時透過 GitHub API commit 回 repo, 也支援手機操作。目前已審核 <Stat k="reviewed" /> 支, 待審 <Stat k="waiting" /> 支。
+審核在站內的標注工具進行 (僅供內部使用, 需要 GitHub token 才能進入)。工具可以一邊播放影片一邊標記每一句的時間點, 也可以直接修改模型初稿; 存檔時透過 GitHub API commit 回 repo, 也支援手機操作。目前已審核 <Stat k="reviewed" /> 支, 待審 <Stat k="waiting" /> 支。
+
+<ToolShots desktop="/images/projects/annotate-d.webp" mobile="/images/projects/annotate-m.webp" alt="標注工具畫面" caption="標注工具。左: 影片清單與審核狀態; 中: 播放器、版本與非歌曲分類; 右: 時間軸上的 anchor 與逐句歌詞。手機版把清單收進選單, 底部保留微調按鈕。點圖可看原尺寸。" />
 
 審核完成的定稿同時是對齊演算法的評估資料: 依影片 ID 固定分成 dev 與 test 兩組, 調整演算法時只參考 dev, test 保留到最終驗收才使用, 以避免過度擬合。
 
