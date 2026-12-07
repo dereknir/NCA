@@ -3,6 +3,7 @@
  * LineLive — 這句的現場: 讀到哪一句, 就能聽にしな在 Live 唱那一句
  * - 每句右邊距一根 5 格的像素音量表: 越多支現場短片唱到越多格亮 (滑過才出現 ♪ 確切數字)
  * - 點了跳出小卡: 這句被哪幾支唱到 (現場 / THE FIRST TAKE / MV …分頁, 照觀看數排)
+ * - 圖例的淡紫色那格只列這首歌實際有的非現場版本 (例: 真白 只有「MV」), 沒有就不顯示
  *   點一支 = 打開 LIVE 播放器從這句開始播; 「連播這句」= 每個版本只播這一句, 播完接下一個
  * - 整首聲波 (src/lib/lineHeat.ts): ① 歌詞開頭一條, 點一根跳到那句; 手機一根只有幾 px, 手指按住左右拖, 手指下面那根就是選到的句子 (1:1 跟手), 放開跳過去; ② 捲進歌詞後縮成導覽列下面一條細的, ▲ 跟著讀到的那句;
  *   ③ LIVE 播放器裡那條在 LiveStage.astro
@@ -16,6 +17,12 @@ import { lineHeat, waveHTML, type HeatShort } from '../lib/lineHeat';
 interface Props { shorts: (HeatShort & { videoId: string })[]; lineCount: number }
 const { shorts, lineCount } = Astro.props;
 const heat = lineHeat(shorts, lineCount);
+// 淡紫色那格的圖例: 照這首歌實際有的非現場版本寫 (跟 lineHeat 同口徑: 不是 live 的都算, 沒填 / 不認得的歸「其他版本」);
+// 一支都沒有就整格不顯示。以前寫死「THE FIRST TAKE / MV 等」, 但 45 首裡只有 2 首有 THE FIRST TAKE
+const OTHER_LABEL: Record<string, string> = { tft: 'THE FIRST TAKE', acoustic: '弾き語り', mv: 'MV', other: '其他版本' };
+const otherKinds = new Set(shorts.filter(s => s.versionType !== 'live' && s.anchors?.length)
+  .map(s => (s.versionType && OTHER_LABEL[s.versionType]) ? s.versionType : 'other'));
+const otherLabel = Object.keys(OTHER_LABEL).filter(k => otherKinds.has(k)).map(k => OTHER_LABEL[k]).join(' / ');
 const ann = annotations as Record<string, { appearanceName?: string | null; tourName?: string | null }>;
 const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.appearanceName || ann[s.videoId]?.tourName || '').trim()]).filter(([, n]) => n));
 ---
@@ -24,7 +31,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   <figcaption><span>現場熱度</span><span class="hint">一句一根・越高 = 越多支現場短片唱到・點一下看那句的現場</span></figcaption>
   <div class="wv" role="group" aria-label="整首歌每一句的現場熱度 (左右鍵換句)" style="--half: 26px"><Fragment set:html={waveHTML(heat, 26, 'button')} /></div>
   <div class="wv-pick" data-ll-pick aria-hidden="true" hidden><b></b><span lang="ja"></span></div>
-  <div class="wv-key" aria-hidden="true"><span><i class="k1"></i>現場</span><span><i class="k2"></i>THE FIRST TAKE / MV 等</span><span class="me">▲ 讀到這裡</span></div>
+  <div class="wv-key" aria-hidden="true"><span><i class="k1"></i>現場</span>{otherLabel && <span><i class="k2"></i>{otherLabel}</span>}<span class="me">▲ 讀到這裡</span></div>
 </figure>
 {/* 搬到歌詞的最前面: 放在這裡馬上跑, 畫面出來之前就到位 (換頁也重跑) */}
 <script is:inline data-astro-rerun>(function () { var h = document.querySelector('[data-ll-head]'), s = document.querySelector('[data-song-content] .lyrics-section'); if (h && s && h.nextElementSibling !== s) s.before(h); })();</script>
