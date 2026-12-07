@@ -1,0 +1,59 @@
+---
+// 資料流程頁的兩欄版面: 桌機左邊固定流程圖、右邊說明, 讀到哪一步左邊那格就亮; 窄螢幕上下排
+// 說明裡每一步的標題用 <h2 id="step-N"> 標起來, 這裡依 id 對回流程圖的第 N 格
+import PipelineDiagram from './PipelineDiagram.astro';
+---
+
+<div class="pl" data-pl>
+  <aside class="pl-aside">
+    <PipelineDiagram aside />
+  </aside>
+  <div class="pl-body">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .pl { display: block; }
+  .pl-aside :global(.pd) { margin: 8px auto 32px; }
+  .pl-body > :global(*:first-child) { margin-top: 0; }
+  @media (min-width: 900px) {
+    .pl { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 48px; align-items: start; }
+    .pl-aside :global(.pd) { margin: 0; }
+    .pl-body :global(h2[id^="step-"]) { scroll-margin-top: 88px; }
+  }
+  /* 畫面夠高才讓流程圖跟著捲, 不然下半截會被切掉 */
+  @media (min-width: 900px) and (min-height: 820px) {
+    .pl-aside { position: sticky; top: 76px; }
+  }
+</style>
+
+<script>
+  function mount() {
+    const root = document.querySelector<HTMLElement>('[data-pl]');
+    if (!root || root.dataset.plMounted) return;
+    root.dataset.plMounted = '1';
+    const steps = [...root.querySelectorAll<SVGAElement>('.pd-step')];
+    const heads = [...root.querySelectorAll<HTMLElement>('.pl-body h2[id^="step-"]')];
+    if (!steps.length || !heads.length) return;
+    const setOn = (n: number) => steps.forEach((a) => a.classList.toggle('is-on', Number(a.dataset.step) === n));
+    // 讀到的那一步 = 最後一個標題已經捲過畫面上方 40% 的那一節
+    const pick = () => {
+      const line = innerHeight * 0.4;
+      let cur = 0;
+      for (const h of heads) if (h.getBoundingClientRect().top <= line) cur = Number(h.id.slice(5));
+      setOn(cur);
+    };
+    let raf = 0;
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; pick(); }); };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll, { passive: true });
+    document.addEventListener('astro:before-swap', () => {
+      removeEventListener('scroll', onScroll);
+      removeEventListener('resize', onScroll);
+    }, { once: true });
+    pick();
+  }
+  mount();
+  document.addEventListener('astro:page-load', mount);
+</script>

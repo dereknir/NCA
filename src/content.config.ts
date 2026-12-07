@@ -122,6 +122,8 @@ const projectsCollection = defineCollection({
       .url('封面圖片必須是有效的 URL')
       .or(z.string().startsWith('/', '封面圖片路徑必須以 / 開頭'))
       .optional(),
+    // 封面只用在作品集卡片與分享圖, 內頁不放 (內頁本身已經有同樣的圖, 例如資料流程頁的流程圖)
+    coverOnPage: z.boolean().default(true),
     demoUrl: z.string()
       .url('Demo URL 必須是有效的網址')
       .optional(),
