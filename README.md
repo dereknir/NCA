@@ -187,9 +187,9 @@ scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型�
 | `ci.yml` | develop / main 的 push、PR、手動 | `check_sync.py` → `npm ci` → `astro check` → `astro build` |
 | `e2e.yml` | develop / main 的 push、PR、手動 | 建置後執行 Playwright 測試 |
 | `nightly-develop.yml` | 每日 03:30 (台北) | 對 develop 執行完整檢查 (資料排程直接推 develop,不會觸發上面兩支) |
-| `scrape-shorts.yml` | 每日 02:17 (台北) / 手動 | yt-dlp 抓取 → 衍生檔 → 官方 news 與售票哨兵 → 演出頁重建 → commit → 日報 email |
+| `scrape-shorts.yml` | 每日 02:17 (台北) / 手動 | yt-dlp 抓取 → 衍生檔 → 官方 news、售票與 Apple Music 新歌哨兵 → 演出頁重建 → commit → 日報 email |
 | `sync-derived.yml` | `annotation/shorts_anchors.json` 有推送 | 重新產生 shorts_by_song、extras、完整 Live、扭蛋資料 |
-| `refresh-lyric-data.yml` | 翻譯 Markdown 有推送 | lyrics.json → 歌詞宇宙 / KWIC → 字型子集 |
+| `refresh-lyric-data.yml` | 翻譯 Markdown 有推送 | lyrics.json → 待審清單 → 歌詞宇宙 / KWIC → 字型子集 |
 | `rebuild-live.yml` | `live/data/**.json` 或模板有推送 | `inject.py` 重建演出頁 |
 
 功能分支推送時不會自動執行 CI 與 E2E (只產生 Vercel 預覽);合併前以 `gh workflow run ci.yml --ref <分支>` 與 `e2e.yml` 手動執行,通過後才合併進 develop。
