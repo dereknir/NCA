@@ -1,10 +1,10 @@
 {
   "meta": {
-    "total": 157,
+    "total": 159,
     "by_category": {
       "daily": 5,
       "cover": 5,
-      "promo": 57,
+      "promo": 59,
       "live_song": 54,
       "mc": 10,
       "travel": 9,
@@ -131,7 +131,7 @@
     "promo": {
       "displayName": "宣傳",
       "emoji": "📣",
-      "count": 57,
+      "count": 59,
       "shorts": [
         {
           "videoId": "N-bB7X18OYM",
@@ -574,6 +574,16 @@
           "anchors": []
         },
         {
+          "videoId": "5d2hZS0gP80",
+          "title": "Your lucky nishina track next week!?",
+          "url": "https://www.youtube.com/shorts/5d2hZS0gP80",
+          "thumbnail": "https://i.ytimg.com/vi/5d2hZS0gP80/hqdefault.jpg",
+          "viewCount": 2500,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": []
+        },
+        {
           "videoId": "s51HpglkuEI",
           "title": "Your lucky nishina track next week!?",
           "url": "https://www.youtube.com/shorts/s51HpglkuEI",
@@ -699,6 +709,16 @@
           "url": "https://www.youtube.com/shorts/2bpwRJBHO4E",
           "thumbnail": "https://i.ytimg.com/vi/2bpwRJBHO4E/hqdefault.jpg",
           "viewCount": 1600,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": []
+        },
+        {
+          "videoId": "DmrS1m7IJyw",
+          "title": "Your lucky nishina track next week!?",
+          "url": "https://www.youtube.com/shorts/DmrS1m7IJyw",
+          "thumbnail": "https://i.ytimg.com/vi/DmrS1m7IJyw/hqdefault.jpg",
+          "viewCount": 1200,
           "versionType": null,
           "instrumental": false,
           "anchors": []
