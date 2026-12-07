@@ -31,7 +31,7 @@
 flowchart LR
   YT[YouTube shorts] -->|yt-dlp 每日排程| RAW[nishina_shorts.json]
   RAW -->|ASR 逐字稿 + 模糊比對| AUTO[模型初稿<br/>歌詞行 · 時間點 · 評級]
-  AUTO -->|/annotate/ 人工審核| GOLD[shorts_anchors.json<br/>人工定稿]
+  AUTO -->|人工審核 (內部標注工具)| GOLD[shorts_anchors.json<br/>人工定稿]
   GOLD -.->|dev / test / fresh 評估集| AUTO
   GOLD -->|GitHub Actions| DER[歌詞頁用的衍生資料]
   MD[翻譯 Markdown] --> DER
@@ -41,8 +41,8 @@ flowchart LR
 
 1. **取得影片**: GitHub Actions 每日以 yt-dlp 抓取官方頻道的 shorts 清單,依標題與 hashtag 初步分類。
 2. **產生初稿**: 在本機以語音辨識 (Qwen3-ASR,whisper 補漏) 轉出逐字稿,與歌詞做模糊比對,
-   得到「第幾句、第幾秒」的初稿,並依可信度評為 A / B / C。可以從標注頁一鍵在本機執行 (`scripts/local_runner.py`)。
-3. **人工審核**: 標注頁 `/annotate/` 依信心排序列出待審片段,修正後直接透過 GitHub API commit 回 repo,手機上也能操作。
+   得到「第幾句、第幾秒」的初稿,並依可信度評為 A / B / C。可以從標注工具一鍵在本機執行 (`scripts/local_runner.py`)。
+3. **人工審核**: 內部標注工具依信心排序列出待審片段,修正後直接透過 GitHub API commit 回 repo,手機上也能操作。
 4. **產生衍生資料**: 定稿一推上去,Actions 重新產生歌詞頁、完整 Live、扭蛋使用的 JSON。
 5. **建置與部署**: Astro 輸出純靜態網站,由 Vercel 部署。
 
@@ -117,8 +117,8 @@ npm run dev        # http://localhost:4321
 | `/gacha/` | 歌詞卡扭蛋 | `public/gacha/` |
 | `/galaxy/` | 各區塊入口 (shader 行星) | `public/galaxy/` |
 | `/diary/` `/projects/` `/about` | 日記、作品集、關於 | `src/content/` |
-| `/annotate/` | **內部工具** (需 GitHub token 才能進入): shorts 時間點標注 | `public/annotate/index.html` |
-| `/admin/` | **內部工具**: 透過 GitHub API 編輯內容 | `src/pages/admin/` |
+
+另有兩個需要 GitHub token 的內部工具 (shorts 標注、內容編輯),不對外開放。
 
 ### 技術
 
@@ -168,7 +168,7 @@ yt-dlp (@nishina__official/shorts) → data/nishina_shorts_raw.jsonl (gitignored
        ├─ annotation/build_annotation_queue.py   → annotation/annotation_queue.json (+ 鏡像 public/annotate/)
        └─ scripts/build_recent_new.py            → annotation/recent_new_shorts.json
 scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型初稿,status=auto)
-/annotate/ 人工審核 → annotation/shorts_anchors.json (source of truth,由標注頁直接 commit)
+標注工具人工審核 → annotation/shorts_anchors.json (source of truth,由標注工具直接 commit)
   ├─ scripts/import_anchors.py        → src/data/shorts_by_song.json / shorts_extras.json / shorts_tours.json
   ├─ scripts/build_full_live.py       → src/data/full_live.json
   └─ scripts/build_gacha_live_pool.py → public/gacha/live_pool.json
@@ -198,7 +198,7 @@ scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型�
 ### 相關文件
 
 - `annotation/HANDOFF.md`: 標注系統的背景、格式與操作
-- `scripts/runner/README.md`: 從標注頁在本機執行模型 (macOS / Windows)
+- `scripts/runner/README.md`: 從標注工具在本機執行模型 (macOS / Windows)
 - `live/DATA-REFRESH-POLICY.md`: 外部資料源的抓取原則 (robots、頻率、停止條件)
 - `live/MANIFEST.md`: 演出頁與宇宙 hub 的檔案清單
 - `docs/STAGE-SPEC.md`: 歌詞頁 Live Stage 的實作規格
