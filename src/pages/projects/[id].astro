@@ -15,7 +15,7 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content } = await render(project);
-const { title, description, coverImage, demoUrl, githubUrl, techStack, publishDate } = project.data;
+const { title, description, coverImage, coverOnPage, demoUrl, githubUrl, techStack, publishDate } = project.data;
 
 // 使用可選鏈確保類型安全
 const fullDescription = `${description} 使用技術：${techStack?.slice(0, 4).join('、') ?? ''}${(techStack?.length ?? 0) > 4 ? ' 等' : ''}。`;
@@ -31,13 +31,13 @@ const fullDescription = `${description} 使用技術：${techStack?.slice(0, 4).
 >
   <PageHero slot="hero" planet="belt" compact title={title} desc={description} cmd="cat README.md"
     path={`~/belt/projects/${project.id}`}
-    chips={[[new Date(publishDate).toLocaleDateString('zh-TW', { timeZone: 'UTC' }), ' 發布']]}
+    chips={[[new Date(publishDate).toLocaleDateString('zh-TW', { timeZone: 'UTC' })]]}
     actions={[
       ...(demoUrl ? [{ label: '查看 Demo', href: demoUrl, primary: true, external: true }] : []),
       ...(githubUrl ? [{ label: 'GitHub 原始碼', href: githubUrl, external: true }] : []),
     ]} />
   <article>
-    {coverImage && (
+    {coverImage && coverOnPage && (
       coverImage.startsWith('http') ? (
         <img src={coverImage} alt={title} class="sh-img w-full h-96 object-cover mb-8" />
       ) : (
