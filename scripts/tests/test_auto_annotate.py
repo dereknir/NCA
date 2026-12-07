@@ -697,3 +697,45 @@ def test_merge_dropped_but_touched_by_human_is_kept(tmp_path, monkeypatch):
         anc.write_text(json.dumps({'x': dict(base, **extra)}), encoding='utf-8')
         aa.merge(out)
         assert json.loads(anc.read_text(encoding='utf-8'))['x']['status'] == 'pending', extra
+
+
+# ---- needs_run: 新歌上架後, 舊的「認不出歌」結果要自動重跑 ----
+_OLD = {'queueSongId': None, 'matchMethod': 'out_of_catalog', 'model': 'm', 'algo': aa.ALGO, 'songId': None}
+
+
+def test_needs_run_no_result_yet():
+    assert aa.needs_run(None, {'songId': None, 'matchMethod': 'review'}, {}, 'm')
+
+
+def test_needs_run_new_song_hashtag_reruns_without_redo():
+    item = {'songId': 'nishina-tadaima-sokari', 'matchMethod': 'hashtag'}
+    assert aa.needs_run(_OLD, item, {'status': 'auto'}, 'm', redo=False)
+
+
+def test_needs_run_untrusted_guess_becomes_trusted_reruns():
+    old = dict(_OLD, queueSongId='nishina-weekly', matchMethod='review')
+    assert aa.needs_run(old, {'songId': 'nishina-weekly', 'matchMethod': 'hashtag'}, {}, 'm')
+
+
+def test_needs_run_after_rerun_does_not_loop():
+    item = {'songId': 'nishina-tadaima-sokari', 'matchMethod': 'hashtag'}
+    fresh = dict(_OLD, queueSongId='nishina-tadaima-sokari', matchMethod='hashtag', songId='nishina-plum')
+    assert not aa.needs_run(fresh, item, {}, 'm', redo=False)
+
+
+def test_needs_run_still_unmatched_is_left_alone():
+    assert not aa.needs_run(_OLD, {'songId': None, 'matchMethod': 'out_of_catalog'}, {}, 'm', redo=False)
+    assert not aa.needs_run(_OLD, {'songId': 'nishina-weekly', 'matchMethod': 'review'}, {}, 'm', redo=False)
+
+
+def test_needs_run_human_confirmed_song_wins_over_queue():
+    item = {'songId': 'nishina-tadaima-sokari', 'matchMethod': 'hashtag'}
+    assert not aa.needs_run(_OLD, item, {'songConfirmed': True, 'songId': None}, 'm', redo=False)
+
+
+def test_needs_run_redo_rules_unchanged():
+    item = {'songId': None, 'matchMethod': 'review'}
+    assert aa.needs_run(dict(_OLD, model='old'), item, {}, 'm', redo=True)
+    assert aa.needs_run(dict(_OLD, algo=aa.ALGO - 1), item, {}, 'm', redo=True)
+    assert not aa.needs_run(dict(_OLD, algo=aa.ALGO - 1, error='x'), item, {}, 'm', redo=True)
+    assert aa.needs_run(_OLD, item, {'songConfirmed': True, 'songId': 'nishina-plum'}, 'm', redo=True)
