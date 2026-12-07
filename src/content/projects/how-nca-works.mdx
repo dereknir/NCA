@@ -2,40 +2,44 @@
 title: "NCA 資料流程與架構"
 description: "演唱會 shorts 如何對上歌詞: 影片取得、語音辨識、歌詞對齊、人工審核、衍生資料、靜態建置與部署。"
 publishDate: 2026-11-27
+coverImage: "/images/projects/how-nca-works.png"
+coverOnPage: false
 githubUrl: "https://github.com/dereknir/NCA"
 techStack: ["Astro", "TypeScript", "Python", "yt-dlp", "ASR", "GitHub Actions", "Vercel", "Playwright"]
 featured: true
 ---
-import PipelineDiagram from '../../components/PipelineDiagram.astro';
+import PipelineLayout from '../../components/PipelineLayout.astro';
 import Stat from '../../components/PipelineStat.astro';
 
 NCA 的歌詞頁會嵌入にしな官方頻道的演唱會 shorts, 並依影片的播放位置逐句標示歌詞。
 官方頻道目前有 <Stat k="shorts" /> 支 shorts, 多為十幾秒到一分鐘的演唱會片段。
 要把影片與歌詞對上, 需要知道每支影片是哪一首歌、涵蓋哪幾句, 以及每一句出現在第幾秒。
+逐支人工標注的成本太高, 全自動對齊又不夠準確, 因此整套流程採用「模型產生初稿、人工審核定稿」的方式。
 
-逐支人工標注的成本太高, 全自動對齊又不夠準確, 因此整套流程採用「模型產生初稿、人工審核定稿」的方式:
+<PipelineLayout>
 
-<PipelineDiagram />
-
-## 1. 取得影片
+<h2 id="step-1">1. 取得影片</h2>
 
 GitHub Actions 每日排程以 yt-dlp 掃描官方頻道, 新增的 shorts 寫入 `data/nishina_shorts.json`,
 同時依 hashtag 初步分類、加入標注佇列, 並寄出當日的新增摘要。
 各 workflow 只 commit 明確列出的衍生檔, 也不推送會觸發自身的路徑, 避免 workflow 之間互相觸發。
 
-## 2. 語音辨識與 3. 歌詞對齊
+<h2 id="step-2">2. 語音辨識</h2>
 
-語音辨識在本機執行。取得含時間的逐字稿後, 與 <Stat k="songs" /> 首歌的歌詞進行模糊比對:
-先判斷是哪一首歌, 再定位每一句的時間點。演唱會音訊包含觀眾聲、樂器與即興改詞,
-因此每份初稿都附有可信度評級, 標示需要優先檢查的片段。
+語音辨識在本機執行 (Qwen3-ASR, 以 whisper 補漏), 輸出含逐字時間的逐字稿。
+目前有 <Stat k="autoDrafts" /> 支影片產生過初稿。
 
-目前有 <Stat k="autoDrafts" /> 支影片產生過初稿。以已完成審核的 <Stat k="compared" /> 支比對,
-**初稿不需修改即可採用的比例為 <Stat k="autoPerfectPct" />** (歌曲相同、標注的句子相同, 且每句時間差在 1 秒內;
-此數字來自參考初稿進行的審核, 結果會偏向模型原本的答案),
+<h2 id="step-3">3. 歌詞對齊</h2>
+
+逐字稿與 <Stat k="songs" /> 首歌的歌詞進行模糊比對: 先判斷是哪一首歌, 再定位每一句的時間點。
+演唱會音訊包含觀眾聲、樂器與即興改詞, 因此每份初稿都附有可信度評級, 標示需要優先檢查的片段。
+
+以已完成審核的 <Stat k="compared" /> 支比對, **初稿不需修改即可採用的比例為 <Stat k="autoPerfectPct" />**
+(歌曲相同、標注的句子相同, 且每句時間差在 1 秒內; 此數字來自參考初稿進行的審核, 會偏向模型原本的答案),
 兩邊共同標注的句子中, <Stat k="autoLineOkPct" /> 的時間差在 1 秒內。
 其餘差異多為開頭或結尾少標一句, 或時間點偏差數秒。
 
-## 4. 人工審核
+<h2 id="step-4">4. 人工審核</h2>
 
 標注工具 [/annotate/](/annotate/) 可以一邊播放影片一邊標記每一句的時間點, 也可以直接修改模型初稿;
 存檔時透過 GitHub API commit 回 repo, 也支援手機操作。
@@ -44,7 +48,7 @@ GitHub Actions 每日排程以 yt-dlp 掃描官方頻道, 新增的 shorts 寫�
 審核完成的定稿同時是對齊演算法的評估資料: 依影片 ID 固定分成 dev 與 test 兩組,
 調整演算法時只參考 dev, test 保留到最終驗收才使用, 以避免過度擬合。
 
-## 5. 衍生資料
+<h2 id="step-5">5. 衍生資料</h2>
 
 標注檔更新後, `sync-derived` workflow 約在半分鐘內重新產生歌詞頁所需的資料:
 各首歌的現場片段 (依 Live / MV / THE FIRST TAKE 等版本分類)、完整 Live 與扭蛋卡池。
@@ -53,22 +57,24 @@ GitHub Actions 每日排程以 yt-dlp 掃描官方頻道, 新增的 shorts 寫�
 
 `check_sync.py` 檢查各處的鏡像檔與來源是否一致, 並驗證主要資料檔的結構; CI 每次都會執行, 不一致時直接失敗。
 
-## 6. 靜態建置
+<h2 id="step-6">6. 靜態建置</h2>
 
 網站以 Astro 輸出純靜態頁面。翻譯以 Markdown 撰寫, frontmatter 由 schema 檢查;
 頁面上的統計數字 (包括本頁) 都在建置時由 JSON 計算。
-每次推送後, CI 執行 `astro check` 型別檢查與 `astro build`, 並以 Playwright 在桌機 1440 與手機 390 兩種寬度
-測試每一頁, 檢查 console 錯誤、橫向捲動與主要區塊是否正常。
+每次推送後, CI 執行 `astro check` 型別檢查與 `astro build`, 並以 Playwright 在桌機與手機兩種寬度測試每一頁,
+檢查 console 錯誤、橫向捲動、互動、效能預算與版面位移。
 
-## 7. 部署
+<h2 id="step-7">7. 部署</h2>
 
 Vercel 為每個分支建立預覽網址, 確認無誤後再合併; `main` 分支自動部署為正式站。
 整套流程共使用 <Stat k="workflows" /> 支 GitHub Actions workflow。
 
-## 設計考量
+<h2 id="design">設計考量</h2>
 
 - **純靜態網站**: 不需要維運後端, 資料全部存放在 repo, 每次變動都有 git 紀錄可以追溯。
 - **模型初稿搭配人工審核**: 模型初稿還不足以直接上線, 但能把逐支從零標注變成只修正有疑問的部分, 人工時間集中在低可信度的片段。
 - **統計數字不寫死**: 本頁與[關於](/about/)頁的數字都在建置時計算, 資料更新後自動反映。
 
 原始碼: [GitHub](https://github.com/dereknir/NCA)
+
+</PipelineLayout>

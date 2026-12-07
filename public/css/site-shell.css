@@ -384,6 +384,14 @@ a.sh-card:hover, a.sh-card:focus-visible { border-color: var(--sh-gold); transla
 .sh-cli-phone { width: 18px; height: 24px; image-rendering: pixelated; }
 .sh-cli-pill .gt { color: var(--sh-ink3); }
 .sh-cli-pill .hint { color: var(--sh-ink3); }
+.sh-cli-pill .k { display: none; }
+/* 滑鼠裝置: 左邊留白放不下整顆提示時 (內容最寬 1072px) 縮成一格「/」, 再放不下就藏起來 (按 / 照樣打開, 頁尾 ? 查得到) — 不蓋內文 */
+@media (pointer: fine) and (max-width: 1599px) {
+  .sh-cli-pill:not(.sh-cli-pill--phone) { width: 36px; padding: 0; justify-content: center; }
+  .sh-cli-pill:not(.sh-cli-pill--phone) > span:not(.k) { display: none; }
+  .sh-cli-pill:not(.sh-cli-pill--phone) .k { display: inline; font-size: 14px; color: var(--sh-ink2); }
+}
+@media (pointer: fine) and (max-width: 1149px) { .sh-cli:not(.open):has(.sh-cli-pill:not(.sh-cli-pill--phone)) { display: none; } }
 .sh-cli-panel { display: none; }
 .sh-cli.open { left: 0; right: 0; bottom: 0; }
 .sh-cli.open .sh-cli-pill { display: none; }

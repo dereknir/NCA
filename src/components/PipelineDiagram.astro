@@ -2,6 +2,8 @@
 // 資料流程圖: 像素風 SVG, 數字由 getPipelineStats() 在 build 時帶入
 import { getPipelineStats, pct, fmt } from '../lib/pipelineStats';
 
+interface Props { aside?: boolean }
+const { aside = false } = Astro.props;
 const s = await getPipelineStats();
 
 const STEPS: Array<{ title: string; sub: string; stat: string }> = [
@@ -22,13 +24,14 @@ const loopX = BOX_W + 22;
 const loopTop = y(2) + BOX_H / 2, loopBot = y(3) + BOX_H / 2;
 ---
 
-<figure class="pd">
+<figure class:list={['pd', { 'pd--aside': aside }]}>
   <svg viewBox={`0 0 ${W} ${H}`} role="img" shape-rendering="crispEdges"
     aria-labelledby="pd-title pd-desc">
     <title id="pd-title">NCA 資料流程</title>
     <desc id="pd-desc">{STEPS.map((st, i) => `${i + 1}. ${st.title}: ${st.sub}, ${st.stat}`).join('; ')}</desc>
 
     {STEPS.map((st, i) => (
+      <a href={`#step-${i + 1}`} class="pd-step" data-step={i + 1} aria-label={`${i + 1}. ${st.title}`}>
       <g transform={`translate(8 ${y(i)})`}>
         {/* 像素陰影: 往右下偏 4px 的實心塊, 不用模糊 */}
         <rect x="4" y="4" width={BOX_W} height={BOX_H} class="pd-shadow" />
@@ -39,6 +42,7 @@ const loopTop = y(2) + BOX_H / 2, loopBot = y(3) + BOX_H / 2;
         <text x="62" y="41" class="pd-s">{st.sub}</text>
         <text x="62" y="56" class="pd-v">{st.stat}</text>
       </g>
+      </a>
     ))}
 
     {/* 往下的箭頭: 一格一格的像素方塊 */}
@@ -62,8 +66,8 @@ const loopTop = y(2) + BOX_H / 2, loopBot = y(3) + BOX_H / 2;
     </g>
   </svg>
   <figcaption class="pd-cap">
-    右邊那條線: 我審完的定稿, 回頭當模型的考卷。數字是這次 build 時從 repo 裡的資料算的
-    {s.scrapedAt && <>(shorts 最近一次抓在 {s.scrapedAt})</>}。
+    金色線段: 人工定稿回頭作為對齊演算法的評估資料。數字在每次建置時由 repo 內的資料計算
+    {s.scrapedAt && <>(shorts 最近更新於 {s.scrapedAt})</>}。
   </figcaption>
 </figure>
 
@@ -80,4 +84,13 @@ const loopTop = y(2) + BOX_H / 2, loopBot = y(3) + BOX_H / 2;
   .pd-arrow rect { fill: var(--sh-ink3); }
   .pd-loop rect { fill: var(--sh-gold); }
   .pd-cap { margin-top: 12px; font: .875rem/1.7 var(--sh-read); color: var(--sh-ink3); text-align: center; }
+  .pd--aside { margin: 0; max-width: 360px; }
+  .pd--aside .pd-cap { text-align: left; font-size: .8rem; }
+  .pd-step { cursor: pointer; }
+  .pd-step .pd-box, .pd-step .pd-t { transition: stroke .2s, fill .2s; }
+  .pd-step:hover .pd-box, .pd-step:focus-visible .pd-box { stroke: var(--sh-ink3); }
+  .pd-step:focus-visible { outline: none; }
+  .pd-step.is-on .pd-box { stroke: var(--sh-gold); }
+  .pd-step.is-on .pd-t { fill: var(--sh-gold); }
+  @media (prefers-reduced-motion: reduce) { .pd-step .pd-box, .pd-step .pd-t { transition: none; } }
 </style>
