@@ -205,6 +205,12 @@ scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型�
 
 ### 素材與致謝
 
-行星 shader 改編自 Deep-Fold「PixelPlanets」(MIT) 的 Unity 移植版 hmcGit/UniPixelPlanet (MIT);
-像素字型 fusion-pixel-font (OFL-1.1);內文字型 jf open 粉圓 (OFL-1.1) 與 DotGothic16 (OFL-1.1);
-日本地圖 dataofjapan/land (Natural Earth,公有領域)。歌詞與影片版權屬原權利人,影片一律以 YouTube 官方 IFrame 嵌入。
+| 素材 | 用在 | 授權 |
+|---|---|---|
+| [PixelPlanets](https://github.com/Deep-Fold/PixelPlanets) (Deep-Fold),經 Unity 移植版 [UniPixelPlanet](https://github.com/hmcGit/UniPixelPlanet) (hmcGit) 改編 | `/galaxy/` 的行星 shader | MIT |
+| [fusion-pixel-font](https://github.com/TakWolf/fusion-pixel-font) | 標題與介面的像素字 | OFL-1.1 |
+| [jf open 粉圓](https://github.com/justfont/open-huninn-font) | 內文 | OFL-1.1 |
+| [DotGothic16](https://github.com/fontworks-fonts/DotGothic16) | 演出頁、指令列的日文像素字 | OFL-1.1 |
+| [dataofjapan/land](https://github.com/dataofjapan/land) (源自 [Natural Earth](https://www.naturalearthdata.com/)) | 出演足跡的日本地圖 | 公有領域 |
+
+歌詞與影片的著作權屬於原權利人。影片一律以 YouTube 官方 IFrame 嵌入播放。
