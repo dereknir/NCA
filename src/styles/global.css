@@ -377,6 +377,9 @@ body {
   color: #d4dcf0;
 }
 .prose p + p { margin-top: 1.4rem; }
+/* 歌詞頁: 介紹 / 筆記的段落跟同一欄的現場熱度圖、歌詞一樣寬 (896px), 不套上面的 36em —
+   上下都是滿寬的區塊, 只有段落縮在 720px 會像提早換行 (2026-12 Derek 拍板只改歌詞頁, 日記 / 作品集照舊) */
+.prose[data-song-content] :is(p, li, blockquote) { max-width: none; }
 /* 表格: td 內容跟內文同聲 (粉圓); th 表頭維持像素 = 「標題是機器的聲音」規則 */
 .prose td {
   font-family: 'openhuninn', 'OH-fb', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
