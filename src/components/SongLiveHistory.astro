@@ -9,7 +9,7 @@ const tourLabel = (r: { year: string; title: string }) => `${r.year} ${r.title}`
 // 有發行前就唱的: 起算點是第一次演出, 不能寫「發行後」
 const since = h.early > 0 ? '首次演出後' : '發行後';
 const posText = (r: { pos: number | null; total: number; before: boolean; early: boolean }) =>
-  r.pos !== null ? `第 ${r.pos} 首 (共 ${r.total} 首)${r.early ? ', 發行前' : ''}` : r.before ? '發行前' : '未演出';
+  r.pos !== null ? `第 ${r.pos} 首 (共 ${r.total} 首)${r.early ? ', 發行前' : ''}` : r.before ? '尚未發行' : '未演出';
 ---
 {h.sung > 0 && (
   <section class="lh" aria-labelledby="lh-title">
@@ -39,7 +39,8 @@ const posText = (r: { pos: number | null; total: number; before: boolean; early:
         {[...h.rows].reverse().map(r => (
           <li class:list={{ off: r.pos === null }}>
             <span class="lh-t">{tourLabel(r)}</span>
-            <span class="lh-p">{r.pos !== null ? `第 ${r.pos} / ${r.total} 首` : r.before ? '發行前' : '—'}{r.early ? ' (發行前)' : ''}{r.stops ? ` · ${r.stops} 場` : ''}</span>
+            {/* 只有唱過的列出場數; 沒唱: 發行後 = —, 發行前 = 尚未發行 */}
+            <span class="lh-p">{r.pos !== null ? `第 ${r.pos} / ${r.total} 首${r.early ? ' (發行前)' : ''}${r.stops ? ` · ${r.stops} 場` : ''}` : r.before ? '尚未發行' : '—'}</span>
           </li>
         ))}
       </ul>
