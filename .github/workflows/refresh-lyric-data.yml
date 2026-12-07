@@ -2,7 +2,7 @@ name: Refresh lyric derived data (md push)
 
 # 觸發: 有人 push 到 src/content/translations/**.md
 # (例如 in-page editor 存了 zh / ja 改動, 或手動 commit md)
-# → 這個 workflow 立刻重跑 lyrics.json + 歌詞宇宙 + KWIC + annotator 同步.
+# → 這個 workflow 立刻重跑 lyrics.json + 待審清單 + 歌詞宇宙 + KWIC + annotator 同步.
 #
 # 星圖 (embed_star_map.py) 不在這裡跑, 太重 (e5-large 模型 2GB, ~5-10 分).
 # 星圖走「累積幾次改動再手動 run」的 cadence.
@@ -50,6 +50,10 @@ jobs:
       - name: Export lyrics.json (md → data/lyrics.json, 並鏡像到 public/annotate/)
         run: python scripts/export_lyrics_json.py
 
+      # 新歌 md 一進來, 標題 hashtag / 歌詞比對就能對到它 → 待審清單立刻重建, 不用等隔天 02:17 抓 shorts
+      - name: Rebuild annotation queue (新歌的 shorts 馬上歸到那首歌)
+        run: python annotation/build_annotation_queue.py
+
       - name: Analyze → lyric_universe.json + inject into HTML
         run: python scripts/analyze_lyrics.py
 
@@ -77,6 +81,9 @@ jobs:
                   public/lyric-universe/index.html \
                   public/kwic/index.html \
                   public/annotate/lyrics.json \
+                  annotation/annotation_queue.json \
+                  annotation/review_queue.json \
+                  public/annotate/annotation_queue.json \
                   src/data/full_live.json \
                   data/site_charset.txt \
                   public/fonts/ \
