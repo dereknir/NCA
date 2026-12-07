@@ -1,0 +1,9 @@
+---
+// 資料流程頁的導言 (版本 B): 跟下面兩欄同寬, 字小一號、行距收緊
+---
+<div class="pl-lead"><slot /></div>
+<style>
+  .pl-lead { margin: 0 0 48px; max-width: none; }
+  .pl-lead :global(p) { max-width: none; margin: 0 0 .9em; font-size: 1.0625rem; line-height: 1.95; color: var(--sh-ink2); }
+  .pl-lead :global(p:last-child) { margin-bottom: 0; }
+</style>

@@ -15,7 +15,12 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content } = await render(project);
-const { title, description, coverImage, coverOnPage, demoUrl, githubUrl, techStack, publishDate } = project.data;
+const { title, description, coverImage, coverOnPage, demoUrl, techStack, publishDate } = project.data;
+
+// 字數: 跟日記頁同一套 — 中日文一個字算一個, 英數一個詞算一個 (HTML / 元件標籤、連結網址不算); 一分鐘讀 400 字左右
+const plain = (project.body ?? '').replace(/<[^>]+>/g, ' ').replace(/\]\([^)]*\)/g, ']');
+const words = (plain.match(/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/g)?.length ?? 0) + (plain.match(/[A-Za-z0-9]+/g)?.length ?? 0);
+const minutes = Math.max(1, Math.round(words / 400));
 
 // 使用可選鏈確保類型安全
 const fullDescription = `${description} 使用技術：${techStack?.slice(0, 4).join('、') ?? ''}${(techStack?.length ?? 0) > 4 ? ' 等' : ''}。`;
@@ -31,10 +36,13 @@ const fullDescription = `${description} 使用技術：${techStack?.slice(0, 4).
 >
   <PageHero slot="hero" planet="belt" compact title={title} desc={description} cmd="cat README.md"
     path={`~/belt/projects/${project.id}`}
-    chips={[[new Date(publishDate).toLocaleDateString('zh-TW', { timeZone: 'UTC' })]]}
+    chips={[
+      [new Date(publishDate).toLocaleDateString('zh-TW', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' })],
+      ...(words ? [[words.toLocaleString('zh-TW'), ` 字 · 約 ${minutes} 分鐘`] as [string, string]] : []),
+    ]}
+    tags={techStack}
     actions={[
       ...(demoUrl ? [{ label: '查看 Demo', href: demoUrl, primary: true, external: true }] : []),
-      ...(githubUrl ? [{ label: 'GitHub 原始碼', href: githubUrl, external: true }] : []),
     ]} />
   <article>
     {coverImage && coverOnPage && (
@@ -51,15 +59,6 @@ const fullDescription = `${description} 使用技術：${techStack?.slice(0, 4).
         />
       )
     )}
-
-    <div class="mb-8">
-      <h2 class="sh-label">技術棧</h2>
-      <div class="flex flex-wrap gap-2">
-        {techStack.map(tech => (
-          <span class="sh-tag">{tech}</span>
-        ))}
-      </div>
-    </div>
 
     <div class="prose max-w-none">
       <Content />
