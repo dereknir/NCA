@@ -117,7 +117,7 @@ npm run dev        # http://localhost:4321
 | `/gacha/` | 歌詞卡扭蛋 | `public/gacha/` |
 | `/galaxy/` | 各區塊入口 (shader 行星) | `public/galaxy/` |
 | `/diary/` `/projects/` `/about` | 日記、作品集、關於 | `src/content/` |
-| `/annotate/` | **內部工具**: shorts 時間點標注 | `public/annotate/index.html` |
+| `/annotate/` | **內部工具** (需 GitHub token 才能進入): shorts 時間點標注 | `public/annotate/index.html` |
 | `/admin/` | **內部工具**: 透過 GitHub API 編輯內容 | `src/pages/admin/` |
 
 ### 技術
