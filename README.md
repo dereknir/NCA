@@ -31,7 +31,7 @@
 flowchart LR
   YT[YouTube shorts] -->|yt-dlp 每日排程| RAW[nishina_shorts.json]
   RAW -->|ASR 逐字稿 + 模糊比對| AUTO[模型初稿<br/>歌詞行 · 時間點 · 評級]
-  AUTO -->|人工審核 · 內部標注工具| GOLD[shorts_anchors.json<br/>人工定稿]
+  AUTO -->|人工審核| GOLD[shorts_anchors.json<br/>人工定稿]
   GOLD -.->|dev / test / fresh 評估集| AUTO
   GOLD -->|GitHub Actions| DER[歌詞頁用的衍生資料]
   MD[翻譯 Markdown] --> DER
