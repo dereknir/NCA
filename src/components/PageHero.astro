@@ -30,10 +30,11 @@ interface Props {
   coverTransition?: string;            // 跟列表頁縮圖同名, 換頁時封面接續
   orb?: boolean;
   compact?: boolean;
+  tags?: string[];                       // 一格一格的標籤 (例如作品的技術棧), 排在資訊那行下面
 }
 
 const {
-  planet, title, titleLang, desc, cmd = 'cat README', chips = [], actions = [],
+  planet, title, titleLang, desc, cmd = 'cat README', chips = [], actions = [], tags = [],
   variant = 'page', width = 'wide', cover, coverAlt = '', coverTransition, orb = true, compact = false,
 } = Astro.props;
 const p = PLANETS[planet];
@@ -78,6 +79,9 @@ const acts = actions.toSorted((a, b) => Number(!!b.primary) - Number(!!a.primary
       <slot />
       {chips.length > 0 && (
         <p class="sh-facts">{chips.map(([num, label, href], i) => <>{i > 0 && <i aria-hidden="true">·</i>}{href ? <a href={href}><b>{num}</b>{label}</a> : <span>{label ? <><b>{num}</b>{label}</> : num}</span>}</>)}</p>
+      )}
+      {tags.length > 0 && (
+        <ul class="sh-hero-tags" aria-label="技術">{tags.map(t => <li class="sh-tag">{t}</li>)}</ul>
       )}
       {acts.length > 0 && (
         <div class="sh-row">
