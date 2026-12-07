@@ -42607,8 +42607,12 @@
     "songId": "nishina-dress-code",
     "anchors": [
       {
-        "t": 0.0,
+        "t": 0,
         "line": 9
+      },
+      {
+        "t": 7.96,
+        "line": 10
       },
       {
         "t": 11.35,
@@ -42623,7 +42627,7 @@
         "line": 13
       }
     ],
-    "status": "auto",
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
@@ -42633,23 +42637,43 @@
     "songId": "nishina-adaada",
     "anchors": [
       {
-        "t": 0.0,
-        "line": 7
+        "t": 0.4,
+        "line": 11
       },
       {
-        "t": 3.96,
-        "line": 8
+        "t": 3.16,
+        "line": 12
       },
       {
-        "t": 9.7,
-        "line": 9
+        "t": 5.43,
+        "line": 13
       },
       {
-        "t": 19.07,
-        "line": 10
+        "t": 8.59,
+        "line": 14
+      },
+      {
+        "t": 10.49,
+        "line": 15
+      },
+      {
+        "t": 12.72,
+        "line": 16
+      },
+      {
+        "t": 15.15,
+        "line": 17
+      },
+      {
+        "t": 18.38,
+        "line": 18
+      },
+      {
+        "t": 20.22,
+        "line": 19
       }
     ],
-    "status": "auto",
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
@@ -42659,7 +42683,7 @@
     "songId": "nishina-wawon",
     "anchors": [
       {
-        "t": 1.1,
+        "t": 0,
         "line": 0
       },
       {
@@ -42711,7 +42735,7 @@
         "line": 12
       }
     ],
-    "status": "auto",
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
@@ -42761,53 +42785,22 @@
         "line": 18
       }
     ],
-    "status": "auto",
+    "status": "done",
     "versionType": null,
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
   },
   "-x5_kNu_R1E": {
-    "songId": "nishina-kedamono-no-friends",
-    "anchors": [
-      {
-        "t": 9.25,
-        "line": 22
-      },
-      {
-        "t": 19.9,
-        "line": 23
-      },
-      {
-        "t": 22.22,
-        "line": 24
-      },
-      {
-        "t": 24.7,
-        "line": 25
-      },
-      {
-        "t": 27.2,
-        "line": 26
-      },
-      {
-        "t": 29.9,
-        "line": 27
-      },
-      {
-        "t": 31.6,
-        "line": 28
-      },
-      {
-        "t": 37.12,
-        "line": 29
-      }
-    ],
-    "status": "auto",
+    "songId": "__live_song",
+    "anchors": [],
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
-    "autoGrade": "A"
+    "autoGrade": "A",
+    "liveSongId": "nishina-kedamono-no-friends",
+    "appearanceName": "WONDERLIVET2026（韓国）"
   },
   "ZwUZJGVaV30": {
     "songId": null,
