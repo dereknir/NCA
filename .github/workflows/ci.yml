@@ -6,10 +6,14 @@ name: CI (build + typecheck)
 #   - .astro / .ts 型別錯誤、content collection schema 不符 立刻知道
 #   - 62 頁靜態輸出能不能生出來 (Vercel 部署前先在這裡失敗)
 # 只讀, 不 commit 任何東西 → 不會跟資料 workflow 互相觸發。
+# 功能分支推上去不自動跑 (開發中反覆推, 本機已跑過相關測試; 預覽交給 Vercel)。
+# 要併之前手動觸發: gh workflow run ci.yml --ref <分支>, 綠燈才 fast-forward 併進 develop。
+# develop / main 有推送照樣自動跑, 另有每晚 03:30 的 nightly-develop。
 on:
   push:
     branches:
-      - '**'
+      - develop
+      - main
   pull_request:
   workflow_dispatch: {}
 

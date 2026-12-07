@@ -3,10 +3,14 @@ name: E2E (Playwright smoke)
 # 每頁在桌機 1440 / 手機 390 各開一次: 沒有 console error、沒有橫向捲動、主要區塊有出現。
 # 外部請求 (YouTube / GitHub API / Google Fonts) 在測試裡擋掉, 不吃網路。
 # 只讀, 不 commit 任何東西。
+# 功能分支推上去不自動跑 (開發中反覆推, 本機已跑過相關測試; 預覽交給 Vercel)。
+# 要併之前手動觸發: gh workflow run e2e.yml --ref <分支>, 綠燈才 fast-forward 併進 develop。
+# develop / main 有推送照樣自動跑, 另有每晚 03:30 的 nightly-develop。
 on:
   push:
     branches:
-      - '**'
+      - develop
+      - main
   pull_request:
   workflow_dispatch: {}
 
