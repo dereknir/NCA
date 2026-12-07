@@ -236,10 +236,33 @@
     #settingsPanel{right:10px;left:10px;width:auto;top:52px;position:fixed}
   }
   footer{padding:6px 18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);flex-shrink:0}
+  /* 門: 沒存過 token 的瀏覽器只看到這一頁, 工具本身藏起來 (這是內部工具, 不給一般訪客用) */
+  #gate{display:none}
+  body.gated > :not(#gate){display:none !important}
+  body.gated #gate{display:grid;place-items:center;min-height:100vh;padding:24px}
+  .gate-box{max-width:420px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px 24px}
+  .gate-box h1{font-size:18px;margin:0 0 10px}
+  .gate-box p{color:var(--dim);font-size:14px;line-height:1.8;margin:0 0 18px}
+  .gate-box label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
+  .gate-box input{width:100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;color:var(--text);font:14px ui-monospace,Menlo,monospace;padding:10px}
+  .gate-box button{margin-top:12px;width:100%;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:10px;font:inherit;font-size:14px;cursor:pointer;min-height:44px}
+  .gate-box a{color:var(--accent-text);font-size:13px}
+  .gate-err{color:#ff8a8a;font-size:13px;margin-top:10px}
 </style>
 <link rel="stylesheet" href="/css/scrollbar.css">
 </head>
 <body>
+<div id="gate" role="main">
+  <form class="gate-box" id="gateForm">
+    <h1>NCA 標注工具</h1>
+    <p>這是網站內部用的 shorts 時間點標注工具, 需要 GitHub token 才能使用。<br>想看這個網站, 請回到 <a href="/">首頁</a>。</p>
+    <label for="gateToken">GitHub Personal Access Token</label>
+    <input type="password" id="gateToken" autocomplete="off" placeholder="github_pat_...">
+    <button type="submit">進入</button>
+    <div class="gate-err" id="gateErr" hidden></div>
+  </form>
+</div>
+<script>try{ if(!localStorage.getItem('nishina-annotator-gh-token')) document.body.classList.add('gated'); }catch(e){ document.body.classList.add('gated'); }</script>
 
 <header>
   <button class="ghost m-only" id="queueToggle" aria-expanded="false" aria-controls="queuePanel">☰ 清單</button>
@@ -1960,6 +1983,22 @@ tokenClearBtn.onclick = () => {
   updateSyncStatus();
 };
 saveGhBtn.onclick = saveToGitHub;
+// 門: 貼上 token 才進得來; 先試抓一次 baseline 確認 token 有效
+document.getElementById('gateForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = document.getElementById('gateToken').value.trim();
+  const err = document.getElementById('gateErr');
+  if(!v){ err.textContent = '請貼上 token'; err.hidden = false; return; }
+  setToken(v);
+  fetchBaseline().then(() => {
+    document.body.classList.remove('gated');
+    updateSyncStatus();
+    renderQueue?.();
+  }).catch(ex => {
+    setToken('');
+    err.textContent = 'Token 無效: ' + ex.message; err.hidden = false;
+  });
+});
 // Esc 關設定面板
 document.addEventListener('keydown', e => {
   if(e.key === 'Escape' && !settingsPanel.hidden){ closeSettings(); }
