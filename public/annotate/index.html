@@ -45,6 +45,7 @@
   .badge{font-size:10px;padding:1.5px 6px;border-radius:99px;flex-shrink:0}
   .badge.done{background:rgba(57,192,127,.15);color:var(--ok)}
   .badge.skip{background:rgba(226,176,58,.15);color:var(--warn)}
+  .badge.wip{background:rgba(243,201,105,.16);color:#f3c969}
   .badge.auto{background:rgba(61,99,255,.18);color:#9fb6ff}
   #reviewBtn.on{background:rgba(61,99,255,.25);color:#fff;border-color:var(--accent)}
   #autoPanel{display:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.6}
@@ -271,6 +272,7 @@
   <span class="stats sync" id="syncStatus" data-state="idle">—</span>
   <button class="ghost" id="reviewBtn" title="只顯示機器標好、等你審核的 shorts">🤖 待審 <span id="reviewCount">0</span></button>
   <button class="ghost" id="conflictBtn" title="機器認出的歌跟佇列的 hashtag/歌詞配對不同 — 先確認歌對不對">⚠ 先確認歌 <span id="conflictCount">0</span></button>
+  <button class="ghost" id="wipBtn" aria-pressed="false" title="只顯示做到一半的 shorts: 打了時間點或確認了歌名、還沒按完成">✏️ 未完成 <span id="wipCount">0</span></button>
   <button class="ghost" id="blindBtn" aria-pressed="false" title="盲標: 一半的待審片段 (依影片 ID 固定挑, 不是我挑) 先藏起機器答案, 從零標 — 這些之後可以當「從零手標」的驗收資料">🙈 盲標</button>
   <span class="stats blind-prog" id="blindProg" aria-live="polite" hidden></span>
   <button class="ghost" id="runnerBtn" title="在這台電腦跑模型: 還沒跑過的 shorts 跑完直接進 🤖 待審 (需要本機助手, 見 scripts/runner/README.md)">🧠 跑模型 <span id="runnerCount"></span></button>
@@ -366,6 +368,7 @@ const S = {                       // 全域狀態
   // 每個 group 的收合狀態; 只記使用者「主動點過」的, 其餘用預設 (歌 group 展開 / __unmatched 收合)
   groupCollapsed: {},
   auto: {},                       // auto_anchors.json items (機器建議: 候選歌 / 逐字稿 / 信心)
+  wipOnly: false,                 // ✏️ 未完成 篩選 (跟 🤖 待審 互斥)
   reviewOnly: false,              // 🤖 待審 篩選: false | 'all' (所有 auto) | 'conflict' (只看歌有爭議的 auto)
   lyrHover: false,                // 滑鼠在歌詞欄上 → 播放時不自動捲 (避免跟打點搶畫面)
   lyrUserScrollAt: 0,             // 使用者最後一次手動捲歌詞欄的時間 (ms)
@@ -664,6 +667,7 @@ function renderQueue(){
   for(const items of Object.values(S.queue)){
     for(const it of items){
       const a = S.ann[it.videoId];
+      if(S.wipOnly && !isWip(it.videoId)) continue;          // ✏️ 未完成: 只看做到一半的
       if(S.reviewOnly && a?.status !== 'auto') continue;   // 🤖 待審模式只看機器標好的
       if(S.reviewOnly === 'conflict' && !isSongConflict(it.videoId)) continue;   // ⚠ 先確認歌: 只看 ASR 與佇列認歌不一致的
       const pipelineSid = TRUSTED_METHODS.has(it.matchMethod) ? it.songId : null;
@@ -698,7 +702,7 @@ function renderQueue(){
     // 保留使用者手動切換過的收合狀態; 沒切過就用預設
     // (歌 group 展開, 非歌 group + __unmatched + __others 都預設收合)
     const userToggled = S.groupCollapsed[sid];
-    const collapsed = userToggled !== undefined ? userToggled : (!S.reviewOnly && (isUnmatched || isOthers || isNonSong));
+    const collapsed = userToggled !== undefined ? userToggled : (!S.reviewOnly && !S.wipOnly && (isUnmatched || isOthers || isNonSong));
     const g = document.createElement('div');
     g.className = 'song-group'
       + (isUnmatched ? ' unmatched' : '')
@@ -732,7 +736,8 @@ function renderQueue(){
             ${isUnmatched ? `<span class="method ${method}">${METHOD_LABEL[method]||method}</span>` : ''}
           </div>
         </div>
-        ${a?.status==='done' ? '<span class="badge done">完成</span>' :
+        ${isWip(it.videoId) ? '<span class="badge wip" title="做到一半, 還沒按完成">進行中</span>' :
+          a?.status==='done' ? '<span class="badge done">完成</span>' :
           a?.status==='skip' ? '<span class="badge skip">略過</span>' :
           a?.status==='auto' ? `<span class="badge auto" title="機器標注, 待審核${a.songConfirmed?' · 歌名已人工確認':''}">${S.auto[it.videoId]?.peer?'🎧':'🤖'} ${a.autoGrade||''}${(l => l ? ` · ${l}` : '')(S.auto[it.videoId]?.peer ? '' : confLevel(it.videoId))}${a.songConfirmed?' ✓歌名':''}</span>` : ''}`;
       row.onclick = ()=> loadShort(it);
@@ -742,12 +747,18 @@ function renderQueue(){
   }
 }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+/* 做到一半: 還沒按完成, 但已經打了時間點 / 確認了歌名 / 在盲標中 (只是點開看過不算) */
+function isWip(vid){
+  const a = S.ann[vid];
+  return !!a && a.status === 'pending' && !!((a.anchors && a.anchors.length) || a.songConfirmed || a.blind);
+}
 function updateProgress(){
   const all = Object.values(S.queue).flat();
   const done = all.filter(x=>S.ann[x.videoId]?.status==='done').length;
   const auto = all.filter(x=>S.ann[x.videoId]?.status==='auto').length;
   document.getElementById('progress').textContent = `${done} / ${all.length} 已標注` + (auto ? ` · 🤖 ${auto} 待審` : '');
   const rc = document.getElementById('reviewCount'); if(rc) rc.textContent = auto;
+  const wc = document.getElementById('wipCount'); if(wc) wc.textContent = all.filter(x => isWip(x.videoId)).length;
   const cc = document.getElementById('conflictCount');
   if(cc) cc.textContent = all.filter(x => S.ann[x.videoId]?.status==='auto' && isSongConflict(x.videoId)).length;
   renderBlindProg();
@@ -1299,6 +1310,7 @@ function renderAutoPanel(){
 }
 function setReviewMode(mode){
   S.reviewOnly = (S.reviewOnly === mode) ? false : mode;
+  if(S.reviewOnly) setWipOnly(false, true);
   document.getElementById('reviewBtn').classList.toggle('on', S.reviewOnly === 'all');
   document.getElementById('conflictBtn').classList.toggle('on', S.reviewOnly === 'conflict');
   renderDoneBtn();
@@ -1309,6 +1321,19 @@ function setReviewMode(mode){
   }
 }
 document.getElementById('reviewBtn').onclick = () => setReviewMode('all');
+function setWipOnly(on, quiet){
+  S.wipOnly = on;
+  const b = document.getElementById('wipBtn');
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if(quiet) return;
+  if(on && S.reviewOnly) setReviewMode(S.reviewOnly);   // 關掉 🤖 待審 / ⚠ 先確認歌
+  renderQueue();
+  if(on && !(S.cur && isWip(S.cur.videoId))){
+    const first = nextInQueue(x => isWip(x.videoId));
+    if(first) loadShort(first);
+  }
+}
+document.getElementById('wipBtn').onclick = () => setWipOnly(!S.wipOnly);
 document.getElementById('blindBtn').onclick = () => {
   S.blind = !S.blind;
   try{ localStorage.setItem(LS_BLIND_KEY, S.blind ? '1' : '0'); }catch(_){}
@@ -1874,6 +1899,7 @@ function finishCurrent(status){
   const st = x => S.ann[x.videoId]?.status;
   const next = S.reviewOnly
     ? nextReview()
+    : S.wipOnly ? nextInQueue(x => isWip(x.videoId))
     : nextInQueue(x => !S.ann[x.videoId] || st(x)==='pending' || st(x)==='auto');
   if(next) loadShort(next); else { renderQueue(); alert('佇列全部處理完了 🎉'); }
 }
