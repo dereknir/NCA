@@ -1,10 +1,10 @@
 {
   "meta": {
     "song_count": 45,
-    "short_count": 1193,
+    "short_count": 1197,
     "skipped": {
       "pending": 1,
-      "auto": 14,
+      "auto": 9,
       "skip": 0,
       "no_song": 0,
       "no_anchors": 7,
@@ -7383,6 +7383,53 @@
           {
             "t": 38.3,
             "line": 27
+          }
+        ]
+      },
+      {
+        "videoId": "FwSolzYaVQ0",
+        "title": "艶やかにさぁ魅惑の花になる",
+        "url": "https://www.youtube.com/shorts/FwSolzYaVQ0",
+        "thumbnail": "https://i.ytimg.com/vi/FwSolzYaVQ0/hqdefault.jpg",
+        "viewCount": 4300,
+        "versionType": "live",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0.4,
+            "line": 11
+          },
+          {
+            "t": 3.16,
+            "line": 12
+          },
+          {
+            "t": 5.43,
+            "line": 13
+          },
+          {
+            "t": 8.59,
+            "line": 14
+          },
+          {
+            "t": 10.49,
+            "line": 15
+          },
+          {
+            "t": 12.72,
+            "line": 16
+          },
+          {
+            "t": 15.15,
+            "line": 17
+          },
+          {
+            "t": 18.38,
+            "line": 18
+          },
+          {
+            "t": 20.22,
+            "line": 19
           }
         ]
       },
@@ -25445,6 +25492,57 @@
         ]
       },
       {
+        "videoId": "xppnq3ZRd9k",
+        "title": "蔓越莓果醬果醬",
+        "url": "https://www.youtube.com/shorts/xppnq3ZRd9k",
+        "thumbnail": "https://i.ytimg.com/vi/xppnq3ZRd9k/hqdefault.jpg",
+        "viewCount": 4400,
+        "versionType": null,
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0.55,
+            "line": 9
+          },
+          {
+            "t": 1.97,
+            "line": 10
+          },
+          {
+            "t": 2.91,
+            "line": 11
+          },
+          {
+            "t": 5.05,
+            "line": 12
+          },
+          {
+            "t": 7.51,
+            "line": 13
+          },
+          {
+            "t": 9.87,
+            "line": 14
+          },
+          {
+            "t": 11.21,
+            "line": 15
+          },
+          {
+            "t": 12.18,
+            "line": 16
+          },
+          {
+            "t": 14.42,
+            "line": 17
+          },
+          {
+            "t": 16.8,
+            "line": 18
+          }
+        ]
+      },
+      {
         "videoId": "dgtjQoHl3O8",
         "title": "And when the game’s over, just say hello",
         "url": "https://www.youtube.com/shorts/dgtjQoHl3O8",
@@ -33655,6 +33753,69 @@
         ]
       },
       {
+        "videoId": "TNZZNDyi7pM",
+        "title": "誤魔化し笑う私は24/7",
+        "url": "https://www.youtube.com/shorts/TNZZNDyi7pM",
+        "thumbnail": "https://i.ytimg.com/vi/TNZZNDyi7pM/hqdefault.jpg",
+        "viewCount": 2600,
+        "versionType": "live",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 0
+          },
+          {
+            "t": 3.28,
+            "line": 1
+          },
+          {
+            "t": 6.09,
+            "line": 2
+          },
+          {
+            "t": 9.02,
+            "line": 3
+          },
+          {
+            "t": 11.38,
+            "line": 4
+          },
+          {
+            "t": 14.12,
+            "line": 5
+          },
+          {
+            "t": 17.22,
+            "line": 6
+          },
+          {
+            "t": 20.42,
+            "line": 7
+          },
+          {
+            "t": 23.22,
+            "line": 8
+          },
+          {
+            "t": 31.18,
+            "line": 9
+          },
+          {
+            "t": 35.48,
+            "line": 10
+          },
+          {
+            "t": 38.28,
+            "line": 11
+          },
+          {
+            "t": 41.17,
+            "line": 12
+          }
+        ]
+      },
+      {
         "videoId": "eDOzHPSr5xg",
         "title": "ai, I’ve learned it’s a part of me",
         "url": "https://www.youtube.com/shorts/eDOzHPSr5xg",
@@ -39943,6 +40104,37 @@
           {
             "t": 28.8,
             "line": 35
+          }
+        ]
+      },
+      {
+        "videoId": "UTUUVx1bsX0",
+        "title": "せめて最後は綺麗にリボンをかける",
+        "url": "https://www.youtube.com/shorts/UTUUVx1bsX0",
+        "thumbnail": "https://i.ytimg.com/vi/UTUUVx1bsX0/hqdefault.jpg",
+        "viewCount": 6500,
+        "versionType": "live",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 9
+          },
+          {
+            "t": 7.96,
+            "line": 10
+          },
+          {
+            "t": 11.35,
+            "line": 11
+          },
+          {
+            "t": 15.53,
+            "line": 12
+          },
+          {
+            "t": 19.64,
+            "line": 13
           }
         ]
       },

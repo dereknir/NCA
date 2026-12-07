@@ -1,11 +1,11 @@
 {
   "meta": {
-    "total": 156,
+    "total": 157,
     "by_category": {
       "daily": 5,
       "cover": 5,
       "promo": 57,
-      "live_song": 53,
+      "live_song": 54,
       "mc": 10,
       "travel": 9,
       "yearly": 6,
@@ -708,7 +708,7 @@
     "live_song": {
       "displayName": "出演演唱",
       "emoji": "🎸",
-      "count": 53,
+      "count": 54,
       "shorts": [
         {
           "videoId": "w4JjAipFj1k",
@@ -1268,6 +1268,19 @@
           "appearanceName": null,
           "songId": null,
           "songTitle": null
+        },
+        {
+          "videoId": "-x5_kNu_R1E",
+          "title": "🇰🇷🎤🐾📸",
+          "url": "https://www.youtube.com/shorts/-x5_kNu_R1E",
+          "thumbnail": "https://i.ytimg.com/vi/-x5_kNu_R1E/hqdefault.jpg",
+          "viewCount": 3700,
+          "versionType": "live",
+          "instrumental": false,
+          "anchors": [],
+          "appearanceName": "WONDERLIVET2026（韓国）",
+          "songId": "nishina-kedamono-no-friends",
+          "songTitle": "ケダモノのフレンズ"
         },
         {
           "videoId": "HTclEsGBcwI",
