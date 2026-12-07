@@ -81,6 +81,14 @@ jobs:
           REPORT_PATH="$RUNNER_TEMP/news_report.txt" python scripts/news_sentinel.py || true
           [ -f "$RUNNER_TEMP/news_report.txt" ] || echo "[news] ⚠ 哨兵執行失敗 (網路/解析), 見 workflow log" > "$RUNNER_TEMP/news_report.txt"
 
+      # Apple Music 上にしな名下多了站上沒有的歌 → 日報列「★ 新歌」, 每天列到建好翻譯檔為止
+      # (放在 build_annotation_queue 之後: 要數未匹配的 shorts 裡有幾支帶 #歌名)
+      - name: Sentinel — Apple Music 新歌
+        continue-on-error: true
+        run: |
+          REPORT_PATH="$RUNNER_TEMP/release_report.txt" python scripts/release_sentinel.py || true
+          [ -f "$RUNNER_TEMP/release_report.txt" ] || echo "[release] ⚠ 哨兵執行失敗, 見 workflow log" > "$RUNNER_TEMP/release_report.txt"
+
       - name: Rebuild live 三頁 (news 有新條目時跟著更新; 冪等)
         run: python live/inject.py
 
@@ -116,7 +124,8 @@ jobs:
                   src/data/setlists.json \
                   live/eplus_state.json \
                   live/upcoming.json \
-                  live/data/nishina_news_classified.json
+                  live/data/nishina_news_classified.json \
+                  data/apple_tracks.json
           if git diff --staged --quiet; then
             echo "committed=no" >> $GITHUB_OUTPUT
             echo "→ nothing to commit"
@@ -147,7 +156,7 @@ jobs:
           else:
               lines.append('[shorts] 無新增')
           reports = {}
-          for key in ['news', 'eplus']:
+          for key in ['release', 'news', 'eplus']:
               p = os.path.join(tmp, f'{key}_report.txt')
               r = open(p, encoding='utf-8').read().strip() if os.path.exists(p) \
                   else f'[{key}] ⚠ 無報告 (步驟未執行?)'
@@ -165,6 +174,9 @@ jobs:
           news_n = num(reports['news'], r'新增 (\d+) 條', '0')
           ep_n = num(reports['eplus'], r'新場次 (\d+) 筆', '0')
           summary = f"shorts +{d['count']} · news +{news_n} · eplus " + (f"★{ep_n} 新場次" if ep_n != '0' else '無新')
+          new_songs = re.findall(r'★ 新歌: (.+?) \(', reports['release'])
+          if new_songs:
+              summary = f"★ 新歌 {'、'.join(new_songs)} · " + summary
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
               f.write(f'summary={summary}\n')
           PYEOF
