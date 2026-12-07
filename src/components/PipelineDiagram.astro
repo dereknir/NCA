@@ -85,6 +85,7 @@ const loopTop = y(2) + BOX_H / 2, loopBot = y(3) + BOX_H / 2;
   .pd-loop rect { fill: var(--sh-gold); }
   .pd-cap { margin-top: 12px; font: .875rem/1.7 var(--sh-read); color: var(--sh-ink3); text-align: center; }
   .pd--aside { margin: 0; max-width: 360px; }
+  .pd--aside svg { margin-left: -8px; }   /* 方框在 svg 裡往右縮了 8px (留陰影), 拉回來跟上面的文字左緣對齊 */
   .pd--aside .pd-cap { text-align: left; font-size: .8rem; }
   .pd-step { cursor: pointer; }
   .pd-step .pd-box, .pd-step .pd-t { transition: stroke .2s, fill .2s; }
