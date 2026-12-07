@@ -769,6 +769,27 @@ def write_out(out_path, data, indent=1):
 
 
 # ---------- 合併: A/B 級寫進 shorts_anchors.json (status=auto) ----------
+def needs_run(r, item, human, label, redo=False):
+    """這支要不要 (重) 跑模型。r: 既有機器結果 (沒有就 None); item: 佇列項目; human: shorts_anchors 那筆。"""
+    if r is None:
+        return True
+    # 佇列後來才把這支對到某首歌 (新歌上架、歌詞補齊後 hashtag / 歌詞比對命中), 舊結果是在沒有這首歌時跑的
+    # → 不用 --redo 也重跑, 🧠 跑模型直接會撿到。重跑後 queueSongId + matchMethod 就對上, 不會一直重跑。
+    qsid = item.get('songId') if item.get('matchMethod') in TRUSTED_METHODS else None
+    if qsid and not human.get('songConfirmed') and (
+            r.get('queueSongId') != qsid or r.get('matchMethod') not in TRUSTED_METHODS):
+        return True
+    if not redo:
+        return False
+    if r.get('model') != label:
+        return True
+    # 人工已確認歌名, 但這份結果是別首歌 (重標開始後才確認的) → 用確認的歌再跑一次
+    if human.get('songConfirmed') and human.get('songId') != r.get('songId'):
+        return True
+    # 舊版演算法的結果一律重跑 (v3 的頭尾延伸 / 換時間會改到幾乎每一支; 逐字時間沒存, 只能重新轉寫)
+    return r.get('algo', 1) < ALGO and not r.get('error')
+
+
 def merge(out_path, include_c=False):
     auto = json.loads(out_path.read_text(encoding='utf-8'))['items']
     anchors = json.loads(ANCHORS_F.read_text(encoding='utf-8'))
@@ -884,19 +905,7 @@ def main():
         # --redo 可中斷續跑: 已經用「同一個引擎+模型」重標過的跳過 (舊引擎的結果才重跑)
         label = model_label(args.model)
         def stale(v):
-            r = out['items'].get(v)
-            if r is None:
-                return True
-            if not args.redo:
-                return False
-            if r.get('model') != label:
-                return True
-            # 人工已確認歌名, 但這份結果是別首歌 (重標開始後才確認的) → 用確認的歌再跑一次
-            h = anchors_h.get(v, {})
-            if h.get('songConfirmed') and h.get('songId') != r.get('songId'):
-                return True
-            # 舊版演算法的結果一律重跑 (v3 的頭尾延伸 / 換時間會改到幾乎每一支; 逐字時間沒存, 只能重新轉寫)
-            return r.get('algo', 1) < ALGO and not r.get('error')
+            return needs_run(out['items'].get(v), items[v], anchors_h.get(v, {}), label, args.redo)
         ids = [v for v in items if anchors_h.get(v, {}).get('status') not in ('done', 'skip')
                and stale(v) and v not in excl]
         ids.sort(key=lambda v: (items[v]['group'] == '__unmatched', -(items[v].get('viewCount') or 0)))
