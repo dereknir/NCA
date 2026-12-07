@@ -1,63 +1,100 @@
-# NCA — にしな 歌詞翻譯與資料站
+# NCA
 
-**把日本歌手にしな的 YouTube shorts 對上歌詞: 影片唱到哪一句, 中文翻譯就亮到哪一句。**
+日本創作歌手 **にしな (nishina)** 的歌詞翻譯與現場影片資料站。歌詞頁會嵌入官方頻道的演唱會 shorts,
+並依照影片唱到的位置,逐句標示對應的歌詞與中文翻譯。
 
-正式站: **https://nca-red.vercel.app** · 這個站怎麼運作 (數字每次 build 自動更新): [/projects/how-nca-works/](https://nca-red.vercel.app/projects/how-nca-works/)
+[![CI](https://github.com/dereknir/NCA/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/dereknir/NCA/actions/workflows/ci.yml)
+[![E2E](https://github.com/dereknir/NCA/actions/workflows/e2e.yml/badge.svg?branch=develop)](https://github.com/dereknir/NCA/actions/workflows/e2e.yml)
+
+- 網站: https://nca-red.vercel.app
+- 資料流程與即時統計: [/projects/how-nca-works/](https://nca-red.vercel.app/projects/how-nca-works/)
 
 | | |
 |---|---|
 | ![首頁: 像素風的屋頂房間](docs/img/home.png) | ![歌詞頁: 歌曲資訊與介紹](docs/img/song.png) |
-| ![宇宙 hub: 每顆行星是一個區塊](docs/img/galaxy.png) | ![出演足跡: 按都道府縣畫在日本地圖上](docs/img/footprint.png) |
+| ![宇宙 hub: 每顆行星對應一個區塊](docs/img/galaxy.png) | ![出演足跡: 依都道府縣標在日本地圖上](docs/img/footprint.png) |
 
-## 這是什麼
+## 功能
 
-我是にしな的歌迷。一開始只是想把她的歌翻成中文, 後來發現官方頻道有上千支 shorts、大半是演唱會片段,
-就想: 如果歌詞頁可以直接放現場影片, 而且跟著唱到的那一句走, 聽歌的時候就能同時看到現場跟歌詞。
+- **歌詞翻譯**: 50 首歌的日文 / 羅馬拼音 / 繁體中文對照,可切換左右對照、只看歌詞、紙本閱讀模式。
+- **現場影片同步**: 歌詞頁嵌入對應的 shorts,播放時目前演唱的那一句會跟著標示;每一句也能列出唱過它的所有片段並連續播放。
+- **完整 Live**: 把同一場演出的多支 shorts 依歌詞位置接成整首,段落之間交叉淡化。
+- **演出資料**: 年表、公演史、出演足跡地圖、歷年巡演 setlist,以及每首歌在各次巡演中的演唱紀錄。
+- **歌詞分析**: 意象 / 色彩 / 詞彙統計 (歌詞宇宙)、KWIC 索引、以句向量繪製的歌詞星圖、從歌詞出題的單字卡。
+- **其他**: 主題標籤、年度回顧、歌詞卡扭蛋;支援加到手機主畫面,看過的頁面離線也能開啟。
 
-現在這個站有 50 首歌的日 / 羅馬拼音 / 中文對照翻譯、上千支對好時間點的片段 (現場、MV 都有)、
-可以從頭到尾「接」成一首的完整 Live、歷年巡演 setlist、出演足跡地圖、歌詞的詞彙與意象分析,
-外面包一層像素風的宇宙世界觀。
+## 運作方式
 
-## 架構
+歌詞與時間點的對應由「模型產生初稿、人工審核定稿」兩段完成:
 
 ```mermaid
 flowchart LR
-  YT[YouTube shorts] -->|yt-dlp 每天排程| RAW[nishina_shorts.json]
-  RAW -->|ASR 逐字稿 + 模糊比對| AUTO[模型初稿<br/>哪一句 · 第幾秒]
-  AUTO -->|/annotate/ 人工審| GOLD[shorts_anchors.json<br/>人工定稿]
-  GOLD -.->|dev / test 當考卷| AUTO
-  GOLD -->|sync-derived 約半分鐘| DER[歌詞頁用的衍生資料]
+  YT[YouTube shorts] -->|yt-dlp 每日排程| RAW[nishina_shorts.json]
+  RAW -->|ASR 逐字稿 + 模糊比對| AUTO[模型初稿<br/>歌詞行 · 時間點 · 評級]
+  AUTO -->|/annotate/ 人工審核| GOLD[shorts_anchors.json<br/>人工定稿]
+  GOLD -.->|dev / test / fresh 評估集| AUTO
+  GOLD -->|GitHub Actions| DER[歌詞頁用的衍生資料]
   MD[翻譯 Markdown] --> DER
-  DER --> ASTRO[Astro 靜態建置<br/>astro check · Playwright]
-  ASTRO --> V[Vercel<br/>分支預覽 · 正式站]
+  DER --> ASTRO[Astro 靜態建置]
+  ASTRO --> V[Vercel]
 ```
 
-- **資料**: Python 管線 + GitHub Actions 定期抓、算, 結果以 JSON commit 回 repo
-- **人工審核**: 自己寫的標注器 (`/annotate/`), 看著模型的初稿改, 存檔直接 commit 回 repo, 手機也能審
-- **網站**: Astro 7 純靜態輸出, 所有數字在 build 時從 JSON 算; Vercel 部署, 每個分支都有預覽網址
-- **品質**: CI 跑型別檢查、建置、鏡像檔一致性檢查, 加上 Playwright 每頁桌機 / 手機冒煙測試
+1. **取得影片**: GitHub Actions 每日以 yt-dlp 抓取官方頻道的 shorts 清單,依標題與 hashtag 初步分類。
+2. **產生初稿**: 在本機以語音辨識 (Qwen3-ASR,whisper 補漏) 轉出逐字稿,與歌詞做模糊比對,
+   得到「第幾句、第幾秒」的初稿,並依可信度評為 A / B / C。可以從標注頁一鍵在本機執行 (`scripts/local_runner.py`)。
+3. **人工審核**: 標注頁 `/annotate/` 依信心排序列出待審片段,修正後直接透過 GitHub API commit 回 repo,手機上也能操作。
+4. **產生衍生資料**: 定稿一推上去,Actions 重新產生歌詞頁、完整 Live、扭蛋使用的 JSON。
+5. **建置與部署**: Astro 輸出純靜態網站,由 Vercel 部署。
 
-## 為什麼這樣選
+人工定稿同時是對齊演算法的評估集,依影片 ID 固定切成 dev / test,另保留一組 fresh 作為最終驗收;
+`scripts/eval_golden.py` 會輸出完美率、句子 precision / recall、時間誤差等指標。
 
-- **純靜態, 不要後端**: 資料量不大 (全部 JSON 十幾 MB), 更新頻率是「每天一次」等級。靜態站沒有伺服器要顧,
-  每一次資料變動都有 git 紀錄, 出錯可以直接回到上一版。
-- **Astro**: 頁面大多是內容, 只有少數互動 (播放器、地圖、扭蛋)。Astro 預設不送 JS, 需要互動的地方才加,
-  content collection 的 schema 也幫我擋掉翻譯檔的格式錯誤。
-- **模型打草稿、人來審**: 演唱會音訊很難辨識, 我審核時大約一半的初稿可以直接採用 (看著初稿審, 會偏向模型的答案)。與其追求全自動,
-  不如讓模型把「從零開始標」變成「看一眼、改幾格」; 我審完的定稿再分成 dev / test 回頭評估模型。
-- **GitHub Actions 當排程器**: 抓資料、重算衍生檔都是幾分鐘的批次工作, 用 Actions 免費又跟 repo 綁在一起;
-  每支 workflow 只 commit 明確列出的檔案, 也不 push 自己的觸發路徑, 不會互相觸發成迴圈。
-- **像素風**: 一方面是喜歡, 一方面是字型子集化之後很輕 — 全站中日文像素字只收用得到的幾千字。
+## 技術選型
 
-## 怎麼跑起來
+- **純靜態、沒有後端**: 全部資料只有十幾 MB 的 JSON,更新頻率以天計。靜態輸出不需要維運伺服器,
+  每次資料變動都留有 git 紀錄,出問題可以直接回到上一個版本。
+- **Astro**: 頁面以內容為主,互動集中在播放器、地圖、扭蛋等少數元件。Astro 預設不送出 JavaScript,
+  content collection 的 schema 也能在建置時擋下格式錯誤的翻譯檔。
+- **模型初稿 + 人工審核**: 演唱會音訊有歡呼、樂器與即興,完全自動的對齊不夠可靠。
+  由模型先產生初稿,審核時約一半可以直接採用,其餘只需修正少數時間點。
+- **GitHub Actions 作為排程器**: 抓取與重算都是幾分鐘內完成的批次工作。
+  每支 workflow 只 commit 明確列出的檔案,也不推送會觸發自己的路徑,避免互相觸發成迴圈。
+- **像素字型按頁子集化**: 中日文像素字型在建置時依每一頁實際用到的字切成小檔,首頁字型約 30 KB。
+
+## 快速開始
+
+需要 Node 22。資料已經 commit 在 repo 內,只看網站不需要 Python。
 
 ```bash
-git clone https://github.com/dereknir/NCA.git && cd NCA
+git clone https://github.com/dereknir/NCA.git
+cd NCA
 npm install
 npm run dev        # http://localhost:4321
 ```
 
-需要 Node 22。資料都已經在 repo 裡, 不用跑 Python 也能開站; 要重算資料再看下面的「資料管線」。
+| 指令 | 用途 |
+|---|---|
+| `npm run build` | 靜態輸出到 `dist/` |
+| `npm run check` | `astro check` (TypeScript 與 content schema) |
+| `npm run test:e2e` | 建置後執行 Playwright 測試 |
+| `python scripts/check_sync.py` | 檢查鏡像檔一致、主要資料檔結構 (CI 也會執行) |
+| `python scripts/refresh_data.py` | 從翻譯 Markdown 重算歌詞衍生資料 |
+
+資料管線需要 Python 3.11 (`pip install -r requirements.txt`);語音辨識另見 `requirements-qwen.txt` 與 `requirements-ml.txt`。
+
+## 測試
+
+- **Playwright** (`tests/`): 每一頁在桌機 1440 與手機 390 寬度的冒煙測試,加上互動、效能預算、截圖比對、
+  無障礙對比、慢網路下的版面位移 (CLS) 等。外部請求 (YouTube、GitHub API) 在測試中以假資料取代。
+  `E2E_ALL=1` 會測所有歌曲頁;`PW_PORT` 可以指定預覽伺服器的埠號。
+- **pytest**: 對齊演算法的核心函式 (平假名轉換、對齊、時間修正、評級)。
+- **資料檢查**: `scripts/check_data.py` 驗證主要 JSON 的結構與相互參照,格式錯誤會讓 CI 失敗。
+
+## 部署
+
+- `main` 部署為正式站;`develop` 是開發分支 (GitHub 預設分支),所有分支在 Vercel 上都有預覽網址。
+- 設定環境變數 `SITE_URL` 後,sitemap、canonical、RSS 與分享圖的絕對網址會一起啟用;未設定時不輸出。
+- 安全標頭寫在 `vercel.json`;Content-Security-Policy 目前為 report-only。
 
 ---
 
@@ -67,114 +104,106 @@ npm run dev        # http://localhost:4321
 
 | 路徑 | 內容 | 來源 |
 |---|---|---|
-| `/translations/` | 50 首歌的日/羅馬拼音/繁中對照翻譯, 歌詞頁內嵌 Live Stage (shorts 影片 + 歌詞逐句同步) | `src/content/translations/*.md` + `src/data/shorts_by_song.json` |
+| `/translations/` | 歌詞翻譯與歌曲頁 (內嵌 Live Stage、現場履歷) | `src/content/translations/*.md` + `src/data/shorts_by_song.json` |
+| `/translations/tags/` | 主題標籤總覽與各主題歌單 | 翻譯檔 frontmatter 的 `tags` |
+| `/live/` → `timeline` `concerts` `footprint` | 年表 / 公演史 / 出演足跡 | `live/inject.py` + `live/data/*.json` |
+| `/live/full/` | 完整 Live | `src/data/full_live.json` (`scripts/build_full_live.py`) |
+| `/setlists/` | 歷年巡演曲目 | `scripts/scrape_setlists.py` |
 | `/lyric-universe/` | 歌詞宇宙: 意象 / 色彩 / 詞彙統計 | `scripts/analyze_lyrics.py` |
-| `/kwic/` | 歌詞索引 (KWIC, 依 lemma 倒排) | `scripts/build_kwic.py` |
-| `/star-map/` | 歌詞星圖: 句向量 → UMAP 2D → 星座分群 | `scripts/embed_star_map.py` (本機跑) |
-| `/setlists/` | 歷年巡演曲目清單 | `scripts/scrape_setlists.py` |
-| `/live/` → `timeline` `concerts` `footprint` | 年表 / 公演史 / 出演足跡 (日本地圖) | `live/inject.py` + `live/data/*.json` |
-| `/extras/` | 音樂之外的 shorts 分類展示 | `src/data/shorts_extras.json` |
-| `/gacha/` | 歌詞卡扭蛋 (canvas 像素卡) | `public/gacha/` |
-| `/galaxy/` | 太陽系 hub (shader 行星, 各頁入口) | `public/galaxy/` |
-| `/annotate/` | **內部工具**: shorts 歌詞時間點標注器 | `public/annotate/index.html` |
-| `/admin/` | **內部工具**: 透過 GitHub API 編輯內容的靜態後台 | `src/pages/admin/` |
+| `/kwic/` | 歌詞索引 (KWIC,依 lemma 倒排) | `scripts/build_kwic.py` |
+| `/star-map/` | 歌詞星圖: 句向量 → UMAP → 分群 | `scripts/embed_star_map.py` (本機執行) |
+| `/extras/` `/extras/flashcards/` | 音樂以外的 shorts、單字卡 | `src/data/shorts_extras.json`、歌詞 |
+| `/year/2026/` | 年度回顧 | 巡演、setlist、翻譯日期 |
+| `/gacha/` | 歌詞卡扭蛋 | `public/gacha/` |
+| `/galaxy/` | 各區塊入口 (shader 行星) | `public/galaxy/` |
 | `/diary/` `/projects/` `/about` | 日記、作品集、關於 | `src/content/` |
+| `/annotate/` | **內部工具**: shorts 時間點標注 | `public/annotate/index.html` |
+| `/admin/` | **內部工具**: 透過 GitHub API 編輯內容 | `src/pages/admin/` |
 
 ### 技術
 
-- **Astro 7** (static output) + **Tailwind CSS 4** + MDX; Node 22; `astro check` 做型別檢查
-- 像素字型: fusion-pixel (12/10/8px) 與 jf open 粉圓, 依全站字集子集化成 woff2 (`scripts/build_pixel_fonts.py`)
-- Python 3.11 資料管線 (`requirements.txt`; 重型 ML 另見 `requirements-ml.txt`)
-- 部署: Vercel 讀 `develop` 分支, `vercel.json` 指定 framework preset (astro)、build/dev 指令與輸出目錄
-
-### 本地開發
-
-```bash
-npm install
-npm run dev        # http://localhost:4321
-npm run build      # 靜態輸出到 dist/
-npm run check      # astro check (TS / content schema)
-npm run test:e2e   # build + Playwright 冒煙測試 (每頁 1440 / 390 各開一次; E2E_ALL=1 跑全部歌)
-PW_PORT=4331 npx playwright test   # 已經 build 過、4321 被佔走時換一個埠跑
-
-pip install -r requirements.txt      # 資料管線用
-python scripts/check_sync.py         # 驗證 public/annotate/ 鏡像與來源一致 (CI 也跑)
-```
+- **Astro 7** (static output)、Tailwind CSS 4、MDX;Node 22
+- 像素字型 fusion-pixel 與 jf open 粉圓,建置時依頁面子集化成 woff2 (`scripts/build_pixel_fonts.py`)
+- Python 3.11 資料管線;語音辨識在本機執行,不在 CI 中跑
+- Service worker 快取外殼、字型與看過的頁面 (`public/sw.js`)
 
 ### 目錄結構
 
 ```
 src/
-  content/translations/*.md   歌詞翻譯 (source of truth; frontmatter schema 在 src/content.config.ts)
+  content/translations/*.md   歌詞翻譯 (source of truth; schema 在 src/content.config.ts)
   content/diary, projects     日記、作品集
-  pages/                      Astro 路由; components/ layouts/ styles/
-  data/*.json                 build 時讀的衍生資料 (shorts_by_song, setlists, kwic_index, star_map …)
-  config.ts                   站名、導航、社群連結
+  pages/  components/  layouts/  lib/
+  data/*.json                 建置時讀取的衍生資料 (shorts_by_song、full_live、setlists、kwic_index、star_map …)
 public/
-  annotate/ gacha/ galaxy/ kwic/ lyric-universe/ star-map/ live/   不經 Astro 的靜態子站 (多為腳本注入資料的單檔 HTML)
-  covers/ fonts/ og/          封面圖、字型子集、OG 分享圖
-data/                         管線中繼檔 (lyrics.json, nishina_shorts*.json, site_charset.txt, vectors_q8.json)
-scripts/                      Python 管線 + 注入用 HTML 模板
-annotation/                   shorts 標注工作區 (HANDOFF.md 有完整背景)
-live/                         live 三頁的模板、資料、inject.py、eplus 哨兵 (DATA-REFRESH-POLICY.md)
-docs/                         設計討論與規格 (STAGE-SPEC.md 等)
-.github/workflows/            六支 Actions (見下)
+  annotate/ gacha/ galaxy/ kwic/ lyric-universe/ star-map/ live/   不經 Astro 的靜態子站 (由腳本注入資料)
+  covers/ fonts/ og/          封面、字型子集、分享圖
+data/                         管線中繼檔 (lyrics.json、nishina_shorts*.json、site_charset.txt …)
+scripts/                      Python 管線、HTML 模板、本機執行器 (runner/)
+annotation/                   標注工作區 (HANDOFF.md 有完整背景)
+live/                         演出頁的模板、資料、inject.py
+tests/                        Playwright 測試
+docs/                         設計文件與 README 截圖
+.github/workflows/            GitHub Actions (見下)
 ```
 
 ### 資料管線
 
-#### 歌詞 (md → 衍生資料)
+#### 歌詞 (Markdown → 衍生資料)
 ```
 src/content/translations/*.md
   └─ scripts/export_lyrics_json.py  → data/lyrics.json (+ 鏡像 public/annotate/lyrics.json)
        ├─ scripts/analyze_lyrics.py   → src/data/lyric_universe.json + public/lyric-universe/index.html
        ├─ scripts/build_kwic.py       → src/data/kwic_index.json + public/kwic/index.html
-       └─ scripts/embed_star_map.py   → src/data/star_map.json + public/star-map/index.html (本機, e5 模型)
+       └─ scripts/embed_star_map.py   → src/data/star_map.json + public/star-map/index.html (本機,e5 模型)
 scripts/build_site_charset.py → data/site_charset.txt → scripts/build_pixel_fonts.py → public/fonts/
 ```
-一鍵: `python scripts/refresh_data.py` (export → analyze → kwic)。
+一次執行: `python scripts/refresh_data.py` (export → analyze → kwic)。
 
 #### Shorts (YouTube → 標注 → 歌詞頁)
 ```
 yt-dlp (@nishina__official/shorts) → data/nishina_shorts_raw.jsonl (gitignored)
   └─ scripts/clean_shorts.py       → data/nishina_shorts.json
-       ├─ scripts/classify_shorts.py             → data/nishina_shorts_classified.json (花絮分類)
+       ├─ scripts/classify_shorts.py             → data/nishina_shorts_classified.json
        ├─ annotation/build_annotation_queue.py   → annotation/annotation_queue.json (+ 鏡像 public/annotate/)
-       └─ scripts/build_recent_new.py            → annotation/recent_new_shorts.json (日報用)
-annotator (/annotate/) 人工或 scripts/auto_annotate.py (ASR, 本機跑; scripts/eval_align.py 離線評估對齊) 標時間點
-  └─ annotation/shorts_anchors.json  (source of truth, annotator 直接 push 到 GitHub)
-       ├─ scripts/import_anchors.py        → src/data/shorts_by_song.json / shorts_extras.json / shorts_tours.json
-       └─ scripts/build_gacha_live_pool.py → public/gacha/live_pool.json
+       └─ scripts/build_recent_new.py            → annotation/recent_new_shorts.json
+scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型初稿,status=auto)
+/annotate/ 人工審核 → annotation/shorts_anchors.json (source of truth,由標注頁直接 commit)
+  ├─ scripts/import_anchors.py        → src/data/shorts_by_song.json / shorts_extras.json / shorts_tours.json
+  ├─ scripts/build_full_live.py       → src/data/full_live.json
+  └─ scripts/build_gacha_live_pool.py → public/gacha/live_pool.json
 ```
+評估: `scripts/eval_golden.py` (含逐字時間) 與 `scripts/eval_align.py` (只評句子)。
 
-#### Live 資料
-`live/data/*.json` (news / events / tours / setlists 連結 / 出演系列 / 日本地圖) → `live/inject.py`
+#### 演出資料
+`live/data/*.json` (news / events / tours / setlist 連結 / 出演 / 日本地圖) → `live/inject.py`
 → `public/live/{timeline,concerts,footprint}/index.html` + `public/live/events.json` + `public/annotate/appearances.json`。
-更新政策與各資料源的抓取頻率見 `live/DATA-REFRESH-POLICY.md`。
+資料源與抓取頻率見 `live/DATA-REFRESH-POLICY.md`。
 
 ### GitHub Actions
 
-| Workflow | 觸發 | 做什麼 |
+| Workflow | 觸發 | 內容 |
 |---|---|---|
-| `ci.yml` | 每次 push / PR | `check_sync.py` → `npm ci` → `astro check` → `astro build` (唯讀) |
-| `e2e.yml` | 每次 push / PR | build → Playwright 冒煙測試 (console error / 橫向捲動 / 主要區塊; 外部請求擋掉, 唯讀) |
-| `scrape-shorts.yml` | 每日 03:00 台北 / 手動 | yt-dlp 抓 shorts → 全部衍生檔 → eplus / 官方 news 哨兵 → live 重建 → commit → 日報 email |
-| `sync-derived.yml` | push `annotation/shorts_anchors.json` | annotator 存檔後 30 秒內重生 shorts_by_song / extras / gacha live pool |
-| `refresh-lyric-data.yml` | push `src/content/translations/**.md` | lyrics.json → 歌詞宇宙 / KWIC → 字型子集重生 |
-| `rebuild-live.yml` | push `live/data/**.json` 或模板 | `inject.py` 重建 live 三頁 |
+| `ci.yml` | 所有分支的 push / PR | `check_sync.py` → `npm ci` → `astro check` → `astro build` |
+| `e2e.yml` | 所有分支的 push / PR | 建置後執行 Playwright 測試 |
+| `nightly-develop.yml` | 每日 03:30 (台北) | 對 develop 執行完整檢查 (資料排程直接推 develop,不會觸發上面兩支) |
+| `scrape-shorts.yml` | 每日 02:17 (台北) / 手動 | yt-dlp 抓取 → 衍生檔 → 官方 news 與售票哨兵 → 演出頁重建 → commit → 日報 email |
+| `sync-derived.yml` | `annotation/shorts_anchors.json` 有推送 | 重新產生 shorts_by_song、extras、完整 Live、扭蛋資料 |
+| `refresh-lyric-data.yml` | 翻譯 Markdown 有推送 | lyrics.json → 歌詞宇宙 / KWIC → 字型子集 |
+| `rebuild-live.yml` | `live/data/**.json` 或模板有推送 | `inject.py` 重建演出頁 |
 
-資料 workflow 都只 commit 明確列出的衍生檔, 且從不 push 自己的觸發路徑, 不會互相迴圈。
+資料類 workflow 只 commit 明確列出的衍生檔,也不推送自己的觸發路徑,不會互相觸發。
 
 ### 相關文件
 
-- `annotation/HANDOFF.md` — shorts 標注系統的背景、格式與操作
-- `live/DATA-REFRESH-POLICY.md` — 外部資料源的抓取原則 (robots、頻率、停手條件)
-- `live/MANIFEST.md` — live 頁與宇宙 hub 的檔案清單
-- `docs/STAGE-SPEC.md` — 歌詞頁 Live Stage 的實作規格
-- `public/gacha/README.md` — 扭蛋原型說明
+- `annotation/HANDOFF.md`: 標注系統的背景、格式與操作
+- `scripts/runner/README.md`: 從標注頁在本機執行模型 (macOS / Windows)
+- `live/DATA-REFRESH-POLICY.md`: 外部資料源的抓取原則 (robots、頻率、停止條件)
+- `live/MANIFEST.md`: 演出頁與宇宙 hub 的檔案清單
+- `docs/STAGE-SPEC.md`: 歌詞頁 Live Stage 的實作規格
 
 ### 素材與致謝
 
 行星 shader 改編自 Deep-Fold「PixelPlanets」(MIT) 的 Unity 移植版 hmcGit/UniPixelPlanet (MIT);
-像素字型 fusion-pixel-font (OFL-1.1); 內文字型 jf open 粉圓 (OFL-1.1) 與 DotGothic16 (OFL-1.1);
-日本地圖 dataofjapan/land (Natural Earth, 公有領域)。歌詞與影片版權屬原權利人, 影片一律以 YouTube 官方 IFrame 嵌入。
+像素字型 fusion-pixel-font (OFL-1.1);內文字型 jf open 粉圓 (OFL-1.1) 與 DotGothic16 (OFL-1.1);
+日本地圖 dataofjapan/land (Natural Earth,公有領域)。歌詞與影片版權屬原權利人,影片一律以 YouTube 官方 IFrame 嵌入。
