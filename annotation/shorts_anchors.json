@@ -42602,5 +42602,274 @@
     "instrumental": false,
     "source": "auto",
     "autoGrade": "C"
+  },
+  "UTUUVx1bsX0": {
+    "songId": "nishina-dress-code",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 9
+      },
+      {
+        "t": 11.35,
+        "line": 11
+      },
+      {
+        "t": 15.53,
+        "line": 12
+      },
+      {
+        "t": 19.64,
+        "line": 13
+      }
+    ],
+    "status": "auto",
+    "versionType": "live",
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "FwSolzYaVQ0": {
+    "songId": "nishina-adaada",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 7
+      },
+      {
+        "t": 3.96,
+        "line": 8
+      },
+      {
+        "t": 9.7,
+        "line": 9
+      },
+      {
+        "t": 19.07,
+        "line": 10
+      }
+    ],
+    "status": "auto",
+    "versionType": "live",
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "TNZZNDyi7pM": {
+    "songId": "nishina-wawon",
+    "anchors": [
+      {
+        "t": 1.1,
+        "line": 0
+      },
+      {
+        "t": 3.28,
+        "line": 1
+      },
+      {
+        "t": 6.09,
+        "line": 2
+      },
+      {
+        "t": 9.02,
+        "line": 3
+      },
+      {
+        "t": 11.38,
+        "line": 4
+      },
+      {
+        "t": 14.12,
+        "line": 5
+      },
+      {
+        "t": 17.22,
+        "line": 6
+      },
+      {
+        "t": 20.42,
+        "line": 7
+      },
+      {
+        "t": 23.22,
+        "line": 8
+      },
+      {
+        "t": 31.18,
+        "line": 9
+      },
+      {
+        "t": 35.48,
+        "line": 10
+      },
+      {
+        "t": 38.28,
+        "line": 11
+      },
+      {
+        "t": 41.17,
+        "line": 12
+      }
+    ],
+    "status": "auto",
+    "versionType": "live",
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "xppnq3ZRd9k": {
+    "songId": "nishina-cranberry-jam",
+    "anchors": [
+      {
+        "t": 0.55,
+        "line": 9
+      },
+      {
+        "t": 1.97,
+        "line": 10
+      },
+      {
+        "t": 2.91,
+        "line": 11
+      },
+      {
+        "t": 5.05,
+        "line": 12
+      },
+      {
+        "t": 7.51,
+        "line": 13
+      },
+      {
+        "t": 9.87,
+        "line": 14
+      },
+      {
+        "t": 11.21,
+        "line": 15
+      },
+      {
+        "t": 12.18,
+        "line": 16
+      },
+      {
+        "t": 14.42,
+        "line": 17
+      },
+      {
+        "t": 16.8,
+        "line": 18
+      }
+    ],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "-x5_kNu_R1E": {
+    "songId": "nishina-kedamono-no-friends",
+    "anchors": [
+      {
+        "t": 9.25,
+        "line": 22
+      },
+      {
+        "t": 19.9,
+        "line": 23
+      },
+      {
+        "t": 22.22,
+        "line": 24
+      },
+      {
+        "t": 24.7,
+        "line": 25
+      },
+      {
+        "t": 27.2,
+        "line": 26
+      },
+      {
+        "t": 29.9,
+        "line": 27
+      },
+      {
+        "t": 31.6,
+        "line": 28
+      },
+      {
+        "t": 37.12,
+        "line": 29
+      }
+    ],
+    "status": "auto",
+    "versionType": "live",
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "ZwUZJGVaV30": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": "acoustic",
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "5U22mTGUw4Q": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "V5dqMDzbv14": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "tDpv6DuUYsM": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "MC_wx5AzH6I": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "B2HsqmAi_Ws": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": "acoustic",
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "uMjn2uBB2EU": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
   }
 }
