@@ -10,7 +10,7 @@ const STEPS: Array<{ title: string; sub: string; stat: string }> = [
   { title: '取得影片', sub: 'yt-dlp · 每日排程', stat: `${fmt(s.shorts)} 支 shorts` },
   { title: '語音辨識', sub: 'ASR 逐字稿 (含逐字時間)', stat: `${fmt(s.autoDrafts)} 支已產生初稿` },
   { title: '歌詞對齊', sub: '模糊比對 → 句子 · 時間點', stat: `初稿免修正 ${pct(s.autoPerfect, s.compared)}` },
-  { title: '人工審核', sub: '/annotate/ 標注工具 · 支援手機', stat: `已審核 ${fmt(s.reviewed)} 支` },
+  { title: '人工審核', sub: '內部標注工具 · 支援手機', stat: `已審核 ${fmt(s.reviewed)} 支` },
   { title: '衍生資料', sub: 'sync-derived · check_sync', stat: `${s.songsWithShorts} 首歌有現場影片` },
   { title: '靜態建置', sub: 'astro check · Playwright', stat: `${s.translated} 首翻譯 · ${s.fullLive} 首完整 Live` },
   { title: '部署', sub: 'Vercel · 每個分支有預覽網址', stat: `${s.workflows} 支 Actions workflow` },
