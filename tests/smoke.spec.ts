@@ -31,7 +31,7 @@ const DYNAMIC_PAGES = ['/translations/', '/live/full/', '/diary/', '/projects/']
 //   /annotate/ 手機版刻意把 h1 收起來 (一欄版面)
 const READY: Record<string, string[]> = {
   '/galaxy/': ['canvas#space', '#title'],
-  '/annotate/': ['main'],
+  '/annotate/': ['#gate'],   // 內部工具: 一般訪客 (沒有 token) 只看得到門
 };
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');

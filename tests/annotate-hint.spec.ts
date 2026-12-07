@@ -8,6 +8,10 @@ import { readFileSync } from 'node:fs';
 declare const S: any;
 declare function peerSuggest(vid: string): any;
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nishina-annotator-gh-token', 'test-token'));   // 過門: 沒 token 只看得到門
+});
+
 const queue = JSON.parse(readFileSync('public/annotate/annotation_queue.json', 'utf-8')).queue;
 const first = Object.values(queue).flat()[0] as { videoId: string; songId: string };
 

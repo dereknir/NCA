@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 // 外站一律擋掉 (YouTube 播放器載不到也沒關係, 只測狀態與面板)。
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nishina-annotator-gh-token', 'test-token'));   // 過門: 沒 token 只看得到門
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.fulfill({ status: 204, body: '' }));
 });
 
