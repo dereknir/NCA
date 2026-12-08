@@ -201,9 +201,10 @@ def commit_push(ids, g):
         if not git('status', '--porcelain', '--', 'annotation', 'public/annotate', cwd=WT).strip():
             log('[push] 沒有變動, 不用推')
             return None
-        host = 'Mac' if sys.platform == 'darwin' else '桌機' if WIN else sys.platform
-        msg = (f'data(annotate): {host} 跑模型 {len(ids)} 支 shorts 進 🤖 待審 '
-               f'(A {g["A"]} / B {g["B"]} / C {g["C"]}' + (f' / 失敗 {g["err"]}' if g['err'] else '') + ')')
+        # 英文 commit 訊息 (格式見 scripts/check_commit_msg.py)
+        n = len(ids)
+        msg = (f'chore(annotate): add model drafts for {n} short{"" if n == 1 else "s"}\n\n'
+               f'Grades: A {g["A"]}, B {g["B"]}, C {g["C"]}' + (f'; failed: {g["err"]}' if g['err'] else '') + '.')
         git(*AUTHOR, 'commit', '--quiet', '-m', msg, cwd=WT)
         sha = git('rev-parse', '--short', 'HEAD', cwd=WT).strip()
         if NO_PUSH:

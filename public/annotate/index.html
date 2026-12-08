@@ -514,7 +514,7 @@ async function saveToGitHub(){
   try{
     const content = JSON.stringify(S.ann, null, 2);
     const body = {
-      message: `Annotate ${S.dirty.size} short(s) via /annotate/`,
+      message: `chore(annotate): annotate ${S.dirty.size} short${S.dirty.size === 1 ? '' : 's'}`,
       content: utf8ToBase64(content),
       branch: GH.branch,
     };

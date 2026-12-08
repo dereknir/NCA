@@ -69,8 +69,11 @@ flowchart LR
 git clone https://github.com/dereknir/NCA.git
 cd NCA
 npm install
+git config core.hooksPath .githooks   # commit 訊息格式檢查
 npm run dev        # http://localhost:4321
 ```
+
+Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits.org/) 格式 (`type(scope): summary`, 標題 72 字以內); 規則與檢查程式在 `scripts/check_commit_msg.py`, 本機由 commit-msg hook、遠端由 CI 檢查。
 
 | 指令 | 用途 |
 |---|---|
