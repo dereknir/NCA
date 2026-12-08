@@ -3,6 +3,14 @@
   "outputDirectory": "dist",
   "framework": "astro",
   "devCommand": "npm run dev",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "develop": true,
+      "review/**": true
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

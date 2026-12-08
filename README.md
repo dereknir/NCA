@@ -95,7 +95,8 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 
 ## 部署
 
-- `main` 部署為正式站;`develop` 是開發分支 (GitHub 預設分支),所有分支在 Vercel 上都有預覽網址。
+- `main` 部署為正式站;`develop` 是開發分支 (GitHub 預設分支),也有自己的預覽網址。
+- 其他分支不自動部署 (`vercel.json` 的 `git.deploymentEnabled`),在本機用 `npm run build && npm run preview` 檢查;需要在其他裝置看畫面時,推到 `review/<名稱>` 分支才會產生預覽網址。
 - 設定環境變數 `SITE_URL` 後,sitemap、canonical、RSS 與分享圖的絕對網址會一起啟用;未設定時不輸出。
 - 安全標頭寫在 `vercel.json`;Content-Security-Policy 目前為 report-only。
 
@@ -195,7 +196,7 @@ scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型�
 | `refresh-lyric-data.yml` | 翻譯 Markdown 有推送 | lyrics.json → 待審清單 → 歌詞宇宙 / KWIC → 字型子集 |
 | `rebuild-live.yml` | `live/data/**.json` 或模板有推送 | `inject.py` 重建演出頁 |
 
-功能分支推送時不會自動執行 CI 與 E2E (只產生 Vercel 預覽);合併前以 `gh workflow run ci.yml --ref <分支>` 與 `e2e.yml` 手動執行,通過後才合併進 develop。
+功能分支推送時不會自動執行 CI 與 E2E,也不會部署;合併前以 `gh workflow run ci.yml --ref <分支>` 與 `e2e.yml` 手動執行,通過後才合併進 develop。
 資料類 workflow 只 commit 明確列出的衍生檔,也不推送自己的觸發路徑,不會互相觸發。
 
 ### 相關文件
