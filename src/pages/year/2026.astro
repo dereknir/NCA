@@ -66,12 +66,13 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
     chips={[[String(stops.length + fests.length), '場演出'], [String(translatedThisYear), '首翻譯']]} />
 
   <h2 class="yr-sec">にしな {YEAR}</h2>
-  <div class="yr-grid">
-    <section class="yr-card yr-wide">
+  {/* 瀑布流: 卡片一樣寬、高度照內容, 每張放到最短那欄下面 (下面的 script 算每張佔幾列; 沒跑 script 時就是一般格子) */}
+  <div class="yr-grid" data-masonry>
+    <section class="yr-card">
       <p class="yr-k">巡演</p>
       <p class="yr-n">{stops.length}<span>場</span></p>
-      {tourInfo.map(t => <p class="yr-d" lang="ja">{t.name} · {t.period}</p>)}
-      <p class="yr-d">共 {prefs.size} 個都道府縣</p>
+      {tourInfo.map(t => <p class="yr-d" lang="ja">{t.name}</p>)}
+      <p class="yr-d"><span class="yr-nw">{tourInfo.map(t => t.period).join(' / ')}</span> · <span class="yr-nw">共 {prefs.size} 個都道府縣</span></p>
       <table class="yr-table">
         <thead><tr><th scope="col">日期</th><th scope="col">地區</th><th scope="col">場館</th></tr></thead>
         <tbody>{stops.map(x => <tr><td>{md(x.date)}</td><td lang="ja">{x.pref}</td><td lang="ja">{x.venue}</td></tr>)}</tbody>
@@ -86,7 +87,7 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
       ))}</ul>
     </section>
     {thisYear.map(t => (
-      <section class="yr-card yr-wide">
+      <section class="yr-card">
         <p class="yr-k">巡演曲目</p>
         <p class="yr-n">{t.tracks.length}<span>首</span></p>
         <p class="yr-d" lang="ja">{t.title}</p>
@@ -127,6 +128,29 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
   </div>
 </BaseLayout>
 
+<script>
+  // 瀑布流: grid 的列高設成 4px, 每張卡片照實際高度 (加上卡片間距) 佔幾列; 寬度、字型、資料變了都會重算
+  const ROW = 4, GAP = 16;
+  function layout(grid: HTMLElement) {
+    for (const card of grid.children as HTMLCollectionOf<HTMLElement>) {
+      card.style.gridRowEnd = `span ${Math.ceil((card.getBoundingClientRect().height + GAP) / ROW)}`;
+    }
+  }
+  function mount() {
+    for (const grid of document.querySelectorAll<HTMLElement>('[data-masonry]')) {
+      if (grid.dataset.masonryOn) continue;
+      grid.dataset.masonryOn = '1';
+      const ro = new ResizeObserver(() => layout(grid));
+      ro.observe(grid);
+      for (const card of grid.children) ro.observe(card);
+      document.fonts?.ready.then(() => layout(grid));
+      layout(grid);
+    }
+  }
+  document.addEventListener('astro:page-load', mount);
+  mount();
+</script>
+
 <style>
   .yr-sec { font: 20px var(--sh-px); color: var(--sh-ink); margin: 32px 0 16px; }
   .yr-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
@@ -136,7 +160,12 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
   .yr-n span { font-size: 16px; color: var(--sh-ink2); margin-left: 6px; }
   .yr-d { font: .95rem/1.7 var(--sh-read); color: var(--sh-ink2); margin: 0 0 6px; }
   .yr-d a { color: rgb(var(--sh-accent)); text-decoration: underline dotted; text-underline-offset: 4px; }   /* 不能只靠顏色跟旁邊的字分開 */
-  .yr-wide { grid-column: span 2; }
+  /* 瀑布流開啟後: 列高 4px、列間距由 script 算進每張卡片佔的列數 */
+  .yr-grid[data-masonry-on] { grid-auto-rows: 4px; row-gap: 0; align-items: start; }
+  .yr-sec:first-of-type { margin-top: 0; }
+  .yr-nw { white-space: nowrap; }
+  /* 標題區下面直接接第一段, 不要空一大塊 */
+  :global(body:has([data-masonry]) .sh-main) { padding-top: 8px; }
   .yr-note { font: .8rem/1.7 var(--sh-read); color: var(--sh-ink3); margin: 10px 0 0; }
   .yr-table { width: 100%; border-collapse: collapse; margin-top: 10px; font: .9rem/1.6 var(--sh-read); color: var(--sh-ink); }
   .yr-table th { font: 11px var(--sh-px); letter-spacing: .06em; color: var(--sh-ink3); text-align: left; padding: 4px 8px 6px 0; border-bottom: 1px solid var(--sh-line); }
@@ -147,11 +176,11 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
   .yr-dated li { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
   .yr-date { font: 12px var(--sh-px); color: var(--sh-ink2); }
   .yr-dated em, .yr-setlist em { font: 10px var(--sh-px); font-style: normal; color: var(--sh-gold); border: 1px solid currentColor; padding: 0 4px; white-space: nowrap; }
-  .yr-setlist { counter-reset: s; columns: 2; column-gap: 20px; }
+  .yr-setlist { counter-reset: s; }
   .yr-setlist li { counter-increment: s; break-inside: avoid; display: flex; gap: 6px; align-items: baseline; }
   .yr-setlist li > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .yr-setlist li::before { content: counter(s); font: 11px var(--sh-px); color: var(--sh-ink3); min-width: 1.6em; text-align: right; }
-  @media (max-width: 760px) { .yr-wide { grid-column: auto; } .yr-setlist { columns: 1; } }
+
   .yr-rank { margin: 8px 0; padding: 0; list-style: none; counter-reset: r; }
   .yr-rank li { display: flex; justify-content: space-between; gap: 8px; font: .95rem/2 var(--sh-read); color: var(--sh-ink); counter-increment: r; }
   .yr-rank li span::before { content: counter(r) '. '; font-family: var(--sh-px); color: var(--sh-gold); }
