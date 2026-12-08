@@ -6,6 +6,9 @@ import BrandPlanet from '../components/BrandPlanet.astro';
 import { getCollection } from 'astro:content';
 import translationDates from '../data/translation_dates.json';
 import fullLive from '../data/full_live.json';
+import { summary, type FLSong } from '../lib/fullLive';
+// 跟 /live/full/ 同一個條件: 從第一句到最後一句都接得起來的才算
+const fullLiveCount = (fullLive.songs as FLSong[]).filter(s => summary(s).complete).length;
 import shorts from '../data/shorts_by_song.json';
 import liveEvents from '../../live/data/nishina_live_events.json';
 import tourStops from '../../live/data/tour_stops.json';
@@ -30,7 +33,7 @@ const STATS: Array<{ n: string; u: string; links: Array<[string, string]>; note:
   { n: String(done.length), u: `/ ${songs.length} 首`, links: [['翻好的歌', '/translations/']],
     note: lastDay ? `最近一次 ${day(lastDay)}, 翻好 ${lastCount} 首` : '' },
   { n: fmt(lines), u: '句', links: [['翻好的歌詞', '/translations/']], note: '每一句日文都有中文和拼音' },
-  { n: String(fullLive.songs.length), u: '首', links: [['完整 Live', '/live/full/']], note: '每一句都找得到有人在現場唱' },
+  { n: String(fullLiveCount), u: '首', links: [['完整 Live', '/live/full/']], note: '每一句都找得到有人在現場唱' },
   { n: fmt(shortCount), u: '支', links: [['現場影片', '/live/']], note: '按版本分好: Live / MV / THE FIRST TAKE' },
   { n: fmt(stops + appear), u: '場', links: [['演出紀錄', '/live/timeline/']], note: `${tourStops.tours.length} 次巡演 ${stops} 站 + 出演 ${appear} 場` },
   { n: `${diary.length} · ${projects.length}`, u: '篇', links: [['日記', '/diary/'], ['作品', '/projects/']], note: '寫網站時的碎碎念、做過的東西' },
