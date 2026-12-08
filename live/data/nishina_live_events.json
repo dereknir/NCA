@@ -1116,6 +1116,51 @@
    "category": "フェス",
    "status": null,
    "news_url": "https://nishina247.jp/news/2075/"
+  },
+  {
+   "name": "GLICO LIVE “NEXT” SPECIAL",
+   "event_date": "2026-11-11",
+   "date_text": "2026.11.11",
+   "venue": "心斎橋BIGCAT",
+   "category": "イベント",
+   "status": null,
+   "news_url": "https://nishina247.jp/news/2102/"
+  },
+  {
+   "name": "WONDERLIVET2026（韓国）",
+   "event_date": "2026-11-20",
+   "date_text": "2026.11.20",
+   "venue": null,
+   "category": "フェス",
+   "status": null,
+   "news_url": "https://nishina247.jp/news/2095/"
+  },
+  {
+   "name": "MERRY ROCK PARADE",
+   "event_date": "2026-12-19",
+   "date_text": "2026.12.19",
+   "venue": null,
+   "category": "フェス",
+   "status": null,
+   "news_url": "https://nishina247.jp/news/2124/"
+  },
+  {
+   "name": "FM802 RADIO CRAZY 2026",
+   "event_date": "2026-12-27",
+   "date_text": "2026.12.27",
+   "venue": null,
+   "category": "フェス",
+   "status": null,
+   "news_url": "https://nishina247.jp/news/2111/"
+  },
+  {
+   "name": "COUNTDOWN JAPAN 26/27",
+   "event_date": "2026-12-30",
+   "date_text": "2026.12.30",
+   "venue": null,
+   "category": "フェス",
+   "status": null,
+   "news_url": "https://nishina247.jp/news/2118/"
   }
  ]
 }

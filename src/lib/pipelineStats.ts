@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { getCollection } from 'astro:content';
+import { summary, type FLSong } from './fullLive';
 
 const ROOT = process.cwd();
 // 檔案不在或壞掉就當空的: 這頁的數字變 0, 但不要讓整站 build 失敗
@@ -26,7 +27,7 @@ export type PipelineStats = {
   songs: number;             // 翻譯頁總數
   translated: number;        // 翻好的歌
   songsWithShorts: number;   // 有現場影片可以對的歌
-  fullLive: number;          // 每一句都湊得到現場版本的歌
+  fullLive: number;          // 從第一句到最後一句都接得起來的歌 (跟 /live/full/ 同一個條件)
   workflows: number;
 };
 
@@ -39,7 +40,7 @@ export async function getPipelineStats(): Promise<PipelineStats> {
   const human = readJson<Record<string, Human>>('annotation/shorts_anchors.json', {});
   const auto = readJson<{ items?: Record<string, Auto> }>('annotation/auto_anchors.json', {});
   const byShort = readJson<{ by_song?: Record<string, unknown[]> }>('src/data/shorts_by_song.json', {});
-  const fullLive = readJson<{ songs?: unknown[] }>('src/data/full_live.json', {});
+  const fullLive = readJson<{ songs?: FLSong[] }>('src/data/full_live.json', {});
   const autoItems = auto.items ?? {};
 
   const humanList = Object.values(human);
@@ -80,7 +81,7 @@ export async function getPipelineStats(): Promise<PipelineStats> {
     songs: songs.length,
     translated,
     songsWithShorts: Object.values(byShort.by_song ?? {}).filter(v => v.length > 0).length,
-    fullLive: fullLive.songs?.length ?? 0,
+    fullLive: (fullLive.songs ?? []).filter(s => summary(s).complete).length,
     workflows: (() => { try { return readdirSync(join(ROOT, '.github/workflows')).filter(f => /\.ya?ml$/.test(f)).length; } catch { return 0; } })(),
   };
   return cache;

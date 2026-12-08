@@ -5,6 +5,7 @@ import PageHero from '../../components/PageHero.astro';
 import { getCollection } from 'astro:content';
 import setlists from '../../data/setlists.json';
 import fullLive from '../../data/full_live.json';
+import { summary, type FLSong } from '../../lib/fullLive';
 import shortsTours from '../../data/shorts_tours.json';
 import translationDates from '../../data/translation_dates.json';
 import tourStops from '../../../live/data/tour_stops.json';
@@ -17,8 +18,14 @@ const titleOf = new Map(songs.map(s => [s.id, s.data.title]));
 
 // ── にしな的 2026 ──
 const stops = tourStops.tours.flatMap(t => t.stops.map(s => ({ ...s, tour: t.name }))).filter(s => s.date.startsWith(YEAR));
-const fests = liveEvents.appearance.filter(a => (a.event_date ?? '').startsWith(YEAR));
+const fests = liveEvents.appearance.filter(a => (a.event_date ?? '').startsWith(YEAR))
+  .sort((a, b) => a.event_date!.localeCompare(b.event_date!));
 const prefs = new Set([...stops.map(s => s.pref)]);
+// build 當下 (台北時間) 還沒到的場次標「預定」
+const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const upcoming = (d: string) => d > today;
+const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+const tourInfo = tourStops.tours.filter(t => t.stops.some(s => s.date.startsWith(YEAR)));
 
 // 今年巡演的 setlist 跟過去比: 第一次進 setlist 的歌、每一次巡演都有唱的歌
 type Tour = { title: string; date: string; tracks: Array<{ title: string; matched_song_id?: string | null }> };
@@ -37,8 +44,7 @@ const always = thisYearSongs.filter(id => tourCount.get(id) === tours.length);
 const veterans = thisYearSongs
   .map(id => ({ id, n: tourCount.get(id) ?? 0 }))
   .sort((a, b) => b.n - a.n).slice(0, 5);
-const openers = thisYear.map(t => t.tracks[0]).filter(Boolean).map(tr => name(sid(tr)));
-const closers = thisYear.map(t => t.tracks.at(-1)).filter(Boolean).map(tr => name(sid(tr!)));
+const debutSet = new Set(debut);
 
 // ── 這個站的 2026 ──
 const dates = translationDates as Record<string, { translated: string | null }>;
@@ -50,65 +56,73 @@ const st = await getPipelineStats();
 const byTour = shortsTours.by_tour as Record<string, unknown[]>;
 const tourShorts = thisYear.reduce((n, t) => n + (byTour[t.title]?.length ?? 0), 0);
 const maxBar = Math.max(...byMonth, 1);
+// 完整 Live: 跟 /live/full/ 同一個條件, 從第一句到最後一句都接得起來的才算
+const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).complete).length;
 ---
 
-<BaseLayout title={`${YEAR} 年度回顧`} description={`にしな的 ${YEAR}: ${stops.length} 場巡演、${fests.length} 場音樂祭 / 活動; 這個站的 ${YEAR}: 翻好 ${translatedThisYear} 首, 累計審過 ${fmt(st.reviewed)} 支現場影片。`} width="wide" image={`/og/year-${YEAR}.png`}>
+<BaseLayout title={`${YEAR} 年度回顧`} description={`にしな ${YEAR} 年: 巡演 ${stops.length} 場、音樂祭與活動 ${fests.length} 場。本站 ${YEAR} 年: 翻譯 ${translatedThisYear} 首, 已審核現場片段 ${fmt(st.reviewed)} 支。`} width="wide" image={`/og/year-${YEAR}.png`}>
   <PageHero slot="hero" planet="neptune" title={`${YEAR} 年度回顧`} cmd={`cat ${YEAR}.log`}
-    desc="這一年にしな唱了哪些地方、哪些歌, 還有這個站長大了多少。數字都是 build 時從資料算的。"
-    chips={[[String(stops.length + fests.length), '場演出'], [String(translatedThisYear), '首翻好']]} />
+    desc={`にしな ${YEAR} 年的巡演、音樂祭與演出曲目, 以及本站 ${YEAR} 年的翻譯與審核紀錄。數據於網站建置時由站內資料計算。`}
+    chips={[[String(stops.length + fests.length), '場演出'], [String(translatedThisYear), '首翻譯']]} />
 
-  <h2 class="yr-sec">にしな的 {YEAR}</h2>
+  <h2 class="yr-sec">にしな {YEAR}</h2>
   <div class="yr-grid">
-    <section class="yr-card">
+    <section class="yr-card yr-wide">
       <p class="yr-k">巡演</p>
-      <p class="yr-n">{stops.length}<span>站</span></p>
-      <p class="yr-d">{thisYear.map(t => <>{t.title} · {t.date}<br></>)}走過 {prefs.size} 個都道府縣</p>
+      <p class="yr-n">{stops.length}<span>場</span></p>
+      {tourInfo.map(t => <p class="yr-d" lang="ja">{t.name} · {t.period}</p>)}
+      <p class="yr-d">共 {prefs.size} 個都道府縣</p>
+      <table class="yr-table">
+        <thead><tr><th scope="col">日期</th><th scope="col">地區</th><th scope="col">場館</th></tr></thead>
+        <tbody>{stops.map(x => <tr><td>{md(x.date)}</td><td lang="ja">{x.pref}</td><td lang="ja">{x.venue}</td></tr>)}</tbody>
+      </table>
     </section>
     <section class="yr-card">
-      <p class="yr-k">音樂祭 / 活動</p>
+      <p class="yr-k">音樂祭 · 活動</p>
       <p class="yr-n">{fests.length}<span>場</span></p>
-      <ul class="yr-list">{fests.map(f => <li>{f.name}</li>)}</ul>
+      {fests.some(f => upcoming(f.event_date!)) && <p class="yr-d">含預定 {fests.filter(f => upcoming(f.event_date!)).length} 場</p>}
+      <ul class="yr-dated">{fests.map(f => (
+        <li><span class="yr-date">{md(f.event_date!)}</span><span lang="ja">{f.name}</span>{upcoming(f.event_date!) && <em>預定</em>}</li>
+      ))}</ul>
     </section>
+    {thisYear.map(t => (
+      <section class="yr-card yr-wide">
+        <p class="yr-k">巡演曲目</p>
+        <p class="yr-n">{t.tracks.length}<span>首</span></p>
+        <p class="yr-d" lang="ja">{t.title}</p>
+        <ol class="yr-setlist">{t.tracks.map(tr => (
+          <li><span lang="ja">{name(sid(tr))}</span>{debutSet.has(sid(tr)) && <em>巡演首演</em>}</li>
+        ))}</ol>
+        {debut.length > 0 && <p class="yr-note">「巡演首演」: 首次列入巡演曲目 (與 {YEAR} 年以前有曲目資料的 {before.length} 次巡演比較)。</p>}
+      </section>
+    ))}
     <section class="yr-card">
-      <p class="yr-k">巡演 setlist</p>
-      <p class="yr-n">{thisYearSongs.length}<span>首</span></p>
-      <p class="yr-d">其中第一次進巡演 setlist 的 (只跟有 setlist 的巡演比):</p>
-      <ul class="yr-list">{debut.map(id => <li>{name(id)}</li>)}</ul>
-    </section>
-    <section class="yr-card">
-      <p class="yr-k">老朋友</p>
-      <p class="yr-d">{tours.length} 次有 setlist 的巡演裡, 唱過最多次的</p>
-      <ol class="yr-rank">{veterans.map(v => <li><span>{name(v.id)}</span><b>{v.n}/{tours.length}</b></li>)}</ol>
-      {always.length > 0 && <p class="yr-d">每一次都有唱: {always.map(name).join('、')}</p>}
-    </section>
-    <section class="yr-card">
-      <p class="yr-k">開場 · 最後一首</p>
-      {openers.length > 0 ? <>
-        <p class="yr-d">開場: {[...new Set(openers)].join('、')}</p>
-        <p class="yr-d">最後: {[...new Set(closers)].join('、')}</p>
-      </> : <p class="yr-d">今年的巡演還沒有 setlist</p>}
+      <p class="yr-k">巡演常駐曲</p>
+      <p class="yr-d">{YEAR} 年巡演曲目中, 歷年 {tours.length} 次巡演演出次數最多的曲目。</p>
+      <ol class="yr-rank">{veterans.map(v => <li><span lang="ja">{name(v.id)}</span><b>{v.n} / {tours.length} 次</b></li>)}</ol>
+      {always.length > 0 && <p class="yr-note">每次巡演皆有演出: <span lang="ja">{always.map(name).join('、')}</span></p>}
     </section>
   </div>
 
-  <h2 class="yr-sec">這個站的 {YEAR}</h2>
+  <h2 class="yr-sec">本站 {YEAR}</h2>
   <div class="yr-grid">
     <section class="yr-card">
-      <p class="yr-k">翻好的歌</p>
+      <p class="yr-k">翻譯完成</p>
       <p class="yr-n">{translatedThisYear}<span>首</span></p>
       <div class="yr-bars" role="img" aria-label={byMonth.map((n, m) => `${m + 1} 月 ${n} 首`).join(', ')}>
         {byMonth.map((n, m) => <div class="yr-bar" style={`--h:${(n / maxBar) * 100}%`} data-on={n > 0 ? '1' : undefined}><i></i><span>{m + 1}</span></div>)}
       </div>
-      {byMonth[busiest] > 0 && <p class="yr-d">最拚的是 {busiest + 1} 月: {byMonth[busiest]} 首</p>}
+      {byMonth[busiest] > 0 && <p class="yr-d">{busiest + 1} 月完成 {byMonth[busiest]} 首, 為全年最多。</p>}
     </section>
     <section class="yr-card">
-      <p class="yr-k">審過的現場影片 (累計)</p>
+      <p class="yr-k">已審核現場片段 (累計)</p>
       <p class="yr-n">{fmt(st.reviewed)}<span>支</span></p>
-      <p class="yr-d">每一支我都看過。{thisYear.length > 0 && <>今年巡演的片段有 {tourShorts} 支。</>}</p>
+      {thisYear.length > 0 && <p class="yr-d">其中 {YEAR} 年巡演的片段 {tourShorts} 支。</p>}
     </section>
     <section class="yr-card">
       <p class="yr-k">完整 Live</p>
-      <p class="yr-n">{fullLive.songs.length}<span>首</span></p>
-      <p class="yr-d">每一句都湊得到有人在現場唱, 從頭接到尾。<a href="/live/full/">去聽 →</a></p>
+      <p class="yr-n">{fullLiveCount}<span>首</span></p>
+      <p class="yr-d">可從第一句連續播放至最後一句的曲目。<a href="/live/full/">前往完整 Live →</a></p>
     </section>
   </div>
 </BaseLayout>
@@ -122,8 +136,22 @@ const maxBar = Math.max(...byMonth, 1);
   .yr-n span { font-size: 16px; color: var(--sh-ink2); margin-left: 6px; }
   .yr-d { font: .95rem/1.7 var(--sh-read); color: var(--sh-ink2); margin: 0 0 6px; }
   .yr-d a { color: rgb(var(--sh-accent)); text-decoration: underline dotted; text-underline-offset: 4px; }   /* 不能只靠顏色跟旁邊的字分開 */
-  .yr-list { margin: 0; padding: 0; list-style: none; font: .9rem/1.8 var(--sh-read); color: var(--sh-ink); }
-  .yr-list li::before { content: '■ '; color: var(--sh-ink3); font-size: .6em; vertical-align: middle; }
+  .yr-wide { grid-column: span 2; }
+  .yr-note { font: .8rem/1.7 var(--sh-read); color: var(--sh-ink3); margin: 10px 0 0; }
+  .yr-table { width: 100%; border-collapse: collapse; margin-top: 10px; font: .9rem/1.6 var(--sh-read); color: var(--sh-ink); }
+  .yr-table th { font: 11px var(--sh-px); letter-spacing: .06em; color: var(--sh-ink3); text-align: left; padding: 4px 8px 6px 0; border-bottom: 1px solid var(--sh-line); }
+  .yr-table td { padding: 5px 8px 5px 0; border-bottom: 1px solid rgb(255 255 255 / .05); vertical-align: top; }
+  .yr-table td:first-child { font: 12px/1.9 var(--sh-px); color: var(--sh-ink2); white-space: nowrap; width: 3.5em; }
+  .yr-table td:nth-child(2) { white-space: nowrap; width: 4.5em; }
+  .yr-dated, .yr-setlist { margin: 0; padding: 0; list-style: none; font: .9rem/1.8 var(--sh-read); color: var(--sh-ink); }
+  .yr-dated li { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
+  .yr-date { font: 12px var(--sh-px); color: var(--sh-ink2); }
+  .yr-dated em, .yr-setlist em { font: 10px var(--sh-px); font-style: normal; color: var(--sh-gold); border: 1px solid currentColor; padding: 0 4px; white-space: nowrap; }
+  .yr-setlist { counter-reset: s; columns: 2; column-gap: 20px; }
+  .yr-setlist li { counter-increment: s; break-inside: avoid; display: flex; gap: 6px; align-items: baseline; }
+  .yr-setlist li > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .yr-setlist li::before { content: counter(s); font: 11px var(--sh-px); color: var(--sh-ink3); min-width: 1.6em; text-align: right; }
+  @media (max-width: 760px) { .yr-wide { grid-column: auto; } .yr-setlist { columns: 1; } }
   .yr-rank { margin: 8px 0; padding: 0; list-style: none; counter-reset: r; }
   .yr-rank li { display: flex; justify-content: space-between; gap: 8px; font: .95rem/2 var(--sh-read); color: var(--sh-ink); counter-increment: r; }
   .yr-rank li span::before { content: counter(r) '. '; font-family: var(--sh-px); color: var(--sh-gold); }
