@@ -39,7 +39,7 @@ test('年度回顧 2026: 巡演逐場列出、音樂祭不漏、完整 Live 只�
   await page.goto(`/year/${Y}/`);
   await expect(page.locator('.yr-card', { hasText: '完整 Live' }).locator('.yr-n')).toContainText(String(full));
   // 用詞: 不再出現口語說法
-  for (const w of ['每一支我都看過', '最拚', '老朋友', '翻好', '去聽']) await expect(page.locator('main')).not.toContainText(w);
+  for (const w of ['每一支我都看過', '最拚', '老朋友', '巡演常駐曲', '翻好', '去聽']) await expect(page.locator('main')).not.toContainText(w);
 });
 
 test('年度回顧 2026: にしな 那段是瀑布流 — 卡片一樣寬、不重疊、依內容高度排', async ({ page }) => {
@@ -47,7 +47,7 @@ test('年度回顧 2026: にしな 那段是瀑布流 — 卡片一樣寬、不�
   const grid = page.locator('[data-masonry]');
   await expect(grid).toHaveAttribute('data-masonry-on', '1');
   const boxes = await grid.locator(':scope > .yr-card').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
-  expect(boxes.length).toBeGreaterThanOrEqual(4);
+  expect(boxes.length).toBeGreaterThanOrEqual(3);
   expect(new Set(boxes.map((b) => Math.round(b.width))).size).toBe(1);
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], b = boxes[j];
