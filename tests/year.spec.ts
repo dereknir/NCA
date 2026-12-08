@@ -42,11 +42,14 @@ test('年度回顧 2026: 巡演逐場列出、音樂祭不漏、完整 Live 只�
   for (const w of ['每一支我都看過', '最拚', '老朋友', '巡演常駐曲', '翻好', '去聽']) await expect(page.locator('main')).not.toContainText(w);
 });
 
-test('年度回顧 2026: にしな 那段是瀑布流 — 卡片一樣寬、不重疊、依內容高度排', async ({ page }) => {
+const cards = (page: import('@playwright/test').Page) =>
+  page.locator('[data-masonry] > .yr-card').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+
+test('年度回顧 2026: 窄螢幕是瀑布流 — 卡片一樣寬、不重疊, 曲目全部列出', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '桌機是等高排法');
   await page.goto(`/year/${Y}/`);
-  const grid = page.locator('[data-masonry]');
-  await expect(grid).toHaveAttribute('data-masonry-on', '1');
-  const boxes = await grid.locator(':scope > .yr-card').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  await expect(page.locator('[data-masonry]')).toHaveAttribute('data-masonry-on', '');
+  const boxes = await cards(page);
   expect(boxes.length).toBeGreaterThanOrEqual(3);
   expect(new Set(boxes.map((b) => Math.round(b.width))).size).toBe(1);
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
@@ -54,4 +57,28 @@ test('年度回顧 2026: にしな 那段是瀑布流 — 卡片一樣寬、不�
     const overlap = a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     expect(overlap, `卡片 ${i} 跟 ${j} 重疊`).toBe(false);
   }
+  const list = page.locator('.yr-setlist');
+  expect(await list.evaluate((l) => l.scrollHeight <= l.clientHeight + 1)).toBe(true);
+  await expect(list).not.toHaveAttribute('tabindex', '0');
+});
+
+test('年度回顧 2026: 三欄並排時三張等高, 曲目在卡片裡捲動, 捲到底淡出消失', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', '手機一欄直排, 不捲');
+  await page.goto(`/year/${Y}/`);
+  const list = page.locator('.yr-setlist');
+  await expect(list).toHaveAttribute('tabindex', '0');
+  const boxes = await cards(page);
+  expect(boxes.length).toBe(3);
+  expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);           // 同一列
+  expect(Math.max(...boxes.map((b) => b.height)) - Math.min(...boxes.map((b) => b.height))).toBeLessThan(2);
+  expect(await list.evaluate((l) => l.scrollHeight > l.clientHeight + 1)).toBe(true);
+  await expect(list).not.toHaveClass(/at-end/);
+  // 每一首都在 DOM 裡, 捲到底看得到最後一首
+  await list.evaluate((l) => { l.scrollTop = l.scrollHeight; });
+  await expect(list).toHaveClass(/at-end/);
+  const seen = await list.evaluate((l) => {
+    const a = l.getBoundingClientRect(), b = l.lastElementChild!.getBoundingClientRect();
+    return b.top >= a.top - 1 && b.bottom <= a.bottom + 1;
+  });
+  expect(seen).toBe(true);
 });
