@@ -57,3 +57,20 @@ test('歌曲頁: 主題標籤連到主題頁, 舊的零散標籤不見了', asyn
   await expect(page).toHaveURL(/\/translations\/tags\/dark\/$/);
   await expect(page.locator('[data-tag-songs] a[href="/translations/nishina-darling"]')).toBeVisible();
 });
+
+test('合作與出處分三小組; J-POP 補齊; 主題曲與團名正確', async ({ page }) => {
+  await page.goto('/translations/tags/');
+  for (const h of ['合作對象', '出處作品', '形式']) await expect(page.locator('.tg-sub', { hasText: h })).toBeVisible();
+  const row = (name: string) => page.locator('.tg-credits > div', { has: page.locator('dt', { hasText: name }) });
+  await expect(row('電影主題曲')).toContainText('クローバー');
+  await expect(row('動畫主題曲')).not.toContainText('クローバー');
+  await expect(row('いきものがかり')).toContainText('うるわしきひと');
+  await expect(row('川谷絵音')).toContainText('夜凪');
+  await expect(page.locator('.tg-chip', { hasText: 'J-POP' }).locator('small')).toHaveText('46');
+});
+
+test('主題頁: 沒有其他主題的客演歌寫合作對象, 不寫「feat.」專輯名', async ({ page }) => {
+  await page.goto('/translations/tags/night/');
+  const eden = page.locator('a, li, div', { hasText: 'EDEN' }).locator('.c-a').first();
+  await expect(eden).toHaveText('feat. GeG・唾奇');
+});

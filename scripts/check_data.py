@@ -163,7 +163,11 @@ def check_song_tags(r: Report) -> dict[str, list[str]]:
     f = 'src/data/song_tags.json'
     tax = load(f)
     themes = [t['name'] for t in tax['themes']]
-    known = {g['name'] for g in tax['genres']} | set(themes) | set(tax['credits'])
+    credits = tax['credits']
+    groups = [credits.get(k, []) for k in ('people', 'works', 'formats')]
+    flat = [c for g in groups for c in g]
+    r.check(all(groups) and len(flat) == len(set(flat)), f'{f}: credits 要分 people / works / formats 三組, 每組至少一個且不重複')
+    known = {g['name'] for g in tax['genres']} | set(themes) | set(flat)
     r.check(len(themes) == 18 and len(set(themes)) == 18, f'{f}: 主題要剛好 18 個不重複, 現在 {len(themes)} 個')
     slugs = [t['slug'] for t in tax['themes']] + [g['slug'] for g in tax['genres']]
     r.check(len(slugs) == len(set(slugs)) and all(SONG_ID.match(x) for x in slugs), f'{f}: slug 重複或格式不對')
@@ -175,7 +179,7 @@ def check_song_tags(r: Report) -> dict[str, list[str]]:
             continue
         tags = json.loads(m.group(1))
         for t in tags:
-            r.check(t in known, f'{p.name}: 標籤「{t}」不在 {f} 裡 (新的合作對象請先加進 credits)')
+            r.check(t in known, f'{p.name}: 標籤「{t}」不在 {f} 裡 (新的合作對象請先加進 credits 的 people / works / formats)')
         r.check(len(tags) == len(set(tags)), f'{p.name}: 標籤重複')
         mine = [t for t in tags if t in by_theme]
         lo = 0 if INSTRUMENTAL.search(head) else 1

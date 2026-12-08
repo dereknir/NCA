@@ -26,8 +26,10 @@
     { "name": "語言遊戲", "slug": "wordplay", "desc": "文字遊戲、文語" },
     { "name": "小惡魔", "slug": "little-devil", "desc": "壞女孩、微毒甜美、彆扭" }
   ],
-  "credits": [
-    "feat", "くじら", "GeG", "唾奇", "hokuto", "Camellia", "WurtS", "indigo la End", "川谷繪音",
-    "生きものがかり", "翻唱", "動畫主題曲", "電影主題曲", "先輩はおとこのこ", "モブ子の恋"
-  ]
+  "credits": {
+    "_doc": "合作與出處分三組: 合作對象 (人、樂團) / 出處作品 (動畫、電影、專輯) / 形式 (feat、翻唱、主題曲)",
+    "people": ["くじら", "GeG", "唾奇", "hokuto", "WurtS", "indigo la End", "川谷絵音", "いきものがかり"],
+    "works": ["先輩はおとこのこ", "モブ子の恋", "Camellia"],
+    "formats": ["feat", "翻唱", "動畫主題曲", "電影主題曲"]
+  }
 }
