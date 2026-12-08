@@ -39,6 +39,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "宇宙・存在"
       ],
       "instrumental": false,
@@ -1413,6 +1414,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "成長痛",
         "都市",
         "夜"
@@ -1665,7 +1667,7 @@
       "tags": [
         "J-POP",
         "療癒・陪伴",
-        "動畫主題曲",
+        "電影主題曲",
         "モブ子の恋"
       ],
       "instrumental": false,
@@ -2201,6 +2203,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "黑暗美學",
         "分手・告別"
       ],
@@ -2402,6 +2405,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "自我",
         "童話・奇幻",
         "電影主題曲"
@@ -3362,6 +3366,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "童話・奇幻"
       ],
       "instrumental": false,
@@ -4394,6 +4399,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "童話・奇幻",
         "療癒・陪伴"
       ],
@@ -5856,6 +5862,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "童話・奇幻",
         "自我"
       ],
@@ -6248,6 +6255,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "成長痛",
         "暗戀・單戀"
       ],
@@ -6473,6 +6481,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "療癒・陪伴",
         "童話・奇幻",
         "成長痛"
@@ -6920,6 +6929,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "分手・告別",
         "日常"
       ],
@@ -8817,6 +8827,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "青春",
         "夜",
         "季節"
@@ -8995,6 +9006,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "黑暗美學",
         "禁忌・依戀"
       ],
@@ -10286,6 +10298,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "成長痛",
         "季節",
         "夜"
@@ -10502,6 +10515,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "黑暗美學",
         "自我"
       ],
@@ -11669,10 +11683,10 @@
         "J-POP",
         "戀愛",
         "翻唱",
-        "生きものがかり"
+        "いきものがかり"
       ],
       "instrumental": false,
-      "exclude_from_lyric_analysis": "true   # 翻唱曲,詞曲皆水野良樹 (生きものがかり) 作",
+      "exclude_from_lyric_analysis": "true   # 翻唱曲,詞曲皆水野良樹 (いきものがかり) 作",
       "cover_image": "/covers/nishina/uruwashikihito.jpg",
       "detail_url": "/translations/nishina-uruwashikihito/",
       "lyric_lines": [
@@ -12787,6 +12801,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "戀愛",
         "小惡魔",
         "夜"
@@ -12940,10 +12955,10 @@
       "track_number": "5",
       "publish_date": "2025-01-29",
       "lyricist": [
-        "川谷繪音"
+        "川谷絵音"
       ],
       "composer": [
-        "川谷繪音"
+        "川谷絵音"
       ],
       "arranger": null,
       "tags": [
@@ -12952,10 +12967,10 @@
         "季節",
         "feat",
         "indigo la End",
-        "川谷繪音"
+        "川谷絵音"
       ],
       "instrumental": false,
-      "exclude_from_lyric_analysis": "true   # 主藝人 indigo la End,詞曲皆川谷繪音 作,にしな feat 演唱",
+      "exclude_from_lyric_analysis": "true   # 主藝人 indigo la End,詞曲皆川谷絵音 作,にしな feat 演唱",
       "cover_image": "/covers/nishina/yonagi.jpg",
       "detail_url": "/translations/nishina-yonagi/",
       "lyric_lines": [
@@ -13218,6 +13233,7 @@
       ],
       "arranger": null,
       "tags": [
+        "J-POP",
         "禁忌・依戀",
         "社會"
       ],
