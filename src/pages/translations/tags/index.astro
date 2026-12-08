@@ -7,7 +7,7 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHero from '../../../components/PageHero.astro';
 import { getCollection } from 'astro:content';
-import { THEMES, GENRES, CREDITS, splitTags, tagHref } from '../../../lib/songTags';
+import { THEMES, GENRES, CREDIT_GROUPS, CREDITS, splitTags, tagHref } from '../../../lib/songTags';
 
 const songs = (await getCollection('translations'))
   .map(t => ({ t, ...splitTags(t.data.tags) }))
@@ -15,9 +15,12 @@ const songs = (await getCollection('translations'))
 
 const themes = THEMES.map(def => ({ def, songs: songs.filter(s => s.themes.some(x => x.slug === def.slug)) }));
 const genres = GENRES.map(def => ({ def, n: songs.filter(s => s.genres.some(x => x.slug === def.slug)).length }));
-const credits = CREDITS
-  .map(name => ({ name, songs: songs.filter(s => s.credits.includes(name)) }))
-  .filter(c => c.songs.length > 0);
+const creditOf = (name: string) => ({ name, songs: songs.filter(s => s.credits.includes(name)) });
+const credits = CREDITS.map(creditOf).filter(c => c.songs.length > 0);
+// 合作與出處分三小組: 合作對象 / 出處作品 / 形式
+const creditGroups = CREDIT_GROUPS
+  .map(g => ({ ...g, items: g.names.map(creditOf).filter(c => c.songs.length > 0) }))
+  .filter(g => g.items.length > 0);
 ---
 
 <BaseLayout title="歌曲標籤" description="日文歌翻譯的標籤: 18 個主題、曲風、合作與出處。" viewTransitions={true} width="wide">
@@ -51,14 +54,19 @@ const credits = CREDITS
 
   <section class="tg-sec" aria-labelledby="tg-credit">
     <div class="tg-hd"><h2 id="tg-credit">合作與出處</h2><span>{credits.length} 個</span></div>
-    <dl class="tg-credits">
-      {credits.map(c => (
-        <div>
-          <dt>{c.name}</dt>
-          <dd>{c.songs.map((s, i) => <>{i > 0 && <i aria-hidden="true">·</i>}<a class="sh-link" lang="ja" href={`/translations/${s.t.id}`}>{s.t.data.title}</a></>)}</dd>
-        </div>
-      ))}
-    </dl>
+    {creditGroups.map(g => (
+      <>
+        <h3 class="tg-sub" id={`tg-credit-${g.key}`}>{g.label}</h3>
+        <dl class="tg-credits" aria-labelledby={`tg-credit-${g.key}`}>
+          {g.items.map(c => (
+            <div>
+              <dt lang={/[\u3040-\u30ff]/.test(c.name) ? 'ja' : undefined}>{c.name}</dt>
+              <dd>{c.songs.map((s, i) => <>{i > 0 && <i aria-hidden="true">·</i>}<a class="sh-link" lang="ja" href={`/translations/${s.t.id}`}>{s.t.data.title}</a></>)}</dd>
+            </div>
+          ))}
+        </dl>
+      </>
+    ))}
   </section>
 </BaseLayout>
 
@@ -83,17 +91,22 @@ const credits = CREDITS
   .tg-chip small { margin-left: 8px; font-size: 12px; color: rgb(var(--sh-accent)); }
   .tg-chip:hover, .tg-chip:focus-visible { color: var(--sh-gold); border-color: var(--sh-gold); outline: none; }
 
+  .tg-sub { margin: 20px 0 8px; font: 13px var(--sh-px); color: var(--sh-ink2); letter-spacing: .06em; }
+  .tg-sub:first-of-type { margin-top: 4px; }
   .tg-credits { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 28px; }
   .tg-credits > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-bottom: 1px solid rgb(255 255 255 / .04); }
   .tg-credits dt { font: 12px/24px var(--sh-px); color: var(--sh-ink3); letter-spacing: .06em; overflow-wrap: anywhere; }
   .tg-credits dd { margin: 0; font: 16px/24px 'PX10-JA', var(--sh-px10); }
   .tg-credits dd i { font-style: normal; color: var(--sh-ink3); margin: 0 .5em; }
+  /* 歌名整個換行, 不從中間切斷 */
+  .tg-credits dd a { white-space: nowrap; }
   @media (max-width: 640px) {
     .tg-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .tg-theme { padding: 10px; }
     .tg-theme .nm { font-size: 16px; line-height: 24px; }
     .tg-theme .d { display: none; }
     .tg-credits { grid-template-columns: minmax(0, 1fr); }
-    .tg-credits > div { grid-template-columns: 96px minmax(0, 1fr); }
+    /* 手機: 名稱在上、歌名在下, 長的作品名不會被擠成兩行 */
+    .tg-credits > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   }
 </style>

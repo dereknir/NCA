@@ -7,7 +7,7 @@ import PageHero from '../../../components/PageHero.astro';
 import Stamp from '../../../components/SongStamp.astro';
 import { getCollection } from 'astro:content';
 import { coverAt } from '../../../lib/covers';
-import { PAGED, THEMES, splitTags, tagHref, type TagDef } from '../../../lib/songTags';
+import { PAGED, THEMES, splitTags, peopleOf, tagHref, type TagDef } from '../../../lib/songTags';
 
 export function getStaticPaths() {
   return PAGED.map(tag => ({ params: { slug: tag.slug }, props: { tag } }));
@@ -39,7 +39,9 @@ const others = THEMES.filter(t => t.slug !== tag.slug);
                  style={`view-transition-name:cover-${t.id}`} />
           : <span></span>}
         <span class="c-t" lang="ja" title={t.data.title}>{t.data.title}</span>
-        <span class="c-a">{themes.filter(x => x.slug !== tag.slug).map(x => `#${x.name}`).join(' ') || (t.data.album ?? '單曲')}</span>
+        {/* 右欄: 這首的其他主題; 沒有其他主題時, 客演歌寫合作對象 (feat. GeG・唾奇), 其他寫專輯 */}
+        <span class="c-a">{themes.filter(x => x.slug !== tag.slug).map(x => `#${x.name}`).join(' ')
+          || (peopleOf(t.data.tags).length ? `feat. ${peopleOf(t.data.tags).join('・')}` : (t.data.album ?? '單曲'))}</span>
         <span class="c-s"><Stamp t={t} /></span>
       </a>
     ))}
