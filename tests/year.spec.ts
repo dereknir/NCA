@@ -22,3 +22,22 @@ test('年度回顧 2026: 分享圖卡與數字', async ({ page }) => {
   await expect(page.getByText('MOCK')).toHaveCount(0);
   await expect(page.getByText('模型')).toHaveCount(0);
 });
+
+test('年度回顧 2026: 巡演逐場列出、音樂祭不漏、完整 Live 只算接得完的、用詞正式', async ({ page }) => {
+  await page.goto(`/year/${Y}/`);
+  // 巡演表格: 每一場一列, 有日期 / 地區 / 場館
+  await expect(page.locator('.yr-table tbody tr')).toHaveCount(stops);
+  await expect(page.locator('.yr-table')).toContainText('Zepp Fukuoka');
+  // 音樂祭: 官方新聞裡今年的每一場都要在
+  const news = json('live/data/nishina_news_classified.json');
+  const items = Array.isArray(news) ? news : (news.items ?? news.news);
+  const want = items.filter((n: any) => String(n.date).startsWith(Y) && n.live_type === 'APPEARANCE').length;
+  await expect(page.locator('.yr-dated li')).toHaveCount(want);
+  // 完整 Live: 跟 /live/full/ 的數字一樣
+  await page.goto('/live/full/');
+  const full = parseInt((await page.locator('.sh-facts, .sh-hero').first().innerText()).match(/(\d+)\s*首可以完整聽完/)![1], 10);
+  await page.goto(`/year/${Y}/`);
+  await expect(page.locator('.yr-card', { hasText: '完整 Live' }).locator('.yr-n')).toContainText(String(full));
+  // 用詞: 不再出現口語說法
+  for (const w of ['每一支我都看過', '最拚', '老朋友', '翻好', '去聽']) await expect(page.locator('main')).not.toContainText(w);
+});
