@@ -570,7 +570,7 @@
       const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(content)));
 
       const body = {
-        message: state.editingFile ? `Update ${fileName}` : `Add ${fileName}`,
+        message: `chore(content): ${state.editingFile ? 'update' : 'add'} "${fileName}"`,
         content: encoded,
         branch: state.branch,
       };
@@ -606,7 +606,7 @@
       await ghFetch(`/repos/${state.repo}/contents/${state.editingFile}`, {
         method: 'DELETE',
         body: JSON.stringify({
-          message: `Delete ${state.editingFile.split('/').pop()}`,
+          message: `chore(content): delete "${state.editingFile.split('/').pop()}"`,
           sha: state.editingSha,
           branch: state.branch,
         }),
