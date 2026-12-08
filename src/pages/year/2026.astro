@@ -27,7 +27,7 @@ const upcoming = (d: string) => d > today;
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const tourInfo = tourStops.tours.filter(t => t.stops.some(s => s.date.startsWith(YEAR)));
 
-// 今年巡演的 setlist 跟過去比: 第一次進 setlist 的歌、每一次巡演都有唱的歌
+// 今年巡演的 setlist 跟過去比: 第一次進 setlist 的歌
 type Tour = { title: string; date: string; tracks: Array<{ title: string; matched_song_id?: string | null }> };
 const tours = (setlists.tours as Tour[]).filter(t => t.tracks.length > 0);
 const thisYear = tours.filter(t => t.date.startsWith(YEAR));
@@ -38,12 +38,6 @@ const name = (id: string) => titleOf.get(id) ?? id.replace(/^title:/, '');
 const playedBefore = new Set(before.flatMap(t => t.tracks.map(sid)));
 const thisYearSongs = [...new Set(thisYear.flatMap(t => t.tracks.map(sid)))];
 const debut = thisYearSongs.filter(id => !playedBefore.has(id));
-const tourCount = new Map<string, number>();
-for (const t of tours) for (const id of new Set(t.tracks.map(sid))) tourCount.set(id, (tourCount.get(id) ?? 0) + 1);
-const always = thisYearSongs.filter(id => tourCount.get(id) === tours.length);
-const veterans = thisYearSongs
-  .map(id => ({ id, n: tourCount.get(id) ?? 0 }))
-  .sort((a, b) => b.n - a.n).slice(0, 5);
 const debutSet = new Set(debut);
 
 // ── 這個站的 2026 ──
@@ -97,12 +91,6 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
         {debut.length > 0 && <p class="yr-note">「巡演首演」: 首次列入巡演曲目 (與 {YEAR} 年以前有曲目資料的 {before.length} 次巡演比較)。</p>}
       </section>
     ))}
-    <section class="yr-card">
-      <p class="yr-k">巡演常駐曲</p>
-      <p class="yr-d">{YEAR} 年巡演曲目中, 歷年 {tours.length} 次巡演演出次數最多的曲目。</p>
-      <ol class="yr-rank">{veterans.map(v => <li><span lang="ja">{name(v.id)}</span><b>{v.n} / {tours.length} 次</b></li>)}</ol>
-      {always.length > 0 && <p class="yr-note">每次巡演皆有演出: <span lang="ja">{always.map(name).join('、')}</span></p>}
-    </section>
   </div>
 
   <h2 class="yr-sec">本站 {YEAR}</h2>
@@ -181,10 +169,6 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
   .yr-setlist li > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .yr-setlist li::before { content: counter(s); font: 11px var(--sh-px); color: var(--sh-ink3); min-width: 1.6em; text-align: right; }
 
-  .yr-rank { margin: 8px 0; padding: 0; list-style: none; counter-reset: r; }
-  .yr-rank li { display: flex; justify-content: space-between; gap: 8px; font: .95rem/2 var(--sh-read); color: var(--sh-ink); counter-increment: r; }
-  .yr-rank li span::before { content: counter(r) '. '; font-family: var(--sh-px); color: var(--sh-gold); }
-  .yr-rank b { font: 12px var(--sh-px); color: var(--sh-ink3); font-weight: 400; }
   .yr-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 80px; align-items: end; margin: 8px 0 12px; }
   .yr-bar { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
   .yr-bar i { display: block; width: 100%; height: var(--h); min-height: 2px; background: var(--sh-line); }
