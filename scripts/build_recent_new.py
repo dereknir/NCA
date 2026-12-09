@@ -3,9 +3,9 @@
 build_recent_new.py — 找出本次 pipeline 新增的 shorts (對照上次執行的快照)
 
 Reads:  data/nishina_shorts.json                 (當前所有 shorts)
-        annotation/last_seen_shorts.json         (上次執行時的 videoId 全集)
+        annotation/last_seen_shorts.json         (看過的 videoId 全集, 只增不減)
 Writes: annotation/recent_new_shorts.json        (本次新增列表, count + items)
-        annotation/last_seen_shorts.json         (更新為當前快照)
+        annotation/last_seen_shorts.json         (加進這次看到的)
 
 第一次執行 (無 last_seen): 靜默 seed baseline, 回報 0 new
 """
@@ -52,9 +52,9 @@ def main():
         ),
         encoding='utf-8',
     )
-    # 更新 last_seen 供下次比對
+    # 只增不減: 某次抓取少回傳的影片下次再出現時, 不會被當成新的
     LAST_SEEN.write_text(
-        json.dumps(sorted(current_set), ensure_ascii=False),
+        json.dumps(sorted(current_set if first_run else current_set | last_seen), ensure_ascii=False),
         encoding='utf-8',
     )
 
