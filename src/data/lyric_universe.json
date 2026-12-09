@@ -1,7 +1,7 @@
 {
  "meta": {
-  "songs": 42,
-  "lines": 1605,
+  "songs": 43,
+  "lines": 1665,
   "albums": [
    {
     "name": "odds and ends",
@@ -26,7 +26,7 @@
  "imagery": [
   {
    "group": "夜",
-   "total": 50,
+   "total": 52,
    "perAlbum": [
     {
      "album": "odds and ends",
@@ -45,8 +45,8 @@
     },
     {
      "album": "單曲",
-     "count": 0,
-     "density": 0.0
+     "count": 2,
+     "density": 2.2
     }
    ],
    "refs": [
@@ -109,7 +109,7 @@
     {
      "album": "單曲",
      "count": 1,
-     "density": 3.23
+     "density": 1.1
     }
    ],
    "refs": [
@@ -151,71 +151,8 @@
    ]
   },
   {
-   "group": "空",
-   "total": 29,
-   "perAlbum": [
-    {
-     "album": "odds and ends",
-     "count": 4,
-     "density": 1.22
-    },
-    {
-     "album": "1999",
-     "count": 8,
-     "density": 2.26
-    },
-    {
-     "album": "日々散漫",
-     "count": 13,
-     "density": 1.46
-    },
-    {
-     "album": "單曲",
-     "count": 4,
-     "density": 12.9
-    }
-   ],
-   "refs": [
-    {
-     "song": "nishina-adaada",
-     "title": "婀娜婀娜",
-     "idx": 49,
-     "ja": "見上げる空に群青",
-     "zh": "仰望天空呈現一片群青色"
-    },
-    {
-     "song": "nishina-centi",
-     "title": "centi",
-     "idx": 1,
-     "ja": "流れ込む夜空色",
-     "zh": "流入了夜空的色彩"
-    },
-    {
-     "song": "nishina-centi",
-     "title": "centi",
-     "idx": 22,
-     "ja": "空っぽの空に",
-     "zh": "對著空蕩蕩的天空"
-    },
-    {
-     "song": "nishina-centi",
-     "title": "centi",
-     "idx": 24,
-     "ja": "見上げた空の",
-     "zh": "仰望的天空"
-    },
-    {
-     "song": "nishina-clover",
-     "title": "クローバー",
-     "idx": 0,
-     "ja": "口笛を吹けば空高く弾んだ",
-     "zh": "只要吹起口哨,心就會在天空中高高彈跳"
-    }
-   ]
-  },
-  {
    "group": "鼓動・体温",
-   "total": 29,
+   "total": 30,
    "perAlbum": [
     {
      "album": "odds and ends",
@@ -234,8 +171,8 @@
     },
     {
      "album": "單曲",
-     "count": 0,
-     "density": 0.0
+     "count": 1,
+     "density": 1.1
     }
    ],
    "refs": [
@@ -273,6 +210,69 @@
      "idx": 27,
      "ja": "貴方だけに心から祈りを",
      "zh": "只為你獻上打從心底的祈禱"
+    }
+   ]
+  },
+  {
+   "group": "空",
+   "total": 29,
+   "perAlbum": [
+    {
+     "album": "odds and ends",
+     "count": 4,
+     "density": 1.22
+    },
+    {
+     "album": "1999",
+     "count": 8,
+     "density": 2.26
+    },
+    {
+     "album": "日々散漫",
+     "count": 13,
+     "density": 1.46
+    },
+    {
+     "album": "單曲",
+     "count": 4,
+     "density": 4.4
+    }
+   ],
+   "refs": [
+    {
+     "song": "nishina-adaada",
+     "title": "婀娜婀娜",
+     "idx": 49,
+     "ja": "見上げる空に群青",
+     "zh": "仰望天空呈現一片群青色"
+    },
+    {
+     "song": "nishina-centi",
+     "title": "centi",
+     "idx": 1,
+     "ja": "流れ込む夜空色",
+     "zh": "流入了夜空的色彩"
+    },
+    {
+     "song": "nishina-centi",
+     "title": "centi",
+     "idx": 22,
+     "ja": "空っぽの空に",
+     "zh": "對著空蕩蕩的天空"
+    },
+    {
+     "song": "nishina-centi",
+     "title": "centi",
+     "idx": 24,
+     "ja": "見上げた空の",
+     "zh": "仰望的天空"
+    },
+    {
+     "song": "nishina-clover",
+     "title": "クローバー",
+     "idx": 0,
+     "ja": "口笛を吹けば空高く弾んだ",
+     "zh": "只要吹起口哨,心就會在天空中高高彈跳"
     }
    ]
   },
@@ -361,7 +361,7 @@
     {
      "album": "單曲",
      "count": 3,
-     "density": 9.68
+     "density": 3.3
     }
    ],
    "refs": [
@@ -487,7 +487,7 @@
     {
      "album": "單曲",
      "count": 1,
-     "density": 3.23
+     "density": 1.1
     }
    ],
    "refs": [
@@ -530,7 +530,7 @@
   },
   {
    "group": "宇宙",
-   "total": 13,
+   "total": 15,
    "perAlbum": [
     {
      "album": "odds and ends",
@@ -549,8 +549,8 @@
     },
     {
      "album": "單曲",
-     "count": 0,
-     "density": 0.0
+     "count": 2,
+     "density": 2.2
     }
    ],
    "refs": [
@@ -613,7 +613,7 @@
     {
      "album": "單曲",
      "count": 1,
-     "density": 3.23
+     "density": 1.1
     }
    ],
    "refs": [
@@ -704,6 +704,69 @@
    ]
   },
   {
+   "group": "光",
+   "total": 8,
+   "perAlbum": [
+    {
+     "album": "odds and ends",
+     "count": 1,
+     "density": 0.3
+    },
+    {
+     "album": "1999",
+     "count": 2,
+     "density": 0.56
+    },
+    {
+     "album": "日々散漫",
+     "count": 3,
+     "density": 0.34
+    },
+    {
+     "album": "單曲",
+     "count": 2,
+     "density": 2.2
+    }
+   ],
+   "refs": [
+    {
+     "song": "nishina-kedamono-no-friends",
+     "title": "ケダモノのフレンズ",
+     "idx": 1,
+     "ja": "月の灯りももう食べ尽くしたよ",
+     "zh": "連月光也已經吃得一乾二淨了喔"
+    },
+    {
+     "song": "nishina-one-room",
+     "title": "ワンルーム",
+     "idx": 23,
+     "ja": "君が沈んだ布団を抜け出し パソコンの明かりに潜り込んで",
+     "zh": "鑽出你深陷其中的被窩 潛入電腦的亮光之中"
+    },
+    {
+     "song": "nishina-rinne",
+     "title": "輪廻",
+     "idx": 2,
+     "ja": "その姿は光の粒",
+     "zh": "那身影是光之微粒"
+    },
+    {
+     "song": "nishina-tadaima-sokari",
+     "title": "ただいまそかり",
+     "idx": 10,
+     "ja": "点滅する光",
+     "zh": "閃爍的燈光"
+    },
+    {
+     "song": "nishina-tadaima-sokari",
+     "title": "ただいまそかり",
+     "idx": 49,
+     "ja": "高層ビル柔らかい光",
+     "zh": "高樓，柔和的光"
+    }
+   ]
+  },
+  {
    "group": "月",
    "total": 7,
    "perAlbum": [
@@ -765,75 +828,12 @@
      "zh": "把鞋子踢飛到月亮上去吧"
     }
    ]
-  },
-  {
-   "group": "光",
-   "total": 6,
-   "perAlbum": [
-    {
-     "album": "odds and ends",
-     "count": 1,
-     "density": 0.3
-    },
-    {
-     "album": "1999",
-     "count": 2,
-     "density": 0.56
-    },
-    {
-     "album": "日々散漫",
-     "count": 3,
-     "density": 0.34
-    },
-    {
-     "album": "單曲",
-     "count": 0,
-     "density": 0.0
-    }
-   ],
-   "refs": [
-    {
-     "song": "nishina-kedamono-no-friends",
-     "title": "ケダモノのフレンズ",
-     "idx": 1,
-     "ja": "月の灯りももう食べ尽くしたよ",
-     "zh": "連月光也已經吃得一乾二淨了喔"
-    },
-    {
-     "song": "nishina-one-room",
-     "title": "ワンルーム",
-     "idx": 23,
-     "ja": "君が沈んだ布団を抜け出し パソコンの明かりに潜り込んで",
-     "zh": "鑽出你深陷其中的被窩 潛入電腦的亮光之中"
-    },
-    {
-     "song": "nishina-rinne",
-     "title": "輪廻",
-     "idx": 2,
-     "ja": "その姿は光の粒",
-     "zh": "那身影是光之微粒"
-    },
-    {
-     "song": "nishina-tokyo-marble",
-     "title": "東京マーブル",
-     "idx": 30,
-     "ja": "月灯りに照らして",
-     "zh": "月光照耀著"
-    },
-    {
-     "song": "nishina-tsukushi",
-     "title": "つくし",
-     "idx": 29,
-     "ja": "雲間に刺した光のように",
-     "zh": "也宛如刺透雲間的光芒般"
-    }
-   ]
   }
  ],
  "pronouns": [
   {
    "label": "私",
-   "total": 48,
+   "total": 50,
    "perAlbum": [
     {
      "album": "odds and ends",
@@ -852,14 +852,14 @@
     },
     {
      "album": "單曲",
-     "count": 1,
-     "density": 3.23
+     "count": 3,
+     "density": 3.3
     }
    ]
   },
   {
    "label": "君",
-   "total": 33,
+   "total": 35,
    "perAlbum": [
     {
      "album": "odds and ends",
@@ -878,14 +878,14 @@
     },
     {
      "album": "單曲",
-     "count": 0,
-     "density": 0.0
+     "count": 2,
+     "density": 2.2
     }
    ]
   },
   {
    "label": "僕",
-   "total": 27,
+   "total": 29,
    "perAlbum": [
     {
      "album": "odds and ends",
@@ -904,8 +904,8 @@
     },
     {
      "album": "單曲",
-     "count": 1,
-     "density": 3.23
+     "count": 3,
+     "density": 3.3
     }
    ]
   },
@@ -931,7 +931,7 @@
     {
      "album": "單曲",
      "count": 1,
-     "density": 3.23
+     "density": 1.1
     }
    ]
   },
@@ -1126,10 +1126,6 @@
      "score": 6.4
     },
     {
-     "term": "消える",
-     "score": 5.5
-    },
-    {
      "term": "ダーリン",
      "score": 5.5
     },
@@ -1143,6 +1139,10 @@
     },
     {
      "term": "拘束",
+     "score": 4.8
+    },
+    {
+     "term": "ダンス",
      "score": 4.8
     }
    ]
@@ -1164,10 +1164,6 @@
      "score": 6.0
     },
     {
-     "term": "間",
-     "score": 6.0
-    },
-    {
      "term": "要る",
      "score": 5.5
     },
@@ -1186,6 +1182,10 @@
     {
      "term": "壊れる",
      "score": 4.2
+    },
+    {
+     "term": "怖い",
+     "score": 3.6
     }
    ]
   },
@@ -1206,10 +1206,6 @@
      "score": 9.6
     },
     {
-     "term": "心",
-     "score": 7.6
-    },
-    {
      "term": "甘い",
      "score": 7.6
     },
@@ -1228,16 +1224,20 @@
     {
      "term": "トゥインクル",
      "score": 7.2
+    },
+    {
+     "term": "リトル",
+     "score": 7.2
     }
    ]
   },
   {
    "album": "單曲",
    "year": null,
-   "songs": 1,
-   "lines": 31,
-   "kanaRatio": 0.667,
-   "avgLineChars": 11.6,
+   "songs": 2,
+   "lines": 91,
+   "kanaRatio": 0.696,
+   "avgLineChars": 10.1,
    "topTerms": [
     {
      "term": "口笛",
@@ -1277,9 +1277,9 @@
  "network": {
   "method": {
    "window": "歌內連續 2 行",
-   "nWindows": 1301,
+   "nWindows": 1353,
    "minPair": 3,
-   "dedup": "同曲同 ja 行唯一化 (去除 304 個副歌重複行)"
+   "dedup": "同曲同 ja 行唯一化 (去除 312 個副歌重複行)"
   },
   "nodes": [
    {
@@ -1332,7 +1332,7 @@
    },
    {
     "id": "優しい",
-    "count": 23,
+    "count": 25,
     "refs": [
      {
       "song": "nishina-1999",
@@ -1375,6 +1375,54 @@
       "idx": 2,
       "ja": "吹きこぼれぬよう優しい口づけを",
       "zh": "為了不讓它溢出而落下溫柔的吻"
+     }
+    ]
+   },
+   {
+    "id": "笑う",
+    "count": 21,
+    "refs": [
+     {
+      "song": "nishina-1999",
+      "title": "1999",
+      "idx": 2,
+      "ja": "幼く笑う横顔を 半分照らして",
+      "zh": "照亮你那稚氣笑臉的一半"
+     },
+     {
+      "song": "nishina-adaada",
+      "title": "婀娜婀娜",
+      "idx": 11,
+      "ja": "女は一層綺麗に笑う",
+      "zh": "女人會笑得更加迷人"
+     },
+     {
+      "song": "nishina-centi",
+      "title": "centi",
+      "idx": 26,
+      "ja": "風は笑っていつか解いてゆくかな",
+      "zh": "風兒笑著 總有一天會將我解開（釋懷）吧"
+     },
+     {
+      "song": "nishina-clover",
+      "title": "クローバー",
+      "idx": 1,
+      "ja": "足踏み鳴らせば花が笑った",
+      "zh": "只要踏響腳步,花兒就會綻放笑容"
+     },
+     {
+      "song": "nishina-cranberry-jam",
+      "title": "クランベリージャムをかけて",
+      "idx": 26,
+      "ja": "ほら笑って",
+      "zh": "看吧 笑一個"
+     },
+     {
+      "song": "nishina-cranberry-jam",
+      "title": "クランベリージャムをかけて",
+      "idx": 37,
+      "ja": "はっははー笑っちゃおう",
+      "zh": "哈哈哈ー就一笑置之吧"
      }
     ]
    },
@@ -1427,54 +1475,6 @@
     ]
    },
    {
-    "id": "笑う",
-    "count": 20,
-    "refs": [
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 2,
-      "ja": "幼く笑う横顔を 半分照らして",
-      "zh": "照亮你那稚氣笑臉的一半"
-     },
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 11,
-      "ja": "女は一層綺麗に笑う",
-      "zh": "女人會笑得更加迷人"
-     },
-     {
-      "song": "nishina-centi",
-      "title": "centi",
-      "idx": 26,
-      "ja": "風は笑っていつか解いてゆくかな",
-      "zh": "風兒笑著 總有一天會將我解開（釋懷）吧"
-     },
-     {
-      "song": "nishina-clover",
-      "title": "クローバー",
-      "idx": 1,
-      "ja": "足踏み鳴らせば花が笑った",
-      "zh": "只要踏響腳步,花兒就會綻放笑容"
-     },
-     {
-      "song": "nishina-cranberry-jam",
-      "title": "クランベリージャムをかけて",
-      "idx": 26,
-      "ja": "ほら笑って",
-      "zh": "看吧 笑一個"
-     },
-     {
-      "song": "nishina-cranberry-jam",
-      "title": "クランベリージャムをかけて",
-      "idx": 37,
-      "ja": "はっははー笑っちゃおう",
-      "zh": "哈哈哈ー就一笑置之吧"
-     }
-    ]
-   },
-   {
     "id": "言う",
     "count": 20,
     "refs": [
@@ -1519,6 +1519,54 @@
       "idx": 12,
       "ja": "さよならは私が言ってあげる",
       "zh": "那句「再見」 就由我來替你說吧"
+     }
+    ]
+   },
+   {
+    "id": "分かる",
+    "count": 17,
+    "refs": [
+     {
+      "song": "nishina-cranberry-jam",
+      "title": "クランベリージャムをかけて",
+      "idx": 12,
+      "ja": "敵も味方もわかんない???",
+      "zh": "連是敵是友都分不清了嗎？？？"
+     },
+     {
+      "song": "nishina-darling",
+      "title": "ダーリン",
+      "idx": 8,
+      "ja": "わかってるのに",
+      "zh": "一直都心知肚明"
+     },
+     {
+      "song": "nishina-darling",
+      "title": "ダーリン",
+      "idx": 16,
+      "ja": "ずっとわかってたよ",
+      "zh": "我一直都明白的喔"
+     },
+     {
+      "song": "nishina-dress-code",
+      "title": "ドレスコード",
+      "idx": 23,
+      "ja": "わからなかった本当は最後まで",
+      "zh": "其實直到最後我都還是不明白"
+     },
+     {
+      "song": "nishina-glory",
+      "title": "グローリー",
+      "idx": 0,
+      "ja": "誰にでも解る言葉で",
+      "zh": "用誰都能懂的話語"
+     },
+     {
+      "song": "nishina-heavy-smoke",
+      "title": "ヘビースモーク",
+      "idx": 24,
+      "ja": "本当は分かってる",
+      "zh": "其實我心裡很清楚"
      }
     ]
    },
@@ -1571,50 +1619,50 @@
     ]
    },
    {
-    "id": "分かる",
-    "count": 15,
+    "id": "泣く",
+    "count": 16,
     "refs": [
      {
-      "song": "nishina-cranberry-jam",
-      "title": "クランベリージャムをかけて",
-      "idx": 12,
-      "ja": "敵も味方もわかんない???",
-      "zh": "連是敵是友都分不清了嗎？？？"
-     },
-     {
       "song": "nishina-darling",
       "title": "ダーリン",
-      "idx": 8,
-      "ja": "わかってるのに",
-      "zh": "一直都心知肚明"
+      "idx": 11,
+      "ja": "泣いちゃう所が好きよ",
+      "zh": "反而自己哭出來的這一點 我曾是很喜歡的喔"
      },
      {
-      "song": "nishina-darling",
-      "title": "ダーリン",
+      "song": "nishina-debbie",
+      "title": "debbie",
+      "idx": 1,
+      "ja": "喜ぶように泣いてみせてあげる",
+      "zh": "我會裝作歡喜地哭泣給你看"
+     },
+     {
+      "song": "nishina-debbie",
+      "title": "debbie",
       "idx": 16,
-      "ja": "ずっとわかってたよ",
-      "zh": "我一直都明白的喔"
+      "ja": "春の風はきっと泣き続ける",
+      "zh": "春風一定會不斷哭泣"
      },
      {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 23,
-      "ja": "わからなかった本当は最後まで",
-      "zh": "其實直到最後我都還是不明白"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
+      "song": "nishina-its-a-piece-of-cake",
+      "title": "It's a piece of cake",
       "idx": 0,
-      "ja": "誰にでも解る言葉で",
-      "zh": "用誰都能懂的話語"
+      "ja": "泣けないあいつも",
+      "zh": "連哭都哭不出來的那傢伙"
      },
      {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 24,
-      "ja": "本当は分かってる",
-      "zh": "其實我心裡很清楚"
+      "song": "nishina-kedamono-no-friends",
+      "title": "ケダモノのフレンズ",
+      "idx": 4,
+      "ja": "ずっとどこかで泣いてる",
+      "zh": "總是在某處哭泣著"
+     },
+     {
+      "song": "nishina-mashiro",
+      "title": "真白",
+      "idx": 1,
+      "ja": "泣いたあの子は末っ子",
+      "zh": "哭泣的那個女孩是家裡的老么"
      }
     ]
    },
@@ -1715,50 +1763,50 @@
     ]
    },
    {
-    "id": "泣く",
-    "count": 14,
+    "id": "踊る",
+    "count": 13,
     "refs": [
      {
-      "song": "nishina-darling",
-      "title": "ダーリン",
-      "idx": 11,
-      "ja": "泣いちゃう所が好きよ",
-      "zh": "反而自己哭出來的這一點 我曾是很喜歡的喔"
+      "song": "nishina-adaada",
+      "title": "婀娜婀娜",
+      "idx": 14,
+      "ja": "水面下踊り出す",
+      "zh": "在水面下翩翩起舞"
      },
      {
-      "song": "nishina-debbie",
-      "title": "debbie",
+      "song": "nishina-ainikoi",
+      "title": "アイニコイ",
       "idx": 1,
-      "ja": "喜ぶように泣いてみせてあげる",
-      "zh": "我會裝作歡喜地哭泣給你看"
+      "ja": "口の中で氷が踊ってる",
+      "zh": "冰塊在嘴裡跳躍起舞"
      },
      {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 16,
-      "ja": "春の風はきっと泣き続ける",
-      "zh": "春風一定會不斷哭泣"
+      "song": "nishina-ainikoi",
+      "title": "アイニコイ",
+      "idx": 5,
+      "ja": "僕は何も知らずに踊ってる",
+      "zh": "我什麼都不知道地跟著起舞"
      },
      {
-      "song": "nishina-its-a-piece-of-cake",
-      "title": "It's a piece of cake",
-      "idx": 0,
-      "ja": "泣けないあいつも",
-      "zh": "連哭都哭不出來的那傢伙"
+      "song": "nishina-ainikoi",
+      "title": "アイニコイ",
+      "idx": 15,
+      "ja": "踊るように踊らせている",
+      "zh": "彷彿在跳舞般 被妳玩弄於股掌之間"
      },
      {
-      "song": "nishina-kedamono-no-friends",
-      "title": "ケダモノのフレンズ",
-      "idx": 4,
-      "ja": "ずっとどこかで泣いてる",
-      "zh": "總是在某處哭泣著"
+      "song": "nishina-bugs",
+      "title": "bugs",
+      "idx": 31,
+      "ja": "踊り乱れる",
+      "zh": "狂舞繚亂"
      },
      {
-      "song": "nishina-mashiro",
-      "title": "真白",
-      "idx": 1,
-      "ja": "泣いたあの子は末っ子",
-      "zh": "哭泣的那個女孩是家裡的老么"
+      "song": "nishina-cranberry-jam",
+      "title": "クランベリージャムをかけて",
+      "idx": 13,
+      "ja": "そうなりゃ皆纏め踊るだけさ",
+      "zh": "既然這樣那就把大家湊在一起跳舞吧"
      }
     ]
    },
@@ -1811,50 +1859,50 @@
     ]
    },
    {
-    "id": "踊る",
+    "id": "大人",
     "count": 12,
     "refs": [
      {
       "song": "nishina-adaada",
       "title": "婀娜婀娜",
-      "idx": 14,
-      "ja": "水面下踊り出す",
-      "zh": "在水面下翩翩起舞"
-     },
-     {
-      "song": "nishina-ainikoi",
-      "title": "アイニコイ",
-      "idx": 1,
-      "ja": "口の中で氷が踊ってる",
-      "zh": "冰塊在嘴裡跳躍起舞"
-     },
-     {
-      "song": "nishina-ainikoi",
-      "title": "アイニコイ",
-      "idx": 5,
-      "ja": "僕は何も知らずに踊ってる",
-      "zh": "我什麼都不知道地跟著起舞"
-     },
-     {
-      "song": "nishina-ainikoi",
-      "title": "アイニコイ",
-      "idx": 15,
-      "ja": "踊るように踊らせている",
-      "zh": "彷彿在跳舞般 被妳玩弄於股掌之間"
+      "idx": 7,
+      "ja": "大人になりすぎちゃったかな？",
+      "zh": "是不是變得太像個大人了呢？"
      },
      {
       "song": "nishina-bugs",
       "title": "bugs",
-      "idx": 31,
-      "ja": "踊り乱れる",
-      "zh": "狂舞繚亂"
+      "idx": 3,
+      "ja": "ご機嫌とるの大人は上手に",
+      "zh": "大人們很擅長討人歡心"
      },
      {
-      "song": "nishina-cranberry-jam",
-      "title": "クランベリージャムをかけて",
-      "idx": 13,
-      "ja": "そうなりゃ皆纏め踊るだけさ",
-      "zh": "既然這樣那就把大家湊在一起跳舞吧"
+      "song": "nishina-centi",
+      "title": "centi",
+      "idx": 9,
+      "ja": "まだ大人になれない let it be",
+      "zh": "依舊無法成為大人 let it be（順其自然吧）"
+     },
+     {
+      "song": "nishina-centi",
+      "title": "centi",
+      "idx": 30,
+      "ja": "まだ大人になれない Let it be",
+      "zh": "依舊無法成為大人 Let it be"
+     },
+     {
+      "song": "nishina-dress-code",
+      "title": "ドレスコード",
+      "idx": 26,
+      "ja": "大人みたく言うから 打ち明けられなかった",
+      "zh": "因為你總是像個大人般說著這些 讓我無法對你坦白"
+     },
+     {
+      "song": "nishina-in-your-eyes",
+      "title": "in your eyes",
+      "idx": 18,
+      "ja": "大人ぶった二人で smokey time, yeah",
+      "zh": "故作大人的兩人 smokey time, yeah（微醺迷濛的時光）"
      }
     ]
    },
@@ -1955,54 +2003,6 @@
     ]
    },
    {
-    "id": "大人",
-    "count": 11,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 7,
-      "ja": "大人になりすぎちゃったかな？",
-      "zh": "是不是變得太像個大人了呢？"
-     },
-     {
-      "song": "nishina-bugs",
-      "title": "bugs",
-      "idx": 3,
-      "ja": "ご機嫌とるの大人は上手に",
-      "zh": "大人們很擅長討人歡心"
-     },
-     {
-      "song": "nishina-centi",
-      "title": "centi",
-      "idx": 9,
-      "ja": "まだ大人になれない let it be",
-      "zh": "依舊無法成為大人 let it be（順其自然吧）"
-     },
-     {
-      "song": "nishina-centi",
-      "title": "centi",
-      "idx": 30,
-      "ja": "まだ大人になれない Let it be",
-      "zh": "依舊無法成為大人 Let it be"
-     },
-     {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 26,
-      "ja": "大人みたく言うから 打ち明けられなかった",
-      "zh": "因為你總是像個大人般說著這些 讓我無法對你坦白"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 18,
-      "ja": "大人ぶった二人で smokey time, yeah",
-      "zh": "故作大人的兩人 smokey time, yeah（微醺迷濛的時光）"
-     }
-    ]
-   },
-   {
     "id": "花",
     "count": 11,
     "refs": [
@@ -2047,6 +2047,102 @@
       "idx": 33,
       "ja": "花の代わりに",
       "zh": "代替那些花朵"
+     }
+    ]
+   },
+   {
+    "id": "風",
+    "count": 11,
+    "refs": [
+     {
+      "song": "nishina-centi",
+      "title": "centi",
+      "idx": 26,
+      "ja": "風は笑っていつか解いてゆくかな",
+      "zh": "風兒笑著 總有一天會將我解開（釋懷）吧"
+     },
+     {
+      "song": "nishina-clover",
+      "title": "クローバー",
+      "idx": 22,
+      "ja": "鼻歌吹かせば風そよぎ遊んだ",
+      "zh": "只要哼起歌,微風就會在一旁嬉戲"
+     },
+     {
+      "song": "nishina-debbie",
+      "title": "debbie",
+      "idx": 16,
+      "ja": "春の風はきっと泣き続ける",
+      "zh": "春風一定會不斷哭泣"
+     },
+     {
+      "song": "nishina-its-a-piece-of-cake",
+      "title": "It's a piece of cake",
+      "idx": 19,
+      "ja": "風は追い越してく",
+      "zh": "微風從身旁超越而去"
+     },
+     {
+      "song": "nishina-kedamono-no-friends",
+      "title": "ケダモノのフレンズ",
+      "idx": 5,
+      "ja": "風が炎を揺らせば",
+      "zh": "當風吹晃了火焰"
+     },
+     {
+      "song": "nishina-one-room",
+      "title": "ワンルーム",
+      "idx": 15,
+      "ja": "もしも臆病風が吹き込んで 君をさらってしまってもちゃんと",
+      "zh": "如果吹進了一陣膽怯的風 將你給捲走 我也"
+     }
+    ]
+   },
+   {
+    "id": "手",
+    "count": 10,
+    "refs": [
+     {
+      "song": "nishina-1999",
+      "title": "1999",
+      "idx": 17,
+      "ja": "誰もがきっと愛しき人の手を握る",
+      "zh": "所有人一定都會緊緊握住心愛之人的手"
+     },
+     {
+      "song": "nishina-clover",
+      "title": "クローバー",
+      "idx": 17,
+      "ja": "僕らはまたねと手を振り返し進む",
+      "zh": "我們會揮著手回敬一句「下次見」,然後繼續前進"
+     },
+     {
+      "song": "nishina-debbie",
+      "title": "debbie",
+      "idx": 17,
+      "ja": "奏でる手を止めないでよ",
+      "zh": "請別停下演奏的雙手"
+     },
+     {
+      "song": "nishina-friday-kids-china-town",
+      "title": "FRIDAY KIDS CHINA TOWN",
+      "idx": 32,
+      "ja": "鬼さんこちらで手のなる方へ",
+      "zh": "當鬼的來這邊 朝著拍手的方向來"
+     },
+     {
+      "song": "nishina-heavy-smoke",
+      "title": "ヘビースモーク",
+      "idx": 1,
+      "ja": "新品のセブンスターまた手を伸ばして",
+      "zh": "又伸向了全新的一包 Seven Stars（七星香菸）"
+     },
+     {
+      "song": "nishina-heavy-smoke",
+      "title": "ヘビースモーク",
+      "idx": 10,
+      "ja": "両の手を私が握って拘束する",
+      "zh": "那就由我來握住你的雙手 把你束縛住"
      }
     ]
    },
@@ -2099,6 +2195,150 @@
     ]
    },
    {
+    "id": "心",
+    "count": 10,
+    "refs": [
+     {
+      "song": "nishina-adaada",
+      "title": "婀娜婀娜",
+      "idx": 20,
+      "ja": "御心のままの生き様",
+      "zh": "隨心所欲的生存之道"
+     },
+     {
+      "song": "nishina-debbie",
+      "title": "debbie",
+      "idx": 27,
+      "ja": "貴方だけに心から祈りを",
+      "zh": "只為你獻上打從心底的祈禱"
+     },
+     {
+      "song": "nishina-in-your-eyes",
+      "title": "in your eyes",
+      "idx": 21,
+      "ja": "そっと心に宿りたい",
+      "zh": "想要悄悄地棲息在你的心底"
+     },
+     {
+      "song": "nishina-in-your-eyes",
+      "title": "in your eyes",
+      "idx": 40,
+      "ja": "その心に灯りたい",
+      "zh": "想要點亮你的那顆心"
+     },
+     {
+      "song": "nishina-panda-girl",
+      "title": "パンダガール",
+      "idx": 24,
+      "ja": "高鳴る心、ばくばく",
+      "zh": "高鳴的心臟 撲通撲通"
+     },
+     {
+      "song": "nishina-sugar-spot",
+      "title": "シュガースポット",
+      "idx": 18,
+      "ja": "どんどんどんどん心の奥",
+      "zh": "不斷地不斷地在內心深處"
+     }
+    ]
+   },
+   {
+    "id": "消える",
+    "count": 10,
+    "refs": [
+     {
+      "song": "nishina-centi",
+      "title": "centi",
+      "idx": 20,
+      "ja": "どこかへ消えちゃおうよ",
+      "zh": "消失到某個地方去吧"
+     },
+     {
+      "song": "nishina-darling",
+      "title": "ダーリン",
+      "idx": 6,
+      "ja": "流れて消えてく雫と結露した窓",
+      "zh": "滑落消失的水滴 與結滿露水的窗戶"
+     },
+     {
+      "song": "nishina-glory",
+      "title": "グローリー",
+      "idx": 5,
+      "ja": "いつか消えるもんに名付ける",
+      "zh": "總是用來為終將消失的事物命名"
+     },
+     {
+      "song": "nishina-heavy-smoke",
+      "title": "ヘビースモーク",
+      "idx": 25,
+      "ja": "掴もうとしたら消えちゃうくらいの",
+      "zh": "你所依賴的 是那種一旦想抓住就會消失的"
+     },
+     {
+      "song": "nishina-in-your-eyes",
+      "title": "in your eyes",
+      "idx": 5,
+      "ja": "消えない傷触れあったり",
+      "zh": "互相觸碰無法抹滅的傷痕"
+     },
+     {
+      "song": "nishina-its-a-piece-of-cake",
+      "title": "It's a piece of cake",
+      "idx": 23,
+      "ja": "終電は消えて途切れそうな",
+      "zh": "末班車已駛離 彷彿快要中斷的"
+     }
+    ]
+   },
+   {
+    "id": "愛する",
+    "count": 10,
+    "refs": [
+     {
+      "song": "nishina-glory",
+      "title": "グローリー",
+      "idx": 11,
+      "ja": "君のこと愛しているって",
+      "zh": "訴說著「我愛你」"
+     },
+     {
+      "song": "nishina-glory",
+      "title": "グローリー",
+      "idx": 26,
+      "ja": "僕のこと愛してるって",
+      "zh": "訴說著「愛著我」"
+     },
+     {
+      "song": "nishina-glory",
+      "title": "グローリー",
+      "idx": 38,
+      "ja": "君を愛せる",
+      "zh": "就能夠去愛你"
+     },
+     {
+      "song": "nishina-kedamono-no-friends",
+      "title": "ケダモノのフレンズ",
+      "idx": 31,
+      "ja": "食べ尽くした孤独を愛した",
+      "zh": "愛上了吃盡的孤獨"
+     },
+     {
+      "song": "nishina-one-room",
+      "title": "ワンルーム",
+      "idx": 24,
+      "ja": "ねぇ 私のことちゃんと愛してる？",
+      "zh": "「吶 你有好好愛著我嗎？」"
+     },
+     {
+      "song": "nishina-rendezvous",
+      "title": "ランデブー",
+      "idx": 14,
+      "ja": "愛すべき愚か者たち",
+      "zh": "我們這群可愛又迷人的愚蠢傢伙"
+     }
+    ]
+   },
+   {
     "id": "最後",
     "count": 9,
     "refs": [
@@ -2147,146 +2387,50 @@
     ]
    },
    {
-    "id": "手",
-    "count": 9,
-    "refs": [
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 17,
-      "ja": "誰もがきっと愛しき人の手を握る",
-      "zh": "所有人一定都會緊緊握住心愛之人的手"
-     },
-     {
-      "song": "nishina-clover",
-      "title": "クローバー",
-      "idx": 17,
-      "ja": "僕らはまたねと手を振り返し進む",
-      "zh": "我們會揮著手回敬一句「下次見」,然後繼續前進"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 17,
-      "ja": "奏でる手を止めないでよ",
-      "zh": "請別停下演奏的雙手"
-     },
-     {
-      "song": "nishina-friday-kids-china-town",
-      "title": "FRIDAY KIDS CHINA TOWN",
-      "idx": 32,
-      "ja": "鬼さんこちらで手のなる方へ",
-      "zh": "當鬼的來這邊 朝著拍手的方向來"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 1,
-      "ja": "新品のセブンスターまた手を伸ばして",
-      "zh": "又伸向了全新的一包 Seven Stars（七星香菸）"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 10,
-      "ja": "両の手を私が握って拘束する",
-      "zh": "那就由我來握住你的雙手 把你束縛住"
-     }
-    ]
-   },
-   {
-    "id": "心",
+    "id": "生きる",
     "count": 9,
     "refs": [
      {
       "song": "nishina-adaada",
       "title": "婀娜婀娜",
-      "idx": 20,
-      "ja": "御心のままの生き様",
-      "zh": "隨心所欲的生存之道"
+      "idx": 44,
+      "ja": "思うがままにさ生きよ",
+      "zh": "就隨心所欲地活著吧"
      },
      {
       "song": "nishina-debbie",
       "title": "debbie",
-      "idx": 27,
-      "ja": "貴方だけに心から祈りを",
-      "zh": "只為你獻上打從心底的祈禱"
+      "idx": 2,
+      "ja": "夜は儚く生きるに長い",
+      "zh": "夜晚太過虛幻 卻又漫長得足以生存"
      },
      {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 21,
-      "ja": "そっと心に宿りたい",
-      "zh": "想要悄悄地棲息在你的心底"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 40,
-      "ja": "その心に灯りたい",
-      "zh": "想要點亮你的那顆心"
-     },
-     {
-      "song": "nishina-panda-girl",
-      "title": "パンダガール",
-      "idx": 24,
-      "ja": "高鳴る心、ばくばく",
-      "zh": "高鳴的心臟 撲通撲通"
-     },
-     {
-      "song": "nishina-sugar-spot",
-      "title": "シュガースポット",
-      "idx": 18,
-      "ja": "どんどんどんどん心の奥",
-      "zh": "不斷地不斷地在內心深處"
-     }
-    ]
-   },
-   {
-    "id": "消える",
-    "count": 9,
-    "refs": [
-     {
-      "song": "nishina-centi",
-      "title": "centi",
-      "idx": 20,
-      "ja": "どこかへ消えちゃおうよ",
-      "zh": "消失到某個地方去吧"
-     },
-     {
-      "song": "nishina-darling",
-      "title": "ダーリン",
-      "idx": 6,
-      "ja": "流れて消えてく雫と結露した窓",
-      "zh": "滑落消失的水滴 與結滿露水的窗戶"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 5,
-      "ja": "いつか消えるもんに名付ける",
-      "zh": "總是用來為終將消失的事物命名"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 25,
-      "ja": "掴もうとしたら消えちゃうくらいの",
-      "zh": "你所依賴的 是那種一旦想抓住就會消失的"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 5,
-      "ja": "消えない傷触れあったり",
-      "zh": "互相觸碰無法抹滅的傷痕"
+      "song": "nishina-debbie",
+      "title": "debbie",
+      "idx": 19,
+      "ja": "朝は眩しく生きるに脆い",
+      "zh": "早晨太過耀眼 活著是如此脆弱"
      },
      {
       "song": "nishina-its-a-piece-of-cake",
       "title": "It's a piece of cake",
-      "idx": 23,
-      "ja": "終電は消えて途切れそうな",
-      "zh": "末班車已駛離 彷彿快要中斷的"
+      "idx": 27,
+      "ja": "音楽なんかなくて生きていけるのに",
+      "zh": "明明沒有音樂也能活得下去"
+     },
+     {
+      "song": "nishina-rinne",
+      "title": "輪廻",
+      "idx": 20,
+      "ja": "巡り巡り生きる思想 身体 感情",
+      "zh": "輪迴流轉、生生不息的思想、身體與感情"
+     },
+     {
+      "song": "nishina-tadaima-sokari",
+      "title": "ただいまそかり",
+      "idx": 54,
+      "ja": "人の間を彷徨い生きることがほら人間だったり",
+      "zh": "在人與人之間徘徊著活下去，你看，這或許就是「人間」"
      }
     ]
    },
@@ -2339,98 +2483,98 @@
     ]
    },
    {
-    "id": "風",
+    "id": "幸せ",
     "count": 9,
     "refs": [
      {
-      "song": "nishina-centi",
-      "title": "centi",
-      "idx": 26,
-      "ja": "風は笑っていつか解いてゆくかな",
-      "zh": "風兒笑著 總有一天會將我解開（釋懷）吧"
-     },
-     {
       "song": "nishina-clover",
       "title": "クローバー",
-      "idx": 22,
-      "ja": "鼻歌吹かせば風そよぎ遊んだ",
-      "zh": "只要哼起歌,微風就會在一旁嬉戲"
+      "idx": 3,
+      "ja": "幸せはいつもそばに",
+      "zh": "幸福總是在我們身邊"
      },
      {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 16,
-      "ja": "春の風はきっと泣き続ける",
-      "zh": "春風一定會不斷哭泣"
+      "song": "nishina-cranberry-jam",
+      "title": "クランベリージャムをかけて",
+      "idx": 32,
+      "ja": "飽き飽きするのが幸せ",
+      "zh": "感到厭煩這件事本身就是幸福"
      },
      {
-      "song": "nishina-its-a-piece-of-cake",
-      "title": "It's a piece of cake",
-      "idx": 19,
-      "ja": "風は追い越してく",
-      "zh": "微風從身旁超越而去"
+      "song": "nishina-darling",
+      "title": "ダーリン",
+      "idx": 25,
+      "ja": "2人は幸せだったわ",
+      "zh": "我們兩個人 曾經很幸福呢"
      },
      {
-      "song": "nishina-kedamono-no-friends",
-      "title": "ケダモノのフレンズ",
-      "idx": 5,
-      "ja": "風が炎を揺らせば",
-      "zh": "當風吹晃了火焰"
+      "song": "nishina-dress-code",
+      "title": "ドレスコード",
+      "idx": 32,
+      "ja": "幸せは貰うんじゃなく",
+      "zh": "幸福不是別人給予的"
      },
      {
-      "song": "nishina-one-room",
-      "title": "ワンルーム",
-      "idx": 15,
-      "ja": "もしも臆病風が吹き込んで 君をさらってしまってもちゃんと",
-      "zh": "如果吹進了一陣膽怯的風 將你給捲走 我也"
+      "song": "nishina-glory",
+      "title": "グローリー",
+      "idx": 20,
+      "ja": "幸せの最中演じる",
+      "zh": "不過是在幸福之中演出來的戲碼"
+     },
+     {
+      "song": "nishina-nekoze",
+      "title": "ねこぜ",
+      "idx": 6,
+      "ja": "私の幸せ",
+      "zh": "我的幸福"
      }
     ]
    },
    {
-    "id": "愛する",
-    "count": 9,
+    "id": "地球",
+    "count": 8,
     "refs": [
      {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 11,
-      "ja": "君のこと愛しているって",
-      "zh": "訴說著「我愛你」"
+      "song": "nishina-1999",
+      "title": "1999",
+      "idx": 0,
+      "ja": "もしも地球最後の日は",
+      "zh": "如果地球的最後一天到來"
      },
      {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 26,
-      "ja": "僕のこと愛してるって",
-      "zh": "訴說著「愛著我」"
+      "song": "nishina-1999",
+      "title": "1999",
+      "idx": 8,
+      "ja": "地球が滅亡する素敵な夜のこと",
+      "zh": "關於地球毀滅的那美好的夜晚"
      },
      {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 38,
-      "ja": "君を愛せる",
-      "zh": "就能夠去愛你"
-     },
-     {
-      "song": "nishina-kedamono-no-friends",
-      "title": "ケダモノのフレンズ",
-      "idx": 31,
-      "ja": "食べ尽くした孤独を愛した",
-      "zh": "愛上了吃盡的孤獨"
-     },
-     {
-      "song": "nishina-one-room",
-      "title": "ワンルーム",
-      "idx": 24,
-      "ja": "ねぇ 私のことちゃんと愛してる？",
-      "zh": "「吶 你有好好愛著我嗎？」"
+      "song": "nishina-kyou-mo-kyou-tote-remix",
+      "title": "今日も今日とて remix",
+      "idx": 3,
+      "ja": "地球が滅亡だとか",
+      "zh": "還是地球就要毀滅了之類的"
      },
      {
       "song": "nishina-rendezvous",
       "title": "ランデブー",
-      "idx": 14,
-      "ja": "愛すべき愚か者たち",
-      "zh": "我們這群可愛又迷人的愚蠢傢伙"
+      "idx": 23,
+      "ja": "青くて丸い地球儀溢れ出したら急に",
+      "zh": "當那青藍圓潤的地球儀 情感突然滿溢而出時"
+     },
+     {
+      "song": "nishina-tadaima-sokari",
+      "title": "ただいまそかり",
+      "idx": 26,
+      "ja": "常人も変人も凡人も地球人も異星人も",
+      "zh": "常人、怪人、凡人、地球人、外星人"
+     },
+     {
+      "song": "nishina-u-plus",
+      "title": "U+",
+      "idx": 8,
+      "ja": "地球の陰謀をこの時代に暴きたい",
+      "zh": "地球的陰謀 我都想在這個時代揭穿"
      }
     ]
    },
@@ -2579,6 +2723,54 @@
     ]
    },
    {
+    "id": "詰まる",
+    "count": 8,
+    "refs": [
+     {
+      "song": "nishina-adaada",
+      "title": "婀娜婀娜",
+      "idx": 9,
+      "ja": "つまんないこと言うのやめなよ",
+      "zh": "別再說些無聊的話了"
+     },
+     {
+      "song": "nishina-cranberry-jam",
+      "title": "クランベリージャムをかけて",
+      "idx": 33,
+      "ja": "同じ味じゃつまんない???",
+      "zh": "同樣的味道很無聊吧？？？"
+     },
+     {
+      "song": "nishina-nekoze",
+      "title": "ねこぜ",
+      "idx": 10,
+      "ja": "つまらない時も",
+      "zh": "即使在覺得無聊的時候"
+     },
+     {
+      "song": "nishina-plum",
+      "title": "plum",
+      "idx": 2,
+      "ja": "つまらないフルーツ",
+      "zh": "是種無趣的水果"
+     },
+     {
+      "song": "nishina-rendezvous",
+      "title": "ランデブー",
+      "idx": 2,
+      "ja": "つまらないシーンはスキップして",
+      "zh": "跳過那些無聊的場景"
+     },
+     {
+      "song": "nishina-rendezvous",
+      "title": "ランデブー",
+      "idx": 11,
+      "ja": "夢中になれない大人はつまらない",
+      "zh": "無法忘我投入的大人最無趣了"
+     }
+    ]
+   },
+   {
     "id": "鼓動",
     "count": 8,
     "refs": [
@@ -2723,98 +2915,98 @@
     ]
    },
    {
-    "id": "生きる",
+    "id": "自分",
     "count": 8,
     "refs": [
      {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 44,
-      "ja": "思うがままにさ生きよ",
-      "zh": "就隨心所欲地活著吧"
+      "song": "nishina-bugs",
+      "title": "bugs",
+      "idx": 36,
+      "ja": "他人事にした自分事",
+      "zh": "把自己的事當作別人的事"
      },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 2,
-      "ja": "夜は儚く生きるに長い",
-      "zh": "夜晚太過虛幻 卻又漫長得足以生存"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 19,
-      "ja": "朝は眩しく生きるに脆い",
-      "zh": "早晨太過耀眼 活著是如此脆弱"
-     },
-     {
-      "song": "nishina-its-a-piece-of-cake",
-      "title": "It's a piece of cake",
-      "idx": 27,
-      "ja": "音楽なんかなくて生きていけるのに",
-      "zh": "明明沒有音樂也能活得下去"
-     },
-     {
-      "song": "nishina-rinne",
-      "title": "輪廻",
-      "idx": 20,
-      "ja": "巡り巡り生きる思想 身体 感情",
-      "zh": "輪迴流轉、生生不息的思想、身體與感情"
-     },
-     {
-      "song": "nishina-wawon",
-      "title": "わをん",
-      "idx": 10,
-      "ja": "生きることなどno reason",
-      "zh": "生存於世沒有什麼特別的理由"
-     }
-    ]
-   },
-   {
-    "id": "幸せ",
-    "count": 8,
-    "refs": [
      {
       "song": "nishina-clover",
       "title": "クローバー",
-      "idx": 3,
-      "ja": "幸せはいつもそばに",
-      "zh": "幸福總是在我們身邊"
-     },
-     {
-      "song": "nishina-cranberry-jam",
-      "title": "クランベリージャムをかけて",
-      "idx": 32,
-      "ja": "飽き飽きするのが幸せ",
-      "zh": "感到厭煩這件事本身就是幸福"
-     },
-     {
-      "song": "nishina-darling",
-      "title": "ダーリン",
-      "idx": 25,
-      "ja": "2人は幸せだったわ",
-      "zh": "我們兩個人 曾經很幸福呢"
-     },
-     {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 32,
-      "ja": "幸せは貰うんじゃなく",
-      "zh": "幸福不是別人給予的"
+      "idx": 7,
+      "ja": "あの日の自分をふと思い浮かべています",
+      "zh": "讓我忽然想起了那一天的自己"
      },
      {
       "song": "nishina-glory",
       "title": "グローリー",
-      "idx": 20,
-      "ja": "幸せの最中演じる",
-      "zh": "不過是在幸福之中演出來的戲碼"
+      "idx": 16,
+      "ja": "自分を語れなかった",
+      "zh": "來訴說自己"
      },
      {
-      "song": "nishina-nekoze",
-      "title": "ねこぜ",
-      "idx": 6,
-      "ja": "私の幸せ",
-      "zh": "我的幸福"
+      "song": "nishina-one-room",
+      "title": "ワンルーム",
+      "idx": 22,
+      "ja": "そんな自分が怖かった",
+      "zh": "那樣的自己真讓人害怕"
+     },
+     {
+      "song": "nishina-tadaima-sokari",
+      "title": "ただいまそかり",
+      "idx": 29,
+      "ja": "自分すら愛せず誰を愛す？",
+      "zh": "連自己都不愛，還能愛誰？"
+     },
+     {
+      "song": "nishina-tougenkyou",
+      "title": "桃源郷",
+      "idx": 17,
+      "ja": "自分勝手のままじゃいれない",
+      "zh": "都不能再繼續這麼任性下去了"
+     }
+    ]
+   },
+   {
+    "id": "全て",
+    "count": 8,
+    "refs": [
+     {
+      "song": "nishina-dress-code",
+      "title": "ドレスコード",
+      "idx": 25,
+      "ja": "全て分かりあう事なんてない",
+      "zh": "「我們是不可能完全理解彼此的」"
+     },
+     {
+      "song": "nishina-dress-code",
+      "title": "ドレスコード",
+      "idx": 27,
+      "ja": "全て思い出と綺麗にリボンをかける",
+      "zh": "將一切當作回憶 漂亮地為它繫上緞帶"
+     },
+     {
+      "song": "nishina-hot-milk",
+      "title": "ホットミルク",
+      "idx": 21,
+      "ja": "今更気づく全て",
+      "zh": "事到如今才察覺到這一切"
+     },
+     {
+      "song": "nishina-rinne",
+      "title": "輪廻",
+      "idx": 10,
+      "ja": "悲劇喜劇は全て必ず糧を育む",
+      "zh": "悲劇與喜劇必定都會孕育成養分"
+     },
+     {
+      "song": "nishina-tadaima-sokari",
+      "title": "ただいまそかり",
+      "idx": 16,
+      "ja": "君のせいだよ全て",
+      "zh": "全都是你害的"
+     },
+     {
+      "song": "nishina-tadaima-sokari",
+      "title": "ただいまそかり",
+      "idx": 18,
+      "ja": "僕のせいだよ全て",
+      "zh": "全都是我害的"
      }
     ]
    },
@@ -3009,467 +3201,267 @@
       "zh": "大口咬下的你那皺起的眉頭 腰部的姿態與節奏"
      }
     ]
-   },
-   {
-    "id": "地球",
-    "count": 7,
-    "refs": [
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 0,
-      "ja": "もしも地球最後の日は",
-      "zh": "如果地球的最後一天到來"
-     },
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 8,
-      "ja": "地球が滅亡する素敵な夜のこと",
-      "zh": "關於地球毀滅的那美好的夜晚"
-     },
-     {
-      "song": "nishina-kyou-mo-kyou-tote-remix",
-      "title": "今日も今日とて remix",
-      "idx": 3,
-      "ja": "地球が滅亡だとか",
-      "zh": "還是地球就要毀滅了之類的"
-     },
-     {
-      "song": "nishina-rendezvous",
-      "title": "ランデブー",
-      "idx": 23,
-      "ja": "青くて丸い地球儀溢れ出したら急に",
-      "zh": "當那青藍圓潤的地球儀 情感突然滿溢而出時"
-     },
-     {
-      "song": "nishina-u-plus",
-      "title": "U+",
-      "idx": 8,
-      "ja": "地球の陰謀をこの時代に暴きたい",
-      "zh": "地球的陰謀 我都想在這個時代揭穿"
-     },
-     {
-      "song": "nishina-u-plus",
-      "title": "U+",
-      "idx": 12,
-      "ja": "地球儀の中を丸くくり抜いて",
-      "zh": "把地球儀的中間挖出一個圓"
-     }
-    ]
-   },
-   {
-    "id": "歌う",
-    "count": 7,
-    "refs": [
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 27,
-      "ja": "僕らはきっと変わらぬ愛を歌う",
-      "zh": "我們一定會歌唱著永恆不變的愛"
-     },
-     {
-      "song": "nishina-ainikoi",
-      "title": "アイニコイ",
-      "idx": 9,
-      "ja": "愛をうたおう",
-      "zh": "來歌唱愛吧"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 1,
-      "ja": "愛なんか歌えなかった",
-      "zh": "根本無法歌唱愛"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 31,
-      "ja": "大きな声で歌おうか",
-      "zh": "大聲地唱出來吧"
-     },
-     {
-      "song": "nishina-kedamono-no-friends",
-      "title": "ケダモノのフレンズ",
-      "idx": 42,
-      "ja": "るらりるらり歌う",
-      "zh": "嚕啦哩嚕啦哩地唱著"
-     },
-     {
-      "song": "nishina-twinkle-little-star",
-      "title": "Twinkle Little Star",
-      "idx": 37,
-      "ja": "飲み干した歴史は何を謳うだろう",
-      "zh": "一飲而盡的歷史 會謳歌些什麼呢"
-     }
-    ]
-   },
-   {
-    "id": "詰まる",
-    "count": 7,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 9,
-      "ja": "つまんないこと言うのやめなよ",
-      "zh": "別再說些無聊的話了"
-     },
-     {
-      "song": "nishina-cranberry-jam",
-      "title": "クランベリージャムをかけて",
-      "idx": 33,
-      "ja": "同じ味じゃつまんない???",
-      "zh": "同樣的味道很無聊吧？？？"
-     },
-     {
-      "song": "nishina-nekoze",
-      "title": "ねこぜ",
-      "idx": 10,
-      "ja": "つまらない時も",
-      "zh": "即使在覺得無聊的時候"
-     },
-     {
-      "song": "nishina-plum",
-      "title": "plum",
-      "idx": 2,
-      "ja": "つまらないフルーツ",
-      "zh": "是種無趣的水果"
-     },
-     {
-      "song": "nishina-rendezvous",
-      "title": "ランデブー",
-      "idx": 2,
-      "ja": "つまらないシーンはスキップして",
-      "zh": "跳過那些無聊的場景"
-     },
-     {
-      "song": "nishina-rendezvous",
-      "title": "ランデブー",
-      "idx": 11,
-      "ja": "夢中になれない大人はつまらない",
-      "zh": "無法忘我投入的大人最無趣了"
-     }
-    ]
-   },
-   {
-    "id": "止める",
-    "count": 7,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 9,
-      "ja": "つまんないこと言うのやめなよ",
-      "zh": "別再說些無聊的話了"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 17,
-      "ja": "奏でる手を止めないでよ",
-      "zh": "請別停下演奏的雙手"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 7,
-      "ja": "「くだらないからもうやめてよ」",
-      "zh": "「太無聊了快住手吧」"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 2,
-      "ja": "君はヘビースモーカーやめられなくて",
-      "zh": "你是個老菸槍 戒也戒不掉"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 6,
-      "ja": "彼女ができたらやめるって笑って",
-      "zh": "笑著說「交了女朋友就會戒啦」"
-     },
-     {
-      "song": "nishina-rinne",
-      "title": "輪廻",
-      "idx": 11,
-      "ja": "運命も定めも気に留めず恵みになれ",
-      "zh": "不去在意命運或宿命 讓一切都化作恩賜吧"
-     }
-    ]
    }
   ],
   "links": [
    {
-    "source": "愛",
-    "target": "歌う",
-    "count": 6,
-    "pmi": 3.88,
-    "ppmi": 3.88,
-    "g2": 24.7
-   },
-   {
     "source": "空",
     "target": "青い",
     "count": 5,
-    "pmi": 3.82,
-    "ppmi": 3.82,
-    "g2": 19.5
+    "pmi": 3.88,
+    "ppmi": 3.88,
+    "g2": 19.9
    },
    {
     "source": "悲しみ",
     "target": "愛しい",
     "count": 4,
-    "pmi": 4.12,
-    "ppmi": 4.12,
-    "g2": 17.1
-   },
-   {
-    "source": "皆",
-    "target": "踊る",
-    "count": 4,
-    "pmi": 3.76,
-    "ppmi": 3.76,
-    "g2": 15.0
+    "pmi": 4.17,
+    "ppmi": 4.17,
+    "g2": 17.4
    },
    {
     "source": "変わる",
     "target": "甘い",
     "count": 4,
-    "pmi": 3.76,
-    "ppmi": 3.76,
-    "g2": 15.0
+    "pmi": 3.82,
+    "ppmi": 3.82,
+    "g2": 15.3
+   },
+   {
+    "source": "皆",
+    "target": "踊る",
+    "count": 4,
+    "pmi": 3.7,
+    "ppmi": 3.7,
+    "g2": 14.7
    },
    {
     "source": "ラブ",
     "target": "悲しみ",
     "count": 3,
-    "pmi": 4.02,
-    "ppmi": 4.02,
-    "g2": 12.2
-   },
-   {
-    "source": "手",
-    "target": "止める",
-    "count": 3,
-    "pmi": 3.95,
-    "ppmi": 3.95,
-    "g2": 11.9
+    "pmi": 4.08,
+    "ppmi": 4.08,
+    "g2": 12.4
    },
    {
     "source": "孤独",
     "target": "愛する",
     "count": 3,
-    "pmi": 3.76,
-    "ppmi": 3.76,
-    "g2": 11.1
-   },
-   {
-    "source": "声",
-    "target": "歌う",
-    "count": 3,
-    "pmi": 3.6,
-    "ppmi": 3.6,
-    "g2": 10.4
+    "pmi": 3.66,
+    "ppmi": 3.66,
+    "g2": 10.6
    },
    {
     "source": "夜",
     "target": "恋",
     "count": 4,
-    "pmi": 2.49,
-    "ppmi": 2.49,
-    "g2": 8.3
+    "pmi": 2.55,
+    "ppmi": 2.55,
+    "g2": 8.6
    },
    {
     "source": "声",
     "target": "笑う",
     "count": 4,
-    "pmi": 2.5,
-    "ppmi": 2.5,
-    "g2": 8.1
-   },
-   {
-    "source": "泣く",
-    "target": "風",
-    "count": 3,
-    "pmi": 3.01,
-    "ppmi": 3.01,
-    "g2": 7.9
-   },
-   {
-    "source": "優しい",
-    "target": "恋",
-    "count": 3,
-    "pmi": 2.6,
-    "ppmi": 2.6,
-    "g2": 6.4
+    "pmi": 2.49,
+    "ppmi": 2.49,
+    "g2": 8.0
    },
    {
     "source": "愛",
     "target": "知る",
     "count": 4,
-    "pmi": 2.14,
-    "ppmi": 2.14,
-    "g2": 6.3
+    "pmi": 2.2,
+    "ppmi": 2.2,
+    "g2": 6.6
+   },
+   {
+    "source": "優しい",
+    "target": "恋",
+    "count": 3,
+    "pmi": 2.54,
+    "ppmi": 2.54,
+    "g2": 6.2
+   },
+   {
+    "source": "泣く",
+    "target": "風",
+    "count": 3,
+    "pmi": 2.57,
+    "ppmi": 2.57,
+    "g2": 6.2
    },
    {
     "source": "優しい",
     "target": "最後",
     "count": 3,
-    "pmi": 2.32,
-    "ppmi": 2.32,
-    "g2": 5.4
+    "pmi": 2.26,
+    "ppmi": 2.26,
+    "g2": 5.1
    },
    {
     "source": "優しい",
-    "target": "夜",
-    "count": 6,
-    "pmi": 1.36,
-    "ppmi": 1.36,
-    "g2": 4.5
+    "target": "泣く",
+    "count": 4,
+    "pmi": 1.8,
+    "ppmi": 1.8,
+    "g2": 4.8
    },
    {
     "source": "夜",
     "target": "甘い",
     "count": 4,
-    "pmi": 1.72,
-    "ppmi": 1.72,
-    "g2": 4.4
+    "pmi": 1.77,
+    "ppmi": 1.77,
+    "g2": 4.7
+   },
+   {
+    "source": "優しい",
+    "target": "夜",
+    "count": 6,
+    "pmi": 1.3,
+    "ppmi": 1.3,
+    "g2": 4.2
    },
    {
     "source": "リズム",
     "target": "夜",
     "count": 3,
-    "pmi": 1.89,
-    "ppmi": 1.89,
-    "g2": 3.9
+    "pmi": 1.94,
+    "ppmi": 1.94,
+    "g2": 4.1
    },
    {
     "source": "夜",
     "target": "愛しい",
     "count": 3,
-    "pmi": 1.56,
-    "ppmi": 1.56,
-    "g2": 2.8
+    "pmi": 1.62,
+    "ppmi": 1.62,
+    "g2": 3.0
+   },
+   {
+    "source": "泣く",
+    "target": "笑う",
+    "count": 3,
+    "pmi": 1.64,
+    "ppmi": 1.64,
+    "g2": 3.0
    },
    {
     "source": "夜",
     "target": "泣く",
     "count": 3,
-    "pmi": 1.13,
-    "ppmi": 1.13,
-    "g2": 1.6
+    "pmi": 0.99,
+    "ppmi": 0.99,
+    "g2": 1.2
    }
   ],
   "topPairs": [
    {
-    "a": "愛",
-    "b": "歌う",
-    "count": 6,
-    "pmi": 3.88,
-    "g2": 24.7
-   },
-   {
     "a": "空",
     "b": "青い",
     "count": 5,
-    "pmi": 3.82,
-    "g2": 19.5
+    "pmi": 3.88,
+    "g2": 19.9
    },
    {
     "a": "悲しみ",
     "b": "愛しい",
     "count": 4,
-    "pmi": 4.12,
-    "g2": 17.1
-   },
-   {
-    "a": "皆",
-    "b": "踊る",
-    "count": 4,
-    "pmi": 3.76,
-    "g2": 15.0
+    "pmi": 4.17,
+    "g2": 17.4
    },
    {
     "a": "変わる",
     "b": "甘い",
     "count": 4,
-    "pmi": 3.76,
-    "g2": 15.0
+    "pmi": 3.82,
+    "g2": 15.3
+   },
+   {
+    "a": "皆",
+    "b": "踊る",
+    "count": 4,
+    "pmi": 3.7,
+    "g2": 14.7
    },
    {
     "a": "ラブ",
     "b": "悲しみ",
     "count": 3,
-    "pmi": 4.02,
-    "g2": 12.2
-   },
-   {
-    "a": "手",
-    "b": "止める",
-    "count": 3,
-    "pmi": 3.95,
-    "g2": 11.9
+    "pmi": 4.08,
+    "g2": 12.4
    },
    {
     "a": "孤独",
     "b": "愛する",
     "count": 3,
-    "pmi": 3.76,
-    "g2": 11.1
-   },
-   {
-    "a": "声",
-    "b": "歌う",
-    "count": 3,
-    "pmi": 3.6,
-    "g2": 10.4
+    "pmi": 3.66,
+    "g2": 10.6
    },
    {
     "a": "夜",
     "b": "恋",
     "count": 4,
-    "pmi": 2.49,
-    "g2": 8.3
+    "pmi": 2.55,
+    "g2": 8.6
    },
    {
     "a": "声",
     "b": "笑う",
     "count": 4,
-    "pmi": 2.5,
-    "g2": 8.1
-   },
-   {
-    "a": "泣く",
-    "b": "風",
-    "count": 3,
-    "pmi": 3.01,
-    "g2": 7.9
-   },
-   {
-    "a": "優しい",
-    "b": "恋",
-    "count": 3,
-    "pmi": 2.6,
-    "g2": 6.4
+    "pmi": 2.49,
+    "g2": 8.0
    },
    {
     "a": "愛",
     "b": "知る",
     "count": 4,
-    "pmi": 2.14,
-    "g2": 6.3
+    "pmi": 2.2,
+    "g2": 6.6
+   },
+   {
+    "a": "優しい",
+    "b": "恋",
+    "count": 3,
+    "pmi": 2.54,
+    "g2": 6.2
+   },
+   {
+    "a": "泣く",
+    "b": "風",
+    "count": 3,
+    "pmi": 2.57,
+    "g2": 6.2
    },
    {
     "a": "優しい",
     "b": "最後",
     "count": 3,
-    "pmi": 2.32,
-    "g2": 5.4
+    "pmi": 2.26,
+    "g2": 5.1
+   },
+   {
+    "a": "優しい",
+    "b": "泣く",
+    "count": 4,
+    "pmi": 1.8,
+    "g2": 4.8
+   },
+   {
+    "a": "夜",
+    "b": "甘い",
+    "count": 4,
+    "pmi": 1.77,
+    "g2": 4.7
+   },
+   {
+    "a": "優しい",
+    "b": "夜",
+    "count": 6,
+    "pmi": 1.3,
+    "g2": 4.2
    }
   ]
  }
