@@ -2099,54 +2099,6 @@
     ]
    },
    {
-    "id": "手",
-    "count": 10,
-    "refs": [
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 17,
-      "ja": "誰もがきっと愛しき人の手を握る",
-      "zh": "所有人一定都會緊緊握住心愛之人的手"
-     },
-     {
-      "song": "nishina-clover",
-      "title": "クローバー",
-      "idx": 17,
-      "ja": "僕らはまたねと手を振り返し進む",
-      "zh": "我們會揮著手回敬一句「下次見」,然後繼續前進"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 17,
-      "ja": "奏でる手を止めないでよ",
-      "zh": "請別停下演奏的雙手"
-     },
-     {
-      "song": "nishina-friday-kids-china-town",
-      "title": "FRIDAY KIDS CHINA TOWN",
-      "idx": 32,
-      "ja": "鬼さんこちらで手のなる方へ",
-      "zh": "當鬼的來這邊 朝著拍手的方向來"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 1,
-      "ja": "新品のセブンスターまた手を伸ばして",
-      "zh": "又伸向了全新的一包 Seven Stars（七星香菸）"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 10,
-      "ja": "両の手を私が握って拘束する",
-      "zh": "那就由我來握住你的雙手 把你束縛住"
-     }
-    ]
-   },
-   {
     "id": "愛しい",
     "count": 10,
     "refs": [
@@ -2191,6 +2143,54 @@
       "idx": 20,
       "ja": "でもちょっと愛しい",
       "zh": "但又有些惹人憐愛"
+     }
+    ]
+   },
+   {
+    "id": "手",
+    "count": 10,
+    "refs": [
+     {
+      "song": "nishina-1999",
+      "title": "1999",
+      "idx": 17,
+      "ja": "誰もがきっと愛しき人の手を握る",
+      "zh": "所有人一定都會緊緊握住心愛之人的手"
+     },
+     {
+      "song": "nishina-clover",
+      "title": "クローバー",
+      "idx": 17,
+      "ja": "僕らはまたねと手を振り返し進む",
+      "zh": "我們會揮著手回敬一句「下次見」,然後繼續前進"
+     },
+     {
+      "song": "nishina-debbie",
+      "title": "debbie",
+      "idx": 17,
+      "ja": "奏でる手を止めないでよ",
+      "zh": "請別停下演奏的雙手"
+     },
+     {
+      "song": "nishina-friday-kids-china-town",
+      "title": "FRIDAY KIDS CHINA TOWN",
+      "idx": 32,
+      "ja": "鬼さんこちらで手のなる方へ",
+      "zh": "當鬼的來這邊 朝著拍手的方向來"
+     },
+     {
+      "song": "nishina-heavy-smoke",
+      "title": "ヘビースモーク",
+      "idx": 1,
+      "ja": "新品のセブンスターまた手を伸ばして",
+      "zh": "又伸向了全新的一包 Seven Stars（七星香菸）"
+     },
+     {
+      "song": "nishina-heavy-smoke",
+      "title": "ヘビースモーク",
+      "idx": 10,
+      "ja": "両の手を私が握って拘束する",
+      "zh": "那就由我來握住你的雙手 把你束縛住"
      }
     ]
    },
