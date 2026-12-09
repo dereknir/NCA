@@ -25,7 +25,8 @@ test('歌詞宇宙: 力導向圖畫得出來, 節點拖得動, 點了側欄有�
   // 節點還在模擬裡飄, 用座標點會點空, 所以直接對這顆派 click。
   await n.dispatchEvent('click');
   await expect(page.locator('#netside')).toContainText('出現');
-  await n.scrollIntoViewIfNeeded();
+  // 捲到畫面中間再拖: 靠上緣的節點會被固定在頂端的站台列蓋住, 滑鼠按到的就不是節點
+  await n.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const cx0 = Number(await n.getAttribute('cx'));
   const box = (await n.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
