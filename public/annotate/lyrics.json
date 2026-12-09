@@ -1,8 +1,8 @@
 {
   "meta": {
     "source": "src/content/translations/*.md",
-    "song_count": 50,
-    "total_lyric_lines": 1993,
+    "song_count": 51,
+    "total_lyric_lines": 2053,
     "schema": {
       "song": {
         "id": "kebab-case filename stem (nishina-plum, nishina-1999)",
@@ -9980,6 +9980,395 @@
         }
       ],
       "lyric_line_count": 57
+    },
+    {
+      "id": "nishina-tadaima-sokari",
+      "title": "ただいまそかり",
+      "artist": "にしな",
+      "album": "單曲",
+      "album_year": null,
+      "track_number": "3",
+      "publish_date": "2026-12-09",
+      "lyricist": [
+        "にしな"
+      ],
+      "composer": [
+        "にしな"
+      ],
+      "arranger": null,
+      "tags": [
+        "J-POP",
+        "語言遊戲",
+        "自我",
+        "都市"
+      ],
+      "instrumental": false,
+      "exclude_from_lyric_analysis": false,
+      "cover_image": "/covers/nishina/tadaima-sokari.jpg",
+      "detail_url": "/translations/nishina-tadaima-sokari/",
+      "lyric_lines": [
+        {
+          "index": 0,
+          "romaji": "ano ko to bandoman",
+          "ja": "あの子とバンドマン",
+          "zh": "那女孩和玩團的男人"
+        },
+        {
+          "index": 1,
+          "romaji": "kisu shiteku furiidamu",
+          "ja": "キスしてくフリーダム",
+          "zh": "說吻就吻的自由"
+        },
+        {
+          "index": 2,
+          "romaji": "wakage no itari pokkari kokoro aitari yandari",
+          "ja": "若気の至りぽっかり心空いたり病んだり",
+          "zh": "年少輕狂，心時而空了一塊，時而病了"
+        },
+        {
+          "index": 3,
+          "romaji": "kuso tsumannai seikoushou",
+          "ja": "くそつまんない性交渉",
+          "zh": "無聊透頂的性行為"
+        },
+        {
+          "index": 4,
+          "romaji": "muragaru danjo sore souou",
+          "ja": "群がる男女それ相応",
+          "zh": "群聚的男女，也不過如此"
+        },
+        {
+          "index": 5,
+          "romaji": "wakannai wakannai imi wakannai yo sekai",
+          "ja": "わかんないわかんない意味わかんないよ世界",
+          "zh": "不懂、不懂，莫名其妙啊這世界"
+        },
+        {
+          "index": 6,
+          "romaji": "shin'ya shibuya wa sukuranburu",
+          "ja": "深夜渋谷はスクランブル",
+          "zh": "深夜的澀谷一團混亂"
+        },
+        {
+          "index": 7,
+          "romaji": "haiki gasu suikomu",
+          "ja": "排気ガス吸い込む",
+          "zh": "吸進一口廢氣"
+        },
+        {
+          "index": 8,
+          "romaji": "fuyuu shite fly away",
+          "ja": "浮遊してfly away",
+          "zh": "飄浮起來 fly away"
+        },
+        {
+          "index": 9,
+          "romaji": "mou dokka ni kiechaitai yo",
+          "ja": "もうどっかに消えちゃいたいよ",
+          "zh": "好想乾脆消失到哪裡去"
+        },
+        {
+          "index": 10,
+          "romaji": "tenmetsu suru hikari",
+          "ja": "点滅する光",
+          "zh": "閃爍的燈光"
+        },
+        {
+          "index": 11,
+          "romaji": "oshinokete itami",
+          "ja": "押し退けて痛み",
+          "zh": "把疼痛推開"
+        },
+        {
+          "index": 12,
+          "romaji": "hashiridashite",
+          "ja": "走り出して",
+          "zh": "拔腿奔跑"
+        },
+        {
+          "index": 13,
+          "romaji": "kaze ni naru",
+          "ja": "風になる",
+          "zh": "化作風"
+        },
+        {
+          "index": 14,
+          "romaji": "kaze ni naru",
+          "ja": "風になる",
+          "zh": "化作風"
+        },
+        {
+          "index": 15,
+          "romaji": "kaze ni naru",
+          "ja": "風になる",
+          "zh": "化作風"
+        },
+        {
+          "index": 16,
+          "romaji": "kimi no sei da yo subete",
+          "ja": "君のせいだよ全て",
+          "zh": "全都是你害的"
+        },
+        {
+          "index": 17,
+          "romaji": "(ari ori haberi)",
+          "ja": "(ありおりはべり)",
+          "zh": "（之乎者也）"
+        },
+        {
+          "index": 18,
+          "romaji": "boku no sei da yo subete",
+          "ja": "僕のせいだよ全て",
+          "zh": "全都是我害的"
+        },
+        {
+          "index": 19,
+          "romaji": "(tadaimasokari)",
+          "ja": "(ただいまそかり)",
+          "zh": "（我回來了也）"
+        },
+        {
+          "index": 20,
+          "romaji": "kimi no sei da yo subete",
+          "ja": "君のせいだよ全て",
+          "zh": "全都是你害的"
+        },
+        {
+          "index": 21,
+          "romaji": "(yachiyo ni chirinuru wo)",
+          "ja": "(やちよにちりぬるを)",
+          "zh": "（千秋萬代終凋零）"
+        },
+        {
+          "index": 22,
+          "romaji": "boku no sei da yo subete",
+          "ja": "僕のせいだよ全て",
+          "zh": "全都是我害的"
+        },
+        {
+          "index": 23,
+          "romaji": "(sorya ito wokashi)",
+          "ja": "(そりゃいとをかし)",
+          "zh": "（那可真是妙哉）"
+        },
+        {
+          "index": 24,
+          "romaji": "ganjigarame no konpurekkusu",
+          "ja": "雁字搦めのコンプレックス",
+          "zh": "把我五花大綁的自卑"
+        },
+        {
+          "index": 25,
+          "romaji": "kawaikunai mon ne",
+          "ja": "可愛くないもんね",
+          "zh": "畢竟一點也不可愛嘛"
+        },
+        {
+          "index": 26,
+          "romaji": "joujin mo henjin mo bonjin mo chikyuujin mo iseijin mo",
+          "ja": "常人も変人も凡人も地球人も異星人も",
+          "zh": "常人、怪人、凡人、地球人、外星人"
+        },
+        {
+          "index": 27,
+          "romaji": "nakitakerya odore",
+          "ja": "泣きたけりゃ踊れ",
+          "zh": "想哭就跳舞吧"
+        },
+        {
+          "index": 28,
+          "romaji": "kiraou ga onore",
+          "ja": "嫌おうが己",
+          "zh": "再怎麼討厭，也是自己"
+        },
+        {
+          "index": 29,
+          "romaji": "jibun sura aisezu dare wo aisu?",
+          "ja": "自分すら愛せず誰を愛す？",
+          "zh": "連自己都不愛，還能愛誰？"
+        },
+        {
+          "index": 30,
+          "romaji": "shittaka ga urusee,",
+          "ja": "知ったかがうるせえ、",
+          "zh": "不懂裝懂的人吵死了，"
+        },
+        {
+          "index": 31,
+          "romaji": "shosen yoso no tawake",
+          "ja": "所詮他人のたわけ",
+          "zh": "說穿了不過是外人的蠢話"
+        },
+        {
+          "index": 32,
+          "romaji": "soredemo namida afurechau watashi ittai zentai doushite?",
+          "ja": "それでも涙溢れちゃう私一体全体どうして？",
+          "zh": "可是眼淚還是湧出來，我到底是怎麼了？"
+        },
+        {
+          "index": 33,
+          "romaji": "uchuu no sumi de korogaru tada, tsubute",
+          "ja": "宇宙の隅で転がるただ、礫",
+          "zh": "在宇宙角落滾動的，不過是，一顆小石子"
+        },
+        {
+          "index": 34,
+          "romaji": "te wo nobashite",
+          "ja": "手を伸ばして",
+          "zh": "伸出手"
+        },
+        {
+          "index": 35,
+          "romaji": "kaze ni naru",
+          "ja": "風になる",
+          "zh": "化作風"
+        },
+        {
+          "index": 36,
+          "romaji": "kaze ni naru",
+          "ja": "風になる",
+          "zh": "化作風"
+        },
+        {
+          "index": 37,
+          "romaji": "kitanai toko mo",
+          "ja": "汚いとこも",
+          "zh": "骯髒的地方"
+        },
+        {
+          "index": 38,
+          "romaji": "iyashii toko mo",
+          "ja": "卑しいとこも",
+          "zh": "卑劣的地方"
+        },
+        {
+          "index": 39,
+          "romaji": "minikui toko mo zenbu oshiete ne",
+          "ja": "醜いとこも全部教えてね",
+          "zh": "醜陋的地方，全都告訴我喔"
+        },
+        {
+          "index": 40,
+          "romaji": "kawaii toko mo",
+          "ja": "可愛いとこも",
+          "zh": "可愛的地方"
+        },
+        {
+          "index": 41,
+          "romaji": "yasashii toko mo",
+          "ja": "優しいとこも",
+          "zh": "溫柔的地方"
+        },
+        {
+          "index": 42,
+          "romaji": "hazukashii toko mo zenbu zenbu",
+          "ja": "恥ずかしいとこも全部全部",
+          "zh": "害羞的地方，全部全部"
+        },
+        {
+          "index": 43,
+          "romaji": "haikei, mama papa",
+          "ja": "拝啓、ママパパ",
+          "zh": "敬啟，媽媽爸爸"
+        },
+        {
+          "index": 44,
+          "romaji": "unde kurete arigatou",
+          "ja": "産んでくれてありがとう",
+          "zh": "謝謝你們生下我"
+        },
+        {
+          "index": 45,
+          "romaji": "shinpai bakari kakechatte gomen ne",
+          "ja": "心配ばかりかけちゃってごめんね",
+          "zh": "老是讓你們擔心，對不起"
+        },
+        {
+          "index": 46,
+          "romaji": "itsuka watashi mo dareka to aishiatte",
+          "ja": "いつか私も誰かと愛し合って",
+          "zh": "有一天我也能和誰相愛"
+        },
+        {
+          "index": 47,
+          "romaji": "kazoku ni nareru kana?",
+          "ja": "家族になれるかな？",
+          "zh": "成為一家人嗎？"
+        },
+        {
+          "index": 48,
+          "romaji": "toukyou mo yoake asamoya no shirabe",
+          "ja": "東京も夜明け朝靄のしらべ",
+          "zh": "東京也天亮了，晨霧的旋律"
+        },
+        {
+          "index": 49,
+          "romaji": "kousou biru yawarakai hikari",
+          "ja": "高層ビル柔らかい光",
+          "zh": "高樓，柔和的光"
+        },
+        {
+          "index": 50,
+          "romaji": "umareochitari sattari",
+          "ja": "産まれおちたり去ったり",
+          "zh": "有人誕生，有人離去"
+        },
+        {
+          "index": 51,
+          "romaji": "yasashii hito tte nakinagara waratteru",
+          "ja": "優しい人って泣きながら笑ってる",
+          "zh": "溫柔的人，總是哭著笑著"
+        },
+        {
+          "index": 52,
+          "romaji": "otona ni naru tte nan na no kashira ne",
+          "ja": "大人になるってなんなのかしらね",
+          "zh": "長大成人，到底是什麼呢"
+        },
+        {
+          "index": 53,
+          "romaji": "daremo ga shiawase de aritai to negatte",
+          "ja": "誰もが幸せでありたいと願って",
+          "zh": "誰都盼望自己能幸福"
+        },
+        {
+          "index": 54,
+          "romaji": "hito no ma wo samayoi ikiru koto ga hora ningen dattari",
+          "ja": "人の間を彷徨い生きることがほら人間だったり",
+          "zh": "在人與人之間徘徊著活下去，你看，這或許就是「人間」"
+        },
+        {
+          "index": 55,
+          "romaji": "wakaran kedo ne, kitto daijoubu tte",
+          "ja": "わからんけどね、きっと大丈夫って",
+          "zh": "雖然我也不懂，但「一定沒問題的」"
+        },
+        {
+          "index": 56,
+          "romaji": "kotoba wo okuru yo",
+          "ja": "言葉を送るよ",
+          "zh": "這句話送給你"
+        },
+        {
+          "index": 57,
+          "romaji": "kaze ni nare",
+          "ja": "風になれ",
+          "zh": "化作風吧"
+        },
+        {
+          "index": 58,
+          "romaji": "kaze ni nare",
+          "ja": "風になれ",
+          "zh": "化作風吧"
+        },
+        {
+          "index": 59,
+          "romaji": "kaze ni nare",
+          "ja": "風になれ",
+          "zh": "化作風吧"
+        }
+      ],
+      "lyric_line_count": 60
     },
     {
       "id": "nishina-tokyo-marble",

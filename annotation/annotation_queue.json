@@ -2,10 +2,122 @@
   "meta": {
     "topN": 0,
     "totalInQueue": 1438,
-    "songCount": 42,
-    "unmatchedCount": 853
+    "songCount": 43,
+    "unmatchedCount": 842
   },
   "queue": {
+    "nishina-tadaima-sokari": [
+      {
+        "videoId": "tDpv6DuUYsM",
+        "title": "若気の至りぽっかり心空いたり病んだり #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 3600,
+        "thumbnail": "https://i.ytimg.com/vi/tDpv6DuUYsM/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 2,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "Kqi_VQv4CY8",
+        "title": "にしな - ただいまそかり #にしな #nishina #ただいまそかり #shorts",
+        "viewCount": 3400,
+        "thumbnail": "https://i.ytimg.com/vi/Kqi_VQv4CY8/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 19,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "5U22mTGUw4Q",
+        "title": "雁字搦めのコンプレックス可愛くないもんね #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 3300,
+        "thumbnail": "https://i.ytimg.com/vi/5U22mTGUw4Q/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 24,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "ZwUZJGVaV30",
+        "title": "僕のせいだよ全て #にしな #nishina #ただいまそかり #弾き語り #shorts",
+        "viewCount": 3200,
+        "thumbnail": "https://i.ytimg.com/vi/ZwUZJGVaV30/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 18,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "V5dqMDzbv14",
+        "title": "僕のせいだよ全て(ただいまそかり) #にしな #nishina #ただいまそかり #newmusic",
+        "viewCount": 2600,
+        "thumbnail": "https://i.ytimg.com/vi/V5dqMDzbv14/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 18,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "MC_wx5AzH6I",
+        "title": "にしな / ただいまそかり #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 2100,
+        "thumbnail": "https://i.ytimg.com/vi/MC_wx5AzH6I/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 19,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "qRHJdr9qYDc",
+        "title": "ただいまそかり #にしな #nishina #ただいまそかり #弾き語り #shorts",
+        "viewCount": 2100,
+        "thumbnail": "https://i.ytimg.com/vi/qRHJdr9qYDc/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 19,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "B2HsqmAi_Ws",
+        "title": "君のせいだよ全て #にしな #nishina #ただいまそかり #弾き語り #shorts",
+        "viewCount": 1900,
+        "thumbnail": "https://i.ytimg.com/vi/B2HsqmAi_Ws/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 16,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "puZkJenVF1Q",
+        "title": "汚いとこも 卑しいとこも 醜いとこも全部教えてね #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 1800,
+        "thumbnail": "https://i.ytimg.com/vi/puZkJenVF1Q/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 37,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "CoE5qsY8p2g",
+        "title": "拝啓、ママパパ 産んでくれてありがとう #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 1500,
+        "thumbnail": "https://i.ytimg.com/vi/CoE5qsY8p2g/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 43,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "uMjn2uBB2EU",
+        "title": "自分すら愛せず誰を愛す？ #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 1500,
+        "thumbnail": "https://i.ytimg.com/vi/uMjn2uBB2EU/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 29,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      }
+    ],
     "nishina-wawon": [
       {
         "videoId": "bmrJImkLLwc",
@@ -6188,7 +6300,7 @@
         "thumbnail": "https://i.ytimg.com/vi/a_ConCpEYoo/hqdefault.jpg",
         "songId": null,
         "lineHint": null,
-        "matchScore": 50.0,
+        "matchScore": 57.14285714285714,
         "matchMethod": "out_of_catalog"
       },
       {
@@ -12102,16 +12214,6 @@
         "matchMethod": "review"
       },
       {
-        "videoId": "tDpv6DuUYsM",
-        "title": "若気の至りぽっかり心空いたり病んだり #にしな #nishina #ただいまそかり #newmusic #shorts",
-        "viewCount": 3600,
-        "thumbnail": "https://i.ytimg.com/vi/tDpv6DuUYsM/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 53.333333333333336,
-        "matchMethod": "out_of_catalog"
-      },
-      {
         "videoId": "jph3x85pOK4",
         "title": "🇰🇷Promotion day #にしな #nishina #韓国 #korea #shorts",
         "viewCount": 3600,
@@ -12422,16 +12524,6 @@
         "matchMethod": "out_of_catalog"
       },
       {
-        "videoId": "Kqi_VQv4CY8",
-        "title": "にしな - ただいまそかり #にしな #nishina #ただいまそかり #shorts",
-        "viewCount": 3400,
-        "thumbnail": "https://i.ytimg.com/vi/Kqi_VQv4CY8/hqdefault.jpg",
-        "songId": "nishina-weekly",
-        "lineHint": 25,
-        "matchScore": 66.66666666666667,
-        "matchMethod": "review"
-      },
-      {
         "videoId": "nezNk2kigVA",
         "title": "Stop saying such boring things #にしな #nishina #newmusic #shorts",
         "viewCount": 3400,
@@ -12519,16 +12611,6 @@
         "songId": null,
         "lineHint": null,
         "matchScore": 61.53846153846154,
-        "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "5U22mTGUw4Q",
-        "title": "雁字搦めのコンプレックス可愛くないもんね #にしな #nishina #ただいまそかり #newmusic #shorts",
-        "viewCount": 3300,
-        "thumbnail": "https://i.ytimg.com/vi/5U22mTGUw4Q/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 54.54545454545454,
         "matchMethod": "out_of_catalog"
       },
       {
@@ -12640,16 +12722,6 @@
         "lineHint": 10,
         "matchScore": 73.6842105263158,
         "matchMethod": "review"
-      },
-      {
-        "videoId": "ZwUZJGVaV30",
-        "title": "僕のせいだよ全て #にしな #nishina #ただいまそかり #弾き語り #shorts",
-        "viewCount": 3200,
-        "thumbnail": "https://i.ytimg.com/vi/ZwUZJGVaV30/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 57.14285714285714,
-        "matchMethod": "out_of_catalog"
       },
       {
         "videoId": "110uagIacec",
@@ -12958,7 +13030,7 @@
         "thumbnail": "https://i.ytimg.com/vi/ge-BgDs08z0/hqdefault.jpg",
         "songId": null,
         "lineHint": null,
-        "matchScore": 51.85185185185186,
+        "matchScore": 57.14285714285714,
         "matchMethod": "out_of_catalog"
       },
       {
@@ -13272,16 +13344,6 @@
         "matchMethod": "out_of_catalog"
       },
       {
-        "videoId": "V5dqMDzbv14",
-        "title": "僕のせいだよ全て(ただいまそかり) #にしな #nishina #ただいまそかり #newmusic",
-        "viewCount": 2600,
-        "thumbnail": "https://i.ytimg.com/vi/V5dqMDzbv14/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 57.14285714285714,
-        "matchMethod": "out_of_catalog"
-      },
-      {
         "videoId": "5d2hZS0gP80",
         "title": "Your lucky nishina track next week!? #にしな #nishina",
         "viewCount": 2600,
@@ -13466,10 +13528,10 @@
         "title": "Don’t go, don’t disappear, don’t fly away #nishina #live #shorts",
         "viewCount": 2500,
         "thumbnail": "https://i.ytimg.com/vi/pei8V1wDOPo/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 60.0,
-        "matchMethod": "out_of_catalog"
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 8,
+        "matchScore": 77.77777777777779,
+        "matchMethod": "review"
       },
       {
         "videoId": "Ut-82VwKfRg",
@@ -13786,10 +13848,10 @@
         "title": "Don’t go, don’t disappear, don’t fly away #nishina #jpop #shorts",
         "viewCount": 2300,
         "thumbnail": "https://i.ytimg.com/vi/7i9sVNDJzmA/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 60.0,
-        "matchMethod": "out_of_catalog"
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 8,
+        "matchScore": 77.77777777777779,
+        "matchMethod": "review"
       },
       {
         "videoId": "cBGnWx39uBY",
@@ -13890,26 +13952,6 @@
         "lineHint": 33,
         "matchScore": 66.66666666666667,
         "matchMethod": "review"
-      },
-      {
-        "videoId": "MC_wx5AzH6I",
-        "title": "にしな / ただいまそかり #にしな #nishina #ただいまそかり #newmusic #shorts",
-        "viewCount": 2100,
-        "thumbnail": "https://i.ytimg.com/vi/MC_wx5AzH6I/hqdefault.jpg",
-        "songId": "nishina-weekly",
-        "lineHint": 25,
-        "matchScore": 66.66666666666667,
-        "matchMethod": "review"
-      },
-      {
-        "videoId": "qRHJdr9qYDc",
-        "title": "ただいまそかり #にしな #nishina #ただいまそかり #弾き語り #shorts",
-        "viewCount": 2100,
-        "thumbnail": "https://i.ytimg.com/vi/qRHJdr9qYDc/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 60.0,
-        "matchMethod": "out_of_catalog"
       },
       {
         "videoId": "RaA3mR-iBtk",
@@ -14122,16 +14164,6 @@
         "matchMethod": "review"
       },
       {
-        "videoId": "B2HsqmAi_Ws",
-        "title": "君のせいだよ全て #にしな #nishina #ただいまそかり #弾き語り #shorts",
-        "viewCount": 1900,
-        "thumbnail": "https://i.ytimg.com/vi/B2HsqmAi_Ws/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 57.14285714285714,
-        "matchMethod": "out_of_catalog"
-      },
-      {
         "videoId": "HdY8dNZRG9Y",
         "title": "We’re two angels nobody can blame #nishina #jpop #shorts",
         "viewCount": 1900,
@@ -14229,16 +14261,6 @@
         "songId": null,
         "lineHint": null,
         "matchScore": 61.53846153846154,
-        "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "puZkJenVF1Q",
-        "title": "汚いとこも 卑しいとこも 醜いとこも全部教えてね #にしな #nishina #ただいまそかり #newmusic #shorts",
-        "viewCount": 1800,
-        "thumbnail": "https://i.ytimg.com/vi/puZkJenVF1Q/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 54.54545454545454,
         "matchMethod": "out_of_catalog"
       },
       {
@@ -14369,26 +14391,6 @@
         "songId": null,
         "lineHint": null,
         "matchScore": 57.14285714285714,
-        "matchMethod": "out_of_catalog"
-      },
-      {
-        "videoId": "CoE5qsY8p2g",
-        "title": "拝啓、ママパパ 産んでくれてありがとう #にしな #nishina #ただいまそかり #newmusic #shorts",
-        "viewCount": 1500,
-        "thumbnail": "https://i.ytimg.com/vi/CoE5qsY8p2g/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 32,
-        "matchScore": 71.42857142857143,
-        "matchMethod": "review"
-      },
-      {
-        "videoId": "uMjn2uBB2EU",
-        "title": "自分すら愛せず誰を愛す？ #にしな #nishina #ただいまそかり #newmusic #shorts",
-        "viewCount": 1500,
-        "thumbnail": "https://i.ytimg.com/vi/uMjn2uBB2EU/hqdefault.jpg",
-        "songId": null,
-        "lineHint": null,
-        "matchScore": 50.0,
         "matchMethod": "out_of_catalog"
       },
       {
