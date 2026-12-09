@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 // 歌曲標籤頁: 總覽分三組、18 個主題各有一頁、歌曲頁的 # 主題連得過去。
 // 外站一律擋掉 (跟 smoke.spec.ts 一樣, 不吃網路)。
@@ -66,7 +66,12 @@ test('合作與出處分三小組; J-POP 補齊; 主題曲與團名正確', asyn
   await expect(row('動畫主題曲')).not.toContainText('クローバー');
   await expect(row('いきものがかり')).toContainText('うるわしきひと');
   await expect(row('川谷絵音')).toContainText('夜凪');
-  await expect(page.locator('.tg-chip', { hasText: 'J-POP' }).locator('small')).toHaveText('46');
+  // 支數照翻譯檔實際的標籤算, 新歌加進來不用改這裡
+  const dir = 'src/content/translations';
+  const jpop = readdirSync(dir).filter((f) => f.endsWith('.md'))
+    .filter((f) => /^tags:.*"J-POP"/m.test(readFileSync(`${dir}/${f}`, 'utf-8'))).length;
+  expect(jpop).toBeGreaterThan(40);
+  await expect(page.locator('.tg-chip', { hasText: 'J-POP' }).locator('small')).toHaveText(String(jpop));
 });
 
 test('主題頁: 沒有其他主題的客演歌寫合作對象, 不寫「feat.」專輯名', async ({ page }) => {
