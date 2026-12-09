@@ -123,13 +123,20 @@ def run(tracks: list, state: dict | None, ours: set, queue: dict, today: date):
         if rec.get("kind") != "new" or core(rec["name"]) in ours:
             continue
         k = core(rec["name"])
-        if k not in pending or rec["releaseDate"] < pending[k]["releaseDate"]:
+        # 同一首有多筆時挑發行日最早的; 沒有發行日的排最後
+        if k not in pending or (rec["releaseDate"] or "9999") < (pending[k]["releaseDate"] or "9999"):
             pending[k] = rec
-    for rec in sorted(pending.values(), key=lambda r: r["releaseDate"]):
-        rel = rec["releaseDate"]
-        when = (f"即將發行 ({_md(rel)})" if rel > today.isoformat()
-                else f"{_md(rel)} 發行, " + ("今天剛出現" if rec["firstSeen"] == today.isoformat()
-                                              else f"已過 {(today - date.fromisoformat(rel)).days} 天還沒建檔"))
+    for rec in sorted(pending.values(), key=lambda r: r["releaseDate"] or "9999"):
+        rel, first = rec["releaseDate"], rec["firstSeen"]
+        if not rel:
+            # Apple 有時先上架、還沒給發行日: 從第一次看到那天起算
+            n = (today - date.fromisoformat(first)).days
+            when = "發行日未公布, " + ("今天出現在 Apple Music" if n <= 0 else f"上架已 {n} 天還沒建檔")
+        elif rel > today.isoformat():
+            when = f"即將發行 ({_md(rel)})"
+        else:
+            when = f"{_md(rel)} 發行, " + ("今天剛出現" if first == today.isoformat()
+                                            else f"已過 {(today - date.fromisoformat(rel)).days} 天還沒建檔")
         who = f" — {rec['artist']}" if rec.get("artist") and "にしな" not in rec["artist"] and "nishina" not in rec["artist"].lower() else ""
         lines.append(f"  ★ 新歌: {rec['name']}{who} ({rec['collection']}) · {when}")
         n = unmatched_hashtag_count(rec["name"], queue)

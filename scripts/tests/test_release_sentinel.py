@@ -110,3 +110,16 @@ def test_empty_response_keeps_state():
     assert st is state and lines[0].startswith("[release] ⚠")
     st, lines = rs.run([], None, OURS, {}, TODAY)
     assert st is None
+
+
+def test_new_song_without_release_date_counts_from_first_seen():
+    """Apple can list a track before it gives a release date."""
+    state = seeded()
+    new = BASE + [{"trackId": 9, "trackName": "ただいまそかり", "collectionName": "ただいまそかり - Single",
+                   "releaseDate": None, "artistName": "にしな"}]
+    state, lines = rs.run(new, state, OURS, {}, TODAY)
+    assert lines[1] == "  ★ 新歌: ただいまそかり (ただいまそかり - Single) · 發行日未公布, 今天出現在 Apple Music"
+    state, lines = rs.run(new, state, OURS, {}, date(2026, 12, 23))
+    assert lines[1].endswith("發行日未公布, 上架已 3 天還沒建檔")
+    _, lines = rs.run(new, state, OURS | {rs.core("ただいまそかり")}, {}, date(2026, 12, 24))
+    assert lines == ["[release] 無新歌 (Apple Music 4 筆, 都已收錄)"]
