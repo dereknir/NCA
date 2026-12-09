@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // 頁面一打開不再跟 Google Fonts 要 Noto Sans JP 樣式表 (60 KB); 只有歌詞頁打開 Live 舞台時才載 (舞台歌詞用它)。
 // YouTube 播放器裡面自己要的 Roboto 不算 — 只看本站頁面這一層發出的請求。歌詞卡 (lyricCard.ts) 按了才載的 Klee One 也不在這裡測。
 
-const PAGES = ['/', '/translations/nishina-1999/', '/live/', '/live/full/nishina-1999/', '/diary/', '/year/2026/'];
+const PAGES = ['/', '/translations/nishina-1999/', '/live/', '/live/full/nishina-1999/', '/about/', '/year/2026/'];
 
 for (const path of PAGES) {
   test(`一打開不載 Google Fonts 樣式表: ${path}`, async ({ page }) => {

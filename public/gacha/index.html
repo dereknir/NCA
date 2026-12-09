@@ -38,6 +38,8 @@
        width:min(1120px,100%);align-items:start}
 
   /* 歌手欄 */
+  #app.one-artist{grid-template-columns:minmax(300px,1fr) 380px}
+  #app.one-artist #rail{display:none}
   #rail{display:flex;flex-direction:column;gap:10px;background:var(--panel);
         border:1px solid var(--line);border-radius:12px;padding:10px 8px;
         position:sticky;top:14px}
@@ -118,7 +120,7 @@
   footer{margin-top:36px;color:#7d89a8;font-size:11.5px;text-align:center;line-height:1.8}
 
   @media(max-width:820px){
-    #app{grid-template-columns:1fr;gap:16px}
+    #app,#app.one-artist{grid-template-columns:1fr;gap:16px}
     #rail{flex-direction:row;position:static;width:100%;justify-content:center;
           overflow-x:auto}
     .artist.locked::after{left:50%;top:56px;transform:translateX(-50%)}
@@ -195,12 +197,10 @@ const songUrl = id => `/translations/${id}`;
 const RATES = [['LIVE', 1], ['SR', 5], ['R', 16], ['N', 78]];
 // LIVE 池於 boot() 自動從 live_pool.json 注入 (從 anchor 生的)
 const CURATED = { R: [], SR: [], LIVE: [] };
-// 歌手清單。Tuki. / ユイカ 之後有翻譯 md 再解鎖 (locked:false + 塞 theme)
+// 歌手清單。只有一位的時候左邊那排切換鈕不顯示
 const ARTISTS = [
   { id: 'nishina', displayName: 'にしな', short: 'に', locked: false,
     theme: '#3d63ff', themeRGB: [61, 99, 255] },
-  { id: 'tuki',    displayName: 'Tuki.',  short: 'T', locked: true },
-  { id: 'yuika',   displayName: 'ユイカ', short: 'ユ', locked: true },
 ];
 const LOG_KEY = 'nishina-gacha-log';
 /* ===================== */
@@ -229,6 +229,7 @@ function artistTotalCards(artistId) {
 function renderRail() {
   const rail = $('rail');
   rail.innerHTML = '';
+  $('app').classList.toggle('one-artist', ARTISTS.length < 2);
   for (const a of ARTISTS) {
     const b = document.createElement('button');
     b.className = 'artist' + (a.locked ? ' locked' : '') + (a === activeArtist ? ' active' : '');

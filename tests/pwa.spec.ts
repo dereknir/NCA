@@ -260,7 +260,7 @@ test.describe('service worker', () => {
   // N57: 每頁的粉圓小檔 (/fonts/openhuninn/page/<hash>.woff2) 放自己的快取、先拿快取、有上限
   test('看過 30 頁有小檔的頁, 斷線打開最早那頁, 小檔還是從快取來', async ({ page, context }) => {
     test.setTimeout(120_000);
-    // dist 裡有宣告小檔的頁; /projects/ 排第一 (列表頁、標籤總頁只用第 0 片, 不會真的抓小檔)
+    // dist 裡有宣告小檔的頁; /about/ 排第一 (標籤總頁只用第 0 片, 不會真的抓小檔)
     const pages: string[] = [];
     const walk = (dir: string) => {
       for (const d of readdirSync(dir, { withFileTypes: true })) {
@@ -270,10 +270,10 @@ test.describe('service worker', () => {
       }
     };
     walk('dist');
-    const first = '/projects/';
+    const first = '/about/';
     expect(pages).toContain(first);
     expect(pages.length).toBeGreaterThanOrEqual(25);
-    // 只看 30 頁: 日記、標籤每天會變多, 全部看完小檔會超過快取上限 120, 最早那頁的就被丟掉了
+    // 只看 30 頁: 標籤頁會變多, 全部看完小檔會超過快取上限 120, 最早那頁的就被丟掉了
     const order = [first, ...pages.filter((p) => p !== first)].slice(0, 30);
 
     await withSW(page, first);

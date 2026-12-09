@@ -16,10 +16,9 @@
       { "name": "歌詞卡ガチャ", "href": "/gacha/", "key": "G", "planet": "jupiter", "path": "~/jupiter/gacha" },
       { "name": "にしなの宇宙", "href": "/galaxy/", "key": "O", "planet": "sun", "path": "~/galaxy" }
     ] },
-    { "name": "我", "items": [
-      { "name": "日記", "href": "/diary", "key": "D", "planet": "moon", "path": "~/moon/diary" },
-      { "name": "作品集", "href": "/projects", "key": "P", "planet": "belt", "path": "~/belt/projects" },
-      { "name": "關於我", "href": "/about", "key": "A", "planet": "neptune", "path": "~/neptune/about" }
+    { "name": "本站", "items": [
+      { "name": "關於本站", "href": "/about", "key": "A", "planet": "neptune", "path": "~/neptune/about" },
+      { "name": "運作方式", "href": "/about/how-nca-works/", "key": "P", "planet": "belt", "path": "~/belt/how-nca-works" }
     ] }
   ],
   "planets": {

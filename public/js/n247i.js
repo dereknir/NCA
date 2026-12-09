@@ -54,14 +54,14 @@
     me:    ['..###...', '.#####..', '.#####..', '..###...', '........', '.#####..', '#######.', '#######.'],
   };
 
-  /* 鍵盤 12 顆 = 網站 12 個地方 (作品集收在「プロフ」裡); 改選單時兩邊一起看 src/data/site-nav.json */
+  /* 鍵盤 12 顆 = 網站 12 個地方 (運作方式收在「關於」裡); 改選單時兩邊一起看 src/data/site-nav.json */
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
   const KANA = { 1: 'あ', 2: 'に', 3: 'さ', 4: 'し', 5: 'な', 6: 'は', 7: 'な', 8: 'や', 9: 'ら', 0: 'わ', '*': '', '#': '' };   // 2 4 7 = に し な
   const APPS = [
     ['lyric', '翻譯', '/translations', '#ff8c69'], ['full', '完整Live', '/live/full/', '#e8c94a'], ['live', 'Live', '/live/', '#ff8c69'],
     ['uni', '歌詞宇宙', '/lyric-universe/', '#f064a0'], ['index', '索引', '/kwic/', '#5ca8ff'], ['star', '星圖', '/star-map/', '#60e0d2'],
     ['list', 'Setlist', '/setlists/', '#e8c94a'], ['cam', '花絮', '/extras/', '#46be6e'], ['gacha', 'ガチャ', '/gacha/', '#e8c94a'],
-    ['diary', '日記', '/diary', '#b6c2e0'], ['orbit', '宇宙', '/galaxy/', '#ffb347'], ['me', 'プロフ', '/about', '#c86ef0'],
+    ['diary', '單字卡', '/extras/flashcards/', '#b6c2e0'], ['orbit', '宇宙', '/galaxy/', '#ffb347'], ['me', '關於', '/about', '#c86ef0'],
   ];
 
   let active = null;   // 鍵盤事件交給最近用過、而且打開著的那一支

@@ -183,7 +183,7 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
   const pageCps = new Map();
   const site = new Set();
   // 後面接 U+FE0F 的字 (「☀️」= U+2600 U+FE0F): 瀏覽器要的是彩色 emoji, 像素字不是, 小檔試完會接著試同一個 family 的大檔,
-  // PX-ZH、PX-JA 各白抓一個 (日記、番外就是這樣多 222 KB), 最後還是用系統的 emoji。全站有這樣用到的字, 大檔的 unicode-range 都不收;
+  // PX-ZH、PX-JA 各白抓一個 (番外就是這樣多 222 KB), 最後還是用系統的 emoji。全站有這樣用到的字, 大檔的 unicode-range 都不收;
   // 小檔照收 (同一個字沒接 U+FE0F 時還是像素字)。
   /** @type {Set<number>} */
   const emoji = new Set();

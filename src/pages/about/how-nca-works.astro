@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import { Content, frontmatter } from '../../docs/how-nca-works.mdx';
+import raw from '../../docs/how-nca-works.mdx?raw';
+
+// 「這個站怎麼運作」: 內文在 src/docs/how-nca-works.mdx, 這裡只負責外框
+const { title, description, coverImage, techStack, publishDate } = frontmatter as {
+  title: string; description: string; coverImage?: string; techStack?: string[]; publishDate: string | Date;
+};
+
+// 字數: 中日文一個字算一個, 英數一個詞算一個 (frontmatter、import、HTML / 元件標籤、連結網址不算); 一分鐘讀 400 字左右
+const body = raw.replace(/^---[\s\S]*?---/, '').replace(/^import .*$/gm, '');
+const plain = body.replace(/<[^>]+>/g, ' ').replace(/\]\([^)]*\)/g, ']');
+const words = (plain.match(/[぀-ヿ㐀-鿿豈-﫿]/g)?.length ?? 0) + (plain.match(/[A-Za-z0-9]+/g)?.length ?? 0);
+const minutes = Math.max(1, Math.round(words / 400));
+const fullDescription = `${description} 使用技術：${techStack?.slice(0, 4).join('、') ?? ''}${(techStack?.length ?? 0) > 4 ? ' 等' : ''}。`;
+---
+
+<BaseLayout
+  title={title}
+  description={fullDescription}
+  image={coverImage}
+  article={true}
+  publishDate={new Date(publishDate)}
+  width="wide"
+>
+  <PageHero slot="hero" planet="belt" compact title={title} desc={description} cmd="cat README.md"
+    path="~/belt/how-nca-works"
+    chips={[
+      [new Date(publishDate).toLocaleDateString('zh-TW', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' })],
+      ...(words ? [[words.toLocaleString('zh-TW'), ` 字 · 約 ${minutes} 分鐘`] as [string, string]] : []),
+    ]}
+    tags={techStack} />
+  <article>
+    <div class="prose max-w-none">
+      <Content />
+    </div>
+
+    <div class="mt-12">
+      <a href="/about" class="sh-back">← 返回關於本站</a>
+    </div>
+  </article>
+</BaseLayout>

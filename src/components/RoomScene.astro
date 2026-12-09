@@ -22,12 +22,12 @@ const SPOTS: Spot[] = [
   { k: 'lamp', sub: '關燈', x: 124, y: 134, w: 64, h: 24, act: 'lamp' },
   { k: 'shelf', sub: '日文歌翻譯', x: 22, y: 128, w: 86, h: 74, href: '/translations' },
   { k: 'cabinet', sub: '歌詞索引', x: 22, y: 202, w: 86, h: 66, href: '/kwic/' },
-  { k: 'notebook', sub: '日記', x: 164, y: 199, w: 40, h: 10, href: '/diary' },
+  { k: 'notebook', sub: '單字卡', x: 164, y: 199, w: 40, h: 10, href: '/extras/flashcards/' },
   { k: 'drawer', sub: '歌詞卡ガチャ', x: 121, y: 223, w: 82, h: 20, href: '/gacha/' },
   { k: 'phone', sub: '拿起來看看', x: 210, y: 150, w: 42, h: 58, act: 'phone' },
   { k: 'crt', sub: '指令列', x: 258, y: 118, w: 98, h: 88, act: 'cli' },
-  { k: 'about', sub: '關於我', x: 325, y: 137, w: 16, h: 16, href: '/about' },
-  { k: 'projects', sub: '作品集', x: 325, y: 153, w: 16, h: 16, href: '/projects' },
+  { k: 'about', sub: '關於本站', x: 325, y: 137, w: 16, h: 16, href: '/about' },
+  { k: 'how', sub: '運作方式', x: 325, y: 153, w: 16, h: 16, href: '/about/how-nca-works/' },
   { k: 'radio', sub: '花絮', x: 366, y: 146, w: 50, h: 60, href: '/extras/' },
   { k: 'calendar', sub: 'Live 演出', x: 393, y: 14, w: 48, h: 68, href: '/live/' },
   { k: 'corkboard', sub: '巡演 Setlist', x: 385, y: 87, w: 64, h: 43, href: '/setlists/' },
@@ -150,7 +150,7 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
       <button class="rm-op rm-grab" type="button" style={pos({ x: 162, y: 147, w: 157, h: 108 })} aria-label="把窗拉開, 進房間"></button>
     </div>
     <!-- 趕時間的捷徑, 先收起來, 之後要用再打開
-    <p class="rm-rush">趕時間的話 → <a href="/about">關於我</a><a href="/projects">作品集</a></p>
+    <p class="rm-rush">趕時間的話 → <a href="/about">關於本站</a><a href="/translations">日文歌翻譯</a></p>
     -->
   </div>
   <!-- 聲音: 預設關著, 按了才響 -->

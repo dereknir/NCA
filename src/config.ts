@@ -7,8 +7,16 @@ import siteNav from './data/site-nav.json';
 export const SITE_CONFIG = {
   // 網站基本資訊
   title: "Derek's Site",
-  description: "Derek 的個人網站 - 日文歌翻譯、日記、程式作品",
-  author: "Derek Ni",
+  description: "にしな 的非官方粉絲站 - 歌詞中文翻譯、現場影片對照、演出紀錄",
+  // 製作者的署名 (頁尾、關於本站、<meta name="author"> 都用這個)
+  maker: "derekkk",
+  author: "derekkk",
+
+  // にしな 官方連結 (關於本站)
+  official: {
+    site: "https://nishina247.jp/",
+    youtube: "https://www.youtube.com/@nishina__official",
+  },
 
   // 語言設定
   lang: "zh-TW",
@@ -27,8 +35,6 @@ export const SITE_CONFIG = {
   content: {
     // 首頁顯示數量
     recentTranslations: 3,
-    recentDiary: 3,
-    featuredProjects: 3,
 
     // 分頁設定
     itemsPerPage: 12,
@@ -72,8 +78,6 @@ export interface Planet {
  */
 export const CONTENT_PATHS = {
   translations: "src/content/translations",
-  diary: "src/content/diary",
-  projects: "src/content/projects",
 } as const;
 
 /**

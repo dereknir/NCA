@@ -32,8 +32,8 @@ test('/galaxy/ 彗星卡 ✕ 與回首頁連結夠大, ✕ 有名稱、按了會
   expect(bb.height).toBeGreaterThanOrEqual(24);
 });
 
-// 日記 / 作品集內頁文章最底下的「← 返回」只有 16 高, 而且是單獨一個連結 (不在句子裡), 不適用行內例外
-for (const path of ['/diary/2026-03-23-first-diary/', '/projects/how-nca-works/']) {
+// 內文頁文章最底下的「← 返回」只有 16 高, 而且是單獨一個連結 (不在句子裡), 不適用行內例外
+for (const path of ['/about/how-nca-works/']) {
   test(`${path} 「← 返回」連結夠大, 位置不變`, async ({ page }) => {
     await page.goto(path);
     const back = page.locator('a.sh-back').first();
@@ -57,6 +57,6 @@ for (const path of ['/diary/2026-03-23-first-diary/', '/projects/how-nca-works/'
     });
     expect(shift).toBeLessThanOrEqual(1);
     await back.click();
-    await expect(page).toHaveURL(/\/(diary|projects)\/?$/);
+    await expect(page).toHaveURL(/\/about\/?$/);
   });
 }

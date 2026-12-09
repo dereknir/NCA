@@ -20,7 +20,7 @@ const PAGES: [string, string][] = [
 ];
 
 // /live/ 的數字、下一場、雷達點是排程自動抓的資料, 每天都可能變 → 遮掉, 只看版面
-// 關於頁底下 du -h 那張表 (shorts 數、場數、日記數、最近翻譯日期) 一樣會跟著資料變
+// 關於頁底下 du -h 那張表 (shorts 數、場數、最近翻譯日期) 一樣會跟著資料變
 // 「下一場」那行名稱長短會改變行數、把下面整頁推下去 (手機試過換一個長名稱 → 6% 像素差), 所以截圖時直接拿掉
 const HIDE: Record<string, string> = {
   live: '.sh-row:has([data-next-date]) { display: none !important; }',

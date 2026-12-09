@@ -1,19 +1,19 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import PageHero from '../components/PageHero.astro';
-import { SITE_CONFIG } from '../config';
-import BrandPlanet from '../components/BrandPlanet.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import { SITE_CONFIG } from '../../config';
+import BrandPlanet from '../../components/BrandPlanet.astro';
 import { getCollection } from 'astro:content';
-import translationDates from '../data/translation_dates.json';
-import fullLive from '../data/full_live.json';
-import { summary, type FLSong } from '../lib/fullLive';
+import translationDates from '../../data/translation_dates.json';
+import fullLive from '../../data/full_live.json';
+import { summary, type FLSong } from '../../lib/fullLive';
 // 跟 /live/full/ 同一個條件: 從第一句到最後一句都接得起來的才算
 const fullLiveCount = (fullLive.songs as FLSong[]).filter(s => summary(s).complete).length;
-import shorts from '../data/shorts_by_song.json';
-import liveEvents from '../../live/data/nishina_live_events.json';
-import tourStops from '../../live/data/tour_stops.json';
+import shorts from '../../data/shorts_by_song.json';
+import liveEvents from '../../../live/data/nishina_live_events.json';
+import tourStops from '../../../live/data/tour_stops.json';
 
-// 「這個站現在有」: build 的時候算, 新翻好一首、多一篇日記就自己變
+// 「這個站現在有」: build 的時候算, 新翻好一首就自己變
 const songs = await getCollection('translations');
 const done = songs.filter(t => t.data.instrumental === true || (!!t.body && !t.body.includes('翻譯準備中')));
 const lines = done.reduce((n, t) => n + (t.data.instrumental ? 0 : (t.body ?? '').split('class="lyrics-line"').length - 1), 0);
@@ -23,8 +23,6 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { timeZon
 const doneDays = done.map(t => dates[t.id]?.translated).filter((d): d is string => !!d).map(day);
 const lastDay = done.map(t => dates[t.id]?.translated ?? '').sort().at(-1);
 const lastCount = lastDay ? doneDays.filter(d => d === day(lastDay)).length : 0;
-const diary = await getCollection('diary', ({ data }) => !data.isPrivate);
-const projects = await getCollection('projects');
 const stops = tourStops.tours.reduce((n, t) => n + t.stops.length, 0);
 const appear = liveEvents.appearance.length;
 const shortCount = Object.values(shorts.by_song as Record<string, unknown[]>).reduce((n, v) => n + v.length, 0);
@@ -36,37 +34,52 @@ const STATS: Array<{ n: string; u: string; links: Array<[string, string]>; note:
   { n: String(fullLiveCount), u: '首', links: [['完整 Live', '/live/full/']], note: '每一句都找得到有人在現場唱' },
   { n: fmt(shortCount), u: '支', links: [['現場影片', '/live/']], note: '按版本分好: Live / MV / THE FIRST TAKE' },
   { n: fmt(stops + appear), u: '場', links: [['演出紀錄', '/live/timeline/']], note: `${tourStops.tours.length} 次巡演 ${stops} 站 + 出演 ${appear} 場` },
-  { n: `${diary.length} · ${projects.length}`, u: '篇', links: [['日記', '/diary/'], ['作品', '/projects/']], note: '寫網站時的碎碎念、做過的東西' },
 ];
 ---
 
-<BaseLayout title="關於我" description="認識 Derek" width="read">
-  <PageHero slot="hero" planet="neptune" width="read" title="關於我" cmd="whoami" />
+<BaseLayout title="關於本站" description="にしな 的非官方粉絲站: 這個站是什麼、由誰製作、內容的權利歸屬與聯絡方式。" width="read">
+  <PageHero slot="hero" planet="neptune" width="read" title="關於本站" cmd="cat ABOUT.md" />
   <div>
 
     <div class="ab">
       <div class="ab-me">
-        <!-- 頭像: 頁尾那顆「derekkk」帶環小行星放大 -->
+        <!-- 頁尾那顆帶環小行星放大 -->
         <BrandPlanet size={128} class="ab-planet" />
 
         <div>
-          <h2 class="px-h2" style="margin: 0 0 12px">Derek Ni</h2>
+          <h2 class="px-h2" style="margin: 0 0 12px">非官方粉絲站</h2>
           <p class="ab-p">
-            嗨！我是 Derek，一個喜歡日文歌、程式設計和寫日記的人。
+            這是にしな 的非官方粉絲站，由粉絲自行製作與維護，與にしな 本人、所屬事務所及唱片公司沒有關係。
           </p>
           <p class="ab-p">
-            這個網站是我的個人空間，用來記錄我翻譯的日文歌曲、分享程式作品，以及記錄日常生活的點滴。
+            站上把歌詞翻成中文、整理官方頻道的現場影片與歷年演出紀錄，希望讓更多人認識她的音樂。本站不營利，也沒有廣告。
           </p>
         </div>
       </div>
 
       <hr class="ab-hr">
 
-      <!-- 喜歡的事: 三格像素卡, 編號 + 名稱 + 一句話 -->
-      <div class="ab-likes">
-        <div class="sh-card ab-like"><span class="sh-label">01</span><h3>日文歌翻譯</h3><p>喜歡日文歌，享受翻譯歌詞的過程</p></div>
-        <div class="sh-card ab-like"><span class="sh-label">02</span><h3>程式開發</h3><p>熱愛寫程式，持續學習新技術</p></div>
-        <div class="sh-card ab-like"><span class="sh-label">03</span><h3>寫日記</h3><p>用文字記錄生活中的美好時刻</p></div>
+      <!-- 官方連結: 想聽歌、看最新消息, 請到官方 -->
+      <div>
+        <h3 class="px-h2" style="margin: 0 0 14px">官方連結</h3>
+        <p class="ab-p">最新消息、演出資訊與作品，請以官方公布的內容為準。</p>
+        <div class="flex flex-wrap gap-3">
+          <a href={SITE_CONFIG.official.site} target="_blank" rel="noopener noreferrer" class="sh-btn sh-btn--pri">官方網站</a>
+          <a href={SITE_CONFIG.official.youtube} target="_blank" rel="noopener noreferrer" class="sh-btn">官方 YouTube 頻道</a>
+        </div>
+      </div>
+
+      <hr class="ab-hr">
+
+      <!-- 權利歸屬 -->
+      <div>
+        <h3 class="px-h2" style="margin: 0 0 14px">內容的權利歸屬</h3>
+        <p class="ab-p">
+          歌詞、封面與影像的著作權屬於各權利人。站上的影片皆為嵌入 YouTube 的公開影片，主要來自官方頻道，本站沒有另外存放影音檔。中文翻譯與筆記由本站製作者撰寫。
+        </p>
+        <p class="ab-p">
+          權利人若認為站上的內容需要調整或移除，請透過下方的聯絡方式告知，會儘速處理。
+        </p>
       </div>
 
       <hr class="ab-hr">
@@ -89,9 +102,12 @@ const STATS: Array<{ n: string; u: string; links: Array<[string, string]>; note:
 
       <hr class="ab-hr">
 
-      <!-- Contact -->
+      <!-- 製作與聯絡 -->
       <div>
-        <h3 class="px-h2" style="margin: 0 0 14px">聯絡我</h3>
+        <h3 class="px-h2" style="margin: 0 0 14px">製作與聯絡</h3>
+        <p class="ab-p">
+          製作與維護：{SITE_CONFIG.maker}。資料怎麼從官方頻道的影片變成逐句對照的歌詞頁，寫在<a href="/about/how-nca-works/" class="sh-link">運作方式</a>。
+        </p>
         <div class="flex flex-wrap gap-3">
           <a href={SITE_CONFIG.social.github} target="_blank" rel="noopener noreferrer" class="sh-btn">GitHub</a>
           <a href={`mailto:${SITE_CONFIG.social.email}`} class="sh-btn sh-btn--pri">Email</a>
@@ -117,15 +133,10 @@ const STATS: Array<{ n: string; u: string; links: Array<[string, string]>; note:
   .ab-planet { flex: none; image-rendering: pixelated; filter: drop-shadow(0 0 24px rgb(232 201 74 / .25)); }
   .ab-p { margin: 0 0 12px; font: 1.125rem/1.9 var(--sh-read); color: var(--sh-ink2); }
   .ab-hr { margin: 32px 0; border: 0; border-top: 1px dashed var(--sh-line); }
-  .ab-likes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .ab-like { padding: 14px 16px; }
-  .ab-like h3 { margin: 4px 0 6px; font: 400 24px var(--sh-px); letter-spacing: .05em; color: #fff; }
-  .ab-like p { margin: 0; font: 1rem/1.7 var(--sh-read); color: var(--sh-ink2); }
   .ab-credits { list-style: none; margin: 0; padding: 0; font: 12px/2 var(--sh-px); color: var(--sh-ink3); }
   @media (max-width: 640px) {
     .ab-me { flex-direction: column; align-items: center; text-align: center; gap: 16px; }
     .ab-planet { width: 96px; height: 96px; }
-    .ab-likes { grid-template-columns: 1fr; }
   }
   .ab-term { background: #07060f; border: 2px solid #2b2249; padding: 16px 18px; }
   /* 整張表共用一個格線 (li 是 display: contents), 每一欄上下對齊: 數字 (靠右) / 單位 / 連到哪 / # 說明; 手機說明換到下一行 */

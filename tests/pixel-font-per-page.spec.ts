@@ -183,7 +183,7 @@ for (const [path, limit] of JS_PAGES) {
 }
 
 // 「☀️」(U+2600 + U+FE0F) 這種字瀏覽器要的是彩色 emoji: 大檔的 unicode-range 還收著 U+2600 的話, PX-ZH、PX-JA 的大檔各白抓一個 (222 KB)
-for (const path of ['/diary/', '/diary/2026-03-23-first-diary/', '/extras/']) {
+for (const path of ['/extras/']) {
   test(`有 emoji (字後面接 U+FE0F) 的頁也不抓大檔: ${path}`, async ({ page }) => {
     const got = await open(page, path);
     expect(got.filter((g) => BIG.test(g.path)).map((g) => g.path)).toEqual([]);

@@ -1,7 +1,7 @@
 /* site-shell.js — 全站外殼的行為 (樣式在 /css/site-shell.css)
    - 頁首: Astro 頁由 BaseLayout 直接輸出; 靜態頁放一個空的 <header data-sh-header>, 這裡依 /site-index.json 補上
    - hero: 星空 + 右側像素行星 (data-planet), 歌曲頁改畫封面馬賽克 (data-cover)
-   - 指令列: 按 / 叫出, 搜歌名 / 頁面 / 日記 / 作品 / 指令
+   - 指令列: 按 / 叫出, 搜歌名 / 頁面 / 指令
    - 單鍵換頁: 選單上的 [T] [K] …, 輸入框裡、按著修飾鍵、或有 overlay 開著時不觸發
    - 按 ? (或頁尾狀態列的 ?): 鍵盤快捷鍵說明, 從選單設定自己長出來, 不用另外維護
    冪等: DOMContentLoaded 跟 astro:page-load (翻譯頁圈內的 ClientRouter 換頁) 都會呼叫 init */
@@ -296,17 +296,13 @@
       const songs = idx.songs.filter(s => s.title.toLowerCase().includes(w) || s.id.includes(w))
         .slice(0, 8).map(s => ({ k: s.title, t: s.album, href: '/translations/' + s.id, ja: true }));
       const pages = items.filter(it => it.name.toLowerCase().includes(w)).map(it => ({ k: it.name, t: '頁面', href: it.href }));
-      const find = (list, t) => list.filter(p => p.title.toLowerCase().includes(w)).slice(0, 4).map(p => ({ k: p.title, t, href: p.href }));
-      const diary = find(idx.diary, '日記'), projects = find(idx.projects, '作品');
       // 歌詞全文: 歌名之後列「唱到它的句子」(第一次搜的時候去抓索引, 抓到再重畫一次)
       if (!LYR) loadLyrics().then(d => { if (d && box.classList.contains('open')) render(); });
       const lyr = lyricHits(q);
-      // 先列這一區的: 在日記頁搜, 日記排最前面; 作品集、翻譯頁同理。其他頁照原本: 頁面 → 歌 → 歌詞 → 日記 / 作品
+      // 在翻譯頁搜, 歌排最前面; 其他頁照原本: 頁面 → 歌 → 歌詞
       const here = norm(location.pathname);
-      if (here.startsWith('/diary')) return [...diary, ...pages, ...songs, ...lyr, ...projects];
-      if (here.startsWith('/projects')) return [...projects, ...pages, ...songs, ...lyr, ...diary];
-      if (here.startsWith('/translations')) return [...songs, ...lyr, ...pages, ...diary, ...projects];
-      return [...pages, ...songs, ...lyr, ...diary, ...projects];
+      if (here.startsWith('/translations')) return [...songs, ...lyr, ...pages];
+      return [...pages, ...songs, ...lyr];
     };
     function render() {
       const q = input.value.trim();

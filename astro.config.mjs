@@ -93,7 +93,7 @@ export default defineConfig({
     // 年表 / 公演清單 / 足跡的內容是 JS 畫的 (資料在頁面 script 裡): 那些字也要餵進小檔, 不然小檔 + 大檔都抓。
     // 扭蛋不切: 畫卡片的 canvas 本來就把大檔整個載進來了。
     pageFonts({
-      pages: ['year', 'projects', 'about', 'diary', 'translations/tags', 'extras/flashcards'],
+      pages: ['year', 'about', 'translations/tags', 'extras/flashcards'],
       pixelData: ['live/timeline', 'live/concerts', 'live/footprint'],
       pixelSkip: ['gacha'],
     }),

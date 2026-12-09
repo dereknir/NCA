@@ -6,7 +6,7 @@ import { readdirSync, existsSync } from 'node:fs';
 // 測試不吃網路、也不會因為外站慢或掛掉而紅。
 
 const STATIC_PAGES = [
-  '/', '/about/', '/diary/', '/projects/', '/translations/', '/translations/tags/', '/extras/', '/setlists/',
+  '/', '/about/', '/about/how-nca-works/', '/translations/', '/translations/tags/', '/extras/', '/setlists/',
   '/live/', '/live/full/', '/live/timeline/', '/live/concerts/', '/live/footprint/',
   '/lyric-universe/', '/kwic/', '/star-map/', '/gacha/', '/galaxy/',
   '/annotate/', '/admin/', '/year/2026/',
@@ -24,7 +24,7 @@ function sample(route: string): string[] {
   const picked = process.env.E2E_ALL ? ids : [...new Set([ids[0], ids[Math.floor(ids.length / 2)], ids[ids.length - 1]])];
   return picked.filter(Boolean).map((id) => `${route}${id}/`);
 }
-const DYNAMIC_PAGES = ['/translations/', '/live/full/', '/diary/', '/projects/'].flatMap(sample);
+const DYNAMIC_PAGES = ['/translations/', '/live/full/'].flatMap(sample);
 
 // 主要區塊預設是 h1 + main; 版面特殊的頁面另外指定
 //   /galaxy/   全畫面 canvas, 子元素都是 fixed, main 本身高度 0

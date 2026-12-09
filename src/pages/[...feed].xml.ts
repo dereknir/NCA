@@ -1,5 +1,5 @@
 /**
- * RSS 訂閱: /rss.xml (全部)、/translations/rss.xml (新翻譯)、/diary/rss.xml (日記)
+ * RSS 訂閱: /rss.xml (全部)、/translations/rss.xml (新翻譯); 目前兩份內容相同, 之後有別種更新再加進 /rss.xml
  * RSS 裡的連結一定要是完整網址, 所以要等網域定了 (astro.config 的 SITE / 環境變數 SITE_URL) 才產生;
  * 網址是空的時候這裡一個檔都不出, 頁首的 <link rel="alternate">、頁尾的 RSS 圖示也跟著不出現。
  * 翻譯的日期是「翻好那天」(scripts/build_translation_dates.py 從 git 算的), 不是歌的發行日;
@@ -24,16 +24,9 @@ async function translations(site: URL): Promise<Item[]> {
   });
 }
 
-async function diary(site: URL): Promise<Item[]> {
-  const all = await getCollection('diary', ({ data }) => !data.isPrivate);
-  return all.map(e => ({ title: e.data.title, link: new URL(`/diary/${e.id}/`, site).href, date: new Date(e.data.date),
-    desc: `${new Date(e.data.date).toLocaleDateString('zh-TW', { timeZone: 'UTC' })} 的日記${e.data.mood ? ' ' + e.data.mood : ''}。`, cat: '日記' }));
-}
-
 const FEEDS: Record<string, { title: string; desc: string; page: string; get: (site: URL) => Promise<Item[]> }> = {
-  rss: { title: "derekkk", desc: 'にしな 的歌詞翻譯、日記', page: '/', get: async s => [...await translations(s), ...await diary(s)] },
+  rss: { title: "derekkk", desc: 'にしな 的歌詞中文翻譯', page: '/', get: translations },
   'translations/rss': { title: 'derekkk · 日文歌翻譯', desc: 'にしな 的歌詞中文翻譯, 翻好一首就有一則', page: '/translations/', get: translations },
-  'diary/rss': { title: 'derekkk · 日記', desc: '生活的點點滴滴', page: '/diary/', get: diary },
 };
 
 export const getStaticPaths: GetStaticPaths = () => import.meta.env.SITE ? Object.keys(FEEDS).map(feed => ({ params: { feed } })) : [];
