@@ -39,7 +39,11 @@ test('年度回顧 2026: 巡演逐場列出、音樂祭不漏、完整 Live 只�
   await page.goto(`/year/${Y}/`);
   await expect(page.locator('.yr-card', { hasText: '完整 Live' }).locator('.yr-n')).toContainText(String(full));
   // 用詞: 不再出現口語說法
-  for (const w of ['每一支我都看過', '最拚', '老朋友', '巡演常駐曲', '翻好', '去聽']) await expect(page.locator('main')).not.toContainText(w);
+  // 花絮那句: 巡演名稱跟支數都從資料來
+  const byTour = json('src/data/shorts_tours.json').by_tour;
+  const recap = json('src/data/setlists.json').tours.filter((t: any) => t.date.startsWith(Y) && byTour[t.title]?.length);
+  for (const t of recap) await expect(page.locator('.yr-card', { hasText: '已審核 shorts' })).toContainText(`${t.title} 巡演花絮 ${byTour[t.title].length} 支`);
+  for (const w of ['每一支我都看過', '最拚', '老朋友', '巡演常駐曲', '翻好', '去聽', '現場片段']) await expect(page.locator('main')).not.toContainText(w);
 });
 
 const cards = (page: import('@playwright/test').Page) =>
