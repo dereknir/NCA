@@ -42878,5 +42878,23 @@
     "status": "done",
     "versionType": null,
     "instrumental": false
+  },
+  "puZkJenVF1Q": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "CoE5qsY8p2g": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
   }
 }

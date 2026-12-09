@@ -1,12 +1,12 @@
 {
  "meta": {
   "model": "small",
-  "updated": "2026-12-07 10:47",
-  "count": 1023,
+  "updated": "2026-12-09 14:13",
+  "count": 1025,
   "peer": {
-   "updated": "2026-12-07 10:47",
-   "count": 5,
-   "done_refs": 1175
+   "updated": "2026-12-09 14:13",
+   "count": 0,
+   "done_refs": 1179
   }
  },
  "items": {
@@ -176579,6 +176579,118 @@
     "coverage": 0.69,
     "songChanged": true
    }
+  },
+  "puZkJenVF1Q": {
+   "videoId": "puZkJenVF1Q",
+   "title": "汚いとこも 卑しいとこも 醜いとこも全部教えてね #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": null,
+   "matchMethod": "out_of_catalog",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-slow-motion",
+     "score": 36.0
+    },
+    {
+     "songId": "nishina-kyou-mo-kyou-tote-remix",
+     "score": 34.7
+    },
+    {
+     "songId": "nishina-one-room",
+     "score": 34.0
+    }
+   ],
+   "songId": null,
+   "duration": 29.8,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "きっと無いとこ いやしとこ 見にくいとこ 全部知ってる"
+    },
+    {
+     "t": 7.08,
+     "text": "怖いとこ 優しいとこ 恥ずかしいとこ 全部全部"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [],
+   "confidence": 0,
+   "needsReview": [
+    "no_song"
+   ],
+   "grade": "C",
+   "asr": {
+    "songId": null,
+    "anchors": [],
+    "grade": "C",
+    "confidence": 0,
+    "needsReview": [
+     "no_song"
+    ]
+   },
+   "base": []
+  },
+  "CoE5qsY8p2g": {
+   "videoId": "CoE5qsY8p2g",
+   "title": "拝啓、ママパパ 産んでくれてありがとう #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-one-room",
+   "matchMethod": "review",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-rinne",
+     "score": 32.6
+    },
+    {
+     "songId": "nishina-one-room",
+     "score": 32.2
+    },
+    {
+     "songId": "nishina-are-ga-koi",
+     "score": 32.2
+    }
+   ],
+   "songId": null,
+   "duration": 29.1,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "ハイケー ママパパ 踏んでくれて"
+    },
+    {
+     "t": 5.4,
+     "text": "心配ばかり 駆けちゃってるね"
+    },
+    {
+     "t": 14.6,
+     "text": "いつか私の胸心にしちゃって"
+    },
+    {
+     "t": 26.0,
+     "text": "家族になれるかな"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [],
+   "confidence": 0,
+   "needsReview": [
+    "no_song"
+   ],
+   "grade": "C",
+   "asr": {
+    "songId": null,
+    "anchors": [],
+    "grade": "C",
+    "confidence": 0,
+    "needsReview": [
+     "no_song"
+    ]
+   },
+   "base": []
   }
  }
 }
