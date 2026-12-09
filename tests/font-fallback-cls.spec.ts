@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // 慢網路像素字 / 粉圓要 7~10 秒才到; 之前先用系統字排, 字一到 hero 換行、整頁往下推 (歌詞頁 0.27~0.29、
-// 日記 / 演出時間軸 / 公演清單在 360 寬 0.21~0.26)。現在 site-shell.css 有 local() 系統字做的替身
+// 內文頁 / 演出時間軸 / 公演清單在 360 寬 0.21~0.26)。現在 site-shell.css 有 local() 系統字做的替身
 // (PX-fb / PX10-fb / OH-fb / DG-fb / DG-fb-hw), 用 size-adjust / ascent-override 撐成跟像素字一樣大的框。
 // 跟 cls-mobile-rescan 相反: 這裡「不」擋字型, 要的就是字型晚到那一下。
 // 替身是系統字 (CI 跟本機裝的不一樣, iPhone 又是另一套), 所以不比位置, 只看總 CLS; 改之前這幾頁都 > 0.2。
@@ -9,7 +9,7 @@ const CASES: [string, number][] = [
   ['/translations/nishina-tokyo-marble/', 390],
   ['/translations/nishina-centi/', 390],
   ['/translations/nishina-rendezvous/', 390],
-  ['/diary/2026-03-23-first-diary/', 360],
+  ['/about/how-nca-works/', 360],
   ['/live/timeline/', 360],
   ['/setlists/', 360],
   // 替身少收了 i l / ( ) [ ] 這些 (像素字比 Arial 寬 1.5 倍以上): 指令那行字到才換行 (0.24~0.25)

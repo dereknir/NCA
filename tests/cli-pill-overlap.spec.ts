@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // 左下角的指令列提示不能蓋到內文: 留白夠才顯示整顆, 不夠縮成一格「/」, 再不夠就藏起來 (按 / 照樣打開)
-const PAGES = ['/diary/2026-03-23-first-diary/', '/projects/how-nca-works/', '/translations/nishina-wawon/'];
+const PAGES = ['/about/how-nca-works/', '/translations/nishina-wawon/'];
 const WIDTHS: Array<[number, 'full' | 'icon' | 'hidden']> = [[1920, 'full'], [1600, 'full'], [1440, 'icon'], [1280, 'icon'], [1150, 'icon'], [1024, 'hidden']];
 
 for (const path of PAGES) {
