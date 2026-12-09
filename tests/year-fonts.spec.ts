@@ -6,17 +6,13 @@ import { test, expect } from '@playwright/test';
 // 字型上限照 perf-budget 的算法: 現況 × 1.12 進位到 10。
 const FONT_KB = 550;
 
-// N59: 作品集、關於、日記、主題標籤頁也照同一套 (astro.config.mjs 的 pageFonts pages)。
+// N59: 關於本站、運作方式、主題標籤頁也照同一套 (astro.config.mjs 的 pageFonts pages)。
 // 每頁都只該抓第 0 片 + 自己的小檔; 多抓共用切片 = 那頁的小檔漏收字。
 const PAGES: [string, number | null][] = [
   ['/year/2026/', FONT_KB],
-  ['/projects/', null],
-  ['/projects/how-nca-works/', null],
-  ['/projects/rpu-system/', null],
+  ['/about/how-nca-works/', null],
   ['/about/', null],
-  ['/diary/', 0],   // 列表頁中文都是像素字, 粉圓只用到第 0 片 → 不會抓小檔, 只檢查沒多抓共用切片
-  ['/diary/2026-03-23-first-diary/', null],
-  ['/translations/tags/', 0],   // 同上
+  ['/translations/tags/', 0],   // 列表頁中文都是像素字, 粉圓只用到第 0 片 → 不會抓小檔, 只檢查沒多抓共用切片
   ['/translations/tags/seasons/', null],
 ];
 

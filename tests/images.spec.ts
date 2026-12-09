@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 // 縮小版的圖 (/img/... WebP、歌詞頁播放模式的封面背景) 都要真的載得到, 不能是破圖
-test('setlist 巡演封面與作品集封面用 WebP 縮圖且載得到', async ({ page }) => {
-  for (const url of ['/setlists/', '/projects/', '/projects/rpu-system/']) {
+test('setlist 巡演封面用 WebP 縮圖且載得到', async ({ page }) => {
+  for (const url of ['/setlists/']) {
     await page.goto(url);
     const imgs = page.locator('img[src^="/img/"]');
     expect(await imgs.count(), `${url} 應該有 /img/ 縮圖`).toBeGreaterThan(0);
@@ -25,9 +25,9 @@ test('setlist 頁不再直接載原圖, 縮圖寬度不超過 224', async ({ pag
   expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeLessThanOrEqual(224);
 });
 
-test('作品集分享圖維持原本的 jpg (社群平台不一定吃 WebP)', async ({ page }) => {
-  await page.goto('/projects/rpu-system/');
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /rpu-cover\.jpg$/);
+test('運作方式頁的分享圖維持原本的 png (社群平台不一定吃 WebP)', async ({ page }) => {
+  await page.goto('/about/how-nca-works/');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /how-nca-works\.png$/);
 });
 
 test('播放模式的封面背景用 w448 縮圖', async ({ page, request }) => {

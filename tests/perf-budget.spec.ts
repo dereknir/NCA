@@ -40,9 +40,8 @@ export const BUDGETS: Record<string, Budget> = {
   live: budget('/live/',                         { js: 18,  font: 250,  total: 320,  cls: 0.05 }), // 13.1 / 557 / 610 / 0 → N74 像素字每頁小檔後 221 / 280
   'live-full': budget('/live/full/nishina-1999/',       { js: 24,  font: 295,  total: 370,  cls: 0.05 }), // 20.6 / 591 / 657 / 0 → N74 像素字每頁小檔後 261 / 330 (N69 YouTube 播放器按了才載: 外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋)
   setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 320,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286
-  about: budget('/about/',                        { js: 15,  font: 230,  total: 290,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258
-  // 作品集已經超過 target (N10 基準時 596 / 742): 頁面字變多 → 要載的 oh-* 字型分包跟著變多。字型瘦身後拉回來。
-  projects: budget('/projects/',                     { js: 15,  font: 230,  total: 360,  cls: 0.05 }), // 10.9 / 481 / 588 / 0 (N59) → N74 像素字每頁小檔後 205 / 317
+  about: budget('/about/',                        { js: 18,  font: 250,  total: 315,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258 → 改成「關於本站」後 13 / 224 / 281
+  how: budget('/about/how-nca-works/',          { js: 19,  font: 320,  total: 510,  cls: 0.05 }), // 14 / 282 / 451 / 0 (流程圖與標注工具截圖都在這頁)
   // 星圖: HTML 原檔 ~300 KB (星點資料直接內嵌)。d3 只留用到部分之後 JS 102 → 41、總量 424 → 363 (N27)。
   'star-map': budget('/star-map/',                   { js: 46,  font: 40,  total: 210,  cls: 0.05 }), // 41 / 222 / 363 / 0.003 → N74 像素字每頁小檔後 26 / 179
   // CLS 以前桌機 0.079: 天體 canvas 的 left/top 要等第一個 rAF frame() 才設, 在那之前先被排版在 (0,0)。
@@ -51,15 +50,13 @@ export const BUDGETS: Record<string, Budget> = {
   kwic: budget('/kwic/',                         { js: 15,  font: 200,  total: 380,  cls: 0.05 }), // 10.5 / 370 / 524 / 0 → N74 像素字每頁小檔後 174 / 334
   // d3 只留這頁用到的部分 (力導向 + 拖曳 + select + max): JS 102 → 23 KB
   'lyric-universe': budget('/lyric-universe/',               { js: 28,  font: 210,  total: 290,  cls: 0.05 }), // 22.9 / 370 / 437 / 0 → N74 像素字每頁小檔後 182 / 257
-  // N43: 公演史 (排程會重產)、扭蛋、年度回顧、日記、標籤頁、番外。量法同上, 2026-11-27 develop (三次一樣)。
+  // N43: 公演史 (排程會重產)、扭蛋、年度回顧、標籤頁、番外。量法同上, 2026-11-27 develop (三次一樣)。
   // 年度回顧字型 849 已經超過 target 680 (一頁把整年的歌名 / 歌詞摘句都放上去, 要載的字型分包多), 先只擋再變胖。
   timeline: budget('/live/timeline/',              { js: 16,  font: 255,  total: 320,  cls: 0.05 }), // 10.9 / 539 / 588 / 0.002 → N74 像素字每頁小檔後 227 / 284
   concerts: budget('/live/concerts/',              { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 539 / 581 / 0.014 → N74 像素字每頁小檔後 213 / 264
   footprint: budget('/live/footprint/',            { js: 16,  font: 255,  total: 335,  cls: 0.05 }), // 10.9 / 539 / 602 / 0.001 → N74 像素字每頁小檔後 224 / 297
   gacha: budget('/gacha/',                         { js: 27,  font: 780,  total: 890,  cls: 0.05 }), // 21.8 / 689 / 789 / 0
   year: budget('/year/2026/',                      { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
-  diary: budget('/diary/',                         { js: 16,  font: 210,  total: 265,  cls: 0.05 }), // 10.9 / 557 / 602 / 0 → N74 像素字每頁小檔後 406 / 456 → emoji 不再拖大檔 184 / 236
-  'diary-post': budget('/diary/2026-03-23-first-diary/', { js: 16, font: 225, total: 285, cls: 0.05 }), // 10.9 / 474 / 522 / 0 (N59) → N74 像素字每頁小檔後 422 / 474 → emoji 不再拖大檔 201 / 255
   tags: budget('/translations/tags/',              { js: 22,  font: 250,  total: 310,  cls: 0.05 }), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
   'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 230,  total: 300,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265
   // N80: 牌一首歌一個 json, 選到才抓 (HTML 73 → 12 KB); 粉圓只抓這頁用到的字 (歌名下拉選單原本多抓 3 片 ~100 KB)。776 → 623

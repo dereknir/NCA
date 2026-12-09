@@ -11,6 +11,10 @@
       "review/**": true
     }
   },
+  "redirects": [
+    { "source": "/projects/how-nca-works", "destination": "/about/how-nca-works/", "permanent": true },
+    { "source": "/projects/how-nca-works/", "destination": "/about/how-nca-works/", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",

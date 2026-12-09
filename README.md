@@ -7,7 +7,7 @@
 [![E2E](https://github.com/dereknir/NCA/actions/workflows/e2e.yml/badge.svg?branch=develop)](https://github.com/dereknir/NCA/actions/workflows/e2e.yml)
 
 - 網站: https://nca-red.vercel.app
-- 資料流程與即時統計: [/projects/how-nca-works/](https://nca-red.vercel.app/projects/how-nca-works/)
+- 資料流程與即時統計: [/about/how-nca-works/](https://nca-red.vercel.app/about/how-nca-works/)
 
 | | |
 |---|---|
@@ -120,7 +120,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 | `/year/2026/` | 年度回顧 | 巡演、setlist、翻譯日期 |
 | `/gacha/` | 歌詞卡扭蛋 | `public/gacha/` |
 | `/galaxy/` | 各區塊入口 (shader 行星) | `public/galaxy/` |
-| `/diary/` `/projects/` `/about` | 日記、作品集、關於 | `src/content/` |
+| `/about` `/about/how-nca-works/` | 關於本站、運作方式 | `src/pages/about/`、`src/docs/` |
 
 另有兩個需要 GitHub token 的內部工具 (shorts 標注、內容編輯),不對外開放。
 
@@ -136,7 +136,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 ```
 src/
   content/translations/*.md   歌詞翻譯 (source of truth; schema 在 src/content.config.ts)
-  content/diary, projects     日記、作品集
+  docs/how-nca-works.mdx      「運作方式」頁的內文
   pages/  components/  layouts/  lib/
   data/*.json                 建置時讀取的衍生資料 (shorts_by_song、full_live、setlists、kwic_index、star_map …)
 public/

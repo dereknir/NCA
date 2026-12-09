@@ -57,8 +57,6 @@ import PageHero from '../components/PageHero.astro';
     const cands = [
       ...idx.groups.flatMap(g => g.items.map(it => ({ href: it.href, k: it.name, t: '頁面' }))),
       ...idx.songs.map(s => ({ href: '/translations/' + s.id, k: s.title, t: s.album, ja: true })),
-      ...idx.diary.map(d => ({ href: d.href, k: d.title, t: '日記' })),
-      ...idx.projects.map(p => ({ href: p.href, k: p.title, t: '作品' })),
     ];
     const dist = (a, b) => {
       const row = Array.from({ length: b.length + 1 }, (_, j) => j);
