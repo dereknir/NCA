@@ -11,6 +11,7 @@ import translationDates from '../../data/translation_dates.json';
 import tourStops from '../../../live/data/tour_stops.json';
 import liveEvents from '../../../live/data/nishina_live_events.json';
 import { getPipelineStats, fmt } from '../../lib/pipelineStats';
+import { recapCounts, recapText, stopsByTour, type SetlistTour, type StopTour } from '../../lib/yearReview';
 
 const YEAR = '2026';
 const songs = await getCollection('translations');
@@ -25,7 +26,7 @@ const prefs = new Set([...stops.map(s => s.pref)]);
 const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const upcoming = (d: string) => d > today;
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-const tourInfo = tourStops.tours.filter(t => t.stops.some(s => s.date.startsWith(YEAR)));
+const tourInfo = stopsByTour(tourStops.tours as StopTour[], YEAR);
 
 // 今年巡演的 setlist 跟過去比: 第一次進 setlist 的歌
 type Tour = { title: string; date: string; tracks: Array<{ title: string; matched_song_id?: string | null }> };
@@ -47,14 +48,14 @@ const byMonth = Array.from({ length: 12 }, (_, m) =>
   Object.values(dates).filter(d => (d.translated ?? '').startsWith(`${YEAR}-${String(m + 1).padStart(2, '0')}`)).length);
 const busiest = byMonth.indexOf(Math.max(...byMonth));
 const st = await getPipelineStats();
-const byTour = shortsTours.by_tour as Record<string, unknown[]>;
-const tourShorts = thisYear.reduce((n, t) => n + (byTour[t.title]?.length ?? 0), 0);
+// 巡演花絮: 這一年每個巡演各幾支 (含還沒有曲目資料的巡演)
+const recap = recapText(recapCounts(setlists.tours as SetlistTour[], shortsTours.by_tour as Record<string, unknown[]>, YEAR));
 const maxBar = Math.max(...byMonth, 1);
 // 完整 Live: 跟 /live/full/ 同一個條件, 從第一句到最後一句都接得起來的才算
 const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).complete).length;
 ---
 
-<BaseLayout title={`${YEAR} 年度回顧`} description={`にしな ${YEAR} 年: 巡演 ${stops.length} 場、音樂祭與活動 ${fests.length} 場。本站 ${YEAR} 年: 翻譯 ${translatedThisYear} 首, 已審核現場片段 ${fmt(st.reviewed)} 支。`} width="wide" image={`/og/year-${YEAR}.png`}>
+<BaseLayout title={`${YEAR} 年度回顧`} description={`にしな ${YEAR} 年: 巡演 ${stops.length} 場、音樂祭與活動 ${fests.length} 場。本站 ${YEAR} 年: 翻譯 ${translatedThisYear} 首, 已審核 shorts ${fmt(st.reviewed)} 支。`} width="wide" image={`/og/year-${YEAR}.png`}>
   <PageHero slot="hero" planet="neptune" title={`${YEAR} 年度回顧`} cmd={`cat ${YEAR}.log`}
     desc={`にしな ${YEAR} 年的巡演、音樂祭與演出曲目, 以及本站 ${YEAR} 年的翻譯與審核紀錄。數據於網站建置時由站內資料計算。`}
     chips={[[String(stops.length + fests.length), '場演出'], [String(translatedThisYear), '首翻譯']]} />
@@ -66,12 +67,20 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
     <section class="yr-card">
       <p class="yr-k">巡演</p>
       <p class="yr-n">{stops.length}<span>場</span></p>
-      {tourInfo.map(t => <p class="yr-d" lang="ja">{t.name}</p>)}
-      <p class="yr-d"><span class="yr-nw">{tourInfo.map(t => t.period).join(' / ')}</span> · <span class="yr-nw">共 {prefs.size} 個都道府縣</span></p>
-      <table class="yr-table">
-        <thead><tr><th scope="col">日期</th><th scope="col">地區</th><th scope="col">場館</th></tr></thead>
-        <tbody>{stops.map(x => <tr><td>{md(x.date)}</td><td lang="ja">{x.pref}</td><td lang="ja">{x.venue}</td></tr>)}</tbody>
-      </table>
+      {tourInfo.length > 1 && <p class="yr-d">{tourInfo.length} 個巡演 · 共 {prefs.size} 個都道府縣</p>}
+      {/* 一個巡演一段: 名稱、期間、場次表 (同一年有幾個巡演就列幾段) */}
+      {tourInfo.map(t => (
+        <div class="yr-tour">
+          <p class="yr-d" lang="ja">{t.name}</p>
+          <p class="yr-d"><span class="yr-nw">{t.period}</span>{tourInfo.length > 1
+            ? <> · <span class="yr-nw">{t.stops.length} 場</span></>
+            : <> · <span class="yr-nw">共 {prefs.size} 個都道府縣</span></>}</p>
+          <table class="yr-table">
+            <thead><tr><th scope="col">日期</th><th scope="col">地區</th><th scope="col">場館</th></tr></thead>
+            <tbody>{t.stops.map(x => <tr><td>{md(x.date)}</td><td lang="ja">{x.pref}</td><td lang="ja">{x.venue}</td></tr>)}</tbody>
+          </table>
+        </div>
+      ))}
     </section>
     <section class="yr-card">
       <p class="yr-k">音樂祭 · 活動</p>
@@ -105,9 +114,9 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
       {byMonth[busiest] > 0 && <p class="yr-d">{busiest + 1} 月完成 {byMonth[busiest]} 首, 為全年最多。</p>}
     </section>
     <section class="yr-card">
-      <p class="yr-k">已審核現場片段 (累計)</p>
+      <p class="yr-k">已審核 shorts (累計)</p>
       <p class="yr-n">{fmt(st.reviewed)}<span>支</span></p>
-      {thisYear.length > 0 && <p class="yr-d">其中 {YEAR} 年巡演的片段 {tourShorts} 支。</p>}
+      {recap && <p class="yr-d">{recap}</p>}
     </section>
     <section class="yr-card">
       <p class="yr-k">完整 Live</p>
@@ -176,6 +185,7 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
   }
   .yr-sec:first-of-type { margin-top: 0; }
   .yr-nw { white-space: nowrap; }
+  .yr-tour + .yr-tour { margin-top: 18px; }
   /* 標題區下面直接接第一段, 不要空一大塊 */
   :global(body:has([data-masonry]) .sh-main) { padding-top: 8px; }
   .yr-note { font: .8rem/1.7 var(--sh-read); color: var(--sh-ink3); margin: 10px 0 0; }
