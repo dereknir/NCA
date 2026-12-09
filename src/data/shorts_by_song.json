@@ -3,11 +3,11 @@
     "song_count": 45,
     "short_count": 1197,
     "skipped": {
-      "pending": 1,
+      "pending": 0,
       "auto": 11,
       "skip": 0,
       "no_song": 0,
-      "no_anchors": 7,
+      "no_anchors": 8,
       "others_bucket": 0
     }
   },
