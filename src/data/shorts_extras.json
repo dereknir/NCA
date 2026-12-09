@@ -164,6 +164,16 @@
           "anchors": []
         },
         {
+          "videoId": "bAPIV9sSFLg",
+          "title": "nishina tour 2026",
+          "url": "https://www.youtube.com/shorts/bAPIV9sSFLg",
+          "thumbnail": "https://i.ytimg.com/vi/bAPIV9sSFLg/hqdefault.jpg",
+          "viewCount": 15000,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": []
+        },
+        {
           "videoId": "E9mlR4Zf0cM",
           "title": "New goods!",
           "url": "https://www.youtube.com/shorts/E9mlR4Zf0cM",
@@ -369,6 +379,16 @@
           "url": "https://www.youtube.com/shorts/EFg_17psRcU",
           "thumbnail": "https://i.ytimg.com/vi/EFg_17psRcU/hqdefault.jpg",
           "viewCount": 4900,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": []
+        },
+        {
+          "videoId": "a8vlS_1HjO4",
+          "title": "nishina - rinne",
+          "url": "https://www.youtube.com/shorts/a8vlS_1HjO4",
+          "thumbnail": "https://i.ytimg.com/vi/a8vlS_1HjO4/hqdefault.jpg",
+          "viewCount": 4300,
           "versionType": null,
           "instrumental": false,
           "anchors": []
@@ -699,26 +719,6 @@
           "url": "https://www.youtube.com/shorts/2bpwRJBHO4E",
           "thumbnail": "https://i.ytimg.com/vi/2bpwRJBHO4E/hqdefault.jpg",
           "viewCount": 1600,
-          "versionType": null,
-          "instrumental": false,
-          "anchors": []
-        },
-        {
-          "videoId": "bAPIV9sSFLg",
-          "title": "YouTube Short",
-          "url": "https://www.youtube.com/shorts/bAPIV9sSFLg",
-          "thumbnail": "https://i.ytimg.com/vi/bAPIV9sSFLg/hqdefault.jpg",
-          "viewCount": 0,
-          "versionType": null,
-          "instrumental": false,
-          "anchors": []
-        },
-        {
-          "videoId": "a8vlS_1HjO4",
-          "title": "YouTube Short",
-          "url": "https://www.youtube.com/shorts/a8vlS_1HjO4",
-          "thumbnail": "https://i.ytimg.com/vi/a8vlS_1HjO4/hqdefault.jpg",
-          "viewCount": 0,
           "versionType": null,
           "instrumental": false,
           "anchors": []
@@ -1160,6 +1160,19 @@
           "songTitle": "わをん"
         },
         {
+          "videoId": "SxoGpYjHGms",
+          "title": "TAKASAKI CITY ROCK FES.2025！",
+          "url": "https://www.youtube.com/shorts/SxoGpYjHGms",
+          "thumbnail": "https://i.ytimg.com/vi/SxoGpYjHGms/hqdefault.jpg",
+          "viewCount": 4500,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": [],
+          "appearanceName": "TAKASAKI CITY ROCK FES.2025",
+          "songId": "nishina-plum",
+          "songTitle": "plum"
+        },
+        {
           "videoId": "0uX9IZM0Mo4",
           "title": "2024.10.13 sendai",
           "url": "https://www.youtube.com/shorts/0uX9IZM0Mo4",
@@ -1418,19 +1431,6 @@
           "appearanceName": "WONDERLIVET2026（韓国）",
           "songId": "nishina-wawon",
           "songTitle": "わをん"
-        },
-        {
-          "videoId": "SxoGpYjHGms",
-          "title": "YouTube Short",
-          "url": "https://www.youtube.com/shorts/SxoGpYjHGms",
-          "thumbnail": "https://i.ytimg.com/vi/SxoGpYjHGms/hqdefault.jpg",
-          "viewCount": 0,
-          "versionType": null,
-          "instrumental": false,
-          "anchors": [],
-          "appearanceName": "TAKASAKI CITY ROCK FES.2025",
-          "songId": "nishina-plum",
-          "songTitle": "plum"
         }
       ]
     },
