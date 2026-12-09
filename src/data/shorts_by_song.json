@@ -1,10 +1,10 @@
 {
   "meta": {
-    "song_count": 45,
-    "short_count": 1197,
+    "song_count": 46,
+    "short_count": 1208,
     "skipped": {
       "pending": 0,
-      "auto": 11,
+      "auto": 0,
       "skip": 0,
       "no_song": 0,
       "no_anchors": 8,
@@ -42556,6 +42556,541 @@
           {
             "t": 19.84,
             "line": 17
+          }
+        ]
+      }
+    ],
+    "nishina-tadaima-sokari": [
+      {
+        "videoId": "tDpv6DuUYsM",
+        "title": "若気の至りぽっかり心空いたり病んだり",
+        "url": "https://www.youtube.com/shorts/tDpv6DuUYsM",
+        "thumbnail": "https://i.ytimg.com/vi/tDpv6DuUYsM/hqdefault.jpg",
+        "viewCount": 3600,
+        "versionType": "acoustic",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 2
+          },
+          {
+            "t": 2.88,
+            "line": 3
+          },
+          {
+            "t": 4.6,
+            "line": 4
+          },
+          {
+            "t": 6.5,
+            "line": 5
+          },
+          {
+            "t": 9.55,
+            "line": 6
+          },
+          {
+            "t": 11.71,
+            "line": 7
+          },
+          {
+            "t": 13.58,
+            "line": 8
+          },
+          {
+            "t": 15.16,
+            "line": 9
+          },
+          {
+            "t": 17.22,
+            "line": 10
+          },
+          {
+            "t": 19,
+            "line": 11
+          },
+          {
+            "t": 20.81,
+            "line": 12
+          },
+          {
+            "t": 22.91,
+            "line": 13
+          },
+          {
+            "t": 30.33,
+            "line": 14
+          },
+          {
+            "t": 38,
+            "line": 15
+          }
+        ]
+      },
+      {
+        "videoId": "Kqi_VQv4CY8",
+        "title": "にしな - ただいまそかり",
+        "url": "https://www.youtube.com/shorts/Kqi_VQv4CY8",
+        "thumbnail": "https://i.ytimg.com/vi/Kqi_VQv4CY8/hqdefault.jpg",
+        "viewCount": 3400,
+        "versionType": "acoustic",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 0
+          },
+          {
+            "t": 2.06,
+            "line": 1
+          },
+          {
+            "t": 3.92,
+            "line": 2
+          },
+          {
+            "t": 7.28,
+            "line": 3
+          },
+          {
+            "t": 9.36,
+            "line": 4
+          },
+          {
+            "t": 11.16,
+            "line": 5
+          },
+          {
+            "t": 14.66,
+            "line": 6
+          },
+          {
+            "t": 16.74,
+            "line": 7
+          },
+          {
+            "t": 19.04,
+            "line": 8
+          },
+          {
+            "t": 20.56,
+            "line": 9
+          },
+          {
+            "t": 22.24,
+            "line": 10
+          },
+          {
+            "t": 23.72,
+            "line": 11
+          },
+          {
+            "t": 26,
+            "line": 12
+          },
+          {
+            "t": 28.3,
+            "line": 13
+          }
+        ]
+      },
+      {
+        "videoId": "5U22mTGUw4Q",
+        "title": "雁字搦めのコンプレックス可愛くないもんね",
+        "url": "https://www.youtube.com/shorts/5U22mTGUw4Q",
+        "thumbnail": "https://i.ytimg.com/vi/5U22mTGUw4Q/hqdefault.jpg",
+        "viewCount": 3300,
+        "versionType": "other",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 24
+          },
+          {
+            "t": 2.2,
+            "line": 25
+          },
+          {
+            "t": 3.74,
+            "line": 26
+          },
+          {
+            "t": 7.64,
+            "line": 27
+          },
+          {
+            "t": 9.56,
+            "line": 28
+          },
+          {
+            "t": 11.22,
+            "line": 29
+          },
+          {
+            "t": 14.94,
+            "line": 30
+          },
+          {
+            "t": 16.64,
+            "line": 31
+          },
+          {
+            "t": 18.36,
+            "line": 32
+          },
+          {
+            "t": 22.72,
+            "line": 33
+          },
+          {
+            "t": 26.92,
+            "line": 34
+          },
+          {
+            "t": 27.8,
+            "line": 35
+          }
+        ]
+      },
+      {
+        "videoId": "ZwUZJGVaV30",
+        "title": "僕のせいだよ全て",
+        "url": "https://www.youtube.com/shorts/ZwUZJGVaV30",
+        "thumbnail": "https://i.ytimg.com/vi/ZwUZJGVaV30/hqdefault.jpg",
+        "viewCount": 3200,
+        "versionType": "acoustic",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 16
+          },
+          {
+            "t": 4.18,
+            "line": 17
+          },
+          {
+            "t": 9.22,
+            "line": 18
+          },
+          {
+            "t": 12.54,
+            "line": 19
+          },
+          {
+            "t": 17.16,
+            "line": 20
+          },
+          {
+            "t": 21.56,
+            "line": 21
+          },
+          {
+            "t": 25.45,
+            "line": 22
+          }
+        ]
+      },
+      {
+        "videoId": "V5dqMDzbv14",
+        "title": "僕のせいだよ全て(ただいまそかり)",
+        "url": "https://www.youtube.com/shorts/V5dqMDzbv14",
+        "thumbnail": "https://i.ytimg.com/vi/V5dqMDzbv14/hqdefault.jpg",
+        "viewCount": 2600,
+        "versionType": "other",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 16
+          },
+          {
+            "t": 3.7,
+            "line": 17
+          },
+          {
+            "t": 7.96,
+            "line": 18
+          },
+          {
+            "t": 11.04,
+            "line": 19
+          },
+          {
+            "t": 14.82,
+            "line": 20
+          },
+          {
+            "t": 18.36,
+            "line": 21
+          },
+          {
+            "t": 21.92,
+            "line": 22
+          },
+          {
+            "t": 26.09,
+            "line": 23
+          }
+        ]
+      },
+      {
+        "videoId": "qRHJdr9qYDc",
+        "title": "ただいまそかり",
+        "url": "https://www.youtube.com/shorts/qRHJdr9qYDc",
+        "thumbnail": "https://i.ytimg.com/vi/qRHJdr9qYDc/hqdefault.jpg",
+        "viewCount": 2100,
+        "versionType": "acoustic",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 0
+          },
+          {
+            "t": 1.92,
+            "line": 1
+          },
+          {
+            "t": 3.48,
+            "line": 2
+          },
+          {
+            "t": 7.42,
+            "line": 3
+          },
+          {
+            "t": 9.22,
+            "line": 4
+          },
+          {
+            "t": 11.26,
+            "line": 5
+          },
+          {
+            "t": 14.32,
+            "line": 6
+          },
+          {
+            "t": 16.6,
+            "line": 7
+          },
+          {
+            "t": 18.8,
+            "line": 8
+          },
+          {
+            "t": 20.5,
+            "line": 9
+          },
+          {
+            "t": 22.1,
+            "line": 10
+          },
+          {
+            "t": 24.3,
+            "line": 11
+          },
+          {
+            "t": 26.13,
+            "line": 12
+          },
+          {
+            "t": 27.97,
+            "line": 13
+          }
+        ]
+      },
+      {
+        "videoId": "MC_wx5AzH6I",
+        "title": "にしな / ただいまそかり",
+        "url": "https://www.youtube.com/shorts/MC_wx5AzH6I",
+        "thumbnail": "https://i.ytimg.com/vi/MC_wx5AzH6I/hqdefault.jpg",
+        "viewCount": 2100,
+        "versionType": "other",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 12
+          },
+          {
+            "t": 2.26,
+            "line": 13
+          },
+          {
+            "t": 9.1,
+            "line": 14
+          },
+          {
+            "t": 16.06,
+            "line": 15
+          }
+        ]
+      },
+      {
+        "videoId": "B2HsqmAi_Ws",
+        "title": "君のせいだよ全て",
+        "url": "https://www.youtube.com/shorts/B2HsqmAi_Ws",
+        "thumbnail": "https://i.ytimg.com/vi/B2HsqmAi_Ws/hqdefault.jpg",
+        "viewCount": 1900,
+        "versionType": "acoustic",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 16
+          },
+          {
+            "t": 3.54,
+            "line": 17
+          },
+          {
+            "t": 8.52,
+            "line": 18
+          },
+          {
+            "t": 13,
+            "line": 19
+          },
+          {
+            "t": 17.68,
+            "line": 20
+          },
+          {
+            "t": 21.26,
+            "line": 21
+          },
+          {
+            "t": 26.35,
+            "line": 22
+          }
+        ]
+      },
+      {
+        "videoId": "puZkJenVF1Q",
+        "title": "汚いとこも 卑しいとこも 醜いとこも全部教えてね",
+        "url": "https://www.youtube.com/shorts/puZkJenVF1Q",
+        "thumbnail": "https://i.ytimg.com/vi/puZkJenVF1Q/hqdefault.jpg",
+        "viewCount": 1800,
+        "versionType": "other",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 37
+          },
+          {
+            "t": 2.08,
+            "line": 38
+          },
+          {
+            "t": 3.74,
+            "line": 39
+          },
+          {
+            "t": 7.54,
+            "line": 40
+          },
+          {
+            "t": 9.31,
+            "line": 41
+          },
+          {
+            "t": 11.21,
+            "line": 42
+          }
+        ]
+      },
+      {
+        "videoId": "uMjn2uBB2EU",
+        "title": "自分すら愛せず誰を愛す？",
+        "url": "https://www.youtube.com/shorts/uMjn2uBB2EU",
+        "thumbnail": "https://i.ytimg.com/vi/uMjn2uBB2EU/hqdefault.jpg",
+        "viewCount": 1500,
+        "versionType": "acoustic",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0.39,
+            "line": 24
+          },
+          {
+            "t": 2.3,
+            "line": 25
+          },
+          {
+            "t": 3.86,
+            "line": 26
+          },
+          {
+            "t": 7.76,
+            "line": 27
+          },
+          {
+            "t": 9.55,
+            "line": 28
+          },
+          {
+            "t": 11.66,
+            "line": 29
+          },
+          {
+            "t": 15.24,
+            "line": 30
+          },
+          {
+            "t": 16.71,
+            "line": 31
+          },
+          {
+            "t": 18.8,
+            "line": 32
+          },
+          {
+            "t": 22.8,
+            "line": 33
+          },
+          {
+            "t": 26.43,
+            "line": 34
+          },
+          {
+            "t": 27.65,
+            "line": 35
+          }
+        ]
+      },
+      {
+        "videoId": "CoE5qsY8p2g",
+        "title": "拝啓、ママパパ 産んでくれてありがとう",
+        "url": "https://www.youtube.com/shorts/CoE5qsY8p2g",
+        "thumbnail": "https://i.ytimg.com/vi/CoE5qsY8p2g/hqdefault.jpg",
+        "viewCount": 1500,
+        "versionType": "other",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 43
+          },
+          {
+            "t": 3.78,
+            "line": 44
+          },
+          {
+            "t": 7.15,
+            "line": 45
+          },
+          {
+            "t": 14.85,
+            "line": 46
+          },
+          {
+            "t": 26.3,
+            "line": 47
           }
         ]
       }
