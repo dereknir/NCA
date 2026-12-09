@@ -155,6 +155,10 @@ jobs:
                   lines.append(f"  …其餘 {d['count']-10} 支")
           else:
               lines.append('[shorts] 無新增')
+          # YouTube 這次少回傳的舊片: 沿用舊資料, 不算新增 (scripts/clean_shorts.py)
+          sm = json.load(open('data/nishina_shorts.json', encoding='utf-8'))['meta']
+          if sm.get('missing'):
+              lines.append(f"  ⚠ YouTube 這次只回傳 {sm.get('scraped_count')} 支, 有 {len(sm['missing'])} 支舊片沒出現; 先沿用舊資料")
           reports = {}
           for key in ['release', 'news', 'eplus']:
               p = os.path.join(tmp, f'{key}_report.txt')
