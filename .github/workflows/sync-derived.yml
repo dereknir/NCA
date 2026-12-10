@@ -54,6 +54,27 @@ jobs:
           python scripts/fetch_short_durations.py
           python scripts/build_full_live.py
 
+      # 完整 Live 的分享圖 (底片條, scripts/og-live.mjs): full_live.json 有變才裝 Node 重畫, 而且只畫內容變了的那幾張。
+      # 每一格的畫面在 repo 裡 (data/og_live_frames/), 新的段落先用影片縮圖, 之後本機跑 og_live_frames.py 再換成有人臉的。
+      # 畫失敗 (字型或縮圖抓不到) 不擋資料的 commit, 下次有變再畫。
+      - name: 完整 Live 資料有沒有變
+        id: fl
+        run: |
+          if git diff --quiet -- src/data/full_live.json; then echo "changed=no" >> $GITHUB_OUTPUT; else echo "changed=yes" >> $GITHUB_OUTPUT; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.fl.outputs.changed == 'yes'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 重畫完整 Live 分享圖 (只畫有變的)
+        if: steps.fl.outputs.changed == 'yes'
+        continue-on-error: true
+        run: |
+          npm ci
+          node scripts/og-pages.mjs full
+
       - name: Commit + push if changed
         id: commit
         run: |
@@ -61,7 +82,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # 只 stage 衍生檔案, 絕不動 shorts_anchors.json (那是 source of truth)
           git add src/data/shorts_by_song.json src/data/shorts_extras.json src/data/shorts_tours.json public/gacha/live_pool.json \
-                  src/data/full_live.json data/short_durations.json
+                  src/data/full_live.json data/short_durations.json \
+                  public/og/live-full/ data/og_live_frames/ data/og_live_cards.json
           if git diff --staged --quiet; then
             echo "committed=no" >> $GITHUB_OUTPUT
             echo "→ 衍生檔跟目前 anchors 已同步, 沒東西可 commit"

@@ -35,10 +35,10 @@ export const BUDGETS: Record<string, Budget> = {
   translations: budget('/translations/',                 { js: 21,  font: 230,  total: 370,  cls: 0.05 }), // 16.3 / 557 / 683 / 0 → N74 像素字每頁小檔後 197 / 329
   // 歌詞頁字型含自己放的 DotGothic16 (N25, 168 KB; 以前從 Google Fonts 載, 外部請求這裡擋掉不算)。
   // 粉圓改成「第 0 片 + 每首歌自己的小檔」(N17) 之後: わをん 1175 → 758、真白 1103 → 755, 上限照 × 1.12 收緊。
-  'song-wawon': budget('/translations/nishina-wawon/',   { js: 35,  font: 475,  total: 640, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 758 / 894 / 0 → N74 像素字每頁小檔後 421 / 568
-  'song-mashiro': budget('/translations/nishina-mashiro/', { js: 35,  font: 440,  total: 605, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 755 / 890 / 0 → N74 像素字每頁小檔後 392 / 538
+  'song-wawon': budget('/translations/nishina-wawon/',   { js: 37,  font: 475,  total: 640, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 758 / 894 / 0 → N74 像素字每頁小檔後 421 / 568 → 票根 (第二個按了才載的模組) 讓共用的預載小工具獨立成一支, 多一個請求: 35.4
+  'song-mashiro': budget('/translations/nishina-mashiro/', { js: 37,  font: 440,  total: 605, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 755 / 890 / 0 → N74 像素字每頁小檔後 392 / 538 → 票根 (第二個按了才載的模組) 讓共用的預載小工具獨立成一支, 多一個請求: 35.4
   live: budget('/live/',                         { js: 18,  font: 250,  total: 320,  cls: 0.05 }), // 13.1 / 557 / 610 / 0 → N74 像素字每頁小檔後 221 / 280
-  'live-full': budget('/live/full/nishina-1999/',       { js: 24,  font: 295,  total: 370,  cls: 0.05 }), // 20.6 / 591 / 657 / 0 → N74 像素字每頁小檔後 261 / 330 (N69 YouTube 播放器按了才載: 外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋)
+  'live-full': budget('/live/full/nishina-1999/',       { js: 28,  font: 295,  total: 370,  cls: 0.05 }), // 20.6 / 591 / 657 / 0 → N74 像素字每頁小檔後 261 / 330 (N69 YouTube 播放器按了才載: 外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋) → 加了票根按鈕的程式 + 預載小工具: 25.1 (票的繪圖跟 QR 按了才載, 不算在開頁)
   setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 320,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286
   about: budget('/about/',                        { js: 18,  font: 250,  total: 315,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258 → 改成「關於本站」後 13 / 224 / 281
   how: budget('/about/how-nca-works/',          { js: 19,  font: 320,  total: 510,  cls: 0.05 }), // 14 / 282 / 451 / 0 (流程圖與標注工具截圖都在這頁)

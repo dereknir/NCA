@@ -25,6 +25,7 @@
     "budoux": "^0.10.2",
     "fontverter": "^2.0.0",
     "harfbuzzjs": "^0.10.3",
+    "qrcode-generator": "^2.0.4",
     "satori": "^0.63.2",
     "sharp": "^0.35.3",
     "subset-font": "^2.5.0",

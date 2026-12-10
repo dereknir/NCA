@@ -5,6 +5,7 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHero from '../../../components/PageHero.astro';
 import FullLivePlayer from '../../../components/FullLivePlayer.astro';
+import LiveTicket from '../../../components/LiveTicket.astro';
 import data from '../../../data/full_live.json';
 import { summary, type FLSong } from '../../../lib/fullLive';
 import { existsSync } from 'node:fs';
@@ -16,20 +17,21 @@ export function getStaticPaths() {
 
 const { song } = Astro.props as { song: FLSong };
 const sum = summary(song);
-// 分享圖: scripts/og-pages.mjs full 畫的完整 Live 卡 → 新上架還沒跑腳本就先用歌曲卡 → 都沒有才用預設圖
-const image = [`/og/live-full/${song.id}.png`, `/og/song/${song.id}.png`].find(p => existsSync(`public${p}`))
+// 分享圖: scripts/og-pages.mjs full 畫的底片條 → 新上架還沒畫就先用歌曲卡 → 都沒有才用預設圖
+const image = [`/og/live-full/${song.id}.jpg`, `/og/song/${song.id}.png`].find(p => existsSync(`public${p}`))
   ?? SITE_CONFIG.defaultOGImage;
-const desc = `帶你聽完一整首 Live：從 ${sum.liveShorts} 支演唱會 shorts 挑出 ${sum.segs} 段，一句接一句唱到最後。`;
+const desc = `以 ${sum.segs} 段現場片段接成完整的一首，逐句對照歌詞與中文翻譯。`;
 ---
 
 <BaseLayout title={`${song.title} 完整 Live`} description={desc} image={image} width="stage" jaTitle>
   <PageHero slot="hero" planet="deimos" width="stage" compact title={song.title} titleLang="ja"
     cmd={`./play --full "${song.title}"`} desc={desc}
-    chips={[...(sum.nonLive ? [[String(sum.nonLiveLines), '句用非 live 版本補'] as [string, string]] : []),
-      ...(sum.skipped.length ? [[String(sum.skipped.length), '句沒人拍到・跳過'] as [string, string]] : []),
-      ...(sum.longSegs ? [[String(sum.longSegs), '段用官方長片補'] as [string, string]] : [])]}
+    chips={[...(sum.nonLive ? [[String(sum.nonLiveLines), '句以非現場版本補足'] as [string, string]] : []),
+      ...(sum.skipped.length ? [[String(sum.skipped.length), '句無現場片段・略過'] as [string, string]] : []),
+      ...(sum.longSegs ? [[String(sum.longSegs), '段取自官方長片'] as [string, string]] : [])]}
     actions={[{ label: '歌詞翻譯', href: `/translations/${song.id}/` }]} />
   <!-- ?embed=1: N247i 的ワンセグ用 iframe 開這頁, 只留舞台和歌詞; 單鍵跳頁也關掉 (不然在 iframe 裡按 L 會整個跳走) -->
   <script is:inline>if (new URLSearchParams(location.search).has('embed')) { document.documentElement.classList.add('flp-embed'); window.__shellNoKeys = true; }</script>
   <FullLivePlayer song={song} />
+  <LiveTicket song={song} />
 </BaseLayout>

@@ -63,6 +63,27 @@ jobs:
       - name: 完整 Live 素材跟著歌詞重整 (句數 / 歌詞改了要重算)
         run: python scripts/build_full_live.py
 
+      # 完整 Live 的分享圖 (底片條, scripts/og-live.mjs): full_live.json 有變才裝 Node 重畫, 而且只畫內容變了的那幾張。
+      # 每一格的畫面在 repo 裡 (data/og_live_frames/), 新的段落先用影片縮圖, 之後本機跑 og_live_frames.py 再換成有人臉的。
+      # 畫失敗 (字型或縮圖抓不到) 不擋資料的 commit, 下次有變再畫。
+      - name: 完整 Live 資料有沒有變
+        id: fl
+        run: |
+          if git diff --quiet -- src/data/full_live.json; then echo "changed=no" >> $GITHUB_OUTPUT; else echo "changed=yes" >> $GITHUB_OUTPUT; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.fl.outputs.changed == 'yes'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 重畫完整 Live 分享圖 (只畫有變的)
+        if: steps.fl.outputs.changed == 'yes'
+        continue-on-error: true
+        run: |
+          npm ci
+          node scripts/og-pages.mjs full
+
       # 新歌名/新內文的字若不在字集裡, 像素標題/粉圓內文會混排 fallback → 一起重生
       - name: Rebuild font subsets (charset 掃全站 → pyftsubset)
         run: |
@@ -85,6 +106,9 @@ jobs:
                   annotation/review_queue.json \
                   public/annotate/annotation_queue.json \
                   src/data/full_live.json \
+                  public/og/live-full/ \
+                  data/og_live_frames/ \
+                  data/og_live_cards.json \
                   data/site_charset.txt \
                   public/fonts/ \
                   public/css/site-shell.css   # 粉圓切片的 @font-face (unicode-range) 跟字型檔一起變, 要一起進
