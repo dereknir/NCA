@@ -1,0 +1,2457 @@
+{
+ "nishina-1999": [
+  {
+   "v": "o1NIlV7kkiw",
+   "lines": [
+    10,
+    10
+   ],
+   "shifts": [
+    0,
+    18
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "we’re forever changing"
+  },
+  {
+   "v": "CUnrL-fK_9E",
+   "lines": [
+    10,
+    10
+   ],
+   "shifts": [
+    0,
+    18
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "小さな街で2人は永遠に変わる"
+  }
+ ],
+ "nishina-ainikoi": [],
+ "nishina-bugs": [
+  {
+   "v": "U5HR8I7e5Bw",
+   "lines": [
+    11,
+    18
+   ],
+   "shifts": [
+    0,
+    28
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "other",
+   "inPlan": false,
+   "title": "bugs"
+  },
+  {
+   "v": "nmqDNOVCa0k",
+   "lines": [
+    11,
+    15
+   ],
+   "shifts": [
+    0,
+    28
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.134,
+    "28": 0.176
+   },
+   "audio": 0,
+   "margin": 0.042,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "We’re all egoists in the end"
+  },
+  {
+   "v": "mHCLUW4lEHs",
+   "lines": [
+    40,
+    42
+   ],
+   "shifts": [
+    -28,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-28": 0.127,
+    "0": 0.13
+   },
+   "audio": -28,
+   "margin": 0.003,
+   "live": true,
+   "type": "live",
+   "inPlan": true,
+   "title": "Pick up the pace,I can’t control it anym"
+  },
+  {
+   "v": "CavV6NCZBOM",
+   "lines": [
+    11,
+    15
+   ],
+   "shifts": [
+    0,
+    28
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.143,
+    "28": 0.146
+   },
+   "audio": 0,
+   "margin": 0.003,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "I can’t control it anymore"
+  },
+  {
+   "v": "8POdWyYD5d0",
+   "lines": [
+    39,
+    43
+   ],
+   "shifts": [
+    -28,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "You’re so subtle"
+  },
+  {
+   "v": "-9Ety0WgXPI",
+   "lines": [
+    11,
+    14
+   ],
+   "shifts": [
+    0,
+    28
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.165,
+    "28": 0.161
+   },
+   "audio": 28,
+   "margin": 0.004,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Come closer, I wanna cast a spell on you"
+  },
+  {
+   "v": "nIDdfuQXr80",
+   "lines": [
+    11,
+    18
+   ],
+   "shifts": [
+    0,
+    28
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "We’re all egoists in the end"
+  },
+  {
+   "v": "J5nN1JPy3wM",
+   "lines": [
+    40,
+    45
+   ],
+   "shifts": [
+    -28,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "I wanna cast a spell on you"
+  },
+  {
+   "v": "MTczfTJmrZI",
+   "lines": [
+    39,
+    42
+   ],
+   "shifts": [
+    -28,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "I can’t control it anymore"
+  },
+  {
+   "v": "2lXRP-8LGmI",
+   "lines": [
+    11,
+    18
+   ],
+   "shifts": [
+    0,
+    28
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "We’re all egoists in the end"
+  },
+  {
+   "v": "gijHFzc-Po8",
+   "lines": [
+    11,
+    18
+   ],
+   "shifts": [
+    0,
+    28
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "other",
+   "inPlan": false,
+   "title": "bugs"
+  },
+  {
+   "v": "CrXPBERe67E",
+   "lines": [
+    40,
+    43
+   ],
+   "shifts": [
+    -28,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "BEAUTIFUL DIRTY GUYS"
+  },
+  {
+   "v": "uspHpy2t1QM",
+   "lines": [
+    40,
+    46
+   ],
+   "shifts": [
+    -28,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": true,
+   "title": "This is virtual insanity"
+  },
+  {
+   "v": "QtNjGPca0Lw",
+   "lines": [
+    43,
+    46
+   ],
+   "shifts": [
+    -28,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "This is virtual insanity"
+  },
+  {
+   "v": "_OYBrjxPjtg",
+   "lines": [
+    39,
+    46
+   ],
+   "shifts": [
+    -28,
+    0
+   ],
+   "truth": -28,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "other",
+   "inPlan": false,
+   "title": "BEAUTIFUL DIRTY GUYS & GIRLS",
+   "verdict": "sure",
+   "shift": -28
+  },
+  {
+   "v": "iyhFtKxwHTc",
+   "lines": [
+    44,
+    46
+   ],
+   "shifts": [
+    -28,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "BEAUTIFUL DIRTY GIRLS"
+  },
+  {
+   "v": "W_UDbng2XQI",
+   "lines": [
+    11,
+    18
+   ],
+   "shifts": [
+    0,
+    28
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.097,
+    "28": 0.146
+   },
+   "audio": 0,
+   "margin": 0.049,
+   "live": true,
+   "type": "live",
+   "inPlan": true,
+   "title": "どーせみんなエゴイストだもん"
+  }
+ ],
+ "nishina-centi": [
+  {
+   "v": "8Vs_jeWbTzs",
+   "lines": [
+    6,
+    9
+   ],
+   "shifts": [
+    0,
+    21
+   ],
+   "truth": 0,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "0": 0.074,
+    "21": 0.181
+   },
+   "audio": 0,
+   "margin": 0.107,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "まだ大人になれない"
+  }
+ ],
+ "nishina-cranberry-jam": [
+  {
+   "v": "Gb-5gI_e0CE",
+   "lines": [
+    14,
+    18
+   ],
+   "shifts": [
+    0,
+    29
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.135,
+    "29": 0.176
+   },
+   "audio": 0,
+   "margin": 0.041,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "🦖🍬"
+  },
+  {
+   "v": "z4VmWt0zTj0",
+   "lines": [
+    14,
+    18
+   ],
+   "shifts": [
+    0,
+    29
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "YouTube Short"
+  }
+ ],
+ "nishina-darling": [],
+ "nishina-haru-ichiban": [],
+ "nishina-heavy-smoke": [
+  {
+   "v": "ZO49zr_KgAA",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟長片 4G7WRtNZjRA 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-19": 0.157,
+    "0": 0.164
+   },
+   "audio": -19,
+   "margin": 0.007,
+   "live": false,
+   "type": "tft",
+   "inPlan": false,
+   "title": "THE FIRST TAKE - nishina / Heavy Smoke",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "fANmxN631vw",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟長片 4G7WRtNZjRA 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-19": 0.117,
+    "0": 0.124
+   },
+   "audio": -19,
+   "margin": 0.007,
+   "live": false,
+   "type": "tft",
+   "inPlan": false,
+   "title": "THE FIRST TAKE - nishina / heavy smoke",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "YnXTnVfYiNY",
+   "lines": [
+    34,
+    38
+   ],
+   "shifts": [
+    -15,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-15": 0.093,
+    "0": 0.11
+   },
+   "audio": -15,
+   "margin": 0.017,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "heavy smoke",
+   "verdict": "guess",
+   "shift": -15
+  },
+  {
+   "v": "g_xJRNIce2Q",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟長片 4G7WRtNZjRA 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-19": 0.117,
+    "0": 0.122
+   },
+   "audio": -19,
+   "margin": 0.005,
+   "live": false,
+   "type": "tft",
+   "inPlan": false,
+   "title": "I’ll bind them together with mine",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "rEHLaC_QCf8",
+   "lines": [
+    31,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟長片 4G7WRtNZjRA 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-19": 0.109,
+    "0": 0.128
+   },
+   "audio": -19,
+   "margin": 0.019,
+   "live": false,
+   "type": "tft",
+   "inPlan": false,
+   "title": "heavy smoke at the first take / nishina",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "S4dQVljqGe4",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-19": 0.083,
+    "0": 0.1
+   },
+   "audio": -19,
+   "margin": 0.017,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Become the color of you",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "x9TFwd0Brf4",
+   "lines": [
+    28,
+    31
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.122,
+    "0": 0.131
+   },
+   "audio": -19,
+   "margin": 0.009,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Become the color of you"
+  },
+  {
+   "v": "BknhVntny2s",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": 0,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-19": 0.096,
+    "0": 0.089
+   },
+   "audio": 0,
+   "margin": 0.007,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "If you’re hands are lonely"
+  },
+  {
+   "v": "6Dy3Am3oRy0",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.097,
+    "0": 0.12
+   },
+   "audio": -19,
+   "margin": 0.023,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "heavy smoke",
+   "verdict": "guess",
+   "shift": -19
+  },
+  {
+   "v": "uuYRBee6ml4",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.106,
+    "0": 0.119
+   },
+   "audio": -19,
+   "margin": 0.013,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "I’ll bind them together with mine"
+  },
+  {
+   "v": "ZXQqz1BKHUQ",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟長片 4G7WRtNZjRA 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-19": 0.117,
+    "0": 0.122
+   },
+   "audio": -19,
+   "margin": 0.005,
+   "live": false,
+   "type": "tft",
+   "inPlan": false,
+   "title": "If you’re hands are lonely",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "7iyIwwS-7EQ",
+   "lines": [
+    27,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.119,
+    "0": 0.108
+   },
+   "audio": 0,
+   "margin": 0.011,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "If you’re hands are lonely"
+  },
+  {
+   "v": "PyvnkcQwzCs",
+   "lines": [
+    27,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.119,
+    "0": 0.108
+   },
+   "audio": 0,
+   "margin": 0.011,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Become the color of you"
+  },
+  {
+   "v": "S-PuZXyhdy0",
+   "lines": [
+    34,
+    38
+   ],
+   "shifts": [
+    -15,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-15": 0.109,
+    "0": 0.083
+   },
+   "audio": 0,
+   "margin": 0.026,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "If your lips are lonely"
+  },
+  {
+   "v": "fyEPxgfjS30",
+   "lines": [
+    27,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.064,
+    "0": 0.001
+   },
+   "audio": 0,
+   "margin": 0.063,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Become the color of you"
+  },
+  {
+   "v": "19XGpiBB8bY",
+   "lines": [
+    33,
+    37
+   ],
+   "shifts": [
+    -15,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-15": 0.131,
+    "0": 0.103
+   },
+   "audio": 0,
+   "margin": 0.028,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "If your lips are lonely"
+  },
+  {
+   "v": "UjcNiulnRvA",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.104,
+    "0": 0.121
+   },
+   "audio": -19,
+   "margin": 0.017,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "I’ll bind them together with mine",
+   "verdict": "guess",
+   "shift": -19
+  },
+  {
+   "v": "LtiOb0wDG_I",
+   "lines": [
+    27,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.123,
+    "0": 0.108
+   },
+   "audio": 0,
+   "margin": 0.015,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "I’ll bind them together with mine"
+  },
+  {
+   "v": "rTsEN5kBpLQ",
+   "lines": [
+    27,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "I’ll bind them together with mine",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "vuyx5xBOC50",
+   "lines": [
+    31,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": 0,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-19": 0.078,
+    "0": 0.078
+   },
+   "audio": -19,
+   "margin": 0.0,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Become the color of you"
+  },
+  {
+   "v": "XTjsEmy-sDA",
+   "lines": [
+    34,
+    38
+   ],
+   "shifts": [
+    -15,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-15": 0.136,
+    "0": 0.077
+   },
+   "audio": 0,
+   "margin": 0.059,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Bask in a poison stronger than you know"
+  },
+  {
+   "v": "vlTiOhy_drA",
+   "lines": [
+    27,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "heavy smoke"
+  },
+  {
+   "v": "FLNxjHL3NCI",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.094,
+    "0": 0.103
+   },
+   "audio": -19,
+   "margin": 0.009,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Become the color of you"
+  },
+  {
+   "v": "eelRr_Y_7AM",
+   "lines": [
+    28,
+    29
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.082,
+    "0": 0.099
+   },
+   "audio": -19,
+   "margin": 0.017,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "If you’re hands are lonely",
+   "verdict": "guess",
+   "shift": -19
+  },
+  {
+   "v": "utcjWWVb-Vk",
+   "lines": [
+    19,
+    23
+   ],
+   "shifts": [
+    0,
+    15
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.094,
+    "15": 0.106
+   },
+   "audio": 0,
+   "margin": 0.012,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "If your lips are lonely"
+  },
+  {
+   "v": "8wArj7RZbR8",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "I’ll bind them together with mine"
+  },
+  {
+   "v": "qbCP1cxHwcw",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.096,
+    "0": 0.107
+   },
+   "audio": -19,
+   "margin": 0.011,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "nishina - heavy smoke"
+  },
+  {
+   "v": "jC1LKVLw1ac",
+   "lines": [
+    18,
+    20
+   ],
+   "shifts": [
+    0,
+    15
+   ],
+   "truth": 0,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 0.99)",
+   "costs": {
+    "0": 0.107,
+    "15": 0.193
+   },
+   "audio": 0,
+   "margin": 0.086,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "ちゅってして拘束する"
+  },
+  {
+   "v": "ec1boM55NNo",
+   "lines": [
+    34,
+    38
+   ],
+   "shifts": [
+    -15,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-15": 0.096,
+    "0": 0.124
+   },
+   "audio": -15,
+   "margin": 0.028,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "貴方以上に身体を蝕め",
+   "verdict": "guess",
+   "shift": -15
+  },
+  {
+   "v": "sl388JvE6lw",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.097,
+    "0": 0.115
+   },
+   "audio": -19,
+   "margin": 0.018,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "両の手を私が握って拘束する",
+   "verdict": "guess",
+   "shift": -19
+  },
+  {
+   "v": "na9BQoTemdg",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.121,
+    "0": 0.106
+   },
+   "audio": 0,
+   "margin": 0.015,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "貴方色に私もなりたい"
+  },
+  {
+   "v": "QDP7qW6s_go",
+   "lines": [
+    28,
+    29
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "ヘビースモーク"
+  },
+  {
+   "v": "Yar0zJEzlL8",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.101,
+    "0": 0.124
+   },
+   "audio": -19,
+   "margin": 0.023,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "貴方色に私もなりたい",
+   "verdict": "guess",
+   "shift": -19
+  },
+  {
+   "v": "e2rOYR_KloM",
+   "lines": [
+    31,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-19": 0.073,
+    "0": 0.097
+   },
+   "audio": -19,
+   "margin": 0.024,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "貴方色に私もなりたい",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "nzqQMjwSojc",
+   "lines": [
+    33,
+    38
+   ],
+   "shifts": [
+    -15,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-15": 0.092,
+    "0": 0.114
+   },
+   "audio": -15,
+   "margin": 0.022,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "口寂しいならば その口に私がちゅってして拘束する",
+   "verdict": "guess",
+   "shift": -15
+  },
+  {
+   "v": "SylTQoWhYCo",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.098,
+    "0": 0.115
+   },
+   "audio": -19,
+   "margin": 0.017,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "貴方色に私もなりたい",
+   "verdict": "guess",
+   "shift": -19
+  },
+  {
+   "v": "JYGpOLZjnCo",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-19": 0.095,
+    "0": 0.111
+   },
+   "audio": -19,
+   "margin": 0.016,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "両の手を私が握って拘束する",
+   "verdict": "guess",
+   "shift": -19
+  },
+  {
+   "v": "5HKHkM3wor8",
+   "lines": [
+    34,
+    35
+   ],
+   "shifts": [
+    -15,
+    0
+   ],
+   "truth": 0,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-15": 0.14,
+    "0": 0.111
+   },
+   "audio": 0,
+   "margin": 0.029,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "その口に私がちゅってして拘束する"
+  },
+  {
+   "v": "C1ngQJtngcI",
+   "lines": [
+    37,
+    38
+   ],
+   "shifts": [
+    -15,
+    0
+   ],
+   "truth": -15,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-15": 0.097,
+    "0": 0.089
+   },
+   "audio": 0,
+   "margin": 0.008,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "ヘビースモーク",
+   "verdict": "sure",
+   "shift": -15
+  },
+  {
+   "v": "vK__Re-wGCM",
+   "lines": [
+    33,
+    38
+   ],
+   "shifts": [
+    -15,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-15": 0.094,
+    "0": 0.115
+   },
+   "audio": -15,
+   "margin": 0.021,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "貴方以上に身体を蝕め",
+   "verdict": "guess",
+   "shift": -15
+  },
+  {
+   "v": "FLz7I271jlo",
+   "lines": [
+    31,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "貴方色に私もなりたい",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "m6vF9Klairg",
+   "lines": [
+    31,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "それか深く吸い込んで",
+   "verdict": "sure",
+   "shift": -19
+  },
+  {
+   "v": "zlXzg_G87Sg",
+   "lines": [
+    30,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "貴方色に私もなりたい"
+  },
+  {
+   "v": "YhLkVw6JCxo",
+   "lines": [
+    31,
+    32
+   ],
+   "shifts": [
+    -19,
+    0
+   ],
+   "truth": -19,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "貴方色に私もなりたい",
+   "verdict": "sure",
+   "shift": -19
+  }
+ ],
+ "nishina-its-a-piece-of-cake": [],
+ "nishina-kedamono-no-friends": [],
+ "nishina-mashiro": [
+  {
+   "v": "TqSVOzIECeg",
+   "lines": [
+    7,
+    8
+   ],
+   "shifts": [
+    0,
+    20
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.114,
+    "20": 0.171
+   },
+   "audio": 0,
+   "margin": 0.057,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "最後に優しくしないでよ"
+  },
+  {
+   "v": "7EAFiV0CT_Q",
+   "lines": [
+    31,
+    32
+   ],
+   "shifts": [
+    -20,
+    -7,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-20": 0.118,
+    "-7": 0.109,
+    "0": 0.104
+   },
+   "audio": 0,
+   "margin": 0.005,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "返してよ私のはじめてを"
+  },
+  {
+   "v": "9hj9l4uYhg8",
+   "lines": [
+    8,
+    9
+   ],
+   "shifts": [
+    0,
+    20
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.103,
+    "20": 0.09
+   },
+   "audio": 20,
+   "margin": 0.013,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "言えない忘れたい溶けない夜と"
+  },
+  {
+   "v": "o47baTlgFuc",
+   "lines": [
+    10,
+    12
+   ],
+   "shifts": [
+    0,
+    13,
+    20
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "片っぽ引っ張って優しく解いたリボン"
+  },
+  {
+   "v": "TsAeevLhBK8",
+   "lines": [
+    28,
+    29
+   ],
+   "shifts": [
+    -20,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-20": 0.105,
+    "0": 0.103
+   },
+   "audio": 0,
+   "margin": 0.002,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "I wish I could forget the words that can"
+  },
+  {
+   "v": "G4aj0GxBByk",
+   "lines": [
+    27,
+    29
+   ],
+   "shifts": [
+    -20,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-20": 0.12,
+    "0": 0.116
+   },
+   "audio": 0,
+   "margin": 0.004,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "I wish I could forget the words that can"
+  },
+  {
+   "v": "a86ArO5TEY4",
+   "lines": [
+    28,
+    29
+   ],
+   "shifts": [
+    -20,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-20": 0.116,
+    "0": 0.109
+   },
+   "audio": 0,
+   "margin": 0.007,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "That night I wore pure white lingerie"
+  },
+  {
+   "v": "qMKbXvCPKZI",
+   "lines": [
+    28,
+    29
+   ],
+   "shifts": [
+    -20,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-20": 0.118,
+    "0": 0.117
+   },
+   "audio": 0,
+   "margin": 0.001,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "I wish I could forget the words that can"
+  },
+  {
+   "v": "Ji_KMaZXy_s",
+   "lines": [
+    30,
+    32
+   ],
+   "shifts": [
+    -20,
+    -7,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-20": 0.148,
+    "-7": 0.091,
+    "0": 0.177
+   },
+   "audio": -7,
+   "margin": 0.057,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "You hurt me so I couldn’t leave",
+   "verdict": "guess",
+   "shift": -7
+  },
+  {
+   "v": "cMUHVoGYkvA",
+   "lines": [
+    7,
+    9
+   ],
+   "shifts": [
+    0,
+    20
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.092,
+    "20": 0.085
+   },
+   "audio": 20,
+   "margin": 0.007,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "I wish I could forget the words that can"
+  },
+  {
+   "v": "pei8V1wDOPo",
+   "lines": [
+    8,
+    9
+   ],
+   "shifts": [
+    0,
+    20
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.113,
+    "20": 0.101
+   },
+   "audio": 20,
+   "margin": 0.012,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Don’t go, don’t disappear, don’t fly awa"
+  },
+  {
+   "v": "8YoMe429Igo",
+   "lines": [
+    31,
+    32
+   ],
+   "shifts": [
+    -20,
+    -7,
+    0
+   ],
+   "truth": -20,
+   "src": "跟長片 fn_sdxBvODs 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-20": 0.106,
+    "-7": 0.113,
+    "0": 0.099
+   },
+   "audio": 0,
+   "margin": 0.007,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "You stole my first time, now give it bac",
+   "verdict": "sure",
+   "shift": -20
+  },
+  {
+   "v": "7i9sVNDJzmA",
+   "lines": [
+    31,
+    32
+   ],
+   "shifts": [
+    -20,
+    -7,
+    0
+   ],
+   "truth": 0,
+   "src": "跟長片 fn_sdxBvODs 是同一場錄音 (相似度 0.99)",
+   "costs": {
+    "-20": 0.128,
+    "-7": 0.129,
+    "0": 0.11
+   },
+   "audio": 0,
+   "margin": 0.018,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Don’t go, don’t disappear, don’t fly awa"
+  },
+  {
+   "v": "ng-nBoPt7oY",
+   "lines": [
+    28,
+    32
+   ],
+   "shifts": [
+    -20,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-20": 0.113,
+    "0": 0.105
+   },
+   "audio": 0,
+   "margin": 0.008,
+   "live": true,
+   "type": "live",
+   "inPlan": true,
+   "title": "片っぽ引っ張って優しく解いたリボン"
+  },
+  {
+   "v": "D9ZI8ibMr18",
+   "lines": [
+    27,
+    29
+   ],
+   "shifts": [
+    -20,
+    0
+   ],
+   "truth": 0,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "-20": 0.071,
+    "0": 0.073
+   },
+   "audio": -20,
+   "margin": 0.002,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "言えない忘れたい溶けない夜と"
+  }
+ ],
+ "nishina-plum": [],
+ "nishina-rendezvous": [
+  {
+   "v": "daJBmm9OIo0",
+   "lines": [
+    6,
+    9
+   ],
+   "shifts": [
+    0,
+    23
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "Let’s make a satellite for two"
+  },
+  {
+   "v": "yhUf7bm5IWc",
+   "lines": [
+    6,
+    9
+   ],
+   "shifts": [
+    0,
+    23
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.082,
+    "23": 0.103
+   },
+   "audio": 0,
+   "margin": 0.021,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "You are my sweet darling"
+  },
+  {
+   "v": "_SlM1ZfY2mQ",
+   "lines": [
+    29,
+    32
+   ],
+   "shifts": [
+    -23,
+    0
+   ],
+   "truth": -23,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "you are my sweet darling",
+   "verdict": "sure",
+   "shift": -23
+  },
+  {
+   "v": "5ph18LjfOe0",
+   "lines": [
+    6,
+    9
+   ],
+   "shifts": [
+    0,
+    23
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.122,
+    "23": 0.133
+   },
+   "audio": 0,
+   "margin": 0.011,
+   "live": true,
+   "type": "live",
+   "inPlan": true,
+   "title": "you are my amai darling"
+  },
+  {
+   "v": "Y5JhUqVgefo",
+   "lines": [
+    6,
+    9
+   ],
+   "shifts": [
+    0,
+    23
+   ],
+   "truth": 0,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "0": 0.088,
+    "23": 0.097
+   },
+   "audio": 0,
+   "margin": 0.009,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "you are my amai darling"
+  },
+  {
+   "v": "qckfLd6jVdk",
+   "lines": [
+    5,
+    9
+   ],
+   "shifts": [
+    0,
+    23
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "you are my amai darling"
+  }
+ ],
+ "nishina-seiran-yuuei": [
+  {
+   "v": "aE5U_gwzzQg",
+   "lines": [
+    9,
+    9
+   ],
+   "shifts": [
+    0,
+    12
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.081,
+    "12": 0.081
+   },
+   "audio": 0,
+   "margin": 0.0,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "永遠に僕らは大人になれずに"
+  },
+  {
+   "v": "I7HgEbU6POM",
+   "lines": [
+    9,
+    9
+   ],
+   "shifts": [
+    0,
+    12
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "永遠に僕らは大人になれずに"
+  }
+ ],
+ "nishina-tokyo-marble": [],
+ "nishina-toumei-na-kuro": [
+  {
+   "v": "AEoMfrzrptc",
+   "lines": [
+    33,
+    37
+   ],
+   "shifts": [
+    -18,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-18": 0.294,
+    "0": 0.094
+   },
+   "audio": 0,
+   "margin": 0.2,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "その手の平で踊らせて"
+  },
+  {
+   "v": "kdHmwayhELI",
+   "lines": [
+    33,
+    37
+   ],
+   "shifts": [
+    -18,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-18": 0.294,
+    "0": 0.094
+   },
+   "audio": 0,
+   "margin": 0.2,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "その手の平で踊らせて"
+  }
+ ],
+ "nishina-u-plus": [
+  {
+   "v": "8WocfsgfOis",
+   "lines": [
+    10,
+    11
+   ],
+   "shifts": [
+    0,
+    17,
+    24
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.086,
+    "17": 0.122,
+    "24": 0.111
+   },
+   "audio": 0,
+   "margin": 0.025,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Because everyone believes in illusions"
+  }
+ ],
+ "nishina-yakan-hikou": [
+  {
+   "v": "9ZcBMCP7vHY",
+   "lines": [
+    5,
+    6
+   ],
+   "shifts": [
+    0,
+    13
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.099,
+    "13": 0.237
+   },
+   "audio": 0,
+   "margin": 0.138,
+   "live": true,
+   "type": "live",
+   "inPlan": true,
+   "title": "愛しさに恐怖を"
+  },
+  {
+   "v": "fLmUkaVq8mI",
+   "lines": [
+    5,
+    6
+   ],
+   "shifts": [
+    0,
+    13
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.104,
+    "13": 0.233
+   },
+   "audio": 0,
+   "margin": 0.129,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "君にとっての僕とは一体なんだろうか"
+  },
+  {
+   "v": "0vg0lD_gyvw",
+   "lines": [
+    8,
+    8
+   ],
+   "shifts": [
+    0,
+    13
+   ],
+   "truth": 0,
+   "src": "跟長片 LJD5uIE8ZVw 是同一場錄音 (相似度 1.00)",
+   "costs": {
+    "0": 0.094,
+    "13": 0.365
+   },
+   "audio": 0,
+   "margin": 0.271,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "ねぇ抱きしめてよ"
+  },
+  {
+   "v": "RoVDY-Und-g",
+   "lines": [
+    19,
+    21
+   ],
+   "shifts": [
+    -13,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-13": 0.096,
+    "0": 0.339
+   },
+   "audio": -13,
+   "margin": 0.243,
+   "live": true,
+   "type": "live",
+   "inPlan": true,
+   "title": "Skipping with sadness",
+   "verdict": "guess",
+   "shift": -13
+  },
+  {
+   "v": "8wraoULZ7Jk",
+   "lines": [
+    5,
+    8
+   ],
+   "shifts": [
+    0,
+    13
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.284,
+    "13": 0.086
+   },
+   "audio": 13,
+   "margin": 0.198,
+   "live": true,
+   "type": "live",
+   "inPlan": true,
+   "title": "It feels like you’re not even here",
+   "verdict": "guess",
+   "shift": 13
+  },
+  {
+   "v": "nf85LMUsJMA",
+   "lines": [
+    6,
+    8
+   ],
+   "shifts": [
+    0,
+    13
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.093,
+    "13": 0.336
+   },
+   "audio": 0,
+   "margin": 0.243,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Grab me and squeeze me with all your str"
+  },
+  {
+   "v": "0vElB-lAV_Q",
+   "lines": [
+    18,
+    21
+   ],
+   "shifts": [
+    -13,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-13": 0.326,
+    "0": 0.107
+   },
+   "audio": 0,
+   "margin": 0.219,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "It feels like you’re not even here"
+  },
+  {
+   "v": "hHL8u4A4V2E",
+   "lines": [
+    18,
+    21
+   ],
+   "shifts": [
+    -13,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-13": 0.084,
+    "0": 0.315
+   },
+   "audio": -13,
+   "margin": 0.231,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "It feels like you’re not even here",
+   "verdict": "guess",
+   "shift": -13
+  },
+  {
+   "v": "zaTxyFS2M_0",
+   "lines": [
+    19,
+    20
+   ],
+   "shifts": [
+    -13,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-13": 0.254,
+    "0": 0.101
+   },
+   "audio": 0,
+   "margin": 0.153,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Fearful of love"
+  }
+ ],
+ "nishina-yoru-ni-natte": [
+  {
+   "v": "f4Q65sN60aU",
+   "lines": [
+    17,
+    18
+   ],
+   "shifts": [
+    0,
+    8
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "0": 0.094,
+    "8": 0.165
+   },
+   "audio": 0,
+   "margin": 0.071,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Am I a mistake?"
+  },
+  {
+   "v": "2M3qK0RaGzY",
+   "lines": [
+    25,
+    28
+   ],
+   "shifts": [
+    -8,
+    0
+   ],
+   "truth": 0,
+   "src": "跟長片 fn_sdxBvODs 是同一場錄音 (相似度 0.99)",
+   "costs": {
+    "-8": 0.091,
+    "0": 0.085
+   },
+   "audio": 0,
+   "margin": 0.006,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "When night comes and we go blind We forg"
+  },
+  {
+   "v": "WpTovJOces8",
+   "lines": [
+    26,
+    28
+   ],
+   "shifts": [
+    -8,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-8": 0.084,
+    "0": 0.087
+   },
+   "audio": -8,
+   "margin": 0.003,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "We’re two angels nobody can blame"
+  },
+  {
+   "v": "HdY8dNZRG9Y",
+   "lines": [
+    26,
+    28
+   ],
+   "shifts": [
+    -8,
+    0
+   ],
+   "truth": 0,
+   "src": "跟原版同一份錄音",
+   "costs": {},
+   "audio": null,
+   "margin": null,
+   "live": false,
+   "type": "mv",
+   "inPlan": false,
+   "title": "We’re two angels nobody can blame"
+  },
+  {
+   "v": "bTgjvzFSkCU",
+   "lines": [
+    26,
+    28
+   ],
+   "shifts": [
+    -8,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-8": 0.069,
+    "0": 0.103
+   },
+   "audio": -8,
+   "margin": 0.034,
+   "live": true,
+   "type": "live",
+   "inPlan": true,
+   "title": "夜になって見えなくなったら許し合いましょう",
+   "verdict": "guess",
+   "shift": -8
+  }
+ ]
+}

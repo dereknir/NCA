@@ -1,0 +1,754 @@
+[
+{
+"id": "nishina-1999",
+"after": 2,
+"g": 1.258,
+"beat": 0.708,
+"phase_ms": -158,
+"precise": true
+},
+{
+"id": "nishina-1999",
+"after": 5,
+"g": 0.049,
+"beat": 0.708,
+"phase_ms": 49,
+"precise": true
+},
+{
+"id": "nishina-1999",
+"after": 10,
+"g": 7.431,
+"beat": 0.708,
+"phase_ms": 349,
+"precise": false
+},
+{
+"id": "nishina-1999",
+"after": 13,
+"g": -0.263,
+"beat": 0.708,
+"phase_ms": -263,
+"precise": true
+},
+{
+"id": "nishina-1999",
+"after": 18,
+"g": 3.751,
+"beat": 0.708,
+"phase_ms": 210,
+"precise": true
+},
+{
+"id": "nishina-ainikoi",
+"after": 6,
+"g": 1.687,
+"beat": 0.36,
+"phase_ms": -113,
+"precise": false
+},
+{
+"id": "nishina-ainikoi",
+"after": 12,
+"g": 11.426,
+"beat": 0.36,
+"phase_ms": -91,
+"precise": false
+},
+{
+"id": "nishina-bugs",
+"after": 2,
+"g": 0.151,
+"beat": 0.476,
+"phase_ms": 151,
+"precise": true
+},
+{
+"id": "nishina-bugs",
+"after": 9,
+"g": 0.151,
+"beat": 0.476,
+"phase_ms": 151,
+"precise": true
+},
+{
+"id": "nishina-bugs",
+"after": 18,
+"g": 6.171,
+"beat": 0.476,
+"phase_ms": -17,
+"precise": true
+},
+{
+"id": "nishina-bugs",
+"after": 23,
+"g": -0.143,
+"beat": 0.476,
+"phase_ms": -143,
+"precise": true
+},
+{
+"id": "nishina-bugs",
+"after": 25,
+"g": 1.142,
+"beat": 0.476,
+"phase_ms": 190,
+"precise": true
+},
+{
+"id": "nishina-bugs",
+"after": 26,
+"g": 0.077,
+"beat": 0.476,
+"phase_ms": 77,
+"precise": true
+},
+{
+"id": "nishina-bugs",
+"after": 30,
+"g": -0.237,
+"beat": 0.476,
+"phase_ms": -237,
+"precise": true
+},
+{
+"id": "nishina-bugs",
+"after": 35,
+"g": 2.37,
+"beat": 0.476,
+"phase_ms": -10,
+"precise": false
+},
+{
+"id": "nishina-bugs",
+"after": 39,
+"g": 0.061,
+"beat": 0.476,
+"phase_ms": 61,
+"precise": true
+},
+{
+"id": "nishina-bugs",
+"after": 42,
+"g": -0.309,
+"beat": 0.476,
+"phase_ms": 167,
+"precise": true
+},
+{
+"id": "nishina-centi",
+"after": 2,
+"g": 4.007,
+"beat": 0.615,
+"phase_ms": -300,
+"precise": true
+},
+{
+"id": "nishina-centi",
+"after": 4,
+"g": 0.103,
+"beat": 0.615,
+"phase_ms": 103,
+"precise": true
+},
+{
+"id": "nishina-centi",
+"after": 11,
+"g": 16.902,
+"beat": 0.615,
+"phase_ms": 288,
+"precise": true
+},
+{
+"id": "nishina-centi",
+"after": 17,
+"g": 2.28,
+"beat": 0.615,
+"phase_ms": -181,
+"precise": true
+},
+{
+"id": "nishina-centi",
+"after": 31,
+"g": 0.673,
+"beat": 0.615,
+"phase_ms": 58,
+"precise": false
+},
+{
+"id": "nishina-cranberry-jam",
+"after": 18,
+"g": 7.657,
+"beat": 0.592,
+"phase_ms": -40,
+"precise": true
+},
+{
+"id": "nishina-cranberry-jam",
+"after": 24,
+"g": 0.191,
+"beat": 0.592,
+"phase_ms": 191,
+"precise": false
+},
+{
+"id": "nishina-cranberry-jam",
+"after": 34,
+"g": 7.84,
+"beat": 0.592,
+"phase_ms": 143,
+"precise": false
+},
+{
+"id": "nishina-cranberry-jam",
+"after": 37,
+"g": -0.039,
+"beat": 0.592,
+"phase_ms": -39,
+"precise": false
+},
+{
+"id": "nishina-cranberry-jam",
+"after": 47,
+"g": -0.382,
+"beat": 0.592,
+"phase_ms": 210,
+"precise": true
+},
+{
+"id": "nishina-darling",
+"after": 9,
+"g": 0.028,
+"beat": 0.499,
+"phase_ms": 28,
+"precise": true
+},
+{
+"id": "nishina-darling",
+"after": 14,
+"g": 14.815,
+"beat": 0.499,
+"phase_ms": -161,
+"precise": false
+},
+{
+"id": "nishina-darling",
+"after": 17,
+"g": 2.229,
+"beat": 0.499,
+"phase_ms": 232,
+"precise": false
+},
+{
+"id": "nishina-darling",
+"after": 24,
+"g": 0.064,
+"beat": 0.499,
+"phase_ms": 64,
+"precise": false
+},
+{
+"id": "nishina-haru-ichiban",
+"after": 4,
+"g": -0.133,
+"beat": 0.406,
+"phase_ms": -133,
+"precise": true
+},
+{
+"id": "nishina-haru-ichiban",
+"after": 12,
+"g": 7.272,
+"beat": 0.406,
+"phase_ms": -42,
+"precise": true
+},
+{
+"id": "nishina-haru-ichiban",
+"after": 22,
+"g": -0.121,
+"beat": 0.406,
+"phase_ms": -121,
+"precise": true
+},
+{
+"id": "nishina-heavy-smoke",
+"after": 2,
+"g": -0.104,
+"beat": 0.43,
+"phase_ms": -104,
+"precise": true
+},
+{
+"id": "nishina-heavy-smoke",
+"after": 13,
+"g": 0.761,
+"beat": 0.43,
+"phase_ms": -99,
+"precise": false
+},
+{
+"id": "nishina-heavy-smoke",
+"after": 19,
+"g": -0.264,
+"beat": 0.43,
+"phase_ms": 166,
+"precise": false
+},
+{
+"id": "nishina-heavy-smoke",
+"after": 26,
+"g": 1.516,
+"beat": 0.43,
+"phase_ms": -203,
+"precise": false
+},
+{
+"id": "nishina-heavy-smoke",
+"after": 34,
+"g": -0.031,
+"beat": 0.43,
+"phase_ms": -31,
+"precise": false
+},
+{
+"id": "nishina-its-a-piece-of-cake",
+"after": 7,
+"g": 14.352,
+"beat": 0.395,
+"phase_ms": 141,
+"precise": true
+},
+{
+"id": "nishina-its-a-piece-of-cake",
+"after": 11,
+"g": 0.255,
+"beat": 0.395,
+"phase_ms": -140,
+"precise": false
+},
+{
+"id": "nishina-its-a-piece-of-cake",
+"after": 22,
+"g": 16.765,
+"beat": 0.395,
+"phase_ms": 186,
+"precise": false
+},
+{
+"id": "nishina-its-a-piece-of-cake",
+"after": 25,
+"g": -4.085,
+"beat": 0.395,
+"phase_ms": -137,
+"precise": false
+},
+{
+"id": "nishina-its-a-piece-of-cake",
+"after": 30,
+"g": -0.071,
+"beat": 0.395,
+"phase_ms": -71,
+"precise": false
+},
+{
+"id": "nishina-kedamono-no-friends",
+"after": 3,
+"g": -0.269,
+"beat": 0.627,
+"phase_ms": -269,
+"precise": true
+},
+{
+"id": "nishina-kedamono-no-friends",
+"after": 7,
+"g": 0.95,
+"beat": 0.627,
+"phase_ms": -304,
+"precise": true
+},
+{
+"id": "nishina-kedamono-no-friends",
+"after": 14,
+"g": 7.936,
+"beat": 0.627,
+"phase_ms": -214,
+"precise": true
+},
+{
+"id": "nishina-kedamono-no-friends",
+"after": 16,
+"g": 0.056,
+"beat": 0.627,
+"phase_ms": 56,
+"precise": true
+},
+{
+"id": "nishina-kedamono-no-friends",
+"after": 27,
+"g": -0.312,
+"beat": 0.627,
+"phase_ms": -312,
+"precise": false
+},
+{
+"id": "nishina-kedamono-no-friends",
+"after": 41,
+"g": -0.09,
+"beat": 0.627,
+"phase_ms": -90,
+"precise": false
+},
+{
+"id": "nishina-mashiro",
+"after": 11,
+"g": 0.014,
+"beat": 0.615,
+"phase_ms": 14,
+"precise": true
+},
+{
+"id": "nishina-mashiro",
+"after": 12,
+"g": -0.632,
+"beat": 0.615,
+"phase_ms": -17,
+"precise": true
+},
+{
+"id": "nishina-mashiro",
+"after": 18,
+"g": -0.175,
+"beat": 0.615,
+"phase_ms": -175,
+"precise": true
+},
+{
+"id": "nishina-mashiro",
+"after": 25,
+"g": -0.416,
+"beat": 0.615,
+"phase_ms": 200,
+"precise": false
+},
+{
+"id": "nishina-mashiro",
+"after": 26,
+"g": 0.132,
+"beat": 0.615,
+"phase_ms": 132,
+"precise": true
+},
+{
+"id": "nishina-plum",
+"after": 4,
+"g": 8.329,
+"beat": 0.639,
+"phase_ms": 28,
+"precise": true
+},
+{
+"id": "nishina-plum",
+"after": 16,
+"g": -0.029,
+"beat": 0.639,
+"phase_ms": -29,
+"precise": true
+},
+{
+"id": "nishina-plum",
+"after": 19,
+"g": 0.091,
+"beat": 0.639,
+"phase_ms": 91,
+"precise": true
+},
+{
+"id": "nishina-plum",
+"after": 26,
+"g": 19.917,
+"beat": 0.639,
+"phase_ms": 122,
+"precise": true
+},
+{
+"id": "nishina-rendezvous",
+"after": 4,
+"g": 2.405,
+"beat": 0.708,
+"phase_ms": 280,
+"precise": false
+},
+{
+"id": "nishina-rendezvous",
+"after": 9,
+"g": 26.466,
+"beat": 0.708,
+"phase_ms": 262,
+"precise": false
+},
+{
+"id": "nishina-rendezvous",
+"after": 13,
+"g": -0.057,
+"beat": 0.708,
+"phase_ms": -57,
+"precise": true
+},
+{
+"id": "nishina-rendezvous",
+"after": 19,
+"g": 7.061,
+"beat": 0.708,
+"phase_ms": -21,
+"precise": true
+},
+{
+"id": "nishina-rendezvous",
+"after": 27,
+"g": -0.136,
+"beat": 0.708,
+"phase_ms": -136,
+"precise": true
+},
+{
+"id": "nishina-rendezvous",
+"after": 32,
+"g": 4.667,
+"beat": 0.708,
+"phase_ms": -290,
+"precise": false
+},
+{
+"id": "nishina-seiran-yuuei",
+"after": 7,
+"g": 0.03,
+"beat": 0.43,
+"phase_ms": 30,
+"precise": true
+},
+{
+"id": "nishina-seiran-yuuei",
+"after": 11,
+"g": 9.588,
+"beat": 0.43,
+"phase_ms": 138,
+"precise": false
+},
+{
+"id": "nishina-seiran-yuuei",
+"after": 17,
+"g": 0.142,
+"beat": 0.43,
+"phase_ms": 142,
+"precise": false
+},
+{
+"id": "nishina-seiran-yuuei",
+"after": 20,
+"g": -0.188,
+"beat": 0.43,
+"phase_ms": -188,
+"precise": true
+},
+{
+"id": "nishina-tokyo-marble",
+"after": 3,
+"g": 1.044,
+"beat": 0.569,
+"phase_ms": -94,
+"precise": true
+},
+{
+"id": "nishina-tokyo-marble",
+"after": 8,
+"g": 0.055,
+"beat": 0.569,
+"phase_ms": 55,
+"precise": true
+},
+{
+"id": "nishina-tokyo-marble",
+"after": 10,
+"g": -0.071,
+"beat": 0.569,
+"phase_ms": -71,
+"precise": true
+},
+{
+"id": "nishina-tokyo-marble",
+"after": 17,
+"g": -0.07,
+"beat": 0.569,
+"phase_ms": -70,
+"precise": true
+},
+{
+"id": "nishina-tokyo-marble",
+"after": 22,
+"g": -0.084,
+"beat": 0.569,
+"phase_ms": -84,
+"precise": true
+},
+{
+"id": "nishina-tokyo-marble",
+"after": 33,
+"g": 0.004,
+"beat": 0.569,
+"phase_ms": 4,
+"precise": true
+},
+{
+"id": "nishina-toumei-na-kuro",
+"after": 5,
+"g": 1.185,
+"beat": 0.476,
+"phase_ms": 233,
+"precise": true
+},
+{
+"id": "nishina-toumei-na-kuro",
+"after": 13,
+"g": 3.905,
+"beat": 0.476,
+"phase_ms": 97,
+"precise": false
+},
+{
+"id": "nishina-toumei-na-kuro",
+"after": 20,
+"g": 13.492,
+"beat": 0.476,
+"phase_ms": 164,
+"precise": false
+},
+{
+"id": "nishina-toumei-na-kuro",
+"after": 31,
+"g": -0.103,
+"beat": 0.476,
+"phase_ms": -103,
+"precise": false
+},
+{
+"id": "nishina-u-plus",
+"after": 11,
+"g": 3.929,
+"beat": 0.592,
+"phase_ms": -215,
+"precise": false
+},
+{
+"id": "nishina-u-plus",
+"after": 17,
+"g": 18.451,
+"beat": 0.592,
+"phase_ms": 95,
+"precise": false
+},
+{
+"id": "nishina-u-plus",
+"after": 21,
+"g": 0.271,
+"beat": 0.592,
+"phase_ms": 271,
+"precise": true
+},
+{
+"id": "nishina-yakan-hikou",
+"after": 3,
+"g": 1.653,
+"beat": 0.604,
+"phase_ms": -158,
+"precise": true
+},
+{
+"id": "nishina-yakan-hikou",
+"after": 4,
+"g": 116.618,
+"beat": 0.604,
+"phase_ms": 100,
+"precise": true
+},
+{
+"id": "nishina-yakan-hikou",
+"after": 8,
+"g": -99.738,
+"beat": 0.604,
+"phase_ms": -124,
+"precise": false
+},
+{
+"id": "nishina-yakan-hikou",
+"after": 9,
+"g": 0.029,
+"beat": 0.604,
+"phase_ms": 29,
+"precise": true
+},
+{
+"id": "nishina-yakan-hikou",
+"after": 15,
+"g": 0.281,
+"beat": 0.604,
+"phase_ms": 281,
+"precise": false
+},
+{
+"id": "nishina-yakan-hikou",
+"after": 17,
+"g": -116.49,
+"beat": 0.604,
+"phase_ms": 27,
+"precise": true
+},
+{
+"id": "nishina-yoru-ni-natte",
+"after": 3,
+"g": -0.048,
+"beat": 0.383,
+"phase_ms": -48,
+"precise": true
+},
+{
+"id": "nishina-yoru-ni-natte",
+"after": 5,
+"g": 1.811,
+"beat": 0.383,
+"phase_ms": -105,
+"precise": true
+},
+{
+"id": "nishina-yoru-ni-natte",
+"after": 9,
+"g": -1.026,
+"beat": 0.383,
+"phase_ms": 123,
+"precise": false
+},
+{
+"id": "nishina-yoru-ni-natte",
+"after": 14,
+"g": 0.322,
+"beat": 0.383,
+"phase_ms": -61,
+"precise": true
+},
+{
+"id": "nishina-yoru-ni-natte",
+"after": 20,
+"g": 0.47,
+"beat": 0.383,
+"phase_ms": 87,
+"precise": true
+},
+{
+"id": "nishina-yoru-ni-natte",
+"after": 24,
+"g": 23.829,
+"beat": 0.383,
+"phase_ms": 75,
+"precise": false
+}
+]
