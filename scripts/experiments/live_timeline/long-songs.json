@@ -1,0 +1,294 @@
+{
+ "4G7WRtNZjRA": {
+  "dur": 334.5,
+  "songs": [
+   {
+    "song": "nishina-heavy-smoke",
+    "off": 43.9,
+    "n": 23,
+    "of": 30,
+    "sim": 0.846,
+    "from": 10.0,
+    "to": 269.6,
+    "drift": -0.03
+   }
+  ]
+ },
+ "LJD5uIE8ZVw": {
+  "dur": 2870.2,
+  "songs": [
+   {
+    "song": "nishina-mashiro",
+    "off": 39.26,
+    "n": 22,
+    "of": 23,
+    "sim": 0.874,
+    "from": 0.0,
+    "to": 239.6,
+    "drift": -0.03
+   },
+   {
+    "song": "nishina-yakan-hikou",
+    "off": 294.46,
+    "n": 20,
+    "of": 20,
+    "sim": 0.864,
+    "from": 0.0,
+    "to": 209.7,
+    "drift": -0.03
+   },
+   {
+    "song": "nishina-kedamono-no-friends",
+    "off": 513.54,
+    "n": 20,
+    "of": 21,
+    "sim": 0.894,
+    "from": 10.0,
+    "to": 219.7,
+    "drift": 0.0
+   },
+   {
+    "song": "nishina-darling",
+    "off": 804.54,
+    "n": 19,
+    "of": 22,
+    "sim": 0.839,
+    "from": 20.0,
+    "to": 219.7,
+    "drift": 0.0
+   },
+   {
+    "song": "nishina-rendezvous",
+    "off": 1047.87,
+    "n": 20,
+    "of": 23,
+    "sim": 0.851,
+    "from": 0.0,
+    "to": 219.7,
+    "drift": 0.03
+   },
+   {
+    "song": "nishina-centi",
+    "off": 1305.82,
+    "n": 17,
+    "of": 23,
+    "sim": 0.863,
+    "from": 20.0,
+    "to": 229.7,
+    "drift": 0.0
+   },
+   {
+    "song": "nishina-yoru-ni-natte",
+    "off": 1672.1,
+    "n": 21,
+    "of": 24,
+    "sim": 0.864,
+    "from": 0.0,
+    "to": 239.6,
+    "drift": 0.03
+   },
+   {
+    "song": "nishina-toumei-na-kuro",
+    "off": 1946.37,
+    "n": 19,
+    "of": 21,
+    "sim": 0.848,
+    "from": 20.0,
+    "to": 219.7,
+    "drift": -0.0
+   },
+   {
+    "song": "nishina-u-plus",
+    "off": 2181.18,
+    "n": 14,
+    "of": 14,
+    "sim": 0.883,
+    "from": 0.0,
+    "to": 149.8,
+    "drift": 0.03
+   },
+   {
+    "song": "nishina-heavy-smoke",
+    "off": 2394.27,
+    "n": 22,
+    "of": 30,
+    "sim": 0.836,
+    "from": 49.9,
+    "to": 289.6,
+    "drift": -3.01
+   },
+   {
+    "song": "nishina-ainikoi",
+    "off": 2706.88,
+    "n": 10,
+    "of": 10,
+    "sim": 0.872,
+    "from": 0.0,
+    "to": 109.9,
+    "drift": 0.03
+   }
+  ]
+ },
+ "OxPKzaUdPBY": {
+  "dur": 277.2,
+  "songs": []
+ },
+ "SgYLs0B7Z-Q": {
+  "dur": 237.3,
+  "songs": [
+   {
+    "song": "nishina-sugar-spot",
+    "off": 6.27,
+    "n": 19,
+    "of": 22,
+    "sim": 0.839,
+    "from": 0.0,
+    "to": 209.7,
+    "drift": -0.13
+   }
+  ]
+ },
+ "TeuPvwydq0A": {
+  "dur": 295.1,
+  "songs": [
+   {
+    "song": "nishina-1999",
+    "off": 13.5,
+    "n": 23,
+    "of": 23,
+    "sim": 0.87,
+    "from": 0.0,
+    "to": 239.6,
+    "drift": -11.3
+   }
+  ]
+ },
+ "X6Vhe0Ke7JU": {
+  "dur": 173.2,
+  "songs": [
+   {
+    "song": "nishina-cranberry-jam",
+    "off": 0.45,
+    "n": 15,
+    "of": 16,
+    "sim": 0.889,
+    "from": 0.0,
+    "to": 159.8,
+    "drift": -0.0
+   }
+  ]
+ },
+ "b4eP4Nb0Hww": {
+  "dur": 1035.9,
+  "songs": [
+   {
+    "song": "nishina-darling",
+    "off": 37.63,
+    "n": 22,
+    "of": 22,
+    "sim": 0.862,
+    "from": 0.0,
+    "to": 229.7,
+    "drift": 0.0
+   },
+   {
+    "song": "nishina-kedamono-no-friends",
+    "off": 274.08,
+    "n": 19,
+    "of": 21,
+    "sim": 0.878,
+    "from": 10.0,
+    "to": 219.7,
+    "drift": 0.0
+   },
+   {
+    "song": "nishina-slow-motion",
+    "off": 490.61,
+    "n": 20,
+    "of": 21,
+    "sim": 0.889,
+    "from": 10.0,
+    "to": 219.7,
+    "drift": 0.0
+   },
+   {
+    "song": "nishina-heavy-smoke",
+    "off": 717.63,
+    "n": 28,
+    "of": 30,
+    "sim": 0.863,
+    "from": 0.0,
+    "to": 289.6,
+    "drift": 0.03
+   }
+  ]
+ },
+ "fTqOzhiUQ9A": {
+  "dur": 41.0,
+  "songs": []
+ },
+ "fn_sdxBvODs": {
+  "dur": 816.6,
+  "songs": [
+   {
+    "song": "nishina-slow-motion",
+    "off": 67.36,
+    "n": 20,
+    "of": 21,
+    "sim": 0.891,
+    "from": 10.0,
+    "to": 219.7,
+    "drift": -0.0
+   },
+   {
+    "song": "nishina-mashiro",
+    "off": 299.14,
+    "n": 20,
+    "of": 23,
+    "sim": 0.846,
+    "from": 0.0,
+    "to": 239.6,
+    "drift": -0.0
+   },
+   {
+    "song": "nishina-yoru-ni-natte",
+    "off": 550.75,
+    "n": 18,
+    "of": 24,
+    "sim": 0.865,
+    "from": 0.0,
+    "to": 239.6,
+    "drift": 0.0
+   }
+  ]
+ },
+ "l0fTxtKb1Jk": {
+  "dur": 126.1,
+  "songs": []
+ },
+ "yJQzGwa83Hk": {
+  "dur": 936.7,
+  "songs": [
+   {
+    "song": "nishina-u-plus",
+    "off": 452.54,
+    "n": 9,
+    "of": 14,
+    "sim": 0.838,
+    "from": 0.0,
+    "to": 129.8,
+    "drift": 0.03
+   },
+   {
+    "song": "nishina-wawon",
+    "off": 629.66,
+    "n": 25,
+    "of": 26,
+    "sim": 0.876,
+    "from": 10.0,
+    "to": 269.6,
+    "drift": 0.03
+   }
+  ]
+ }
+}
