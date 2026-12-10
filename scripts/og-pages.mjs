@@ -5,8 +5,8 @@
  *   → public/og/song/<id>.png   左上封面馬賽克 + 歌名 + 專輯 / 年份 + 第一句歌詞 (日 / 中)
  *   → public/og/<page>.png      歌詞宇宙 / 星圖 / ガチャ / 索引, 右側畫該頁的像素行星
  *   → public/og/year-<年>.png   年度回顧 (數字跟 /year/<年>/ 同一份資料算)
- *   → public/og/live-full/<id>.png  完整 Live: 歌名 + 場次 (shorts 標題有寫才有) + 段數 / 句數
- *     只重畫完整 Live:  node scripts/og-pages.mjs full   (full_live.json 重產之後跑這個就好)
+ *   → public/og/live-full/<id>.jpg  完整 Live: 底片條, 每一格是用到的一段現場畫面 (畫法在 og-live.mjs, 不是像素風)
+ *     只重畫完整 Live:  node scripts/og-pages.mjs full   (只畫有變的; full_live.json 重產的那幾支 workflow 會自己跑)
  * 新增歌曲、改歌名或第一句歌詞後重跑; 不帶參數就全部重畫。
  * 歌曲頁 (translations/[id].astro) 有圖就用, 沒有就退回封面。
  */
@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import path from 'node:path';
 import sharp from 'sharp';
 import { ROOT, W, H, P, baseBuffer, t, compose, measure, fit, drawOrb } from './og-lib.mjs';
-import { parseShow } from './og-show.mjs';
+import { fullLive } from './og-live.mjs';
 
 const nav = JSON.parse(readFileSync(path.join(ROOT, 'src/data/site-nav.json'), 'utf-8'));
 const outDir = path.join(ROOT, 'public/og');
@@ -125,75 +125,8 @@ async function year(Y) {
 const YEARS = ['2026'];
 
 // ---------- 完整 Live ----------
-// 段數 / 句數跟 /live/full/<id>/ 一樣用 src/lib/fullLive.ts 的 plan() / summary() 算 (Node 22 直接吃 .ts)
-async function fullLive() {
-  const { plan, summary } = await import('../src/lib/fullLive.ts');
-  const { loadDefaultJapaneseParser } = await import('budoux');
-  const ja = loadDefaultJapaneseParser();
-  mkdirSync(path.join(outDir, 'live-full'), { recursive: true });
-  const planet = nav.planets.deimos;                       // 跟完整 Live 頁 hero 同一顆
-  for (const song of readJson('src/data/full_live.json').songs) {
-    const sum = summary(song);
-    if (!sum.complete) continue;
-    // 場次: 只有官方 shorts 標題寫成「hatsu @Zepp Tokyo 2021.6.25」的才知道是哪一場, 其他的不硬猜。
-    // 每一段 live 都抓得到而且是同一場 (場地 + 日期) 才說「整首都是這場」, 不然只寫「含 … 等」
-    const live = plan(song).filter(seg => !seg.gap && seg.live);
-    const shows = new Map();
-    let unknown = 0;
-    for (const seg of live) {
-      const sh = parseShow(seg.title);
-      if (!sh) { unknown++; continue; }
-      const k = `${sh.venue}|${sh.date}`;
-      shows.set(k, { ...sh, n: (shows.get(k)?.n ?? 0) + 1 });
-    }
-    const top = [...shows.values()].sort((a, b) => b.n - a.n)[0];
-    const whole = !!top && unknown === 0 && shows.size === 1;
-    const { buf, px, rect } = baseBuffer(seedOf(`full-${song.id}`), planet.palette[2]);
-    // 文字底下的星星清掉: 行星右邊那塊留著, 行星下面 (y ≥ 60) 字可以寫到右框
-    rect(6, 8, 170, 52, P.bg);
-    rect(6, 58, 226, 60, P.bg);
-    drawOrb(px, 180, 10, planet);
-    // 歌名: 24px 一行 → 24px 斷成兩行 (日文照 BudouX 的詞組, 英文照空白) → 12px 一行 (截斷)
-    const TW = 162, WIDE = 212;
-    let rows = [song.title], size = 24;
-    if (await measure(song.title, 24) > TW) {
-      const cuts = new Set();
-      let at = 0;
-      for (const c of ja.parse(song.title)) cuts.add(at += c.length);
-      for (const m of song.title.matchAll(/ /g)) cuts.add(m.index);
-      let best = null;
-      for (const i of cuts) {
-        if (i <= 0 || i >= song.title.length) continue;
-        const a = song.title.slice(0, i).trimEnd(), b = song.title.slice(i).trimStart();
-        const wa = await measure(a, 24), wb = await measure(b, 24);
-        if (wa <= TW && wb <= TW && (!best || Math.max(wa, wb) < best[0])) best = [Math.max(wa, wb), a, b];
-      }
-      if (best) rows = [best[1], best[2]];
-      else { rows = [await fit(song.title, 12, 'JP12', TW)]; size = 12; }
-    }
-    const texts = [t('にしな  完整 Live', 14, 12, 12, 'TC12', P.dim)];
-    let y = 26;
-    for (const r of rows) { texts.push(t(r, 14, y, size, 'JP12', P.gold)); y += size === 24 ? 24 : 16; }
-    y = Math.max(y + (rows.length > 1 ? 2 : 6), 62);
-    // 圖不會跟著每天更新的 full_live.json 重畫, 所以不放 shorts 總數這種天天變的數字; 段數、句數很少變
-    const info = [[`從 shorts 挑出 ${sum.segs} 段 · 全曲 ${song.lines.length} 句`, 'TC12', P.text]];
-    if (top) {
-      // 太長先拿掉日期, 再截場地; 「等」一定留著, 不然看起來又像整首都是那場
-      const [pre, post] = whole ? ['全部來自 ', ''] : ['含 ', ' 等'];
-      let show = `${pre}${top.name} @ ${top.venue} ${top.date}${post}`;
-      if (await measure(show, 12) > WIDE) show = `${pre}${top.name} @ ${top.venue}${post}`;
-      if (await measure(show, 12) > WIDE) show = (await fit(`${pre}${top.name} @ ${top.venue}`, 12, 'JP12', WIDE - await measure(post || ' ', 12))) + post;
-      info.push([show, 'JP12', P.dim]);
-    }
-    if (sum.nonLive) info.push(['* 有幾段用 MV 等非 live 版本補', 'TC12', P.light]);
-    for (const [str, fam, c] of info) { texts.push(t(str, 14, y, 12, fam, c)); y += 14; }
-    if (y <= 98) texts.push(t('./play --full', 14, 102, 12, 'JP12', P.light));
-    save(`live-full/${song.id}.png`, await compose(buf, texts));
-  }
-}
-
 const args = process.argv.slice(2);
-if (args.length === 1 && args[0] === 'full') { await fullLive(); process.exit(0); }
+if (args[0] === 'full') { await fullLive({ force: args.includes('--force'), noFrames: args.includes('--no-frames') }); process.exit(0); }
 // year-2026 這種參數只重畫那一年的圖卡
 for (const a of args.filter(a => /^year-\d{4}$/.test(a))) await year(a.slice(5));
 const only = args.filter(a => !/^year-\d{4}$/.test(a));

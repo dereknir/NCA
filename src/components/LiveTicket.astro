@@ -1,0 +1,141 @@
+---
+/**
+ * LiveTicket — 完整 Live 的「票根」: 按了才在瀏覽器裡畫一張紀念票 (src/lib/liveTicket.ts), 可以下載或分享
+ * 票面上跟這個人有關的東西都是當場算的: 打開頁面的時間 (開場)、按下去的時間 (開演)、
+ * 瀏覽器和裝置 (會場)、播放器現在聽到第幾段第幾句 (座位, 從 FullLivePlayer 發的 flp:line 事件拿)。
+ * 隨時都能拿, 不用聽完。
+ */
+import { getEntry } from 'astro:content';
+import { plan, summary, type FLSong } from '../lib/fullLive';
+import { coverAt } from '../lib/covers';
+
+interface Props { song: FLSong }
+const { song } = Astro.props;
+const segs = plan(song).flatMap(s => s.gap ? [] : [{ from: s.from, to: s.to }]);
+const nonLive = summary(song).nonLive > 0;
+// 底紋可以換成「現場最常唱到的一句」: 看有幾支現場 shorts 唱到這一句; 太短、太長、純英文的不挑
+const sung = new Map<number, number>();
+for (const sh of song.shorts) if (sh.live) for (const [i] of sh.am ?? []) sung.set(i, (sung.get(i) ?? 0) + 1);
+const hook = song.lines
+  .map((l, i) => ({ ja: l.ja ?? '', i, n: sung.get(i) ?? 0 }))
+  .filter(l => { const n = [...l.ja].length; return n >= 6 && n <= 22 && /[぀-ヿ一-鿿]/.test(l.ja); })
+  .sort((a, b) => b.n - a.n || a.i - b.i)[0]?.ja ?? '';
+const cover = coverAt((await getEntry('translations', song.id))?.data.coverImage, 320) ?? '';
+const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook };
+---
+
+<div class="lt" data-lt data-ticket={JSON.stringify(ticket)} data-cover-src={cover}>
+  <button type="button" class="sh-btn" data-a="open">領取票根</button>
+</div>
+
+<dialog class="lt-dlg" data-lt-dlg aria-labelledby="ltTitle">
+  <div class="lt-hd"><span id="ltTitle">票根</span><button type="button" class="x" data-a="close" aria-label="關閉">esc</button></div>
+  <div class="lt-opts">
+    {hook && <label><input type="checkbox" data-o="lyric"> 底紋換成歌詞</label>}
+  </div>
+  <div class="lt-paper">
+    <canvas width="2400" height="1260" role="img" aria-label="票根"></canvas>
+    <div class="lt-wait"><p aria-live="polite">印製中…</p><button type="button" data-a="retry" hidden>↻ 再試一次</button></div>
+  </div>
+  <div class="lt-ft">
+    <button type="button" class="sh-btn" data-a="share" hidden>分享</button>
+    <a class="sh-btn sh-btn--pri" data-a="save" download hidden>下載圖片</a>
+  </div>
+</dialog>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-lt]');
+  const dlg = document.querySelector<HTMLDialogElement>('[data-lt-dlg]');
+  if (root && dlg) {
+    const data = JSON.parse(root.dataset.ticket!) as { id: string; title: string; segs: { from: number; to: number }[]; L: number[]; nonLive: boolean; hook: string };
+    const opened = new Date();                 // 開場 = 打開這一頁的時間
+    let line = -1;                             // 播放器現在聽到第幾句 (還沒播 = -1)
+    document.querySelector('[data-flp]')?.addEventListener('flp:line', e => { const l = (e as CustomEvent<number>).detail; if (l >= 0) line = l; });
+
+    const cv = dlg.querySelector('canvas')!;
+    const wait = dlg.querySelector<HTMLElement>('.lt-wait')!;
+    const save = dlg.querySelector<HTMLAnchorElement>('[data-a=save]')!;
+    const share = dlg.querySelector<HTMLButtonElement>('[data-a=share]')!;
+    const retry = dlg.querySelector<HTMLButtonElement>('[data-a=retry]')!;
+    let cover: HTMLImageElement | null = null, coverTried = false;
+    let drawN = 0, now = new Date();
+
+    function waiting(msg: string | null, canRetry = false) {
+      wait.hidden = msg === null;
+      if (msg !== null) { wait.querySelector('p')!.textContent = msg; save.hidden = true; share.hidden = true; }
+      retry.hidden = !canRetry;
+    }
+    async function draw() {
+      const n = ++drawN;
+      waiting('印製中…');
+      try {
+        const src = root!.dataset.coverSrc || '';
+        if (src && !coverTried) {
+          coverTried = true; cover = new Image(); cover.src = src;
+          await cover.decode().catch(() => { cover = null; });
+        }
+        const { drawTicket } = await import('../lib/liveTicket');
+        if (n !== drawN) return;
+        const lyric = (dlg!.querySelector('[data-o=lyric]') as HTMLInputElement | null)?.checked;
+        await drawTicket(cv, {
+          title: data.title, cover, segs: data.segs, L: data.L, nonLive: data.nonLive, hook: data.hook,
+          mark: lyric ? 'lyric' : '247', line, opened, now,
+          host: location.host, url: location.origin + location.pathname, ua: navigator.userAgent,
+        });
+        if (n !== drawN) return;
+        cv.setAttribute('aria-label', `${data.title} 完整 Live 的票根`);
+        cv.dataset.issued = now.toISOString();   // 票上的開演時間 (測試用: 切底紋重畫不會變)
+        const name = `${data.id}-ticket.png`;
+        save.href = cv.toDataURL('image/png'); save.download = name;
+        waiting(null);
+        save.hidden = false;
+        // 手機: 可以直接丟到 IG / LINE (支援分享檔案的瀏覽器才出現)
+        cv.toBlob(blob => {
+          if (n !== drawN) return;
+          const file = blob && new File([blob], name, { type: 'image/png' });
+          share.hidden = !(file && navigator.canShare?.({ files: [file] }));
+          share.onclick = () => { if (file) navigator.share({ files: [file] }).catch(() => {}); };
+        }, 'image/png');
+      } catch {
+        if (n !== drawN) return;
+        cv.getContext('2d')!.clearRect(0, 0, cv.width, cv.height);
+        waiting('沒印出來（網路不順）', true);
+      }
+    }
+    root.querySelector('[data-a=open]')!.addEventListener('click', () => {
+      now = new Date();                        // 開演 = 按下去的時間; 切底紋重畫時不變
+      cv.getContext('2d')!.clearRect(0, 0, cv.width, cv.height);
+      dlg.showModal();
+      draw();
+    });
+    dlg.addEventListener('change', e => { if ((e.target as HTMLElement).closest('.lt-opts')) draw(); });
+    dlg.addEventListener('click', e => {
+      const t = e.target as HTMLElement;
+      if (t === dlg || t.closest('[data-a=close]')) dlg.close();
+      if (t.closest('[data-a=retry]')) draw();
+    });
+  }
+</script>
+
+<style is:global>
+  .lt { margin-top: 16px; display: flex; justify-content: flex-end; }
+  /* N247i 的ワンセグ用 iframe 開這頁時只留舞台和歌詞 */
+  .flp-embed .lt { display: none; }
+  .lt-dlg { margin: auto; width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; color: var(--sh-ink); background: #0b0b16; border: 2px solid #3b335f; box-shadow: 6px 6px 0 rgb(0 0 0 / .5); }
+  .lt-dlg::backdrop { background: rgb(7 6 15 / .78); }
+  .lt-hd { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font: 12px var(--sh-px); color: var(--sh-ink2); border-bottom: 2px solid #1f1838; }
+  .lt-hd .x { font: 12px var(--sh-px); color: var(--sh-ink3); background: none; border: 2px solid #3b335f; padding: 2px 6px; cursor: pointer; }
+  .lt-hd .x:hover, .lt-hd .x:focus-visible { color: var(--sh-gold); border-color: var(--sh-gold); outline: none; }
+  .lt-opts { display: flex; gap: 16px; padding: 10px 14px 0; font: 12px var(--sh-px); color: var(--sh-ink2); min-height: 34px; }
+  .lt-opts label { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; cursor: pointer; }
+  .lt-opts input { accent-color: #e8c94a; width: 16px; height: 16px; margin: 0; }
+  .lt-paper { position: relative; margin: 12px 14px; }
+  .lt-paper canvas { display: block; width: 100%; height: auto; aspect-ratio: 2400 / 1260; border: 2px solid #1f1838; background: #14131a; }
+  .lt-wait { position: absolute; inset: 0; display: grid; place-content: center; place-items: center; gap: 12px; margin: 0; font: 12px var(--sh-px); color: var(--sh-ink2); }
+  .lt-wait p { margin: 0; }
+  .lt-wait button { min-height: 36px; padding: 8px 14px; font: inherit; color: var(--sh-ink); background: #1a1630; border: 2px solid #3b335f; cursor: pointer; }
+  .lt-wait button:hover, .lt-wait button:focus-visible { border-color: var(--sh-gold); color: var(--sh-gold); outline: none; }
+  .lt-wait button[hidden], .lt-wait[hidden] { display: none; }
+  .lt-ft { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 14px; min-height: 50px; }
+  .lt-ft [hidden] { display: none; }
+</style>
