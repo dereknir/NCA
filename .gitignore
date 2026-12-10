@@ -46,3 +46,6 @@ live/live-pages.zip
 # Playwright
 test-results/
 playwright-report/
+
+# 完整 Live 分享圖挑畫面時的暫存 (人臉模型、下載的影片片段)
+og_cache/
