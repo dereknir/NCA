@@ -145,7 +145,8 @@ test.describe('#11 手機點擊區至少 24px', () => {
 
   test('完整 Live 的段落', async ({ page }) => {
     await page.goto('/live/full/nishina-bugs/');   // 段落最多、最窄的一場
-    const segs = page.locator('.flp-seg');
+    // 補的前奏 / 間奏 / 尾奏是細的格子, 不算: 右邊清單跟歌詞裡的記號是同一個入口, 那邊夠大
+    const segs = page.locator('.flp-seg:not(.is-fill)');
     await expect(segs.first()).toBeVisible();
     const sizes = await segs.evaluateAll((es) => es.map((e) => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); }));
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24);

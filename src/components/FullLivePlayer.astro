@@ -126,6 +126,8 @@ const coverV = first && !first.gap ? first.v : '';
   .flp-seam > span, .flp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .flp-seam.first { height: 0; margin: 0; }              /* 第 1 段: 寬版不畫記號, 文字留給螢幕閱讀器 */
   .flp-seam.first::before, .flp-seam.first::after { display: none; }
+  .flp-fill { margin-top: 6px; padding: 2px 0 2px 16px; font: 12px var(--sh-px); color: var(--c); opacity: .8; cursor: pointer; }
+  .flp-fill:hover { opacity: 1; }
   .flp-kind { font-style: normal; color: #0a0a15; background: var(--sh-ink2); padding: 0 6px; letter-spacing: .04em; }
 
   .flp-list { height: var(--flp-h); overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-left: 2px; }
@@ -143,7 +145,10 @@ const coverV = first && !first.gap ? first.v : '';
   .flp-track-h b { color: var(--sh-gold); font-weight: 400; }
   .flp-track { position: relative; display: flex; gap: 3px; height: 48px; }
   /* 最窄 24px: 手機上短的段落 (MC、轉場) 也點得到; 320 寬塞 11 段時讓一點, 不擠出軌道 */
-  .flp-seg { position: relative; flex: var(--w) 1 0; min-width: min(24px, calc((100vw - 62px) / 11)); background: #111 center / cover no-repeat; cursor: pointer; overflow: hidden; border: 0; padding: 0; }
+  /* 最窄的格子: 手機上有唱歌的每一格至少 24px (--n 格; 補的 --f 格各留 3px + 間隔), 再窄的螢幕就平均分 */
+  .flp-seg { position: relative; flex: var(--w) 1 0; min-width: min(24px, calc((100vw - 32px - (var(--n, 11) + var(--f, 0) - 1) * 3px - var(--f, 0) * 3px) / var(--n, 11))); background: #111 center / cover no-repeat; cursor: pointer; overflow: hidden; border: 0; padding: 0; }
+  .flp-seg.is-fill { min-width: 3px; }
+  .flp-seg.is-fill::after { opacity: .7; }
   .flp-seg::after { content: attr(data-n); position: absolute; left: 6px; top: 4px; font: 12px var(--sh-px); color: #fff; text-shadow: 1px 1px 0 #000; }
   .flp-seg > .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--c); z-index: 1; }
   .flp-seg.gap { background: repeating-linear-gradient(45deg, #1a1f33 0 4px, #0d1020 4px 8px); }
@@ -337,8 +342,9 @@ const coverV = first && !first.gap ? first.v : '';
     //       r2 = 停好時離切點還夠完整淡出 (之後這段照一般換段在 end 前淡完, 不再多播到 safe)
     //       blocked = 還在背景載的時候就被瀏覽器擋了 (沒播起來): 到切點不多等它, 切過去馬上請使用者點一下
     let segs: Seg[] = [], bad = new Set<string>(), k = -1, act = 0;
-    let pre: { n: number; p: number; v: string; parked: boolean; parkedAt?: number; fired: number; vol?: number; oe?: number; r2?: boolean; blocked?: boolean } | null = null;
-    let out: { p: number; end: number; v: number } | null = null;    // 交叉淡化中、正在淡出的上一段 (v = 目前音量上限, 淡出不會回升)
+    //       held = 下一段前面要空一小段 (seg.pause): 這段已經播完停住, 在等計時器按下一段
+    let pre: { n: number; p: number; v: string; parked: boolean; parkedAt?: number; fired: number; vol?: number; oe?: number; r2?: boolean; blocked?: boolean; held?: boolean } | null = null;
+    let out: { p: number; end: number; v: number; x: number } | null = null;    // 交叉淡化中、正在淡出的上一段 (v = 目前音量上限, 淡出不會回升)
     // kick[i] = 剛對停住的第 i 支按了播放 (見 pos()): st0 = 按的當下回報的狀態, ack = 之後狀態變過 (播放器收到了), m = 拿來量 lat
     const kick: ({ at: number; from: number; m: boolean; st0?: number; ack: boolean } | null)[] = [null, null];
     const lastT = [NaN, NaN];                              // 每支上一拍 (播放中) 的時間 (抓影片自己跳回開頭)
@@ -351,9 +357,12 @@ const coverV = first && !first.gap ? first.v : '';
     const segDur = (s: FLSeg) => s.gap ? s.len : s.end - s.start;
     // 新段第一句起音前的換氣: 淡入 / 跟上一段重疊都只用這一段 (淡入在起音前 0.05 秒就到滿)。
     // 起音貼著切入點 (連唱 / 影片一開頭就在唱) 就不淡入也不重疊, 免得吃掉第一個字
-    const finOf = (s: RealSeg) => Math.min(FADE, s.cues[0][1] - s.start - 0.05);
+    // 照原版時間軸接好的段落 (s.xf): 切點已經對過拍, 重疊多久是算好的, 兩段在重疊裡是同一個音樂位置;
+    // 補的前奏 / 間奏 / 尾奏沒有歌詞 (cues 是空的)
+    const finOf = (s: RealSeg) => s.xf != null ? s.xf : s.cues.length ? Math.min(FADE, s.cues[0][1] - s.start - 0.05) : FADE;
     const fadeIn = (s: RealSeg, t: number) => { const f = finOf(s); return f <= 0.03 ? (t >= s.start - 0.02 ? 1 : 0) : (t - s.start) / f; };
-    const overlapOf = (s: RealSeg) => volLocked ? 0 : Math.min(XF, Math.max(0, s.cues[0][1] - s.start - 0.03));
+    const overlapOf = (s: RealSeg) => volLocked ? 0 : s.xf != null ? s.xf : s.cues.length ? Math.min(XF, Math.max(0, s.cues[0][1] - s.start - 0.03)) : 0;
+    const NAME = { intro: '前奏', inter: '間奏', outro: '尾奏' } as const;
     const level = (x: number) => Math.round(100 * Math.max(0, Math.min(1, x)));
     let ahead = 0.025 * SPEED;     // 音量一拍 (~25 ms) 才調一次: 照下一拍的位置算, 淡出才會在切點前真的到 0 (拍子變粗就看更遠)
 
@@ -393,7 +402,7 @@ const coverV = first && !first.gap ? first.v : '';
       if (pre && !pre.parked && players[pre.p] === p) pre.blocked = true;
     }
     if (MOCK) {
-      const mocks: Mock[] = [], durOf = (v: string) => song.shorts.find(x => x.v === v)?.dur ?? 1e9;
+      const mocks: Mock[] = [], durOf = (v: string) => song.shorts.find(x => x.v === v)?.dur ?? song.tl?.src?.[v]?.dur ?? 1e9;
       players = plEls.map(el => { const m = mockPlayer(el.firstElementChild as HTMLElement, mocks, durOf, { error: onPlayerError, blocked: onBlocked }); mocks.push(m); return m; });
       (window as any).__flpMock = { probe: () => mocks.map(m => m.probe()), segs: () => segs,
         state: () => ({ k, act, lat, paused, worker: !!tw, pre: pre && { n: pre.n, parked: pre.parked, fired: !!pre.fired } }),
@@ -559,27 +568,41 @@ const coverV = first && !first.gap ? first.v : '';
     /* ---------- 畫面 ---------- */
     function build(next: FLSeg[]) {
       segs = next.map((s, n) => ({ ...s, color: COLORS[n % COLORS.length] }));
+      // iPhone 不能交叉淡化, 在切點直接換: 時間軸接好的段落頭尾各多含了半個重疊, 拿掉才不會同一小段聽到兩次
+      if (volLocked) segs.forEach((s, n) => {
+        if (s.gap) return;
+        const nx = segs[n + 1];
+        if (s.xf) s.start += s.xf / 2;
+        if (nx && !nx.gap && nx.xf) { s.end -= nx.xf / 2; s.safe = Math.min(s.safe, s.end); }
+      });
       durs = segs.map(segDur);
-      const lineSeg: number[] = [];
-      segs.forEach((s, n) => { for (let l = s.from; l <= s.to; l++) lineSeg[l] = n; });
+      const lineSeg: number[] = [], no: number[] = [];       // no = 第幾段 (只數有唱歌的; 補的前奏 / 間奏 / 尾奏不編號)
+      segs.forEach((s, n) => { for (let l = s.from; l <= s.to; l++) lineSeg[l] = n; no[n] = (n ? no[n - 1] : 0) + (!s.gap && s.fill ? 0 : 1); });
+      const isFill = (s: Seg): s is Seg & RealSeg => !s.gap && !!s.fill;
+      // 補的段落在歌詞裡: 夾在前後兩句中間的一行記號 (不是 .flp-ln, setLine 靠 .flp-ln 的順序對句號)
+      const fillRow = (l: number) => segs.map((s, n) => isFill(s) && s.from === l
+        ? `<div class="flp-fill" data-n="${n}" style="--c:${s.color}"><span>♪ ${NAME[s.fill!]}</span>${s.live ? '' : ` <em class="flp-kind">${s.kind}</em>`}</div>` : '').join('');
       lyrIn.innerHTML = song.lines.map((ln, l) => {
         const n = lineSeg[l], s = segs[n];
+        if (!s) return fillRow(l) + `<div class="flp-ln skip" data-l="${l}"><span class="ja" lang="ja">${esc(ln.ja)}</span><span class="zh">${esc(ln.zh)}</span></div>`;
         // song.skip 裡沒人拍到的句子: 不屬於任何一段, 照樣列出來 (setLine 靠 .flp-ln 的順序對句號), 但不能點
-        if (!s) return `<div class="flp-ln skip" data-l="${l}"><span class="ja" lang="ja">${esc(ln.ja)}</span><span class="zh">${esc(ln.zh)}</span></div>`;
         // 換段記號: 剪接點 (純視覺); 名稱 / 觀看數寬版只給螢幕閱讀器 (右邊清單有), 清單看不到的版面才顯示 (見 CSS)
         const part = s.from === l && !s.gap
-          ? `<div class="flp-seam${n ? '' : ' first'}" style="--c:${s.color}"><span><b class="flp-sr">第 ${n + 1} 段・</b>`
+          ? `<div class="flp-seam${n ? '' : ' first'}" style="--c:${s.color}"><span><b class="flp-sr">第 ${no[n]} 段・</b>`
             + `${s.live ? '' : `<em class="flp-kind">${s.kind}</em> `}<span lang="ja">${esc(s.title)}</span> <i>${views(s.views)}</i></span></div>` : '';
-        return part + `<div class="flp-ln${s.gap ? ' gap' : ''}" data-l="${l}" data-n="${n}" style="--c:${s.gap ? '#243154' : s.color}">`
+        return fillRow(l) + part + `<div class="flp-ln${s.gap ? ' gap' : ''}" data-l="${l}" data-n="${n}" style="--c:${s.gap ? '#243154' : s.color}">`
           + `<span class="ja" lang="ja">${esc(ln.ja)}</span><span class="zh">${esc(ln.zh)}</span></div>`;
-      }).join('');
+      }).join('') + fillRow(song.lines.length);
       list.innerHTML = segs.map((s, n) => s.gap
-        ? `<button class="flp-it" type="button" data-i="${n}" style="--c:#243154"><img alt=""><div><b>第 ${n + 1} 段</b><div class="t">還沒有人拍到</div><div class="m">第 ${s.from + 1} 句</div></div></button>`
-        : `<button class="flp-it" type="button" data-i="${n}" style="--c:${s.color}"><img src="https://i.ytimg.com/vi/${s.v}/hqdefault.jpg" alt="" loading="lazy">`
-          + `<div><b>第 ${n + 1} 段${s.live ? '' : ` <em class="flp-kind">${s.kind}</em>`}</b><div class="t" lang="ja">${esc(s.title)}</div>`
-          + `<div class="m">第 ${s.from + 1}–${s.to + 1} 句・${views(s.views)}</div></div></button>`).join('');
-      track.innerHTML = segs.map((s, n) => `<button class="flp-seg${s.gap ? ' gap' : ''}" type="button" data-n="${n + 1}${s.gap || s.live ? '' : ' ' + s.kind}" data-i="${n}"`
-        + ` title="${s.gap ? '還沒有人拍到' : esc(s.title)}" style="--w:${durs[n].toFixed(2)};--c:${s.color};${s.gap ? '' : `background-image:url(https://i.ytimg.com/vi/${s.v}/mqdefault.jpg)`}">`
+        ? `<button class="flp-it" type="button" data-i="${n}" style="--c:#243154"><img alt=""><div><b>第 ${no[n]} 段</b><div class="t">還沒有人拍到</div><div class="m">第 ${s.from + 1} 句</div></div></button>`
+        : `<button class="flp-it${s.fill ? ' is-fill' : ''}" type="button" data-i="${n}" style="--c:${s.color}"><img src="https://i.ytimg.com/vi/${s.v}/hqdefault.jpg" alt="" loading="lazy">`
+          + `<div><b>${s.fill ? NAME[s.fill] : `第 ${no[n]} 段`}${s.live ? '' : ` <em class="flp-kind">${s.kind}</em>`}</b><div class="t" lang="ja">${esc(s.title)}</div>`
+          + `<div class="m">${s.fill ? `${Math.round(durs[n])} 秒` : `第 ${s.from + 1}–${s.to + 1} 句・${views(s.views)}`}</div></div></button>`).join('');
+      // 時間軸: 補的段落是細的一格 (照長度比例, 最窄 3px); 手機上太窄不好點沒關係, 右邊清單跟歌詞裡的記號是同一個入口
+      track.style.setProperty('--n', String(segs.filter(s => !isFill(s)).length));
+      track.style.setProperty('--f', String(segs.filter(isFill).length));
+      track.innerHTML = segs.map((s, n) => `<button class="flp-seg${s.gap ? ' gap' : ''}${isFill(s) ? ' is-fill' : ''}" type="button" data-n="${isFill(s) ? '♪' : no[n]}${s.gap || s.live ? '' : ' ' + s.kind}" data-i="${n}"`
+        + ` title="${s.gap ? '還沒有人拍到' : isFill(s) ? `${NAME[s.fill!]}・${esc(s.title)}` : esc(s.title)}" style="--w:${durs[n].toFixed(2)};--c:${s.color};${s.gap ? '' : `background-image:url(https://i.ytimg.com/vi/${s.v}/mqdefault.jpg)`}">`
         + '<span class="fill"></span><span class="bar"></span></button>').join('') + '<div class="flp-head" data-head></div>';
       q('[data-all]').textContent = fmt(durs.reduce((a, b) => a + b, 0));
     }
@@ -596,7 +619,7 @@ const coverV = first && !first.gap ? first.v : '';
       curLine = l;
       const lines = root.querySelectorAll<HTMLElement>('.flp-ln');
       lines.forEach(e => { const x = +e.dataset.l!; e.classList.toggle('cur', x === l); e.classList.toggle('past', l >= 0 && x < l); });
-      const el = lines[l];
+      const el = lines[Math.min(lines.length - 1, Math.ceil(l))];
       // 唱到的那句停在中間, 但不捲過頭: 開頭第一句貼齊上緣 (還沒播也是, 跟舞台齊頭), 結尾最後一句貼齊下緣,
       // 不然第一段上面、最後一段下面會空一大塊; 貼齊的那一邊不淡出
       requestAnimationFrame(() => {
@@ -687,7 +710,7 @@ const coverV = first && !first.gap ? first.v : '';
     /** 下一段出聲了: 畫面切過去, 上一段交給 out 照原本的斜線淡完 */
     function commit() {
       const n = pre!.n, np = pre!.p, ns = segs[n] as RealSeg, pre0vol = pre!.vol ?? 0;
-      out = { p: act, end: pre!.oe ?? clip(act, segs[k] as RealSeg).end, v: vol < 0 ? 100 : vol };
+      out = { p: act, end: pre!.oe ?? clip(act, segs[k] as RealSeg).end, v: vol < 0 ? 100 : vol, x: ns.xf != null ? Math.max(0.03, ns.xf) : XF };
       act = np; pre = null;
       players[np].setVolume(vol = Math.max(pre0vol, level(fadeIn(ns, (pos(np) ?? ns.start) + ahead))));
       fadeOut();                                           // 上一段這一拍也要照斜線降, 不要停一拍
@@ -699,7 +722,7 @@ const coverV = first && !first.gap ? first.v : '';
       if (!out) return;
       const op = players[out.p], ot = pos(out.p) ?? out.end, ost = op.getPlayerState(), lt = lastT[out.p];
       lastT[out.p] = ot;
-      const ov = out.v = Math.min(out.v, level((out.end - ot - ahead) / XF));   // 只降不升
+      const ov = out.v = Math.min(out.v, level((out.end - ot - ahead) / out.x));   // 只降不升
       op.setVolume(ov);
       if (ov === 0 || ot >= out.end || (ost !== 1 && ost !== 3) || ot < lt - 1) stopFade();
     }
@@ -720,7 +743,7 @@ const coverV = first && !first.gap ? first.v : '';
     function recover() {
       const s = segs[k];
       if (s.gap) return;
-      const line = Math.min(s.to, Math.max(s.from, curLine));
+      const line = s.fill ? s.from : Math.min(s.to, Math.max(s.from, Math.round(curLine)));
       bad.add(s.v);
       const head: FLSeg[] = segs.slice(0, k);
       if (line > s.from) { const e = s.cues.find(c => c[0] === line)![1] - .05; head.push({ ...s, to: line - 1, end: e, safe: e, sung: undefined }); }
@@ -832,18 +855,23 @@ const coverV = first && !first.gap ? first.v : '';
           if (t >= gate - 0.01) { p.unMute(); gate = null; vol = -1; }
           else if (st === 1 && t < gate - 1 && !gateFix) { gateFix = true; seek(act, gate); }   // 還是從 0 播起了: 拉回切入點一次
         }
-        let l = s.from;
-        for (const [line, ct] of s.cues) if (t >= ct - .1) l = line;
-        setLine(l);
-        root.dispatchEvent(new CustomEvent('flp:line', { detail: l }));
+        if (s.fill) setLine(s.from - .5);                  // 補的段落: 沒有歌詞, 停在前後兩句中間
+        else {
+          let l = s.from;
+          for (const [line, ct] of s.cues) if (t >= ct - .1) l = line;
+          setLine(l);
+          root.dispatchEvent(new CustomEvent('flp:line', { detail: l }));
+        }
         const c = clip(act, s);                            // 切點用影片實際長度封頂
         if (t >= c.end - LEAD) preroll(k + 1);
         const nx = segs[k + 1], mine = !!pre && pre.n === k + 1 && !!nx && !nx.gap;
         // 提早 lat + 重疊 按下一段的播放; 快到了就用 setTimeout 對準, 不等下一次計時器
+        // 下一段前面要空一小段 (兩邊都沒有聲音的洞, 留等長的空白拍子才不亂): 晚這麼久才按; 這段會先播完停住, 所以計時器要提早設好
+        const gapNext = mine ? (nx as RealSeg).pause ?? 0 : 0;
         if (mine && pre!.parked && !pre!.fired && !parkedNow) {
-          const fireAt = c.end - lat - overlapOf(nx as RealSeg);
+          const fireAt = c.end - lat - overlapOf(nx as RealSeg) + gapNext;
           if (t >= fireAt) fire(t);
-          else if (!fireTimer && fireAt - t < 0.08) fireTimer = window.setTimeout(() => {
+          else if (!fireTimer && fireAt - t < 0.08 + gapNext) fireTimer = window.setTimeout(() => {
             fireTimer = 0; if (pre && pre.n === k + 1 && !paused) fire(pos(act) ?? fireAt);
           }, (fireAt - t) / SPEED * 1000);
         }
@@ -867,12 +895,17 @@ const coverV = first && !first.gap ? first.v : '';
         const waitNext = !!nx && !nx.gap && !(mine && pre!.blocked && !pre!.parked);   // 預載被擋的等也不會來: 不多播, 在 end 就切
         const limit = fired ? pre!.oe! : ready2 ? c.end : waitNext ? Math.min(c.safe, c.end + HOLD) : c.end;
         // 最後一段只淡人聲唱完後的尾巴 (影片唱完就結束的只留一點防喀聲, 不提早淡到最後一個字)
-        const fo = k === segs.length - 1 ? Math.min(FADE_END, Math.max(0.05, c.end - Math.min(s.sung ?? c.end - FADE_END, c.end))) : FADE;
+        const fo = k === segs.length - 1 ? Math.min(FADE_END, Math.max(0.05, c.end - Math.min(s.sung ?? c.end - FADE_END, c.end)))
+          : nx && !nx.gap && nx.xf != null ? Math.max(0.03, nx.xf) : FADE;
         let v = level(Math.min(fadeIn(s, t + ahead), (limit - t - ahead) / fo));
         curLim = (limit - t - ahead) / fo < 1 ? limit : Infinity;
         if (fired && vol >= 0) v = Math.min(v, vol);       // 下一段按了播放之後, 這段只會越來越小聲
         if (v !== vol) { vol = v; p.setVolume(v); }
         if (t >= limit || st === 0) {
+          if (gapNext && mine && pre!.parked && !pre!.fired && fireTimer) {     // 空白中: 這段停住 (嵌入的 Shorts 播到片尾會自己從頭再播), 等計時器
+            if (!pre!.held) { pre!.held = true; p.setVolume(vol = 0); p.pauseVideo(); }
+            return;
+          }
           root.dispatchEvent(new CustomEvent('flp:cut', { detail: { seg: k, at: t, end: s.end } }));
           return go(k + 1);
         }
@@ -922,7 +955,7 @@ const coverV = first && !first.gap ? first.v : '';
     q('[data-next]').addEventListener('click', () => { if (k >= 0) jump(k + 1); });
     track.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('.flp-seg'); if (b) jump(+b.dataset.i!); });
     list.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('.flp-it'); if (b) jump(+b.dataset.i!); });
-    lyrIn.addEventListener('click', e => { const l = (e.target as Element).closest<HTMLElement>('.flp-ln'); if (l?.dataset.n) jump(+l.dataset.n); });
+    lyrIn.addEventListener('click', e => { const l = (e.target as Element).closest<HTMLElement>('.flp-ln, .flp-fill'); if (l?.dataset.n) jump(+l.dataset.n); });
 
     build(plan(song, bad));
     setLine(-1);

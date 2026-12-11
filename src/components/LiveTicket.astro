@@ -11,7 +11,7 @@ import { coverAt } from '../lib/covers';
 
 interface Props { song: FLSong }
 const { song } = Astro.props;
-const segs = plan(song).flatMap(s => s.gap ? [] : [{ from: s.from, to: s.to }]);
+const segs = plan(song).flatMap(s => s.gap || s.fill ? [] : [{ from: s.from, to: s.to }]);   // 補的前奏 / 間奏 / 尾奏不算段
 const nonLive = summary(song).nonLive > 0;
 // 底紋可以換成「現場最常唱到的一句」: 看有幾支現場 shorts 唱到這一句; 太短、太長、純英文的不挑
 const sung = new Map<number, number>();

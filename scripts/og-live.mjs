@@ -60,7 +60,8 @@ export const frameKey = seg => `${seg.v}_${Math.floor(seg.start)}`;
 
 /** 接得完的歌, 每首列出它的段落 (跟 /live/full/<id>/ 用同一個 plan()) */
 export async function songs() {
-  const { plan, summary } = await import('../src/lib/fullLive.ts');
+  // 底片條畫的是「哪幾支影片各唱哪一段」: 用 basePlan (照原版時間軸接好的版本切點不同、還多了補的段落, 畫面不必跟著重挑)
+  const { basePlan: plan, summary } = await import('../src/lib/fullLive.ts');
   return readJson(path.join(ROOT, 'src/data/full_live.json')).songs
     .filter(s => summary(s).complete)
     .map(s => {
