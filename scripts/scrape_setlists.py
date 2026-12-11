@@ -150,6 +150,11 @@ def download_cover(url: str, playlist_id: str) -> str | None:
         print(f'  ⚠ cover fetch err: {e}', file=sys.stderr)
         return None
     ext = 'webp' if 'webp' in ctype else 'jpg' if 'jpeg' in ctype or 'jpg' in ctype else 'png' if 'png' in ctype else 'img'
+    # 圖床同一張圖有時回 jpg、有時回 webp: 已經有 jpg / png 就沿用, 不讓資料裡的封面路徑每天換副檔名
+    if ext == 'webp':
+        for old in ('jpg', 'png'):
+            if (COVERS_DIR / f'{playlist_id}.{old}').exists():
+                return f'/setlists/covers/{playlist_id}.{old}'
     dest = COVERS_DIR / f'{playlist_id}.{ext}'
     dest.write_bytes(buf)
     return f'/setlists/covers/{dest.name}'

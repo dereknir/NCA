@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { webpOf } from '../src/lib/images';
 
 // 縮小版的圖 (/img/... WebP、歌詞頁播放模式的封面背景) 都要真的載得到, 不能是破圖
 test('setlist 巡演封面用 WebP 縮圖且載得到', async ({ page }) => {
@@ -23,6 +24,13 @@ test('setlist 頁不再直接載原圖, 縮圖寬度不超過 224', async ({ pag
   await img.scrollIntoViewIfNeeded();
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
   expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeLessThanOrEqual(224);
+});
+
+test('封面來源是 jpg、png 或 webp 都換成縮圖; 不在清單裡的資料夾不動', () => {
+  // 抓巡演封面時圖床有時回 jpg、有時回 webp, 資料裡的副檔名會跟著變
+  for (const ext of ['jpg', 'jpeg', 'png', 'webp']) expect(webpOf(`/setlists/covers/abc.${ext}`)).toBe('/img/setlists/covers/abc.webp');
+  expect(webpOf('/covers/nishina/x.jpg')).toBe('/covers/nishina/x.jpg');
+  expect(webpOf(undefined)).toBeUndefined();
 });
 
 test('運作方式頁的分享圖維持原本的 png (社群平台不一定吃 WebP)', async ({ page }) => {

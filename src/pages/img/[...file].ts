@@ -9,17 +9,22 @@ import { IMAGE_DIRS } from '../../lib/images';
 const PUBLIC = path.join(process.cwd(), 'public');
 
 export function getStaticPaths() {
-  const paths = Object.entries(IMAGE_DIRS).flatMap(([dir, width]) =>
-    readdirSync(path.join(PUBLIC, dir))
-      .filter(f => /\.(jpe?g|png)$/i.test(f))
+  const paths = Object.entries(IMAGE_DIRS).flatMap(([dir, width]) => {
+    const all = readdirSync(path.join(PUBLIC, dir));
+    const base = (f: string) => f.replace(/\.[^.]+$/, '');
+    const hasOther = new Set(all.filter(f => /\.(jpe?g|png)$/i.test(f)).map(base));
+    // 來源: jpg / png; 同一張圖只有 webp 的 (抓的時候圖床只回 webp) 就拿 webp 當來源
+    return all
+      .filter(f => /\.(jpe?g|png)$/i.test(f) || (/\.webp$/i.test(f) && !hasOther.has(base(f))))
       .map(f => {
         // 網址會被解碼, 檔名有 % # ? 就對不回來; 直接擋下, 不要等上線才發現破圖
         if (/[%#?]/.test(f)) throw new Error(`public/${dir}/${f}: 檔名不能有 % # ?, 請改名`);
         return {
-          params: { file: `${dir}/${f.replace(/\.(jpe?g|png)$/i, '.webp')}` },
+          params: { file: `${dir}/${f.replace(/\.(jpe?g|png|webp)$/i, '.webp')}` },
           props: { src: path.join(PUBLIC, dir, f), width },
         };
-      }));
+      });
+  });
   // x.jpg 跟 x.png 會撞成同一個 x.webp, 其中一張會被默默丟掉
   const seen = new Set<string>();
   for (const p of paths) {
