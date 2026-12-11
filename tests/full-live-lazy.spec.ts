@@ -90,7 +90,11 @@ async function boot(page: Page, made = 2) {
   await expect.poll(async () => (await yt(page))?.made ?? 0).toBe(made);
   await run(page, 100);
 }
-const segs = (page: Page) => page.evaluate(() => JSON.parse(document.querySelector<HTMLElement>('[data-flp]')!.dataset.song!).shorts.map((s: { v: string }) => s.v) as string[]);
+// 這首歌會用到的影片: shorts, 加上補前奏 / 間奏 / 尾奏用的 (不在 shorts 裡的長片、錄音室版)
+const segs = (page: Page) => page.evaluate(() => {
+  const s = JSON.parse(document.querySelector<HTMLElement>('[data-flp]')!.dataset.song!);
+  return [...s.shorts.map((x: { v: string }) => x.v), ...Object.keys(s.tl?.src ?? {})] as string[];
+});
 
 test('剛開頁: 不碰 YouTube 播放器 (只有縮圖), 舞台上是封面 + 播放鈕', async ({ page }) => {
   const net = await stub(page);

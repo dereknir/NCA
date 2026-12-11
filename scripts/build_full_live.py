@@ -15,6 +15,8 @@ build_full_live.py — 完整 Live 的素材 → src/data/full_live.json
                                            cuts = 人工確認過的切點 {歌: {影片: {in: {句: 秒}, out: {句: 秒}}}} (→ ci / co)
                                            avoid = 不准用某支影片唱的句子 {歌: {影片: [句]}} (→ no)
   data/full_live_vocals.json     人聲分離量到的起音 / 唱完時間 (scripts/full_live_vocals.py), 決定切點用
+  data/full_live_timeline.json   照原版時間軸接好的段落 (scripts/experiments/live_timeline/tl_export.py; → songs[].tl):
+                                 切點對過拍、補上前奏 / 間奏 / 尾奏。網站的排法跟它算的時候一樣才會採用 (fullLive.ts 的 plan())
 寫:
   src/data/full_live.json        { songs: [{ id, title, lines, L, shorts }] }
     L       每句大概多長 (秒): 只用 live 量 (同一支 short 相鄰兩句的時間差取中位數),
@@ -39,6 +41,7 @@ LYRICS = ROOT / "data" / "lyrics.json"
 DURS = ROOT / "data" / "short_durations.json"
 OVERRIDES = ROOT / "data" / "full_live_overrides.json"
 VOCALS = ROOT / "data" / "full_live_vocals.json"
+TIMELINE = ROOT / "data" / "full_live_timeline.json"
 OUT = ROOT / "src" / "data" / "full_live.json"
 
 
@@ -66,6 +69,7 @@ def main():
     ends, skips, extras = overrides.get("ends", {}), overrides.get("skip", {}), overrides.get("extra", {})
     cuts, avoid = overrides.get("cuts", {}), overrides.get("avoid", {})
     vocals = json.loads(VOCALS.read_text(encoding="utf-8")) if VOCALS.exists() else {}
+    timeline = json.loads(TIMELINE.read_text(encoding="utf-8")).get("songs", {}) if TIMELINE.exists() else {}
     used = set()
 
     songs = []
@@ -138,6 +142,8 @@ def main():
         skip = sorted(l for l in skips.get(sid, {}).get("lines", []) if 0 <= l < n)
         if skip:
             entry["skip"] = skip
+        if sid in timeline:
+            entry["tl"] = timeline[sid]
         songs.append(entry)
     for v in sorted(set(ends) - used):
         print(f"⚠ overrides 的 {v} 沒有用到 (不在素材裡或對不上)")
