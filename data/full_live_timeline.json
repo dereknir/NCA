@@ -1,0 +1,270 @@
+{
+  "_doc": "照原版時間軸接好的完整 Live (scripts/experiments/live_timeline/tl_export.py 產生, 不要手改)。src/lib/fullLive.ts 的 plan() 在 base 跟現在的排法一樣時採用; 欄位說明見那邊的 FLTimeline。",
+  "songs": {
+    "nishina-1999": {
+      "base": [["gDF-LZoLiIY",0,2],["-lh3w-Ga-eU",3,5],["fbO_LaVBwEk",6,10],["h_-F7gG4dBE",11,13],["x533JTqkIyw",14,18],["mWiZXo_3G_o",19,29]],
+      "segs": [
+        {"v":"TeuPvwydq0A","s":14.43,"e":30.63,"f":"intro"},
+        {"v":"gDF-LZoLiIY","s":0.01,"e":22.61,"b":[0,0],"x":0.03},
+        {"v":"-lh3w-Ga-eU","s":0.0,"e":21.38,"b":[1,1],"x":0.03},
+        {"v":"fbO_LaVBwEk","s":0.45,"e":31.46,"b":[2,2],"x":0.06},
+        {"v":"TeuPvwydq0A","s":105.47,"e":111.31,"f":"inter","x":0.03},
+        {"v":"h_-F7gG4dBE","s":0.0,"e":21.09,"b":[3,3],"x":0.03},
+        {"v":"x533JTqkIyw","s":0.26,"e":26.84,"b":[4,4],"x":0.06},
+        {"v":"TeuPvwydq0A","s":158.89,"e":161.43,"f":"inter","x":0.03},
+        {"v":"mWiZXo_3G_o","s":0.0,"e":54.66,"b":[5,5],"x":0.03},
+        {"v":"TeuPvwydq0A","s":216.05,"e":259.76,"f":"outro","x":0.03}
+      ],
+      "src": {"TeuPvwydq0A": {"title": "1999 from tour 2024 Feeling", "type": "live", "dur": 295}}
+    },
+    "nishina-ainikoi": {
+      "base": [["6v2_cGwqtvA",0,6],["cpECB2X9xc8",7,12],["-exeN8x1R4Y",13,23]],
+      "segs": [
+        {"v":"LJD5uIE8ZVw","s":2709.87,"e":2720.2,"f":"intro"},
+        {"v":"6v2_cGwqtvA","s":0.01,"e":18.62,"b":[0,0],"x":0.03},
+        {"v":"cpECB2X9xc8","s":0.0,"e":21.02,"b":[1,1],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":2766.36,"e":2777.67,"f":"inter","x":0.03},
+        {"v":"-exeN8x1R4Y","s":0.0,"e":35.72,"b":[2,2],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":2814.06,"e":2817.08,"f":"outro","x":0.03}
+      ],
+      "src": {"LJD5uIE8ZVw": {"title": "hatsu @Zepp Tokyo 2021.6.25", "type": "live", "dur": 2870}}
+    },
+    "nishina-bugs": {
+      "base": [["olx_iPtT8g8",0,2],["TKWzYvIvokY",3,9],["W_UDbng2XQI",10,18],["NGeVP5i6Uts",19,23],["Qmrp0AnqIoc",24,25],["mAZU_hPXe04",26,26],["bSamfX3zqjU",27,30],["m8pxw2GNhoo",31,35],["FFkHaIUKK1I",36,39],["mHCLUW4lEHs",40,42],["uspHpy2t1QM",43,46]],
+      "segs": [
+        {"v":"1_iaVUcjyP0","s":0.5,"e":15.92,"f":"intro"},
+        {"v":"olx_iPtT8g8","s":0.16,"e":15.38,"b":[0,0],"x":0.03},
+        {"v":"TKWzYvIvokY","s":0.02,"e":26.54,"b":[1,1],"x":0.06},
+        {"v":"W_UDbng2XQI","s":0.25,"e":36.62,"b":[2,2],"x":0.06},
+        {"v":"1_iaVUcjyP0","s":93.82,"e":99.49,"f":"inter","x":0.03},
+        {"v":"NGeVP5i6Uts","s":0.0,"e":23.14,"b":[3,3],"x":0.03},
+        {"v":"Qmrp0AnqIoc","s":10.16,"e":23.91,"b":[4,4],"x":0.06},
+        {"v":"mAZU_hPXe04","s":23.41,"e":28.53,"b":[5,5],"x":0.03},
+        {"v":"bSamfX3zqjU","s":0.03,"e":16.26,"b":[6,6],"x":0.06},
+        {"v":"m8pxw2GNhoo","s":0.0,"e":19.23,"b":[7,7],"x":0.06},
+        {"v":"FFkHaIUKK1I","s":0.0,"e":18.57,"b":[8,8],"p":0.56},
+        {"v":"mHCLUW4lEHs","s":4.9,"e":15.32,"b":[9,9],"x":0.03},
+        {"v":"uspHpy2t1QM","s":15.16,"e":36.48,"b":[10,10],"x":0.06},
+        {"v":"1_iaVUcjyP0","s":227.47,"e":236.8,"f":"outro","x":0.03}
+      ],
+      "src": {"1_iaVUcjyP0": {"title": "bugs【Official Video】", "type": "mv", "dur": 250}}
+    },
+    "nishina-centi": {
+      "base": [["oLhK4XvWTbs",0,2],["-8ySuUJZojo",3,4],["ggIha8LXPY8",5,11],["21kI33SYyL0",12,17],["z4Uv7jnAM1k",18,31],["uy2FPhmmYgY",32,36]],
+      "segs": [
+        {"v":"LJD5uIE8ZVw","s":1308.29,"e":1326.08,"f":"intro"},
+        {"v":"oLhK4XvWTbs","s":0.01,"e":15.92,"b":[0,0],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":1341.95,"e":1345.66,"f":"inter","x":0.03},
+        {"v":"-8ySuUJZojo","s":0.01,"e":10.29,"b":[1,1],"x":0.03},
+        {"v":"ggIha8LXPY8","s":0.02,"e":36.11,"b":[2,2],"x":0.06},
+        {"v":"LJD5uIE8ZVw","s":1391.91,"e":1404.07,"f":"inter","x":0.03},
+        {"v":"21kI33SYyL0","s":0.94,"e":39.46,"b":[3,3],"x":0.03},
+        {"v":"z4Uv7jnAM1k","s":0.0,"e":58.7,"b":[4,4],"x":0.03},
+        {"v":"uy2FPhmmYgY","s":0.0,"e":27.44,"b":[5,5],"p":0.29},
+        {"v":"LJD5uIE8ZVw","s":1528.93,"e":1542.89,"f":"outro","x":0.03}
+      ],
+      "src": {"LJD5uIE8ZVw": {"title": "hatsu @Zepp Tokyo 2021.6.25", "type": "live", "dur": 2870}}
+    },
+    "nishina-cranberry-jam": {
+      "base": [["jLkFCbubHBs",0,18],["JkkSrcZAmyQ",19,24],["fErwsGkLAno",25,34],["Nm6gEcKL__I",35,37],["y9NCx6yz45k",38,47],["m_mdQwqyx4A",48,48]],
+      "segs": [
+        {"v":"X6Vhe0Ke7JU","s":2.36,"e":12.08,"f":"intro"},
+        {"v":"jLkFCbubHBs","s":0.01,"e":49.22,"b":[0,0],"x":0.03},
+        {"v":"JkkSrcZAmyQ","s":11.44,"e":39.76,"b":[1,1],"x":0.03},
+        {"v":"fErwsGkLAno","s":0.0,"e":20.71,"b":[2,2],"x":0.03},
+        {"v":"Nm6gEcKL__I","s":4.43,"e":30.6,"b":[3,3],"x":0.03},
+        {"v":"y9NCx6yz45k","s":7.22,"e":28.62,"b":[4,4],"x":0.06},
+        {"v":"m_mdQwqyx4A","s":21.91,"e":37.0,"b":[5,5],"x":0.06}
+      ],
+      "src": {"X6Vhe0Ke7JU": {"title": "ライブ「クランベリージャムをかけて」nishina ''with cranberry jam''", "type": "live", "dur": 173}}
+    },
+    "nishina-darling": {
+      "base": [["8iK9267tGJk",0,9],["_q08q1c7ngw",10,14],["AOo5HT9AiaA",15,17],["my5a_X0SSEo",18,24],["AX3BoL7yXqM",25,28]],
+      "segs": [
+        {"v":"b4eP4Nb0Hww","s":39.16,"e":54.01,"f":"intro"},
+        {"v":"8iK9267tGJk","s":0.1,"e":52.52,"b":[0,0],"x":0.03},
+        {"v":"_q08q1c7ngw","s":4.03,"e":33.02,"b":[1,1],"x":0.03},
+        {"v":"b4eP4Nb0Hww","s":135.31,"e":149.7,"f":"inter","x":0.03},
+        {"v":"AOo5HT9AiaA","s":0.0,"e":13.42,"b":[2,2],"x":0.03},
+        {"v":"my5a_X0SSEo","s":0.0,"e":40.59,"b":[3,3],"x":0.03},
+        {"v":"AX3BoL7yXqM","s":8.37,"e":36.02,"b":[4,4],"x":0.03},
+        {"v":"b4eP4Nb0Hww","s":233.44,"e":271.82,"f":"outro","x":0.03}
+      ],
+      "src": {"b4eP4Nb0Hww": {"title": "Billboard JAPAN | TikTok『NEXT FIRE』", "type": "live", "dur": 1036}}
+    },
+    "nishina-haru-ichiban": {
+      "base": [["MQT-0JtjO08",0,4],["N99uEDjAj3g",5,12],["tVP-zhXR37o",13,22],["B_vKXSdRlKw",23,26]],
+      "segs": [
+        {"v":"MQT-0JtjO08","s":0.02,"e":33.56,"b":[0,0]},
+        {"v":"N99uEDjAj3g","s":12.17,"e":56.46,"b":[1,1],"x":0.06},
+        {"v":"X_jxaIa35C4","s":26.31,"e":28.97,"f":"inter","x":0.03},
+        {"v":"tVP-zhXR37o","s":0.0,"e":57.2,"b":[2,2],"x":0.03},
+        {"v":"B_vKXSdRlKw","s":7.12,"e":59.61,"b":[3,3],"x":0.06},
+        {"v":"HY-__dxa0B4","s":182.81,"e":192.0,"f":"outro","x":0.03}
+      ],
+      "src": {"HY-__dxa0B4": {"title": "春一番【Official Video】", "type": "mv", "dur": 215}}
+    },
+    "nishina-heavy-smoke": {
+      "base": [["BsP49LMUV1o",0,2],["LJD5uIE8ZVw",3,13],["fTqOzhiUQ9A",14,19],["DwosH0yJrwY",20,26],["GlvsnECD22A",27,34],["b4eP4Nb0Hww",35,39]],
+      "segs": [
+        {"v":"b4eP4Nb0Hww","s":719.52,"e":734.38,"f":"intro"},
+        {"v":"BsP49LMUV1o","s":0.01,"e":19.83,"b":[0,0],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":2432.99,"e":2508.2,"b":[1,1],"x":0.06},
+        {"v":"fTqOzhiUQ9A","s":0.0,"e":34.52,"b":[2,2],"x":0.03},
+        {"v":"DwosH0yJrwY","s":6.69,"e":54.55,"b":[3,3],"x":0.03},
+        {"v":"GlvsnECD22A","s":0.0,"e":34.41,"b":[4,4],"x":0.03},
+        {"v":"b4eP4Nb0Hww","s":949.07,"e":1009.26,"b":[5,5],"x":0.06}
+      ]
+    },
+    "nishina-its-a-piece-of-cake": {
+      "base": [["eh328F2NYdc",0,7],["yJQzGwa83Hk",8,11],["OXH0e7biFaM",12,22],["yJQzGwa83Hk",23,25],["szHj8or2uvk",26,30],["X1HcFMRKx9Y",31,37]],
+      "segs": [
+        {"v":"eh328F2NYdc","s":0.02,"e":27.12,"b":[0,0]},
+        {"v":"yJQzGwa83Hk","s":31.55,"e":60.7,"b":[1,1],"x":0.03},
+        {"v":"OXH0e7biFaM","s":0.0,"e":43.72,"b":[2,2],"x":0.03},
+        {"v":"yJQzGwa83Hk","s":102.83,"e":127.27,"b":[3,3],"x":0.03},
+        {"v":"szHj8or2uvk","s":0.0,"e":20.03,"b":[4,4],"x":0.03},
+        {"v":"X1HcFMRKx9Y","s":3.43,"e":27.62,"b":[5,5],"x":0.06},
+        {"v":"yJQzGwa83Hk","s":172.74,"e":193.58,"f":"outro","x":0.03}
+      ]
+    },
+    "nishina-kedamono-no-friends": {
+      "base": [["n7vrYbmqvRM",0,3],["DoaQAZ53Em4",4,7],["Mtlm25QFbHo",8,14],["RhOve0wzJqA",15,16],["Tr7rzJIIS1g",17,27],["hjaFq_wu3Is",28,41],["CvrCP5uWWNE",42,45]],
+      "segs": [
+        {"v":"LJD5uIE8ZVw","s":518.13,"e":527.49,"f":"intro"},
+        {"v":"n7vrYbmqvRM","s":0.0,"e":20.46,"b":[0,0],"x":0.03},
+        {"v":"DoaQAZ53Em4","s":0.07,"e":24.94,"b":[1,1],"x":0.06},
+        {"v":"Mtlm25QFbHo","s":2.15,"e":23.91,"b":[2,2],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":594.47,"e":602.24,"f":"inter","x":0.03},
+        {"v":"RhOve0wzJqA","s":0.0,"e":11.15,"b":[3,3],"x":0.03},
+        {"v":"Tr7rzJIIS1g","s":5.12,"e":52.66,"b":[4,4],"x":0.06},
+        {"v":"hjaFq_wu3Is","s":2.78,"e":40.06,"b":[5,5],"x":0.06},
+        {"v":"CvrCP5uWWNE","s":0.0,"e":21.82,"b":[6,6],"x":0.06},
+        {"v":"LJD5uIE8ZVw","s":719.73,"e":728.43,"f":"outro","x":0.03}
+      ],
+      "src": {"LJD5uIE8ZVw": {"title": "hatsu @Zepp Tokyo 2021.6.25", "type": "live", "dur": 2870}}
+    },
+    "nishina-mashiro": {
+      "base": [["9_n18zubxsQ",0,11],["LJD5uIE8ZVw",12,12],["8aArcyYUvTI",13,18],["pgDkCw7b57c",19,25],["LJD5uIE8ZVw",26,26],["ng-nBoPt7oY",27,32]],
+      "segs": [
+        {"v":"LJD5uIE8ZVw","s":40.87,"e":62.25,"f":"intro"},
+        {"v":"9_n18zubxsQ","s":0.01,"e":58.02,"b":[0,0],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":120.2,"e":145.66,"b":[1,1],"x":0.03},
+        {"v":"8aArcyYUvTI","s":0.19,"e":20.09,"b":[2,2],"x":0.06},
+        {"v":"pgDkCw7b57c","s":7.41,"e":52.57,"b":[3,3],"x":0.06},
+        {"v":"LJD5uIE8ZVw","s":210.51,"e":232.99,"b":[4,4],"x":0.06},
+        {"v":"ng-nBoPt7oY","s":0.0,"e":36.41,"b":[5,5],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":269.33,"e":280.69,"f":"outro","x":0.03}
+      ]
+    },
+    "nishina-plum": {
+      "base": [["ADHMVgHsn80",0,4],["6Kd781e8scA",5,16],["k_P5u6fx460",17,19],["tAK48pB_8c4",20,26],["cwQTqCCo4pw",27,36]],
+      "segs": [
+        {"v":"ADHMVgHsn80","s":0.02,"e":22.41,"b":[0,0]},
+        {"v":"kUoyHHcUZL0","s":23.33,"e":31.8,"f":"inter","x":0.03},
+        {"v":"6Kd781e8scA","s":0.0,"e":40.83,"b":[1,1],"x":0.03},
+        {"v":"k_P5u6fx460","s":0.06,"e":10.26,"b":[2,2],"x":0.06},
+        {"v":"tAK48pB_8c4","s":0.06,"e":34.01,"b":[3,3],"x":0.06},
+        {"v":"kUoyHHcUZL0","s":116.6,"e":136.29,"f":"inter","x":0.03},
+        {"v":"cwQTqCCo4pw","s":2.9,"e":60.12,"b":[4,4],"x":0.03},
+        {"v":"kUoyHHcUZL0","s":193.45,"e":198.2,"f":"outro","x":0.03}
+      ],
+      "src": {"kUoyHHcUZL0": {"title": "plum【Official Video】", "type": "mv", "dur": 208}}
+    },
+    "nishina-rendezvous": {
+      "base": [["7V3yydJunss",0,4],["5ph18LjfOe0",5,9],["DKMwtEGWRzM",10,13],["CX_uJCYVc5M",14,19],["XtoXGR5xpWw",20,27],["fiBdM0Jr7IY",28,32],["HbkTRANKCrw",33,37]],
+      "segs": [
+        {"v":"LJD5uIE8ZVw","s":1048.06,"e":1059.09,"f":"intro"},
+        {"v":"7V3yydJunss","s":0.01,"e":28.19,"b":[0,0],"x":0.03},
+        {"v":"5ph18LjfOe0","s":0.0,"e":20.98,"b":[1,1],"p":0.25},
+        {"v":"LJD5uIE8ZVw","s":1106.61,"e":1132.89,"f":"inter","x":0.03},
+        {"v":"DKMwtEGWRzM","s":0.15,"e":21.89,"b":[2,2],"x":0.03},
+        {"v":"CX_uJCYVc5M","s":0.1,"e":21.78,"b":[3,3],"x":0.06},
+        {"v":"LJD5uIE8ZVw","s":1176.18,"e":1182.45,"f":"inter","x":0.03},
+        {"v":"XtoXGR5xpWw","s":0.0,"e":34.74,"b":[4,4],"x":0.03},
+        {"v":"fiBdM0Jr7IY","s":11.14,"e":29.02,"b":[5,5],"x":0.06},
+        {"v":"LJD5uIE8ZVw","s":1235.03,"e":1239.36,"f":"inter","x":0.03},
+        {"v":"HbkTRANKCrw","s":0.0,"e":23.02,"b":[6,6],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":1262.32,"e":1281.12,"f":"outro","x":0.03}
+      ],
+      "src": {"LJD5uIE8ZVw": {"title": "hatsu @Zepp Tokyo 2021.6.25", "type": "live", "dur": 2870}}
+    },
+    "nishina-seiran-yuuei": {
+      "base": [["SKOITeZKDcI",0,7],["fyWT9erHnW4",8,11],["GUCDBTtejRE",12,17],["juS-Zax78OY",18,20],["wF9oCsyWkkQ",21,24]],
+      "segs": [
+        {"v":"UMRtw9HA_iM","s":0.6,"e":11.16,"f":"intro"},
+        {"v":"SKOITeZKDcI","s":0.01,"e":54.87,"b":[0,0],"x":0.03},
+        {"v":"fyWT9erHnW4","s":0.06,"e":28.02,"b":[1,1],"x":0.06},
+        {"v":"UMRtw9HA_iM","s":93.91,"e":103.41,"f":"inter","x":0.03},
+        {"v":"GUCDBTtejRE","s":0.0,"e":41.27,"b":[2,2],"x":0.03},
+        {"v":"juS-Zax78OY","s":0.08,"e":19.9,"b":[3,3],"x":0.03},
+        {"v":"wF9oCsyWkkQ","s":6.18,"e":37.02,"b":[4,4],"x":0.06},
+        {"v":"UMRtw9HA_iM","s":195.19,"e":220.1,"f":"outro","x":0.03}
+      ],
+      "src": {"UMRtw9HA_iM": {"title": "青藍遊泳【Official Video】", "type": "mv", "dur": 237}}
+    },
+    "nishina-tokyo-marble": {
+      "base": [["lzkyL0FN6l8",0,3],["ywQUAzp4ikQ",4,8],["yLy4iFt1sUo",9,10],["w2QTMR9UK_U",11,17],["mhetfzwp70o",18,22],["srZc-qtQ380",23,33],["rSZR2WQmgt4",34,45]],
+      "segs": [
+        {"v":"ywQUAzp4ikQ","s":0.9,"e":18.45,"f":"intro"},
+        {"v":"lzkyL0FN6l8","s":0.01,"e":16.91,"b":[0,0],"x":0.03},
+        {"v":"ywQUAzp4ikQ","s":35.27,"e":59.49,"b":[1,1],"x":0.03},
+        {"v":"yLy4iFt1sUo","s":0.04,"e":13.24,"b":[2,2],"x":0.06},
+        {"v":"w2QTMR9UK_U","s":0.75,"e":42.2,"b":[3,3],"x":0.06},
+        {"v":"mhetfzwp70o","s":4.43,"e":35.54,"b":[4,4],"x":0.06},
+        {"v":"srZc-qtQ380","s":0.78,"e":37.07,"b":[5,5],"x":0.06},
+        {"v":"rSZR2WQmgt4","s":0.19,"e":38.31,"b":[6,6],"x":0.06},
+        {"v":"ywQUAzp4ikQ","s":219.31,"e":237.0,"f":"outro","x":0.03}
+      ]
+    },
+    "nishina-toumei-na-kuro": {
+      "base": [["LJD5uIE8ZVw",0,5],["jrwkFm2OrsE",6,13],["NafuNc5URI4",14,20],["5W2EjIRxdzs",21,31],["b7EU1PO2LUk",32,39]],
+      "segs": [
+        {"v":"LJD5uIE8ZVw","s":1940.56,"e":1986.74,"b":[0,0]},
+        {"v":"jrwkFm2OrsE","s":0.0,"e":46.57,"b":[1,1],"x":0.03},
+        {"v":"NafuNc5URI4","s":0.14,"e":25.02,"b":[2,2],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":2059.3,"e":2072.64,"f":"inter","x":0.03},
+        {"v":"5W2EjIRxdzs","s":0.12,"e":44.24,"b":[3,3],"x":0.03},
+        {"v":"b7EU1PO2LUk","s":0.19,"e":33.52,"b":[4,4],"x":0.06},
+        {"v":"LJD5uIE8ZVw","s":2151.19,"e":2164.92,"f":"outro","x":0.03}
+      ]
+    },
+    "nishina-u-plus": {
+      "base": [["b3Fxtm51Hos",0,11],["ayMOZg9izb0",12,17],["Cr71z5Vjen4",18,21],["ghRIb7UAlKU",22,36]],
+      "segs": [
+        {"v":"b3Fxtm51Hos","s":0.0,"e":46.72,"b":[0,0]},
+        {"v":"LJD5uIE8ZVw","s":2229.36,"e":2233.44,"f":"inter","x":0.03},
+        {"v":"ayMOZg9izb0","s":0.0,"e":19.71,"b":[1,1],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":2253.11,"e":2271.44,"f":"inter","x":0.03},
+        {"v":"Cr71z5Vjen4","s":0.0,"e":21.46,"b":[2,2],"x":0.03},
+        {"v":"ghRIb7UAlKU","s":0.0,"e":41.0,"b":[3,3],"x":0.03}
+      ],
+      "src": {"LJD5uIE8ZVw": {"title": "hatsu @Zepp Tokyo 2021.6.25", "type": "live", "dur": 2870}}
+    },
+    "nishina-yakan-hikou": {
+      "base": [["LJD5uIE8ZVw",0,3],["9ZcBMCP7vHY",4,4],["8wraoULZ7Jk",5,8],["LJD5uIE8ZVw",9,9],["iit8mpEtdo0",10,15],["LJD5uIE8ZVw",16,21]],
+      "segs": [
+        {"v":"LJD5uIE8ZVw","s":294.76,"e":333.7,"b":[0,0]},
+        {"v":"9ZcBMCP7vHY","s":0.0,"e":8.79,"b":[1,1],"x":0.03},
+        {"v":"8wraoULZ7Jk","s":0.01,"e":29.71,"b":[2,2],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":372.12,"e":396.76,"b":[3,3],"x":0.03},
+        {"v":"iit8mpEtdo0","s":0.0,"e":44.97,"b":[4,4],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":441.68,"e":504.2,"b":[5,5],"x":0.03}
+      ]
+    },
+    "nishina-yoru-ni-natte": {
+      "base": [["LJD5uIE8ZVw",0,3],["h9B3F3xmueg",4,5],["1MpNajQLAYQ",6,9],["LJD5uIE8ZVw",10,14],["qNIa5saS7Nw",15,20],["aoRTDbJTG28",21,24],["bTgjvzFSkCU",25,28]],
+      "segs": [
+        {"v":"LJD5uIE8ZVw","s":1672.39,"e":1708.84,"b":[0,0]},
+        {"v":"h9B3F3xmueg","s":0.02,"e":12.03,"b":[1,1],"x":0.06},
+        {"v":"1MpNajQLAYQ","s":0.0,"e":22.69,"b":[2,2],"p":0.07},
+        {"v":"LJD5uIE8ZVw","s":1743.45,"e":1781.72,"b":[3,3],"x":0.06},
+        {"v":"qNIa5saS7Nw","s":0.0,"e":37.12,"b":[4,4],"x":0.03},
+        {"v":"aoRTDbJTG28","s":25.37,"e":51.31,"b":[5,5],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":1844.69,"e":1866.63,"f":"inter","x":0.03},
+        {"v":"bTgjvzFSkCU","s":0.01,"e":25.21,"b":[6,6],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":1891.79,"e":1915.42,"f":"outro","x":0.03}
+      ]
+    }
+  }
+}

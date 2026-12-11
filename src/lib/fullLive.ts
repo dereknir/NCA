@@ -16,6 +16,10 @@
  *   long: true 的是官方長片補段 (shorts 沒拍到的句子才標), 排段時跟 shorts 一樣看待, 只是不算進「幾支 shorts」。
  * 能不能上架: 每句都有人唱到, 而且非 live 的段數不超過總段數 30% 或非 live 的句數不超過總句數 30% (任一成立)。
  *   (只看段數的話, live 段越長、總段數越少, 一兩段 MV 就超標)
+ * 照原版時間軸的接法 (song.tl): 上面排出來的是「哪一句用哪支影片」(basePlan)。切點貼著人聲, 句子之間的間奏、前奏、尾奏都沒有,
+ *   整首會比原版短兩三成。scripts/experiments/live_timeline 把每支影片對到錄音室版的時間軸, 算出每個接點少了多少音樂,
+ *   缺的用同一場的長片 (沒有就用錄音室版) 補上、切點對到拍子。算好的結果放在 song.tl, plan() 在它跟現在的 basePlan 對得上時採用;
+ *   對不上 (標記改了、影片播不了、從中間重排) 就照 basePlan, 跟以前一樣。
  * 素材由 scripts/build_full_live.py 產生 (src/data/full_live.json)。
  */
 
@@ -26,12 +30,25 @@ export interface FLShort {
   ci?: [number, number][]; co?: [number, number][];            // 人工確認過的切入 / 切出點 [句, 秒] (overrides 的 cuts)
   no?: number[];                                               // 不准用這支唱的句子 (overrides 的 avoid)
 }
-export interface FLSong { id: string; title: string; lines: { ja: string; zh: string }[]; L: number[]; shorts: FLShort[]; skip?: number[] }
+/** 照原版時間軸算好的接法 (scripts/experiments/live_timeline → data/full_live_timeline.json)
+ *  base = 算的時候 basePlan 的每一段 [影片, 第幾句, 到第幾句]; segs = 接好的段落:
+ *    b = 對到 base 的第幾段到第幾段 (同一支長片連著唱的會併成一段); 沒有 b 的是補的前奏 / 間奏 / 尾奏 (f)
+ *    s / e = 幾秒到幾秒; x = 跟上一段重疊 (交叉淡化) 幾秒, s 已經往前含了這段; p = 上一段結束後先空幾秒再進 (兩邊都沒有聲音的小洞, 拍子才不會亂)
+ *  src = 補段用到、但不在 shorts 裡的影片 */
+export interface FLTimeline {
+  base: [string, number, number][];
+  segs: { v: string; s: number; e: number; b?: [number, number]; f?: 'intro' | 'inter' | 'outro'; x?: number; p?: number }[];
+  src?: Record<string, { title: string; type: string; dur?: number }>;
+}
+export interface FLSong { id: string; title: string; lines: { ja: string; zh: string }[]; L: number[]; shorts: FLShort[]; skip?: number[]; tl?: FLTimeline }
 export type FLSeg =
   | { gap: true; from: number; to: number; len: number }
   | { gap?: false; v: string; title: string; views: number; live: boolean; kind: string; from: number; to: number;
-      start: number; end: number; safe: number; sung?: number; cues: [number, number][] };
+      start: number; end: number; safe: number; sung?: number; cues: [number, number][];
+      fill?: 'intro' | 'inter' | 'outro'; xf?: number; pause?: number };
       // safe = 下一段還沒好時, 這段最多能多播到哪 (不會播到下一句); sung = 只有整首最後一段: 人聲唱完的時間 (結尾淡出只淡這之後)
+      // fill = 補的純音樂段落 (沒有歌詞: cues 是空的, from = 下一句、to = from − 1); xf / pause 見 FLTimeline 的 x / p
+export type FLReal = Extract<FLSeg, { v: string }>;
 
 export const NON_LIVE_MAX = 0.3;
 const PRE = 0.2;                        // 沒量到起音: 從錨點前多少秒切入 (實測三成錨點比起音晚, 最多約 0.3 秒)
@@ -158,7 +175,7 @@ function endPen(s: Prepared, l: number, n: number): number {
 
 /** 從第 from 句排到最後; bad = 播不了要跳過的 videoId
  *  動態規劃: 整首一起找總成本最低的排法 (live 優先: 有 live 拍到的句子只用 live; 沒有才用其他版本, 一接得回 live 就換回去) */
-export function plan(song: FLSong, bad: Set<string> = new Set(), from = 0): FLSeg[] {
+export function basePlan(song: FLSong, bad: Set<string> = new Set(), from = 0): FLSeg[] {
   const n = song.lines.length, L = song.L, skip = new Set(song.skip ?? []);
   const pool = song.shorts.filter(s => !bad.has(s.v)).map(prep);
   const live = pool.filter(s => s.live), other = pool.filter(s => !s.live);
@@ -202,22 +219,50 @@ export function plan(song: FLSong, bad: Set<string> = new Set(), from = 0): FLSe
   return segs;
 }
 
+/** 實際要播的排法: song.tl (照原版時間軸接好的) 跟現在的 basePlan 對得上就用它, 不然就是 basePlan */
+export function plan(song: FLSong, bad: Set<string> = new Set(), from = 0): FLSeg[] {
+  const base = basePlan(song, bad, from), tl = song.tl;
+  if (!tl || from !== 0 || base.some(s => s.gap)) return base;
+  const real = base as FLReal[];
+  if (real.length !== tl.base.length || real.some((s, i) => s.v !== tl.base[i][0] || s.from !== tl.base[i][1] || s.to !== tl.base[i][2])
+    || tl.segs.some(t => bad.has(t.v))) return base;
+  let next = 0;                                              // 下一個還沒唱的句子 (補的段落掛在它前面)
+  return tl.segs.map((t, i): FLReal => {
+    const cut = { start: t.s, end: t.e, safe: t.e, ...(t.x != null ? { xf: t.x } : {}), ...(t.p ? { pause: t.p } : {}) };
+    if (t.b) {
+      const a = real[t.b[0]], z = real[t.b[1]];
+      next = z.to + 1;
+      // 最後一段接著播尾奏的: 不知道人聲唱到哪 (結尾照一般淡出); 切點沒動的才沿用原本量到的
+      return { ...a, to: z.to, cues: real.slice(t.b[0], t.b[1] + 1).flatMap(s => s.cues), ...cut,
+        sung: i === tl.segs.length - 1 && Math.abs(t.e - z.end) < 0.3 ? z.sung : undefined };
+    }
+    const sh = song.shorts.find(x => x.v === t.v), meta = tl.src?.[t.v];
+    const type = sh?.type ?? meta?.type ?? 'other';
+    return { v: t.v, title: sh?.title ?? meta?.title ?? '', views: sh?.views ?? 0, live: sh ? sh.live : type === 'live', kind: KIND[type] || '其他版本',
+      from: next, to: next - 1, cues: [], fill: t.f ?? 'inter', ...cut };
+  });
+}
+
+/** 能不能上架、非現場佔多少: 只看有唱歌的段落 (basePlan); 補的前奏 / 間奏 / 尾奏不算。段數、長度照實際要播的排法 */
 export function summary(song: FLSong) {
-  const segs = plan(song);
-  const real = segs.filter((s): s is Extract<FLSeg, { v: string }> => !s.gap);
+  const segs = basePlan(song), full = plan(song);
+  const real = segs.filter((s): s is FLReal => !s.gap);
+  const played = full.filter((s): s is FLReal => !s.gap);
   const nonLive = real.filter(s => !s.live);
   const missing = segs.filter(s => s.gap).map(s => s.from);
   const nonLiveLines = nonLive.reduce((a, s) => a + s.to - s.from + 1, 0);
   const sung = new Set(real.flatMap(s => Array.from({ length: s.to - s.from + 1 }, (_, d) => s.from + d)));
   return {
     skipped: (song.skip ?? []).filter(l => !sung.has(l)),
-    segs: real.length,
+    segs: played.filter(s => !s.fill).length,
+    fills: played.filter(s => s.fill).length,
+    studioFills: played.filter(s => s.fill && !s.live).length,
     nonLive: nonLive.length,
     nonLiveLines,
     liveShorts: song.shorts.filter(s => s.live && !s.long).length,
     longSegs: real.filter(s => song.shorts.some(x => x.long && x.v === s.v)).length,
     missing,
-    duration: segs.reduce((a, s) => a + (s.gap ? s.len : s.end - s.start), 0),
+    duration: full.reduce((a, s) => a + (s.gap ? s.len : s.end - s.start - (s.xf ?? 0) + (s.pause ?? 0)), 0),
     complete: missing.length === 0 && real.length > 0
       && (nonLive.length <= real.length * NON_LIVE_MAX || nonLiveLines <= song.lines.length * NON_LIVE_MAX),
   };
