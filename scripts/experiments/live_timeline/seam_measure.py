@@ -4,24 +4,26 @@ import json, re, os
 from pathlib import Path
 import numpy as np
 HERE = Path(__file__).parent
-m5 = json.load(open(HERE / 'studio-map5.json'))
+m5 = json.load(open(HERE / 'studio-map.json'))
 tempos = json.load(open(HERE / 'ref-tempo.json'))
-now = json.load(open(HERE / 'segs-now.json')); dflt = json.load(open(HERE / 'segs-default.json'))
-segs = {}
-for a, b in zip(now, dflt): segs.setdefault(a['id'], []).append({'v': a['v'], 'from': b['from'], 'to': b['to'], 'start': a['start'], 'end': a['end']})
+import subprocess
+ROOT = HERE.parents[2]
+segs = {x['id']: x['segs'] for x in json.loads(subprocess.run(['node', str(ROOT / 'scripts' / 'full_live_plan.mjs')], capture_output=True, check=True, text=True).stdout)}       # 網站原本的排法 (切點貼著人聲的那一版)
 
-def mapper(c):
-    p = np.array(c['path'], dtype=float); f = np.array(c.get('fine') or [[0, 0, 0]], dtype=float)
+import tmap
+def mapper(c, slope):
+    ct, st, ft = tmap.build(c, slope)
     def S(t):
-        s = float(np.interp(t, p[:, 0], p[:, 1])) if p[0, 0] <= t <= p[-1, 0] else (float(p[0, 1] - (p[0, 0] - t)) if t < p[0, 0] else float(p[-1, 1] + (t - p[-1, 0])))
-        return s + float(np.interp(t, f[:, 0], f[:, 1]))
-    def near(t):   # 離最近的精確點多遠 (秒); 沒有精確點 = 無限大
-        return float(np.min(np.abs(f[:, 0] - t))) if c.get('fine') else 9e9
+        if t < ct[0]: return float(st[0] - (ct[0] - t))
+        if t > ct[-1]: return float(st[-1] + (t - ct[-1]))
+        return float(np.interp(t, ct, st))
+    def near(t):
+        return float(np.min(np.abs(ft - t))) if len(ft) else 9e9
     return S, near
 
 rows = []
 for sid, ss in segs.items():
-    C = m5[sid]['clips']; P = 60.0 / tempos[sid]
+    C = m5[sid]['clips']; P = 60.0 / tempos[sid]; slope = tmap.song_slope(C)
     def find(v, t):
         ks = [k for k in C if k.split('#')[0] == v]
         ks.sort(key=lambda k: 0 if C[k]['path'][0][0] - 5 <= t <= C[k]['path'][-1][0] + 5 else 1)
@@ -29,10 +31,10 @@ for sid, ss in segs.items():
     for a, b in zip(ss, ss[1:]):
         ca, cb = find(a['v'], a['end']), find(b['v'], b['start'])
         if not ca or not cb: continue
-        Sa, na = mapper(ca); Sb, nb = mapper(cb)
+        Sa, na = mapper(ca, slope); Sb, nb = mapper(cb, slope)
         g = Sb(b['start']) - Sa(a['end'])
         ph = (g + P / 2) % P - P / 2
-        rows.append({'id': sid, 'after': a['to'], 'g': round(g, 3), 'beat': round(P, 3), 'phase_ms': round(ph * 1000), 'precise': bool(na(a['end']) <= 4 and nb(b['start']) <= 4)})
+        rows.append({'id': sid, 'after': a['to'], 'g': round(g, 3), 'beat': round(P, 3), 'phase_ms': round(ph * 1000), 'precise': bool(na(a['end']) <= 3 and nb(b['start']) <= 3)})
 json.dump(rows, open(HERE / 'seam-measure.json', 'w'), ensure_ascii=False, indent=0)
 names = {'bugs': 'bugs', 'ランデブー': 'rendezvous', 'ヘビースモーク': 'heavy-smoke', 'ケダモノのフレンズ': 'kedamono-no-friends', '春一番': 'haru-ichiban', 'クランベリージャムをかけて': 'cranberry-jam', 'centi': 'centi', 'ダーリン': 'darling', '青藍遊泳': 'seiran-yuuei', '東京マーブル': 'tokyo-marble', 'plum': 'plum', '夜になって': 'yoru-ni-natte', '1999': '1999'}
 by = {(r['id'], r['after']): r for r in rows}

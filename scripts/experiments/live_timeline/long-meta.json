@@ -1,0 +1,13 @@
+{
+  "_doc": "補段用到、但不在那首歌 shorts 裡的影片: 播放器要顯示的名稱跟種類 (live = 現場, mv = MV / 錄音室版的官方影片)。tl_export.py 讀。",
+  "LJD5uIE8ZVw": { "title": "hatsu @Zepp Tokyo 2021.6.25", "type": "live", "dur": 2870 },
+  "yJQzGwa83Hk": { "title": "MUSICK @東京国際フォーラム 2025.4.12", "type": "live", "dur": 937 },
+  "b4eP4Nb0Hww": { "title": "Billboard JAPAN | TikTok『NEXT FIRE』", "type": "live", "dur": 1036 },
+  "fn_sdxBvODs": { "title": "虎虎 2022.4.17", "type": "live", "dur": 817 },
+  "TeuPvwydq0A": { "title": "1999 from tour 2024 Feeling", "type": "live", "dur": 295 },
+  "X6Vhe0Ke7JU": { "title": "ライブ「クランベリージャムをかけて」nishina ''with cranberry jam''", "type": "live", "dur": 173 },
+  "1_iaVUcjyP0": { "title": "bugs【Official Video】", "type": "mv", "dur": 250 },
+  "HY-__dxa0B4": { "title": "春一番【Official Video】", "type": "mv", "dur": 215 },
+  "kUoyHHcUZL0": { "title": "plum【Official Video】", "type": "mv", "dur": 208 },
+  "UMRtw9HA_iM": { "title": "青藍遊泳【Official Video】", "type": "mv", "dur": 237 }
+}

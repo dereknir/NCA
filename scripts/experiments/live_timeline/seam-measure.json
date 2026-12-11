@@ -2,41 +2,41 @@
 {
 "id": "nishina-1999",
 "after": 2,
-"g": 1.258,
+"g": 1.208,
 "beat": 0.708,
-"phase_ms": -158,
+"phase_ms": -208,
 "precise": true
 },
 {
 "id": "nishina-1999",
 "after": 5,
-"g": 0.049,
+"g": -0.085,
 "beat": 0.708,
-"phase_ms": 49,
+"phase_ms": -85,
 "precise": true
 },
 {
 "id": "nishina-1999",
 "after": 10,
-"g": 7.431,
+"g": 7.23,
 "beat": 0.708,
-"phase_ms": 349,
+"phase_ms": 148,
 "precise": false
 },
 {
 "id": "nishina-1999",
 "after": 13,
-"g": -0.263,
+"g": -0.114,
 "beat": 0.708,
-"phase_ms": -263,
-"precise": true
+"phase_ms": -114,
+"precise": false
 },
 {
 "id": "nishina-1999",
 "after": 18,
-"g": 3.751,
+"g": 3.427,
 "beat": 0.708,
-"phase_ms": 210,
+"phase_ms": -114,
 "precise": true
 },
 {
@@ -50,705 +50,697 @@
 {
 "id": "nishina-ainikoi",
 "after": 12,
-"g": 11.426,
+"g": 11.429,
 "beat": 0.36,
-"phase_ms": -91,
+"phase_ms": -88,
 "precise": false
 },
 {
 "id": "nishina-bugs",
 "after": 2,
-"g": 0.151,
+"g": -0.051,
 "beat": 0.476,
-"phase_ms": 151,
+"phase_ms": -51,
 "precise": true
 },
 {
 "id": "nishina-bugs",
 "after": 9,
-"g": 0.151,
+"g": -0.043,
 "beat": 0.476,
-"phase_ms": 151,
+"phase_ms": -43,
 "precise": true
 },
 {
 "id": "nishina-bugs",
 "after": 18,
-"g": 6.171,
+"g": 5.735,
 "beat": 0.476,
-"phase_ms": -17,
+"phase_ms": 23,
 "precise": true
 },
 {
 "id": "nishina-bugs",
 "after": 23,
-"g": -0.143,
+"g": -0.09,
 "beat": 0.476,
-"phase_ms": -143,
+"phase_ms": -90,
 "precise": true
 },
 {
 "id": "nishina-bugs",
 "after": 25,
-"g": 1.142,
+"g": 1.147,
 "beat": 0.476,
-"phase_ms": 190,
-"precise": true
+"phase_ms": 195,
+"precise": false
 },
 {
 "id": "nishina-bugs",
 "after": 26,
-"g": 0.077,
+"g": -0.065,
 "beat": 0.476,
-"phase_ms": 77,
+"phase_ms": -65,
 "precise": true
 },
 {
 "id": "nishina-bugs",
 "after": 30,
-"g": -0.237,
+"g": -0.492,
 "beat": 0.476,
-"phase_ms": -237,
-"precise": true
-},
-{
-"id": "nishina-bugs",
-"after": 35,
-"g": 2.37,
-"beat": 0.476,
-"phase_ms": -10,
+"phase_ms": -16,
 "precise": false
 },
 {
 "id": "nishina-bugs",
-"after": 39,
-"g": 0.061,
+"after": 35,
+"g": 2.337,
 "beat": 0.476,
-"phase_ms": 61,
+"phase_ms": -43,
+"precise": true
+},
+{
+"id": "nishina-bugs",
+"after": 39,
+"g": 0.011,
+"beat": 0.476,
+"phase_ms": 11,
 "precise": true
 },
 {
 "id": "nishina-bugs",
 "after": 42,
-"g": -0.309,
+"g": -0.333,
 "beat": 0.476,
-"phase_ms": 167,
-"precise": true
+"phase_ms": 143,
+"precise": false
 },
 {
 "id": "nishina-centi",
 "after": 2,
-"g": 4.007,
+"g": 3.827,
 "beat": 0.615,
-"phase_ms": -300,
-"precise": true
+"phase_ms": 135,
+"precise": false
 },
 {
 "id": "nishina-centi",
 "after": 4,
-"g": 0.103,
+"g": -0.067,
 "beat": 0.615,
-"phase_ms": 103,
+"phase_ms": -67,
 "precise": true
 },
 {
 "id": "nishina-centi",
 "after": 11,
-"g": 16.902,
+"g": 16.963,
 "beat": 0.615,
-"phase_ms": 288,
+"phase_ms": -266,
 "precise": true
 },
 {
 "id": "nishina-centi",
 "after": 17,
-"g": 2.28,
+"g": 2.111,
 "beat": 0.615,
-"phase_ms": -181,
+"phase_ms": 265,
 "precise": true
 },
 {
 "id": "nishina-centi",
 "after": 31,
-"g": 0.673,
+"g": 0.413,
 "beat": 0.615,
-"phase_ms": 58,
+"phase_ms": -202,
 "precise": false
 },
 {
 "id": "nishina-cranberry-jam",
 "after": 18,
-"g": 7.657,
+"g": 7.317,
 "beat": 0.592,
-"phase_ms": -40,
-"precise": true
+"phase_ms": 212,
+"precise": false
 },
 {
 "id": "nishina-cranberry-jam",
 "after": 24,
-"g": 0.191,
+"g": 0.157,
 "beat": 0.592,
-"phase_ms": 191,
-"precise": false
+"phase_ms": 157,
+"precise": true
 },
 {
 "id": "nishina-cranberry-jam",
 "after": 34,
-"g": 7.84,
+"g": 7.736,
 "beat": 0.592,
-"phase_ms": 143,
-"precise": false
+"phase_ms": 39,
+"precise": true
 },
 {
 "id": "nishina-cranberry-jam",
 "after": 37,
-"g": -0.039,
+"g": -0.06,
 "beat": 0.592,
-"phase_ms": -39,
+"phase_ms": -60,
 "precise": false
 },
 {
 "id": "nishina-cranberry-jam",
 "after": 47,
-"g": -0.382,
+"g": -0.34,
 "beat": 0.592,
-"phase_ms": 210,
+"phase_ms": 252,
 "precise": true
 },
 {
 "id": "nishina-darling",
 "after": 9,
-"g": 0.028,
+"g": -0.022,
 "beat": 0.499,
-"phase_ms": 28,
+"phase_ms": -22,
 "precise": true
 },
 {
 "id": "nishina-darling",
 "after": 14,
-"g": 14.815,
+"g": 14.414,
 "beat": 0.499,
-"phase_ms": -161,
+"phase_ms": -64,
 "precise": false
 },
 {
 "id": "nishina-darling",
 "after": 17,
-"g": 2.229,
+"g": 2.519,
 "beat": 0.499,
-"phase_ms": 232,
+"phase_ms": 23,
 "precise": false
 },
 {
 "id": "nishina-darling",
 "after": 24,
-"g": 0.064,
+"g": -0.017,
 "beat": 0.499,
-"phase_ms": 64,
-"precise": false
+"phase_ms": -17,
+"precise": true
 },
 {
 "id": "nishina-haru-ichiban",
 "after": 4,
-"g": -0.133,
+"g": -0.095,
 "beat": 0.406,
-"phase_ms": -133,
+"phase_ms": -95,
 "precise": true
 },
 {
 "id": "nishina-haru-ichiban",
 "after": 12,
-"g": 7.272,
+"g": 7.125,
 "beat": 0.406,
-"phase_ms": -42,
+"phase_ms": -190,
 "precise": true
 },
 {
 "id": "nishina-haru-ichiban",
 "after": 22,
-"g": -0.121,
+"g": -0.107,
 "beat": 0.406,
-"phase_ms": -121,
+"phase_ms": -107,
 "precise": true
 },
 {
 "id": "nishina-heavy-smoke",
 "after": 2,
-"g": -0.104,
+"g": -0.113,
 "beat": 0.43,
-"phase_ms": -104,
+"phase_ms": -113,
 "precise": true
 },
 {
 "id": "nishina-heavy-smoke",
 "after": 13,
-"g": 0.761,
+"g": 0.632,
 "beat": 0.43,
-"phase_ms": -99,
+"phase_ms": 203,
 "precise": false
 },
 {
 "id": "nishina-heavy-smoke",
 "after": 19,
-"g": -0.264,
+"g": -0.003,
 "beat": 0.43,
-"phase_ms": 166,
+"phase_ms": -3,
 "precise": false
 },
 {
 "id": "nishina-heavy-smoke",
 "after": 26,
-"g": 1.516,
+"g": 1.533,
 "beat": 0.43,
-"phase_ms": -203,
+"phase_ms": -186,
 "precise": false
 },
 {
 "id": "nishina-heavy-smoke",
 "after": 34,
-"g": -0.031,
+"g": -0.563,
 "beat": 0.43,
-"phase_ms": -31,
+"phase_ms": -133,
 "precise": false
 },
 {
 "id": "nishina-its-a-piece-of-cake",
 "after": 7,
-"g": 14.352,
+"g": 14.176,
 "beat": 0.395,
-"phase_ms": 141,
-"precise": true
-},
-{
-"id": "nishina-its-a-piece-of-cake",
-"after": 11,
-"g": 0.255,
-"beat": 0.395,
-"phase_ms": -140,
+"phase_ms": -35,
 "precise": false
 },
 {
 "id": "nishina-its-a-piece-of-cake",
-"after": 22,
-"g": 16.765,
+"after": 11,
+"g": 0.041,
 "beat": 0.395,
-"phase_ms": 186,
+"phase_ms": 41,
+"precise": true
+},
+{
+"id": "nishina-its-a-piece-of-cake",
+"after": 22,
+"g": 13.187,
+"beat": 0.395,
+"phase_ms": 161,
 "precise": false
 },
 {
 "id": "nishina-its-a-piece-of-cake",
 "after": 25,
-"g": -4.085,
+"g": -0.006,
 "beat": 0.395,
-"phase_ms": -137,
+"phase_ms": -6,
 "precise": false
 },
 {
 "id": "nishina-its-a-piece-of-cake",
 "after": 30,
-"g": -0.071,
+"g": -0.114,
 "beat": 0.395,
-"phase_ms": -71,
-"precise": false
+"phase_ms": -114,
+"precise": true
 },
 {
 "id": "nishina-kedamono-no-friends",
 "after": 3,
-"g": -0.269,
+"g": -0.248,
 "beat": 0.627,
-"phase_ms": -269,
+"phase_ms": -248,
 "precise": true
 },
 {
 "id": "nishina-kedamono-no-friends",
 "after": 7,
-"g": 0.95,
+"g": 1.108,
 "beat": 0.627,
-"phase_ms": -304,
+"phase_ms": -146,
 "precise": true
 },
 {
 "id": "nishina-kedamono-no-friends",
 "after": 14,
-"g": 7.936,
+"g": 7.758,
 "beat": 0.627,
-"phase_ms": -214,
-"precise": true
+"phase_ms": 234,
+"precise": false
 },
 {
 "id": "nishina-kedamono-no-friends",
 "after": 16,
-"g": 0.056,
+"g": -0.033,
 "beat": 0.627,
-"phase_ms": 56,
+"phase_ms": -33,
 "precise": true
 },
 {
 "id": "nishina-kedamono-no-friends",
 "after": 27,
-"g": -0.312,
+"g": -0.317,
 "beat": 0.627,
-"phase_ms": -312,
-"precise": false
+"phase_ms": 310,
+"precise": true
 },
 {
 "id": "nishina-kedamono-no-friends",
 "after": 41,
-"g": -0.09,
+"g": -0.274,
 "beat": 0.627,
-"phase_ms": -90,
+"phase_ms": -274,
 "precise": false
 },
 {
 "id": "nishina-mashiro",
 "after": 11,
-"g": 0.014,
+"g": 0.201,
 "beat": 0.615,
-"phase_ms": 14,
+"phase_ms": 201,
 "precise": true
 },
 {
 "id": "nishina-mashiro",
 "after": 12,
-"g": -0.632,
+"g": -0.511,
 "beat": 0.615,
-"phase_ms": -17,
+"phase_ms": 105,
 "precise": true
 },
 {
 "id": "nishina-mashiro",
 "after": 18,
-"g": -0.175,
+"g": -0.083,
 "beat": 0.615,
-"phase_ms": -175,
+"phase_ms": -83,
 "precise": true
 },
 {
 "id": "nishina-mashiro",
 "after": 25,
-"g": -0.416,
+"g": -0.52,
 "beat": 0.615,
-"phase_ms": 200,
+"phase_ms": 96,
 "precise": false
 },
 {
 "id": "nishina-mashiro",
 "after": 26,
-"g": 0.132,
+"g": 0.098,
 "beat": 0.615,
-"phase_ms": 132,
+"phase_ms": 98,
 "precise": true
 },
 {
 "id": "nishina-plum",
 "after": 4,
-"g": 8.329,
+"g": 8.536,
 "beat": 0.639,
-"phase_ms": 28,
+"phase_ms": 235,
 "precise": true
 },
 {
 "id": "nishina-plum",
 "after": 16,
-"g": -0.029,
+"g": -0.149,
 "beat": 0.639,
-"phase_ms": -29,
+"phase_ms": -149,
 "precise": true
 },
 {
 "id": "nishina-plum",
 "after": 19,
-"g": 0.091,
+"g": -0.076,
 "beat": 0.639,
-"phase_ms": 91,
+"phase_ms": -76,
 "precise": true
 },
 {
 "id": "nishina-plum",
 "after": 26,
-"g": 19.917,
+"g": 19.827,
 "beat": 0.639,
-"phase_ms": 122,
+"phase_ms": 32,
 "precise": true
 },
 {
 "id": "nishina-rendezvous",
 "after": 4,
-"g": 2.405,
+"g": 1.754,
 "beat": 0.708,
-"phase_ms": 280,
-"precise": false
+"phase_ms": 338,
+"precise": true
 },
 {
 "id": "nishina-rendezvous",
 "after": 9,
-"g": 26.466,
+"g": 26.496,
 "beat": 0.708,
-"phase_ms": 262,
+"phase_ms": 292,
 "precise": false
 },
 {
 "id": "nishina-rendezvous",
 "after": 13,
-"g": -0.057,
+"g": -0.125,
 "beat": 0.708,
-"phase_ms": -57,
-"precise": true
+"phase_ms": -125,
+"precise": false
 },
 {
 "id": "nishina-rendezvous",
 "after": 19,
-"g": 7.061,
+"g": 6.885,
 "beat": 0.708,
-"phase_ms": -21,
-"precise": true
+"phase_ms": -197,
+"precise": false
 },
 {
 "id": "nishina-rendezvous",
 "after": 27,
-"g": -0.136,
+"g": -0.112,
 "beat": 0.708,
-"phase_ms": -136,
+"phase_ms": -112,
 "precise": true
 },
 {
 "id": "nishina-rendezvous",
 "after": 32,
-"g": 4.667,
+"g": 4.326,
 "beat": 0.708,
-"phase_ms": -290,
+"phase_ms": 77,
 "precise": false
 },
 {
 "id": "nishina-seiran-yuuei",
 "after": 7,
-"g": 0.03,
+"g": -0.141,
 "beat": 0.43,
-"phase_ms": 30,
-"precise": true
+"phase_ms": -141,
+"precise": false
 },
 {
 "id": "nishina-seiran-yuuei",
 "after": 11,
-"g": 9.588,
+"g": 9.611,
 "beat": 0.43,
-"phase_ms": 138,
+"phase_ms": 160,
 "precise": false
 },
 {
 "id": "nishina-seiran-yuuei",
 "after": 17,
-"g": 0.142,
+"g": 0.084,
 "beat": 0.43,
-"phase_ms": 142,
-"precise": false
+"phase_ms": 84,
+"precise": true
 },
 {
 "id": "nishina-seiran-yuuei",
 "after": 20,
-"g": -0.188,
+"g": -0.231,
 "beat": 0.43,
-"phase_ms": -188,
-"precise": true
+"phase_ms": 198,
+"precise": false
 },
 {
 "id": "nishina-tokyo-marble",
 "after": 3,
-"g": 1.044,
+"g": 1.053,
 "beat": 0.569,
-"phase_ms": -94,
+"phase_ms": -85,
 "precise": true
 },
 {
 "id": "nishina-tokyo-marble",
 "after": 8,
-"g": 0.055,
+"g": -0.092,
 "beat": 0.569,
-"phase_ms": 55,
+"phase_ms": -92,
 "precise": true
 },
 {
 "id": "nishina-tokyo-marble",
 "after": 10,
-"g": -0.071,
+"g": -0.096,
 "beat": 0.569,
-"phase_ms": -71,
+"phase_ms": -96,
 "precise": true
 },
 {
 "id": "nishina-tokyo-marble",
 "after": 17,
-"g": -0.07,
+"g": -0.037,
 "beat": 0.569,
-"phase_ms": -70,
+"phase_ms": -37,
 "precise": true
 },
 {
 "id": "nishina-tokyo-marble",
 "after": 22,
-"g": -0.084,
+"g": -0.121,
 "beat": 0.569,
-"phase_ms": -84,
+"phase_ms": -121,
 "precise": true
 },
 {
 "id": "nishina-tokyo-marble",
 "after": 33,
-"g": 0.004,
+"g": -0.054,
 "beat": 0.569,
-"phase_ms": 4,
+"phase_ms": -54,
 "precise": true
 },
 {
 "id": "nishina-toumei-na-kuro",
 "after": 5,
-"g": 1.185,
+"g": 1.122,
 "beat": 0.476,
-"phase_ms": 233,
+"phase_ms": 170,
 "precise": true
 },
 {
 "id": "nishina-toumei-na-kuro",
 "after": 13,
-"g": 3.905,
+"g": 3.873,
 "beat": 0.476,
-"phase_ms": 97,
+"phase_ms": 65,
 "precise": false
 },
 {
 "id": "nishina-toumei-na-kuro",
 "after": 20,
-"g": 13.492,
+"g": 13.451,
 "beat": 0.476,
-"phase_ms": 164,
+"phase_ms": 123,
 "precise": false
 },
 {
 "id": "nishina-toumei-na-kuro",
 "after": 31,
-"g": -0.103,
+"g": -0.158,
 "beat": 0.476,
-"phase_ms": -103,
+"phase_ms": -158,
 "precise": false
 },
 {
 "id": "nishina-u-plus",
 "after": 11,
-"g": 3.929,
+"g": 3.794,
 "beat": 0.592,
-"phase_ms": -215,
+"phase_ms": 242,
 "precise": false
 },
 {
 "id": "nishina-u-plus",
 "after": 17,
-"g": 18.451,
+"g": 18.321,
 "beat": 0.592,
-"phase_ms": 95,
+"phase_ms": -34,
 "precise": false
 },
 {
 "id": "nishina-u-plus",
 "after": 21,
-"g": 0.271,
+"g": 0.016,
 "beat": 0.592,
-"phase_ms": 271,
-"precise": true
+"phase_ms": 16,
+"precise": false
 },
 {
 "id": "nishina-yakan-hikou",
 "after": 3,
-"g": 1.653,
+"g": 1.229,
 "beat": 0.604,
-"phase_ms": -158,
+"phase_ms": 22,
 "precise": true
 },
 {
 "id": "nishina-yakan-hikou",
 "after": 4,
-"g": 116.618,
+"g": 116.397,
 "beat": 0.604,
-"phase_ms": 100,
+"phase_ms": -121,
 "precise": true
 },
 {
 "id": "nishina-yakan-hikou",
 "after": 8,
-"g": -99.738,
+"g": -101.435,
 "beat": 0.604,
-"phase_ms": -124,
+"phase_ms": -11,
 "precise": false
 },
 {
 "id": "nishina-yakan-hikou",
 "after": 9,
-"g": 0.029,
+"g": 0.023,
 "beat": 0.604,
-"phase_ms": 29,
+"phase_ms": 23,
 "precise": true
 },
 {
 "id": "nishina-yakan-hikou",
 "after": 15,
-"g": 0.281,
+"g": 0.243,
 "beat": 0.604,
-"phase_ms": 281,
+"phase_ms": 243,
 "precise": false
-},
-{
-"id": "nishina-yakan-hikou",
-"after": 17,
-"g": -116.49,
-"beat": 0.604,
-"phase_ms": 27,
-"precise": true
 },
 {
 "id": "nishina-yoru-ni-natte",
 "after": 3,
-"g": -0.048,
+"g": -0.053,
 "beat": 0.383,
-"phase_ms": -48,
+"phase_ms": -53,
 "precise": true
 },
 {
 "id": "nishina-yoru-ni-natte",
 "after": 5,
-"g": 1.811,
+"g": 1.963,
 "beat": 0.383,
-"phase_ms": -105,
+"phase_ms": 47,
 "precise": true
 },
 {
 "id": "nishina-yoru-ni-natte",
 "after": 9,
-"g": -1.026,
+"g": -1.222,
 "beat": 0.383,
-"phase_ms": 123,
-"precise": false
+"phase_ms": -73,
+"precise": true
 },
 {
 "id": "nishina-yoru-ni-natte",
 "after": 14,
-"g": 0.322,
+"g": 0.091,
 "beat": 0.383,
-"phase_ms": -61,
+"phase_ms": 91,
 "precise": true
 },
 {
 "id": "nishina-yoru-ni-natte",
 "after": 20,
-"g": 0.47,
+"g": 0.484,
 "beat": 0.383,
-"phase_ms": 87,
-"precise": true
+"phase_ms": 101,
+"precise": false
 },
 {
 "id": "nishina-yoru-ni-natte",
 "after": 24,
-"g": 23.829,
+"g": 22.77,
 "beat": 0.383,
-"phase_ms": 75,
+"phase_ms": 165,
 "precise": false
 }
 ]

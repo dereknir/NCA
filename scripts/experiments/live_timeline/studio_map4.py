@@ -1,6 +1,6 @@
 """第四版: 重複的段落 (第一次副歌 / 最後一次副歌) 會對錯位置 → 每支片段留幾個候選位置, 用「同一句在原版的時間要一致」來選
 可信的來源: 跟原版同一份錄音的片段 (MV)、長片的整首現場 (加上資料裡人工標的 anchors)
-輸出 studio-map4.json"""
+輸出 map4.json"""
 import sys, json, os
 from pathlib import Path
 import numpy as np
@@ -10,7 +10,7 @@ import auto_annotate as aa, peer_anchors as pa
 import librosa
 HERE = Path(__file__).parent
 FPS = pa.FPS
-m2 = json.load(open(HERE / 'studio-map2.json')); m3 = json.load(open(HERE / 'studio-map3.json'))
+m2 = json.load(open(HERE / 'map2.json')); m3 = json.load(open(HERE / 'map3.json'))
 fl = {s['id']: s for s in json.load(open(ROOT / 'src/data/full_live.json'))['songs']}
 STEPS = np.array([[1, 1], [1, 2], [2, 1]])
 
@@ -162,4 +162,4 @@ for sid, d2 in m2.items():
     inv = sum(1 for a, b in zip(known, known[1:]) if b < a - 0.5)
     out[sid] = {'ref': d2['ref'], 'dur': dur, 'lineT': [None if x is None else round(x, 2) for x in lineT], 'clips': clips}
     print(sid[8:].ljust(22), 'clips', len(clips), '候選改選', sum(1 for j in choice.values() if j), '位置不合', bad, '句子時間倒退', inv, '沒時間的句子', lineT.count(None), flush=True)
-(HERE / 'studio-map4.json').write_text(json.dumps(out, ensure_ascii=False))
+(HERE / 'map4.json').write_text(json.dumps(out, ensure_ascii=False))
