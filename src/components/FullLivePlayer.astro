@@ -578,10 +578,10 @@ const coverV = first && !first.gap ? first.v : '';
       durs = segs.map(segDur);
       const lineSeg: number[] = [], no: number[] = [];       // no = 第幾段 (只數有唱歌的; 補的前奏 / 間奏 / 尾奏不編號)
       segs.forEach((s, n) => { for (let l = s.from; l <= s.to; l++) lineSeg[l] = n; no[n] = (n ? no[n - 1] : 0) + (!s.gap && s.fill ? 0 : 1); });
-      const isFill = (s: Seg): s is Seg & RealSeg => !s.gap && !!s.fill;
+      const fillOf = (s: Seg) => s.gap ? undefined : s.fill, isFill = (s: Seg) => !!fillOf(s);
       // 補的段落在歌詞裡: 夾在前後兩句中間的一行記號 (不是 .flp-ln, setLine 靠 .flp-ln 的順序對句號)
-      const fillRow = (l: number) => segs.map((s, n) => isFill(s) && s.from === l
-        ? `<div class="flp-fill" data-n="${n}" style="--c:${s.color}"><span>♪ ${NAME[s.fill!]}</span>${s.live ? '' : ` <em class="flp-kind">${s.kind}</em>`}</div>` : '').join('');
+      const fillRow = (l: number) => segs.map((s, n) => !s.gap && s.fill && s.from === l
+        ? `<div class="flp-fill" data-n="${n}" style="--c:${s.color}"><span>♪ ${NAME[s.fill]}</span>${s.live ? '' : ` <em class="flp-kind">${s.kind}</em>`}</div>` : '').join('');
       lyrIn.innerHTML = song.lines.map((ln, l) => {
         const n = lineSeg[l], s = segs[n];
         if (!s) return fillRow(l) + `<div class="flp-ln skip" data-l="${l}"><span class="ja" lang="ja">${esc(ln.ja)}</span><span class="zh">${esc(ln.zh)}</span></div>`;
@@ -602,7 +602,7 @@ const coverV = first && !first.gap ? first.v : '';
       track.style.setProperty('--n', String(segs.filter(s => !isFill(s)).length));
       track.style.setProperty('--f', String(segs.filter(isFill).length));
       track.innerHTML = segs.map((s, n) => `<button class="flp-seg${s.gap ? ' gap' : ''}${isFill(s) ? ' is-fill' : ''}" type="button" data-n="${isFill(s) ? '♪' : no[n]}${s.gap || s.live ? '' : ' ' + s.kind}" data-i="${n}"`
-        + ` title="${s.gap ? '還沒有人拍到' : isFill(s) ? `${NAME[s.fill!]}・${esc(s.title)}` : esc(s.title)}" style="--w:${durs[n].toFixed(2)};--c:${s.color};${s.gap ? '' : `background-image:url(https://i.ytimg.com/vi/${s.v}/mqdefault.jpg)`}">`
+        + ` title="${s.gap ? '還沒有人拍到' : (s.fill ? NAME[s.fill] + '・' : '') + esc(s.title)}" style="--w:${durs[n].toFixed(2)};--c:${s.color};${s.gap ? '' : `background-image:url(https://i.ytimg.com/vi/${s.v}/mqdefault.jpg)`}">`
         + '<span class="fill"></span><span class="bar"></span></button>').join('') + '<div class="flp-head" data-head></div>';
       q('[data-all]').textContent = fmt(durs.reduce((a, b) => a + b, 0));
     }
