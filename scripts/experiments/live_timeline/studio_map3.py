@@ -1,5 +1,5 @@
 """第三版: (1) 對壞的短片改成整首原版都找 (2) 長片裡的整首現場也對上原版時間軸
-輸出 studio-map3.json; 長片的 key 是 '<v>' (path 用長片的絕對秒數), 另外記 long: True"""
+輸出 map3.json; 長片的 key 是 '<v>' (path 用長片的絕對秒數), 另外記 long: True"""
 import sys, json, os
 from pathlib import Path
 import numpy as np
@@ -9,7 +9,7 @@ import auto_annotate as aa, peer_anchors as pa
 import librosa
 HERE = Path(__file__).parent
 FPS = pa.FPS
-m = json.load(open(HERE / 'studio-map2.json'))
+m = json.load(open(HERE / 'map2.json'))
 longs = json.load(open(HERE / 'long-songs.json'))
 fl = {s['id']: s for s in json.load(open(ROOT / 'src/data/full_live.json'))['songs']}
 STEPS = np.array([[1, 1], [1, 2], [2, 1]])
@@ -75,4 +75,4 @@ for sid, d in m.items():
         nl += 1
     # fTqOzhiUQ9A 之類剛下載的短片
     print(sid[8:].ljust(22), '重對', fixed, '長片', nl, [(k, c['cost'], c['slope'], c.get('win')) for k, c in d['clips'].items() if c.get('long')], flush=True)
-(HERE / 'studio-map3.json').write_text(json.dumps(m, ensure_ascii=False))
+(HERE / 'map3.json').write_text(json.dumps(m, ensure_ascii=False))

@@ -12,10 +12,12 @@ import auto_annotate as aa, peer_anchors as pa
 import librosa
 HERE = Path(__file__).parent
 FPS = pa.FPS
-m4 = json.load(open(HERE / 'studio-map5.json'))
+m4 = json.load(open(HERE / 'studio-map.json'))
 fl = {s['id']: s for s in json.load(open(ROOT / 'src/data/full_live.json'))['songs']}
 plan_now = {}
-for g in json.load(open(HERE / 'segs-default.json')): plan_now.setdefault(g['id'], []).append(g)
+import subprocess
+for x in json.loads(subprocess.run(['node', str(ROOT / 'scripts' / 'full_live_plan.mjs')], capture_output=True, check=True, text=True).stdout):
+    plan_now[x['id']] = x['segs']
 STEPS = np.array([[1, 1], [1, 2], [2, 1]])
 norm = lambda x: re.sub(r'[\s　]+', '', x)
 from rapidfuzz import fuzz
