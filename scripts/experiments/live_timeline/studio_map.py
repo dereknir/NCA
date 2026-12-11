@@ -1,7 +1,7 @@
 """把每支現場片段對到原版 (參考音訊) 的時間軸: 片段第 t 秒 = 原版第幾秒
 1. 原版每一句的開始時間: 整首轉寫 + 歌詞對齊 (full_align)
 2. 片段的人工 anchors 給出大概位置 → 在那附近做 chroma 的 subsequence DTW
-輸出 studio-map.json: {song: {ref, dur, lineT[], clips: {v: {path[[clip_t, studio_t]...], cost, slope, off}}}}
+輸出 map1.json: {song: {ref, dur, lineT[], clips: {v: {path[[clip_t, studio_t]...], cost, slope, off}}}}
 """
 import sys, json, os
 from pathlib import Path
@@ -14,12 +14,13 @@ import peer_anchors as pa
 import full_align as fa
 import librosa
 
-OUT = Path(__file__).parent / 'studio-map.json'
+OUT = Path(__file__).parent / 'map1.json'
 FPS = pa.FPS
 refs = json.load(open(ROOT / 'scripts/experiments/audio_ref/reference_tracks.json'))
 cache = json.loads((aa.DEFAULT_AUDIO / 'ref' / 'ref_transcripts.json').read_text())
 fl = json.load(open(ROOT / 'src/data/full_live.json'))
-counts = {g['id'] for g in json.load(open(Path(__file__).parent / 'segs-default.json'))}
+import subprocess
+counts = {x['id'] for x in json.loads(subprocess.run(['node', str(ROOT / 'scripts' / 'full_live_plan.mjs')], capture_output=True, check=True, text=True).stdout)}       # 現在排得出完整版的歌
 songs = aa.load_songs()
 out = json.loads(OUT.read_text()) if OUT.exists() else {}
 

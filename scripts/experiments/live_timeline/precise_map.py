@@ -1,6 +1,6 @@
 """每支片段對原版的精確對位 (拍子等級): 在 chroma 粗對位的基礎上, 每 2 秒取 4 秒的一段,
 用分頻 onset 跟原版做正規化互相關, 找 ±0.6 秒內最合的位置; 相關夠高、峰夠明確才採用, 離群的丟掉。
-輸出 studio-map5.json: 每支片段多一個 fine = [[片段秒, 修正秒, 相關], …] (精確原版秒 = 粗對位 + 修正)"""
+輸出 map5.json: 每支片段多一個 fine = [[片段秒, 修正秒, 相關], …] (精確原版秒 = 粗對位 + 修正)"""
 import sys, json, subprocess, os
 from pathlib import Path
 import numpy as np
@@ -9,8 +9,8 @@ HERE = Path(__file__).parent
 CACHE = Path.home() / 'nca-audio-cache'
 SR = 22050; HOP = 256; FR = SR / HOP
 WIN = 4.0; STEP = 2.0; MAXLAG = 0.6
-m4 = json.load(open(HERE / 'studio-map4.json'))
-OUT = HERE / 'studio-map5.json'
+m4 = json.load(open(HERE / 'map4.json'))
+OUT = HERE / 'map5.json'
 out = json.loads(OUT.read_text()) if OUT.exists() else {}
 
 def src(v):

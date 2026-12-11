@@ -7,7 +7,7 @@ import librosa
 HERE = Path(__file__).parent
 CACHE = Path.home() / 'nca-audio-cache'
 SR = 22050; HOP = 256
-m4 = json.load(open(HERE / 'studio-map5.json'))
+m4 = json.load(open(HERE / 'studio-map.json'))
 
 def src(v):
     for d in (CACHE, CACHE / 'long', CACHE / 'ref'):

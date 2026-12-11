@@ -1,5 +1,5 @@
 """第二版: 原版每句的時間先用「跟原版同一份錄音的片段」(MV 等, 互相關 ≥0.95) 的人工 anchors 定, 再用現場片段的共識補, 最後才用轉寫。
-輸出 studio-map2.json"""
+輸出 map2.json"""
 import sys, json, os
 from pathlib import Path
 import numpy as np
@@ -12,7 +12,7 @@ import librosa
 
 HERE = Path(__file__).parent
 FPS = pa.FPS
-old = json.load(open(HERE / 'studio-map.json'))
+old = json.load(open(HERE / 'map1.json'))
 fl = {s['id']: s for s in json.load(open(ROOT / 'src/data/full_live.json'))['songs']}
 out = {}
 
@@ -105,4 +105,4 @@ for sid, d in old.items():
     out[sid] = {'ref': d['ref'], 'dur': d['dur'], 'lineT': [None if x is None else round(x, 2) for x in lineT], 'src': src, 'clips': clips}
     print(sid.replace('nishina-', '').ljust(22), 'exact', len(exact), 'live', len(sl), 'slope med', round(float(np.median(sl)), 4), 'p10-90', np.round(np.percentile(sl, [10, 90]), 3),
           'cost med', round(float(np.median(co)), 3), 'lineT src', {k: src.count(k) for k in set(src)}, flush=True)
-(HERE / 'studio-map2.json').write_text(json.dumps(out, ensure_ascii=False))
+(HERE / 'map2.json').write_text(json.dumps(out, ensure_ascii=False))
