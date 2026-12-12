@@ -53,9 +53,9 @@ test('對不上就照原本的排法: 有影片播不了、從中間重排、標
 });
 
 const SONG = withTl.find(s => uses(s) && s.tl!.segs[0].f === 'intro' && s.tl!.segs.some(g => g.f === 'inter'))?.id;
-async function open(page: Page, q = '?mock=1&speed=12') {
+async function open(page: Page, q = '?mock=1&speed=12', id = SONG) {
   await page.route('**/*', route => route.request().url().startsWith('http://127.0.0.1') ? route.continue() : route.abort('blockedbyclient'));
-  await page.goto(`/live/full/${SONG}/${q}`);
+  await page.goto(`/live/full/${id}/${q}`);
 }
 const state = (page: Page) => page.evaluate(() => (window as any).__flpMock.state() as { k: number; paused: boolean });
 
@@ -90,3 +90,78 @@ test('播放: 前奏沒有哪一句亮著, 播完自己接到第 1 段, 一路�
   const n = +(await page.locator('.flp-fill').nth(1).getAttribute('data-n'))!;
   await expect.poll(async () => (await state(page)).k).toBe(n);
 });
+
+// 影片實際比資料短 (片尾播不到排定的結束點): 接點要跟著往前挪, 拍子才不會往前跳。
+// 真的 YouTube 上 139 個接點有 49 個是這樣 (中位數少 0.15 秒, 最多 0.64 秒)。&short= 讓每支影片都再短這麼多。
+// 這裡照播放器的規則 (clip() / splice()) 算每個接點該怎麼補, 再用假播放器真的播一次, 量聽到的對不對。
+const PAD = 0.1, PAD_MIN = 0.03, HOLE = 0.05;
+type Junction = { id: string; i: number; a: FLReal; b: FLReal; short: number; shift: number; rest: number; pad: number; pause: number };
+const junctions = (cut: number): Junction[] => withTl.filter(uses).flatMap(s => {
+  const segs = plan(s) as FLReal[], dur = (v: string) => s.shorts.find(x => x.v === v)?.dur ?? s.tl!.src?.[v]?.dur ?? Infinity;
+  return segs.slice(0, -1).map((a, i) => {
+    const b = segs[i + 1], D = dur(a.v) - cut, p0 = b.pause ?? 0;
+    // 片尾前留 0.1 秒; 下一段補不上少播的 (它從影片開頭起) / 前面本來就要空一小段的, 只留一拍
+    const pad = p0 || a.end - (D - PAD) > b.start + 0.02 ? PAD_MIN : PAD;
+    const short = Math.max(0, a.end - (D - pad)), shift = Math.min(short, b.start), rest = short - shift;
+    // 補不上的 (rest): 下一段晚 rest 秒進來拍子才準。本來就要空的, 加進空白; 本來連著的, 扣掉重疊中間會靜 rest − xf 秒,
+    // 滿 0.05 秒才照做, 不滿的只拿重疊去抵 (上一段一停就接, 拍子早一點點)
+    const ov = b.xf ?? 0, add = rest <= 0.02 ? 0 : p0 || rest - ov >= HOLE ? rest : Math.min(rest, ov);
+    return { id: s.id, i, a, b, short, shift, rest, pad, pause: p0 + add };
+  }).filter(j => j.a.v !== j.b.v && (j.b.xf != null || !!j.b.pause) && j.short > 0.02 && j.short <= 1);
+});
+const shortest = (list: Junction[]) => list.sort((x, y) => (x.a.end - x.a.start) - (y.a.end - y.a.start))[0];
+const CUT = junctions(0.4), ASIS = junctions(0);
+const holed = shortest(CUT.filter(j => !!j.b.pause && j.rest > 0.3));
+const CASES: { name: string; q: string; speed: number; j?: Junction; loop?: boolean; seamless?: boolean }[] = [
+  { name: '下一段前面夠長 → 整個提早開始', q: '&short=0.4', speed: 4, j: shortest(CUT.filter(j => j.b.xf != null && j.rest === 0 && j.shift > 0.3)) },
+  { name: '下一段從影片開頭起, 少的那段影片裡真的沒有 → 留等長的空白', q: '&short=0.4', speed: 4, j: shortest(CUT.filter(j => j.b.xf != null && !j.b.pause && j.rest > 0.3)) },
+  { name: '下一段前面本來就要空一小段 → 空白加長, 不重疊', q: '&short=0.4', speed: 4, j: holed },
+  { name: '片尾會自己跳回開頭的影片 (嵌入的 Shorts) → 空白照留, 聽不到開頭', q: '&short=0.4&loopend', speed: 4, j: holed, loop: true },
+  // 不快轉: 要量有沒有聽得到的空白 (快轉時一拍的音量是好幾倍長, 量不準)
+  { name: '下一段從影片開頭起, 兩段其實連著 → 播到片尾前一拍, 一停就接, 不留空白', q: '', speed: 1, seamless: true,
+    j: shortest(ASIS.filter(j => j.b.xf != null && !j.b.pause && j.pad === PAD_MIN && j.rest > 0.02 && j.rest - j.b.xf < HOLE)) },
+];
+type Probe = { v: string; t: number; on: boolean; vol: number };
+for (const { name, q, speed, j, loop, seamless } of CASES) test(`上一段播不到排定的結束點, 拍子照樣對得上: ${name}`, async ({ page }) => {
+  test.skip(!j, '資料裡沒有這種接點');
+  const { id, i, a, b } = j!, len = a.end - a.start;
+  test.setTimeout(len / speed * 1000 + 30000);
+  await open(page, `?mock=1&speed=${speed}${q}`, id);
+  // 每 ~4 ms 記一次兩支播放器真正播到哪、有沒有聲音
+  await page.evaluate(() => {
+    const w = window as any; w.__rec = [];
+    setInterval(() => w.__rec.push({ w: performance.now(), p: w.__flpMock.probe() }), 1);
+  });
+  await page.locator(`.flp-ln[data-n="${i}"], .flp-fill[data-n="${i}"]`).first().click();   // 從接點前那一段播起 (歌詞兩種版面都點得到)
+  await expect.poll(async () => (await state(page)).k, { timeout: len / speed * 1000 + 15000 }).toBe(i + 1);
+  await page.waitForTimeout(300);
+  const rec = await page.evaluate(() => (window as any).__rec as { w: number; p: Probe[] }[]);
+  const got = await page.evaluate(n => { const s = (window as any).__flpMock.segs()[n]; return { start: s.start as number, pause: (s.pause ?? 0) as number }; }, i + 1);
+  const of = (r: { p: Probe[] }, v: string) => r.p.find(x => x.v === v);
+  // 實際聽到的: 下一段出聲的那一刻, 它的位置跟上一段 (停了就照原速往後推) 差多少。排定是 b 的 start + xf 對 a 的 end (+ 空白)
+  const jb = rec.findIndex(r => { const x = of(r, b.v); return !!x && x.on && x.vol > 0; });
+  expect(jb, '下一段有出聲').toBeGreaterThan(0);
+  let ja = jb;
+  while (ja >= 0 && !of(rec[ja], a.v)?.on) ja--;
+  expect(ja, '上一段播過').toBeGreaterThanOrEqual(0);
+  const tb = of(rec[jb], b.v)!.t, ta = of(rec[ja], a.v)!.t + (rec[jb].w - rec[ja].w) / 1000 * speed;
+  const err = (tb - b.start - (b.xf ?? 0)) - (ta - a.end - (b.pause ?? 0));
+  // 沒留空白的 (兩段連著): 少播的那一點點就是跳過去了, 下一段早這麼多
+  const want = j!.rest <= 0.02 ? 0 : j!.rest - (j!.pause - (b.pause ?? 0));
+  expect(Math.abs(err - want), `${id} ${i}>${i + 1} 接點偏了 ${(err * 1000).toFixed(0)} ms, 應該是 ${(want * 1000).toFixed(0)} ms (完全沒補的話 ${(j!.short * 1000).toFixed(0)} ms)`).toBeLessThan(Math.max(0.06, 0.03 * speed));   // 假播放器按了 10 ms 就出聲, 播放器一開始當 60 ms 算: 第一個接點本來就會早一點
+  // 怎麼補的: 下一段提早開始; 它前面沒那麼多 (影片開頭) 的, 剩下的變成空白 (或不留, 見上面的規則)
+  expect(got.start).toBeCloseTo(b.start - j!.shift, 2);
+  expect(got.pause).toBeCloseTo(j!.pause, 2);
+  // 上一段最後一次有聲音 → 下一段出聲, 中間靜了多久
+  let jo = jb;
+  while (jo >= 0 && !(of(rec[jo], a.v)?.on && of(rec[jo], a.v)!.vol > 0.02)) jo--;
+  const gap = (rec[jb].w - rec[Math.max(0, jo)].w) / 1000 * speed;
+  if (seamless) expect(gap, `${id} ${i}>${i + 1} 中間靜了 ${(gap * 1000).toFixed(0)} ms`).toBeLessThan(0.06);
+  // 片尾自己跳回開頭的: 過了片尾之後不能再聽到這支的前面
+  if (loop) {
+    const near = rec.findIndex(r => { const x = of(r, a.v); return !!x && x.on && x.t > a.end - 2; });
+    const again = rec.slice(near).filter(r => { const x = of(r, a.v); return !!x && x.on && x.vol > 0 && x.t < a.end - 2; });
+    expect(again.length, `${id} ${i}>${i + 1} 片尾之後又聽到開頭 ${again.length} 筆`).toBe(0);
+  }
+});
+
