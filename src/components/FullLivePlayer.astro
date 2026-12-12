@@ -253,17 +253,19 @@ const coverV = first && !first.gap ? first.v : '';
     let vid = '', pos = 0, at = 0, on = false, vol = 100, muted = false, unlocked = false, loading = 0, reports: number[] = [];
     let info: { st?: number; ct?: number; at?: number } = {};
     el.style.cssText = 'width:100%;height:100%;background:#111 center/cover';
-    const cur = () => on ? pos + Math.max(0, now() - at) / 1000 * SPEED : pos;
+    const len = () => durOf(vid) - +(Q.get('short') || 0), LOOP = Q.has('loopend');
+    // &loopend: 一過片尾就是從頭再播 — 位置照時間算, 不等下面 20 ms 才看一次 (不然播放器幾乎都搶在它跳回去之前就停好, 測不到)
+    const raw = () => pos + Math.max(0, now() - at) / 1000 * SPEED;
+    const cur = () => { if (!on) return pos; const t = raw(), L = len(); return LOOP && t >= L ? t - L : t; };
     const tell = (st: number, ms: number) => { reports.push(wait(() => { info = { st, ct: cur(), at: now() }; }, ms)); };
     const hush = () => { reports.forEach(clearTimeout); reports = []; };
     const touch = () => { if (gesture) unlocked = true; };
     const locked = () => BLOCK && !unlocked && !gesture;
     const halt = () => { pos = cur(); on = false; hush(); tell(2, 5); };
     const solo = () => { if (IOS && on && !muted) peers.forEach(o => { const x = o.probe(); if (o !== api && x.on && x.vol > 0) o.pauseVideo(); }); };
-    const len = () => durOf(vid) - +(Q.get('short') || 0);
     setInterval(() => {                                   // 播到片尾 / 每 250 ms 回報一次時間 (timeupdate)
-      if (on && cur() >= len()) {
-        if (Q.has('loopend')) { pos = 0; at = now(); }
+      if (on && raw() >= len()) {
+        if (LOOP) { pos = raw() - len(); at = now(); }
         else { pos = len(); on = false; hush(); info = { st: 0, ct: pos, at: now() }; }
       } else if (on && info.st === 1 && now() - (info.at ?? 0) >= 250 / SPEED) info = { st: 1, ct: cur(), at: now() };
     }, 20);
