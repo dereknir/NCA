@@ -174,7 +174,9 @@ jobs:
               lines.append(f"[shorts] 新增 {d['count']} 支:")
               for it in d['items'][:10]:
                   t = it['title'].split('#')[0].strip() or it['title'][:40]
-                  lines.append(f"  ・{t} ({it['viewCount']:,} views)")
+                  # 剛上傳的片 YouTube 列表常常還沒有觀看數 (None): 那支就不寫觀看數
+                  v = it.get('viewCount')
+                  lines.append(f"  ・{t}" + (f" ({v:,} views)" if v is not None else ''))
               if d['count'] > 10:
                   lines.append(f"  …其餘 {d['count']-10} 支")
           else:
