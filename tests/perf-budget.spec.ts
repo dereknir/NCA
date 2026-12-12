@@ -37,7 +37,8 @@ export const BUDGETS: Record<string, Budget> = {
   // 粉圓改成「第 0 片 + 每首歌自己的小檔」(N17) 之後: わをん 1175 → 758、真白 1103 → 755, 上限照 × 1.12 收緊。
   'song-wawon': budget('/translations/nishina-wawon/',   { js: 37,  font: 475,  total: 640, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 758 / 894 / 0 → N74 像素字每頁小檔後 421 / 568 → 票根 (第二個按了才載的模組) 讓共用的預載小工具獨立成一支, 多一個請求: 35.4
   'song-mashiro': budget('/translations/nishina-mashiro/', { js: 37,  font: 440,  total: 605, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 755 / 890 / 0 → N74 像素字每頁小檔後 392 / 538 → 票根 (第二個按了才載的模組) 讓共用的預載小工具獨立成一支, 多一個請求: 35.4
-  live: budget('/live/',                         { js: 18,  font: 250,  total: 320,  cls: 0.05 }), // 13.1 / 557 / 610 / 0 → N74 像素字每頁小檔後 221 / 280
+  // 12/12 雷達加了縮放、資訊卡連結、展開的大雷達: JS 13.1 → 17.6 (雷達那支 4.6 → 9.3), 上限照「現況 + ~5」從 18 調到 23; 字型 / 總量 227 / 293
+  live: budget('/live/',                         { js: 23,  font: 250,  total: 320,  cls: 0.05 }), // 13.1 / 557 / 610 / 0 → N74 像素字每頁小檔後 221 / 280
   'live-full': budget('/live/full/nishina-1999/',       { js: 28,  font: 295,  total: 370,  cls: 0.05 }), // 20.6 / 591 / 657 / 0 → N74 像素字每頁小檔後 261 / 330 (N69 YouTube 播放器按了才載: 外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋) → 加了票根按鈕的程式 + 預載小工具: 25.1 (票的繪圖跟 QR 按了才載, 不算在開頁)
   setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 320,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286
   about: budget('/about/',                        { js: 18,  font: 250,  total: 315,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258 → 改成「關於本站」後 13 / 224 / 281
