@@ -209,7 +209,7 @@ const coverV = first && !first.gap ? first.v : '';
   import { plan, type FLSong, type FLSeg } from '../lib/fullLive';
 
   declare const YT: any;
-  type Seg = FLSeg & { color: string };
+  type Seg = FLSeg & { color: string; s0?: number; p0?: number };   // s0 / p0 = 排定的 start / pause (見 splice())
   type RealSeg = Extract<Seg, { v: string }>;            // 不是「還沒有人拍到」的空白段
   type Player = {
     loadVideoById(o: { videoId: string; startSeconds: number }): void; playVideo(): void; pauseVideo(): void;
@@ -343,7 +343,7 @@ const coverV = first && !first.gap ? first.v : '';
     //       blocked = 還在背景載的時候就被瀏覽器擋了 (沒播起來): 到切點不多等它, 切過去馬上請使用者點一下
     let segs: Seg[] = [], bad = new Set<string>(), k = -1, act = 0;
     //       held = 下一段前面要空一小段 (seg.pause): 這段已經播完停住, 在等計時器按下一段
-    let pre: { n: number; p: number; v: string; parked: boolean; parkedAt?: number; fired: number; vol?: number; oe?: number; r2?: boolean; blocked?: boolean; held?: boolean } | null = null;
+    let pre: { n: number; p: number; v: string; parked: boolean; parkedAt?: number; fired: number; vol?: number; oe?: number; r2?: boolean; blocked?: boolean; held?: boolean; back?: boolean } | null = null;
     let out: { p: number; end: number; v: number; x: number } | null = null;    // 交叉淡化中、正在淡出的上一段 (v = 目前音量上限, 淡出不會回升)
     // kick[i] = 剛對停住的第 i 支按了播放 (見 pos()): st0 = 按的當下回報的狀態, ack = 之後狀態變過 (播放器收到了), m = 拿來量 lat
     const kick: ({ at: number; from: number; m: boolean; st0?: number; ack: boolean } | null)[] = [null, null];
@@ -358,19 +358,51 @@ const coverV = first && !first.gap ? first.v : '';
     // 新段第一句起音前的換氣: 淡入 / 跟上一段重疊都只用這一段 (淡入在起音前 0.05 秒就到滿)。
     // 起音貼著切入點 (連唱 / 影片一開頭就在唱) 就不淡入也不重疊, 免得吃掉第一個字
     // 照原版時間軸接好的段落 (s.xf): 切點已經對過拍, 重疊多久是算好的, 兩段在重疊裡是同一個音樂位置;
-    // 補的前奏 / 間奏 / 尾奏沒有歌詞 (cues 是空的)
+    // 補的前奏 / 間奏 / 尾奏沒有歌詞 (cues 是空的); 前面要空一小段的 (s.pause) 不重疊: 空白就是照原版算好的長度, 重疊會吃掉它
     const finOf = (s: RealSeg) => s.xf != null ? s.xf : s.cues.length ? Math.min(FADE, s.cues[0][1] - s.start - 0.05) : FADE;
     const fadeIn = (s: RealSeg, t: number) => { const f = finOf(s); return f <= 0.03 ? (t >= s.start - 0.02 ? 1 : 0) : (t - s.start) / f; };
-    const overlapOf = (s: RealSeg) => volLocked ? 0 : s.xf != null ? s.xf : s.cues.length ? Math.min(XF, Math.max(0, s.cues[0][1] - s.start - 0.03)) : 0;
+    const overlapOf = (s: RealSeg) => volLocked ? 0 : s.xf != null ? s.xf : s.pause ? 0
+      : s.cues.length ? Math.min(XF, Math.max(0, s.cues[0][1] - s.start - 0.03)) : 0;
     const NAME = { intro: '前奏', inter: '間奏', outro: '尾奏' } as const;
     const level = (x: number) => Math.round(100 * Math.max(0, Math.min(1, x)));
     let ahead = 0.025 * SPEED;     // 音量一拍 (~25 ms) 才調一次: 照下一拍的位置算, 淡出才會在切點前真的到 0 (拍子變粗就看更遠)
 
     // 影片實際長度常比資料的 dur 短 0.02–0.5 秒 (嵌入的 Shorts 還會在片尾前自己跳回開頭, 不報 ENDED): 用播放器回報的長度封頂。
-    // 要接下一段的留 0.1 秒 (下一段要在片尾前起播); 最後一段只留一拍 (只要在片尾前淡完, 留多了會淡到最後一個字)
+    // 片尾前留多少 (pad): 要接下一段的留 0.1 秒 (下一段要在片尾前起播); 最後一段只留一拍 (只要在片尾前淡完, 留多了會淡到最後一個字)。
+    // 下一段補不上這段少播的 (它從影片開頭起, 沒得提早) / 前面本來就要空一小段的, 也只留一拍: 留多少, 空白就多多少 (不然就是拍子
+    // 往前跳那麼多)。這種接點這段是淡完才停, 停得晚了、片尾已經自己跳回開頭也沒有聲音; iPhone 不能調音量, 照留 0.1 秒
+    const PAD = 0.1, PAD_MIN = 0.03;
     function clip(i: number, s: RealSeg) {
-      const D = players[i].getDuration?.(), m = s === segs[segs.length - 1] ? 0.03 : 0.1, M = D && D > s.start + 1 ? D - m : Infinity;
+      const D = players[i].getDuration?.(), nx = segs[segs.indexOf(s) + 1];
+      let pad = nx ? PAD : PAD_MIN;
+      if (D && nx && !nx.gap && !volLocked && (nx.s0 != null || nx.xf != null || nx.pause)) {
+        const p0 = nx.s0 != null ? nx.p0! : nx.pause ?? 0;
+        if (p0 || s.end - (D - PAD) > (nx.s0 ?? nx.start) + 0.02) pad = PAD_MIN;
+      }
+      const M = D && D > s.start + 1 ? D - pad : Infinity;
       return { end: Math.min(s.end, M), safe: Math.min(s.safe, M) };
+    }
+    // 照原版時間軸接好的接點 (第 n 段有 xf / pause): 它的上一段播不到排定的結束點 (被上面封頂了), 少播 short 秒。
+    // 第 n 段照舊對著「上一段實際的結束點」進來的話, 那一小段音樂就不見了, 拍子往前跳 short 秒 → 接點跟著往前挪:
+    // 第 n 段提早 short 秒開始 (兩段在那裡是同一個音樂位置, 補上少掉的那一小段)。它前面沒那麼多可以播 (影片開頭) 的,
+    // 剩下的 rest 秒兩段都播不到, 第 n 段要晚 rest 秒進來拍子才準:
+    //   前面本來就要空一小段的 (p0): 空白加長 rest 秒
+    //   本來連著的: 晚 rest 秒進來的話, 扣掉原本重疊的 (xf) 中間會靜 rest − xf 秒 — 滿 HOLE 才照做 (留等長的空白);
+    //   不滿的只拿重疊去抵, 上一段一停就接 (拍子早不到 HOLE 秒: 排的時候也是這條線, 突然靜一下比早一點點明顯)
+    // 照排定的值 (s0 / p0) 重算, 同一段預載幾次都不會越挪越多; 差太多的 (影片換過 / 長度讀錯) 不補
+    const HOLE = 0.05;
+    function splice(n: number, short: number) {
+      const s = segs[n] as RealSeg;
+      if (s.s0 == null) {
+        if (s.xf == null && !s.pause) return;                // 原本的排法: 切點貼著人聲, 沒有拍子要對
+        s.s0 = s.start; s.p0 = s.pause ?? 0;
+      }
+      if (!(short > 0.02 && short <= 1)) short = 0;
+      const shift = Math.min(short, s.s0), rest = short - shift, ov = volLocked ? 0 : s.xf ?? 0;
+      const add = rest <= 0.02 ? 0 : s.p0 || rest - ov >= HOLE ? rest : Math.min(rest, ov);
+      s.start = s.s0 - shift;
+      s.pause = (s.p0! + add) || undefined;
+      if (durs[n] !== segDur(s)) { durs[n] = segDur(s); q('[data-all]').textContent = fmt(durs.reduce((a, b) => a + b, 0)); }
     }
     function load(i: number, v: string, at: number) { movedAt[i] = performance.now(); players[i].loadVideoById({ videoId: v, startSeconds: at }); }
     function seek(i: number, at: number) { movedAt[i] = performance.now(); players[i].seekTo(at, true); }
@@ -686,6 +718,7 @@ const coverV = first && !first.gap ? first.v : '';
       lastT[nextAct] = NaN;
       if (!usePre) {
         kick[nextAct] = null;
+        splice(n, 0);                                      // 不是接著上一段進來的 (手動跳段 / 預載沒用上): 從排定的切入點開始
         load(nextAct, s.v, s.start);
         p.unMute(); p.setVolume(vol = 0);                 // 由計時器淡入 (unMute 會把音量拉到至少 5, 所以後設)
       } else if (pre!.fired) {
@@ -751,9 +784,11 @@ const coverV = first && !first.gap ? first.v : '';
       dropPre(); go(head.length);
     }
 
-    function preroll(n: number) {
+    /** 在背景預載第 n 段; short = 正在播的這段比排定的少播幾秒 (見 splice()) */
+    function preroll(n: number, short = 0) {
       const s = segs[n];
       if (!s || s.gap || (pre && pre.n === n) || out) return;   // 上一段還在淡出時先別動那個播放器
+      splice(n, short);
       const pi = (act + 1) % 2, p = players[pi];
       p.mute(); p.setVolume(0); kick[pi] = null; lastT[pi] = NaN;
       load(pi, s.v, Math.max(0, s.start - 0.3));
@@ -794,8 +829,9 @@ const coverV = first && !first.gap ? first.v : '';
       else if (s.gap) gapT0 = performance.now();
       else {
         const t = pos(act) ?? s.start;
-        // 離切點不到 0.4 秒就不恢復這段 (Chrome 恢復後 ~0.27 秒時間不動, 會播過頭到下一句), 直接接下一段
-        if (segs[k + 1] && clip(act, s).end - t < 0.4) go(k + 1, true);
+        // 離切點不到 0.4 秒就不恢復這段 (Chrome 恢復後 ~0.27 秒時間不動, 會播過頭到下一句), 直接接下一段;
+        // 這段已經播完、停在空白裡等下一段的也是 (pre.held)
+        if (segs[k + 1] && (clip(act, s).end - t < 0.4 || (pre && pre.n === k + 1 && pre.held))) go(k + 1, true);
         else kickOff(act, t, false);
       }
       unlock(act);
@@ -845,7 +881,19 @@ const coverV = first && !first.gap ? first.v : '';
         // (Firefox 會先讀到上一支的舊時間, 再掉回真的位置)
         const lt = lastT[act];
         if (st === 1) lastT[act] = t;
+        // 空白中 (這段已經停住, 下一段幾時播排好了): 等就好, 它的時間不用再看。停得晚了一拍、片尾自己跳回開頭之後才停住的,
+        // 時間會在開頭: 放回片尾 (之後換段 / 暫停再繼續都照片尾算); 排好的那次沒了 (不該發生) 就直接換
+        if (pre && pre.held && pre.n === k + 1 && !pre.fired) {
+          if (!fireTimer) return go(k + 1);
+          if (st === 2 && t < s.end - 1 && !pre.back) { pre.back = true; seek(act, clip(act, s).end); }
+          return;
+        }
         if (st === 1 && t < lt - 1 && (now - movedAt[act]) * SPEED > 1000) {
+          // 下一段前面要空一小段、幾時播也排好了: 這段停住等, 直接換過去的話空白就沒了
+          if (pre && pre.n === k + 1 && pre.parked && !pre.fired && fireTimer && (segs[k + 1] as RealSeg).pause) {
+            pre.held = pre.back = true; p.setVolume(vol = 0); p.pauseVideo(); seek(act, clip(act, s).end);
+            return;
+          }
           root.dispatchEvent(new CustomEvent('flp:cut', { detail: { seg: k, at: lt, end: s.end } }));
           return go(k + 1);
         }
@@ -863,8 +911,10 @@ const coverV = first && !first.gap ? first.v : '';
           root.dispatchEvent(new CustomEvent('flp:line', { detail: l }));
         }
         const c = clip(act, s);                            // 切點用影片實際長度封頂
-        if (t >= c.end - LEAD) preroll(k + 1);
+        if (t >= c.end - LEAD) preroll(k + 1, s.end - c.end);
         const nx = segs[k + 1], mine = !!pre && pre.n === k + 1 && !!nx && !nx.gap;
+        // 這支剛載入時回報的長度還不準 (先給整數秒, 開播後才是確切的): 下一段還沒停好之前跟著重算, 停的時候就會停在對的地方
+        if (mine && !pre!.parked && !pre!.fired) splice(k + 1, s.end - c.end);
         // 提早 lat + 重疊 按下一段的播放; 快到了就用 setTimeout 對準, 不等下一次計時器
         // 下一段前面要空一小段 (兩邊都沒有聲音的洞, 留等長的空白拍子才不亂): 晚這麼久才按; 這段會先播完停住, 所以計時器要提早設好
         const gapNext = mine ? (nx as RealSeg).pause ?? 0 : 0;
