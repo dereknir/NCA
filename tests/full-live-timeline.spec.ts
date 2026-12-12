@@ -141,8 +141,10 @@ for (const { name, q, speed, j, loop, seamless } of CASES) test(`上一段播不
   // 實際聽到的: 下一段出聲的那一刻, 它的位置跟上一段 (停了就照原速往後推) 差多少。排定是 b 的 start + xf 對 a 的 end (+ 空白)
   const jb = rec.findIndex(r => { const x = of(r, b.v); return !!x && x.on && x.vol > 0; });
   expect(jb, '下一段有出聲').toBeGreaterThan(0);
+  // 上一段最後一筆還在片尾附近播著的 (片尾自己跳回開頭的影片, 被停住之前可能已經跳回去: 那幾筆的位置在開頭, 不能拿來推)
+  const nearEnd = (r: { p: Probe[] }) => { const x = of(r, a.v); return !!x && x.on && x.t > a.end - 2; };
   let ja = jb;
-  while (ja >= 0 && !of(rec[ja], a.v)?.on) ja--;
+  while (ja >= 0 && !nearEnd(rec[ja])) ja--;
   expect(ja, '上一段播過').toBeGreaterThanOrEqual(0);
   const tb = of(rec[jb], b.v)!.t, ta = of(rec[ja], a.v)!.t + (rec[jb].w - rec[ja].w) / 1000 * speed;
   const err = (tb - b.start - (b.xf ?? 0)) - (ta - a.end - (b.pause ?? 0));
