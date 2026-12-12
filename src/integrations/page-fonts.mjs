@@ -19,7 +19,7 @@
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import subsetFont from 'subset-font';
 import fontverter from 'fontverter';
 import harfbuzz from 'harfbuzzjs';
@@ -28,6 +28,9 @@ import { createSubsetPool } from './subset-pool.mjs';
 
 const CSS = 'public/css/site-shell.css';
 const CACHE_DIR = 'node_modules/.cache/page-fonts';
+// readdir 在 Windows 回的是「year\2026\index.html」: 下面都用「/」比對資料夾 (pages / pixelSkip / pixelData 的設定也是「/」),
+// 不換的話本機 build 子資料夾的頁全部比不到 (粉圓小檔沒切、扭蛋沒跳過、JS 畫的頁沒收資料裡的字), 跟線上 (Linux) 的結果不一樣
+const slash = (/** @type {string} */ f) => sep === '/' ? f : f.replaceAll(sep, '/');
 const FACE = /@font-face\s*\{[^}]*font-family:\s*'openhuninn'[^}]*url\('(\/fonts\/openhuninn\/oh-\d+\.woff2)'\)[^}]*unicode-range:\s*([^;]+);[^}]*\}/g;
 
 /** "U+21-7E, U+A9" → Set<code point> */
@@ -174,7 +177,7 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
   }
   const outDir = join(root, 'fonts', 'pixel', 'page');
   await mkdir(outDir, { recursive: true });
-  const all = (await readdir(root, { recursive: true })).filter(f => f.endsWith('.html'));
+  const all = (await readdir(root, { recursive: true })).map(slash).filter(f => f.endsWith('.html'));
   const skipped = (/** @type {string} */ f) => skip.some(s => f === s || f.startsWith(s + '/'));
   /** @type {Map<string, string>} */
   const jsCache = new Map();
@@ -334,7 +337,7 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
         for (const sub of pages) {
           let files = [];
           try {
-            files = (await readdir(join(root, sub), { recursive: true }))
+            files = (await readdir(join(root, sub), { recursive: true })).map(slash)
               .filter(f => f === 'index.html' || f.endsWith('/index.html')).map(f => join(root, sub, f));
           } catch { continue; }
           for (const file of files) try {
