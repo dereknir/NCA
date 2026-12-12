@@ -180,7 +180,7 @@ const FB = /^(PX|PX-JA|PX10|OH|DG)-fb$|^PX-fb-sp$|^DG-fb-hw$/;
 
 test('替身只在 WebKit 以外登記 (CSS 有 @supports 擋)', async ({ request }, info) => {
   test.skip(info.project.name !== 'mobile', '跑一次就好');
-  const css = await (await request.get('/css/site-shell.css')).text();
+  const css = (await (await request.get('/css/site-shell.css')).text()).replace(/\r\n/g, '\n');   // Windows 上 checkout 出來是 CRLF
   const start = css.indexOf(GUARD + ' {');
   expect(start, 'site-shell.css 找不到 WebKit 的 @supports').toBeGreaterThan(-1);
   const end = css.indexOf('\n}\n/* 字型替身結束 */', start);
