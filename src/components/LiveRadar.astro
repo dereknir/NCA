@@ -5,15 +5,26 @@
  * 中心 = 今天; 離中心越遠 = 離今天越久 (對數刻度, 圈線是 7 天 / 1 個月 / 1 年);
  * 方位 = 場地所在縣從岐阜 (日本的正中間) 看過去的方向, 北在上。
  * 過去的場次是暗紅點, 掃描線掃過時亮一下再慢慢暗掉; 還沒到的場次是亮點, 一直在閃。
- * 點過去的場次 → 年表搜尋那一場; 點未來的場次 → e+ 售票頁。
- * 鍵盤: Tab 到雷達上, ← → 照日期一場一場看 (Home / End 跳頭尾), Enter 前往; 選到的那場讀螢幕會念出來。
+ *
+ * 每個點連到哪 (資訊卡上是看得到的連結, 第一個是主要的; 滑鼠直接點一個點 = 去主要的那個):
+ *   還沒到的場次: e+ 有售票頁 → 售票頁, 再來是官方公告; e+ 還沒有 → 官方公告。
+ *   辦過的場次:   本站有 setlist (巡演) → 本站公演史那一張卡, 再來是官方公告; 沒有 setlist (出演) → 官方公告。
+ *   兩邊都沒有的 → 年表搜尋那一場。
+ *
+ * 縮放 (最多 6 倍, 是重畫不是把圖放大, 所以擠在外圈的舊場次會散開):
+ *   滑鼠: 先點一下雷達 (或按住 Ctrl) 再滾輪; 角落的 ＋ － 也可以; 放大後拖曳移動, 雙擊空白處 / 右上角的倍率還原。
+ *   觸控: 點一下雷達 → 展開成大雷達 (<dialog>), 在裡面兩指縮放、單指拖曳; 小雷達本身不擋手勢, 頁面照常捲。
+ *   鍵盤: Tab 到雷達上, ← → 照日期一場一場看 (Home / End 跳頭尾), Enter 去主要的連結, Tab 可以走到資訊卡的連結,
+ *         + − 縮放, 0 還原; 選到的那場讀螢幕會念出來。
  *
  * 資料: tour_stops (巡演各站, 有縣名) + nishina_live_events.appearance (出演, 縣名用 footprint 的 GEO 規則推)
- *       + live/upcoming.json (e+ 每日抓的未來場次)。日期換算在瀏覽器做, 所以「今天」永遠是真的今天。
+ *       + live/upcoming.json (e+ 每日抓的未來場次; 跟已經有的場次同一天同一縣就併成同一個點)。
+ *       日期換算在瀏覽器做, 所以「今天」永遠是真的今天。
  */
 import { readFileSync } from 'node:fs';
 import events from '../../live/data/nishina_live_events.json';
 import tours from '../../live/data/tour_stops.json';
+import setlists from '../../live/data/setlists.json';
 import japan from '../../live/data/japan_paths.json';
 import upcoming from '../../live/upcoming.json';
 import { PLANETS } from '../config';
@@ -32,21 +43,36 @@ const bearing = (pref: string) => {
   return Math.round(Math.atan2(p.cy - CENTER.cy, p.cx - CENTER.cx) * 180 / Math.PI);   // 0 = 東, 90 = 南 (畫面座標)
 };
 
-type Blip = { d: string; n: string; v: string; p: string; a: number; u?: string; f?: 1 };
+// 公演史頁 (/live/concerts/) 的卡片照 oneman 的順序排, id 是 c1、c2…; 哪一場有 setlist 看 live/inject.py 的 ORDER 對到 setlists.json 的鍵
+const ORDER = [...readFileSync('live/inject.py', 'utf-8').match(/ORDER = \[([\s\S]*?)\]/)![1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+const siteOf = (tid: string) => {
+  const i = events.oneman.findIndex(o => o.tid === tid);
+  return i >= 0 && (setlists as Record<string, unknown>)[ORDER[i]] ? `/live/concerts/#c${i + 1}` : undefined;
+};
+// 連結是抓來的資料: 只收 https, 其他一律當沒有
+const web = (u?: string | null) => (u && /^https:\/\//.test(u) ? u : undefined);
+
+// t = e+ 售票頁, o = 官方公告, s = 本站公演史的那一張卡
+type Blip = { d: string; n: string; v: string; p: string; a: number; t?: string; o?: string; s?: string };
 const blips: Blip[] = [];
-for (const t of tours.tours) for (const s of t.stops) {
-  const a = bearing(s.pref);
-  if (a !== null) blips.push({ d: s.date, n: t.name, v: s.venue, p: s.pref, a });
+for (const t of tours.tours) {
+  const s = siteOf(t.id), o = web(t.news_url);
+  for (const st of t.stops) {
+    const a = bearing(st.pref);
+    if (a !== null) blips.push({ d: st.date, n: t.name, v: st.venue, p: st.pref, a, o, s });
+  }
 }
-for (const ev of events.appearance as Array<{ name: string; event_date?: string | null; venue?: string | null }>) {
+for (const ev of events.appearance as Array<{ name: string; event_date?: string | null; venue?: string | null; news_url?: string | null }>) {
   if (!ev.event_date) continue;
   const pref = GEO.find(([k]) => (ev.name + ' ' + (ev.venue || '')).includes(k))?.[1];
   const a = pref ? bearing(pref) : null;
-  if (a !== null && pref) blips.push({ d: ev.event_date, n: ev.name, v: ev.venue || '', p: pref, a });
+  if (a !== null && pref) blips.push({ d: ev.event_date, n: ev.name, v: ev.venue || '', p: pref, a, o: web(ev.news_url) });
 }
 for (const ev of upcoming.events) {
+  const same = blips.find(b => b.d === ev.date && b.p === ev.pref);   // 已經有這一場 (巡演的站 / 出演): 補上售票頁就好
+  if (same) { same.t = web(ev.url); continue; }
   const a = bearing(ev.pref);
-  if (a !== null) blips.push({ d: ev.date, n: ev.name, v: ev.venue, p: ev.pref, a, u: ev.url, f: 1 });
+  if (a !== null) blips.push({ d: ev.date, n: ev.name, v: ev.venue, p: ev.pref, a, t: web(ev.url) });
 }
 blips.sort((x, y) => x.d.localeCompare(y.d));
 
@@ -54,11 +80,25 @@ const palette = PLANETS.mars.palette;
 ---
 
 <figure class="lr" data-radar>
-  <div class="lr-box" tabindex="0" role="group"
-    aria-label={`演出雷達: ${blips.length} 個場次, 中心是今天, 越外圈越久以前, 方位是場地從岐阜看過去的方向。用左右方向鍵一場一場看, Enter 前往`}>
-    <canvas width="120" height="120" aria-hidden="true"></canvas>
-    <div class="lr-tip" role="status" hidden></div>
+  <div class="lr-slot">
+    <div class="lr-box" tabindex="0" role="group"
+      aria-label={`演出雷達: ${blips.length} 個場次, 中心是今天, 越外圈越久以前, 方位是場地從岐阜看過去的方向。用左右方向鍵一場一場看, Enter 前往, 加減號縮放`}>
+      <canvas width="120" height="120" aria-hidden="true"></canvas>
+      <!-- 資訊卡排在按鈕前面: Tab 從雷達出來先到卡上的連結 -->
+      <div class="lr-tip" hidden><p role="status"></p><p class="lr-go"></p></div>
+      {['7天', '1個月', '1年'].map(t => <span class="lr-rl" aria-hidden="true" hidden>{t}</span>)}
+      <button type="button" class="lr-b lr-grow" data-a="grow" aria-label="展開雷達"></button>
+      <button type="button" class="lr-b lr-shut" data-a="shut" aria-label="收起雷達">✕</button>
+      <button type="button" class="lr-b lr-one" data-a="one" aria-label="還原縮放" hidden></button>
+      <button type="button" class="lr-b lr-out" data-a="out" aria-label="縮小" disabled>－</button>
+      <button type="button" class="lr-b lr-in" data-a="in" aria-label="放大">＋</button>
+      <div class="lr-hint" aria-hidden="true" hidden>先點一下雷達<br>就能用滾輪縮放</div>
+    </div>
   </div>
+  <dialog class="lr-dlg" aria-label="演出雷達">
+    <div class="lr-stage"></div>
+    <p class="lr-help">兩指或滾輪縮放・拖曳移動・點一下場次看連結</p>
+  </dialog>
   <figcaption><span class="lr-ln">中心＝今天・</span><span class="lr-ln">圈＝7天／1個月／1年</span><br><span class="lr-ln">方位＝從岐阜看過去・</span><span class="lr-ln">北在上</span></figcaption>
   <!-- JSON 裡的「<」先換成 unicode 跳脫: 資料裡就算混了結束標籤也跳不出這個 script, JSON.parse 讀回來是一樣的字 -->
   <script type="application/json" data-radar-data set:html={JSON.stringify({ blips, palette }).replace(/</g, '\\u003c')} />
@@ -67,18 +107,64 @@ const palette = PLANETS.mars.palette;
 <style>
   .lr { position: absolute; right: max(24px, calc((100vw - 1072px) / 2 + 24px)); top: 50%; translate: 0 -50%;
     margin: 0; width: 240px; z-index: 1; }
-  .lr-box { position: relative; width: 240px; height: 240px; }
+  /* 雷達的位置: 展開時 .lr-box 搬進 <dialog>, 這一格留在原地撐住版面 */
+  .lr-slot { width: 240px; height: 240px; }
+  .lr-box { position: relative; width: 100%; height: 100%; user-select: none; }   /* 拖曳雷達時不要選到字 */
   .lr-box:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 4px; }
   .lr canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; cursor: crosshair;
     filter: drop-shadow(0 0 32px rgb(var(--sh-accent) / .25)); }
   .lr figcaption { font: 12px/18px var(--sh-px); color: var(--sh-ink3); text-align: center; margin-top: 6px; letter-spacing: .04em; }
   .lr-ln { display: inline-block; }   /* 說明欄變窄 (手機橫列) 時只在「・」後面換行, 不會把「1年」單獨擠到下一行 */
-  .lr-tip { position: absolute; z-index: 2; width: max-content; max-width: 220px; pointer-events: none;
-    font: 12px/18px var(--sh-px); color: var(--sh-ink); background: rgb(10 10 21 / .92);
-    border: 2px solid rgb(var(--sh-accent)); padding: 6px 8px; translate: -50% calc(-100% - 10px); }
-  /* tooltip 內容是 JS 塞的, 沒有 scoped 屬性, 要用 :global */
+
+  /* 四個角落的按鈕: 方框的角落在圓的外面, 蓋不到場次 */
+  .lr-b { position: absolute; width: 28px; height: 28px; padding: 0; font: 12px/1 var(--sh-px); color: var(--sh-ink2);
+    background: rgb(10 10 21 / .7); border: 2px solid rgb(255 255 255 / .14); cursor: pointer; }
+  .lr-b:hover:not(:disabled), .lr-b:focus-visible { border-color: var(--sh-gold); color: var(--sh-ink); outline: 0; }
+  .lr-b:disabled { opacity: .35; cursor: default; }
+  .lr-grow, .lr-shut { left: 0; top: 0; }
+  .lr-one { right: 0; top: 0; width: auto; min-width: 28px; padding: 0 5px; }
+  .lr-out { left: 0; bottom: 0; }
+  .lr-in { right: 0; bottom: 0; }
+  .lr-shut { display: none; }
+  /* 「展開」的圖示: 左上、右下兩個角 */
+  .lr-grow::before { content: ''; display: block; width: 10px; height: 10px; margin: auto; background-repeat: no-repeat;
+    background-image: linear-gradient(currentColor 0 0), linear-gradient(currentColor 0 0), linear-gradient(currentColor 0 0), linear-gradient(currentColor 0 0);
+    background-position: 0 0, 0 0, 100% 100%, 100% 100%; background-size: 5px 2px, 2px 5px, 5px 2px, 2px 5px; }
+
+  /* 圈線的標示 (放大或展開時才出現) */
+  .lr-rl { position: absolute; translate: 3px 2px; pointer-events: none; white-space: nowrap;
+    font: 12px/1 var(--sh-px); color: rgb(var(--sh-accent)); text-shadow: 1px 1px 0 #160c10, -1px -1px 0 #160c10, 1px -1px 0 #160c10, -1px 1px 0 #160c10; }
+  .lr-hint { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max-content; pointer-events: none; text-align: center;
+    font: 12px/18px var(--sh-px); color: var(--sh-ink); background: rgb(10 10 21 / .92); border: 2px solid var(--sh-gold); padding: 4px 8px; }
+
+  /* 資訊卡本身不擋指標 (不然蓋在底下的場次滑不到、點不到), 只有連結按得到 */
+  .lr-tip { position: absolute; z-index: 2; width: max-content; max-width: 220px; display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    font: 12px/18px var(--sh-px); color: var(--sh-ink); background: rgb(10 10 21 / .94);
+    border: 2px solid rgb(var(--sh-accent)); padding: 6px 8px; }
+  .lr-tip[hidden] { display: none; }
+  .lr-tip.lr-under { flex-direction: column-reverse; }   /* 卡在點的下面: 連結那一排換到上面, 永遠貼著點 */
+  .lr-tip p { margin: 0; }
+  /* 資訊卡的內容是 JS 塞的, 沒有 scoped 屬性, 要用 :global */
   .lr-tip :global(b) { display: block; font-weight: 400; color: rgb(var(--sh-accent)); }
   .lr-tip :global(i) { font-style: normal; color: var(--sh-ink3); }
+  .lr-go { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lr-go :global(a) { pointer-events: auto; padding: 1px 6px; border: 2px solid rgb(255 255 255 / .2); color: var(--sh-ink); text-decoration: none; white-space: nowrap; }
+  .lr-go :global(a:first-child) { border-color: var(--sh-gold); color: var(--sh-gold); }
+  .lr-go :global(a:hover), .lr-go :global(a:focus-visible) { background: var(--sh-gold); border-color: var(--sh-gold); color: #0a0a15; outline: 0; }
+  @media (pointer: coarse) { .lr-go :global(a) { padding: 9px 10px; } }
+
+  /* 展開: 整個畫面的 <dialog>, 雷達置中; 點旁邊暗的地方 / ✕ / Esc 收起 */
+  .lr-dlg { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    background: none; color: var(--sh-ink); overflow: hidden; touch-action: none; }
+  .lr-dlg[open] { display: grid; place-content: center; justify-items: center; gap: 14px; }
+  .lr-dlg::backdrop { background: rgb(7 6 15 / .88); }
+  .lr-dlg canvas { touch-action: none; }
+  .lr-dlg .lr-b { width: 44px; height: 44px; font-size: 16px; }
+  .lr-dlg .lr-one { width: auto; min-width: 44px; padding: 0 8px; font-size: 12px; }
+  .lr-dlg .lr-grow { display: none; }
+  .lr-dlg .lr-shut { display: block; }
+  .lr-help { margin: 0; font: 12px/18px var(--sh-px); color: var(--sh-ink3); text-align: center; letter-spacing: .04em; }
+
   /* 雷達比行星寬, hero 文字讓出位置; 雷達 + 說明約 290px 高 */
   :global(.sh-hero:has(.lr)) { min-height: clamp(330px, 38vh, 360px); }
   :global(.sh-hero:has(.lr) .sh-hero-text) { max-width: calc(100% - 290px); }
@@ -88,98 +174,164 @@ const palette = PLANETS.mars.palette;
        雷達還是一打開就看得到。左右邊距跟 .sh-wrap 一樣, 雷達左緣對齊標題 */
     .lr { position: relative; right: auto; top: auto; translate: none; display: flex; align-items: center; gap: 16px;
       width: auto; margin: 4px 24px 20px; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / .08); }
-    .lr-box { width: 120px; height: 120px; flex: none; }   /* 120 = canvas 原生解析度, 一個像素對一個像素 */
+    .lr-slot { width: 120px; height: 120px; flex: none; }   /* 120 = canvas 原生解析度, 一個像素對一個像素 */
+    /* 小雷達的角落放不下縮放鈕 (會蓋到圓): 只留「展開」, 縮放到展開的大雷達裡做 */
+    .lr-slot .lr-in, .lr-slot .lr-out, .lr-slot .lr-one { display: none; }
+    .lr-slot .lr-grow { width: 20px; height: 20px; }
     .lr figcaption { text-align: left; margin-top: 0; min-width: 0; }
   }
   @media (max-width: 640px) { .lr { margin-inline: 16px; } }
 </style>
 
 <script>
-  type Blip = { d: string; n: string; v: string; p: string; a: number; u?: string; f?: 1 };
+  type Blip = { d: string; n: string; v: string; p: string; a: number; t?: string; o?: string; s?: string };
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  const N = 120, C = 60, R = 56, SWEEP_MS = 4800, TRAIL = Math.PI * .45;
+  const SWEEP_MS = 4800, TRAIL = Math.PI * .45, TAU = Math.PI * 2;
   const DAY = 864e5;
   const RINGS = [7, 30, 365];
+  const BASE = 120, R0 = 56, ZMAX = 6;   // 原尺寸: 120 格、半徑 56 格; 最多放大 6 倍
+  const BG = [22, 12, 16], GOLD = [232, 201, 74];
 
   function mount(fig: HTMLElement) {
     if (fig.dataset.on) return;
     fig.dataset.on = '1';
-    const { blips, palette: pal } = JSON.parse(fig.querySelector('[data-radar-data]')!.textContent!) as { blips: Blip[]; palette: number[][] };
-    const cv = fig.querySelector('canvas')!, g = cv.getContext('2d')!, tip = fig.querySelector<HTMLElement>('.lr-tip')!;
-    const img = g.createImageData(N, N);
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => fig.querySelector<T>(s)!;
+    const { blips, palette: pal } = JSON.parse($('[data-radar-data]').textContent!) as { blips: Blip[]; palette: number[][] };
+    const cv = $<HTMLCanvasElement>('canvas'), g = cv.getContext('2d')!, box = $('.lr-box'), slot = $('.lr-slot');
+    const tip = $('.lr-tip'), what = tip.firstElementChild!, goes = tip.lastElementChild!, hint = $('.lr-hint');
+    const dlg = $<HTMLDialogElement>('.lr-dlg'), one = $('.lr-one'), bIn = $<HTMLButtonElement>('.lr-in'), bOut = $<HTMLButtonElement>('.lr-out');
+    const marks = [...fig.querySelectorAll<HTMLElement>('.lr-rl')];
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // 今天 (日本時間) 起算的天數; 負 = 過去
     const jst = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
     const today = Date.parse(jst);
+    // wx, wy = 在雷達上的位置 (中心是今天, 外框的半徑 = 1); x, y = 現在畫在 canvas 的哪一格; on = 在不在視野裡
     const pts = blips.map(b => {
       const days = Math.round((Date.parse(b.d) - today) / DAY);
-      return { ...b, days, future: days >= 0, ang: b.a * Math.PI / 180, x: 0, y: 0, hit: -1e9 };
+      return { ...b, days, future: days >= 0, ang: b.a * Math.PI / 180, wx: 0, wy: 0, x: 0, y: 0, on: true, hit: -1e9 };
     });
+    type Pt = (typeof pts)[number];
     const maxDays = Math.max(...pts.map(p => Math.abs(p.days)), 400);
-    const rOf = (days: number) => R * Math.log1p(Math.abs(days)) / Math.log1p(maxDays);
+    const rOf = (days: number) => Math.log1p(Math.abs(days)) / Math.log1p(maxDays);
     // 同縣同期的場次會疊在一起: 依序號錯開幾度
     const seen = new Map<string, number>();
     for (const p of pts) {
-      const k = `${p.p}:${Math.round(rOf(p.days) / 3)}`, i = seen.get(k) ?? 0;
+      const r = rOf(p.days), k = `${p.p}:${Math.round(r * R0 / 3)}`, i = seen.get(k) ?? 0;
       seen.set(k, i + 1);
-      const ang = p.ang + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .12;
-      const r = Math.max(rOf(p.days), 2.5);
-      p.x = Math.round(C + Math.cos(ang) * r); p.y = Math.round(C + Math.sin(ang) * r);
-      p.ang = ang;
+      p.ang += (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .12;
+      const rr = Math.max(r, 2.5 / R0);
+      p.wx = Math.cos(p.ang) * rr; p.wy = Math.sin(p.ang) * rr;
     }
+    const ringW = RINGS.map(rOf);
 
-    // 每個像素的極座標先算好, 掃描線每格只查表
-    const polar = Array.from({ length: N * N }, (_, i) => {
-      const x = i % N - C + .5, y = (i / N | 0) - C + .5;
-      return { r: Math.hypot(x, y), a: Math.atan2(y, x) };
-    });
-    const ringR = RINGS.map(rOf);
-    const put = (x: number, y: number, c: number[]) => {
-      if (x < 0 || y < 0 || x >= N || y >= N) return;
-      const i = (y * N + x) * 4; img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+    // ── 視圖 ──
+    // N = canvas 一邊幾格 (平常 120, 展開時照螢幕大小), C = 中心, R = 圓框半徑 (格);
+    // z = 倍率, (cx, cy) = 視野中心在雷達上的位置, S = z * R = 雷達的半徑現在佔幾格
+    let N = 0, C = 0, R = 0, z = 1, cx = 0, cy = 0, S = 0, big = false;
+    let img: ImageData, sd: Float32Array, pr: Float32Array, pa: Float32Array;   // 每一格: 離畫面中心幾格 / 在雷達上的半徑 (格) / 方位
+    let cur: Pt | null = null;
+
+    function view(nz: number, x: number, y: number) {
+      z = Math.min(ZMAX, Math.max(1, nz));
+      // 視野不超出雷達的外框: 視野中心離雷達中心最遠 1 - 1/z
+      const lim = 1 - 1 / z, d = Math.hypot(x, y);
+      if (d > lim) { x *= lim / d; y *= lim / d; }
+      cx = x; cy = y; S = z * R;
+      // 每一格的極座標先算好, 掃描線每格只查表
+      for (let i = 0; i < N * N; i++) {
+        if (sd[i] > R + .5) continue;
+        const u = (i % N - C + .5) / S + cx, v = ((i / N | 0) - C + .5) / S + cy;
+        pr[i] = Math.hypot(u, v) * S; pa[i] = Math.atan2(v, u);
+      }
+      for (const p of pts) {
+        p.x = Math.round(C + (p.wx - cx) * S); p.y = Math.round(C + (p.wy - cy) * S);
+        p.on = z === 1 || Math.hypot(p.x + .5 - C, p.y + .5 - C) < R + 1;
+      }
+      // 圈線的標示: 先試東南方 (那邊是海, 場次最少); 放不進圓裡就改放在圈上離視野中心最近的地方, 還是放不進去就不標
+      const ax = C - cx * S, ay = C - cy * S, d0 = Math.hypot(C - ax, C - ay), k = box.offsetWidth / N || 2;
+      const inside = (x: number, y: number) => Math.hypot(x - C, y - C) < R - 1;
+      marks.forEach((el, i) => {
+        const rr = ringW[i] * S, w = (el.textContent!.length * 12 + 4) / k, h = 16 / k;
+        const fits = (x: number, y: number) => inside(x, y) && inside(x + w, y) && inside(x, y + h) && inside(x + w, y + h);
+        let lx = ax + rr * .707, ly = ay + rr * .707;
+        if (!fits(lx, ly)) { lx = ax + (C - ax) / (d0 || 1) * rr; ly = ay + (C - ay) / (d0 || 1) * rr; }
+        el.hidden = !(big || z > 1) || !fits(lx, ly);
+        el.style.left = lx / N * 100 + '%'; el.style.top = ly / N * 100 + '%';
+      });
+      one.hidden = z === 1;
+      one.textContent = '×' + z.toFixed(1);
+      bOut.disabled = z === 1;
+      bIn.disabled = z === ZMAX;
+      if (z > 1) fig.dataset.zoom = z.toFixed(2); else delete fig.dataset.zoom;
+      if (cur) place();
+      draw();
+    }
+    function size(n: number) {
+      N = n; C = n / 2; R = C - 4;
+      cv.width = cv.height = n;
+      img = g.createImageData(n, n);
+      sd = new Float32Array(n * n); pr = new Float32Array(n * n); pa = new Float32Array(n * n);
+      for (let i = 0; i < n * n; i++) sd[i] = Math.hypot(i % n - C + .5, (i / n | 0) - C + .5);
+      view(z, cx, cy);
+    }
+    // 以畫面上 (px, py) 那一格為準縮放: 那一格底下的東西不動
+    const zoom = (f: number, px = cur?.on ? cur.x : C, py = cur?.on ? cur.y : C) => {
+      const nz = Math.min(ZMAX, Math.max(1, z * f));
+      view(nz, cx + (px - C) / S - (px - C) / (nz * R), cy + (py - C) / S - (py - C) / (nz * R));
     };
-    const BG = [22, 12, 16];
 
+    // ── 畫 ──
+    const put = (x: number, y: number, c: number[]) => {
+      if (x < 0 || y < 0 || x >= N || y >= N || sd[y * N + x] > R + .5) return;   // 圓框以外不畫
+      const i = (y * N + x) * 4, d = img.data;
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    };
     function frame(t: number) {
       img.data.fill(0);
-      const sweep = still ? -Math.PI / 2 : ((t % SWEEP_MS) / SWEEP_MS) * Math.PI * 2 - Math.PI;
+      const sweep = still ? -Math.PI / 2 : ((t % SWEEP_MS) / SWEEP_MS) * TAU - Math.PI;
+      const ring = ringW.map(w => w * S), ax = C - cx * S, ay = C - cy * S, zoomed = z > 1;
       for (let i = 0; i < N * N; i++) {
-        const { r, a } = polar[i];
-        if (r > R + .5) continue;
-        const x = i % N, y = i / N | 0, b = BAYER[(y % 4) * 4 + x % 4];
+        if (sd[i] > R + .5) continue;
+        const r = pr[i], x = i % N, y = i / N | 0;
         let c = BG;
-        if (r > R - .8) c = pal[2];                                                   // 外框
-        else if (ringR.some(rr => Math.abs(r - rr) < .5) && (x + y) % 2 === 0) c = pal[3];   // 時間圈 (虛線)
-        else if ((Math.abs(x - C + .5) < .6 || Math.abs(y - C + .5) < .6) && (x + y) % 3 === 0) c = pal[4];  // 十字
+        if (sd[i] > R - .8) c = pal[2];                                                   // 外框
+        else if (ring.some(rr => Math.abs(r - rr) < .5) && (x + y) % 2 === 0) c = pal[3];   // 時間圈 (虛線)
+        else if ((Math.abs(x + .5 - ax) < .6 || Math.abs(y + .5 - ay) < .6) && (x + y) % 3 === 0) c = pal[4];  // 十字
         if (!still) {
-          const behind = ((sweep - a) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-          if (behind < .05) c = pal[1];
-          else if (behind < TRAIL && (1 - behind / TRAIL) * 16 > b + 4) c = c === BG ? pal[4] : c;
+          const behind = ((sweep - pa[i]) % TAU + TAU) % TAU;
+          // 掃描線: 放大後照倍率收窄 (不然越放越粗), 但在畫面上至少留一格寬
+          if (behind < (zoomed ? Math.max(.05 / z, .7 / r) : .05)) c = pal[1];
+          else if (behind < TRAIL && (1 - behind / TRAIL) * 16 > BAYER[(y % 4) * 4 + x % 4] + 4) c = c === BG ? pal[4] : c;
         }
         put(x, y, c);
       }
+      const fat = z >= 2 ? 2 : 1;   // 放大到 2 倍以上: 過去的點畫成 2×2, 比較好點
       for (const p of pts) {
-        if (p.future) continue;
-        const behind = ((sweep - p.ang) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        if (p.future || !p.on) continue;
+        const behind = ((sweep - p.ang) % TAU + TAU) % TAU;
         if (behind < .06) p.hit = t;
         const glow = still ? .5 : Math.exp(-(t - p.hit) / 2200);
-        const base = -p.days < 365 ? 3 : 4;
-        const lvl = glow > .55 ? 0 : glow > .3 ? 1 : glow > .12 ? 2 : base;
-        if (lvl === 4 && (p.x + p.y) % 2) continue;    // 一年以前又沒被掃到: 只留半數像素, 很淡
-        put(p.x, p.y, pal[lvl]);
+        const lvl = glow > .55 ? 0 : glow > .3 ? 1 : glow > .12 ? 2 : zoomed || -p.days < 365 ? 3 : 4;
+        if (lvl === 4 && (p.x + p.y) % 2) continue;    // 一年以前又沒被掃到: 只留半數像素, 很淡 (放大後不變淡, 全部都畫)
+        for (let k = 0; k < fat * fat; k++) put(p.x + k % fat, p.y + (k / fat | 0), pal[lvl]);
       }
       const blink = still || Math.floor(t / 450) % 2 === 0;
       for (const p of pts) {
-        if (!p.future) continue;
-        const c = blink ? pal[0] : [232, 201, 74];
+        if (!p.future || !p.on) continue;
+        const c = blink ? pal[0] : GOLD;
         put(p.x, p.y, c); put(p.x + 1, p.y, c); put(p.x, p.y + 1, c); put(p.x + 1, p.y + 1, c);
         if (!still) {   // 外擴的脈衝圈
-          const pr = 2 + ((t / 1600) % 1) * 7;
-          for (let k = 0; k < 24; k += 2) put(Math.round(p.x + .5 + Math.cos(k / 24 * 6.283) * pr), Math.round(p.y + .5 + Math.sin(k / 24 * 6.283) * pr), pal[2]);
+          const q = 2 + ((t / 1600) % 1) * 7;
+          for (let k = 0; k < 24; k += 2) put(Math.round(p.x + .5 + Math.cos(k / 24 * TAU) * q), Math.round(p.y + .5 + Math.sin(k / 24 * TAU) * q), pal[2]);
         }
       }
-      put(C, C, [232, 201, 74]); put(C - 1, C, pal[1]); put(C + 1, C, pal[1]); put(C, C - 1, pal[1]); put(C, C + 1, pal[1]);
+      const ox = Math.round(ax), oy = Math.round(ay);   // 今天
+      put(ox, oy, GOLD); put(ox - 1, oy, pal[1]); put(ox + 1, oy, pal[1]); put(ox, oy - 1, pal[1]); put(ox, oy + 1, pal[1]);
+      if (cur?.on) {   // 選到的那一場: 四邊各一格的準星
+        const w = cur.future || fat > 1 ? 1 : 0;
+        put(cur.x - 3, cur.y, GOLD); put(cur.x + 3 + w, cur.y, GOLD); put(cur.x, cur.y - 3, GOLD); put(cur.x, cur.y + 3 + w, GOLD);
+      }
       g.putImageData(img, 0, 0);
     }
 
@@ -189,71 +341,200 @@ const palette = PLANETS.mars.palette;
       frame(t);
       raf = vis && !still ? requestAnimationFrame(loop) : 0;
     };
+    // 動畫沒在跑的時候 (減少動態 / 不在畫面上) 視圖或選到的點一變就自己補畫一張
+    function draw() { if (!raf) frame(performance.now()); }
+    size(BASE);
     new IntersectionObserver(([e]) => {
       vis = e.isIntersecting;
       if (vis && !raf) raf = requestAnimationFrame(loop);
     }).observe(cv);
-    requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop);
 
-    // 滑過 / 點: 找最近的點
-    let cur: (typeof pts)[number] | null = null;
-    const fmt = (p: (typeof pts)[number]) => p.future ? `${p.days === 0 ? '今天' : p.days + ' 天後'}` : `${-p.days} 天前`;
+    // ── 資訊卡 ──
+    const fmt = (p: Pt) => p.future ? `${p.days === 0 ? '今天' : p.days + ' 天後'}` : `${-p.days} 天前`;
     const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-    const pick = (e: PointerEvent) => {
-      const rc = cv.getBoundingClientRect(), mx = (e.clientX - rc.left) * N / rc.width, my = (e.clientY - rc.top) * N / rc.height;
-      // 判定半徑至少 12 CSS px (點擊目標直徑 ≥ 24px); 手機上雷達只有 120px, 一格 canvas 像素就是 1px
-      let best = null, bd = Math.max(5, 12 * N / rc.width) ** 2;
+    const out = (u: string) => u[0] !== '/';
+    // 連結的順序就是規則 (檔頭有寫): 第一個是主要的
+    const links = (p: Pt) => {
+      const l: string[][] = [];
+      if (p.future && p.t) l.push(['售票頁', p.t]);
+      if (!p.future && p.s) l.push(['本站紀錄', p.s]);
+      if (p.o) l.push(['官方公告', p.o]);
+      return l.length ? l : [['年表', '/live/timeline/?q=' + encodeURIComponent(p.n)]];
+    };
+    const visit = (p: Pt) => {
+      const u = links(p)[0][1];
+      if (out(u)) window.open(u, '_blank', 'noopener,noreferrer'); else location.href = u;
+    };
+    // 放在點的上面; 上面放不下 (會被 hero 切掉 / 跑出畫面) 就放下面; 左右推回畫面裡 (各留 8px)
+    function place() {
+      const p = cur!;
+      tip.hidden = !p.on;
+      if (!p.on) return;
+      const b = box.getBoundingClientRect(), k = b.width / N, w = tip.offsetWidth, h = tip.offsetHeight;
+      const top0 = big ? 0 : Math.max(0, fig.closest('.sh-hero')?.getBoundingClientRect().top ?? 0);
+      const x = Math.max(8 - b.left, Math.min(document.documentElement.clientWidth - 8 - b.left - w, (p.x + .5) * k - w / 2));
+      const under = b.top + p.y * k - 10 - h < top0 + 4, y = under ? (p.y + 1) * k + 10 : p.y * k - 10 - h;
+      tip.classList.toggle('lr-under', under);
+      tip.style.left = Math.round(x) + 'px'; tip.style.top = Math.round(y) + 'px';
+      tip.dataset.at = p.x + ',' + p.y;   // 這一場畫在 canvas 的哪一格 (測試用)
+    }
+    let tm = 0, want: Pt | null = null;
+    const show = (p: Pt | null) => {
+      clearTimeout(tm); tm = 0;
+      if (p === cur) return;
+      cur = p;
+      if (p) {
+        what.innerHTML = `<b>${esc(p.d.replaceAll('-', '.'))}・${fmt(p)}</b>${esc(p.n)}<br><i>${esc(p.v ? p.v + '・' : '')}${esc(p.p)}</i>`;
+        goes.innerHTML = links(p).map(([t, u]) => `<a href="${esc(u)}"${out(u) ? ' target="_blank" rel="noopener noreferrer"' : ''}>${t}${out(u) ? ' ↗' : ''}</a>`).join('');
+        place();
+      } else tip.hidden = true;
+      draw();
+    };
+    // 滑鼠: 已經有卡的時候慢一點才換 / 才收, 滑鼠才來得及從點移到卡上的連結去按
+    const later = (p: Pt | null, ms: number) => {
+      if (tm && want === p) return;
+      clearTimeout(tm); want = p;
+      tm = window.setTimeout(() => show(p), ms);
+    };
+    tip.addEventListener('pointerenter', () => { clearTimeout(tm); tm = 0; });
+    tip.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') later(null, 200); });
+
+    // ── 指標 ──
+    const at = (x: number, y: number) => {
+      const b = cv.getBoundingClientRect();
+      return [(x - b.left) * N / b.width, (y - b.top) * N / b.height];
+    };
+    let kind = 'mouse', moved = false, moveAt = -1e9;
+    const pick = (e: MouseEvent) => {
+      const [mx, my] = at(e.clientX, e.clientY);
+      // 判定半徑至少 12 CSS px (點擊目標直徑 ≥ 24px), 手指再寬一點; 手機的小雷達只有 120px, 一格就是 1px
+      let best = null, bd = Math.max(5, (kind === 'mouse' ? 12 : 18) * N / cv.getBoundingClientRect().width) ** 2;
       for (const p of pts) {   // 未來場次點比較大, 判定範圍放寬一點
+        if (!p.on) continue;
         const d = ((p.x + .5 - mx) ** 2 + (p.y + .5 - my) ** 2) / (p.future ? 1.6 : 1);
         if (d < bd) { bd = d; best = p; }
       }
       return best;
     };
-    const show = (p: (typeof pts)[number] | null) => {
-      cur = p;
-      if (!p) { tip.hidden = true; return; }
-      tip.innerHTML = `<b>${esc(p.d.replaceAll('-', '.'))}・${fmt(p)}</b>${esc(p.n)}<br><i>${esc(p.v ? p.v + '・' : '')}${esc(p.p)}</i>`;
-      tip.style.left = (p.x + .5) / N * 100 + '%';
-      tip.style.top = p.y / N * 100 + '%';
-      tip.style.translate = '';
-      tip.hidden = false;
-      // 手機上雷達貼著左邊, 置中的提示框會跑出畫面: 量一下, 推回畫面裡 (左右各留 8px)
-      const r = tip.getBoundingClientRect(), vw = document.documentElement.clientWidth;
-      const dx = r.left < 8 ? 8 - r.left : r.right > vw - 8 ? vw - 8 - r.right : 0;
-      if (dx) tip.style.translate = `calc(-50% + ${Math.round(dx)}px) calc(-100% - 10px)`;
-    };
-    cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') show(pick(e)); });
-    cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') show(null); });
-    const visit = (p: (typeof pts)[number]) => {
-      if (p.u) window.open(p.u, '_blank', 'noopener');
-      else location.href = '/live/timeline/?q=' + encodeURIComponent(p.n);
-    };
-    cv.addEventListener('click', e => {
-      const p = pick(e as PointerEvent);
-      if (!p) { show(null); return; }
-      // 觸控: 第一下只顯示資訊, 同一點再點一次才前往
-      if ((e as PointerEvent).pointerType !== 'mouse' && cur !== p) { show(p); return; }
-      visit(p);
+    const down = new Map<number, number[]>();   // 按著的指標 → 上一次的位置
+    cv.addEventListener('pointerdown', e => {
+      kind = e.pointerType; moved = false;
+      if (e.button || (kind !== 'mouse' && !big)) return;   // 小雷達上的觸控不擋: 頁面照常捲, 點一下 = 展開
+      down.set(e.pointerId, [e.clientX, e.clientY]);
+      cv.setPointerCapture(e.pointerId);
     });
-    // 鍵盤: pts 已照日期排好; 第一次按方向鍵從離今天最近的那場開始
-    const box = fig.querySelector<HTMLElement>('.lr-box')!;
+    cv.addEventListener('pointermove', e => {
+      const f = down.get(e.pointerId);
+      if (!f) {
+        if (e.pointerType !== 'mouse' || down.size) return;
+        if (e.movementX || e.movementY) moveAt = performance.now();
+        const p = pick(e);
+        cv.style.cursor = p ? 'pointer' : '';
+        if (p === cur) { clearTimeout(tm); tm = 0; } else if (cur) later(p, 140); else show(p);
+        return;
+      }
+      const two = down.size > 1;
+      if (!moved && !two && Math.hypot(e.clientX - f[0], e.clientY - f[1]) < 6) return;
+      moved = true;
+      // 拖曳 / 兩指: 原本在手指 (兩指的中點) 底下的東西跟著走, 兩指的距離變幾倍就放大幾倍
+      const o = two ? [...down.values()].find(v => v !== f)! : f;
+      const [x0, y0] = at((f[0] + o[0]) / 2, (f[1] + o[1]) / 2), gap = Math.hypot(f[0] - o[0], f[1] - o[1]);
+      f[0] = e.clientX; f[1] = e.clientY;
+      const [x1, y1] = at((f[0] + o[0]) / 2, (f[1] + o[1]) / 2);
+      const nz = Math.min(ZMAX, Math.max(1, gap ? z * Math.hypot(f[0] - o[0], f[1] - o[1]) / gap : z));
+      if (nz > 1 || z > 1) view(nz, cx + (x0 - C) / S - (x1 - C) / (nz * R), cy + (y0 - C) / S - (y1 - C) / (nz * R));
+    });
+    const up = (e: PointerEvent) => { down.delete(e.pointerId); };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') later(null, 300); });
+    cv.addEventListener('click', e => {
+      if (moved) return;                                  // 剛剛是拖曳, 不是點
+      if (kind !== 'mouse' && !big) { grow(); return; }
+      const p = pick(e);
+      if (p && kind === 'mouse') visit(p); else show(p);   // 觸控: 點一下出資訊卡, 連結在卡上
+    });
+    cv.addEventListener('dblclick', e => { if (!pick(e)) view(1, 0, 0); });
+    // 滾輪: 點過雷達 (焦點在上面)、按住 Ctrl、或展開的時候才縮放, 不然頁面捲到一半會被雷達吃掉
+    let hideHint = 0;
+    box.addEventListener('wheel', e => {
+      if (!(big || e.ctrlKey || e.metaKey || box.contains(document.activeElement))) {
+        if (performance.now() - moveAt < 2500) {   // 滑鼠是特地移上來的 (不是頁面捲過去剛好經過): 提示一下怎麼縮放
+          hint.hidden = false;
+          clearTimeout(hideHint); hideHint = window.setTimeout(() => { hint.hidden = true; }, 1800);
+        }
+        return;
+      }
+      if (e.deltaY > 0 && z === 1 && !big) return;   // 已經縮到底: 讓頁面照常捲
+      e.preventDefault();
+      hint.hidden = true;
+      const [px, py] = at(e.clientX, e.clientY);
+      zoom(Math.min(1.5, Math.max(.67, Math.exp(-e.deltaY * (e.deltaMode ? .08 : e.ctrlKey ? .01 : .0025)))), px, py);
+    }, { passive: false });
+
+    // ── 按鈕、展開 ──
+    const fit = () => {
+      const n = Math.max(BASE, Math.min(200, Math.min(innerWidth - 16, innerHeight - 96) >> 1)) & ~1;
+      box.style.width = box.style.height = n * 2 + 'px';
+      size(n);
+    };
+    function grow() {
+      if (big) return;
+      big = true;
+      show(null);
+      $('.lr-stage').append(box);
+      dlg.showModal();
+      fit();
+      box.focus({ preventScroll: true });
+    }
+    dlg.addEventListener('close', () => {
+      big = false;
+      show(null);
+      slot.append(box);
+      box.style.width = box.style.height = '';
+      z = 1; cx = cy = 0;
+      size(BASE);
+      box.focus({ preventScroll: true });
+    });
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('wheel', e => e.preventDefault(), { passive: false });   // 展開時背後的頁面不跟著捲
+    addEventListener('resize', () => { if (big) fit(); });
+    box.addEventListener('click', e => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a;
+      if (a === 'in') zoom(1.6); else if (a === 'out') zoom(1 / 1.6); else if (a === 'one') view(1, 0, 0);
+      else if (a === 'grow') grow(); else if (a === 'shut') dlg.close();
+      if (a === 'one') box.focus({ preventScroll: true });   // 還原鈕按完就藏起來: 焦點放回雷達
+    });
+
+    // ── 鍵盤: pts 已照日期排好; 第一次按方向鍵從離今天最近的那場開始 ──
     box.addEventListener('keydown', e => {
+      if (e.target !== box) {   // 焦點在按鈕 / 資訊卡的連結上: 照它們自己的; Esc 收起資訊卡、焦點回雷達
+        if (e.key === 'Escape' && tip.contains(e.target as Node) && !big) box.focus();
+        return;
+      }
       const last = pts.length - 1;
       if (last < 0) return;
       const now = cur ? pts.indexOf(cur) : -1;
       const nf = pts.findIndex(p => p.future), start = nf < 0 ? last : nf;   // 下一場; 沒有未來場次就從最近一場
-      let i: number;
+      let i = -1;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') i = now < 0 ? start : Math.min(last, now + 1);
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') i = now < 0 ? start : Math.max(0, now - 1);
       else if (e.key === 'Home') i = 0;
       else if (e.key === 'End') i = last;
-      else if (e.key === 'Enter' && cur) { e.preventDefault(); visit(cur); return; }
-      else if (e.key === 'Escape' && cur) { show(null); return; }
+      else if (e.key === 'Enter' && cur) visit(cur);
+      else if (e.key === '+' || e.key === '=') zoom(1.6);
+      else if (e.key === '-' || e.key === '_') zoom(1 / 1.6);
+      else if (e.key === '0') view(1, 0, 0);
+      else if (e.key === 'Escape' && cur) show(null);
+      else if (e.key === 'Escape' && z > 1 && !big) view(1, 0, 0);
       else return;
       e.preventDefault();
+      if (i < 0) return;
       show(pts[i]);
+      if (!pts[i].on) view(z, pts[i].wx, pts[i].wy);   // 放大時選到視野外的場次: 把視野移過去
     });
-    box.addEventListener('blur', () => show(null));
+    box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget as Node | null)) show(null); });
   }
 
   // hero 裡「下一場」的倒數 (Live 頁標 data-next-date), 一樣用瀏覽器的今天算
