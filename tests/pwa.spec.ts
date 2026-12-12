@@ -266,7 +266,8 @@ test.describe('service worker', () => {
       for (const d of readdirSync(dir, { withFileTypes: true })) {
         const f = join(dir, d.name);
         if (d.isDirectory()) walk(f);
-        else if (d.name === 'index.html' && readFileSync(f, 'utf-8').includes('/fonts/openhuninn/page/')) pages.push('/' + f.slice('dist/'.length, -'index.html'.length));
+        // Windows 的 join 給「dist\about\index.html」: 換成網址用的「/」
+        else if (d.name === 'index.html' && readFileSync(f, 'utf-8').includes('/fonts/openhuninn/page/')) pages.push('/' + f.replaceAll('\\', '/').slice('dist/'.length, -'index.html'.length));
       }
     };
     walk('dist');
