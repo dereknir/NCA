@@ -1,12 +1,22 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1442,
+    "totalInQueue": 1443,
     "songCount": 43,
     "unmatchedCount": 843
   },
   "queue": {
     "nishina-tadaima-sokari": [
+      {
+        "videoId": "botZocn6jWM",
+        "title": "もうどっかに消えちゃいたいよ #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/botZocn6jWM/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 9,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
       {
         "videoId": "3EcW8XtkFrI",
         "title": "にしな「ただいまそかり」teaser #にしな #nishina #ただいまそかり #newmusic #shorts",
