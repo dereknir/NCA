@@ -88,13 +88,13 @@ export function starfield(b, p, zones, r, count) {
 export const MOTIF_KEYS = ['moon', 'star', 'drop', 'note', 'planet', 'fruit', 'heart', 'wave'];
 export const ICON = 16;
 export const motifSize = () => ({ w: ICON, h: ICON });
-// sprite 的佔位色 → 這首歌的色槽; 其他顏色 (外框黑、金、葉子的綠、梗的棕、LIVE 的燈槽) 照原樣畫
+// sprite 的佔位色 → 這首歌的色槽; 其他顏色 (外框黑、金、葉子的綠、葉柄的棕、LIVE 的燈槽) 照原樣畫
 export const SLOT = { '5ca8ff': 'accent', '3f63a8': 'accentDim', '22377a': 'accentDeep', '8fb0e0': 'light', '142050': 'bgSoft' };
 // 卡框: card-frames.png 由左到右 7 格; N 卡照 variant.frameStyle 挑 N1~N3, LIVE 跟 LIVE2 輪播 (跑馬燈), 靜態的地方用 LIVE2
 export const FRAME_KEYS = ['N1', 'N2', 'N3', 'R', 'SR', 'LIVE', 'LIVE2'];
 export const frameKeyOf = (rarity, v) => rarity === 'N' ? `N${v.frameStyle + 1}` : rarity;
 // 主色接近金色 (色相在金色 ±25 度內, 例: #ef9f27) 的歌: R 框會看起來像金框 (高一階), SR 的寶石會融進金框;
-// 這兩款框的佔位色改用色盤裡往紅橘挪一階的 #e2603a
+// 這兩款框的佔位色改用色盤裡往紅色挪一階的 #e2603a
 const GOLD_HUE = 47, SHIFT_ACCENT = '#e2603a';
 const hueOf = ([r, g, b]) => {
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
@@ -149,7 +149,7 @@ const isFullWidth = ch => /[\u1100-\uFFE6]/.test(ch) && !/[\uFF61-\uFF9F]/.test(
 export const textWidth = (s, size) =>
   [...s].reduce((w, ch) => w + (isFullWidth(ch) ? size : size / 2), 0);
 const TITLE_LADDER = [24, 20, 16, 12, 10, 8];
-// m = 量字寬的函式 (預設用估算的 textWidth: 全形 = 字級, 半形 = 字級一半)。頁面傳實際量的進來: 這套字型的拉丁字比字級一半寬,
+// m = 量字寬的方法 (預設用估算的 textWidth: 全形 = 字級, 半形 = 字級一半)。頁面傳實際量的進來: 這套字型的拉丁字比字級一半寬,
 // 照估算挑字級的話「FRIDAY KIDS CHINA TOWN」會伸進卡框。實際量哪一級都放不下時退回估算, 不會出現字級 0
 const fitSize = (text, ladder, maxW, m = textWidth) =>
   ladder.find(sz => m(text, sz) <= maxW) ?? ladder.find(sz => textWidth(text, sz) <= maxW) ?? 0;
