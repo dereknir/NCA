@@ -73,11 +73,29 @@ def subset(size: int, lang: str):
     args = [
         str(src),
         f"--text-file={CHARSET}",
+        # 空白另外收: site_charset 把空白濾掉了 (粉圓切片不要), 像素字要自己的空白。
+        # 以前空白走後備的系統字 (正黑體 .25em、Arial .278em …), 寬度是小數, 空白後面整排字落在小數位置上糊掉
+        "--unicodes=U+0020",
         "--flavor=woff2",
         f"--output-file={out}",
     ]
     fts.main(args)
+    set_space(out, size)
     print(f"✓ {out.relative_to(ROOT)} ({out.stat().st_size // 1024}KB)")
+
+
+SPACE_PX = 3   # 空白 = 字型的 3 格: 12px 字 .25em (12 / 24 / 36px 時 3 / 6 / 9px)、10px 字 .3em (10 / 20px 時 3 / 6px)
+
+
+def set_space(path, size: int):
+    """空白的寬度改成整數格。原字型的空白是 .5em (12px 字 6px), 比以前系統字的空白 (~.25em) 寬一倍,
+    「Live 演出」這種中英混排看起來斷成兩段、歌詞卡的字級也被擠小一級; 3 格跟以前差不多寬, 而且照樣落在整數 px。"""
+    from fontTools.ttLib import TTFont
+    f = TTFont(path)
+    g = f.getBestCmap().get(0x20)
+    if g:
+        f["hmtx"][g] = (SPACE_PX * f["head"].unitsPerEm // size, 0)   # 這套字一格 = upem / 字級 (12px: 100)
+        f.save(path)
 
 
 def verify_coverage():
@@ -91,6 +109,8 @@ def verify_coverage():
             for t in f["cmap"].tables:
                 cov |= set(t.cmap.keys())
         miss = [c for c in text if ord(c) > 0x7F and ord(c) not in cov and c.isprintable()]
+        if 0x20 not in cov:
+            print(f"⚠ fp{size} 沒有空白 (U+20): 空白會掉到後備字型, 寬度變小數", file=sys.stderr)
         if miss:
             print(f"⚠ fp{size} 缺 {len(miss)} 字 (來源字型本身沒有): {''.join(sorted(set(miss))[:40])}",
                   file=sys.stderr)

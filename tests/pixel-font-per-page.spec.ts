@@ -125,8 +125,12 @@ test('小檔沒收的字 (之後才出現的字) 有退路: 從全站大檔補, 
   }, ch);
   expect((await big).status(), '小檔沒收的字要去抓大檔').toBe(200);
   await page.evaluate(() => document.fonts.ready);
-  // 大檔那份宣告 (unicode-range 不收空白, 從 U+21 開始; 小檔的從 U+20 開始) 載好了
-  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'PX-ZH' && f.status === 'loaded' && /^U\+21\b/i.test(f.unicodeRange)))).toBe(true);
+  // 大檔那份宣告載好了。像素字子集現在有空白, 大檔、小檔的 unicode-range 都從 U+20 開始 → 用「有收這個字」認大檔 (小檔沒收)
+  await expect.poll(() => page.evaluate((c) => {
+    const cp = c.codePointAt(0)!;
+    const has = (r: string) => [...r.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/gi)].some((m) => cp >= parseInt(m[1], 16) && cp <= parseInt(m[2] ?? m[1], 16));
+    return [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'PX-ZH' && f.status === 'loaded' && has(f.unicodeRange));
+  }, ch)).toBe(true);
   expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
   // 真的是用像素字畫的, 不是掉到後備字型: 同一個字用「PX-ZH, monospace」跟只用 monospace 畫出來的點陣要不一樣
   // (基線用 alphabetic + 固定 y: 用 top 的話位置照第一個字型的高度算, 就算字是後備字型畫的也會差一點, 永遠「不一樣」)
@@ -195,7 +199,8 @@ for (const path of ['/extras/']) {
 test('扭蛋不切小檔 (canvas 本來就載整個大檔): 不多抓, 行高照舊從像素字算', async ({ page }) => {
   const got = await open(page, '/gacha/');
   expect(got.filter((g) => g.path.startsWith('/fonts/pixel/page/'))).toEqual([]);
-  // 大檔的宣告不收空白, 不切的頁要自己補「空白歸大檔」(不然行高會改從後備字型算, 版面會跳)
+  // 不切的頁要保證「空白歸大檔」(不然行高會改從後備字型算, 版面會跳): 像素字子集現在自己有空白, 大檔的 unicode-range 也收,
+  // data-page-px 這份是保險, 一樣要在
   const st = await page.locator('style[data-page-px]').textContent();
   expect(st).toContain('/fonts/pixel/fp12-site-zh_hant.woff2');
   expect(st).toMatch(/unicode-range: U\+20[,;]/);

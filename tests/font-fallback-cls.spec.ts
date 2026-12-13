@@ -20,6 +20,10 @@ const CASES: [string, number][] = [
 
 type W = Window & { __cls: number };
 
+// 像素字到了沒: 看 FontFace 的 status, PX-ZH 有一條 loaded 就算 (= 這頁的小檔)。不用 document.fonts.check:
+// 它要「unicode-range 收空白的每一條」都到才 true, 全站大檔照 cmap 也收了空白、沒用到就不抓 → 永遠 false
+const pxLoaded = () => [...document.fonts].some((f) => f.family.replace(/["']/g, '').trim() === 'PX-ZH' && f.status === 'loaded');
+
 for (const [path, width] of CASES) {
   test(`慢網路字型晚到 ${path} @${width} 不跳版 (CLS < 0.05)`, async ({ page, context }, info) => {
     test.skip(info.project.name !== 'mobile', '手機寬才會換行; 桌機那組跑一次就好');
@@ -38,7 +42,7 @@ for (const [path, width] of CASES) {
     await page.goto(path, { waitUntil: 'load', timeout: 60_000 });
     // 字真的到了才算數 (不然量到的是字型還沒換的時候)
     await page.evaluate(() => document.fonts.ready);
-    expect(await page.evaluate(() => document.fonts.check("12px 'PX-ZH'"))).toBe(true);
+    expect(await page.evaluate(pxLoaded)).toBe(true);
     await page.waitForTimeout(1000);
     const cls = await page.evaluate(() => (window as unknown as W).__cls);
     expect(cls, `CLS ${cls.toFixed(3)}`).toBeLessThan(0.05);
@@ -66,6 +70,39 @@ test('替身的行高跟像素字一樣 (12px 那行)', async ({ browser }, info
   expect(fallback, `替身 ${fallback}px / 像素字 ${loaded}px`).toBe(loaded);
 });
 
+// 空白: 像素字子集收了自己的空白 (3 格: 12px 字 3px、20px 的 10px 字 6px), 空白後面的字照樣落在整數 px
+// (以前空白走系統字: 正黑體 .25em、Yu Gothic .285em、Arial .278em, 後面整排字落在小數位置上糊掉)。
+// 替身的空白用等寬字縮到一樣寬: 擋掉字型 (= 一直用替身) 跟字型到齊時, 一串空白一樣寬, 字到才不會跳
+test('空白是像素字自己的 3 格 (整數 px), 替身一樣寬', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'mobile', '跑一次就好');
+  const FONTS: [string, string][] = [['PX-ZH', "12px 'PX-ZH', 'PX-JA', 'PX-fb'"], ['PX-JA', "12px 'PX-JA', 'PX-ZH', 'PX-JA-fb'"], ['PX10-ZH', "20px 'PX10-ZH', 'PX10-JA', 'PX10-fb'"]];
+  const measure = async (block: boolean) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    if (block) await page.route(/\.woff2/, (r) => r.abort());
+    await page.goto('/about/', { waitUntil: 'load' });
+    const out = await page.evaluate(async (fonts) => {
+      const w: Record<string, number> = {};
+      for (const [k, font] of fonts) {
+        await document.fonts.load(font, '  ').catch(() => {});
+        const s = document.createElement('span');
+        s.style.cssText = `font: ${font}; white-space: pre; position: absolute; left: 0; top: 0;`;
+        s.textContent = '    ';   // 4 個空白
+        document.body.append(s);
+        w[k] = s.getBoundingClientRect().width;
+        s.remove();
+      }
+      return w;
+    }, FONTS);
+    await ctx.close();
+    return out;
+  };
+  const loaded = await measure(false);
+  expect(loaded).toEqual({ 'PX-ZH': 12, 'PX-JA': 12, 'PX10-ZH': 24 });
+  const fallback = await measure(true);
+  for (const [k] of FONTS) expect(Math.abs(fallback[k] - loaded[k]), `${k} 四個空白: 替身 ${fallback[k]}px / 像素字 ${loaded[k]}px`).toBeLessThan(0.1);
+});
+
 // live 三頁 (公演史 / 年表 / 出演足跡) 是範本產的, 自己有一份 <style>, 但 hero 走的是 site-shell.css 那套 (--sh-px / --sh-read 裡的替身)。
 // 沒替身的時候像素字一到, hero 標題、說明、按鈕整排往下掉 4px (390 寬; 1440 寬 1px), 公演史 CLS 0.0116、年表 0.0073 —
 // 上面那條 CLS < 0.05 抓不到這麼小的跳, 所以這裡直接比位置: 擋掉字型 (= 一直用替身) 跟字型到齊, hero 每一排的 top 要一樣。
@@ -83,7 +120,7 @@ for (const path of LIVE_HERO) {
         if (block) await page.route(/\.woff2/, (r) => r.abort());
         await page.goto(path, { waitUntil: 'load' });
         await page.evaluate(() => document.fonts.ready);
-        if (!block) expect(await page.evaluate(() => document.fonts.check("12px 'PX-ZH'"))).toBe(true);
+        if (!block) expect(await page.evaluate(pxLoaded)).toBe(true);
         const out = await page.evaluate(
           (sels) => sels.map((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().top * 10) / 10),
           HERO_ROWS,
