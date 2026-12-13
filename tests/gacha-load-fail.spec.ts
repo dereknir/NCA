@@ -1,11 +1,12 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 
-// ガチャ頁的三種請求 (卡池 pool.json、LIVE 池 live_pool.json、像素字型) 失敗或卡住不回時:
-// 卡池抓不到 → 講人話 + 「再試一次」; 另外兩種沒有也能抽, 不能拖住整頁。
+// ガチャ頁的四種請求 (卡池 pool.json、卡面 / 機台的圖 art/*.png、LIVE 池 live_pool.json、像素字型) 失敗或卡住不回時:
+// 卡池跟圖抓不到 → 講人話 + 「再試一次」; 另外兩種沒有也能抽, 不能拖住整頁。
 const PAGE = '/gacha/';
 const POOL = '**/gacha/pool.json';
 const LIVE = '**/gacha/live_pool.json';
 const FONT = '**/fonts/pixel/*.woff2';
+const ART = '**/gacha/art/*.png';
 
 // 演出用 rAF 計時, 假時鐘下不會自己走: 一律關掉演出, 只看抽不抽得出來。
 // 時間用 fastForward 跳 (runFor 會把機器待機動畫的每一格都跑過, 很慢)
@@ -17,10 +18,10 @@ function watchPageErrors(page: Page): string[] {
   return errors;
 }
 
-// 旋鈕在機器畫面 (120×110) 的 (52, 66)
+// 旋鈕在機台場景 (160×148) 的 (64, 108) (public/gacha/machine.js 的 KNOB_HIT)
 async function clickKnob(page: Page) {
   const box = (await page.locator('#machine').boundingBox())!;
-  await page.locator('#machine').click({ position: { x: (52.5 / 120) * box.width, y: (66.5 / 110) * box.height } });
+  await page.locator('#machine').click({ position: { x: (64.5 / 160) * box.width, y: (108.5 / 148) * box.height } });
 }
 
 async function expectCanDraw(page: Page) {
@@ -29,7 +30,7 @@ async function expectCanDraw(page: Page) {
   await expect(page.locator('#bookCount')).toHaveText(/^0 \/ \d+$/);
   await clickKnob(page);
   await expect(page.locator('#hero')).toBeVisible();
-  await expect(page.locator('#heroRarity')).toHaveText(/^(N|R|SR|LIVE)$/);
+  await expect(page.locator('#heroRarity')).toHaveText(/^稀有度 (N|R|SR|LIVE)$/);
   await expect(page.locator('#heroSong a')).toHaveAttribute('href', /^\/translations\/[a-z0-9-]+$/);
 }
 
@@ -47,7 +48,7 @@ test('正常情況: 載完能抽, 沒有「再試一次」; LIVE 池跟像素字
   expect(await pixelFonts(page)).toBe(6);
   await rigLive(page);
   await expectCanDraw(page);
-  await expect(page.locator('#heroRarity')).toHaveText('LIVE');
+  await expect(page.locator('#heroRarity')).toHaveText('稀有度 LIVE');
   expect(await logLength(page)).toBe(1);
   await expect(page.locator('#backpack > *')).toHaveCount(1);
   expect(errors).toEqual([]);
@@ -66,7 +67,7 @@ test('斷網開頁 (卡池、LIVE 池、字型全掛) → 再試一次成功後,
   expect(await pixelFonts(page)).toBe(6);
   await rigLive(page);
   await expectCanDraw(page);
-  await expect(page.locator('#heroRarity')).toHaveText('LIVE');
+  await expect(page.locator('#heroRarity')).toHaveText('稀有度 LIVE');
   expect(await logLength(page)).toBe(1);
   await expect(page.locator('#backpack > *')).toHaveCount(1);
   expect(errors).toEqual([]);
@@ -150,6 +151,21 @@ test('卡池連不上 (網路斷): 一樣出「再試一次」', async ({ page }
   expect(errors).toEqual([]);
 });
 
+test('卡面 / 機台的圖抓不到: 「圖片載入失敗」+ 再試一次, 成功後能抽', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  let broken = true;
+  await page.route(ART, (route) => broken ? route.fulfill({ status: 404, body: '' }) : route.continue());
+  await page.goto(PAGE);
+  await expect(page.locator('#hint')).toHaveText('圖片載入失敗 (404)。');
+  await expect(page.locator('#retry')).toBeVisible();
+  await clickKnob(page);
+  await expect(page.locator('#hero')).toBeHidden();
+  broken = false;
+  await page.locator('#retry').click();
+  await expectCanDraw(page);
+  expect(errors).toEqual([]);
+});
+
 test('卡池一直不回 (網路卡住): 20 秒後放棄, 出「再試一次」, 不會永遠停在載入中', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.clock.install();
@@ -185,6 +201,35 @@ test('卡池一直不回 (網路卡住): 20 秒後放棄, 出「再試一次」,
   expect(errors).toEqual([]);
 });
 
+test('卡池跟圖片都卡住: 20 秒後報卡池 (主要的那個), 不是圖片', async ({ page }) => {
+  // 兩邊都是 20 秒; 圖片晚到 (機器忙) 時兩個計時器幾乎同時到, 以前會看誰先跳 → 測試偶爾紅
+  const errors = watchPageErrors(page);
+  await page.clock.install();
+  await page.route(POOL, () => {});   // 都不回也不失敗
+  await page.route(ART, () => {});
+  await page.goto(PAGE);
+  await expect(page.locator('#hint')).toHaveText('載入中…');
+  await page.clock.fastForward(21_000);
+  await expect(page.locator('#hint')).toHaveText('卡池載入失敗 (等太久沒有回應)。');
+  await expect(page.locator('#retry')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('只有圖片卡住: 20 秒後報圖片, 再試一次會真的重抓', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  await page.clock.install();
+  let stall = true;
+  await page.route(ART, (route) => stall ? undefined : route.continue());
+  await page.goto(PAGE);
+  await expect(page.locator('#hint')).toHaveText('載入中…');
+  await page.clock.fastForward(21_000);
+  await expect(page.locator('#hint')).toHaveText('圖片載入失敗 (等太久沒有回應)。');
+  stall = false;
+  await page.locator('#retry').click();
+  await expectCanDraw(page);
+  expect(errors).toEqual([]);
+});
+
 test('LIVE 池卡住: 不拖住整頁, 等一下就照常能抽; 晚到的照樣放進 LIVE 池', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.clock.install();
@@ -195,7 +240,7 @@ test('LIVE 池卡住: 不拖住整頁, 等一下就照常能抽; 晚到的照樣
   await page.clock.fastForward(9_000);
   await rigLive(page);
   await expectCanDraw(page);
-  await expect(page.locator('#heroRarity')).not.toHaveText('LIVE');           // LIVE 池還沒到, 降級
+  await expect(page.locator('#heroRarity')).not.toHaveText('稀有度 LIVE');           // LIVE 池還沒到, 降級
   await page.locator('#heroKeep').click();
   await expect(page.locator('#hint')).toHaveText('再點機器抽下一張');
 
@@ -206,7 +251,7 @@ test('LIVE 池卡住: 不拖住整頁, 等一下就照常能抽; 晚到的照樣
     if (await page.locator('#hero').isVisible()) await page.locator('#heroKeep').click();
     await expect(page.locator('#hero')).toBeHidden();
     await clickKnob(page);
-    await expect(page.locator('#heroRarity')).toHaveText('LIVE', { timeout: 1000 });
+    await expect(page.locator('#heroRarity')).toHaveText('稀有度 LIVE', { timeout: 1000 });
   }).toPass();
   expect(errors).toEqual([]);
 });
