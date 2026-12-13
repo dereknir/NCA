@@ -1,9 +1,9 @@
 /**
  * og-pages.mjs — 每首歌 + 靜態頁的 OG 分享圖 (1200×630 像素風, 畫法跟 og-default 同一套, 見 og-lib.mjs)
  *
- * 用法 (repo root):  node scripts/og-pages.mjs [歌曲 id …]
+ * 用法 (repo root):  node scripts/og-pages.mjs [歌曲 id …] [year-<年> …] [靜態頁名稱 (gacha …) …]
  *   → public/og/song/<id>.png   左上封面馬賽克 + 歌名 + 專輯 / 年份 + 第一句歌詞 (日 / 中)
- *   → public/og/<page>.png      歌詞宇宙 / 星圖 / ガチャ / 索引, 右側畫該頁的像素行星
+ *   → public/og/<page>.png      歌詞宇宙 / 星圖 / ガチャ / 索引, 右側畫該頁的像素行星 (ガチャ是扭蛋機台, scripts/og-assets/)
  *   → public/og/year-<年>.png   年度回顧 (數字跟 /year/<年>/ 同一份資料算)
  *   → public/og/live-full/<id>.jpg  完整 Live: 底片條, 每一格是用到的一段現場畫面 (畫法在 og-live.mjs, 不是像素風)
  *     只重畫完整 Live:  node scripts/og-pages.mjs full   (只畫有變的; full_live.json 重產的那幾支 workflow 會自己跑)
@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { ROOT, W, H, P, baseBuffer, t, compose, measure, fit, drawOrb } from './og-lib.mjs';
+import { ROOT, W, H, P, baseBuffer, t, compose, textLayer, measure, fit, drawOrb } from './og-lib.mjs';
 import { fullLive } from './og-live.mjs';
 
 const nav = JSON.parse(readFileSync(path.join(ROOT, 'src/data/site-nav.json'), 'utf-8'));
@@ -80,23 +80,50 @@ async function song(id) {
 }
 
 // ---------- 靜態頁 ----------
+// planet: 框的顏色 (palette[1]) + 右側的行星; 有 art 的改貼那張像素圖, 不畫行星
+// ガチャ的機台: art/gacha/og_machine.aseprite 'machine' 圖層匯出 (規格見 art/gacha/tools/art_og.py);
+//   標題 24px 會壓到機台, 改用 10px 字 ×2
 const PAGES = {
   'lyric-universe': { planet: 'venus', title: '歌詞宇宙', lines: [['用資料回答：', 'TC12'], ['她的歌詞世界是由什麼構成的。', 'TC12']], tag: 'IMAGERY・COLOR・WORDS' },
   'star-map': { planet: 'uranus', title: '歌詞星圖', lines: [['每一句歌詞都是一顆星', 'TC12'], ['意思相近的句子聚在一起', 'TC12']], tag: 'UMAP・LYRICS' },
-  'gacha': { planet: 'jupiter', title: '歌詞卡ガチャ', lines: [['點扭蛋機', 'TC12'], ['抽一張獨一無二的歌詞卡', 'TC12']], tag: 'GACHA β' },
+  'gacha': { planet: 'jupiter', title: '歌詞卡ガチャ', titleFont: [20, 'JP10'], art: { file: 'og_machine.png', x: 150, y: 4 },
+             lines: [['點扭蛋機', 'TC12'], ['抽一張獨一無二的歌詞卡', 'TC12']], tag: 'GACHA β' },
   'kwic': { planet: 'orbit', title: '歌詞索引', lines: [['Key Word In Context', 'JP12'], ['以原形檢索，活用形一網打盡', 'TC12']], tag: 'KWIC' },
 };
 async function page(name) {
   const cfg = PAGES[name], planet = nav.planets[cfg.planet];
   const { buf, px, rect } = baseBuffer(seedOf(name), planet.palette[1]);
-  rect(12, 10, 164, 106, P.bg);
-  drawOrb(px, 178, 8, planet);
-  save(`${name}.png`, await compose(buf, [
+  const [titleSize, titleFam] = cfg.titleFont ?? [24, 'JP12'];
+  const texts = [
     t('にしな', 14, 12, 12, 'JP12', P.dim),
-    t(cfg.title, 14, 30, 24, 'JP12', P.gold),
+    t(cfg.title, 14, 30, titleSize, titleFam, P.gold),
     ...cfg.lines.map(([s, fam], i) => t(s, 14, 62 + i * 16, 12, fam, i ? P.dim : P.text)),
     t(cfg.tag, 14, 102, 12, 'JP12', P.light),
-  ]));
+  ];
+  rect(12, 10, 164, 106, P.bg);
+  if (cfg.art) await drawArt(px, rect, cfg.art, texts);
+  else drawOrb(px, 178, 8, planet);
+  save(`${name}.png`, await compose(buf, texts));
+}
+// 像素圖 (scripts/og-assets/, 讀 raw RGBA) 原尺寸貼在框內 (x 4..235, y 4..120)。貼之前星星多清三處:
+// 字左邊 x 4..13 (行首的像項目符號)、每段字筆畫周圍 2 格 (像標點 / 變音符號)、圖周圍 2 格 (黏在圖的外框線上像髒點)
+async function drawArt(px, rect, { file, x: ox, y: oy }, texts) {
+  const inFrame = (x, y) => x >= 4 && x <= 235 && y >= 4 && y <= 120;
+  const clearAround = (x, y) => {
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (inFrame(x + i, y + j)) px(x + i, y + j, P.bg);
+  };
+  rect(4, 10, 10, 106, P.bg);
+  const glyph = await textLayer(texts);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glyph[(y * W + x) * 4 + 3]) clearAround(x, y);
+  const { data, info } = await sharp(path.join(ROOT, 'scripts/og-assets', file)).ensureAlpha().raw()
+    .toBuffer({ resolveWithObject: true });
+  const at = (x, y) => (y * info.width + x) * 4;
+  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++)
+    if (data[at(x, y) + 3] >= 128) clearAround(ox + x, oy + y);
+  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
+    const k = at(x, y);
+    if (data[k + 3] >= 128 && inFrame(ox + x, oy + y)) px(ox + x, oy + y, [data[k], data[k + 1], data[k + 2]]);
+  }
 }
 
 // ---------- 年度回顧 ----------
@@ -127,9 +154,11 @@ const YEARS = ['2026'];
 // ---------- 完整 Live ----------
 const args = process.argv.slice(2);
 if (args[0] === 'full') { await fullLive({ force: args.includes('--force'), noFrames: args.includes('--no-frames') }); process.exit(0); }
-// year-2026 這種參數只重畫那一年的圖卡
-for (const a of args.filter(a => /^year-\d{4}$/.test(a))) await year(a.slice(5));
-const only = args.filter(a => !/^year-\d{4}$/.test(a));
+// year-2026 這種參數只重畫那一年的圖卡, 靜態頁名稱 (gacha …) 只重畫那一頁
+const isYear = a => /^year-\d{4}$/.test(a), isPage = a => Object.hasOwn(PAGES, a);
+for (const a of args.filter(isYear)) await year(a.slice(5));
+for (const a of args.filter(isPage)) await page(a);
+const only = args.filter(a => !isYear(a) && !isPage(a));
 if (args.length && !only.length) process.exit(0);
 const ids = only.length ? only : readdirSync(path.join(ROOT, 'src/content/translations'))
   .filter(f => /\.mdx?$/.test(f)).map(f => f.replace(/\.mdx?$/, ''));

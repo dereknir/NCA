@@ -1,6 +1,6 @@
 /**
  * og-lib.mjs — OG 分享圖共用畫法 (og-default.mjs / og-pages.mjs 共用)
- * 基底 240×126, 最後 nearest 放大 ×5 = 1200×630; 字用 fusion-pixel 12px, 字緣二值化保持像素感。
+ * 基底 240×126, 最後 nearest 放大 ×5 = 1200×630; 字用 fusion-pixel 12px (ガチャ標題用 10px ×2), 字緣二值化保持像素感。
  * 字型讀 fonts_src/ (gitignored) — 先跑 scripts/build_pixel_fonts.py 會自動下載。
  */
 import { readFileSync } from 'node:fs';
@@ -19,6 +19,8 @@ const fontFile = n => path.join(ROOT, 'fonts_src', n);
 export const fonts = [
   { name: 'JP12', data: readFileSync(fontFile('fusion-pixel-12px-proportional-ja.ttf')), weight: 400, style: 'normal' },
   { name: 'TC12', data: readFileSync(fontFile('fusion-pixel-12px-proportional-zh_hant.ttf')), weight: 400, style: 'normal' },
+  // 放最後: 其他字型缺字時的備援順序不變
+  { name: 'JP10', data: readFileSync(fontFile('fusion-pixel-10px-proportional-ja.ttf')), weight: 400, style: 'normal' },
 ];
 /** 字串在某字型某大小下的實際寬 (px): satori 畫一次, 找最右邊不透明的像素。排版前用來決定字級 / 截斷 */
 export async function measure(str, size, fam = 'JP12') {
@@ -68,15 +70,21 @@ export const t = (str, x, y, size, fam, c) =>
   h('div', { position: 'absolute', left: x + 'px', top: y + 'px', fontSize: size + 'px',
              fontFamily: fam, color: `rgb(${c[0]},${c[1]},${c[2]})` }, str);
 
-/** 背景 buffer + 文字 → 1200×630 PNG buffer */
-export async function compose(buf, texts, { palette = true } = {}) {
-  const bgPng = await sharp(Buffer.from(buf), { raw: { width: W, height: H, channels: 3 } }).png().toBuffer();
+/** 文字層 240×126 raw RGBA (alpha 只有 0 / 255); compose 用, 也拿來找字實際的筆畫在哪 */
+export async function textLayer(texts) {
   const svg = await satori(
     h('div', { width: W + 'px', height: H + 'px', position: 'relative', fontFamily: 'JP12' }, ...texts),
     { width: W, height: H, fonts });
   const raw = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
   const ti = await sharp(Buffer.from(raw)).ensureAlpha().raw().toBuffer();
   for (let i = 3; i < ti.length; i += 4) ti[i] = ti[i] >= 128 ? 255 : 0;   // 字緣二值化, 保持像素感
+  return ti;
+}
+
+/** 背景 buffer + 文字 → 1200×630 PNG buffer */
+export async function compose(buf, texts, { palette = true } = {}) {
+  const bgPng = await sharp(Buffer.from(buf), { raw: { width: W, height: H, channels: 3 } }).png().toBuffer();
+  const ti = await textLayer(texts);
   const textPng = await sharp(ti, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer();
   // sharp 同一條鏈裡 resize 一定先於 composite 執行 (跟寫的順序無關), 所以先合成成一張再放大
   const flat = await sharp(bgPng).composite([{ input: textPng }]).png().toBuffer();
