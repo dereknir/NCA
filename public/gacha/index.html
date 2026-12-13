@@ -347,9 +347,9 @@ const SCENE0 = { knob: 0, pile: [0, 0], cap: null, open: null, confetti: [] };
 const scene = { ...SCENE0 };
 let sceneDirty = true;
 const setScene = patch => { Object.assign(scene, patch); sceneDirty = true; };
-// 紙花: 照時間算位置 (一步 33ms, 跟螢幕更新率無關), 畫的時候取整數格。往上噴、左右只散一點:
+// 紙花: 照時間算位置 (一步 33ms, 跟螢幕更新率無關), 畫的時候取整數格。往上飛、左右只散一點:
 // 扭蛋 (x≈138) 左邊 14 格就是機身、右邊 20 格就是畫布邊, 散太開會蓋到機身或被畫布邊切掉 (最快那顆落地前也還在 125..158)。
-// 掉到地板 (底邊跟扭蛋同一列) 就停在那裡; 卡片約 0.7 秒後蓋上來, 收卡時整個場景重設, 不用另外算壽命
+// 掉到地板 (底邊跟扭蛋同一列) 就停在那裡; 卡片約 0.7 秒後蓋上來, 收卡時整個場景重設, 不用另外算存活時間
 const CF_STEP = 33, CF_G = .25, CF_FLOOR = FLOOR_Y + 22;   // 2×2 紙花左上角最低到這列
 function burst(x, y, color) {
   const cs = [...CONFETTI, CAP_LIGHT[color]], t0 = performance.now();
@@ -413,7 +413,7 @@ function pickIdentity(tier) {
 }
 
 /* ---------- 卡渲染 ---------- */
-// 文字逐字畫在整數座標: 10px 字的空白寬 2.5px, 整串 fillText 會讓空白後面的字落在半像素, 門檻化之後筆畫變粗 (1211 張裡 95 張)
+// 文字逐字畫在整數座標: 10px 字的空白寬 2.5px, 整串 fillText 會讓空白後面的字落在半像素, alpha ≥ 128 算有字之後筆畫變粗 (1211 張裡 95 張)
 function fillPx(t, str, x, y) { for (const ch of str) { t.fillText(ch, x, y); x += Math.round(t.measureText(ch).width); } }
 const advW = (t, q) => [...q].reduce((a, ch) => a + Math.round(t.measureText(ch).width), 0);   // fillPx 畫出來的寬
 const measCtx = new OffscreenCanvas(1, 1).getContext('2d');
@@ -605,7 +605,7 @@ function miniCard(song, line, count) {
   for (const [ch, ox] of runs) glyph(ch, (x, y) => clear(ox + x, GLYPH_Y + y));
   for (const [ch, ox, col] of runs) glyph(ch, (x, y, sj) =>   // 字色 ece8ff 換掉, 影子照原色
     set(((GLYPH_Y + y) * MINI_W + ox + x) * 4, hexAt(gd.data, sj) === 'ece8ff' ? col : [gd.data[sj], gd.data[sj + 1], gd.data[sj + 2]]));
-  // 歌名: 逐字畫在整數座標, 門檻化後直接寫成精確的 light 色 (canvas 合成會差 ±1)
+  // 歌名: 逐字畫在整數座標, alpha ≥ 128 的點直接寫成精確的 light 色 (canvas 合成會差 ±1)
   const t = miniTxt;
   t.clearRect(0, 0, MINI_W, MINI_H);
   t.textBaseline = 'top'; t.fillStyle = '#fff';
@@ -641,7 +641,7 @@ const bookArt = () => ({
 
 /* ---------- 演出編排 (skip 支援) ---------- */
 // 旋鈕轉一整圈 (半圈 4 格 × 2, 窗裡的扭蛋堆每格晃 1 格) → 扭蛋掉進取物口, 機台震一下 → 跳出來滾到右邊地板
-// → 搖一下 (SR / LIVE 三下) → 開蛋 8 格 (SR / LIVE 在光最寬那格噴紙花) → 大卡
+// → 搖一下 (SR / LIVE 三下) → 開蛋 8 格 (SR / LIVE 在光最寬那格放紙花) → 大卡
 async function choreography(rarity, color) {
   const big = rarity === 'SR' || rarity === 'LIVE';
   const cap = (x, y, d, inChute = false) => setScene({ cap: { x, y, d, color, inChute } });
@@ -879,8 +879,8 @@ async function boot() {
   ]);
   let pool;
   try {
-    // 卡框、圖標、機台都是圖: 跟卡池一樣一定要到 (逾時在 loadArt 裡)。圖片逾時的時候卡池多半也還沒回 (兩邊都 20 秒, 圖片的
-    // 計時器早幾毫秒起跑): 先等卡池的結果, 兩邊都逾時就報卡池 (主要的那個), 卡池到了才報圖片。其他錯誤照樣馬上報
+    // 卡框、圖標、機台都是圖: 跟卡池一樣一定要到 (等太久的處理在 loadArt 裡)。圖片等太久的時候卡池多半也還沒回 (兩邊都 20 秒, 圖片的
+    // 計時器早幾毫秒起跑): 先等卡池的結果, 兩邊都等太久就報卡池 (主要的那個), 卡池到了才報圖片。其他錯誤照樣馬上報
     const poolJob = fetchJson('/gacha/pool.json', POOL_WAIT);
     const art = loadArt().catch(async e => {
       if (e?.late) await poolJob;

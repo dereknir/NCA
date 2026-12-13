@@ -17,7 +17,7 @@ export const FLOOR_Y = MY + 139 - 23;                 // 地板上的扭蛋左�
 const CAP = 24, OPEN = 40, OPEN_BX = 12, OPEN_BY = 16;
 export const KNOB_MS = 90;                            // knob_turn.gif: 4 格 = 半圈
 export const OPEN_MS = [80, 40, 70, 70, 70, 70, 70, 400];   // capsule_open.gif
-export const OPEN_GLOW = 3;                           // 開蛋第幾格光最寬 (紙花從這格噴)
+export const OPEN_GLOW = 3;                           // 開蛋第幾格光最寬 (紙花從這格飛出來)
 export const CAP_COLORS = 5;                          // capsule.png 由左到右: 顏色 c 的朝向 d 在第 c*8+d 格
 export const CAP_LIGHT = [[217, 80, 122], [126, 224, 176], [242, 155, 74], [92, 168, 255], [157, 149, 201]];   // 每色的本色 (art_capsule.CAPS)
 export const CONFETTI = [[232, 201, 74], [255, 210, 122], [255, 243, 196], [236, 232, 255]];   // 色盤裡的金 / 淺金 / 米白 / 白
@@ -65,7 +65,7 @@ export function paintMachine(img, art, s) {
   layer(2); layer(3);
   blit(img, art.knob, s.knob * KNOB, 0, KNOB, KNOB, KNOB_AT[0], KNOB_AT[1]);
   if (s.cap && !s.cap.inChute) blit(img, art.capsule, (s.cap.color * 8 + s.cap.d) * CAP, 0, CAP, CAP, s.cap.x, s.cap.y);
-  for (const p of s.confetti) {   // 紙花在開蛋圖後面: 從殼裡往外噴, 不蓋在紙條上
+  for (const p of s.confetti) {   // 紙花在開蛋圖後面: 從殼裡往外飛, 不蓋在紙條上
     for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
       const X = Math.round(p.x) + i, Y = Math.round(p.y) + j;
       if (X < 0 || Y < 0 || X >= SCENE_W || Y >= SCENE_H) continue;
