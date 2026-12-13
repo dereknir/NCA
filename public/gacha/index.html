@@ -16,9 +16,11 @@
 <style>
   :root{--bg:#0a0a15;--panel:#141d31;--panel-2:#1a2440;--line:#243154;
         --text:#e8ecf6;--dim:#8b97b8;--accent:#3d63ff;--gold:#e8c94a;
-        --artist-accent:#6d8bff;--font:"Noto Sans TC","Hiragino Sans",system-ui,sans-serif}
+        --artist-accent:#6d8bff;--font:var(--sh-px,"Microsoft JhengHei","PingFang TC",sans-serif)}
+  /* 字: 站殼的像素字。只用 12px 字的整數倍 (12 / 24px), 其他大小會糊; 像素字沒有粗體, <b> 一律 400。
+     字距也要整數 px (24px 字給 2px = 1 個字型像素), .04em 這種小數會讓後面的字落在半格上變糊 */
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;
+  body{background:var(--bg);color:var(--text);font-family:var(--font);font-synthesis:none;min-height:100vh;
        display:flex;flex-direction:column;align-items:center;padding:0 14px 60px}
 
   /* ── 站點 nav ── */
@@ -40,91 +42,145 @@
   /* 歌手欄 */
   #app.one-artist{grid-template-columns:minmax(300px,1fr) 380px}
   #app.one-artist #rail{display:none}
+  /* 面板: 站殼的方角 + 2px 框 + 硬影。不用缺角卡的 clip-path + drop-shadow: 舞台裡的 canvas 每格都重畫, 濾鏡太貴 (Live 足跡頁同理) */
   #rail{display:flex;flex-direction:column;gap:10px;background:var(--panel);
-        border:1px solid var(--line);border-radius:12px;padding:10px 8px;
-        position:sticky;top:14px}
-  .artist{width:48px;height:48px;border-radius:10px;border:1px solid var(--line);
-        display:flex;align-items:center;justify-content:center;font-size:18px;
+        border:2px solid var(--line);padding:10px 6px;box-shadow:6px 6px 0 rgba(0,0,0,.45);
+        position:sticky;top:14px;z-index:5}   /* 高過舞台裡的 #hero (4), 鎖住歌手的提示框才不會被舞台蓋掉 */
+  /* 歌手鈕: 跟 .sh-btn 同一套 (2px 框、硬影、滑過框變金、按下吃影), 但不剪缺角: clip-path 會連「Coming soon」提示一起剪掉 */
+  .artist{width:48px;height:48px;border:2px solid var(--line);
+        display:flex;align-items:center;justify-content:center;font-size:24px;
         cursor:pointer;background:var(--panel-2);color:var(--text);
-        position:relative;font-family:inherit;transition:transform .15s}
-  .artist:not(.locked):hover{transform:translateY(-2px)}
-  .artist.active{background:var(--artist-accent);border-color:var(--artist-accent);
-        box-shadow:0 0 12px 0 color-mix(in srgb,var(--artist-accent) 55%, transparent)}
-  .artist.locked{opacity:.38;cursor:not-allowed}
+        position:relative;font-family:inherit;box-shadow:3px 3px 0 rgba(0,0,0,.5)}
+  .artist:not(.locked):hover{border-color:var(--gold)}
+  .artist:not(.locked):active{transform:translate(3px,3px);box-shadow:none}
+  .artist:focus-visible{outline:2px solid var(--gold);outline-offset:-6px}
+  .artist.active{background:var(--artist-accent);border-color:var(--artist-accent);color:#0a0a15}
+  .artist.active:focus-visible{outline-color:#0a0a15}   /* 金框壓在歌手色上看不清 */
+  /* 鎖住: 只把鎖頭跟框調淡; 不用整顆 opacity, 不然提示框也跟著變半透明 */
+  .artist.locked{cursor:not-allowed;background:transparent;border-color:rgb(36 49 84 / .5);box-shadow:none}
+  .artist.locked .lk{width:24px;height:24px;background:url(/gacha/art/lock.png) 0 0/24px 24px;image-rendering:pixelated}   /* 12×12 ×2 (art/gacha/tools/art_lock.py), 顏色本身就是暗的 */
+  /* 提示框: 方角 2px 框硬影 (站殼的選單也是這樣) */
   .artist.locked::after{content:attr(data-tip);position:absolute;left:56px;top:50%;
-        transform:translateY(-50%);background:var(--panel-2);border:1px solid var(--line);
-        border-radius:8px;padding:4px 10px;font-size:11px;color:var(--dim);white-space:nowrap;
+        transform:translateY(-50%);background:var(--panel-2);border:2px solid var(--line);
+        box-shadow:3px 3px 0 rgba(0,0,0,.5);padding:4px 10px;font-size:12px;color:var(--dim);white-space:nowrap;
         opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
-  .artist.locked:hover::after{opacity:1}
+  .artist.locked:focus-visible::after,.artist.locked.tip::after{opacity:1}
+  @media (hover:hover){.artist.locked:hover::after{opacity:1}}   /* 觸控點完 :hover 會黏著, 只給滑鼠 */
 
   /* 舞台 */
-  #stagePanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  #stagePanel{background:var(--panel);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.45);
         padding:16px;display:flex;flex-direction:column;align-items:center;
         position:relative;min-height:560px}
-  #stageTitle{font-size:15px;letter-spacing:.12em}
-  #stageTitle b{color:color-mix(in srgb,var(--artist-accent) 55%,#fff)}   /* 歌手色是程式設的, 深底上直接用常常太暗: 混白提亮 */
-  #machine{margin-top:10px;image-rendering:pixelated;cursor:default;max-width:100%;
-           width:min(520px,100%);height:auto;transition:filter .15s}
+  #stageTitle{font-size:24px;line-height:32px;letter-spacing:2px}
+  #stageTitle b{font-weight:400;margin-right:6px;color:color-mix(in srgb,var(--artist-accent) 55%,#fff)}   /* 歌手色是程式設的, 深底上直接用常常太暗: 混白提亮 */
+  /* 機台: 場景 160×148 (畫布就是原尺寸, CSS 放大)。顯示 3 倍 480px, 每格像素一樣大; 舞台放不下就 2 倍 320px。
+     畫布左右兩邊各 12 格以上沒有東西 (左邊是讓機台置中的空白, 右邊是開蛋的地板), 可以伸進舞台的 16px padding (置中、兩邊各吃一半),
+     所以 3 倍只要舞台 ≥ 448、2 倍 ≥ 288; 再窄才跟著縮 */
+  #stagePanel{container:stage/inline-size}
+  #stageTitle{margin-bottom:10px}
+  #machine{margin-top:auto;image-rendering:pixelated;cursor:default;max-width:calc(100% + 32px);
+           width:480px;height:auto;--mpx:3px}   /* 旋鈕 hover 變亮直接切, 不做補間 (跟逐格動畫一致) */
+  @container stage (width < 448px){#machine{width:320px;--mpx:2px}}
   #machine.knob-hover{cursor:pointer;filter:brightness(1.06)}
   #machine.busy{cursor:wait;filter:none}
-  #machine.shake{animation:mshake .3s}
-  @keyframes mshake{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-  #hint{color:var(--dim);font-size:12px;margin-top:8px;text-align:center;min-height:16px}
+  /* 動畫一律逐格 (steps), 不做平滑補間: 跟像素畫的節奏一致 */
+  /* 機台搖晃 (扭蛋掉進取物口那一下): 每格直接跳到下一個位置, 一次 1 格機台像素 (--mpx: 3 倍 3px, 2 倍 2px);
+     .2s = JS 掛 class 的時間 (choreography 的 wait(200)) */
+  #machine.shake{animation:mshake .2s steps(1,end)}
+  @keyframes mshake{0%,50%{transform:translateX(calc(-1 * var(--mpx,4px)))}25%,75%{transform:translateX(var(--mpx,4px))}100%{transform:none}}
+  #hint{color:var(--dim);font-size:12px;margin-top:8px;margin-bottom:auto;text-align:center;min-height:16px}
+  #stagePanel:has(#hero.show) #hint{opacity:0}   /* 卡片蓋上來時提示字會從遮罩透出來; 用 opacity 藏, 報讀照樣唸 */
+  #stagePanel:has(#hero.show) #machine{visibility:hidden}   /* 大卡 (504) 比機台 (480) 寬, 機台從遮罩透出來會在卡片兩側露一條暗邊 */
 
   /* hero 卡覆蓋層 */
   #hero{position:absolute;inset:0;display:none;flex-direction:column;
         align-items:center;justify-content:center;background:rgba(10,10,21,.82);
-        border-radius:12px;z-index:4;padding:20px}
+        z-index:4;padding:20px 0;container:hero/inline-size}
   #hero.show{display:flex}
-  #heroCard{width:min(86%,420px);image-rendering:pixelated;border-radius:6px;
-        box-shadow:0 18px 60px rgba(0,0,0,.6);cursor:pointer}
-  #hero.show #heroCard{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
-  @keyframes pop{0%{transform:scale(.4) rotate(-5deg);opacity:0}100%{transform:none;opacity:1}}
-  #heroMeta{margin-top:12px;display:flex;gap:10px;align-items:center;font-size:13px;
+  /* 抽到的大卡: 卡是 168×126, 顯示 3 倍 504px; 舞台放不下就 2 倍 336px, 再窄才跟著縮 (原本 420px = 2.5 倍)。
+     影子跟面板同一套: 方角硬影, 不用模糊的大陰影; 用純黑, 壓在 82% 的遮罩上才看得到。
+     要放得下卡 + 兩邊各 6px 影子 (516) 才用 3 倍 */
+  #heroCard{width:504px;max-width:100%;image-rendering:pixelated;
+        filter:drop-shadow(6px 6px 0 #000);cursor:pointer}   /* drop-shadow 跟著畫布的透明度走: 翻面縮窄時影子跟著窄 (box-shadow 會留一個整張大的黑框) */
+  @container hero (width < 516px){#heroCard{width:336px}}
+  /* 大卡登場: 逐格放大, 每格都是原圖的整數倍 (3 倍卡: 白剪影 1 倍 → 2 倍 → 3 倍往上跳 1 格像素 → 落定;
+     2 倍卡: 白剪影 1 倍 → 2 倍往上跳 → 落定)。一格 80ms。不旋轉 (像素圖一轉就鋸齒亂跳), 不淡入。
+     filter / 影子第二格要寫回來: 沒寫的話會一路撐到隱含的 100% 那格, 整段都是白的 */
+  #hero.show #heroCard{animation:pop .32s steps(1,end)}
+  @keyframes pop{0%{transform:scale(calc(1/3));filter:brightness(0) invert(1)}
+    25%{transform:scale(calc(2/3));filter:drop-shadow(6px 6px 0 #000)}50%{transform:translateY(-3px)}75%,100%{transform:none}}
+  @container hero (width < 516px){#hero.show #heroCard{animation:pop2 .24s steps(1,end)}}
+  @keyframes pop2{0%{transform:scale(.5);filter:brightness(0) invert(1)}
+    33%{transform:translateY(-2px);filter:drop-shadow(6px 6px 0 #000)}67%,100%{transform:none}}
+  #heroMeta{margin-top:12px;display:flex;gap:10px;align-items:center;font-size:12px;
         flex-wrap:wrap;justify-content:center}
-  .chip{border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:12px;color:var(--dim)}
-  .chip.r-R{border-color:var(--accent);color:var(--accent)}
-  .chip.r-SR,.chip.r-LIVE{border-color:var(--gold);color:var(--gold)}
-  #hero button,#modal button,#retry{background:var(--panel-2);color:var(--text);
-        border:1px solid var(--line);border-radius:10px;padding:8px 16px;
-        font-size:13px;cursor:pointer;font-family:inherit}
-  #hero button:hover,#modal button:hover,#retry:hover{border-color:var(--artist-accent)}
+  /* 稀有度: 畫好的徽章 (art/gacha/badges.aseprite 輸出的 84×9 表 = N R SR LIVE 各 21×9), 2 倍。
+     圖只有 467 B, 直接內嵌 (少一次請求, 第一張卡出來時不會空一格); 改了畫要重新內嵌。
+     字 (「稀有度 LIVE」) 照樣寫在元素裡給螢幕報讀, 畫面上藏起來 */
+  .chip{display:inline-block;flex:none;width:42px;height:18px;vertical-align:middle;overflow:hidden;
+        background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAAAJCAYAAACsewvoAAAAAXNSR0IArs4c6QAAAY1JREFUSInVlrFLAmEYxn8XoqNrW01uDUFgIP0DTYGDU0MQNjicuImzGg2mg0IO19AQCoYgNdQohYIQlSiIg1JBBmFu1nINqXh62qVn5G+69+Plue977uHeTwAwGc0yOvHx2RLmSfMlv6mb5qL1QjCYjGY5dnipi6AkxSg8pGWA/eSdLprpTI7cyZ4M0H4710WzUQqwtHEt17M2qgc1XTST5e+PY+guSFJMtTEUDuJxe0fW/bw3XxV1OpMbuYGU3wGA3ZcYu9HH4r2ibpQCqn2iqwJAJGpRPKtxJbUUdbIMkXwc0ersrXXrceu9d1udFNpNYJmFsafpEAoHtbT9Grsv0TN2GkRXhUjUojCw39hZIVqdCrMBbYZ63N6ZmJryO35MqBbUzOuaPC39aVRL6yCaDGVGpuqVUFRM/auEDqLZUDqm/kdEV0WXREbycdXUqf1LR/ULJqNZXlvZGhook1J9ugFgfftoaKBMyvNtFIB61jY0UCZl97hIPWsjsFPrDJTpOTtdZa7ujPNwD/0CgV/K7HkDPb0AAAAASUVORK5CYII=) 0 0/168px 18px no-repeat;image-rendering:pixelated;
+        font-size:0;color:transparent}
+  .chip.r-N{background-position:0 0}
+  .chip.r-R{background-position:-42px 0}
+  .chip.r-SR{background-position:-84px 0}
+  .chip.r-LIVE{background-position:-126px 0}
+  #heroMeta{position:relative;z-index:1}   /* 這一列浮在大卡的影子上面, 徽章跟按鈕不被壓暗 */
+  /* 提示字藏起來了, 滑過卡片時往左上抬 2px 提示可以點 (站殼 .sh-card 的做法)。只給有滑鼠的裝置: 觸控點完 :hover 會黏著 */
+  @media (hover:hover){#heroCard:hover{translate:-2px -2px}}
+  /* 按鈕用站殼的 .sh-btn (class 寫在 HTML 上), 這裡只留位置、停用狀態、字距 */
+  :is(#app,#modal) .sh-btn{letter-spacing:1px}   /* 站殼給 .06em = 0.72px, 每個字落在不同的小數位置、糊得不一樣; 1px = 1 個字型像素 */
   #retry{margin-top:10px}
-  #retry:disabled{opacity:.55;cursor:wait}
+  #retry:disabled{opacity:.55;cursor:wait;border-color:var(--line)}   /* 停用時滑過不要變金框 */
+  #retry[hidden]{display:none}   /* .sh-btn 以後若加了 display, hidden 也照樣有效 */
+  :lang(ja){font-family:var(--sh-pxja,"Hiragino Sans","Yu Gothic",sans-serif)}   /* 歌手名、歌名是日文: 用日文字形, 不要套到繁中字形 */
   #heroSong a{color:var(--text);text-decoration:none}
+  .to{margin:0 4px}   /* 歌名 → 第幾句: 不用空白, 像素字沒有空白字, 會拿系統字的寬 (3.42px 之類的小數) */
   #heroSong a:hover{color:var(--artist-accent)}
 
   /* 飛行複製體 */
-  #flyer{position:fixed;z-index:60;image-rendering:pixelated;border-radius:4px;
-        display:none;pointer-events:none;transition:all .55s cubic-bezier(.5,.05,.3,1)}
+  #flyer{position:fixed;z-index:60;image-rendering:pixelated;
+        display:none;pointer-events:none}
 
   /* 圖鑑 — 跟 #stagePanel 用同一組框樣式, 讓桌面兩欄頂邊 + 高度對齊 */
-  #bookPanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-        padding:16px;display:flex;flex-direction:column;gap:12px;min-height:560px}
+  #bookPanel{background:var(--panel);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.45);
+        align-self:stretch;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:560px}
   #bookHead{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px}
-  #bookHead .t{font-size:15px;letter-spacing:.12em}
+  #bookHead .t{font-size:24px;line-height:32px;letter-spacing:2px}
   #bookHead .n{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+  #backpack{--bp-q-size:24px}   /* 空格的「?」: backpack.js 預設 16px, 像素字會糊; 24 = 12px 字 ×2 */
 
   /* 彈窗 */
   #modal{position:fixed;inset:0;background:rgba(6,8,16,.8);display:none;
-        align-items:center;justify-content:center;z-index:80;padding:20px}
+        align-items:center;justify-content:center;z-index:80;padding:20px;overflow-y:auto}
   #modal.show{display:flex}
-  #modalBox{background:var(--panel);border:1px solid var(--line);border-radius:14px;
-        padding:18px;display:flex;flex-direction:column;align-items:center;
-        gap:12px;max-width:560px;width:100%}
-  #modalCard{width:100%;image-rendering:pixelated;border-radius:6px}
-  #modalMeta{display:flex;gap:10px;align-items:center;font-size:13px;flex-wrap:wrap;justify-content:center}
+  /* 彈窗: 跟面板同一套 (方角 2px 框硬影; 影子用純黑, 壓在 80% 的遮罩上才看得到)。
+     卡片 168×126: 3 倍 504px (原本 520px = 3.1 倍, 像素一格大一格小), 放不下就 2 倍 336px, 再窄才跟著縮 */
+  #modalBox{background:var(--panel);border:2px solid var(--line);box-shadow:6px 6px 0 #000;
+        padding:18px;display:flex;flex-direction:column;align-items:center;margin:auto;
+        gap:12px;max-width:544px;width:100%}
+  #modalCard{width:504px;max-width:100%;image-rendering:pixelated}
+  /* 放不下 3 倍 (寬 < 584 或手機橫放) 就 2 倍, 框也跟著縮, 左右不留一大片空 */
+  @media(max-width:583px),(max-height:500px){#modalCard{width:336px}#modalBox{max-width:376px}}
+  @media(max-width:415px){#modal{padding:8px}#modalBox{padding:10px 8px}}   /* 375–412 寬的手機也放得下 2 倍 */
+  #modalMeta{display:flex;gap:10px;align-items:center;font-size:12px;flex-wrap:wrap;justify-content:center}
   #modalMeta a{color:var(--text);text-decoration:none}
   #modalMeta a:hover{color:var(--artist-accent)}
 
-  footer{margin-top:36px;color:#7d89a8;font-size:11.5px;text-align:center;line-height:1.8}
+  footer{margin-top:36px;color:#7d89a8;font-size:12px;text-align:center;line-height:24px}
 
   @media(max-width:820px){
     #app,#app.one-artist{grid-template-columns:1fr;gap:16px}
     #rail{flex-direction:row;position:static;width:100%;justify-content:center;
           overflow-x:auto}
     .artist.locked::after{left:50%;top:56px;transform:translateX(-50%)}
-    #bookPanel{order:3}
+    #bookPanel{order:3;min-height:0}   /* 560 是桌面兩欄跟舞台對齊用的; 單欄時圖鑑多高就多高 */
+  }
+  @media (prefers-reduced-motion:reduce){
+    #hero.show #heroCard,#machine.shake{animation:none}
+  }
+  @media(max-width:420px){
+    /* 手機上卡幾乎貼邊: 卡 + 影子一起置中, 兩邊各留 3px 不壓到面板框 (390 以上還是 2 倍 336px; 375 / 360 才縮) */
+    #heroCard{margin-left:-6px;max-width:calc(100% - 12px)}
   }
 
 </style>
@@ -151,17 +207,17 @@
   <nav id="rail"></nav>
 
   <section id="stagePanel">
-    <div id="stageTitle"><b id="artistName">にしな</b> の扭蛋機</div>
-    <canvas id="machine" width="600" height="550" title="點金色旋鈕抽卡(演出中再點旋鈕可跳過)"></canvas>
+    <div id="stageTitle"><b id="artistName" lang="ja">にしな</b>の扭蛋機</div>
+    <canvas id="machine" width="160" height="148" title="點金色旋鈕抽卡(演出中再點旋鈕可跳過)"></canvas>
     <div id="hint" role="status">載入中…</div>
-    <button id="retry" type="button" hidden>再試一次</button>
+    <button id="retry" class="sh-btn" type="button" hidden>再試一次</button>
     <div id="hero">
       <canvas id="heroCard" width="840" height="630" title="點卡片收進圖鑑"></canvas>
       <div id="heroMeta">
         <span class="chip" id="heroRarity"></span>
-        <span id="heroSong" style="font-size:13px"></span>
-        <button id="heroDl">下載 PNG</button>
-        <button id="heroKeep">收進圖鑑 →</button>
+        <span id="heroSong" lang="ja"></span>
+        <button id="heroDl" class="sh-btn" type="button">下載 PNG</button>
+        <button id="heroKeep" class="sh-btn sh-btn--pri" type="button">收進圖鑑 →</button>
       </div>
     </div>
   </section>
@@ -177,9 +233,9 @@
   <canvas id="modalCard" width="840" height="630"></canvas>
   <div id="modalMeta">
     <span class="chip" id="modalRarity"></span>
-    <span id="modalSong" style="font-size:13px"></span>
-    <button id="modalDl">下載</button>
-    <button id="modalClose">關閉</button>
+    <span id="modalSong" lang="ja"></span>
+    <button id="modalDl" class="sh-btn" type="button">下載</button>
+    <button id="modalClose" class="sh-btn" type="button">關閉</button>
   </div>
 </div></div>
 
@@ -188,7 +244,8 @@
 <script type="module">
 // 一律絕對路徑: 從 /gacha (沒斜線) 進來時, 相對路徑會變成 /engine.js、/pool.json 而整台壞掉
 import * as E from '/gacha/engine.js';
-import { drawMachine, drawCapsule, MACHINE_W, MPAL } from '/gacha/machine.js';
+import { SCENE_W, SCENE_H, CHUTE, KNOB_MS, OPEN_MS, OPEN_GLOW, CAP_COLORS, CAP_LIGHT, CONFETTI, KNOB_HIT,
+         JIGGLE, DROP, HOP, HOP_MS, FLOOR_Y, paintMachine } from '/gacha/machine.js';
 import { createBackpack } from '/gacha/backpack.js';
 
 /* ===== 站長策展區 ===== */
@@ -224,6 +281,33 @@ function artistTotalCards(artistId) {
   return songsByArtist(artistId).reduce((n, s) => n + s.lines.length, 0);
 }
 
+/* ---------- 美術 sprite (art/gacha/*.aseprite 匯出 → public/gacha/art/) ---------- */
+const ART_FILES = { frames: 'card-frames', icons: 'card-icons', back: 'card-back', flash: 'card-flash',
+  machine: 'machine', knob: 'knob', capsule: 'capsule', open: 'capsule-open',
+  mini: 'mini-card', glyphs: 'mini-glyphs', slots: 'slot-frames', pager: 'pager' };
+let ART = null, artJob = null;
+const ART_WAIT = 20000;   // 跟卡池一樣: 慢網路照樣等, 20 秒還沒回才放棄。abort 掉, 再試一次才會真的重抓 (不會一直等同一個卡住的請求)
+function loadArt() {
+  if (artJob) return artJob;
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ART_WAIT);
+  return artJob = Promise.all(Object.entries(ART_FILES).map(async ([k, f]) => {
+    const r = await fetch(`/gacha/art/${f}.png`, { signal: ctl.signal });
+    if (!r.ok) throw { status: r.status };
+    const blob = await r.blob();
+    let bmp;
+    try { bmp = await createImageBitmap(blob); } catch { throw { bad: true }; }   // 200 但不是圖
+    const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext('2d');
+    x.drawImage(bmp, 0, 0);
+    return [k, x.getImageData(0, 0, bmp.width, bmp.height)];
+  })).then(list => { clearTimeout(timer); return (ART = Object.fromEntries(list)); },
+           e => {   // 一張失敗就全部停掉; 下次 boot 重抓
+             const late = ctl.signal.aborted;
+             clearTimeout(timer); ctl.abort(); artJob = null;
+             throw late ? { late: true } : e;
+           });
+}
+loadArt().catch(() => {});
+
 /* ---------- 歌手 rail ---------- */
 function renderRail() {
   const rail = $('rail');
@@ -232,12 +316,22 @@ function renderRail() {
   for (const a of ARTISTS) {
     const b = document.createElement('button');
     b.className = 'artist' + (a.locked ? ' locked' : '') + (a === activeArtist ? ' active' : '');
-    b.textContent = a.locked ? '🔒' : a.short;
-    if (a.locked) b.dataset.tip = `${a.displayName} · Coming soon`;
-    else b.onclick = () => { activeArtist = a; applyArtist(); };
+    if (a.locked) {
+      b.innerHTML = '<span class="lk" aria-hidden="true"></span>';
+      b.dataset.tip = `${a.displayName} · Coming soon`;
+      b.setAttribute('aria-label', b.dataset.tip); b.setAttribute('aria-disabled', 'true');
+      b.onclick = () => b.classList.toggle('tip');   // 觸控沒有 hover: 點一下顯示 / 收起提示
+      b.onblur = () => b.classList.remove('tip');
+    } else {
+      b.textContent = a.short;
+      b.onclick = () => { activeArtist = a; applyArtist(); };
+    }
     rail.appendChild(b);
   }
 }
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.artist.locked')) document.querySelectorAll('.artist.tip').forEach(b => b.classList.remove('tip'));
+});
 function applyArtist() {
   document.documentElement.style.setProperty('--artist-accent', activeArtist.theme);
   $('artistName').textContent = activeArtist.displayName;
@@ -246,56 +340,46 @@ function applyArtist() {
   updateBookCount();
 }
 
-/* ---------- 場景繪製 (rAF loop) ---------- */
-const SW = 120, SH = 110;
+/* ---------- 場景 (機台 sprite; 有變才重畫) ---------- */
 const mCv = $('machine'), mCtx = mCv.getContext('2d');
-const small = new OffscreenCanvas(SW, SH), sCtx = small.getContext('2d');
-const scene = { t: 0, knob: 0, hatch: null, capsule: null,
-                flash: 0, flashColor: [255,255,255], confetti: [] };
-function paintScene() {
-  const img = sCtx.createImageData(SW, SH), d = img.data;
-  for (let i = 0; i < d.length; i += 4) { d[i]=10; d[i+1]=10; d[i+2]=21; d[i+3]=255; }
-  const put = (x, y, c) => {
-    x |= 0; y |= 0;
-    if (x < 0 || y < 0 || x >= SW || y >= SH) return;
-    const i = (y * SW + x) * 4;
-    d[i] = c[0]; d[i+1] = c[1]; d[i+2] = c[2];
-  };
-  drawMachine(put, (SW - MACHINE_W) >> 1, 6, {
-    knob: scene.knob, bob: Math.floor(scene.t / 500) % 2,
-    hatchCapsule: scene.hatch, theme: activeArtist.themeRGB ?? null,
-  });
-  if (scene.capsule?.visible)
-    drawCapsule(put, scene.capsule.x, scene.capsule.y, scene.capsule.color, 6, scene.capsule.crack);
-  for (const p of scene.confetti) {
-    put(p.x, p.y, p.c); put(p.x+1, p.y, p.c); put(p.x, p.y+1, p.c); put(p.x+1, p.y+1, p.c);
-  }
-  if (scene.flash > 0) {
-    const r = (1 - scene.flash) * 70 + 8;
-    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
-      const dist = x*x + y*y;
-      if (dist <= r*r && dist > (r-3)*(r-3)) put(60 + x, 96 + y, scene.flashColor);
-    }
-  }
-  sCtx.putImageData(img, 0, 0);
-  mCtx.imageSmoothingEnabled = false;
-  mCtx.clearRect(0, 0, mCv.width, mCv.height);
-  mCtx.drawImage(small, 0, 0, mCv.width, mCv.height);
+const mImg = mCtx.createImageData(SCENE_W, SCENE_H);
+const SCENE0 = { knob: 0, pile: [0, 0], cap: null, open: null, confetti: [] };
+const scene = { ...SCENE0 };
+let sceneDirty = true;
+const setScene = patch => { Object.assign(scene, patch); sceneDirty = true; };
+// 紙花: 照時間算位置 (一步 33ms, 跟螢幕更新率無關), 畫的時候取整數格。往上噴、左右只散一點:
+// 扭蛋 (x≈138) 左邊 14 格就是機身、右邊 20 格就是畫布邊, 散太開會蓋到機身或被畫布邊切掉 (最快那顆落地前也還在 125..158)。
+// 掉到地板 (底邊跟扭蛋同一列) 就停在那裡; 卡片約 0.7 秒後蓋上來, 收卡時整個場景重設, 不用另外算壽命
+const CF_STEP = 33, CF_G = .25, CF_FLOOR = FLOOR_Y + 22;   // 2×2 紙花左上角最低到這列
+function burst(x, y, color) {
+  const cs = [...CONFETTI, CAP_LIGHT[color]], t0 = performance.now();
+  scene.confetti = Array.from({ length: 28 }, (_, i) => ({
+    x0: x, y0: y, vx: -.45 + Math.random() * 1.15, vy: -1 - Math.random() * 2,
+    c: cs[i % cs.length], t0, x, y, landed: false,
+  }));
 }
-(function loop(ts) {
-  scene.t = ts || 0;
-  for (const p of scene.confetti) { p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life--; }
-  scene.confetti = scene.confetti.filter(p => p.life > 0 && p.y < SH);
-  if (scene.flash > 0) scene.flash -= 0.06;
-  paintScene();
+(function loop(now) {
+  for (const p of scene.confetti) {
+    if (p.landed) continue;
+    const t = Math.floor(Math.max(0, now - p.t0) / CF_STEP);
+    p.x = p.x0 + p.vx * t; p.y = p.y0 + p.vy * t + CF_G * t * t / 2;
+    if (p.y >= CF_FLOOR) { p.y = CF_FLOOR; p.landed = true; }
+    sceneDirty = true;
+  }
+  if (sceneDirty && ART) { paintMachine(mImg, ART, scene); mCtx.putImageData(mImg, 0, 0); sceneDirty = false; }
   requestAnimationFrame(loop);
-})();
+})(performance.now());
 
 /* ---------- 可跳過的 wait ---------- */
+// 動畫時間軸: 每段等待從上一段「該結束的時間」往後排, 不從實際醒來的那格算, 不然每段多等的半格 (60Hz ≈ 8ms) 會一路累積
+// (實測 N 晚 14%)。晚超過 100ms (掉格、分頁切走) 就從現在重新對齊, 回來時不會把落後的格一口氣快轉過去
+let due = 0;
+const clockStart = () => { due = performance.now(); };
 const wait = ms => new Promise(res => {
-  const t0 = performance.now();
+  const target = due += ms;
   (function chk() {
-    if (skip || performance.now() - t0 >= ms) return res();
+    const now = performance.now();
+    if (skip || now >= target) { if (now - target > 100) due = now; return res(); }
     requestAnimationFrame(chk);
   })();
 });
@@ -328,12 +412,18 @@ function pickIdentity(tier) {
   }
 }
 
-/* ---------- 卡渲染 (共用管線, 輸出到任意 canvas) ---------- */
-function renderCardTo(canvas, song, line, seed, rarity) {
+/* ---------- 卡渲染 ---------- */
+// 文字逐字畫在整數座標: 10px 字的空白寬 2.5px, 整串 fillText 會讓空白後面的字落在半像素, 門檻化之後筆畫變粗 (1211 張裡 95 張)
+function fillPx(t, str, x, y) { for (const ch of str) { t.fillText(ch, x, y); x += Math.round(t.measureText(ch).width); } }
+const advW = (t, q) => [...q].reduce((a, ch) => a + Math.round(t.measureText(ch).width), 0);   // fillPx 畫出來的寬
+const measCtx = new OffscreenCanvas(1, 1).getContext('2d');
+const measureAs = fam => (s, size) => { measCtx.font = `${size}px ${fam[size]}`; return advW(measCtx, s); };   // 版面用實際字寬挑字級
+// 卡面 168×126 (ImageData): 底 → 文字 → snapToPalette → 圖標 → 卡框。key = 卡框 (預設照稀有度; LIVE 跑馬燈的另一格傳 'LIVE2')
+function composeCard(song, line, seed, rarity, key = null) {
   const dd = { titleJa: song.title, lyricJa: line.ja, lyricZh: line.zh,
                album: song.album, accent: song.accent, motif: song.motif };
-  const L = E.computeLayout(dd);
-  const { buf, palette: p } = E.buildCardArt(dd, L, seed, rarity);
+  const L = E.computeLayout(dd, measureAs(E.famJP), measureAs(E.famTC));
+  const { buf, palette: p, variant: v } = E.buildCardArt(dd, L, seed);
   const oc = new OffscreenCanvas(E.W, E.H), o = oc.getContext('2d');
   const img = o.createImageData(E.W, E.H);
   for (let i = 0, j = 0; i < buf.data.length; i += 3, j += 4) {
@@ -346,14 +436,16 @@ function renderCardTo(canvas, song, line, seed, rarity) {
   const put = (str, x, y, size, fam, color) => {
     t.font = `${size}px ${fam}`;
     t.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
-    t.fillText(str, x, y);
+    fillPx(t, str, x, y);
   };
   put('にしな', 10, 10, 12, 'JP12', p.dim);
-  put(song.album, E.W - 8 - E.textWidth(song.album, 12), 10, 12, 'JP12', p.gold);
-  put(song.title, E.MARGIN, 32, L.titleSize, E.famJP[L.titleSize], p.light);
-  put(line.ja, E.MARGIN, L.lyricTop, L.lyricSize, E.famJP[L.lyricSize], p.text);
+  t.font = '12px JP12';
+  L.albumX = E.W - 8 - advW(t, song.album);   // 照實際字寬靠右 (估算的寬把空白算成 6px, 字型裡是 3px); 圖標的避讓區也用這個
+  put(song.album, L.albumX, 10, 12, 'JP12', p.gold);
+  put(song.title, L.x.title, 32, L.titleSize, E.famJP[L.titleSize], p.light);
+  put(line.ja, L.x.ja, L.lyricTop, L.lyricSize, E.famJP[L.lyricSize], p.text);
   if (line.zh && !L.zhDropped)
-    put(line.zh, E.MARGIN, L.zhTop, L.zhSize, E.famTC[L.zhSize], p.dim);
+    put(line.zh, L.x.zh, L.zhTop, L.zhSize, E.famTC[L.zhSize], p.dim);
   const ti = t.getImageData(0, 0, E.W, E.H);
   for (let j = 3; j < ti.data.length; j += 4) ti.data[j] = ti.data[j] >= 128 ? 255 : 0;
   t.putImageData(ti, 0, 0);
@@ -367,76 +459,227 @@ function renderCardTo(canvas, song, line, seed, rarity) {
   for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) {
     comp.data[j] = rgb[i]; comp.data[j+1] = rgb[i+1]; comp.data[j+2] = rgb[i+2];
   }
-  o.putImageData(comp, 0, 0);
+  E.overlayCard(comp, dd, L, seed, v, p, key || E.frameKeyOf(rarity, v), ART);
+  return comp;
+}
+const staticKey = rarity => rarity === 'LIVE' ? 'LIVE2' : null;   // 不會動的地方 (下載、飛行): LIVE 用四角燈亮的那格
+const artCv = new OffscreenCanvas(E.W, E.H), artCtx = artCv.getContext('2d');
+function paintArt(canvas, img) {   // 168×126 → canvas 整數倍, 最近鄰
+  artCtx.putImageData(img, 0, 0);
   const c = canvas.getContext('2d');
   c.imageSmoothingEnabled = false;
   c.clearRect(0, 0, canvas.width, canvas.height);
-  c.drawImage(oc, 0, 0, canvas.width, canvas.height);
+  c.drawImage(artCv, 0, 0, canvas.width, canvas.height);
+}
+function renderCardTo(canvas, song, line, seed, rarity) {   // 靜態的一張 (飛行、下載)
+  paintArt(canvas, composeCard(song, line, seed, rarity, staticKey(rarity)));
+}
+function downloadCard(id) {
+  const cv = document.createElement('canvas');
+  cv.width = E.W * E.SCALE; cv.height = E.H * E.SCALE;
+  renderCardTo(cv, id.song, id.line, id.seed, id.rarity);
+  const a = document.createElement('a');
+  a.download = `${id.song.id}-${id.line.i}-${id.seed.toString(16)}.png`;
+  a.href = cv.toDataURL('image/png');
+  a.click();
 }
 
-/* ---------- 圖鑑 slot 縮圖 (原生 168×126 pixel-art, 快取 dataURL) ---------- */
-const thumbCv = document.createElement('canvas');
-thumbCv.width = E.W;   // 168
-thumbCv.height = E.H;  // 126
+/* ---------- 大卡 / 彈窗的卡: 卡背翻面、LIVE 跑馬燈、SR / LIVE 閃光 ---------- */
+// 翻面: 卡背橫向縮到 0 → 卡面放回來, 每格寬度都是整數格、置中 (art/gacha/preview/card_flip.gif)
+const BACK_HOLD = 500, FLIP_W = [140, 104, 64, 24, 0, 24, 64, 104, 140], FLIP_MS = [40, 40, 40, 40, 30, 40, 40, 40, 40];
+// 閃光: card-flash.png = SR 13 格 + LIVE 13 格, 每格時間照 Aseprite 存的; 亮相播一次, 之後每 4 秒一次。只在畫面上, 不進下載
+const FLASH_MS = [40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 60, 60, 60], FLASH_EVERY = 4000, FLASH_N = FLASH_MS.length;
+const LIVE_SWAP = 400;   // LIVE / LIVE2 每 400ms 換一次 = 四角的燈輪流亮
+const at = (list, t) => { let k = 0; while (k < list.length && t >= list[k]) t -= list[k++]; return k; };   // 第幾格 (超過就是 list.length)
+function squeeze(img, w) {   // 橫向縮成 w 格寬 (最近鄰), 置中, 兩邊透明
+  const out = new ImageData(E.W, E.H), x0 = (E.W - w) >> 1;
+  for (let x = 0; x < w; x++) {
+    const sx = Math.floor((x + .5) * E.W / w);
+    for (let y = 0; y < E.H; y++) {
+      const s = (y * E.W + sx) * 4, d = (y * E.W + x0 + x) * 4;
+      out.data[d] = img.data[s]; out.data[d + 1] = img.data[s + 1]; out.data[d + 2] = img.data[s + 2]; out.data[d + 3] = 255;
+    }
+  }
+  return out;
+}
+const shows = new Map();   // canvas → { stop, t0, flip }
+function stopCard(canvas) { shows.get(canvas)?.stop(); shows.delete(canvas); }
+function showCard(canvas, id, { flip = false, redraw = false } = {}) {
+  const prev = redraw ? shows.get(canvas) : null;   // 字型晚到重畫: 接著原本的時間跑 (翻到一半不會被切掉, 閃光不會重播)
+  if (prev) flip = prev.flip;
+  stopCard(canvas);
+  const faces = [composeCard(id.song, id.line, id.seed, id.rarity)];
+  if (id.rarity === 'LIVE') faces.push(composeCard(id.song, id.line, id.seed, id.rarity, 'LIVE2'));
+  if (reduced) { paintArt(canvas, faces[faces.length - 1]); return; }   // 減少動態: 不翻、不閃、燈不跑 (LIVE 用四角燈亮那格)
+  const flash = id.rarity === 'SR' ? 0 : id.rarity === 'LIVE' ? FLASH_N : -1;   // card-flash.png 裡從第幾格開始
+  const back = flip ? ART.back : null, flipEnd = flip ? BACK_HOLD + FLIP_MS.reduce((a, b) => a + b) : 0;
+  const tmp = new ImageData(E.W, E.H);
+  let raf = 0, last = '';
+  const t0 = prev ? prev.t0 : performance.now();
+  const tick = now => {
+    raf = requestAnimationFrame(tick);
+    const t = Math.max(0, now - t0);   // rAF 的時間是這一格開始的時間, 可能比 t0 早
+    let key, draw;
+    if (t < flipEnd) {
+      const k = t < BACK_HOLD ? -1 : at(FLIP_MS, t - BACK_HOLD);
+      key = 'f' + k;
+      draw = () => paintArt(canvas, k < 0 ? back : squeeze(k < 4 ? back : faces[0], FLIP_W[k]));
+    } else {
+      const ft = t - flipEnd, fi = Math.floor(ft / LIVE_SWAP) % faces.length;
+      const k = flash < 0 ? FLASH_N : at(FLASH_MS, ft % FLASH_EVERY);
+      key = fi + ':' + k;
+      draw = () => {
+        if (k >= FLASH_N) return paintArt(canvas, faces[fi]);
+        tmp.data.set(faces[fi].data);
+        E.blit(tmp, ART.flash, (flash + k) * E.W, 0, E.W, E.H, 0, 0);
+        paintArt(canvas, tmp);
+      };
+    }
+    if (key !== last) { last = key; draw(); }   // 格子有變才重畫
+  };
+  tick(performance.now());
+  shows.set(canvas, { stop: () => cancelAnimationFrame(raf), t0, flip });
+}
+
+/* ---------- 圖鑑縮圖: 迷你卡 72×54 (規格 art/gacha/tools/art_mini.py) ---------- */
+// 底 (mini-card.png, 佔位色換這首歌的色) → 圖標 (52,34) → 左下 #句號 + ×張數 (mini-glyphs.png) → 歌名; 字周圍 1px 不留網點。
+// 稀有度交給外面的格框, 所以同一句不管抽到什麼稀有度都長一樣: 依 歌 + 句 + 張數 快取
+const MINI_W = 72, MINI_H = 54, MSLOT = { ...E.SLOT, '0c1430': 'bg' }, DITHER = ['22377a', '3f63a8'];
+const GLYPHS = '0123456789#×?', GLYPH_W = 7, GLYPH_H = 10, GLYPH_ADV = { '#': 6, '×': 4 }, GLYPH_Y = 45;
+const hexAt = (d, j) => ((d[j] << 16) | (d[j + 1] << 8) | d[j + 2]).toString(16).padStart(6, '0');
+// 歌名: JP10 一行 → JP10 兩行 → JP8 一行 → JP8 兩行 (每行 ≤ 64)。JP8 會吃掉濁點, 所以兩行的 JP10 優先。
+// 斷點: 空白優先; 沒有可用的空白才用「の を と に は が で も へ や ー」後面 (下一個字是平假名就不斷, 例: 今日と|て)。
+// 兩行都放得下的斷點裡挑較長那行最短的, 平手取前面
+const BREAK_AFTER = 'のをとにはがでもへやー', isHira = c => c >= '\u3041' && c <= '\u3096';
+function layoutTitle(s, t, maxW = 64) {
+  const ch = [...s], sp = [], pt = [];
+  for (let j = 1; j < ch.length; j++) {
+    if (ch[j] === ' ') sp.push([ch.slice(0, j).join(''), ch.slice(j + 1).join('')]);
+    else if (ch[j - 1] !== ' ' && BREAK_AFTER.includes(ch[j - 1]) && !isHira(ch[j])) pt.push([ch.slice(0, j).join(''), ch.slice(j).join('')]);
+  }
+  for (const sz of [10, 8]) {
+    t.font = `${sz}px JP${sz}`;
+    if (advW(t, s) <= maxW) return { sz, lines: [s] };
+    for (const cand of [sp, pt]) {
+      let best = null;
+      for (const [a, b] of cand) { const m = Math.max(advW(t, a), advW(t, b)); if (m <= maxW && (!best || m < best.m)) best = { m, lines: [a, b] }; }
+      if (best) return { sz, lines: best.lines };
+    }
+  }
+  t.font = '8px JP8'; let k = ch.length;   // 都不行: JP8 硬斷 (目前的歌沒有用到)
+  while (k > 1 && advW(t, ch.slice(0, k).join('')) > maxW) k--;
+  return { sz: 8, lines: [ch.slice(0, k).join(''), ch.slice(k).join('')] };
+}
+const miniTxt = new OffscreenCanvas(MINI_W, MINI_H).getContext('2d', { willReadFrequently: true });
+const miniOut = document.createElement('canvas');
+miniOut.width = MINI_W; miniOut.height = MINI_H;
+// 給人看的句號: 這句在這首歌 (卡池裡) 的第幾句。line.i 是歌詞原文的行號 (從 0 起、中間有跳號), 只當身分 / 檔名用
+const lineNo = (song, line) => song.lines.indexOf(line) + 1;
+function miniCard(song, line, count) {
+  const p = E.makePalette(song.accent), td = ART.mini.data, gd = ART.glyphs;
+  const img = new ImageData(MINI_W, MINI_H), o = img.data;
+  const set = (j, c) => { o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; o[j + 3] = 255; };
+  for (let j = 0; j < o.length; j += 4) { const k = MSLOT[hexAt(td, j)]; set(j, k ? p[k] : [td[j], td[j + 1], td[j + 2]]); }
+  const m = E.MOTIF_KEYS.indexOf(song.motif);
+  if (m >= 0) E.blit(img, ART.icons, m * E.ICON, 0, E.ICON, E.ICON, 52, 34, p);
+  const clear = (X0, Y0) => {   // (X0, Y0) 周圍 1px 的網點 → 底色
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const X = X0 + dx, Y = Y0 + dy;
+      if (X < 0 || Y < 0 || X >= MINI_W || Y >= MINI_H) continue;
+      const j = (Y * MINI_W + X) * 4;
+      if (DITHER.includes(hexAt(td, j))) set(j, p.bg);
+    }
+  };
+  // 左下: #句號 (這句在這首歌裡的順序 + 1; line.i 有跳號) 跟 ×張數 (重複才畫)
+  const runs = [];
+  let gx = 4;
+  for (const ch of '#' + lineNo(song, line)) { runs.push([ch, gx, p.dim]); gx += GLYPH_ADV[ch] || 4; }
+  if (count > 1) { gx += 3; for (const ch of '×' + count) { runs.push([ch, gx, p.text]); gx += GLYPH_ADV[ch] || 4; } }
+  const glyph = (ch, f) => {
+    const g = GLYPHS.indexOf(ch);
+    for (let y = 0; y < GLYPH_H; y++) for (let x = 0; x < GLYPH_W; x++) {
+      const sj = (y * gd.width + g * GLYPH_W + x) * 4;
+      if (gd.data[sj + 3] >= 128) f(x, y, sj);
+    }
+  };
+  for (const [ch, ox] of runs) glyph(ch, (x, y) => clear(ox + x, GLYPH_Y + y));
+  for (const [ch, ox, col] of runs) glyph(ch, (x, y, sj) =>   // 字色 ece8ff 換掉, 影子照原色
+    set(((GLYPH_Y + y) * MINI_W + ox + x) * 4, hexAt(gd.data, sj) === 'ece8ff' ? col : [gd.data[sj], gd.data[sj + 1], gd.data[sj + 2]]));
+  // 歌名: 逐字畫在整數座標, 門檻化後直接寫成精確的 light 色 (canvas 合成會差 ±1)
+  const t = miniTxt;
+  t.clearRect(0, 0, MINI_W, MINI_H);
+  t.textBaseline = 'top'; t.fillStyle = '#fff';
+  const L = layoutTitle(song.title, t);
+  t.font = `${L.sz}px JP${L.sz}`;
+  L.lines.forEach((q, i) => fillPx(t, q, 4, 4 + i * (L.sz === 10 ? 11 : 10)));
+  const ti = t.getImageData(0, 0, MINI_W, MINI_H).data, tpx = [];
+  for (let j = 3; j < ti.length; j += 4) if (ti[j] >= 128) tpx.push((j - 3) / 4);
+  for (const q of tpx) clear(q % MINI_W, Math.floor(q / MINI_W));
+  for (const q of tpx) set(q * 4, p.light);
+  miniOut.getContext('2d').putImageData(img, 0, 0);
+  return miniOut.toDataURL('image/png');
+}
 const thumbCache = new Map();
-function slotThumb(identity) {
-  const key = `${identity.song.id}#${identity.line.i}#${identity.seed}`;
+function slotThumb(identity, count = 1) {
+  const key = `${identity.song.id}#${identity.line.i}#${count}`;
   let url = thumbCache.get(key);
-  if (url) return url;
-  renderCardTo(thumbCv, identity.song, identity.line, identity.seed, identity.rarity);
-  url = thumbCv.toDataURL('image/png');
-  thumbCache.set(key, url);
+  if (!url) thumbCache.set(key, url = miniCard(identity.song, identity.line, count));
   return url;
 }
+// 圖鑑的格框 / 翻頁鈕 / 空格的「?」: 從 sprite 裁成 data URL 給 CSS 用 (border-image、background)
+function cropURL(img, sx, sy, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').putImageData(img, -sx, -sy, sx, sy, w, h);
+  return c.toDataURL('image/png');
+}
+const bookArt = () => ({
+  slots: Object.fromEntries(['empty', 'N', 'R', 'SR', 'LIVE', 'LIVE2', 'latest'].map((k, i) => [k, cropURL(ART.slots, i * 12, 0, 12, 12)])),
+  pager: Object.fromEntries(['prev_n', 'prev_h', 'prev_d', 'next_n', 'next_h', 'next_d'].map((k, i) => [k, cropURL(ART.pager, i * 16, 0, 16, 16)])),
+  q: cropURL(ART.glyphs, GLYPHS.indexOf('?') * GLYPH_W, 0, GLYPH_W, GLYPH_H),
+});
 
-/* ---------- 演出編排(skip 支援) ---------- */
-const RARITY_FLASH = { N: [200,216,246], R: [90,130,255], SR: [232,201,74], LIVE: [232,201,74] };
-async function choreography(rarity, colorIdx) {
-  scene.knob = 1; await wait(160);
+/* ---------- 演出編排 (skip 支援) ---------- */
+// 旋鈕轉一整圈 (半圈 4 格 × 2, 窗裡的扭蛋堆每格晃 1 格) → 扭蛋掉進取物口, 機台震一下 → 跳出來滾到右邊地板
+// → 搖一下 (SR / LIVE 三下) → 開蛋 8 格 (SR / LIVE 在光最寬那格噴紙花) → 大卡
+async function choreography(rarity, color) {
+  const big = rarity === 'SR' || rarity === 'LIVE';
+  const cap = (x, y, d, inChute = false) => setScene({ cap: { x, y, d, color, inChute } });
+  clockStart();
+  for (let i = 0; i < 8 && !skip; i++) { setScene({ knob: (i + 1) % 4, pile: JIGGLE[i] }); await wait(KNOB_MS); }
+  setScene({ knob: 0, pile: [0, 0] });
+  for (const dy of DROP) { if (skip) break; cap(CHUTE[0], CHUTE[1] + dy, 0, true); await wait(40); }
   if (!skip) mCv.classList.add('shake');
-  scene.knob = 2; await wait(200);
-  mCv.classList.remove('shake');
-  scene.hatch = colorIdx; await wait(260);
-  scene.hatch = null;
-  scene.capsule = { x: 71, y: 79, vy: 0, color: MPAL.capsules[colorIdx % 5], crack: 0, visible: true };
-  let vy = -0.8, x = 71;
-  for (let f = 0; f < 60 && !skip; f++) {
-    vy += 0.14; scene.capsule.y += vy;
-    if (x < 60) { x += 0.6; scene.capsule.x = x; }
-    if (scene.capsule.y >= 96) { scene.capsule.y = 96; if (Math.abs(vy) < 0.5) break; vy = -vy * 0.45; }
-    await new Promise(r => setTimeout(r, 16));
-  }
-  scene.capsule.x = 60; scene.capsule.y = 96;
-  const shakes = (rarity === 'SR' || rarity === 'LIVE') ? 3 : 1;
-  for (let s = 0; s < shakes && !skip; s++) {
-    for (const dx of [-2, 2, -2, 2, 0]) { scene.capsule.x = 60 + dx; await wait(50); }
-    await wait(s < shakes - 1 ? 240 : 80);
-  }
-  scene.capsule.crack = 1; await wait(140);
-  scene.capsule.crack = 2; await wait(120);
-  scene.flashColor = RARITY_FLASH[rarity]; scene.flash = 1;
-  scene.capsule.visible = false;
-  const colors = rarity === 'SR' || rarity === 'LIVE'
-    ? [MPAL.gold, MPAL.white, [255,226,130]]
-    : [MPAL.white, [140,170,255], MPAL.capsules[colorIdx % 5]];
-  for (let i = 0; i < 42; i++) scene.confetti.push({
-    x: 60, y: 96, vx: (Math.random()-0.5)*3.2, vy: -Math.random()*3-0.6,
-    life: 40 + Math.random()*25, c: colors[i % colors.length],
-  });
   await wait(200);
+  mCv.classList.remove('shake');
+  await wait(100);
+  for (let i = 0; i < HOP.length && !skip; i++) { cap(...HOP[i]); await wait(HOP_MS[i]); }
+  const [rx, ry] = HOP.at(-1), shakes = big ? 3 : 1;
+  await wait(80);
+  for (let k = 0; k < shakes && !skip; k++) {
+    for (const dx of [-1, 1, -1, 1, 0]) { cap(rx + dx, ry, 0); await wait(50); }
+    await wait(k < shakes - 1 ? 200 : 60);
+  }
+  setScene({ cap: null });
+  for (let f = 0; f < OPEN_MS.length && !skip; f++) {
+    setScene({ open: { x: rx, y: ry, frame: f, color } });
+    if (big && f === OPEN_GLOW) burst(rx + 12, ry + 10, color);
+    await wait(OPEN_MS[f]);
+  }
 }
 
 /* ---------- hero → 飛入圖鑑 ---------- */
-function flyToSlot(identity) {
+function flyToSlot(identity, from) {
   return new Promise(resolve => {
     // 分頁模式下, 對應 slot 可能不在當前頁 → 先讓背包跳到對的頁再找元素
     const slotEl = backpack ? backpack.showIdentity(identity)
                             : document.querySelector(`[data-id="${identity.song.id}#${identity.line.i}"]`);
     const flyer = $('flyer');
-    if (!slotEl || reduced) { resolve(); return; }
+    if (!slotEl || reduced || !from?.width) { resolve(); return; }
     slotEl.scrollIntoView({ block: 'nearest' });
-    const from = $('heroCard').getBoundingClientRect();
     const to = slotEl.getBoundingClientRect();
+    const inset = slotEl.closest('.bp-art') ? 4 : 0;   // 像素圖版: 落在 4px 框裡 72×54 的縮圖上 (跟卡同比例)
+    flyer.width = E.W; flyer.height = E.H;   // 上一次最後一格換成迷你卡時改過
     renderCardTo(flyer, identity.song, identity.line, identity.seed, identity.rarity);
     Object.assign(flyer.style, {
       display: 'block', transition: 'none',
@@ -445,25 +688,48 @@ function flyToSlot(identity) {
     });
     void flyer.offsetWidth;
     Object.assign(flyer.style, {
-      transition: 'all .55s cubic-bezier(.5,.05,.3,1)',
-      left: to.left + 'px', top: to.top + 'px',
-      width: to.width + 'px', height: to.height + 'px', opacity: .9,
+      transition: ['left', 'top', 'width', 'height'].map(k => `${k} .48s steps(8,jump-none)`).join(','),   // 逐格飛 8 格, 起點終點都算 (end 會跳過終點那格)
+      left: to.left + inset + 'px', top: to.top + inset + 'px',
+      width: to.width - 2 * inset + 'px', height: to.height - 2 * inset + 'px',
     });
-    flyer.addEventListener('transitionend', () => {
+    // 最後一格 (8 格各 60ms, 420ms 起停在縮圖上) 換成迷你卡: 大卡縮到 72×54 字會糊成一團, 跟落定後的縮圖也接不起來
+    let swap = 0;
+    if (inset) {
+      const id = `${identity.song.id}#${identity.line.i}`, mini = new Image();
+      mini.src = slotThumb(identity, log.filter(e => e.id === id).length || 1);
+      swap = requestAnimationFrame(function chk() {   // 看 transition 本身走到哪 (setTimeout 會比 transition 早開始, 可能早一格換)
+        const tr = flyer.getAnimations().find(x => x.transitionProperty === 'left');
+        if (!(tr?.currentTime >= 420 && mini.complete)) { swap = requestAnimationFrame(chk); return; }
+        flyer.width = MINI_W; flyer.height = MINI_H;
+        flyer.getContext('2d').drawImage(mini, 0, 0);
+      });
+    }
+    let timer = 0;
+    const done = e => {
+      if (e && e.propertyName !== 'left') return;
+      clearTimeout(timer); cancelAnimationFrame(swap);
+      flyer.removeEventListener('transitionend', done);
       flyer.style.display = 'none'; resolve();
-    }, { once: true });
+    };
+    flyer.addEventListener('transitionend', done);
+    timer = setTimeout(done, 700);
   });
 }
 
 async function collectHero() {
   if (!current) return;
+  const from = $('heroCard').getBoundingClientRect();   // 先量再收: 收起來 (display:none) 後量到的是 0×0
   $('hero').classList.remove('show');
-  await flyToSlot(current);
-  backpack.refresh(log);
-  backpack.highlightLatest(current);
-  updateBookCount();
-  busy = false;
-  $('hint').textContent = '再點機器抽下一張';
+  stopCard($('heroCard'));
+  try {
+    await flyToSlot(current, from);
+  } finally {   // 飛行出了什麼事也要收尾: 先放開機台, 圖鑑那邊就算丟錯也不會卡住
+    busy = false;
+    $('hint').textContent = '再點機器抽下一張';
+    backpack?.refresh(log, current);   // 只有剛收進來的那格跳落地動畫
+    backpack?.highlightLatest(current);
+    updateBookCount();
+  }
 }
 
 /* ---------- 主流程 ---------- */
@@ -474,21 +740,23 @@ async function drawOne() {
   mCv.classList.add('busy');
   mCv.classList.remove('knob-hover');
   $('hero').classList.remove('show');
+  stopCard($('heroCard'));
   $('hint').textContent = '抽選中…(再點旋鈕可跳過演出)';
   const picked = pickIdentity(rollRarity());
   if (!picked) { busy = false; $('hint').textContent = '此歌手池尚未開放'; return; }
   const { song, line, rarity } = picked;
   const seed = (Math.random() * 0xFFFFFFFF) >>> 0;
   current = { song, line, rarity, seed };
-  renderCardTo($('heroCard'), song, line, seed, rarity);
   log.push({ id: `${song.id}#${line.i}`, rarity, seed, ts: Date.now() });
   saveLog();
 
-  if (!reduced) await choreography(rarity, Math.floor(Math.random() * 5));
-  $('heroRarity').textContent = rarity;
+  if (!reduced) await choreography(rarity, Math.floor(Math.random() * CAP_COLORS));
+  setScene({ ...SCENE0 });   // 大卡蓋上來時機台是藏起來的; 收卡之後回到待機
+  $('heroRarity').textContent = `稀有度 ${rarity}`;   // 畫面上是徽章圖, 字給報讀
   $('heroRarity').className = `chip r-${rarity}`;
   $('heroSong').innerHTML =
-    `<a href="${songUrl(song.id)}" target="_blank">${escapeHtml(song.title)} → #${line.i}</a>`;
+    `<a href="${songUrl(song.id)}" target="_blank">${escapeHtml(song.title)}<span class="to">→</span>#${lineNo(song, line)}</a>`;
+  showCard($('heroCard'), current, { flip: true });   // 先亮卡背, 翻過來才是卡面
   $('hero').classList.add('show');
   $('hint').textContent = '點卡片或「收進圖鑑」';
   mCv.classList.remove('busy');
@@ -500,16 +768,12 @@ function escapeHtml(s) {
 }
 
 /* ---------- 只認旋鈕的 hit-test (draw + skip 都要點在旋鈕上) ---------- */
-// 機器在 scene (32, 6); 旋鈕 machine-local (20, 60) 半徑 7 → scene (52, 66)
-const KNOB_SX = ((SW - MACHINE_W) >> 1) + 20;
-const KNOB_SY = 6 + 60;
-const KNOB_HIT_R = 10;   // 7 px 本體 + 少量觸控/滑鼠寬容
+// 旋鈕 36×36 的圓 (場景座標, machine.js 的 KNOB_HIT), 半徑多 2 格給觸控 / 滑鼠一點寬容
 function knobHit(clientX, clientY) {
   const rect = mCv.getBoundingClientRect();
-  const sx = (clientX - rect.left) / rect.width * SW;
-  const sy = (clientY - rect.top) / rect.height * SH;
-  const dx = sx - KNOB_SX, dy = sy - KNOB_SY;
-  return dx * dx + dy * dy <= KNOB_HIT_R * KNOB_HIT_R;
+  const dx = (clientX - rect.left) / rect.width * SCENE_W - KNOB_HIT.x;
+  const dy = (clientY - rect.top) / rect.height * SCENE_H - KNOB_HIT.y;
+  return dx * dx + dy * dy <= KNOB_HIT.r * KNOB_HIT.r;
 }
 mCv.addEventListener('click', (e) => { if (knobHit(e.clientX, e.clientY)) drawOne(); });
 mCv.addEventListener('mousemove', (e) => {
@@ -520,13 +784,7 @@ mCv.addEventListener('mouseleave', () => mCv.classList.remove('knob-hover'));
 
 $('heroCard').onclick = collectHero;
 $('heroKeep').onclick = collectHero;
-$('heroDl').onclick = () => {
-  if (!current) return;
-  const a = document.createElement('a');
-  a.download = `${current.song.id}-${current.line.i}-${current.seed.toString(16)}.png`;
-  a.href = $('heroCard').toDataURL('image/png');
-  a.click();
-};
+$('heroDl').onclick = () => { if (current) downloadCard(current); };   // 另外畫一張靜態的: 畫面上那張可能正在翻面 / 閃光
 
 /* ---------- 圖鑑 ---------- */
 function updateBookCount() {
@@ -537,22 +795,17 @@ function updateBookCount() {
 let modalCur = null;
 function openModal(identity) {
   modalCur = identity;
-  renderCardTo($('modalCard'), identity.song, identity.line, identity.seed, identity.rarity);
-  $('modalRarity').textContent = identity.rarity;
+  showCard($('modalCard'), identity);
+  $('modalRarity').textContent = `稀有度 ${identity.rarity}`;
   $('modalRarity').className = `chip r-${identity.rarity}`;
   $('modalSong').innerHTML =
-    `<a href="${songUrl(identity.song.id)}" target="_blank">${escapeHtml(identity.song.title)} → #${identity.line.i}</a>`;
+    `<a href="${songUrl(identity.song.id)}" target="_blank">${escapeHtml(identity.song.title)}<span class="to">→</span>#${lineNo(identity.song, identity.line)}</a>`;
   $('modal').classList.add('show');
 }
-$('modalClose').onclick = () => $('modal').classList.remove('show');
-$('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('show'); };
-$('modalDl').onclick = () => {
-  if (!modalCur) return;
-  const a = document.createElement('a');
-  a.download = `${modalCur.song.id}-${modalCur.line.i}-${modalCur.seed.toString(16)}.png`;
-  a.href = $('modalCard').toDataURL('image/png');
-  a.click();
-};
+function closeModal() { $('modal').classList.remove('show'); stopCard($('modalCard')); }
+$('modalClose').onclick = closeModal;
+$('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
+$('modalDl').onclick = () => { if (modalCur) downloadCard(modalCur); };
 
 /* ---------- 啟動 ---------- */
 // 跟全站共用同一份子集 (scripts/build_pixel_fonts.py 從 data/site_charset.txt 生, 含 gacha 字串),
@@ -597,10 +850,8 @@ function loadFonts() {
 function redrawCards() {
   thumbCache.clear();
   backpack.refresh(log);
-  if (current && $('hero').classList.contains('show'))
-    renderCardTo($('heroCard'), current.song, current.line, current.seed, current.rarity);
-  if (modalCur && $('modal').classList.contains('show'))
-    renderCardTo($('modalCard'), modalCur.song, modalCur.line, modalCur.seed, modalCur.rarity);
+  if (current && $('hero').classList.contains('show')) showCard($('heroCard'), current, { redraw: true });
+  if (modalCur && $('modal').classList.contains('show')) showCard($('modalCard'), modalCur, { redraw: true });
 }
 // 自動注入用的 LIVE 池 (從 annotation anchors 生的)。pickIdentity 每次抽都現讀 CURATED.LIVE, 晚注入沒問題
 let liveJob = null;
@@ -628,14 +879,21 @@ async function boot() {
   ]);
   let pool;
   try {
-    pool = await fetchJson('/gacha/pool.json', POOL_WAIT);
+    // 卡框、圖標、機台都是圖: 跟卡池一樣一定要到 (逾時在 loadArt 裡)。圖片逾時的時候卡池多半也還沒回 (兩邊都 20 秒, 圖片的
+    // 計時器早幾毫秒起跑): 先等卡池的結果, 兩邊都逾時就報卡池 (主要的那個), 卡池到了才報圖片。其他錯誤照樣馬上報
+    const poolJob = fetchJson('/gacha/pool.json', POOL_WAIT);
+    const art = loadArt().catch(async e => {
+      if (e?.late) await poolJob;
+      throw { art: true, status: e?.status, bad: e?.bad, late: e?.late, cause: e };
+    });
+    [pool] = await Promise.all([poolJob, art]);
     if (!pool || !Array.isArray(pool.pool)) throw { bad: true };   // 200 但不是卡池 (被換成別的東西)
   } catch (e) {
-    $('hint').textContent = `卡池載入失敗 (${e.late ? '等太久沒有回應' : e.status ? e.status : e.bad ? '資料不完整' : '網路問題'})。`;
+    $('hint').textContent = `${e.art ? '圖片' : '卡池'}載入失敗 (${e.late ? '等太久沒有回應' : e.status ? e.status : e.bad ? '資料不完整' : '網路問題'})。`;   // 圖片: 200 但解不開也是「資料不完整」
     btn.hidden = false;
     btn.disabled = false;
     if (hadFocus) btn.focus();
-    console.error('/gacha/pool.json', e.status || '', e.cause || e);
+    console.error(e.art ? '/gacha/art/' : '/gacha/pool.json', e.status || '', e.cause || e);
     booting = false;
     return;
   }
@@ -653,9 +911,10 @@ async function boot() {
       activeArtist: activeArtist.id,
       showTabs: false,                              // rail 已經是歌手切換 UI
       chromeless: true,                             // 框由 #bookPanel 提供, 避免雙重 border
-      pageSize: 24,                                 // 4 欄 × 6 列/頁, 51 頁 for にしな
+      pageSize: 24,                                 // 一頁 24 格 (欄數看寬度: 3 / 4 / 6 / 8), にしな 51 頁
       getSongsForArtist: songsByArtist,
-      renderSlotArt: slotThumb,                     // 每格用真實 168×126 pixel-art 卡當底
+      renderSlotArt: slotThumb,                     // 每格: 迷你卡 72×54 (含 ×張數)
+      art: bookArt(),                               // 格框 / 翻頁鈕 / 空格的「?」
       log,
       onSlotClick: openModal,
       onTabSwitch: () => {},                        // showTabs:false 用不到

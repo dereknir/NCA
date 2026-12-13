@@ -110,10 +110,10 @@ test.describe('指令列', () => {
 });
 
 /* ---------- 扭蛋 ---------- */
-// 旋鈕在 120×110 的場景座標 (52, 66), canvas 等比放大, 換算成畫面上的點
+// 旋鈕在 160×148 的場景座標 (64, 108) (public/gacha/machine.js 的 KNOB_HIT), canvas 等比放大, 換算成畫面上的點
 async function clickKnob(page: Page) {
   const box = (await page.locator('#machine').boundingBox())!;
-  await page.locator('#machine').click({ position: { x: (52.5 / 120) * box.width, y: (66.5 / 110) * box.height } });
+  await page.locator('#machine').click({ position: { x: (64.5 / 160) * box.width, y: (108.5 / 148) * box.height } });
 }
 
 test('扭蛋: 點旋鈕抽一張, 卡片下面的歌連結打得開、是同一首歌', async ({ page }) => {
@@ -127,7 +127,7 @@ test('扭蛋: 點旋鈕抽一張, 卡片下面的歌連結打得開、是同一�
   await expect(page.locator('#hint')).toContainText('抽選中');
   // 演出大約 3 秒 (SR 會多搖兩下)
   await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#heroRarity')).toHaveText(/^(N|R|SR|LIVE)$/);
+  await expect(page.locator('#heroRarity')).toHaveText(/^稀有度 (N|R|SR|LIVE)$/);
 
   const link = page.locator('#heroSong a');
   await expect(link).toBeVisible();
