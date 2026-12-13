@@ -84,8 +84,9 @@ function pageText(/** @type {string} */ html) {
 //   1. 大檔的宣告原本沒有 unicode-range = 「什麼字都歸我」, 頁面上只要有一個像素字沒有的字 (emoji、✦、空白以外的怪符號)
 //      瀏覽器就去抓大檔找。所以 build 時順手在 dist 的 site-shell.css 給大檔補上 unicode-range (照字型檔的 cmap;
 //      U+3000 以上整段算, 不然五份清單 CSS 會胖 100 KB)。
-//      空白 (U+20) 像素字沒有這個字: 大檔不收 (收了每頁都會為了空白去抓大檔), 小檔的 unicode-range 收 —
-//      行高照「第一個 unicode-range 收空白的字型」算, 小檔的行高數字跟大檔一樣, 版面才不會變。所以用 site-shell.css 的頁全部都要切。
+//      空白 (U+20): 像素字子集有自己的空白 (build_pixel_fonts.py 另外收的), 大檔照 cmap 收、小檔也一定收到 (頁面上一定有空白);
+//      小檔宣告在後面、先試, 所以不會為了空白去抓大檔。行高照「第一個 unicode-range 收空白的字型」算 = 小檔, 行高數字跟大檔一樣,
+//      版面才不會變。所以用 site-shell.css 的頁全部都要切。(以前子集沒有空白: 大檔不收空白, 空白掉到後備字型)
 //   2. 外殼 JS 之後才畫的字 (選單、指令列說明: site-shell.js 裡的字串 + site-index.json) 每頁都要收進小檔。
 const PX_FACES = [
   { family: 'PX-ZH', url: '/fonts/pixel/fp12-site-zh_hant.woff2' },
@@ -235,7 +236,8 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
     css = css.slice(0, end) + `unicode-range: ${baseRange(f.cps, site, emoji)}; ` + css.slice(end);
   }
   await writeFile(cssFile, css);
-  // 不切的頁 (pixelSkip、上面收不齊的): 大檔的宣告已經不收空白了, 補一份「空白歸大檔」的宣告, 行高才會照原本那樣從像素字算。
+  // 不切的頁 (pixelSkip、上面收不齊的): 補一份「空白歸大檔」的宣告, 行高照像素字算 (像素字子集現在有空白, 大檔的 unicode-range
+  // 本來就收 U+20, 這份是保險: 字型檔沒有空白時大檔不收空白, 行高會改從後備字型算)。
   // 上面從大檔挖掉的 emoji 字這裡也加回來 (這些頁沒有小檔可以收)。
   // 扭蛋就是這種: 畫卡片的 canvas 本來就自己把六個大檔整個載進來, 再切小檔只是多抓。
   const whole = `<style data-page-px>${fonts.map(f => `@font-face { font-family: '${f.family}'; src: url('${f.url}') format('woff2');${f.extra ?? ''} font-display: swap; unicode-range: ${toRange([0x20, ...[...emoji].filter(c => f.cps.has(c))])}; }`).join('\n')}</style>`;

@@ -23,7 +23,7 @@ const DECK = /\/extras\/flashcards\/decks\/([^/]+)\.json$/;
 
 test('歌詞頁的「單字卡」按鈕帶到那首歌的牌', async ({ page }) => {
   await page.goto(`/translations/${SONG}/`);
-  const btn = page.getByRole('link', { name: '✦ 單字卡' });
+  const btn = page.getByRole('link', { name: '◆ 單字卡' });
   await expect(btn).toBeVisible();
   await btn.click();
   await expect(page).toHaveURL(new RegExp(`/extras/flashcards/\\?song=${SONG}`));

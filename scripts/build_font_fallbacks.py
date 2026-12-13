@@ -12,7 +12,8 @@ font-family 裡替身排在網路字型後面、系統字前面 → 字到了就
 - 英數: Arial 同寬的字 (Arial / Liberation Sans / Arimo …), 照「像素字寬 ÷ Arial 寬」分桶 (每桶 ±1%; ±2.5% 的時候長段落累積幾 px 就會多換一行), 各自 size-adjust
 - 像素字比 Arial 寬 1.5 倍以上的 (全形 · “ ” ©, 半形 i l / ( ) [ ] …): 等寬字 (.6em) 縮放到像素字寬, 一樣分桶
 - 中日文、箭頭、框線: 系統 CJK 字本來就 1em, 只對齊上下高度; 符號只收網路字型有的 (沒有的字字到前後都是系統字)
-- 空白: 像素字沒有, 但替身要收 U+20 才會變成「第一個可用字型」(行高照它算), 不縮放、用各平台 sans-serif 本來那套
+- 空白: 像素字有自己的空白 (3 格: 12px 字 .25em、10px 字 .3em, build_pixel_fonts.py 另外收的), 替身用等寬字 (.6em) 縮成一樣寬 → 字到前後空白一樣寬、都是整數 px。
+  替身一定要收 U+20: 收空白的才會變成「第一個可用字型」(行高照它算)
 - unicode-range 只收網路字型有的字 → 沒有的字字到前後都走後面的系統字
 
 重切像素字 (build_pixel_fonts.py) 之後重跑一次就好 (新字會進對的桶):
@@ -44,7 +45,8 @@ CJK_TC = ("local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft J
 CJK_JA = ("local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), "
           "local('Noto Sans CJK JP'), local('NotoSansCJKjp-Regular'), local('Microsoft JhengHei'), "
           "local('MicrosoftJhengHeiRegular'), " + _CJK + ", local('PingFang TC'), local('PingFangTC-Regular')")
-# 空白: 跟後面的系統字堆疊 (PingFang TC / 正黑體 / sans-serif; 日文 Hiragino / Yu Gothic) 拿到的同一套, 字到之後空白一樣寬
+# 字型檔沒有空白時的空白替身 (以前的像素字子集): 跟後面的系統字堆疊 (PingFang TC / 正黑體 / sans-serif; 日文 Hiragino / Yu Gothic)
+# 拿到的同一套, 字到之後空白一樣寬。現在像素字都有空白, 走 family() 裡等寬字那條
 _SP = ("local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), "
        "local('Roboto'), local('Roboto-Regular')")
 SP_TC = ("local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), "
@@ -154,7 +156,10 @@ def family(fam, font, space, cjk, extra_cjk="", slices="") -> list[str]:
             # 其他都用 Arial 縮放。以前多擋了一條「寬度 < .9em」, 粉圓的 M W 本身就 .9em 以上, 兩邊都不收 (字到時小跳)
             half.append((cp, r))
     out = [f"/* {fam} ({font}) */"]
-    if space:
+    if space and adv.get(0x20):
+        # 字型有空白: 等寬字縮到一樣寬 (像素字 3 格 → 12px 字 3px), 字還沒到的時候空白就跟字到之後一樣寬
+        out.append(face(fam, MONO, "U+20", adv[0x20] / 0.6, asc, desc))
+    elif space:
         out.append(face(fam, space, "U+20", 1, asc, desc))
     bins = defaultdict(list)
     for cp, r in half:
@@ -183,10 +188,12 @@ def build() -> str:
     out += family("PX10-fb", "pixel/fp10-site-zh_hant.woff2", SP_TC, CJK_TC)
     # 粉圓自己的 unicode-range 就不含空白 (字到之後行高也照系統字), 替身也不收空白, 前後一樣
     out += family("OH-fb", "openhuninn/oh-00.woff2", None, CJK_TC, "U+203C, U+22EF", "openhuninn/oh-*.woff2")
-    # live 三頁的像素字後面接 DotGothic16 (它有 .5em 的空白): 空白替身用等寬字縮到 .5em, 高度照像素字
-    asc, desc = vmetrics(FONTS / "pixel/fp12-site-zh_hant.woff2")
+    # live 三頁的像素字後面接 DotGothic16: 空白替身用等寬字縮到像素字空白的寬度 (像素字現在自己有空白, 字到之後都用它的),
+    # 高度照像素字。跟上面 PX-fb 的空白替身一樣; live 範本 (live/*.template.html) 還指名這個 family, 留著
+    px12 = FONTS / "pixel/fp12-site-zh_hant.woff2"
+    asc, desc = vmetrics(px12)
     out.append("/* PX-fb-sp: live 三頁 (像素字 → DotGothic16) 的空白 */")
-    out.append(face("PX-fb-sp", MONO, "U+20", 0.5 / 0.6, asc, desc))
+    out.append(face("PX-fb-sp", MONO, "U+20", advances(px12).get(0x20, 0.5) / 0.6, asc, desc))
     # DotGothic16: 半形一律 .5em 等寬 (空白也有) → 等寬字 .6 縮成 .5
     dg = FONTS / "dotgothic16/dg16-site.woff2"
     asc, desc = vmetrics(dg)

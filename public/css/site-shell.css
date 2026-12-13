@@ -1,6 +1,7 @@
 /* site-shell.css — 全站外殼: 頁首 / hero / 指令列 / 表格清單
    Astro 頁 (BaseLayout) 跟 public/ 底下的靜態頁共用這一份, 所以放 public/ 不走 Tailwind。
    規則跟 global.css 一致: 像素字只用 12 / 24 / 36px, 內文 PX10 20px。
+   像素字的字距一律整數 px: .06em 這種在 12px 是 0.72px, 後面每個字都落在小數位置上 (Chromium 照小數排字), 點陣就糊了。
    每頁的行星主色由 hero 上的 --sh-accent 帶進來 (JS 依 data-planet 設定)。 */
 
 @font-face { font-family: 'PX-ZH'; src: url('/fonts/pixel/fp12-site-zh_hant.woff2') format('woff2'); font-display: swap; }
@@ -32,13 +33,14 @@
 /* 字型還沒到時的替身 (PX-fb / PX-JA-fb / PX10-fb / OH-fb / DG-fb / DG-fb-hw), font-family 裡排在網路字型後面、系統字前面:
    慢網路像素字要 7 秒多才到, 之前先用系統字排, 英數、「·」的寬度跟行高都不一樣, 字一到 hero 就換行、整頁往下推 (歌詞頁 CLS 0.29)。
    替身是 local() 系統字 + size-adjust / ascent-override, 撐成跟像素字一樣大的框; 字到了就用不到替身, 畫面跟以前一樣。
-   unicode-range 只收網路字型有的字。空白像素字沒有, 但替身要收 U+20 才是「第一個可用字型」(行高照它算), 寬度不縮放。
+   unicode-range 只收網路字型有的字。空白: 像素字自己的 .5em (12px 字 6px, 整數), 替身用等寬字縮成一樣寬, 字到前後不跳;
+   替身一定要收 U+20 才是「第一個可用字型」(行高照它算)。
    WebKit (iPhone / iPad 上所有瀏覽器、Mac Safari) 只吃 size-adjust、不認 ascent-override, 只修到寬度反而更跳,
    所以整組包在 @supports 裡、WebKit 不登記 (沒登記的 family 名直接跳過 = 跟加替身之前一樣)。數字由下面的腳本照字型檔量, 重切像素字後重跑。 */
 /* 字型替身: scripts/build_font_fallbacks.py 產生, 別手改 */
 @supports not ((font: -apple-system-body) or (-webkit-touch-callout: none)) {
 /* PX-fb (pixel/fp12-site-zh_hant.woff2) */
-@font-face { font-family: 'PX-fb'; src: local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+20; ascent-override: 108.3%; descent-override: 25%; line-gap-override: 0%; }
+@font-face { font-family: 'PX-fb'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+20; size-adjust: 41.7%; ascent-override: 260%; descent-override: 60%; line-gap-override: 0%; }
 @font-face { font-family: 'PX-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+40; size-adjust: 65.7%; ascent-override: 165%; descent-override: 38.1%; line-gap-override: 0%; }
 @font-face { font-family: 'PX-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+3C, U+3E; size-adjust: 71.3%; ascent-override: 151.8%; descent-override: 35%; line-gap-override: 0%; }
 @font-face { font-family: 'PX-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+25, U+47; size-adjust: 75%; ascent-override: 144.5%; descent-override: 33.3%; line-gap-override: 0%; }
@@ -64,7 +66,7 @@
 @font-face { font-family: 'PX-fb'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+A9, U+B7, U+201C-201D, U+2640, U+2642, U+266A; size-adjust: 166.7%; ascent-override: 65%; descent-override: 15%; line-gap-override: 0%; }
 @font-face { font-family: 'PX-fb'; src: local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), local('Noto Sans CJK TC'), local('NotoSansCJKtc-Regular'), local('Noto Sans TC'), local('Source Han Sans TC'), local('WenQuanYi Zen Hei'), local('Droid Sans Fallback'); unicode-range: U+2014, U+2026, U+203B, U+2163, U+2190-2193, U+2197, U+21B5-21B6, U+21BA-21BB, U+21D2, U+2318, U+23ED-23EE, U+23F8, U+2460-2463, U+2465, U+2500, U+25A0, U+25B2, U+25B6, U+25BD-25BE, U+25C0, U+25C6, U+2601, U+2605, U+2630, U+2699, U+2708-2709, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; ascent-override: 108.3%; descent-override: 25%; line-gap-override: 0%; }
 /* PX-JA-fb (pixel/fp12-site-ja.woff2) */
-@font-face { font-family: 'PX-JA-fb'; src: local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+20; ascent-override: 108.3%; descent-override: 25%; line-gap-override: 0%; }
+@font-face { font-family: 'PX-JA-fb'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+20; size-adjust: 41.7%; ascent-override: 260%; descent-override: 60%; line-gap-override: 0%; }
 @font-face { font-family: 'PX-JA-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+40; size-adjust: 65.7%; ascent-override: 165%; descent-override: 38.1%; line-gap-override: 0%; }
 @font-face { font-family: 'PX-JA-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+3C, U+3E; size-adjust: 71.3%; ascent-override: 151.8%; descent-override: 35%; line-gap-override: 0%; }
 @font-face { font-family: 'PX-JA-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+25, U+47; size-adjust: 75%; ascent-override: 144.5%; descent-override: 33.3%; line-gap-override: 0%; }
@@ -90,7 +92,7 @@
 @font-face { font-family: 'PX-JA-fb'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+A9, U+2640, U+2642, U+266A; size-adjust: 166.7%; ascent-override: 65%; descent-override: 15%; line-gap-override: 0%; }
 @font-face { font-family: 'PX-JA-fb'; src: local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), local('Noto Sans CJK JP'), local('NotoSansCJKjp-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), local('Noto Sans CJK TC'), local('NotoSansCJKtc-Regular'), local('Noto Sans TC'), local('Source Han Sans TC'), local('WenQuanYi Zen Hei'), local('Droid Sans Fallback'), local('PingFang TC'), local('PingFangTC-Regular'); unicode-range: U+2014, U+2026, U+203B, U+2163, U+2190-2193, U+2197, U+21B5-21B6, U+21BA-21BB, U+21D2, U+2318, U+23ED-23EE, U+23F8, U+2460-2463, U+2465, U+2500, U+25A0, U+25B2, U+25B6, U+25BD-25BE, U+25C0, U+25C6, U+2601, U+2605, U+2630, U+2699, U+2708-2709, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; ascent-override: 108.3%; descent-override: 25%; line-gap-override: 0%; }
 /* PX10-fb (pixel/fp10-site-zh_hant.woff2) */
-@font-face { font-family: 'PX10-fb'; src: local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+20; ascent-override: 110%; descent-override: 30%; line-gap-override: 0%; }
+@font-face { font-family: 'PX10-fb'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+20; size-adjust: 50%; ascent-override: 220%; descent-override: 60%; line-gap-override: 0%; }
 @font-face { font-family: 'PX10-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+40; size-adjust: 59.1%; ascent-override: 186.1%; descent-override: 50.8%; line-gap-override: 0%; }
 @font-face { font-family: 'PX10-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+3C, U+3E; size-adjust: 68.5%; ascent-override: 160.6%; descent-override: 43.8%; line-gap-override: 0%; }
 @font-face { font-family: 'PX10-fb'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Helvetica'), local('Roboto'), local('Roboto-Regular'); unicode-range: U+6D; size-adjust: 72%; ascent-override: 152.7%; descent-override: 41.7%; line-gap-override: 0%; }
@@ -139,7 +141,7 @@
 @font-face { font-family: 'OH-fb'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+2640, U+2642, U+266A; size-adjust: 166.7%; ascent-override: 51%; descent-override: 9%; line-gap-override: 0%; }
 @font-face { font-family: 'OH-fb'; src: local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), local('Noto Sans CJK TC'), local('NotoSansCJKtc-Regular'), local('Noto Sans TC'), local('Source Han Sans TC'), local('WenQuanYi Zen Hei'), local('Droid Sans Fallback'); unicode-range: U+2014, U+2026, U+203B-203C, U+2163, U+2190-2193, U+2197, U+21D2, U+22EF, U+2460-2463, U+2465, U+2500, U+25A0, U+25B2, U+25BD, U+25C6, U+2605, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; ascent-override: 85.1%; descent-override: 14.9%; line-gap-override: 0%; }
 /* PX-fb-sp: live 三頁 (像素字 → DotGothic16) 的空白 */
-@font-face { font-family: 'PX-fb-sp'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+20; size-adjust: 83.3%; ascent-override: 130%; descent-override: 30%; line-gap-override: 0%; }
+@font-face { font-family: 'PX-fb-sp'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+20; size-adjust: 41.7%; ascent-override: 260%; descent-override: 60%; line-gap-override: 0%; }
 /* DG-fb (dotgothic16/dg16-site.woff2) */
 @font-face { font-family: 'DG-fb'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'), local('DejaVu Sans Mono'), local('DejaVuSansMono'), local('Droid Sans Mono'), local('DroidSansMono'), local('Roboto Mono'); unicode-range: U+20-7E, U+A0, U+A5, U+A9, U+B0-B2, U+B7, U+D7, U+E9, U+2013-2014, U+201C-201D, U+2039-203A, U+2212; size-adjust: 83.3%; ascent-override: 139.2%; descent-override: 34.6%; line-gap-override: 0%; }
 @font-face { font-family: 'DG-fb'; src: local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), local('Noto Sans CJK JP'), local('NotoSansCJKjp-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), local('Noto Sans CJK TC'), local('NotoSansCJKtc-Regular'), local('Noto Sans TC'), local('Source Han Sans TC'), local('WenQuanYi Zen Hei'), local('Droid Sans Fallback'), local('PingFang TC'), local('PingFangTC-Regular'); unicode-range: U+3B2, U+2026, U+203B, U+2163, U+2190-2193, U+21D2, U+2260, U+2460-2463, U+2465, U+2500, U+25A0, U+25B2, U+25BD, U+25C6, U+2601, U+2605, U+2640, U+2642, U+266A, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; ascent-override: 116%; descent-override: 28.8%; line-gap-override: 0%; }
@@ -164,7 +166,13 @@
 }
 
 /* 內容寬度: 列表/工具 1024, 閱讀 896, 播放器 1280 (只有完整 Live)。hero 跟內文用同一個 wrap, 左緣永遠對齊 */
+/* 置中: 外面的寬度跟內容寬度一奇一偶時, margin: auto 算出來是 .5px, 整頁像素字都落在半格上糊掉。
+   內容寬度補 0~2px 跟外面同奇偶 → 左緣一定是整數 px。要包 @supports: 式子裡有 var(), 不認 mod() 的舊瀏覽器解析時不會丟掉這條,
+   算值時才失效 → 退成 max-width: none (整頁撐滿), 不會用前面那條 */
 .sh-wrap { box-sizing: border-box; width: 100%; max-width: calc(var(--sh-w) + 48px); margin: 0 auto; padding: 0 24px; }
+@supports (width: mod(3px, 2px)) {
+  .sh-wrap { max-width: calc(var(--sh-w) + 48px + mod(100% - var(--sh-w) - 48px, 2px)); }
+}
 .sh-wrap--read { --sh-w: 896px; }
 .sh-wrap--stage { --sh-w: 1280px; }   /* 播放器頁 (完整 Live): 舞台 + 歌詞 + 片段三欄 */
 @media (max-width: 640px) { .sh-wrap { padding: 0 16px; } }
@@ -184,12 +192,12 @@ main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用�
 .sh-hd a { color: inherit; text-decoration: none; }
 .sh-logo { font-size: 24px; white-space: nowrap; }
 .sh-logo:hover { color: var(--sh-gold); }
-.sh-dock { font-size: 12px; letter-spacing: .08em; color: var(--sh-ink2); white-space: nowrap; overflow: hidden;
+.sh-dock { font-size: 12px; letter-spacing: 1px; color: var(--sh-ink2); white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; opacity: 0; min-width: 0; }
 .sh-dock b { font-weight: 400; color: rgb(var(--sh-accent)); }
 .sh-nav { margin-left: auto; display: flex; gap: 2px; }
 .sh-grp { position: relative; }
-.sh-grp > button { font: 12px var(--sh-px); letter-spacing: .08em; color: var(--sh-ink); background: none; border: 0;
+.sh-grp > button { font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink); background: none; border: 0;
   padding: 10px 12px; cursor: pointer; position: relative; }
 .sh-grp > button::after { content: ' ▾'; color: var(--sh-ink3); }
 .sh-grp.on > button { color: rgb(var(--sh-accent)); }
@@ -199,7 +207,7 @@ main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用�
   background: var(--sh-bg2); border: 2px solid var(--sh-line); filter: drop-shadow(5px 5px 0 rgb(0 0 0 / .45)); }
 /* 滑鼠滑過去就開; 鍵盤要按組名才開 (Tab 經過不會每組都彈出來) */
 .sh-grp:hover .sh-menu, .sh-grp.open .sh-menu { display: block; }
-.sh-menu a { display: flex; align-items: baseline; gap: 8px; padding: 9px 10px; font-size: 12px; letter-spacing: .06em; }
+.sh-menu a { display: flex; align-items: baseline; gap: 8px; padding: 9px 10px; font-size: 12px; letter-spacing: 1px; }
 .sh-menu kbd { font: inherit; color: var(--sh-ink3); letter-spacing: 0; }
 .sh-menu a span { margin-left: auto; color: var(--sh-ink3); }
 .sh-menu a:hover, .sh-menu a.cur { background: rgb(var(--sh-accent) / .14); color: #fff; }
@@ -212,7 +220,8 @@ main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用�
   .sh-nav { display: none; }
   .sh-burger { display: block; }
   .sh-dock { display: none; }
-  .sh-nav.open { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; position: absolute; top: 56px; left: 0; right: 0;
+  /* 兩欄各 1fr: 寬度扣掉間距是奇數時 (393 / 375 寬) 第二欄整欄落在 .5px → 第一欄取整數寬 */
+  .sh-nav.open { display: grid; grid-template-columns: 1fr 1fr; grid-template-columns: round(down, (100% - 12px) / 2, 1px) 1fr; gap: 16px 12px; position: absolute; top: 56px; left: 0; right: 0;
     padding: 14px 16px 22px; background: var(--sh-bg2); border-bottom: 2px solid var(--sh-line); max-height: calc(100dvh - 56px); overflow: auto; }
   .sh-nav.open .sh-menu { display: block; position: static; border: 0; filter: none; padding: 0; background: none; min-width: 0; }
   .sh-nav.open .sh-grp > button { padding: 4px 10px; color: var(--sh-ink3); cursor: default; }
@@ -232,22 +241,23 @@ main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用�
 .sh-hero-inner { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
   padding-bottom: 32px; }
 .sh-hero-text { max-width: calc(100% - 220px); }
-.sh-prompt { font: 12px var(--sh-px); letter-spacing: .04em; color: var(--sh-ink2); white-space: pre-wrap; word-break: break-all; }
+.sh-prompt { font: 12px var(--sh-px); letter-spacing: 0; color: var(--sh-ink2); white-space: pre-wrap; word-break: break-all; }
 .sh-prompt .u { color: rgb(var(--sh-accent)); }
 .sh-prompt .pa { color: var(--sh-gold); }
 .sh-prompt :is(nav, ol, li) { display: inline; margin: 0; padding: 0; list-style: none; }   /* 麵包屑排成一行, 看起來還是一條指令 */
 .sh-prompt .cmd::after { content: ''; display: inline-block; width: .6em; height: 1em; margin-left: 4px; vertical-align: -2px;
   background: var(--sh-ink); animation: sh-blink 1.1s steps(2) infinite; }
 @keyframes sh-blink { 50% { opacity: 0; } }
-.sh-title { font: 400 36px/1.25 var(--sh-px); letter-spacing: .1em; margin: 12px 0 8px; color: #fff;
+/* 標題字級跟著版型變 (36 / 28 / 24 / 22px): 字距照 .1em 算、四捨五入到整數 px (不認 round() 的舊瀏覽器用前面那條) */
+.sh-title { font: 400 36px/1.25 var(--sh-px); letter-spacing: .1em; letter-spacing: round(.1em, 1px); margin: 12px 0 8px; color: #fff;
   text-shadow: 0 2px 0 rgb(0 0 0 / .55); view-transition-name: sh-title; text-wrap: balance; }
-.sh-title:lang(ja) { font-family: var(--sh-pxja); letter-spacing: .04em; }
+.sh-title:lang(ja) { font-family: var(--sh-pxja); letter-spacing: 1px; }
 .sh-desc { font: 1.25rem/1.7 var(--sh-read); letter-spacing: .05em; color: var(--sh-ink2); max-width: 34em; margin: 0; text-wrap: pretty; }   /* 粉圓字身寬, 不留字距連續中文會黏在一起 */
 .sh-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
 /* 一行資訊: 不加框, 跟按鈕分開; 可以點的 (Live 頁的年表、公演、足跡) 跟路徑一樣畫點狀底線 */
-.sh-facts { margin: 14px 0 0; font: 12px/1.9 var(--sh-px); letter-spacing: .06em; color: var(--sh-ink2); }
+.sh-facts { margin: 14px 0 0; font: 12px/1.9 var(--sh-px); letter-spacing: 1px; color: var(--sh-ink2); }
 .sh-facts b { font-weight: 400; color: rgb(var(--sh-accent)); margin-right: 4px; }
-.sh-facts i { font-style: normal; color: var(--sh-ink3); margin: 0 .6em; }
+.sh-facts i { font-style: normal; color: var(--sh-ink3); margin: 0 7px; }   /* 原本 .6em = 7.2px, 分隔點後面整排字都落在小數位置 */
 .sh-facts > span, .sh-facts > a { white-space: nowrap; }   /* 一個項目不要從中間折行 (yt-dlp 會被拆成 yt- / dlp) */
 .sh-facts a { color: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
 .sh-facts a:hover { color: var(--sh-gold); text-decoration-style: solid; }
@@ -255,17 +265,23 @@ main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用�
 .sh-prompt .sh-seg { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 .sh-prompt .sh-seg:hover { color: #fff3c4; text-decoration-style: solid; }
 .sh-prompt .sh-more { display: none; }
-.sh-chip { font: 12px var(--sh-px); letter-spacing: .06em; padding: 7px 10px; color: var(--sh-ink);
+.sh-chip { font: 12px var(--sh-px); letter-spacing: 1px; padding: 7px 10px; color: var(--sh-ink);
   background: rgb(10 10 21 / .55); border: 2px solid rgb(255 255 255 / .12); text-decoration: none; }
 .sh-chip b { font-weight: 400; color: rgb(var(--sh-accent)); margin-right: 4px; }
 a.sh-chip:hover { border-color: var(--sh-gold); }
-.sh-btn { font: 12px var(--sh-px); letter-spacing: .06em; padding: 9px 14px; color: var(--sh-ink); text-decoration: none;
-  border: 2px solid var(--sh-line); background: rgb(10 10 21 / .6); filter: drop-shadow(3px 3px 0 rgb(0 0 0 / .5)); cursor: pointer;
+/* 按鈕: 缺角 + 2px 框 + 3px 硬影。缺角 (clip-path) 剪在 ::before (底色 + 框) 上, 按鈕本身只掛 filter:
+   同一個元素是先 filter 再 clip, 剪在按鈕本身的話影子整個被剪掉。
+   按鈕本身的框寬 0、只留顏色給 ::before 繼承 → 滑過、主按鈕、各頁改 border-color 照樣有效; 少掉的 2px 框補在 padding */
+.sh-btn { font: 12px var(--sh-px); letter-spacing: 1px; padding: 11px 16px; color: var(--sh-ink); text-decoration: none;
+  position: relative; isolation: isolate; border: 0 solid var(--sh-line); background: none; --sh-btn-bg: rgb(10 10 21 / .6);
+  filter: drop-shadow(3px 3px 0 rgb(0 0 0 / .5)); cursor: pointer; }
+.sh-btn::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 2px solid; border-color: inherit; background: var(--sh-btn-bg);
   clip-path: polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px)); }
-.sh-btn--pri { background: rgb(var(--sh-accent)); border-color: rgb(var(--sh-accent)); color: #0a0a15; }
+.sh-btn--pri { --sh-btn-bg: rgb(var(--sh-accent)); border-color: rgb(var(--sh-accent)); color: #0a0a15; }
 .sh-btn:hover { border-color: var(--sh-gold); }
-/* 缺角是 clip-path 剪的, 框外的 outline 會被剪掉, 鍵盤焦點的框畫在框裡面 */
+/* 鍵盤焦點的框畫在框裡面: 畫在外面會壓到影子, 缺角那裡也會露出直角 */
 .sh-btn:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -6px; }
+.sh-btn--pri:focus-visible { outline-color: var(--sh-bg); }   /* 金框壓在亮藍底上只有 1.5:1, 主按鈕的焦點框改深色 (8:1) */
 .sh-btn:active { transform: translate(3px, 3px); filter: none; }
 .sh-orb { position: absolute; right: max(24px, calc((100vw - 1072px) / 2 + 24px)); top: 50%; translate: 0 -50%;
   width: 192px; height: 192px; image-rendering: pixelated; filter: drop-shadow(0 0 40px rgb(var(--sh-accent) / .35));
@@ -337,8 +353,8 @@ body:has(.sh-hero--compact) .sh-main { padding-top: 12px; }   /* 壓矮的標題
   border-top: 1px solid rgb(255 255 255 / .08); border-bottom: 1px solid rgb(255 255 255 / .08); }
 .sh-tabs button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
   font: 12px var(--sh-px); background: none; border: 0; padding: 4px 0 4px 14px; cursor: pointer; position: relative; }
-.sh-tabs .t { display: block; font: 24px/32px var(--sh-pxja); letter-spacing: .04em; color: var(--sh-ink3); }
-.sh-tabs small { font-size: 12px; letter-spacing: .06em; color: var(--sh-ink3); }
+.sh-tabs .t { display: block; font: 24px/32px var(--sh-pxja); letter-spacing: 1px; color: var(--sh-ink3); }
+.sh-tabs small { font-size: 12px; letter-spacing: 1px; color: var(--sh-ink3); }
 .sh-tabs button:hover .t { color: var(--sh-ink); }
 .sh-tabs button:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
 .sh-tabs button[aria-pressed="true"] .t { color: #fff; }
@@ -351,7 +367,7 @@ body:has(.sh-hero--compact) .sh-main { padding-top: 12px; }   /* 壓矮的標題
 .sh-tbl a:hover { background: rgb(var(--sh-accent) / .08); }
 .sh-tbl a:hover .c-t::before { content: '> '; color: rgb(var(--sh-accent)); }
 .sh-tbl img { width: 40px; height: 40px; object-fit: cover; display: block; }
-.sh-tbl .c-n, .sh-tbl .c-a, .sh-tbl .c-s { font: 12px var(--sh-px); color: var(--sh-ink3); letter-spacing: .06em; }
+.sh-tbl .c-n, .sh-tbl .c-a, .sh-tbl .c-s { font: 12px var(--sh-px); color: var(--sh-ink3); letter-spacing: 1px; }
 .sh-tbl .c-t { font: 20px var(--sh-px10); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sh-tbl .c-t:lang(ja) { font-family: 'PX10-JA', var(--sh-px10); }
 .sh-tbl .c-s { text-align: right; }
@@ -367,17 +383,17 @@ body:has(.sh-hero--compact) .sh-main { padding-top: 12px; }   /* 壓矮的標題
 .sh-card { display: block; color: inherit; text-decoration: none; background: var(--sh-bg2); border: 2px solid var(--sh-line);
   filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .45)); }
 a.sh-card:hover, a.sh-card:focus-visible { border-color: var(--sh-gold); translate: -2px -2px; filter: drop-shadow(6px 6px 0 rgb(0 0 0 / .5)); outline: none; }
-.sh-tag { display: inline-block; font: 12px/1.5 var(--sh-px); letter-spacing: .06em; color: var(--sh-ink2); padding: 3px 8px;
+.sh-tag { display: inline-block; font: 12px/1.5 var(--sh-px); letter-spacing: 1px; color: var(--sh-ink2); padding: 3px 8px;
   border: 2px solid var(--sh-line); background: rgb(10 10 21 / .6); }
 .sh-tag--gold { color: var(--sh-gold); border-color: rgb(232 201 74 / .5); }
 .sh-img { display: block; border: 2px solid rgb(255 255 255 / .12); filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .45)); }
 .sh-link { color: rgb(var(--sh-accent)); text-decoration: underline dotted; text-underline-offset: 3px; }
 .sh-link:hover, .sh-link:focus-visible { color: var(--sh-gold); text-decoration-style: solid; }
-.sh-back { font: 12px var(--sh-px); letter-spacing: .06em; color: var(--sh-ink2); text-decoration: underline dotted; text-underline-offset: 4px; }
+.sh-back { font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink2); text-decoration: underline dotted; text-underline-offset: 4px; }
 /* 手機點擊區到 24px 以上 (原本 16 高); 上下 padding 用負 margin 抵掉, 排版位置不變 */
 .sh-back { display: inline-block; padding-block: 6px; margin-block: -6px; }
 .sh-back:hover, .sh-back:focus-visible { color: var(--sh-gold); text-decoration-style: solid; }
-.sh-label { font: 12px var(--sh-px); letter-spacing: .08em; color: var(--sh-ink3); margin: 0 0 8px; font-weight: 400; }
+.sh-label { font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink3); margin: 0 0 8px; font-weight: 400; }
 
 /* ---------- 指令列 ----------
    平常縮成左下角一顆提示, 按 / 或點它展開成整條; 打歌名 / 頁名 / 指令 */
@@ -396,7 +412,7 @@ a.sh-card:hover, a.sh-card:focus-visible { border-color: var(--sh-gold); transla
 @media (pointer: fine) and (max-width: 1599px) {
   .sh-cli-pill:not(.sh-cli-pill--phone) { width: 36px; padding: 0; justify-content: center; }
   .sh-cli-pill:not(.sh-cli-pill--phone) > span:not(.k) { display: none; }
-  .sh-cli-pill:not(.sh-cli-pill--phone) .k { display: inline; font-size: 14px; color: var(--sh-ink2); }
+  .sh-cli-pill:not(.sh-cli-pill--phone) .k { display: inline; font-size: 12px; color: var(--sh-ink2); }   /* 14px 不在網格上, 6px 寬的「/」置中在 36px 裡也剛好整數 */
 }
 @media (pointer: fine) and (max-width: 1149px) { .sh-cli:not(.open):has(.sh-cli-pill:not(.sh-cli-pill--phone)) { display: none; } }
 .sh-cli-panel { display: none; }
@@ -474,24 +490,26 @@ a.sh-card:hover, a.sh-card:focus-visible { border-color: var(--sh-gold); transla
 [data-sh-pill="off"] .sh-cli:not(.open) { display: none; }
 
 /* 快捷鍵說明 (按 ?): 像終端機裡 man 出來的一頁 */
-.sh-help { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(820px, calc(100vw - 32px)); max-height: calc(100svh - 64px); padding: 0; color: var(--sh-ink); background: #0b0b16;
+/* 置中 (margin: auto) 的左緣要整數 px: 寬度補 0~1px 跟視窗同奇偶; 欄寬取整數 (三等分會落在 1/3px); 字一律 12px (原本 13 / 11px 不在網格上) */
+.sh-help { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(820px, calc(100vw - 32px));
+  width: calc(min(820px, 100% - 32px) + mod(100% - min(820px, 100% - 32px), 2px)); max-height: calc(100svh - 64px); padding: 0; color: var(--sh-ink); background: #0b0b16;
   border: 2px solid #3b335f; box-shadow: 6px 6px 0 rgb(0 0 0 / .5); font-family: var(--sh-px); }
 .sh-help::backdrop { background: rgb(7 6 15 / .72); }
-.sh-help-hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; font-size: 12px; letter-spacing: .04em;
+.sh-help-hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; font-size: 12px; letter-spacing: 0;
   color: var(--sh-ink2); border-bottom: 2px solid #1f1838; }
 .sh-help-hd .u { color: rgb(var(--sh-accent)); }
 .sh-help-hd .pa { color: var(--sh-gold); }
 .sh-help .x { font: 12px var(--sh-px); color: var(--sh-ink3); background: none; border: 2px solid #3b335f; padding: 4px 8px; cursor: pointer; }
 .sh-help .x:hover { color: var(--sh-gold); }
 .sh-help .x:focus-visible { color: var(--sh-gold); outline: 2px solid var(--sh-gold); outline-offset: 2px; }
-.sh-help-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; padding: 18px 16px 6px; }
-.sh-help h2 { margin: 0 0 8px; font-size: 12px; font-weight: 400; letter-spacing: .14em; color: var(--sh-gold); }
+.sh-help-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-columns: repeat(3, round(down, (100% - 56px) / 3, 1px)); gap: 20px 28px; padding: 18px 16px 6px; }
+.sh-help h2 { margin: 0 0 8px; font-size: 12px; font-weight: 400; letter-spacing: 2px; color: var(--sh-gold); }
 .sh-help dl { margin: 0; display: grid; gap: 6px; }
-.sh-help .row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px; font-size: 13px; }
+.sh-help .row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px; font-size: 12px; }
 .sh-help dt { display: flex; gap: 4px; }
 .sh-help dd { margin: 0; color: var(--sh-ink2); }
-.sh-help dd i { font-style: normal; font-size: 11px; color: #0a0a15; background: rgb(var(--sh-accent)); padding: 0 4px; margin-left: 4px; }
+.sh-help dd i { font-style: normal; font-size: 12px; color: #0a0a15; background: rgb(var(--sh-accent)); padding: 0 4px; margin-left: 4px; }
 .sh-help kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; font: 12px var(--sh-px); color: var(--sh-ink);
   background: #161229; border: 2px solid #3b335f; box-shadow: 0 2px 0 #3b335f; }
-.sh-help-ft { margin: 0; padding: 10px 16px 14px; font-size: 11px; color: var(--sh-ink3); }
-@media (max-width: 640px) { .sh-help-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sh-help-ft { margin: 0; padding: 10px 16px 14px; font-size: 12px; color: var(--sh-ink3); }
+@media (max-width: 640px) { .sh-help-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-columns: repeat(2, round(down, (100% - 28px) / 2, 1px)); } }

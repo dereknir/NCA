@@ -129,7 +129,7 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
     ]}
     actions={[
       ...(hasFullLive ? [{ label: '▶ 完整 Live', href: `/live/full/${translation.id}/`, primary: true }] : []),
-      ...(hasCards ? [{ label: '✦ 單字卡', href: `/extras/flashcards/?song=${encodeURIComponent(translation.id)}` }] : []),
+      ...(hasCards ? [{ label: '◆ 單字卡', href: `/extras/flashcards/?song=${encodeURIComponent(translation.id)}` }] : []),
     ]}>
     <dl class="sh-meta">
       {credits.map(c => (<><dt>{c.label}</dt><dd>{c.value}</dd></>))}
