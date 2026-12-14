@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Pyw = Join-Path $Repo '.venv-qwen\Scripts\pythonw.exe'
 $Runner = Join-Path $Repo 'scripts\local_runner.py'
-if (-not (Test-Path $Pyw)) { Write-Host "找不到模型環境 $Pyw — 先照 annotation\HANDOFF.md 建 .venv-qwen"; exit 1 }
+if (-not (Test-Path $Pyw)) { Write-Host "找不到模型環境 $Pyw — 先照 annotation\README.md 建 .venv-qwen"; exit 1 }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host '找不到 git (要在 PATH 裡)'; exit 1 }
 
 $Key = 'HKCU:\Software\Classes\nca-runner'

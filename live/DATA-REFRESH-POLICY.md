@@ -30,7 +30,7 @@
 inject.py 有佔位符斷言,注錯會炸,放心跑。只改資料直接 push 即可;**改了範本 (live/*.template.html) 要自己先跑一次 inject.py 一起 commit** —— CI 的 check_sync.py 會跑 `inject.py --check`, 產出檔跟範本對不上 (或手改了產出檔) 就紅。哨兵(scrape-shorts 內)的自動變更同 run 內自帶 inject。
 每日收穫(shorts/news/eplus)整合成一封日報信,不再分散通知。
 
-## 人工收割 SOP(站長用,約 5 分鐘/次)
+## 人工收割 SOP(約 5 分鐘/次)
 1. 瀏覽器開目標頁 → 點「收集」書籤(每頁一次,alert 回報份數)
 2. 收完點「匯出」書籤(**必須在同一網域的分頁上點**)
 3. 匯出的 JSON 手動整理進 data/(之後再寫成解析腳本)

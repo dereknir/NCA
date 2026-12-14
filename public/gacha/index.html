@@ -58,7 +58,7 @@
   .artist.active:focus-visible{outline-color:#0a0a15}   /* 金框壓在歌手色上看不清 */
   /* 鎖住: 只把鎖頭跟框調淡; 不用整顆 opacity, 不然提示框也跟著變半透明 */
   .artist.locked{cursor:not-allowed;background:transparent;border-color:rgb(36 49 84 / .5);box-shadow:none}
-  .artist.locked .lk{width:24px;height:24px;background:url(/gacha/art/lock.png) 0 0/24px 24px;image-rendering:pixelated}   /* 12×12 ×2 (art/gacha/tools/art_lock.py), 顏色本身就是暗的 */
+  .artist.locked .lk{width:24px;height:24px;background:url(/gacha/art/lock.png) 0 0/24px 24px;image-rendering:pixelated}   /* 12×12 ×2, 顏色本身就是暗的 */
   /* 提示框: 方角 2px 框硬影 (站殼的選單也是這樣) */
   .artist.locked::after{content:attr(data-tip);position:absolute;left:56px;top:50%;
         transform:translateY(-50%);background:var(--panel-2);border:2px solid var(--line);
@@ -541,7 +541,7 @@ function showCard(canvas, id, { flip = false, redraw = false } = {}) {
   shows.set(canvas, { stop: () => cancelAnimationFrame(raf), t0, flip });
 }
 
-/* ---------- 圖鑑縮圖: 迷你卡 72×54 (規格 art/gacha/tools/art_mini.py) ---------- */
+/* ---------- 圖鑑縮圖: 迷你卡 72×54 ---------- */
 // 底 (mini-card.png, 佔位色換這首歌的色) → 圖標 (52,34) → 左下 #句號 + ×張數 (mini-glyphs.png) → 歌名; 字周圍 1px 不留網點。
 // 稀有度交給外面的格框, 所以同一句不管抽到什麼稀有度都長一樣: 依 歌 + 句 + 張數 快取
 const MINI_W = 72, MINI_H = 54, MSLOT = { ...E.SLOT, '0c1430': 'bg' }, DITHER = ['22377a', '3f63a8'];

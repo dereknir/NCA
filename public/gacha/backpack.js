@@ -2,7 +2,7 @@
  * public/gacha/backpack.js — RPG 收集冊背包元件(照 backpack-spec.md)
  * 純 vanilla ES module。不 fetch、不碰 localStorage、不含抽卡邏輯。
  * 用法: const bp = createBackpack(el, opts); bp.refresh(log, 剛收進來的 identity); bp.highlightLatest(identity);
- * opts.art (可選): 像素圖版的格框 / 翻頁鈕 (art/gacha/tools/art_slots.py, art_pager.py), 都是 data URL:
+ * opts.art (可選): 像素圖版的格框 / 翻頁鈕, 都是 data URL:
  *   { slots: { empty, N, R, SR, LIVE, LIVE2, latest } (12×12 九宮格), pager: { prev_n, prev_h, prev_d, next_n, next_h, next_d } (16×16),
  *     q: 空格的「?」(7×10) }。有給的話每格 80×62 (縮圖 72×54 + 4px 框, 1 倍), 縮圖由 renderSlotArt(identity, 張數) 畫 (含 ×張數)
  */

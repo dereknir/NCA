@@ -22,6 +22,7 @@ Usage:
     check_commit_msg.py FILE          # commit-msg hook: check one message file
     check_commit_msg.py --range A..B  # CI: check every commit in a range
 """
+import hashlib
 import re
 import subprocess
 import sys
@@ -29,6 +30,8 @@ import sys
 TYPES = 'feat|fix|perf|test|docs|chore|refactor|style|ci|build|revert'
 SUBJECT = re.compile(rf'^({TYPES})(\([a-z0-9][a-z0-9._/-]*\))?!?: \S.*$')
 FORBIDDEN = re.compile(r'co-authored-by|generated with', re.I)
+# a few more words the history must not contain, kept as sha256 prefixes
+BLOCKED = {'c857d09db23e6822', 'c70eca6b0f88f44d'}
 QUOTED = re.compile(r'"[^"\n]*"')
 SKIP = re.compile(r'^(Merge |Revert ")')
 
@@ -65,6 +68,9 @@ def check(msg: str) -> list[str]:
     m = FORBIDDEN.search(text)
     if m:
         errs.append(f'remove "{m.group(0)}"')
+    for w in sorted(set(re.findall(r'[a-z]+', text.lower()))):
+        if hashlib.sha256(w.encode()).hexdigest()[:16] in BLOCKED:
+            errs.append(f'remove "{w}"')
     return errs
 
 

@@ -144,7 +144,7 @@ public/
   covers/ fonts/ og/          封面、字型子集、分享圖
 data/                         管線中繼檔 (lyrics.json、nishina_shorts*.json、site_charset.txt …)
 scripts/                      Python 管線、HTML 模板、本機執行器 (runner/)
-annotation/                   標注工作區 (HANDOFF.md 有完整背景)
+annotation/                   標注工作區 (README.md 有完整背景)
 live/                         演出頁的模板、資料、inject.py
 tests/                        Playwright 測試
 docs/                         設計文件與 README 截圖
@@ -201,11 +201,9 @@ scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型�
 
 ### 相關文件
 
-- `annotation/HANDOFF.md`: 標注系統的背景、格式與操作
+- `annotation/README.md`: 標注系統的背景、格式與操作
 - `scripts/runner/README.md`: 從標注工具在本機執行模型 (macOS / Windows)
 - `live/DATA-REFRESH-POLICY.md`: 外部資料源的抓取原則 (robots、頻率、停止條件)
-- `live/MANIFEST.md`: 演出頁與宇宙 hub 的檔案清單
-- `docs/STAGE-SPEC.md`: 歌詞頁 Live Stage 的實作規格
 
 ### 素材與致謝
 
