@@ -31,7 +31,8 @@ def check_shell(tpl_html, phs, out):
     pat = '|'.join(re.escape(ph) for ph in phs)
     parts = re.split(pat, tpl_html)
     rx = re.compile('(.*?)'.join(re.escape(x) for x in parts), re.S)
-    got = out.read_bytes().decode('utf-8') if out.exists() else None
+    # Windows 的工作目錄常是 CRLF (git autocrlf), 範本用文字模式讀進來是 LF: 換行先對齊再比, 不然每頁都報對不上
+    got = out.read_bytes().decode('utf-8').replace('\r\n', '\n') if out.exists() else None
     if got is None or not rx.fullmatch(got):
         _stale.append(out.relative_to(HERE.parent))
 
