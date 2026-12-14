@@ -27,13 +27,31 @@ test('歌詞宇宙: 力導向圖畫得出來, 節點拖得動, 點了側欄有�
   await expect(page.locator('#netside')).toContainText('出現');
   // 捲到畫面中間再拖: 靠上緣的節點會被固定在頂端的站台列蓋住, 滑鼠按到的就不是節點
   await n.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  const cx0 = Number(await n.getAttribute('cx'));
+  // 等這顆慢下來再抓 (兩個畫格動不到半格): 量完位置到按下去之間它還在飄, 太快的話按下去的地方已經不是它
+  await expect.poll(() => n.evaluate((el) => new Promise<number>((done) => {
+    const x = Number(el.getAttribute('cx'));
+    requestAnimationFrame(() => requestAnimationFrame(() => done(Math.abs(Number(el.getAttribute('cx')) - x))));
+  }))).toBeLessThan(0.5);
   const box = (await n.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const px = box.x + box.width / 2, py = box.y + box.height / 2;
+  await page.mouse.move(px, py);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 8 });
-  // 拖曳中節點固定在指標下 (fx), 位置要跟著動
-  await expect.poll(async () => Math.abs(Number(await n.getAttribute('cx')) - cx0)).toBeGreaterThan(20);
+  // 起點在按下去之後才量: 按下那一刻 d3-drag 把節點固定住 (fx), 在那之前它還在模擬裡飄。
+  // 模擬剛開始時這顆每秒往左飄一百多格, 按之前量的話中間隔 0.1 秒就少掉十幾格 (CI 上偶爾因此不到門檻)
+  await expect.poll(() => n.evaluate((el) => {
+    const fx = (el as any).__data__.fx;
+    return fx != null && Math.abs(fx - Number(el.getAttribute('cx'))) < 0.01;
+  })).toBe(true);
+  const cx0 = Number(await n.getAttribute('cx'));
+  // 畫布座標跟螢幕不是 1:1 (svg 照 viewBox 縮放): 螢幕上拖 60px, 換成畫布是 60 / k 格
+  const net = page.locator('#net');
+  const k = await net.evaluate((el) => (el as SVGSVGElement).getScreenCTM()!.a);
+  // 往畫布中間拖: 節點每一格都會被夾回畫布裡 (左右各留 30 格), 往外拖會停在邊上
+  const nb = (await net.boundingBox())!;
+  const dir = px < nb.x + nb.width / 2 ? 1 : -1;
+  await page.mouse.move(px + dir * 60, py + 30, { steps: 8 });
+  // 拖曳中節點固定在指標下 (fx), 位置要跟著指標走 (差不到 1 格)
+  await expect.poll(async () => Math.abs(Math.abs(Number(await n.getAttribute('cx')) - cx0) - 60 / k)).toBeLessThan(1);
   await page.mouse.up();
 
   expect(errors).toEqual([]);
