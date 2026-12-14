@@ -458,7 +458,7 @@
     // 第一次來 sw 還沒接手, 這頁用到的都沒存; 接手後再要一次 (走瀏覽器快取) 讓 sw 存起來。
     // 開了「節省數據」的不做; 接手時還在下載的 (還沒有 resource 紀錄) 下載完再補
     const first = !navigator.serviceWorker?.controller && !navigator.connection?.saveData;
-    const keep = /^\/(_astro|css|js|fonts|icons)\/|^\/extras\/flashcards\/decks\/[^/]+\.json$/;
+    const keep = /^\/(_astro|css|js|fonts|icons)\//;
     const warm = t => {
       const done = new Set();
       const get = n => {

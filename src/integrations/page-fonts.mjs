@@ -99,14 +99,14 @@ const PX_FACES = [
 const INLINE_MAX = 600;   // 一段 script 裡不同的非英數字超過這個數 = 資料, 不是介面文字
 
 /**
- * 頁面自己的 <script> 裡的字 (JS 之後才畫上去的: 歌詞頁快捷鍵說明的「羅馬拼音」、完整 Live 的歌單、單字卡的牌組)。
+ * 頁面自己的 <script> 裡的字 (JS 之後才畫上去的: 歌詞頁快捷鍵說明的「羅馬拼音」、完整 Live 的歌單)。
  * follow = 內容整個是 JS 畫的頁 (年表 / 公演清單 / 足跡 / 扭蛋): script 裡 fetch / import 的站內 json、js 也收, 只跟一層
  * (扭蛋: pool.json、live_pool.json、engine.js …)。這些字不收的話小檔 + 大檔都抓, 比沒切還胖。
  */
 async function scriptData(/** @type {string} */ html, /** @type {string} */ root, /** @type {boolean} */ follow) {
   const unesc = (/** @type {string} */ s) => s.replace(/\\u\{([0-9a-f]+)\}/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
   // 不是 follow 的頁: 字很多的 script 是整包資料 (星圖的星點、KWIC 的語料, 滑過去 / 搜尋才會畫其中幾個字), 全收的話小檔比大檔還大 → 不收,
-  // 真的畫到再從大檔補。type="application/json" 的內嵌資料 (單字卡牌組、完整 Live 歌單) 是整包都會畫的, 照收。
+  // 真的畫到再從大檔補。type="application/json" 的內嵌資料 (完整 Live 歌單) 是整包都會畫的, 照收。
   const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/\bsrc=|ld\+json/.test(m[1]))
     .map(m => /application\/json/.test(m[1]) ? m[2] : m[2].replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/.*$/gm, ' '))
     .filter(t => follow || /^\s*[[{]/.test(t) || new Set(t.replace(/[\x00-\x7f]/g, '')).size <= INLINE_MAX).join('\n');

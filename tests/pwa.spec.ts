@@ -65,88 +65,20 @@ test.describe('service worker', () => {
     await context.setOffline(false);
   });
 
-  // N80: 單字卡的牌一首歌一個 json, 選到才抓。資料檔裡只有它會存 (自己的快取 decks-*)
-  test('單字卡: 開過的牌斷線還能練, 沒開過的那副說「還沒開過」+ 重試, 連上之後抓得到', async ({ page, context }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    const SONG = 'nishina-wawon';
-    const deckPath = (id: string) => `/extras/flashcards/decks/${id}.json`;
-    const table = page.locator('#fc-table'), stat = page.locator('#fc-stat'), sel = page.locator('#fc-song');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await withSW(page, `/extras/flashcards/?song=${SONG}`);
-    await expect(table).toHaveAttribute('data-state', 'ready');
-    await expect.poll(async () => (await cached(page)).includes(deckPath(SONG))).toBe(true);
-    await expect.poll(async () => (await cached(page)).includes('/extras/flashcards/')).toBe(true);
-    // 牌放自己的快取, 不擠外殼; 也只存開過的那一副
-    const byCache = await page.evaluate(async () => {
-      const out: Record<string, string[]> = {};
-      for (const k of await caches.keys()) out[k.replace(/-v\d+$/, '')] = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname);
-      return out;
-    });
-    expect(byCache.decks).toEqual([deckPath(SONG)]);
-    expect((byCache.shell ?? []).filter((p) => p.endsWith('.json'))).toEqual([]);
-    await page.keyboard.press('ArrowRight');
-    await expect(stat).toContainText('記得 1 / 40, 剩 39 張');
-
-    await context.setOffline(true);
-    await page.goto(`/extras/flashcards/?song=${SONG}`);
-    await expect(table).toHaveAttribute('data-state', 'ready');
-    await expect(stat).toContainText('記得 1 / 40, 剩 39 張');
-    await page.locator('#fc-card').click();
-    await expect(page.locator('#fc-card .fc-back .fc-line mark')).toHaveCount(1);
-
-    // 沒開過的那副: 訊息 + 重試, 卡片收起來; 換回開過的照樣能用
-    const other = await sel.locator('option').evaluateAll((os, cur) => os.map((o) => (o as HTMLOptionElement).value).find((v) => v !== cur)!, SONG);
-    await sel.selectOption(other);
-    const err = page.locator('#fc-err');
-    await expect(err).toBeVisible();
-    await expect(err).toContainText('現在離線, 這副牌還沒在這台裝置上開過');
-    await expect(page.locator('#fc-card')).toBeHidden();
-    await page.locator('#fc-retry').click();
-    await expect(err).toBeVisible();
-    await sel.selectOption(SONG);
-    await expect(table).toHaveAttribute('data-state', 'ready');
-    await expect(stat).toContainText('記得 1 / 40, 剩 39 張');
-    // 斷線時重新整理, 還是回到開得了的那副 (沒抓到的不會記成「上次看的」)
-    await sel.selectOption(other);
-    await expect(err).toBeVisible();
-    await page.goto('/extras/flashcards/');
-    await expect(table).toHaveAttribute('data-state', 'ready');
-    await expect(sel).toHaveValue(SONG);
-
-    await sel.selectOption(other);
-    await expect(err).toBeVisible();
-    await context.setOffline(false);
-    // 網路回來 (online 事件) 頁面會自己再抓一次; 那一下 service worker 可能還沒連上, 沒抓到就按「重試」
-    await expect(async () => {
-      if (await page.locator('#fc-retry').isVisible()) await page.locator('#fc-retry').click();
-      await expect(table).toHaveAttribute('data-state', 'ready', { timeout: 1000 });
-    }).toPass({ timeout: 15_000 });
-    await expect(sel).toHaveValue(other);
-    await expect(err).toBeHidden();
-    await expect.poll(async () => (await cached(page)).includes(deckPath(other))).toBe(true);
-    expect(errors).toEqual([]);
-  });
-
   // N83: 第一次來 sw 還沒接手, 以前這頁跟它的牌什麼都沒存 (只來過一次就斷線 → 離線頁)。sw 接手後頁面會自己把用到的再要一次
-  test('第一次造訪不用重新整理: 這頁、它的 CSS / JS、單字卡那副牌都進快取, 斷線重開還在', async ({ page, context }) => {
+  test('第一次造訪不用重新整理: 這頁、它的 CSS / JS 都進快取, 斷線重開還在', async ({ page, context }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    const SONG = 'nishina-wawon';
-    const table = page.locator('#fc-table');
+    const PAGE = '/translations/nishina-wawon/';
     await context.addInitScript(() => { (window as any).__swTest = true; });
-    await page.goto(`/extras/flashcards/?song=${SONG}`);
-    await expect(table).toHaveAttribute('data-state', 'ready');
-    for (const need of ['/extras/flashcards/', `/extras/flashcards/decks/${SONG}.json`, '/css/site-shell.css', '/js/site-shell.js']) {
+    await page.goto(PAGE);
+    for (const need of [PAGE, '/css/site-shell.css', '/js/site-shell.js']) {
       await expect.poll(async () => (await cached(page)).includes(need), { message: need, timeout: 15_000 }).toBe(true);
     }
-    // 牌還是只進自己的快取, 沒開過的不會順便抓
-    const decks = (await cached(page)).filter((p) => p.startsWith('/extras/flashcards/decks/'));
-    expect(decks).toEqual([`/extras/flashcards/decks/${SONG}.json`]);
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByRole('heading', { name: '目前離線' })).toHaveCount(0);
-    await expect(table).toHaveAttribute('data-state', 'ready');
+    await expect(page.locator('h1').first()).toBeVisible();
     await context.setOffline(false);
     expect(errors).toEqual([]);
   });
@@ -184,54 +116,25 @@ test.describe('service worker', () => {
     expect(after).toContain('/css/site-shell.css');
   });
 
-  // N89: sw 接手那一刻還在下載的 (這裡讓單字卡的牌第一次慢 3 秒), 下載完也要補要一次進快取
-  test('第一次造訪: sw 接手時還在下載的牌, 下載完也進快取', async ({ page, context }) => {
+  // N89: sw 接手那一刻還在下載的, 下載完也要補要一次進快取。
+  // 這裡在 sw 接手前先開始抓 /js/n247i.js (平常點左下 N247i 才載), 讓第一次慢 3 秒
+  test('第一次造訪: sw 接手時還在下載的檔, 下載完也進快取', async ({ page, context }) => {
     test.setTimeout(60_000);
-    const SONG = 'nishina-wawon';
-    const path = `/extras/flashcards/decks/${SONG}.json`;
-    let hits = 0;
+    const path = '/js/n247i.js';
+    let hits = 0, done = 0;
     await context.route((u) => u.pathname === path, async (route) => {
       if (++hits === 1) await new Promise((r) => setTimeout(r, 3000));
       await route.continue();
+      done++;
     });
     await context.addInitScript(() => { (window as any).__swTest = true; });
-    await page.goto(`/extras/flashcards/?song=${SONG}`);
-    // 接手時牌還沒下載完 (不然這個測試沒測到東西)
+    await page.goto('/about/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate((p) => { fetch(p).catch(() => {}); }, path);
+    // 接手時還沒下載完 (不然這個測試沒測到東西)
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
-    expect(await page.locator('#fc-table').getAttribute('data-state')).not.toBe('ready');
-    await expect(page.locator('#fc-table')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
+    expect(done).toBe(0);
     await expect.poll(async () => (await cached(page)).includes(path), { timeout: 15_000 }).toBe(true);
     expect(hits).toBe(2);   // 原本那次 + 補要一次, 沒有重複要
-  });
-
-  // 慢網路第一次開某副牌: 超過 4 秒 (其他規則在這裡就放棄) 也要等到, 而且存下來
-  test('單字卡: 沒開過的牌回應超過 4 秒照樣載得到, 也進快取', async ({ page, context }) => {
-    test.setTimeout(60_000);
-    const SONG = 'nishina-wawon';
-    const table = page.locator('#fc-table'), sel = page.locator('#fc-song');
-    await withSW(page, `/extras/flashcards/?song=${SONG}`);
-    await expect(table).toHaveAttribute('data-state', 'ready');
-    const other = await sel.locator('option').evaluateAll((os, cur) => os.map((o) => (o as HTMLOptionElement).value).find((v) => v !== cur)!, SONG);
-    const path = `/extras/flashcards/decks/${other}.json`;
-    // service worker 自己發的請求要掛在 context 上才攔得到
-    let hits = 0;
-    await context.route((u) => u.pathname === path, async (route) => {
-      hits++;
-      await new Promise((r) => setTimeout(r, 5500));
-      await route.continue();
-    });
-    const t0 = Date.now();
-    await sel.selectOption(other);
-    await expect(table).toHaveAttribute('data-state', 'loading');
-    await expect(table).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
-    expect(Date.now() - t0).toBeGreaterThan(5000);          // 真的慢過 4 秒, 不是沒攔到
-    expect(hits).toBe(1);                                    // 等的是原本那個請求, 沒有重發
-    await expect(page.locator('#fc-err')).toBeHidden();
-    await expect(sel).toHaveValue(other);
-    await expect.poll(() => page.evaluate(async (p) => {
-      const c = await caches.open('decks-v2');
-      return (await c.keys()).map((r) => new URL(r.url).pathname).includes(p);
-    }, path)).toBe(true);
   });
 
   test('資料檔、標注工具、404 不進快取; css 部署後馬上拿新版', async ({ page }) => {

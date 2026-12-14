@@ -20,7 +20,7 @@
 - **現場影片同步**: 歌詞頁嵌入對應的 shorts,播放時目前演唱的那一句會跟著標示;每一句也能列出唱過它的所有片段並連續播放。
 - **完整 Live**: 把多場演出的 shorts 依歌詞位置接成整首,缺的前奏、間奏、尾奏以官方長片或錄音室版補上,接點對準原曲的拍子。
 - **演出資料**: 年表、公演史、出演足跡地圖、歷年巡演 setlist,以及每首歌在各次巡演中的演唱紀錄。
-- **歌詞分析**: 意象 / 色彩 / 詞彙統計 (歌詞宇宙)、KWIC 索引、以句向量繪製的歌詞星圖、從歌詞出題的單字卡。
+- **歌詞分析**: 意象 / 色彩 / 詞彙統計 (歌詞宇宙)、KWIC 索引、以句向量繪製的歌詞星圖。
 - **其他**: 主題標籤、年度回顧、歌詞卡扭蛋;支援加到手機主畫面,看過的頁面離線也能開啟。
 
 ## 運作方式
@@ -116,7 +116,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 | `/lyric-universe/` | 歌詞宇宙: 意象 / 色彩 / 詞彙統計 | `scripts/analyze_lyrics.py` |
 | `/kwic/` | 歌詞索引 (KWIC,依 lemma 倒排) | `scripts/build_kwic.py` |
 | `/star-map/` | 歌詞星圖: 句向量 → UMAP → 分群 | `scripts/embed_star_map.py` (本機執行) |
-| `/extras/` `/extras/flashcards/` | 音樂以外的 shorts、單字卡 | `src/data/shorts_extras.json`、歌詞 |
+| `/extras/` | 音樂以外的 shorts | `src/data/shorts_extras.json` |
 | `/year/2026/` | 年度回顧 | 巡演、setlist、翻譯日期 |
 | `/gacha/` | 歌詞卡扭蛋 | `public/gacha/` |
 | `/galaxy/` | 各區塊入口 (shader 行星) | `public/galaxy/` |

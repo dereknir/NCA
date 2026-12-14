@@ -819,7 +819,7 @@ const FONTS = [
   ['TC8','/fonts/pixel/fp8-site-zh_hant.woff2'],
 ];
 // 網路卡住 (請求一直不回、也不失敗) 時不能永遠停在「載入中…」。
-// 卡池是一定要的: 慢網路照樣等, 20 秒還沒回才放棄 (跟單字卡一樣), 出「再試一次」。
+// 卡池是一定要的: 慢網路照樣等, 20 秒還沒回才放棄, 出「再試一次」。
 // 字型跟 LIVE 池沒有也能抽 (字型退回系統字、LIVE 降級), 最多等 8 秒就先讓人抽。
 const POOL_WAIT = 20000, EXTRA_WAIT = 8000;
 function fetchJson(url, ms) {

@@ -6,10 +6,6 @@
    - /_astro/ (檔名帶 hash, 內容不會變): 先拿快取
    - /fonts/openhuninn/page/ (每頁自己的粉圓小檔, 檔名是內容 hash): 先拿快取, 另外放一個快取、自己的上限。
      資料一變就換檔名, 舊檔不會再用到, 放在外殼快取裡會越積越多、把 CSS/JS 擠掉 (看 30 頁就有 81 個)
-   - /extras/flashcards/decks/*.json (單字卡一首歌一副牌, 選到才抓): 資料裡唯一會存的。先走網路, 斷線才拿快取 →
-     開過的牌離線還能練; 沒開過的那副拿不到, 頁面自己會說「還沒開過」。放自己的快取 (新加的快取, 不用動 VERSION)
-     跟其他「先走網路」的不一樣: 4 秒沒回又沒有快取時不放棄, 繼續等同一個請求 (慢網路第一次開某副牌);
-     晚回來的也照樣存
    - /fonts/pixel/page/ (每頁自己的像素字小檔, 一樣是內容 hash): 同上, 再另外一個快取 (一頁最多 5 個, 40 頁 = 200)
    - 標注工具 (/annotate/)、後台 (/admin/)、跨網域、Range 請求、預抓都不存
    改快取規則時把 VERSION 加一, 舊的快取會在 activate 時清掉 */
@@ -17,10 +13,9 @@ const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const FONTS = `page-fonts-${VERSION}`;
-const DECKS = `decks-${VERSION}`;
 const PXFONTS = `page-px-${VERSION}`;
 const OFFLINE = '/offline.html';
-const LIMIT = { [SHELL]: 150, [PAGES]: 40, [FONTS]: 120, [DECKS]: 80, [PXFONTS]: 200 };
+const LIMIT = { [SHELL]: 150, [PAGES]: 40, [FONTS]: 120, [PXFONTS]: 200 };
 const TIMEOUT = 4000;
 
 self.addEventListener('install', (e) => {
@@ -68,27 +63,6 @@ async function networkFirst(e, name, key) {
   }
 }
 
-// 單字卡的牌: 先走網路, 4 秒沒回就拿快取; 沒有快取 (這副沒開過) 就繼續等原本那個請求, 不重發、也不當成失敗。
-// 不管最後回給頁面的是哪一個, 網路那份回來都存 (下次斷線用得到)
-async function deckFirst(e, key) {
-  const net = fetch(e.request).then((res) => {
-    if (res.status === 200 && res.type === 'basic') e.waitUntil(store(DECKS, key, res.clone()));
-    return res;
-  });
-  e.waitUntil(net.catch(() => {}));   // 已經先回快取的時候, 也等網路那份回來存好
-  let timer;
-  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), TIMEOUT); });
-  try {
-    return await Promise.race([net, timeout]);
-  } catch (err) {
-    const hit = await caches.match(key, { ignoreSearch: true });
-    if (hit) return hit;
-    return net.catch(() => Response.error());
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 // 只查自己那個快取: 粉圓小檔不會跑去外殼快取裡找, 外殼也不會被小檔擠掉
 // 拿到快取時在背景重存一次, 排到最後面 → 超過上限先丟的是最久沒用到的, 不是最早存的
 // (不然常看的那頁 HTML 還在, 小檔卻先被丟, 斷線時字會掉回系統字)
@@ -118,7 +92,6 @@ self.addEventListener('fetch', (e) => {
   if (html) return e.respondWith(networkFirst(e, PAGES, pageKey(url)));
   if (p.startsWith('/_astro/')) return e.respondWith(cacheFirst(e, SHELL));
   if (p.startsWith('/fonts/openhuninn/page/')) return e.respondWith(cacheFirst(e, FONTS));
-  if (/^\/extras\/flashcards\/decks\/[^/]+\.json$/.test(p)) return e.respondWith(deckFirst(e, url.origin + p));
   if (p.startsWith('/fonts/pixel/page/')) return e.respondWith(cacheFirst(e, PXFONTS));
   if (/^\/(css|js|fonts|icons)\//.test(p)) return e.respondWith(networkFirst(e, SHELL, url.origin + p));
 });
