@@ -1,12 +1,22 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1443,
+    "totalInQueue": 1445,
     "songCount": 43,
-    "unmatchedCount": 843
+    "unmatchedCount": 844
   },
   "queue": {
     "nishina-tadaima-sokari": [
+      {
+        "videoId": "CNE43knnEsQ",
+        "title": "風になれ #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/CNE43knnEsQ/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 57,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
       {
         "videoId": "botZocn6jWM",
         "title": "もうどっかに消えちゃいたいよ #にしな #nishina #ただいまそかり #newmusic #shorts",
@@ -6093,6 +6103,16 @@
       }
     ],
     "__unmatched": [
+      {
+        "videoId": "0TSLV9O0LsM",
+        "title": "Your lucky nishina track next week!? #にしな #nishina",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/0TSLV9O0LsM/hqdefault.jpg",
+        "songId": "nishina-weekly",
+        "lineHint": 8,
+        "matchScore": 80.0,
+        "matchMethod": "review"
+      },
       {
         "videoId": "nvB2RytC9f8",
         "title": "🎤にしな ホールツアー2027 #にしな #nishina #ツアー",
