@@ -1,0 +1,2721 @@
+{
+ "nishina-1999": {
+  "title": "1999",
+  "chosen": [
+   {
+    "key": "mv:哈密瓜汽水",
+    "name": "哈密瓜汽水",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:地球儀",
+    "name": "地球儀",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:恐龍玩具",
+    "name": "恐龍玩具",
+    "from": "MV",
+    "kind": "creature",
+    "by": "sel"
+   },
+   {
+    "key": "mv:手持煙火",
+    "name": "手持煙火",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:手提收音機",
+    "name": "手提收音機",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:木紋方形收音機",
+    "name": "木紋方形收音機",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:八木天線": "no",
+   "mv:哈密瓜汽水": "yes",
+   "mv:地球儀": "yes",
+   "mv:恐龍玩具": "yes",
+   "mv:手持煙火": "yes",
+   "mv:手提收音機": "yes",
+   "mv:木紋方形收音機": "yes",
+   "mv:煙火": "no",
+   "さくらんぼ": "no",
+   "メロンソーダ": "no",
+   "地球": "no",
+   "小さな街": "no",
+   "打ち上げ花火": "no",
+   "星": "no",
+   "蝋の灯火": "no"
+  },
+  "auto": {
+   "mv:手持攝影機": "no",
+   "mv:玩具望遠鏡": "no",
+   "mv:白色小貨車": "no",
+   "mv:粉紅太陽眼鏡": "no",
+   "mv:西洋棋": "no",
+   "mv:頭戴式耳機": "no",
+   "mv:風力發電機": "no"
+  }
+ },
+ "nishina-adaada": {
+  "title": "婀娜婀娜",
+  "chosen": [
+   {
+    "key": "mv:「Je t'aime」氣球吊牌",
+    "name": "「Je t'aime」氣球吊牌",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:畫框",
+    "name": "畫框",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:粉紅天空與粉紅星球",
+    "name": "粉紅天空與粉紅星球",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:紅色高跟鞋",
+    "name": "紅色高跟鞋",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:藍色大葉片",
+    "name": "藍色大葉片",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:「Je t'aime」氣球吊牌": "yes",
+   "mv:畫框": "yes",
+   "mv:粉紅天空與粉紅星球": "yes",
+   "mv:紅色高跟鞋": "yes",
+   "mv:藍色大葉片": "yes"
+  },
+  "auto": {
+   "mv:口紅": "no",
+   "mv:夜晚城市": "no",
+   "mv:奇異鳥": "no",
+   "mv:滿月": "no",
+   "mv:漂浮的小房子": "no",
+   "mv:玻璃溫室": "no",
+   "mv:綿羊": "no",
+   "mv:膠囊形鏡門": "no",
+   "mv:藍色沙發": "no",
+   "mv:黑色雨傘": "no",
+   "フレーム": "no",
+   "不死鳥": "no",
+   "歌舞伎町": "no",
+   "獣": "no",
+   "睡蓮": "no",
+   "空": "no",
+   "蜃気楼": "no"
+  }
+ },
+ "nishina-ainikoi": {
+  "title": "アイニコイ",
+  "chosen": [
+   {
+    "key": "ポケベル",
+    "name": "呼叫器",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "氷",
+    "name": "冰塊",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "靴の紐",
+    "name": "鞋帶",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "ポケベル": "yes",
+   "氷": "yes",
+   "靴の紐": "yes"
+  },
+  "auto": {}
+ },
+ "nishina-are-ga-koi": {
+  "title": "あれが恋だったのかな",
+  "chosen": [
+   {
+    "key": "mv:太空頭盔娃娃",
+    "name": "太空頭盔娃娃",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:娃娃屋",
+    "name": "娃娃屋",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:微波爐",
+    "name": "微波爐",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:情侶娃娃",
+    "name": "情侶娃娃",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:手作宇宙布景",
+    "name": "手作宇宙布景",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:野餐籃",
+    "name": "野餐籃",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:太空頭盔娃娃": "yes",
+   "mv:娃娃屋": "yes",
+   "mv:微波爐": "yes",
+   "mv:情侶娃娃": "yes",
+   "mv:手作宇宙布景": "yes",
+   "mv:野餐籃": "yes"
+  },
+  "auto": {
+   "mv:夏日海灘布景": "no",
+   "mv:披薩": "no",
+   "mv:拍立得照片": "no",
+   "mv:櫻花布景": "no",
+   "mv:滿月與兔影": "no",
+   "mv:牙刷": "no",
+   "mv:紙雕雪人": "no",
+   "mv:藍綠色電風扇": "no",
+   "mv:髮夾": "no",
+   "スライム": "no",
+   "マグカップ": "no",
+   "メガネ": "no",
+   "宇宙": "no",
+   "携帯": "no",
+   "晩ごはん": "no",
+   "電子レンジ": "no"
+  }
+ },
+ "nishina-bugs": {
+  "title": "bugs",
+  "chosen": [
+   {
+    "key": "mv:智慧型手機",
+    "name": "智慧型手機",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:機器蟲",
+    "name": "機器蟲",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:米色舊電腦螢幕",
+    "name": "米色舊電腦螢幕",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:米黃色舊鍵盤",
+    "name": "米黃色舊鍵盤",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:金屬球棒",
+    "name": "金屬球棒",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:智慧型手機": "yes",
+   "mv:機器蟲": "yes",
+   "mv:米色舊電腦螢幕": "yes",
+   "mv:米黃色舊鍵盤": "yes",
+   "mv:金屬球棒": "yes"
+  },
+  "auto": {
+   "bugs": "no",
+   "mv:延長線插座": "no",
+   "mv:影印機": "no",
+   "mv:百葉窗": "no",
+   "mv:辦公旋轉椅": "no",
+   "mv:辦公隔間桌": "no",
+   "mv:閃爍的日光燈管": "no",
+   "夏夜": "no",
+   "液晶": "no"
+  }
+ },
+ "nishina-centi": {
+  "title": "centi",
+  "chosen": [
+   {
+    "key": "mv:夜晚城市燈火",
+    "name": "夜晚城市燈火",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:清晨的城市天空",
+    "name": "清晨的城市天空",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:紅綠燈",
+    "name": "紅綠燈",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:車尾燈",
+    "name": "車尾燈",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:電車",
+    "name": "電車",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:夜晚城市燈火": "yes",
+   "mv:清晨的城市天空": "yes",
+   "mv:紅綠燈": "yes",
+   "mv:車尾燈": "yes",
+   "mv:電車": "yes"
+  },
+  "auto": {
+   "Citylights": "no",
+   "mv:天橋鐵絲網欄杆": "no",
+   "mv:巷口腳踏車": "no",
+   "mv:廣場石階": "no",
+   "mv:拉下的鐵捲門": "no",
+   "mv:斑馬線路口": "no",
+   "テールライト": "no",
+   "信号機": "no",
+   "夜空": "no",
+   "朝焼け": "no",
+   "空": "no",
+   "風": "no"
+  }
+ },
+ "nishina-clover": {
+  "title": "クローバー",
+  "chosen": [
+   {
+    "key": "mv:幸運草吊飾",
+    "name": "幸運草吊飾",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:紅色腳踏車",
+    "name": "紅色腳踏車",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:紫色酢漿草花",
+    "name": "紫色酢漿草花",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:藍天雲朵",
+    "name": "藍天雲朵",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:雨中的水窪",
+    "name": "雨中的水窪",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:黃昏吊橋天際線",
+    "name": "黃昏吊橋天際線",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:幸運草吊飾": "yes",
+   "mv:紅色腳踏車": "yes",
+   "mv:紫色酢漿草花": "yes",
+   "mv:藍天雲朵": "yes",
+   "mv:雨中的水窪": "yes",
+   "mv:黃昏吊橋天際線": "yes"
+  },
+  "auto": {
+   "mv:夜間電車": "no",
+   "mv:平交道": "no",
+   "mv:木吉他": "no",
+   "mv:森林與溪流": "no",
+   "mv:樹蛙": "no",
+   "mv:水母": "no",
+   "mv:瓢蟲": "no",
+   "mv:筆記本與原子筆": "no",
+   "mv:紅色郵筒": "no",
+   "mv:蝸牛": "no",
+   "mv:黃昏海浪": "no",
+   "アーケード": "no",
+   "クローバー": "no",
+   "ビル": "no",
+   "夕暮れ": "no",
+   "夕飯": "no",
+   "白詰草": "no",
+   "空": "no",
+   "自転車": "no",
+   "花": "no",
+   "雨": "no",
+   "風": "no"
+  }
+ },
+ "nishina-cranberry-jam": {
+  "title": "クランベリージャムをかけて",
+  "chosen": [
+   {
+    "key": "mv:滿是紅球的浴缸",
+    "name": "滿是紅球的浴缸",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:火腿吐司",
+    "name": "火腿吐司",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:貓頭鷹",
+    "name": "貓頭鷹",
+    "from": "MV",
+    "kind": "creature",
+    "by": "sel"
+   },
+   {
+    "key": "mv:閃光燈",
+    "name": "閃光燈",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:滿是紅球的浴缸": "yes",
+   "mv:火腿吐司": "yes",
+   "mv:貓頭鷹": "yes",
+   "mv:閃光燈": "yes"
+  },
+  "auto": {
+   "mv:冰淇淋蘇打": "no",
+   "mv:康加鼓": "no",
+   "mv:映像管電視": "no",
+   "mv:水果拼盤": "no",
+   "mv:白燈罩落地燈": "no",
+   "mv:綠色長橡膠手套": "no",
+   "mv:雪豹絨毛玩偶": "no",
+   "mv:電吉他": "no",
+   "mv:鹿頭玩偶": "no",
+   "mv:麥克風": "no",
+   "かびたパン": "no",
+   "クランベリージャム": "no",
+   "ハム": "no",
+   "フラッシュ": "no",
+   "低気圧": "no"
+  }
+ },
+ "nishina-darling": {
+  "title": "ダーリン",
+  "chosen": [
+   {
+    "key": "mv:床與背對的枕邊",
+    "name": "床與背對的枕邊",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:戒指",
+    "name": "戒指",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:結露的窗戶",
+    "name": "結露的窗戶",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:蠟燭",
+    "name": "蠟燭",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:床與背對的枕邊": "yes",
+   "mv:戒指": "yes",
+   "mv:結露的窗戶": "yes",
+   "mv:蠟燭": "yes"
+  },
+  "auto": {
+   "mv:木吉他": "no",
+   "mv:透明紗簾": "no",
+   "mv:陽台外的城市夜景": "no",
+   "mv:高架橋下的夜街": "no",
+   "結露した窓": "no"
+  }
+ },
+ "nishina-debbie": {
+  "title": "debbie",
+  "chosen": [
+   {
+    "key": "mv:枯萎下垂的花",
+    "name": "枯萎下垂的花",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:直立式鋼琴",
+    "name": "直立式鋼琴",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:薊花",
+    "name": "薊花",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:雲海",
+    "name": "雲海",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:枯萎下垂的花": "yes",
+   "mv:直立式鋼琴": "yes",
+   "mv:薊花": "yes",
+   "mv:雲海": "yes"
+  },
+  "auto": {
+   "mv:乳牛": "no",
+   "mv:小女孩摘的白色小花": "no",
+   "mv:山稜上的太陽": "no",
+   "mv:彩繪玻璃燈": "no",
+   "mv:波斯菊花叢": "no",
+   "mv:海蝕洞": "no",
+   "mv:白紗窗簾窗": "no",
+   "mv:白馬": "no",
+   "mv:芒草": "no",
+   "mv:跳躍的鹿": "no",
+   "mv:透光的玻璃瓶": "no",
+   "mv:鄉間電車駕駛室": "no",
+   "mv:飛鳥與雁群": "no",
+   "刺のある花": "no",
+   "春の風": "no",
+   "空": "no",
+   "闇夜": "no"
+  }
+ },
+ "nishina-dress-code": {
+  "title": "ドレスコード",
+  "chosen": [
+   {
+    "key": "mv:口紅",
+    "name": "口紅",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:眼線筆",
+    "name": "眼線筆",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:睫毛夾",
+    "name": "睫毛夾",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:睫毛膏",
+    "name": "睫毛膏",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:腮紅刷",
+    "name": "腮紅刷",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:黑色布髮帶",
+    "name": "黑色布髮帶",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:黑色洋裝與頸圈",
+    "name": "黑色洋裝與頸圈",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:口紅": "yes",
+   "mv:眼線筆": "yes",
+   "mv:睫毛夾": "yes",
+   "mv:睫毛膏": "yes",
+   "mv:腮紅刷": "yes",
+   "mv:黑色布髮帶": "yes",
+   "mv:黑色洋裝與頸圈": "yes"
+  },
+  "auto": {
+   "mv:圓形地毯": "no",
+   "mv:窗外的藍色高樓夜景": "no",
+   "mv:窗邊盆栽": "no",
+   "mv:黑色圓罩落地燈": "no",
+   "アイライン": "no",
+   "ドレスコード": "no",
+   "リボン": "no"
+  }
+ },
+ "nishina-eden": {
+  "title": "EDEN",
+  "chosen": [
+   {
+    "key": "mv:舞台聚光燈條",
+    "name": "舞台聚光燈條",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:路燈夜街",
+    "name": "路燈夜街",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:霓虹燈俱樂部大樓",
+    "name": "霓虹燈俱樂部大樓",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:舞台聚光燈條": "yes",
+   "mv:路燈夜街": "yes",
+   "mv:霓虹燈俱樂部大樓": "yes"
+  },
+  "auto": {
+   "diamond": "no",
+   "mv:弧形藍光燈管": "no",
+   "mv:拍攝用手機": "no",
+   "mv:白色電吉他": "no",
+   "mv:透明塑膠杯飲料": "no",
+   "mv:黑色方形舞台台座": "no",
+   "neon": "no",
+   "spotlight": "no",
+   "夜の街": "no",
+   "時計の針": "no",
+   "月光": "no",
+   "流れる星": "no",
+   "空": "no",
+   "通り雨": "no"
+  }
+ },
+ "nishina-friday-kids-china-town": {
+  "title": "FRIDAY KIDS CHINA TOWN",
+  "chosen": [
+   {
+    "key": "mv:中式紅宮燈",
+    "name": "中式紅宮燈",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:吃剩的中華圓桌菜",
+    "name": "吃剩的中華圓桌菜",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:白色油紙傘",
+    "name": "白色油紙傘",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:紅燈籠",
+    "name": "紅燈籠",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:紅色鳥居",
+    "name": "紅色鳥居",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:中式紅宮燈": "yes",
+   "mv:吃剩的中華圓桌菜": "yes",
+   "mv:白色油紙傘": "yes",
+   "mv:紅燈籠": "yes",
+   "mv:紅色鳥居": "yes"
+  },
+  "auto": {
+   "China town": "no",
+   "mv:八角形鏡子": "no",
+   "mv:烤鴨": "no",
+   "mv:燭火陣": "no",
+   "mv:留在石階上的紅布鞋": "no",
+   "mv:粉紅泡泡殼手機": "no",
+   "mv:粉紅霓虹字": "no",
+   "mv:肉包": "no",
+   "mv:舊皮箱": "no",
+   "mv:起霧的溪谷": "no",
+   "パレード": "no",
+   "ミサイル": "no",
+   "幕": "no",
+   "揚鶏": "no",
+   "魔女の骨": "no"
+  }
+ },
+ "nishina-glory": {
+  "title": "グローリー",
+  "chosen": [
+   {
+    "key": "mv:白色雛菊",
+    "name": "白色雛菊",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:粉紅櫻花樹",
+    "name": "粉紅櫻花樹",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:紅色鬱金香",
+    "name": "紅色鬱金香",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:雲間陽光的天空",
+    "name": "雲間陽光的天空",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:白色雛菊": "yes",
+   "mv:粉紅櫻花樹": "yes",
+   "mv:紅色鬱金香": "yes",
+   "mv:雲間陽光的天空": "yes"
+  },
+  "auto": {
+   "mv:拿鐵與吐司": "no",
+   "mv:河堤與拱橋": "no",
+   "mv:海豚彈珠": "no",
+   "mv:滾筒洗衣機": "no",
+   "mv:灰色海面": "no",
+   "mv:玩耍的狗": "no",
+   "mv:白色山羊": "no",
+   "mv:窗上雨滴": "no",
+   "mv:自動販賣機": "no",
+   "mv:電車": "no",
+   "mv:飛過陰天的鳥群": "no",
+   "mv:黃昏住宅區天際": "no",
+   "泉": "no",
+   "空": "no",
+   "花": "no"
+  }
+ },
+ "nishina-haru-ichiban": {
+  "title": "春一番",
+  "chosen": [
+   {
+    "key": "mv:山丘上的櫻花樹",
+    "name": "山丘上的櫻花樹",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:山坡夕陽",
+    "name": "山坡夕陽",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:藍天下的櫻花枝",
+    "name": "藍天下的櫻花枝",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:被風吹散的櫻花瓣",
+    "name": "被風吹散的櫻花瓣",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:山丘上的櫻花樹": "yes",
+   "mv:山坡夕陽": "yes",
+   "mv:藍天下的櫻花枝": "yes",
+   "mv:被風吹散的櫻花瓣": "yes"
+  },
+  "auto": {
+   "mv:包裝糖果": "no",
+   "mv:畫紙與紅色蠟筆": "no",
+   "mv:粉紅氣球": "no",
+   "mv:紙飛機": "no",
+   "mv:藍天白雲草原": "no",
+   "mv:裝滿花瓣的書包": "no",
+   "カーテン": "no",
+   "シャツ": "no",
+   "シャンプー": "no",
+   "チャイム": "no",
+   "ハンガー": "no",
+   "ラジオ": "no",
+   "春一番": "no",
+   "桜の木": "no",
+   "窓": "no",
+   "窓側の席": "no",
+   "蕾": "no"
+  }
+ },
+ "nishina-heavy-smoke": {
+  "title": "ヘビースモーク",
+  "chosen": [
+   {
+    "key": "mv:冒白煙的煙霧罐",
+    "name": "冒白煙的煙霧罐",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:香菸",
+    "name": "香菸",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "セブンスター",
+    "name": "七星菸",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "灰皿",
+    "name": "菸灰缸",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:冒白煙的煙霧罐": "yes",
+   "mv:香菸": "yes",
+   "セブンスター": "yes",
+   "灰皿": "yes"
+  },
+  "auto": {
+   "mv:吉他音箱": "no",
+   "mv:屋頂巨型保齡球瓶": "no",
+   "mv:屋頂霓虹招牌塔": "no",
+   "mv:扶桑花": "no",
+   "mv:插吸管的冰飲": "no",
+   "mv:撞球桌": "no",
+   "mv:攝影棚燈": "no",
+   "mv:木吉他": "no",
+   "mv:白色電吉他": "no",
+   "mv:粉紫色黃昏天空": "no",
+   "mv:老式墨綠色轎車": "no",
+   "mv:餐廳水族箱": "no",
+   "mv:黑色吉他硬盒": "no",
+   "煙": "no"
+  }
+ },
+ "nishina-himitsu-kichi": {
+  "title": "秘密基地",
+  "chosen": [
+   {
+    "key": "シール",
+    "name": "貼紙",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "ハリネズミ",
+    "name": "刺蝟",
+    "from": "詞",
+    "kind": "creature",
+    "by": "sel"
+   },
+   {
+    "key": "ビックリマンチョコ",
+    "name": "Bikkuriman 巧克力",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "マッチ箱",
+    "name": "火柴盒",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "シール": "yes",
+   "ハリネズミ": "yes",
+   "ビックリマンチョコ": "yes",
+   "マッチ箱": "yes"
+  },
+  "auto": {
+   "アイスクリン": "no",
+   "ビー玉": "no",
+   "ポテチ": "no",
+   "ラムネ": "no",
+   "冷蔵庫": "no"
+  }
+ },
+ "nishina-hot-milk": {
+  "title": "ホットミルク",
+  "chosen": [
+   {
+    "key": "mv:倒映天空的湖",
+    "name": "倒映天空的湖",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:木框窗",
+    "name": "木框窗",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:毛毯",
+    "name": "毛毯",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:毛線襪",
+    "name": "毛線襪",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:馬克杯",
+    "name": "馬克杯",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:倒映天空的湖": "yes",
+   "mv:木框窗": "yes",
+   "mv:毛毯": "yes",
+   "mv:毛線襪": "yes",
+   "mv:馬克杯": "yes"
+  },
+  "auto": {
+   "mv:壁爐柴火": "no",
+   "mv:玻璃油燈": "no",
+   "mv:落入湖面的水滴": "no",
+   "mv:藤編籃": "no",
+   "mv:雲海上的夕陽": "no",
+   "スプーン": "no",
+   "ホットミルク": "no",
+   "星": "no",
+   "毛布": "no"
+  }
+ },
+ "nishina-in-your-eyes": {
+  "title": "in your eyes",
+  "chosen": [
+   {
+    "key": "curtain",
+    "name": "窗簾",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "ピース",
+    "name": "拼圖片",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "針",
+    "name": "指針",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "curtain": "yes",
+   "ピース": "yes",
+   "針": "yes"
+  },
+  "auto": {
+   "夜の海": "no",
+   "朝の日差し": "no"
+  }
+ },
+ "nishina-inaho": {
+  "title": "Inaho",
+  "chosen": [
+   {
+    "key": "mv:屋頂望出的老街",
+    "name": "屋頂望出的老街",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:河堤草坡與飛機雲",
+    "name": "河堤草坡與飛機雲",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:屋頂望出的老街": "yes",
+   "mv:河堤草坡與飛機雲": "yes"
+  },
+  "auto": {
+   "mv:二手黑膠唱片": "no",
+   "mv:冷氣機旁的小草": "no",
+   "mv:可樂餅": "no",
+   "mv:投幣洗衣機": "no",
+   "mv:文庫本": "no",
+   "mv:柯基犬": "no",
+   "mv:條紋民族風毯子": "no",
+   "mv:睡蓮缸": "no",
+   "mv:路邊供花": "no",
+   "puzzle": "no",
+   "ダイヤ": "no",
+   "バス": "no",
+   "バネ": "no",
+   "夕凪": "no",
+   "安定剤": "no",
+   "矢": "no",
+   "稲穂": "no",
+   "金": "no",
+   "風": "no",
+   "黄昏": "no"
+  }
+ },
+ "nishina-its-a-piece-of-cake": {
+  "title": "It's a piece of cake",
+  "chosen": [
+   {
+    "key": "mv:拍立得相機與照片",
+    "name": "拍立得相機與照片",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:插蠟燭的草莓蛋糕",
+    "name": "插蠟燭的草莓蛋糕",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:檸檬調酒杯",
+    "name": "檸檬調酒杯",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "井の頭線",
+    "name": "井之頭線電車",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:拍立得相機與照片": "yes",
+   "mv:插蠟燭的草莓蛋糕": "yes",
+   "mv:檸檬調酒杯": "yes",
+   "井の頭線": "yes"
+  },
+  "auto": {
+   "mv:充氣企鵝": "no",
+   "mv:旋轉木馬": "no",
+   "mv:海邊礁岩": "no",
+   "mv:白框藍鏡片墨鏡": "no",
+   "mv:紅色手拉車": "no",
+   "mv:草莓聖代杯": "no",
+   "mv:鏡面球": "no",
+   "mv:露營車": "no",
+   "mv:青蛙遊樂設施": "no",
+   "mv:飛盤": "no",
+   "piece of cake": "no",
+   "一杯酒": "no",
+   "朧げ月": "no",
+   "桜の花": "no",
+   "桜木": "no",
+   "終電": "no",
+   "金": "no",
+   "風": "no"
+  }
+ },
+ "nishina-kedamono-no-friends": {
+  "title": "ケダモノのフレンズ",
+  "chosen": [
+   {
+    "key": "mv:兔子",
+    "name": "兔子",
+    "from": "MV",
+    "kind": "creature",
+    "by": "sel"
+   },
+   {
+    "key": "mv:圓眼大毛獸",
+    "name": "圓眼大毛獸",
+    "from": "MV",
+    "kind": "creature",
+    "by": "sel"
+   },
+   {
+    "key": "mv:小黑獸",
+    "name": "小黑獸",
+    "from": "MV",
+    "kind": "creature",
+    "by": "sel"
+   },
+   {
+    "key": "ユニオンリバー",
+    "name": "聯合之河",
+    "from": "詞",
+    "kind": "window",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:兔子": "yes",
+   "mv:圓眼大毛獸": "yes",
+   "mv:小黑獸": "yes",
+   "ユニオンリバー": "yes"
+  },
+  "auto": {
+   "mv:四瓣小白花": "no",
+   "mv:小樹": "no",
+   "mv:尖石柱": "no",
+   "mv:樹蛙": "no",
+   "mv:毛茸茸蜜蜂": "no",
+   "mv:白色海鳥": "no",
+   "mv:粉彩烏龜": "no",
+   "mv:粉彩羊駝": "no",
+   "mv:花心裡的貝殼": "no",
+   "mv:蒲公英絨球": "no",
+   "ケダモノ": "no",
+   "星": "no",
+   "月の灯り": "no",
+   "朝日": "no",
+   "海": "no",
+   "炎": "no"
+  }
+ },
+ "nishina-kyou-mo-kyou-tote-remix": {
+  "title": "今日も今日とて remix",
+  "chosen": [
+   {
+    "key": "地球",
+    "name": "地球",
+    "from": "詞",
+    "kind": "window",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "地球": "yes"
+  }
+ },
+ "nishina-mashiro": {
+  "title": "真白",
+  "chosen": [
+   {
+    "key": "mv:空啤酒瓶與啤酒罐",
+    "name": "空啤酒瓶與啤酒罐",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:紅褐色小果實",
+    "name": "紅褐色小果實",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "ランジェリー",
+    "name": "內衣",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "リボン",
+    "name": "緞帶",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:空啤酒瓶與啤酒罐": "yes",
+   "mv:紅褐色小果實": "yes",
+   "ランジェリー": "yes",
+   "リボン": "yes"
+  },
+  "auto": {
+   "mv:居酒屋紅燈籠小巷": "no",
+   "mv:格子窗": "no",
+   "mv:水槽排水孔": "no",
+   "mv:沙發與芥末黃抱枕": "no",
+   "mv:白色小花花瓶": "no",
+   "mv:白色紙盒": "no",
+   "ハイネケン": "no",
+   "ライター": "no",
+   "朝": "no",
+   "罠": "no"
+  }
+ },
+ "nishina-momo": {
+  "title": "モモ",
+  "chosen": [
+   {
+    "key": "ボタン",
+    "name": "鈕扣",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "モモ",
+    "name": "布娃娃 Momo",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "毛糸",
+    "name": "毛線",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "糸",
+    "name": "縫線",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "ボタン": "yes",
+   "モモ": "yes",
+   "毛糸": "yes",
+   "糸": "yes"
+  },
+  "auto": {
+   "お星様": "no",
+   "お空": "no",
+   "ベット": "no"
+  }
+ },
+ "nishina-nekoze": {
+  "title": "ねこぜ",
+  "chosen": [
+   {
+    "key": "mv:啤酒杯",
+    "name": "啤酒杯",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:被澆水的地球",
+    "name": "被澆水的地球",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:啤酒杯": "yes",
+   "mv:被澆水的地球": "yes"
+  },
+  "auto": {
+   "mv:啞鈴": "no",
+   "mv:小房子": "no",
+   "mv:彈簧搖搖馬": "no",
+   "mv:手提音響": "no",
+   "mv:斑點玩具狗": "no",
+   "mv:書": "no",
+   "mv:泰迪熊": "no",
+   "mv:澆水壺": "no",
+   "mv:筆記型電腦": "no",
+   "mv:荷包蛋平底鍋": "no",
+   "mv:貓咪掛鐘": "no",
+   "mv:遊戲手把": "no",
+   "mv:雨": "no",
+   "お金": "no",
+   "ビール": "no",
+   "蜃気楼": "no"
+  }
+ },
+ "nishina-one-room": {
+  "title": "ワンルーム",
+  "chosen": [
+   {
+    "key": "mv:木吉他",
+    "name": "木吉他",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:桌上的歌詞紙",
+    "name": "桌上的歌詞紙",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:白色圓矮桌",
+    "name": "白色圓矮桌",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "コカコーラ",
+    "name": "可口可樂",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:木吉他": "yes",
+   "mv:桌上的歌詞紙": "yes",
+   "mv:白色圓矮桌": "yes",
+   "コカコーラ": "yes"
+  },
+  "auto": {
+   "mv:淺紫色長毛地毯": "no",
+   "mv:綠色玻璃瓶裝水": "no",
+   "うさぎ": "no",
+   "ギター": "no",
+   "テーブル": "no",
+   "パソコン": "no",
+   "フィルムカメラ": "no",
+   "リンゴ": "no",
+   "布団": "no",
+   "歪なうさぎ": "no",
+   "電話": "no"
+  }
+ },
+ "nishina-oto-ni-natteiku-yo": {
+  "title": "音になっていくよ",
+  "chosen": [
+   {
+    "key": "お星様",
+    "name": "星星",
+    "from": "詞",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "枯葉",
+    "name": "枯葉",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "桜",
+    "name": "櫻花",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "お星様": "yes",
+   "枯葉": "yes",
+   "桜": "yes"
+  },
+  "auto": {
+   "花火": "no"
+  }
+ },
+ "nishina-panda-girl": {
+  "title": "パンダガール",
+  "chosen": [
+   {
+    "key": "mv:一大盤麵",
+    "name": "一大盤麵",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:公園單槓",
+    "name": "公園單槓",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:掛鐘",
+    "name": "掛鐘",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:月球表面",
+    "name": "月球表面",
+    "from": "MV",
+    "kind": "window",
+    "by": "sel"
+   },
+   {
+    "key": "mv:熊貓布偶裝",
+    "name": "熊貓布偶裝",
+    "from": "MV",
+    "kind": "creature",
+    "by": "sel"
+   },
+   {
+    "key": "mv:紅色愛心紙框",
+    "name": "紅色愛心紙框",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:草地黑白棋盤",
+    "name": "草地黑白棋盤",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:飛向月球的鞋",
+    "name": "飛向月球的鞋",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:黑色琺瑯水壺",
+    "name": "黑色琺瑯水壺",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:一大盤麵": "yes",
+   "mv:公園單槓": "yes",
+   "mv:掛鐘": "yes",
+   "mv:月球表面": "yes",
+   "mv:熊貓布偶裝": "yes",
+   "mv:紅色愛心紙框": "yes",
+   "mv:草地黑白棋盤": "yes",
+   "mv:飛向月球的鞋": "yes",
+   "mv:黑色琺瑯水壺": "yes"
+  },
+  "auto": {
+   "mv:一黑一白兩杯飲料": "no",
+   "mv:巨大撲克牌": "no",
+   "mv:巨大湯杓": "no",
+   "mv:巨大漩渦棒棒糖": "no",
+   "mv:紅色垂降繩": "no",
+   "mv:綠色沙發": "no",
+   "mv:黑色大球": "no",
+   "スペシャルルージュ": "no",
+   "ハートマーク": "no",
+   "パンダ": "no",
+   "ペアリング": "no",
+   "マグネット": "no",
+   "ラーメン": "no",
+   "夕陽": "no",
+   "悪魔キューピー": "no",
+   "星のマーク": "no",
+   "月": "no",
+   "砂鉄": "no",
+   "答案用紙": "no",
+   "靴": "no"
+  }
+ },
+ "nishina-plum": {
+  "title": "plum",
+  "chosen": [
+   {
+    "key": "mv:一灘紅色果汁",
+    "name": "一灘紅色果汁",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:李子",
+    "name": "李子",
+    "from": "MV",
+    "kind": "item",
+    "by": "sel"
+   },
+   {
+    "key": "mv:粉紅果凍小怪物",
+    "name": "粉紅果凍小怪物",
+    "from": "MV",
+    "kind": "creature",
+    "by": "sel"
+   },
+   {
+    "key": "ルージュ",
+    "name": "口紅",
+    "from": "詞",
+    "kind": "item",
+    "by": "sel"
+   }
+  ],
+  "note": "",
+  "sel": {
+   "mv:一灘紅色果汁": "yes",
+   "mv:李子": "yes",
+   "mv:粉紅果凍小怪物": "yes",
+   "ルージュ": "yes"
+  },
+  "auto": {
+   "mv:不鏽鋼水槽": "no",
+   "mv:地上的紅色碎條": "no",
+   "mv:玻璃蛋糕罩": "no",
+   "mv:瓦斯爐與鍋子": "no",
+   "mv:飛過的白盤子": "no",
+   "plum": "no",
+   "ピーチ": "no",
+   "果実": "no",
+   "果汁": "no",
+   "種": "no"
+  }
+ },
+ "nishina-rendezvous": {
+  "title": "ランデブー",
+  "chosen": [
+   {
+    "key": "Spaceキー",
+    "name": "空白鍵",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:吹泡泡棒",
+    "name": "吹泡泡棒",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:夜空中的月亮",
+    "name": "夜空中的月亮",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:海上夕陽",
+    "name": "海上夕陽",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "衛星",
+    "name": "人造衛星",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "Spaceキー": "yes",
+   "mv:吹泡泡棒": "yes",
+   "mv:夜空中的月亮": "yes",
+   "mv:屋頂冷氣室外機": "no",
+   "mv:拍岸浪花": "no",
+   "mv:斑點小生物": "no",
+   "mv:暮空飛鳥": "no",
+   "mv:暮色雲層": "no",
+   "mv:林蔭小徑": "no",
+   "mv:海上夕陽": "yes",
+   "mv:海邊礁岩": "no",
+   "mv:白紗窗簾": "no",
+   "地球儀": "no",
+   "大気圏": "no",
+   "宇宙": "no",
+   "月面": "no",
+   "衛星": "yes",
+   "赤い糸": "no"
+  }
+ },
+ "nishina-rinne": {
+  "title": "輪廻",
+  "chosen": [
+   {
+    "key": "mv:晚霞青草坡",
+    "name": "晚霞青草坡",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:水中光影",
+    "name": "水中光影",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:水窪",
+    "name": "水窪",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:肥皂泡",
+    "name": "肥皂泡",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:雨",
+    "name": "雨",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:雨靴",
+    "name": "雨靴",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:倒映天空的玻璃球": "no",
+   "mv:晚霞青草坡": "yes",
+   "mv:水中光影": "yes",
+   "mv:水窪": "yes",
+   "mv:燃燒的向日葵": "no",
+   "mv:白色塑膠袋": "no",
+   "mv:白色百合": "no",
+   "mv:積雲": "no",
+   "mv:紅月與路燈": "no",
+   "mv:肥皂泡": "yes",
+   "mv:雨": "yes",
+   "mv:雨靴": "yes",
+   "mv:高架橋": "no",
+   "太陽": "no",
+   "宇宙": "no",
+   "水たまり": "no",
+   "積雪": "no",
+   "草木": "no",
+   "街並み": "no",
+   "雨粒": "no"
+  }
+ },
+ "nishina-santa-girl": {
+  "title": "サンタガール",
+  "chosen": [
+   {
+    "key": "mv:海灣吊橋夜景",
+    "name": "海灣吊橋夜景",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:玻璃紙包的紅花束",
+    "name": "玻璃紙包的紅花束",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:粉紅色公用電話",
+    "name": "粉紅色公用電話",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:紅色頭戴式耳機",
+    "name": "紅色頭戴式耳機",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:綠白星星耳機",
+    "name": "綠白星星耳機",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:階梯教室長桌",
+    "name": "階梯教室長桌",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:卡式隨身聽": "no",
+   "mv:即可拍相機": "no",
+   "mv:呼叫器": "no",
+   "mv:哈密瓜冰淇淋蘇打": "no",
+   "mv:海灣吊橋夜景": "yes",
+   "mv:玻璃紙包的紅花束": "yes",
+   "mv:白色兔子布偶": "no",
+   "mv:粉紅色公用電話": "yes",
+   "mv:紅玫瑰": "no",
+   "mv:紅色頭戴式耳機": "yes",
+   "mv:綠白星星耳機": "yes",
+   "mv:綠色公用電話": "no",
+   "mv:階梯教室長桌": "yes",
+   "あかり": "no",
+   "席": "no",
+   "時計台": "no",
+   "花": "no"
+  }
+ },
+ "nishina-seiran-yuuei": {
+  "title": "青藍遊泳",
+  "chosen": [
+   {
+    "key": "mv:港邊海面",
+    "name": "港邊海面",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:紅色緞帶領結",
+    "name": "紅色緞帶領結",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:雨夜路燈",
+    "name": "雨夜路燈",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "金魚",
+    "name": "金魚",
+    "from": "詞",
+    "kind": "creature",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:公車候車亭": "no",
+   "mv:晴空下的堤防": "no",
+   "mv:林蔭石牆小路": "no",
+   "mv:港邊海面": "yes",
+   "mv:紅色緞帶領結": "yes",
+   "mv:紅色電車": "no",
+   "mv:繫船柱": "no",
+   "mv:藍紫色鳶尾花": "no",
+   "mv:雨夜路燈": "yes",
+   "mv:黃昏飛鳥": "no",
+   "プール": "no",
+   "星屑": "no",
+   "星座": "no",
+   "海": "no",
+   "金魚": "yes"
+  }
+ },
+ "nishina-slow-motion": {
+  "title": "スローモーション",
+  "chosen": [
+   {
+    "key": "mv:汽車音響",
+    "name": "汽車音響",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:舊款旅行車",
+    "name": "舊款旅行車",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:芒草原",
+    "name": "芒草原",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:鏟子",
+    "name": "鏟子",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "花",
+    "name": "花",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:松樹": "no",
+   "mv:汽車音響": "yes",
+   "mv:白布包裹": "no",
+   "mv:舊款旅行車": "yes",
+   "mv:芒草原": "yes",
+   "mv:鏟子": "yes",
+   "mv:風力發電機": "no",
+   "花": "yes"
+  }
+ },
+ "nishina-sugar-spot": {
+  "title": "シュガースポット",
+  "chosen": [
+   {
+    "key": "mv:帶斑點的香蕉",
+    "name": "帶斑點的香蕉",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:金色香蕉",
+    "name": "金色香蕉",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:頭戴式放大鏡",
+    "name": "頭戴式放大鏡",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:香蕉藏寶圖",
+    "name": "香蕉藏寶圖",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:香蕉蛋糕",
+    "name": "香蕉蛋糕",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:人工叢林": "no",
+   "mv:帶斑點的香蕉": "yes",
+   "mv:廚房計時器": "no",
+   "mv:復古電腦鍵盤": "no",
+   "mv:放大鏡": "no",
+   "mv:格紋圓桌茶具": "no",
+   "mv:橘柄手鋸": "no",
+   "mv:金色香蕉": "yes",
+   "mv:頭戴式放大鏡": "yes",
+   "mv:香蕉切片標本盤": "no",
+   "mv:香蕉熟度標本框": "no",
+   "mv:香蕉片": "no",
+   "mv:香蕉藏寶圖": "yes",
+   "mv:香蕉蛋糕": "yes",
+   "mv:香蕉蛋糕食譜書": "no",
+   "シュガースポット": "no"
+  }
+ },
+ "nishina-suisen": {
+  "title": "水仙",
+  "chosen": [
+   {
+    "key": "mv:打火機",
+    "name": "打火機",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:深夜路燈大道",
+    "name": "深夜路燈大道",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:白色轎車",
+    "name": "白色轎車",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:香菸",
+    "name": "香菸",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "水仙",
+    "name": "水仙花",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "Money": "no",
+   "mv:打火機": "yes",
+   "mv:深夜路燈大道": "yes",
+   "mv:白色計程車": "no",
+   "mv:白色轎車": "yes",
+   "mv:紅燈籠店面": "no",
+   "mv:路旁棕櫚樹": "no",
+   "mv:速克達機車": "no",
+   "mv:香菸": "yes",
+   "perfume": "no",
+   "タバコ": "no",
+   "ドロップス": "no",
+   "名画": "no",
+   "太陽": "no",
+   "星座": "no",
+   "朝日": "no",
+   "水仙": "yes",
+   "流れる星": "no",
+   "雨": "no"
+  }
+ },
+ "nishina-tadaima-sokari": {
+  "title": "ただいまそかり",
+  "chosen": [
+   {
+    "key": "mv:三腳架望遠鏡",
+    "name": "三腳架望遠鏡",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:強風藍天",
+    "name": "強風藍天",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:深夜澀谷街景",
+    "name": "深夜澀谷街景",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:銀色外星人",
+    "name": "銀色外星人",
+    "from": "MV",
+    "kind": "creature",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:三腳架望遠鏡": "yes",
+   "mv:口紅": "no",
+   "mv:強風藍天": "yes",
+   "mv:彈力球盤": "no",
+   "mv:枯黃草原": "no",
+   "mv:桌上放大鏡夾座": "no",
+   "mv:深夜澀谷街景": "yes",
+   "mv:湖畔大樹": "no",
+   "mv:琥珀色玻璃吊燈": "no",
+   "mv:白色鐵架瞭望塔": "no",
+   "mv:罐裝飲料": "no",
+   "mv:藍天飛機雲": "no",
+   "mv:迷你小人偶": "no",
+   "mv:銀色外星人": "yes",
+   "mv:高樓夜景": "no",
+   "宇宙": "no",
+   "朝靄": "no",
+   "渋谷": "no",
+   "点滅する光": "no",
+   "礫": "no",
+   "風": "no",
+   "高層ビル": "no"
+  }
+ },
+ "nishina-tokyo-marble": {
+  "title": "東京マーブル",
+  "chosen": [
+   {
+    "key": "どら猫",
+    "name": "野貓",
+    "from": "詞",
+    "kind": "creature",
+    "by": "auto"
+   },
+   {
+    "key": "ネオンサイン",
+    "name": "霓虹招牌",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "ピアノ",
+    "name": "鋼琴",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "マーブル",
+    "name": "大理石紋彈珠",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "どら猫": "yes",
+   "ネオンサイン": "yes",
+   "ピアノ": "yes",
+   "マーブル": "yes",
+   "大気圏": "no",
+   "月灯り": "no",
+   "波打ち際": "no",
+   "空": "no"
+  }
+ },
+ "nishina-tougenkyou": {
+  "title": "桃源郷",
+  "chosen": [
+   {
+    "key": "ビニール傘",
+    "name": "塑膠傘",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "プラネタリウム",
+    "name": "星象儀",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "流れ星",
+    "name": "流星",
+    "from": "詞",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "雨",
+    "name": "雨",
+    "from": "詞",
+    "kind": "window",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "ビニール傘": "yes",
+   "プラネタリウム": "yes",
+   "星": "no",
+   "流れ星": "yes",
+   "空": "no",
+   "雨": "yes"
+  }
+ },
+ "nishina-toumei-na-kuro": {
+  "title": "透明な黒と鉄分のある赤",
+  "chosen": [
+   {
+    "key": "レコード",
+    "name": "黑膠唱片",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "月夜",
+    "name": "月夜",
+    "from": "詞",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "花",
+    "name": "花",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "香水",
+    "name": "香水",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "レコード": "yes",
+   "月夜": "yes",
+   "氷": "no",
+   "白紙": "no",
+   "花": "yes",
+   "若葉": "no",
+   "香水": "yes"
+  }
+ },
+ "nishina-tsukushi": {
+  "title": "つくし",
+  "chosen": [
+   {
+    "key": "mv:枯葉枝條",
+    "name": "枯葉枝條",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:雲後透出的太陽",
+    "name": "雲後透出的太陽",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:飄雪",
+    "name": "飄雪",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "つくし",
+    "name": "筆頭草（土筆）",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "燕",
+    "name": "燕子",
+    "from": "詞",
+    "kind": "creature",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:枯葉枝條": "yes",
+   "mv:積雪森林小徑": "no",
+   "mv:積雪樹幹": "no",
+   "mv:銀色花朵頸鍊": "no",
+   "mv:雪原孤樹": "no",
+   "mv:雪山遠景": "no",
+   "mv:雲後透出的太陽": "yes",
+   "mv:飄雪": "yes",
+   "つくし": "yes",
+   "五月雨": "no",
+   "嵐": "no",
+   "海の底": "no",
+   "燕": "yes",
+   "礫": "no",
+   "花": "no",
+   "苗木": "no",
+   "陽炎": "no",
+   "雨垂れ": "no",
+   "雲": "no",
+   "雲間に刺した光": "no",
+   "風": "no"
+  }
+ },
+ "nishina-twinkle-little-star": {
+  "title": "Twinkle Little Star",
+  "chosen": [
+   {
+    "key": "この世の灯り",
+    "name": "世上的燈火",
+    "from": "詞",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "夜空の星",
+    "name": "夜空的星星",
+    "from": "詞",
+    "kind": "window",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "この世の灯り": "yes",
+   "夜空の星": "yes",
+   "宇宙": "no"
+  }
+ },
+ "nishina-u-plus": {
+  "title": "U+",
+  "chosen": [
+   {
+    "key": "mv:太空中的地球",
+    "name": "太空中的地球",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:拔河繩",
+    "name": "拔河繩",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:挖空的地球儀",
+    "name": "挖空的地球儀",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:錄音帶",
+    "name": "錄音帶",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:馬蹄形磁鐵",
+    "name": "馬蹄形磁鐵",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:太空中的地球": "yes",
+   "mv:拔河繩": "yes",
+   "mv:挖空的地球儀": "yes",
+   "mv:救護車": "no",
+   "mv:星空與銀河": "no",
+   "mv:燈泡": "no",
+   "mv:牧場乳牛": "no",
+   "mv:發芽的豆苗": "no",
+   "mv:白色大蘑菇": "no",
+   "mv:老爺車": "no",
+   "mv:藏著照片的蛋": "no",
+   "mv:錄音帶": "yes",
+   "mv:電燈開關": "no",
+   "mv:馬蹄形磁鐵": "yes",
+   "mv:黃昏海面": "no",
+   "地球": "no",
+   "地球儀": "no",
+   "風": "no"
+  }
+ },
+ "nishina-uruwashikihito": {
+  "title": "うるわしきひと",
+  "chosen": [
+   {
+    "key": "はてなマーク",
+    "name": "問號",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "はてなマーク": "yes"
+  }
+ },
+ "nishina-wawon": {
+  "title": "わをん",
+  "chosen": [
+   {
+    "key": "mv:小地球儀透明方塊",
+    "name": "小地球儀透明方塊",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:日出天空",
+    "name": "日出天空",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:萬花筒",
+    "name": "萬花筒",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:針雕板",
+    "name": "針雕板",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:夜行電車": "no",
+   "mv:天橋路燈": "no",
+   "mv:小地球儀透明方塊": "yes",
+   "mv:愛心與笑臉燈光": "no",
+   "mv:日出天空": "yes",
+   "mv:月亮": "no",
+   "mv:沙漏": "no",
+   "mv:清晨住宅區": "no",
+   "mv:牛頓擺": "no",
+   "mv:琥珀色壓克力方塊": "no",
+   "mv:白色夾式檯燈": "no",
+   "mv:萬花筒": "yes",
+   "mv:藍色馬克杯": "no",
+   "mv:針雕板": "yes",
+   "mv:魔術方塊": "no",
+   "planet": "no",
+   "埃": "no",
+   "空": "no",
+   "花": "no",
+   "雲間": "no",
+   "風": "no"
+  }
+ },
+ "nishina-weekly": {
+  "title": "weekly",
+  "chosen": [
+   {
+    "key": "mv:口香糖泡泡",
+    "name": "口香糖泡泡",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:平底鍋鬆餅",
+    "name": "平底鍋鬆餅",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:澆花壺（人造小雨）",
+    "name": "澆花壺（人造小雨）",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:紅色復古電視",
+    "name": "紅色復古電視",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "レコード",
+    "name": "黑膠唱片",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "Slow rain": "no",
+   "mv:247 萬圓紙鈔": "no",
+   "mv:口香糖泡泡": "yes",
+   "mv:平底鍋鬆餅": "yes",
+   "mv:橘色扶手椅": "no",
+   "mv:機窗雲海": "no",
+   "mv:澆花壺（人造小雨）": "yes",
+   "mv:牙刷與牙膏": "no",
+   "mv:白框太陽眼鏡": "no",
+   "mv:紅色復古電視": "yes",
+   "mv:薄荷綠自行車": "no",
+   "mv:蝸牛殼": "no",
+   "mv:透明氣球": "no",
+   "mv:遊戲手把": "no",
+   "mv:釣竿與紙板大魚": "no",
+   "チューイングガム": "no",
+   "レコード": "yes"
+  }
+ },
+ "nishina-yakan-hikou": {
+  "title": "夜間飛行",
+  "chosen": [
+   {
+    "key": "mv:橘棕色皮革單人沙發",
+    "name": "橘棕色皮革單人沙發",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:紅色月亮",
+    "name": "紅色月亮",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:藍光摩天輪",
+    "name": "藍光摩天輪",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "ドロップス",
+    "name": "水果硬糖",
+    "from": "詞",
+    "kind": "item",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:夜晚高樓群": "no",
+   "mv:工廠煙囪夜景": "no",
+   "mv:橘棕色皮革單人沙發": "yes",
+   "mv:海上棧橋路燈": "no",
+   "mv:港邊白色欄杆夜景": "no",
+   "mv:白色燈罩立燈": "no",
+   "mv:窗上水珠": "no",
+   "mv:紅色月亮": "yes",
+   "mv:藍光摩天輪": "yes",
+   "mv:鐵架高架橋": "no",
+   "ストロベリームーン": "no",
+   "トラップ": "no",
+   "ドロップス": "yes",
+   "ハニー": "no"
+  }
+ },
+ "nishina-yonagi": {
+  "title": "夜凪",
+  "chosen": [
+   {
+    "key": "ハイウェイ",
+    "name": "高速公路",
+    "from": "詞",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "夜凪",
+    "name": "平靜夜海",
+    "from": "詞",
+    "kind": "window",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "ハイウェイ": "yes",
+   "冬（ウィンター）": "no",
+   "夜凪": "yes",
+   "春": "no"
+  }
+ },
+ "nishina-yoru-ni-natte": {
+  "title": "夜になって",
+  "chosen": [
+   {
+    "key": "mv:屋頂城市夜景",
+    "name": "屋頂城市夜景",
+    "from": "MV",
+    "kind": "window",
+    "by": "auto"
+   },
+   {
+    "key": "mv:彩色水滴珠簾",
+    "name": "彩色水滴珠簾",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:蘑菇檯燈",
+    "name": "蘑菇檯燈",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "mv:點燃的火柴",
+    "name": "點燃的火柴",
+    "from": "MV",
+    "kind": "item",
+    "by": "auto"
+   },
+   {
+    "key": "偃月",
+    "name": "偃月（橫躺的弦月）",
+    "from": "詞",
+    "kind": "window",
+    "by": "auto"
+   }
+  ],
+  "note": "",
+  "sel": {},
+  "auto": {
+   "mv:三腳架望遠鏡": "no",
+   "mv:十字架珠鍊項鍊": "no",
+   "mv:圓形大掛鐘": "no",
+   "mv:夜晚街口": "no",
+   "mv:屋頂城市夜景": "yes",
+   "mv:彩色水滴珠簾": "yes",
+   "mv:復古電風扇": "no",
+   "mv:撥盤電話": "no",
+   "mv:斜掛的老電視": "no",
+   "mv:紅色花瓣特寫": "no",
+   "mv:蘑菇檯燈": "yes",
+   "mv:點燃的火柴": "yes",
+   "mv:龍鳳金色木雕": "no",
+   "偃月": "yes",
+   "夜": "no"
+  }
+ }
+}
