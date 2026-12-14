@@ -385,7 +385,10 @@
     d.querySelector('.x').addEventListener('click', () => d.close());
     d.addEventListener('click', e => { if (e.target === d) d.close(); });   // 點旁邊的暗處關掉
     const grid = d.querySelector('.sh-help-grid'), base = grid.innerHTML;
-    window.__shellHelp = { open: () => { if (d.open) return; grid.innerHTML = base.replace('<!--page-->', pageKeys()); d.showModal(); } };
+    // 按鍵框裡的字是置中的: 框比字多出來的寬度是奇數 (7px 寬的字放進 8px) 就落在 .5px 上, 像素字會糊 → 那幾顆改靠左, 偏半格看不出來。
+    // 按鍵框左右的 padding 加起來是偶數, 所以直接看 clientWidth 減字寬。像素字到了才量得準, 晚到的話到了再量一次
+    const crisp = () => { const r = document.createRange(); for (const kb of d.querySelectorAll('kbd')) { r.selectNodeContents(kb); kb.style.justifyItems = Math.round(kb.clientWidth - r.getBoundingClientRect().width) % 2 ? 'start' : ''; } };
+    window.__shellHelp = { open: () => { if (d.open) return; grid.innerHTML = base.replace('<!--page-->', pageKeys()); d.showModal(); crisp(); document.fonts.ready.then(crisp); } };
   }
 
   // 單鍵: / 開指令列, 字母換頁。輸入中 / 修飾鍵 / 有對話框 (LiveStage、目錄抽屜、N247i) 開著時不動
