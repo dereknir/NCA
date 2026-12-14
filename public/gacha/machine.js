@@ -1,6 +1,6 @@
 /**
  * gacha/machine.js — 扭蛋機場景: 把 art/gacha/*.aseprite 匯出的 sprite (public/gacha/art/) 疊成一張 ImageData。純 JS, 不碰 DOM。
- * 版面數字照 art/gacha/tools/art_machine.py / art_capsule_open.py (改圖要一起改)。
+ * 版面數字照 art/gacha/machine.aseprite / capsule_open.aseprite (改圖要一起改)。
  *
  * 場景 160×148: 機台 88×140 置中, 右邊那塊地板給滾出來的扭蛋開蛋 (左邊同寬留空, 待機時機台才在正中間)。
  * 疊法 (由下往上): interior → pile (轉旋鈕時整層晃, 切在窗洞裡) → [取物口裡的扭蛋, 切在洞裡] → body → overlay → 旋鈕

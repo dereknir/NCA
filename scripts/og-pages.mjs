@@ -81,7 +81,7 @@ async function song(id) {
 
 // ---------- 靜態頁 ----------
 // planet: 框的顏色 (palette[1]) + 右側的行星; 有 art 的改貼那張像素圖, 不畫行星
-// ガチャ的機台: art/gacha/og_machine.aseprite 'machine' 圖層匯出 (規格見 art/gacha/tools/art_og.py);
+// ガチャ的機台: art/gacha/og_machine.aseprite 'machine' 圖層匯出;
 //   標題 24px 會壓到機台, 改用 10px 字 ×2
 const PAGES = {
   'lyric-universe': { planet: 'venus', title: '歌詞宇宙', lines: [['用資料回答：', 'TC12'], ['她的歌詞世界是由什麼構成的。', 'TC12']], tag: 'IMAGERY・COLOR・WORDS' },

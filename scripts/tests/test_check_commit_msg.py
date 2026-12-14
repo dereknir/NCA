@@ -38,6 +38,13 @@ def test_accepts_valid_messages():
         assert c.check(m) == [], (m, c.check(m))
 
 
+def test_rejects_blocked_words_by_hash(monkeypatch):
+    h = c.hashlib.sha256(b'zzblocked').hexdigest()[:16]
+    monkeypatch.setattr(c, 'BLOCKED', {h})
+    assert any('zzblocked' in e for e in c.check('fix(lyrics): a\n\nNotes from ZzBlocked.'))
+    assert c.check('fix(lyrics): a\n\nNotes from zzblock.') == []
+
+
 def test_rejects_invalid_messages_with_a_reason():
     for m, why in BAD.items():
         errs = c.check(m)

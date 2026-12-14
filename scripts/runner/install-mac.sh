@@ -9,7 +9,7 @@ RUNNER="$REPO/scripts/local_runner.py"
 APP="$HOME/Applications/NCA Runner.app"
 LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
-[ -x "$PY" ] || { echo "找不到模型環境 $PY — 先照 annotation/HANDOFF.md 建 .venv-qwen"; exit 1; }
+[ -x "$PY" ] || { echo "找不到模型環境 $PY — 先照 annotation/README.md 建 .venv-qwen"; exit 1; }
 mkdir -p "$HOME/Applications" "$HOME/.nca-runner"
 
 SRC="$(mktemp -d)/runner.applescript"

@@ -17,7 +17,7 @@ auto_annotate.py — 本地 ASR (faster-whisper, CPU) 幫 shorts 自動打「歌
 --merge 把 A/B 級結果以 status='auto' 寫進 shorts_anchors.json; 人工在 annotator 按 Enter 才變 done,
 網站 import_anchors.py 只吃 done, 所以未審核的不會上線。
 
-建議用 --engine hybrid (Qwen3-ASR 定句子 + whisper 定時間; 環境見 requirements-qwen.txt, 比較數字見 annotation/HANDOFF.md)
+建議用 --engine hybrid (Qwen3-ASR 定句子 + whisper 定時間; 環境見 requirements-qwen.txt, 比較數字見 annotation/README.md)
 
 用法:
   python scripts/auto_annotate.py --validate --limit 40   # 拿已人工標好的 shorts 驗證準確率 (不寫檔)
@@ -104,7 +104,7 @@ def get_model(name: str):
 
 VAD = False           # --vad: whisper 先切無聲段。不建議: 實測 (medium, 40 支) 召回 71% → 6%, 有伴奏的歌聲幾乎整段被當成非人聲切掉
 ENGINE = 'whisper'    # --engine qwen: 改用 Qwen3-ASR-1.7B + Qwen3-ForcedAligner (針對有伴奏的歌聲訓練; 需另裝 requirements-qwen.txt)
-                      # --engine hybrid: Qwen 決定「哪幾句」, whisper (--model) 給「幾秒」— golden 40 支上最好 (見 HANDOFF)
+                      # --engine hybrid: Qwen 決定「哪幾句」, whisper (--model) 給「幾秒」— golden 40 支上最好 (見 annotation/README.md)
 HYBRID_WIN = 3.0      # hybrid (舊做法, HYBRID_RETIME=False): whisper 同一句的時間跟 Qwen 差在這個秒數內才採用
 HYBRID_RETIME = True  # hybrid: whisper 對到的句子一律用 whisper 時間, 其餘依鄰句的 (whisper − Qwen) 位移校正
                       # golden 233 支實測: 同一句 whisper ≤1s 92% vs Qwen 82%; 兩者差 >3s 時 whisper 對 17/20

@@ -8,7 +8,7 @@ annotator 上按「🧠 跑模型」，就在**正在用的這台電腦**上把�
 
 ## 安裝（每台一次）
 
-前提：repo 裡已經有 `.venv-qwen`（建法見 `annotation/HANDOFF.md`）、有 git、能 push develop。
+前提：repo 裡已經有 `.venv-qwen`（建法見 `annotation/README.md`）、有 git、能 push develop。
 
 **Mac**
 
