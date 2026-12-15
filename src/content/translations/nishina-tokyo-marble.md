@@ -35,7 +35,7 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 <div class="lyrics-line">
 <div class="romaji">hitome wo ki ni shi kisu wo shiteru</div>
 <div class="ja">人目を気にしキスをしてる</div>
-<div class="zh">在意著旁人的眼光 接了吻</div>
+<div class="zh">在意著旁人的眼光 親吻著</div>
 </div>
 
 <div class="lyrics-line">
@@ -85,7 +85,7 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 <div class="lyrics-line">
 <div class="romaji">nobiru kage iro toridori no Heaven</div>
 <div class="ja">伸びる影 色とりどりのHeaven</div>
-<div class="zh">拉長的影子 五顏五色的 Heaven</div>
+<div class="zh">拉長的影子 五顏六色的 Heaven</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -117,7 +117,7 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 <div class="lyrics-line">
 <div class="romaji">takaku sora ni kakagete</div>
 <div class="ja">高く空に掲げて</div>
-<div class="zh">高高地向天空揭示</div>
+<div class="zh">高高地舉向天空</div>
 </div>
 
 <div class="lyrics-line">
@@ -149,7 +149,7 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 <div class="lyrics-line">
 <div class="romaji">omae wa koko de jiyuu ni yaru no ka</div>
 <div class="ja">お前はここで自由にやるのか</div>
-<div class="zh">難道你在這裡 就能自由自在嗎</div>
+<div class="zh">你就在這裡 自由自在地過活嗎</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -265,7 +265,7 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 <div class="lyrics-line">
 <div class="romaji">takaku sora ni kakagete</div>
 <div class="ja">高く空に掲げて</div>
-<div class="zh">高高地向天空揭示</div>
+<div class="zh">高高地舉向天空</div>
 </div>
 
 <div class="lyrics-line">
@@ -323,11 +323,11 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 - **大理石**（材質——冰冷堅硬）
 - **彈珠**（玩具——彩色玻璃球，內部有旋轉花紋）
 
-にしな 的意象**絕對不是大理石**——是**彈珠或大理石紋路**：色彩斑斕、攪拌在一起、無法分離。
+這裡的意象比較像**彈珠或大理石紋路**，而不是冰冷的大理石：色彩斑斕、攪拌在一起。
 
-呼應到歌詞中的關鍵動作 **「かき混ぜられていく」**（逐漸被攪拌融合）——**東京的夜晚就像一顆巨大的彈珠，把所有色彩、慾望、疲憊都攪拌在一起**。
+呼應到歌詞中的關鍵動作 **「かき混ぜられていく」**（逐漸被攪拌融合）——東京的夜晚就像一顆巨大的彈珠，把所有色彩、慾望、疲憊都攪拌在一起。
 
-### 2. 「メランルー」——にしな 的自造詞
+### 2. 「メランルー」——可能是にしな 的自造詞
 
 歌詞裡出現一個字典查不到的字：**「イカれた夜のメランルー」**。
 
@@ -335,7 +335,7 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 - **Melancholy（メランコリー，憂鬱）+ Rouge（ルー，口紅／紅色）** → 「憂鬱的紅色」
 - **Melan- + -ルー**（無意義音節，純押韻）
 
-**這是にしな 的招牌——**創造沒有標準答案的詞**，讓聽眾自己填意義**。
+這種沒有標準答案的詞，可以讓聽眾自己填意義。
 
 翻譯選擇「憂鬱輪迴」——保留 Melancholy 的意象，同時用「輪迴」暗示這種情緒在夜晚不斷循環。
 
@@ -346,7 +346,7 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 - **「Now loading, loading どうか応答せよ」** → **Loading + 應答**
 - **「現在地は今取得中」** → **GPS 定位中**
 
-**にしな 用電腦／GPS 用語形容「想找到對方」的心情**：
+這裡可以讀成用電腦／GPS 用語形容「想找到對方」的心情：
 
 - **Loading = 等待對方回覆訊息時的焦躁**
 - **現在地取得中 = 想知道對方在哪裡**
@@ -360,9 +360,9 @@ Verse 2 那句「**目つきの悪いふて寝のどら猫**」有個很日式�
 - **ふて寝（ふてね）**：**「因為生氣、賭氣而跑去睡覺」**——不是普通的睡覺，是**帶著情緒的睡**
 - **どら猫**：野貓、流浪貓
 
-**這隻貓不是普通的貓**——**牠是因為對世界不爽而躺下的貓**。翻成「賭氣睡著的野貓」保留這種**「小小的不合作」**的態度。
+這隻貓不是普通的貓——牠是因為對世界不爽而躺下的貓。翻成「賭氣睡著的野貓」保留這種**「小小的不合作」**的態度。
 
-**這也是全歌的隱喻**——**主角某程度上就是那隻ふて寝的貓**：對世界不爽，但也只能翻個白眼繼續睡。
+這也可以讀成全歌的隱喻——主角某程度上就像那隻ふて寝的貓：對世界不爽，但也只能翻個白眼繼續睡。
 
 ### 5. 「大気圏を突き抜け」——衝破大氣層的告白
 
@@ -380,29 +380,26 @@ Verse 2 那句「**目つきの悪いふて寝のどら猫**」有個很日式�
 - **めくりめく（めくるめく）**：**目眩神迷**——形容華麗到讓人頭暈的景象
 - **フォーリンラブ**：Fallin' Love——用日文片假名寫英文，帶點復古都市感
 - **さんざめく**：**喧囂、鬧哄哄**——形容路上的人聲，比「うるさい」更有生活感
-- **咥える（くわえる）**：**用嘴叼著**——這裡描寫小孩、貓叼東西的動作，配野貓意象
-- **淵（ふち）**：**深淵、深潭**——「夜の淵」比「夜」更深、更黑
-- **溶かして飲み干した**：**「融化了一口喝下」**——來自《春一番》裡的類似意象，把心意液化下嚥
 
 ---
 
-**《東京マーブル》是にしな 給所有「困在都市夏夜」的人的一首情歌——**
+《東京マーブル》是にしな 給所有「困在都市夏夜」的人的一首情歌——
 
-**霓虹、汗水、失眠、深夜的鋼琴聲、無法送達的訊息——**
-**這些都被城市攪拌成一顆巨大的彈珠。**
+霓虹、汗水、失眠、深夜的鋼琴聲、無法送達的訊息——
+這些都被城市攪拌成一顆巨大的彈珠。
 
-**你走不出去，但也不想走出去。**
-**Now loading, loading——就這樣吧，繼續讀取。**
+你走不出去，但也不想走出去。
+Now loading, loading——就這樣吧，繼續讀取。
 
 ---
 
 ## 創作背景
 
-在にしな 為《1999》製作的**個人廣播節目「音樂雜談」**中，她親自談了這首歌的靈感與意象：
+在にしな 為《1999》製作的 **Spotify 節目「Music+Talk」**中，她親自談了這首歌的靈感與意象：
 
-### 電視劇《お耳に合いましたら》——以「電波」入手
+### 電視劇《お耳に合いましたら。》——以「電波」入手
 
-> 這首歌也被當作電視劇《お耳に合いましたら》的片尾曲，是一首**適合在夏夜裡獨自漫步時聽的曲子**。《お耳に合いましたら》是有關**博客的電視劇**，我就選擇以**「電波」入手**寫了這首歌。
+> 這首歌也被當作電視劇《お耳に合いましたら。》的片尾曲，是一首**適合在夏夜裡獨自漫步時聽的曲子**。《お耳に合いましたら。》是有關 **Podcast 的電視劇**，我就選擇以**「電波」入手**寫了這首歌。
 
 ### 為什麼是「東京」+「大理石」？
 
@@ -416,4 +413,4 @@ Verse 2 那句「**目つきの悪いふて寝のどら猫**」有個很日式�
 
 > 透過電波傳送訊號⋯⋯疫情期間也是這樣，雖然每個人都懷抱著各自的孤獨，**但是只要透過電波發送些什麼、即使得不到回應，也會被身處某處的某個人聽到、彼此相連吧**。這麼想來就會有一種莫大的救贖感——以及自己目前身處一個很奇妙的時代呢。
 
-**出處**：[にしな『1999』音楽雑談 - Spotify Podcast](https://open.spotify.com/episode/7iJcJoi7PaLYrokyYxr84H)
+**出處**：[Spotify｜にしな「1999」Music+Talk](https://open.spotify.com/episode/7iJcJoi7PaLYrokyYxr84H)

@@ -13,7 +13,7 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 
 ## 歌曲介紹
 
-《ただいまそかり》是にしな 於 2026 年 12 月 9 日發行的數位單曲，詞曲由她本人創作，編曲交給 ROTH BART BARON 的三船雅也。正式發行前，這首歌已在 11 月 11 日大阪心齋橋 BIGCAT 的「GLICO LIVE “NEXT” SPECIAL」首次演唱。
+《ただいまそかり》（Tadaimasokari）是にしな 於 2026 年 12 月 9 日發行的數位單曲，詞曲由她本人創作，編曲交給 ROTH BART BARON 的三船雅也。正式發行前，這首歌已在 11 月 11 日大阪心齋橋 BIGCAT 的「GLICO LIVE “NEXT” SPECIAL」首次演唱。
 
 歌名是一個雙關：把「ただいま」（我回來了）與古文課必背的動詞「いまそかり」疊在一起。副歌的括號裡，還藏著另外三句古文。
 
@@ -42,7 +42,7 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">wakage no itari pokkari kokoro aitari yandari</div>
 <div class="ja">若気の至りぽっかり心空いたり病んだり</div>
-<div class="zh">年少輕狂，心時而空了一塊，時而病了</div>
+<div class="zh">年少輕狂 心時而空了一塊 時而病了</div>
 </div>
 
 <div class="lyrics-line">
@@ -54,13 +54,13 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">muragaru danjo sore souou</div>
 <div class="ja">群がる男女それ相応</div>
-<div class="zh">群聚的男女，也不過如此</div>
+<div class="zh">群聚的男女 也不過如此</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">wakannai wakannai imi wakannai yo sekai</div>
 <div class="ja">わかんないわかんない意味わかんないよ世界</div>
-<div class="zh">不懂、不懂，莫名其妙啊這世界</div>
+<div class="zh">不懂 不懂 莫名其妙啊這世界</div>
 </div>
 
 <div class="lyrics-line">
@@ -190,7 +190,7 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">joujin mo henjin mo bonjin mo chikyuujin mo iseijin mo</div>
 <div class="ja">常人も変人も凡人も地球人も異星人も</div>
-<div class="zh">常人、怪人、凡人、地球人、外星人</div>
+<div class="zh">常人 怪人 凡人 地球人 外星人</div>
 </div>
 
 <div class="lyrics-line">
@@ -202,13 +202,13 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">kiraou ga onore</div>
 <div class="ja">嫌おうが己</div>
-<div class="zh">再怎麼討厭，也是自己</div>
+<div class="zh">再怎麼討厭 也是自己</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">jibun sura aisezu dare wo aisu?</div>
 <div class="ja">自分すら愛せず誰を愛す？</div>
-<div class="zh">連自己都不愛，還能愛誰？</div>
+<div class="zh">連自己都不愛 還能愛誰？</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -216,7 +216,7 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">shittaka ga urusee,</div>
 <div class="ja">知ったかがうるせえ、</div>
-<div class="zh">不懂裝懂的人吵死了，</div>
+<div class="zh">不懂裝懂的人吵死了</div>
 </div>
 
 <div class="lyrics-line">
@@ -228,13 +228,13 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">soredemo namida afurechau watashi ittai zentai doushite?</div>
 <div class="ja">それでも涙溢れちゃう私一体全体どうして？</div>
-<div class="zh">可是眼淚還是湧出來，我到底是怎麼了？</div>
+<div class="zh">可是眼淚還是湧出來 我到底是怎麼了？</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">uchuu no sumi de korogaru tada, tsubute</div>
 <div class="ja">宇宙の隅で転がるただ、礫</div>
-<div class="zh">在宇宙角落滾動的，不過是，一顆小石子</div>
+<div class="zh">在宇宙角落滾動的 不過是 一顆小石子</div>
 </div>
 
 <div class="lyrics-line">
@@ -272,7 +272,7 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">minikui toko mo zenbu oshiete ne</div>
 <div class="ja">醜いとこも全部教えてね</div>
-<div class="zh">醜陋的地方，全都告訴我喔</div>
+<div class="zh">醜陋的地方 全都告訴我喔</div>
 </div>
 
 <div class="lyrics-line">
@@ -290,7 +290,7 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">hazukashii toko mo zenbu zenbu</div>
 <div class="ja">恥ずかしいとこも全部全部</div>
-<div class="zh">害羞的地方，全部全部</div>
+<div class="zh">害羞的地方 全部全部</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -298,7 +298,7 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">haikei, mama papa</div>
 <div class="ja">拝啓、ママパパ</div>
-<div class="zh">敬啟，媽媽爸爸</div>
+<div class="zh">敬啟 媽媽爸爸</div>
 </div>
 
 <div class="lyrics-line">
@@ -310,7 +310,7 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">shinpai bakari kakechatte gomen ne</div>
 <div class="ja">心配ばかりかけちゃってごめんね</div>
-<div class="zh">老是讓你們擔心，對不起</div>
+<div class="zh">老是讓你們擔心 對不起</div>
 </div>
 
 <div class="lyrics-line">
@@ -330,31 +330,31 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">toukyou mo yoake asamoya no shirabe</div>
 <div class="ja">東京も夜明け朝靄のしらべ</div>
-<div class="zh">東京也天亮了，晨霧的旋律</div>
+<div class="zh">東京也天亮了 晨霧的旋律</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">kousou biru yawarakai hikari</div>
 <div class="ja">高層ビル柔らかい光</div>
-<div class="zh">高樓，柔和的光</div>
+<div class="zh">高樓 柔和的光</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">umareochitari sattari</div>
 <div class="ja">産まれおちたり去ったり</div>
-<div class="zh">有人誕生，有人離去</div>
+<div class="zh">有人誕生 有人離去</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">yasashii hito tte nakinagara waratteru</div>
 <div class="ja">優しい人って泣きながら笑ってる</div>
-<div class="zh">溫柔的人，總是哭著笑著</div>
+<div class="zh">溫柔的人 總是哭著笑著</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">otona ni naru tte nan na no kashira ne</div>
 <div class="ja">大人になるってなんなのかしらね</div>
-<div class="zh">長大成人，到底是什麼呢</div>
+<div class="zh">長大成人 到底是什麼呢</div>
 </div>
 
 <div class="lyrics-line">
@@ -366,13 +366,13 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 <div class="lyrics-line">
 <div class="romaji">hito no ma wo samayoi ikiru koto ga hora ningen dattari</div>
 <div class="ja">人の間を彷徨い生きることがほら人間だったり</div>
-<div class="zh">在人與人之間徘徊著活下去，你看，這或許就是「人間」</div>
+<div class="zh">在人與人之間徘徊著活下去 你看 這或許就是「人間」</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">wakaran kedo ne, kitto daijoubu tte</div>
 <div class="ja">わからんけどね、きっと大丈夫って</div>
-<div class="zh">雖然我也不懂，但「一定沒問題的」</div>
+<div class="zh">雖然我也不懂 但「一定沒問題的」</div>
 </div>
 
 <div class="lyrics-line">
@@ -419,7 +419,7 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 | --- | --- | --- |
 | ありおりはべり | 文法口訣的前三個詞 | 之乎者也 |
 | ただいまそかり | 歌名，見上一則 | 我回來了也 |
-| やちよにちりぬるを | 〈君が代〉的「千代に八千代に」（千秋萬代），接上〈いろは歌〉的「散りぬるを」（終究凋謝） | 千秋萬代終凋零 |
+| やちよにちりぬるを | 《君が代》的「千代に八千代に」（千秋萬代），接上《いろは歌》的「散りぬるを」（終究凋謝） | 千秋萬代終凋零 |
 | そりゃいとをかし | 口語的「そりゃ」（那可真是），接上《枕草子》的讚嘆「いとをかし」（十分有趣味） | 那可真是妙哉 |
 
 第三句把「永恆」與「凋謝」接成一句，第四句把現代口語與平安時代的文章接成一句，手法與歌名相同。
@@ -459,13 +459,6 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 
 第一段的用詞相當粗：「くそつまんない」（無聊透頂）、「うるせえ」（吵死了）、「たわけ」（蠢話）。到了後半，句尾變成「教えてね」「ごめんね」「なんなのかしらね」。譯文沿著這個變化，前段用「吵死了」「蠢話」，後段改用「告訴我喔」「到底是什麼呢」。
 
-幾個詞的處理：
-
-- **性交渉**：新聞與公文使用的硬詞，放在「くそつまんない」後面，刻意顯得乾燥。譯為「性行為」，不改用較柔和的說法。
-- **スクランブル**：既指澀谷站前的全向十字路口（スクランブル交差点），也保有「攪成一團」的原義。譯為「一團混亂」。
-- **知ったか**：「知ったかぶり」（不懂裝懂）的縮略。
-- **雁字搦め**：用繩子層層綑綁，動彈不得。譯為「五花大綁」。
-
 唱法也配合用詞。2:00 的「うるせえ」，「る」是用捲舌（巻き舌）唱的，舌尖連續彈了幾下。日文的ラ行平常只彈一下；連彈的發音多半出現在吵架的口氣與江戶的「べらんめえ調」，在一些人聽來相當粗魯。
 
 「うるせえ」本身已經是「うるさい」的粗俗說法（關東口語會把「アイ」說成「エー」），再加上捲舌，用詞與發音同時加重。這一段唱得很快，接近唸白，捲舌也讓這個詞像鼓點一樣跳出來。全曲的ラ行幾乎都是普通的彈舌，明顯的捲舌只有這一處。
@@ -480,8 +473,6 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 - **礫**唱作「つぶて」，指扔出去的小石子。前一句剛數過「地球人」與「異星人」，這裡把自己縮成宇宙角落的一顆石子。
 - **人の間**的「間」唱作「ま」。
 - **己**唱作「おのれ」。
-
-「たわけ」是罵人愚蠢的舊詞，如今多見於名古屋一帶的方言與時代劇。
 
 ### 7. 「人の間」與「人間」
 
@@ -500,3 +491,11 @@ coverImage: "/covers/nishina/tadaima-sokari.jpg"
 開頭唱的是「わかんないわかんない意味わかんないよ世界」。到了結尾，敘事者仍然沒有弄懂：「わからんけどね、きっと大丈夫って 言葉を送るよ」。這句安慰附帶一句聲明，表明自己其實也不懂。
 
 「〜たり〜たり」（時而……時而……）的句型也前後呼應。第一段是「心空いたり病んだり」，說的是一個人的心；結尾是「産まれおちたり去ったり」，說的是出生與死亡。同一個句型，尺度從一顆心放大到一座城市裡的生與死。
+
+### 10. 幾個特別的翻譯選擇
+
+- **性交渉**：性行為——新聞與公文使用的硬詞，放在「くそつまんない」後面，刻意顯得乾燥；譯文不改用較柔和的說法。
+- **スクランブル**：一團混亂——既指澀谷站前的全向十字路口（スクランブル交差点），也保有「攪成一團」的原義。
+- **知ったか**：不懂裝懂——「知ったかぶり」的縮略。
+- **雁字搦め**：五花大綁——用繩子層層綑綁，動彈不得。
+- **たわけ**：蠢話——罵人愚蠢的舊詞，如今多見於名古屋一帶的方言與時代劇。

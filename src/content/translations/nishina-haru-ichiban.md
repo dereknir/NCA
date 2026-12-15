@@ -16,7 +16,7 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 
 《春一番》（第一陣春風）發行於 2023 年 3 月 1 日——**恰好是日本學校畢業季的開端**。にしな 把**畢業的離別、青春的酸澀、藏在心底的暗戀**，透過春天吹起的第一陣風完美地勾勒出來。
 
-「**春一番（はるいちばん）**」是日本氣象學上的正式名稱——**立春後（2 月 4 日之後）第一次從南方吹來的強風**，宣告冬天結束、春天真正開始。傳統上，這陣風也象徵著**「終於可以敞開窗戶」**的季節轉換。
+「**春一番（はるいちばん）**」是日本氣象學上的正式名稱——**立春後（2 月 4 日之後）第一次從南方吹來的強風**，宣告冬天結束、春天真正開始。
 
 這首歌就是：**春一番吹進窗戶的那一瞬間，你以為早已放下的那段暗戀，又重新飄回了心裡**。
 
@@ -55,7 +55,7 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 <div class="lyrics-line">
 <div class="romaji">sayonara to tsubomi ga fukurande</div>
 <div class="ja">さよならと蕾が膨らんで</div>
-<div class="zh">伴隨著「再見」 花苞漸漸綻放</div>
+<div class="zh">伴隨著「再見」 花苞漸漸鼓脹</div>
 </div>
 
 <div class="lyrics-line">
@@ -105,7 +105,7 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 <div class="lyrics-line">
 <div class="romaji">zutto sotto sotto</div>
 <div class="ja">ずっとそっとそっと</div>
-<div class="zh">一直、悄悄地、悄悄地</div>
+<div class="zh">一直 悄悄地 悄悄地</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -139,13 +139,13 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 <div class="lyrics-line">
 <div class="romaji">koutei no sakura no ki no shita ni</div>
 <div class="ja">校庭の桜の木の下に</div>
-<div class="zh">明明以為已經把這份心意</div>
+<div class="zh">在校園的櫻花樹下</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">oite kita tsumori datta noni</div>
 <div class="ja">置いてきたつもりだったのに</div>
-<div class="zh">留在校園的櫻花樹下了說</div>
+<div class="zh">明明以為已經把這份心意留下了說</div>
 </div>
 
 <div class="lyrics-line">
@@ -189,7 +189,7 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 <div class="lyrics-line">
 <div class="romaji">zutto sono mama zutto</div>
 <div class="ja">ずっとそのままずっと</div>
-<div class="zh">一直、就這樣一直</div>
+<div class="zh">一直 就這樣一直</div>
 </div>
 
 <div class="lyrics-line">
@@ -206,14 +206,14 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 
 ### 1. 五感的時光機——只用幾句話拉你回教室
 
-歌曲開頭四行完全是**感官描寫**的教科書：
+歌曲開頭幾行完全是**感官描寫**的教科書：
 
 | 感官 | 歌詞 |
 |------|------|
-| **觸覺** | 青い春にくたびれたシャツ（穿舊了的襯衫） |
-| **嗅覺** | 懐かしいシャンプーの匂い（懷念的洗髮精香味） |
+| **觸覺** | 青い春にくたびれたシャツ（青春裡那件穿舊了的襯衫） |
+| **嗅覺** | 懐かしいシャンプーの匂い（令人懷念的洗髮精香味） |
 | **視覺** | 揺れるハンガー（搖晃的衣架） |
-| **聽覺** | 子供が笑う声（孩子的笑聲）／ 遠くで鳴るチャイム（遠處的鐘聲） |
+| **聽覺** | 子供が笑う声（孩子們的笑聲）／ 遠くで鳴るチャイム（遠處響起的鐘聲） |
 
 **沒有一句直接說「我在想那時候」**——但每一個感官細節，都精準地把聽眾拉回**放學後、陽光斜射進教室、洗完的衣服晾在陽台**的那個下午。
 
@@ -226,7 +226,7 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 > **流しっ放しのラジオ / いつしかの3月9日**
 > （一直開著的收音機裡 / 不知不覺播放著的那首《3月9日》）
 
-**《3月9日》** 是 **レミオロメン（Remioromen）** 2004 年的名曲，也是**日本畢業季最經典的國民神曲**。基本上每個日本人在畢業典禮上都聽過這首歌。
+**《3月9日》** 是 **レミオロメン（Remioromen）** 2004 年的名曲，也是**日本畢業季最經典的國民神曲**。許多日本人都在畢業典禮上聽過這首歌。
 
 にしな 用了**兩個層次**：
 
@@ -240,7 +240,7 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 歌詞中段的核心：
 
 > **校庭の桜の木の下に / 置いてきたつもりだったのに**
-> （明明以為 已經把這份心意 / 留在校園的櫻花樹下了說）
+> （在校園的櫻花樹下 / 明明以為已經把這份心意留下了說）
 
 **「つもりだった（以為要／打算要）」+ 「のに（然而）」** 的組合，是日文裡最痛的一種語法結構——**「我以為我可以，但其實我沒有」**。
 
@@ -259,7 +259,7 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 
 這是**日文詩性表達**的極致——**沒有說出來的告白**，被你自己一個人吞下、消化、變成身體的一部分。**再也不會離開你**。
 
-呼應到 **「ずっとそっとそっと」**（一直、悄悄地、悄悄地）——**這份喜歡從來沒有離開，只是換了一種形式住在你體內**。
+呼應到 **「ずっとそっとそっと」**（一直 悄悄地 悄悄地）——**這份喜歡從來沒有離開，只是換了一種形式住在你體內**。
 
 ### 5. 「好きだった」的過去式——最溫柔的距離感
 
@@ -275,7 +275,7 @@ coverImage: "/covers/nishina/haru-ichiban.jpg"
 
 ### 6. 幾個特別的翻譯選擇
 
-- **青い春（あおいはる）**：字面「藍色/青色的春天」，日文的「青」意指年輕、未成熟。這就是「**青春**」漢字的來源。翻成「青春」保留漢字
+- **青い春（あおいはる）**：字面「藍色/青色的春天」，日文的「青」意指年輕、未成熟。「青い春」就是把「**青春**」兩個漢字拆開來訓讀的說法。翻成「青春」保留漢字
 - **くたびれた**：「穿舊了、疲憊了」，帶有時間流逝的痕跡感
 - **蕾（つぼみ）**：花苞。搭配「膨らんで（膨脹）」是花苞含苞待放的意象
 - **開けっ放し / 流しっ放し**：「一直開著、一直放著」的「〜っ放し」是日文中「放任不管、持續狀態」的口語表達

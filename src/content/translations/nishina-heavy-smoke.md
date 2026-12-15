@@ -57,7 +57,7 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 <div class="lyrics-line">
 <div class="romaji">karappo no kemuri wo tada mitsumete</div>
 <div class="ja">空っぽの煙をただ見つめて</div>
-<div class="zh">只能呆呆地望著空虛的煙霧</div>
+<div class="zh">只是呆呆地望著空虛的煙霧</div>
 </div>
 
 <div class="lyrics-line">
@@ -101,7 +101,7 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 <div class="lyrics-line">
 <div class="romaji">soreka fukaku suikonde</div>
 <div class="ja">それか深く吸い込んで</div>
-<div class="zh">或者深深地吸一口氣</div>
+<div class="zh">或者深深地吸進去</div>
 </div>
 
 <div class="lyrics-line">
@@ -165,7 +165,7 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 <div class="lyrics-line">
 <div class="romaji">soreka fukaku suikonde</div>
 <div class="ja">それか深く吸い込んで</div>
-<div class="zh">或者深深地吸一口氣</div>
+<div class="zh">或者深深地吸進去</div>
 </div>
 
 <div class="lyrics-line">
@@ -223,7 +223,7 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 <div class="lyrics-line">
 <div class="romaji">soreka fukaku suikonde</div>
 <div class="ja">それか深く吸い込んで</div>
-<div class="zh">或者深深地吸一口氣</div>
+<div class="zh">或者深深地吸進去</div>
 </div>
 
 <div class="lyrics-line">
@@ -261,7 +261,7 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 <div class="lyrics-line">
 <div class="romaji">soreka fukaku suikonde</div>
 <div class="ja">それか深く吸い込んで</div>
-<div class="zh">或者深深地吸一口氣</div>
+<div class="zh">或者深深地吸進去</div>
 </div>
 
 <div class="lyrics-line">
@@ -273,7 +273,7 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 <div class="lyrics-line">
 <div class="romaji">anata ijou ni karada wo mushibame</div>
 <div class="ja">貴方以上に身体を蝕め</div>
-<div class="zh">比你更深地侵蝕這副身體</div>
+<div class="zh">讓它比你更深地侵蝕這副身體</div>
 </div>
 
 </div>
@@ -294,7 +294,7 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 
 > 「你只把我當成**小孩子**，而不是一個可以戀愛的女人」
 
-**那份溫柔，正是最狠的拒絕**——因為它證明對方**從來沒有把她當成愛情對象**。這種「不經意的溫柔」變成最痛的刺，是にしな 對單戀最精準的描寫。
+**那份溫柔，正是最狠的拒絕**——因為在她看來，它證明了對方**從來沒有把她當成愛情對象**。這種「不經意的溫柔」變成最痛的刺，是にしな 對單戀最精準的描寫。
 
 ### 2. 想成為那根菸——毀滅性的執著
 
@@ -304,7 +304,7 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 |------|---------|------|
 | 副歌 1 | 「握住你的雙手」 | 想代替菸——**填補你手上的空** |
 | 副歌 2 | 「啾一下你的嘴」 | 想代替菸——**填補你嘴的寂寞** |
-| 副歌 1 | 「染上你的顏色」 | 想被你吸收——**成為你的一部分** |
+| 副歌 1 | 「染上屬於你的顏色」 | 想被你吸收——**成為你的一部分** |
 | 副歌 2 | **「讓它比你更深地侵蝕這副身體」** | 想被侵蝕——**願意用身體換取被你依賴** |
 
 從「取代」到「被侵蝕」，這是**近乎毀滅性的執著**。菸會殺人，但她願意讓菸——或者說**這份愛**——一點一點吃掉她自己。
@@ -316,14 +316,14 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 > **本当は分かってる**（其實我心裡很清楚）
 > 掴もうとしたら消えちゃうくらいの
 > 煙みたいな女に貴方は依存する
-> （你依賴的是那種一想抓住就會消失的、如煙霧般的女人）
+> （你所依賴的 是那種一旦想抓住就會消失的 / 如煙霧一般的女人）
 
 主角是一個**直率、熱烈、想要「緊緊握住」「親吻」**的實體存在。但她明白：
 
 - 男方會被吸引的、會依賴的，是**「像煙一樣抓不住」**的女人
 - **她太具體、太真心、太熱烈**——所以永遠無法被他愛上
 
-她自己就是「彼女ができたらやめる」（交了女朋友就會戒）**那句話裡永遠不會成真的「彼女」**。
+她自己就像是「彼女ができたらやめる」（交了女朋友就會戒啦）**那句話裡永遠不會成真的「彼女」**。
 
 ### 4. 幾個特別的翻譯選擇
 
@@ -336,4 +336,4 @@ coverImage: "/covers/nishina/heavy-smoke.jpg"
 
 ---
 
-**《ヘビースモーク》是一首**具象到讓人窒息**的單戀之歌——每一根菸、每一次拒絕、每一句溫柔的斥責，都是她離他越來越遠的證據。而她明知如此，卻依然願意成為那根被他點燃、燒盡、丟進菸灰缸的菸。**
+《ヘビースモーク》是一首**具象到讓人窒息**的單戀之歌——每一根菸、每一次拒絕、每一句溫柔的斥責，都是她離他越來越遠的證據。而她明知如此，卻依然願意成為那根被他點燃、燒盡、丟進菸灰缸的菸。

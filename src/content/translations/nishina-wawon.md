@@ -15,11 +15,11 @@ coverImage: "/covers/nishina/wawon.jpg"
 
 ## 歌曲介紹
 
-《わをん》（wawon）由 **にしな × GeG** 共同作曲、GeG 編曲，是にしな把「文字遊戲」推到哲學高度的一首歌。
+《わをん》（wawon）由にしな 作詞作曲、**GeG** 編曲，是にしな 把「文字遊戲」推到哲學高度的一首歌。
 
 歌詞用**五十音的起點與終點**畫出了一個完美的圓：
-- **開頭「あい」**（a、i）— 五十音的前兩個音，同時是「愛」「哀」「I（我）」
-- **結尾「わをん」**（wa、wo、n）— 五十音的最後三個音，讀音正好等於「**和音**」（waon，和弦）
+- **開頭「あい」**（a、i）——五十音的前兩個音，同時是「愛」「哀」「I（我）」
+- **結尾「わをん」**（wa、wo、n）——五十音的最後三個音，讀音正好等於「**和音**」（waon，和弦）
 
 **從「愛」開始 → 到「和弦」結束**。人生就是這樣一段語言的旅程，從最初的一聲情感，慢慢交織成美妙的樂音。
 
@@ -160,7 +160,7 @@ coverImage: "/covers/nishina/wawon.jpg"
 <div class="lyrics-line">
 <div class="romaji">ataerareteta tte kizuita tte</div>
 <div class="ja">与えられてたって気づいたって</div>
-<div class="zh">即便意識自己受惠於人</div>
+<div class="zh">即便意識到自己受惠於人</div>
 </div>
 
 <div class="lyrics-line">
@@ -172,7 +172,7 @@ coverImage: "/covers/nishina/wawon.jpg"
 <div class="lyrics-line">
 <div class="romaji">ayamachi kara shika toki ni manabenu</div>
 <div class="ja">過ちからしか時に学べぬ</div>
-<div class="zh">總在錯誤之中才得以學習成長</div>
+<div class="zh">有時只能在錯誤之中學習成長</div>
 </div>
 
 <div class="lyrics-line">
@@ -210,7 +210,7 @@ coverImage: "/covers/nishina/wawon.jpg"
 <div class="lyrics-line">
 <div class="romaji">ouka suru gotoku ikiru nijuuyon nanaji</div>
 <div class="ja">謳歌するごとく生きる24/7</div>
-<div class="zh">永不止息地頌詠人生地活著</div>
+<div class="zh">如同頌詠人生般 永不止息地活著</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -254,7 +254,7 @@ coverImage: "/covers/nishina/wawon.jpg"
 <div class="lyrics-line">
 <div class="romaji">kotae no nai toi no kurikaeshi</div>
 <div class="ja">答えの無い問いの繰り返し</div>
-<div class="zh">在無解的詰問中反覆遊走</div>
+<div class="zh">在無解的問題中反覆遊走</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -268,19 +268,19 @@ coverImage: "/covers/nishina/wawon.jpg"
 <div class="lyrics-line">
 <div class="romaji">honki ni nari, kizutsuku hi mo aru</div>
 <div class="ja">本気になり、傷つく日もある</div>
-<div class="zh">有些日子拚盡全力而傷痕累累</div>
+<div class="zh">有些日子拚盡全力而受傷</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">baka mitai ni warai korogeru</div>
 <div class="ja">馬鹿みたいに笑い転げる</div>
-<div class="zh">也有些日子像傻瓜般笑到不能自已</div>
+<div class="zh">像傻瓜般笑到不能自已</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">naze ka wasurerarenu hi mo aru</div>
 <div class="ja">なぜか忘れられぬ日もある</div>
-<div class="zh">無論如何都難以忘懷的日子</div>
+<div class="zh">也有不知為何難以忘懷的日子</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -377,7 +377,7 @@ coverImage: "/covers/nishina/wawon.jpg"
 
 ## 翻譯筆記
 
-### 1. 五十音的起點與終點 — 一個完美的圓
+### 1. 五十音的起點與終點——一個完美的圓
 
 這是整首歌最核心的巧思。**五十音表**是日文假名的排列表：
 
@@ -385,7 +385,7 @@ coverImage: "/covers/nishina/wawon.jpg"
 五十音表：
 あ い う え お    ← 開頭
 か き く け こ
-...（中間 42 個音）
+...（中間 33 個音）
 わ を ん          ← 結尾
 ```
 
@@ -426,7 +426,7 @@ in loneliness planet    在這寂寞的星球中
 our life goes on        我們的人生仍在路上
 ```
 
-配上「這個世界糟糕到想放棄一切／但也會有為了某人的幸福而祈求的日子」——這是一首**深深接納生命所有樣貌**的溫柔之歌。
+配上「有時會感覺全都糟糕透頂 而想放棄一切／但也會有為了某人的幸福而祈求的日子」——這是一首**深深接納生命所有樣貌**的溫柔之歌。
 
 沒有強迫你正向，也沒有陷入絕望。只是靜靜地說：**在這顆寂寞的星球上，我們的人生繼續往前走**。
 
@@ -440,7 +440,7 @@ our life goes on        我們的人生仍在路上
 
 ---
 
-**《わをん》是にしな 給整張《日々散漫》的一個答案——即使日常散漫、即使迷惘不安、即使世界寂寞，語言與音樂會把所有碎片串成一段和弦。從「愛」開始，最終回到「愛」——中間的一切，都是這首歌本身。**
+《わをん》可以看作にしな 給整張《日々散漫》的一個答案——即使日常散漫、即使迷惘不安、即使世界寂寞，語言與音樂會把所有碎片串成一段和弦。從「愛」開始，最終回到「愛」——中間的一切，都是這首歌本身。
 
 ---
 
