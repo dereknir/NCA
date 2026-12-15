@@ -125,7 +125,7 @@ excludeFromLyricAnalysis: true   # 詞曲皆 WurtS 作,にしな 僅 feat 客串
 </div>
 
 <div class="lyrics-line">
-<div class="romaji">kurisumasu yoru wa kagayatte iru</div>
+<div class="romaji">kurisumasu yoru wa hikatte iru</div>
 <div class="ja">クリスマス夜は輝っている</div>
 <div class="zh">聖誕節的夜晚閃耀著光芒</div>
 </div>
@@ -241,7 +241,7 @@ excludeFromLyricAnalysis: true   # 詞曲皆 WurtS 作,にしな 僅 feat 客串
 </div>
 
 <div class="lyrics-line">
-<div class="romaji">kurisumasu yoru wa kagayatte iru</div>
+<div class="romaji">kurisumasu yoru wa hikatte iru</div>
 <div class="ja">クリスマス夜は輝っている</div>
 <div class="zh">聖誕節的夜晚閃耀著光芒</div>
 </div>
@@ -293,7 +293,7 @@ excludeFromLyricAnalysis: true   # 詞曲皆 WurtS 作,にしな 僅 feat 客串
 </div>
 
 <div class="lyrics-line">
-<div class="romaji">kurisumasu yoru wa kagayatte iru</div>
+<div class="romaji">kurisumasu yoru wa hikatte iru</div>
 <div class="ja">クリスマス夜は輝っている</div>
 <div class="zh">聖誕節的夜晚閃耀著光芒</div>
 </div>
@@ -319,7 +319,7 @@ excludeFromLyricAnalysis: true   # 詞曲皆 WurtS 作,にしな 僅 feat 客串
 </div>
 
 <div class="lyrics-line">
-<div class="romaji">kurisumasu yoru wa kagayatte iru</div>
+<div class="romaji">kurisumasu yoru wa hikatte iru</div>
 <div class="ja">クリスマス夜は輝っている</div>
 <div class="zh">聖誕節的夜晚閃耀著光芒</div>
 </div>
@@ -375,7 +375,9 @@ excludeFromLyricAnalysis: true   # 詞曲皆 WurtS 作,にしな 僅 feat 客串
 
 ### 3. 男女視角的雙向奔赴
 
-一種讀法是，歌詞內部有兩個視角來回切換——**男主角（WurtS 唱）** 和**女主角（にしな 唱）** 各自的心境：
+先說錄音上的分工（對照音源的音高判斷）：第一段主歌到「考えてたよ」是 WurtS；第二段從「今思うと」起換成 にしな，「君は甘い言葉など」那段她用高八度唱同一段旋律，接著的第二輪副歌也是她；「クリスマス僕が歌っている」那一輪又回到 WurtS 的低音域。第一輪和最後兩輪副歌落在兩人都唱得到的音域，光看音高分不出是誰，也可能是合唱。
+
+要注意的是，にしな 唱的第二段一樣用「僕」自稱，所以聲部分工不等於男女視角。一種讀法是，歌詞內部有兩個視角來回切換——**男主角** 和**女主角** 各自的心境：
 
 **男方視角**（裝酷版）：
 > 君は甘い言葉など言わないけれど / 不意に僕を誘って  
@@ -413,7 +415,7 @@ excludeFromLyricAnalysis: true   # 詞曲皆 WurtS 作,にしな 僅 feat 客串
 
 因此聖誕夜是**「見證戀愛」的高強度場景**——街上到處亮著燈飾、情侶滿街、KFC 排隊、蛋糕預訂...這首歌選擇這個時空，一種讀法是：**任何微小的心動，在聖誕節的燈光下都會被放大成「戀愛正式啟動」的信號**。
 
-「輝っている」可能是「輝いている」的口語縮短形——**「正閃耀著光」**，現在進行式強調「就在此刻的閃耀」。
+「輝っている」在錄音裡四次都唱成「ひかっている」：這裡的「輝」是借來寫「光る（發光）」的漢字，意思是**「正閃耀著光」**，現在進行式強調「就在此刻的閃耀」。
 
 ### 7. 「君の色に染まっていく」——色彩隱喻
 

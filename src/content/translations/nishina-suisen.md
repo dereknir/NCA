@@ -396,6 +396,24 @@ excludeFromLyricAnalysis: true   # 主藝人 唾奇,にしな 掛名共同作詞
 
 <div class="lyrics-singer">【Outro · にしな】</div>
 
+<div class="lyrics-line">
+<div class="romaji">ai ni ai ni iku</div>
+<div class="ja">あいに会いに行く</div>
+<div class="zh">去見「愛／相遇／哀」</div>
+</div>
+
+<div class="lyrics-line">
+<div class="romaji">ai ni ai ni iku</div>
+<div class="ja">あいに会いに行く</div>
+<div class="zh">去見「愛／相遇／哀」</div>
+</div>
+
+<div class="lyrics-line">
+<div class="romaji">ai ni ai ni iku</div>
+<div class="ja">あいに会いに行く</div>
+<div class="zh">去見「愛／相遇／哀」</div>
+</div>
+
 </div>
 
 ---
@@ -471,7 +489,7 @@ excludeFromLyricAnalysis: true   # 主藝人 唾奇,にしな 掛名共同作詞
 
 ### 5. Outro 的三重奏：「あいに会いに行く」
 
-歌曲最後一段反覆吟唱這句短句：
+歌曲最後一輪副歌唱了兩次這句短句，Outro 再接著唱三次：
 > **あいに会いに行く**（ai ni ai ni iku）
 
 **這句短句同時包含三重意義**：

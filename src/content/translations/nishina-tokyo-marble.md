@@ -99,7 +99,7 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 <div class="lyrics-line">
 <div class="romaji">ikareta yoru no meranruu</div>
 <div class="ja">イカれた夜のメランルー</div>
-<div class="zh">這瘋狂夜晚的 Melancholy（憂鬱輪迴）</div>
+<div class="zh">這瘋狂夜晚的 Melancholy</div>
 </div>
 
 <div class="lyrics-line">
@@ -290,7 +290,7 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 <div class="lyrics-line">
 <div class="romaji">ikareta yoru no meranruu</div>
 <div class="ja">イカれた夜のメランルー</div>
-<div class="zh">這瘋狂夜晚的 Melancholy（憂鬱輪迴）</div>
+<div class="zh">這瘋狂夜晚的 Melancholy</div>
 </div>
 
 <div class="lyrics-line">
@@ -327,17 +327,13 @@ coverImage: "/covers/nishina/tokyo-marble.jpg"
 
 呼應到歌詞中的關鍵動作 **「かき混ぜられていく」**（逐漸被攪拌融合）——東京的夜晚就像一顆巨大的彈珠，把所有色彩、慾望、疲憊都攪拌在一起。
 
-### 2. 「メランルー」——可能是にしな 的自造詞
+### 2. 「メランルー」——Melancholy 的變形
 
-歌詞裡出現一個字典查不到的字：**「イカれた夜のメランルー」**。
+**「イカれた夜のメランルー」** 裡的「メランルー」字典查不到，にしな 也沒有說明過這個字。
 
-拆解可能性：
-- **Melancholy（メランコリー，憂鬱）+ Rouge（ルー，口紅／紅色）** → 「憂鬱的紅色」
-- **Melan- + -ルー**（無意義音節，純押韻）
+不過にしな 官方 YouTube 頻道上這首歌的[官方音源影片](https://www.youtube.com/watch?v=ywQUAzp4ikQ)附有英文字幕，這句翻成 **「The melancholy of a crazy night」**——也就是把「メランルー」當成 **Melancholy（メランコリー，憂鬱）** 來理解。同一支影片的簡中、韓文字幕則是照發音音譯。
 
-這種沒有標準答案的詞，可以讓聽眾自己填意義。
-
-翻譯選擇「憂鬱輪迴」——保留 Melancholy 的意象，同時用「輪迴」暗示這種情緒在夜晚不斷循環。
+所以它看起來不是憑空造的字，而是 Melancholy 的變形寫法。本站照英文字幕的理解翻成「Melancholy」，保留外來語的質感。
 
 ### 3. 「Now loading」——科技語彙的浪漫化
 
