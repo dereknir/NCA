@@ -508,7 +508,7 @@ excludeFromLyricAnalysis: true   # 主藝人 GeG,詞 唾奇/SNEEEZE,にしな fe
 
 **唾奇（Tsubaki）** 是沖繩出身的饒舌歌手，聲線帶有琉球方言的懶散韻律，是這首歌**男聲段落的主唱**。
 
-**にしな** 是 **feature（客串）** 角色，負責整首歌的**melodic hook**——A 段 / B 段的 melody 都由她負責。
+**にしな** 是 **feature（客串）** 角色。依[官方 MV 說明欄](https://www.youtube.com/watch?v=e4EtsSJrT4o)附的歌詞分段，她唱開頭與結尾的「just tonight 今夜だけ」那段，以及第二段（賑わう夜の……）；唾奇 唱「hold on what you want」那段和 rap 主歌。
 
 這種**「男 rap + 女 vocal + 製作人主導」** 的三方合作結構，是 2020s 後日本 Jazz Hip-Hop 的典型陣容——不是誰的獨秀，而是**三個聲音一起繡出一首歌的紋理**。
 
