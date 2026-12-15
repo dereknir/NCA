@@ -1,12 +1,32 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1445,
+    "totalInQueue": 1447,
     "songCount": 43,
     "unmatchedCount": 844
   },
   "queue": {
     "nishina-tadaima-sokari": [
+      {
+        "videoId": "VXKo3dNJTSY",
+        "title": "汚いとこも 卑しいとこも 醜いとこも全部教えてね #にしな #nishina #ただいまそかり #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/VXKo3dNJTSY/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 37,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "nF3RtmO8QqA",
+        "title": "大人になるってなんなのかしらね #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/nF3RtmO8QqA/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 52,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
       {
         "videoId": "CNE43knnEsQ",
         "title": "風になれ #にしな #nishina #ただいまそかり #newmusic #shorts",
