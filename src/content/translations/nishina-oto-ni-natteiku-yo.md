@@ -210,7 +210,7 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 <div class="lyrics-line">
 <div class="romaji">fuyu no toiki tsunaida ondo</div>
 <div class="ja">冬の吐息繋いだ温度</div>
-<div class="zh">冬天吐息牽起的溫度</div>
+<div class="zh">冬天的吐息 牽手的溫度</div>
 </div>
 
 <div class="lyrics-line">
@@ -355,7 +355,7 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 |------|------|------|
 | **夏末** | 煙火的氣味 | 嗅覺 |
 | **秋天** | 踩枯葉的聲音 | 聽覺 |
-| **冬天** | 吐息的溫度 | 觸覺 |
+| **冬天** | 吐息、牽手的溫度 | 觸覺 |
 | **春天** | 圍著櫻花的味道 | 味覺 |
 
 而這些「肉眼看不見的事物」正是承載回憶的容器——**這些散落在日常裡的碎片，恰好呼應了專輯名《日々散漫》**（每一天的散漫）。最後這些碎片都匯聚成兩人的音樂。

@@ -3,7 +3,7 @@ title: "夜凪"
 artist: "にしな"
 album: "feat."
 trackNumber: 5
-publishDate: 2025-01-29
+publishDate: 2025-01-17
 lyricist: ["川谷絵音"]
 composer: ["川谷絵音"]
 tags: ["J-POP", "分手・告別", "季節", "feat", "indigo la End", "川谷絵音"]
