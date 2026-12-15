@@ -16,7 +16,7 @@ coverImage: "/covers/nishina/friday-kids-china-town.jpg"
 
 《FRIDAY KIDS CHINA TOWN》發行於 2022 年 4 月 20 日，是《1999》專輯 Track 2。にしな 在這首歌裡完全釋放**充滿怪誕、詭異卻又讓人無法自拔**的迷幻魅力——**像一場深夜的百鬼夜行**。
 
-歌詞邀請你參加一場「異世界地下派對」：吃剩的魔女骨頭、貓眼女人、三眼小僧、被抽掉骨頭的炸雞男孩、瞄準愛的導彈⋯⋯**跳躍的想像力配上「れいらら」的洗腦音節**，把聽眾拖進一個**沒有邏輯、只有節奏**的世界。
+歌詞邀請你參加一場「異世界地下派對」：吃剩的魔女骨頭、貓眼女人、三眼小僧、被抽掉骨頭的炸雞男孩、瞄準愛的飛彈⋯⋯**跳躍的想像力配上「れいらら」的洗腦音節**，把聽眾拖進一個**沒有邏輯、只有節奏**的世界。
 
 ---
 
@@ -87,7 +87,7 @@ coverImage: "/covers/nishina/friday-kids-china-town.jpg"
 <div class="lyrics-line">
 <div class="romaji">kyoufushin nosete mawaru kairaku sa, oh, oh, oh</div>
 <div class="ja">恐怖心乗せて回る快楽さ、oh, oh, oh</div>
-<div class="zh">乘載著恐懼心旋轉的快樂啊、oh, oh, oh</div>
+<div class="zh">乘載著恐懼心旋轉的快感啊 oh, oh, oh</div>
 </div>
 
 <div class="lyrics-line">
@@ -111,7 +111,7 @@ coverImage: "/covers/nishina/friday-kids-china-town.jpg"
 
 <div class="lyrics-line">
 <div class="ja">揚鶏臆病少年(FRIED CRISPY CHICKEN BOY)</div>
-<div class="zh">Fried crispy chicken boy</div>
+<div class="zh">Fried crispy chicken boy（膽小的炸雞少年）</div>
 </div>
 
 <div class="lyrics-line">
@@ -141,13 +141,13 @@ coverImage: "/covers/nishina/friday-kids-china-town.jpg"
 <div class="lyrics-line">
 <div class="romaji">tobikau misairu ai wo megakete kaboom</div>
 <div class="ja">飛び交うミサイル愛をめがけてkaboom</div>
-<div class="zh">交錯飛舞的導彈瞄準著愛 kaboom（轟隆）</div>
+<div class="zh">交錯飛舞的飛彈瞄準著愛 kaboom（轟隆）</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">nan demo waraechau yoo (koso sekai e)</div>
 <div class="ja">なんでも笑えちゃうよー（こそ 世界へ）</div>
-<div class="zh">什麼事都能一笑置之喔ー（正是因為如此 走向世界）</div>
+<div class="zh">什麼事都能一笑置之喔——（正是因為如此 走向世界）</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -263,7 +263,7 @@ coverImage: "/covers/nishina/friday-kids-china-town.jpg"
 <div class="lyrics-line">
 <div class="romaji">kyoufushin nosete mawaru kairaku sa oh, oh, oh</div>
 <div class="ja">恐怖心乗せて回る快楽さ oh, oh, oh</div>
-<div class="zh">乘載著恐懼心旋轉的快樂啊 oh, oh, oh</div>
+<div class="zh">乘載著恐懼心旋轉的快感啊 oh, oh, oh</div>
 </div>
 
 <div class="lyrics-line">
@@ -306,8 +306,8 @@ coverImage: "/covers/nishina/friday-kids-china-town.jpg"
 
 歌詞反覆出現這個核心矛盾：
 
-> **怖いもの見たさでほらいらっしゃい**（帶著想看恐怖事物的好奇心 過來吧）
-> **恐怖心乗せて回る快楽さ**（乘載著恐懼心旋轉的快樂）
+> **怖いもの見たさでほらいらっしゃい**（帶著想看恐怖事物的好奇心 來吧過來吧）
+> **恐怖心乗せて回る快楽さ**（乘載著恐懼心旋轉的快感啊）
 
 **「怖いもの見たさ（こわいもの みたさ）」** 是日文的成語——**「越怕越想看」**的心理。
 
@@ -322,7 +322,7 @@ coverImage: "/covers/nishina/friday-kids-china-town.jpg"
 
 Verse 2 那句 **「Fried crispy chicken boy / 骨抜きになり虜になり」** 藏著超巧的雙關：
 
-- **字面**：**去骨的雞肉**（Fried crispy chicken 剛好是無骨炸雞）
+- **字面**：**去骨的雞肉**（炸雞常見去骨的做法）
 - **引申**：**「骨抜き（ほねぬき）」在日文口語中意指「被迷倒到失去理智、軟弱無力」**（抽掉骨頭 = 失去支撐）
 
 所以這句同時是：
@@ -335,7 +335,7 @@ Verse 2 那句 **「Fried crispy chicken boy / 骨抜きになり虜になり」
 
 副歌 2 那句是全歌最可愛的一個計算題：
 
-**三つ目の小僧（みつめのこぞう）** = **「三眼小僧」** —— 日本傳統妖怪，額頭上有第三隻眼的小妖怪，出現在《化物之城》、《ゲゲゲの鬼太郎》等妖怪作品中。
+**三つ目の小僧（みっつめのこぞう）** = **「三眼小僧」**——日本傳統妖怪，額頭上有第三隻眼的小妖怪。
 
 **三眼小僧（3 眼）+ 我（2 眼）= 5 eyes**
 
@@ -347,7 +347,7 @@ Verse 2 那句 **「Fried crispy chicken boy / 骨抜きになり虜になり」
 
 Bridge 最後那句是一個**日本人一聽就懂**的典故：
 
-**「鬼さんこちら 手のなる方へ」** 是日本傳統遊戲**「目隱し鬼（もくじょくおに，蒙眼捉迷藏）」**的呼喚句——
+**「鬼さんこちら 手のなる方へ」** 是日本傳統遊戲**「目隠し鬼（めかくしおに，蒙眼捉迷藏）」**的呼喚句——
 
 - **鬼さん**：當鬼的人（被蒙眼的那個）
 - **こちら**：這裡
@@ -381,7 +381,7 @@ Bridge 最後那句是一個**日本人一聽就懂**的典故：
 - **寄ってらっしゃい見てらっしゃい**：日本祭典／夜市**招攬客人的傳統喊話**（「走過路過快來看」）
 - **まっさかさま**：**「完全顛倒」**，形容整個上下反過來
 - **首脳達の会話**：字面「首腦們的對話」——**「腦內開會」**的意象。彷彿腦中有一群小人在開會決定要不要對這個人動心
-- **飛び交うミサイル**：**「交錯飛舞的導彈」**——把「相愛相殺」的情感戰爭具象化
+- **飛び交うミサイル**：**「交錯飛舞的飛彈」**——把「相愛相殺」的情感戰爭具象化
 - **知ったこっちゃない**：**「才不管你那麼多呢」**——非常口語的**「關我屁事」**的委婉版
 - **身を委ね（みをゆだね）**：**「將身體交給、任其擺佈」**——被引力／命運帶走的順服感
 
@@ -399,23 +399,23 @@ Bridge 最後那句是一個**日本人一聽就懂**的典故：
 
 ## 創作背景
 
-在にしな 為《1999》製作的**個人廣播節目「音樂雜談」**中，她親自談了這首歌的靈感來源，並分享了 MV 拍攝的靈異故事：
+在にしな 為《1999》製作的 **Spotify 節目「Music+Talk」**中，她親自談了這首歌的靈感來源，並分享了 MV 拍攝的靈異故事：
 
 ### 歌名純粹來自語感
 
 > 這首歌的標題《FRIDAY KIDS CHINA TOWN》幾乎是源自於自己的語感吧？想到的一個詞彙、想用這個字寫一首歌～ 於是就一邊結合《FRIDAY KIDS CHINA TOWN》這個字給我的印象，一邊把胡思亂想寫了下來。
 
-### 《千與千尋》的參照
+### 《神隱少女》的參照
 
-> 其中聯想到了《千與千尋》裡千尋的爸爸媽媽在中華料理店的地方，**大吃大喝後變成了豬的那個場景**——就以此為參考，一點點展開了自己的想像。我創作的過程中在想，**如果能做出一首讓人著迷、充滿奇妙氛圍感的曲子就好了啊**。
+> 其中聯想到了《神隱少女》裡千尋的爸爸媽媽在中華料理店的地方，**大吃大喝後變成了豬的那個場景**——就以此為參考，一點點展開了自己的想像。我創作的過程中在想，**如果能做出一首讓人著迷、充滿奇妙氛圍感的曲子就好了啊**。
 
 ### 「Fried Crispy Chicken Boy」的雞皮疙瘩
 
-> 第二首主歌把 FRIDAY KIDS CHINA TOWN 這個字換成了「Fried Crispy Chicken Boy（膽小的脆皮炸雞男孩）」。至於為什麼寫出了這個詞呢——首先在這首歌裡我最注重的是「上癮感」。膽小的脆皮炸雞男孩表現的就是一個男生迷戀戀愛對象的樣子，讓人覺得起雞皮疙瘩。**那種冒出好多小疙瘩的感覺跟炸雞有點像**——看起來口感脆脆的很有趣，就寫出了 Fried Crispy Chicken Boy 這個詞。給人一種**咔嚓一下就會被吃掉、咔嚓一下就會被輕易折斷**一樣的感覺。
+> 第二段主歌把 FRIDAY KIDS CHINA TOWN 這個字換成了「Fried Crispy Chicken Boy（膽小的脆皮炸雞男孩）」。至於為什麼寫出了這個詞呢——首先在這首歌裡我最注重的是「上癮感」。膽小的脆皮炸雞男孩表現的就是一個男生迷戀戀愛對象的樣子，讓人覺得起雞皮疙瘩。**那種冒出好多小疙瘩的感覺跟炸雞有點像**——看起來口感脆脆的很有趣，就寫出了 Fried Crispy Chicken Boy 這個詞。給人一種**咔嚓一下就會被吃掉、咔嚓一下就會被輕易折斷**一樣的感覺。
 
 ### MV 拍攝的神社「善靈」故事
 
-> MV 最後部分（可能前半部也出現過）在一個神社拍攝的場景。我們去之前還不知道，後來聽說裡面住著會惡作劇的亡靈什麼的。但拍攝過程都特別順利、圓滿結束了之後，妝造師還說：**「感覺膝蓋都不痛了！住在這裡的應該不是惡鬼而是善靈吧」**。
+> MV 最後部分（可能前半部也出現過）在一個神社拍攝的場景。我們去之前還不知道，後來聽說裡面住著會惡作劇的亡靈什麼的。但拍攝過程都特別順利、圓滿結束了之後，造型師還說：**「感覺膝蓋都不痛了！住在這裡的應該不是惡鬼而是善靈吧」**。
 
 ### 深夜事務所的靈異事件
 
@@ -425,4 +425,4 @@ Bridge 最後那句是一個**日本人一聽就懂**的典故：
 >
 > 所以這支 MV 也可能是本身也很喜歡這個作品的原因？總之不論好壞，都讓我記憶深刻。
 
-**出處**：[にしな『1999』音楽雑談 - Spotify Podcast](https://open.spotify.com/episode/7iJcJoi7PaLYrokyYxr84H)
+**出處**：[Spotify｜にしな「1999」Music+Talk](https://open.spotify.com/episode/7iJcJoi7PaLYrokyYxr84H)

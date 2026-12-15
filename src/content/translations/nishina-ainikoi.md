@@ -12,12 +12,12 @@ coverImage: "/covers/nishina/1999.jpg"
 
 ## 歌曲介紹
 
-《アイニコイ》（ainikoi）是にしな第 2 張專輯《1999》的**開場曲**，展現了她「文字遊戲」的魔法功力。歌名同時是：
+《アイニコイ》（ainikoi）是にしな 第 2 張專輯《1999》的**開場曲**，展現了她「文字遊戲」的魔法功力。歌名可以同時讀成：
 
-- **愛（アイ）に 恋（コイ）** — 愛裡的戀
-- **アイス（Ice）に 濃い（Koi）** — 冰塊裡的濃郁飲料
+- **愛（アイ）に 恋（コイ）**——愛裡的戀
+- **アイス（Ice）に 濃い（Koi）**——冰塊裡的濃郁飲料
 
-一句話同時講「情感」和「味覺」——這種把兩個世界重疊在一起的寫法，正是にしな最迷人的地方。整首歌講的是那種**在愛情裡完全被對方吃得死死的**、卻又樂在其中的暈船心境。
+一句話同時講「情感」和「味覺」——這種把兩個世界重疊在一起的寫法，正是にしな 最迷人的地方。整首歌講的是那種**在愛情裡完全被對方吃得死死的**、卻又樂在其中的暈船心境。
 
 ---
 
@@ -78,7 +78,7 @@ coverImage: "/covers/nishina/1999.jpg"
 <div class="lyrics-line">
 <div class="romaji">itsu demo doko demo oose no mama ni beibi</div>
 <div class="ja">いつでもどこでも仰せのままにベイビ</div>
-<div class="zh">隨時隨地都聽從妳的吩咐 Baby</div>
+<div class="zh">隨時隨地都聽從你的吩咐 Baby</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -92,7 +92,7 @@ coverImage: "/covers/nishina/1999.jpg"
 <div class="lyrics-line">
 <div class="romaji">kimi no tame nara hora, san-byaku-roku-juu-go nichikan</div>
 <div class="ja">君の為ならほら、365日間</div>
-<div class="zh">看吧 只要是為了妳 365 天我都願意</div>
+<div class="zh">看吧 只要是為了你 365 天我都願意</div>
 </div>
 
 <div class="lyrics-line">
@@ -112,7 +112,7 @@ coverImage: "/covers/nishina/1999.jpg"
 <div class="lyrics-line">
 <div class="romaji">aimai na kimi no henji</div>
 <div class="ja">曖昧な君の返事</div>
-<div class="zh">妳那曖昧的回答</div>
+<div class="zh">你那曖昧的回答</div>
 </div>
 
 <div class="lyrics-line">
@@ -124,7 +124,7 @@ coverImage: "/covers/nishina/1999.jpg"
 <div class="lyrics-line">
 <div class="romaji">odoru you ni odoraseteiru</div>
 <div class="ja">踊るように踊らせている</div>
-<div class="zh">彷彿在跳舞般 被妳玩弄於股掌之間</div>
+<div class="zh">彷彿在跳舞般 被你玩弄於股掌之間</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -132,13 +132,13 @@ coverImage: "/covers/nishina/1999.jpg"
 <div class="lyrics-line">
 <div class="romaji">aitai na ima sugu ni</div>
 <div class="ja">アイタイな今すぐに</div>
-<div class="zh">好想見妳啊 就是現在</div>
+<div class="zh">好想見你啊 就是現在</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">aa ima wa muri da naa</div>
 <div class="ja">あー今は無理だなぁ</div>
-<div class="zh">啊ー現在不行呢</div>
+<div class="zh">啊——現在不行呢</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -152,7 +152,7 @@ coverImage: "/covers/nishina/1999.jpg"
 <div class="lyrics-line">
 <div class="romaji">itsu demo doko demo oose no mama ni beibi</div>
 <div class="ja">いつでもどこでも仰せのままにベイビ</div>
-<div class="zh">隨時隨地都聽從妳的吩咐 Baby</div>
+<div class="zh">隨時隨地都聽從你的吩咐 Baby</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -166,7 +166,7 @@ coverImage: "/covers/nishina/1999.jpg"
 <div class="lyrics-line">
 <div class="romaji">kimi no tame nara hora, san-byaku-roku-juu-go nichikan</div>
 <div class="ja">君の為ならほら、365日間</div>
-<div class="zh">看吧 只要是為了妳 365 天我都願意</div>
+<div class="zh">看吧 只要是為了你 365 天我都願意</div>
 </div>
 
 <div class="lyrics-line">
@@ -198,22 +198,22 @@ coverImage: "/covers/nishina/1999.jpg"
 | 讀音 | 情感層面 | 味覺層面 |
 |------|---------|---------|
 | **アイ** | 愛（あい） | Ice / 冰塊（アイス 的縮寫） |
-| **コイ** | 戀（こい） | 濃い（こい）/ 濃郁的飲料 |
+| **コイ** | 恋（こい） | 濃い（こい）/ 濃郁的飲料 |
 
 配上下一句「冰塊在嘴裡跳躍起舞」——**「冰塊裡濃郁的飲料漸漸融化」**這個具體的畫面，同時也是**「愛裡的戀慕漸漸交融」**的情感隱喻。
 
-一句話裡把「口中含著冰」和「心裡有戀」重疊在一起，這是にしな 最擅長的雙軌敘事。
+一句話裡把「口中含著冰」和「心裡有戀」重疊在一起，這是にしな 常見的雙軌寫法。
 
 ### 2. 戀愛中的暈船 M 心態
 
 歌詞主角是個**甘願被使喚的暈船仔**：
 
 - **「言いたい事など1つもない／いつでもどこでも仰せのままにベイビ」**  
-  想說的話一句都沒有／隨時隨地聽妳的吩咐
+  想說的話一句也沒有／隨時隨地都聽從你的吩咐 Baby
 - **「踊るように踊らせている」**  
   彷彿在跳舞，其實是被對方**操控著跳**——文字上的完美對仗
 - **「アイタイな今すぐに / あー今は無理だなぁ」**  
-  好想見妳 / 對方冷淡地說「現在不行」
+  好想見你啊 就是現在 / 啊——現在不行呢（可以讀成對方冷淡的回應，也可能是自己在嘆氣）
 
 在愛情裡因為太喜歡而**失去主導權、卻又樂在其中**的微抖 M 心境，這種戀愛的權力不對等，被寫得幽默又心酸。
 
@@ -221,35 +221,35 @@ coverImage: "/covers/nishina/1999.jpg"
 
 歌詞裡出現「ポケベル」（呼叫器）——這是 90 年代日本年輕人聯絡的必備品，比手機更早、比智慧型手機早了兩代。
 
-在**沒有智慧型手機、沒有 LINE 已讀** 的時代，深夜 3 點口袋裡的震動代表對方在找你——你必須立刻找公共電話回撥。**這種被動的等待與焦急感，是現代人已經體會不到的浪漫**。
+在**沒有智慧型手機、沒有 LINE 已讀** 的時代，深夜 3 點口袋裡的震動代表對方在找你——你必須立刻找公共電話回撥。這種被動的等待與焦急感，是現代人已經體會不到的浪漫。
 
-呼應到專輯名《1999》——這張專輯本身就是**にしな回望世紀末的一封情書**。
+放在專輯《1999》的開場，這個世紀末的道具和專輯名讀起來很有呼應感。
 
 ### 4. 「アイタイ」的第三層雙關
 
 副歌前那句「アイタイな」，如果只看假名，可以是：
 
-- **会いたい**（想見妳）— 情感
-- **愛タイ**（想愛）— 呼應歌名的アイ
+- **会いたい**（想見你）——情感
+- **愛タイ**（想愛）——呼應歌名的アイ
 - 甚至可以連結到 **I タイ**（想成為 I / 我）
 
 整首歌的アイ / コイ 的字面組合玩到最後一刻，密度極高。
 
-### 5. 特別的翻譯選擇
+### 5. 幾個特別的翻譯選擇
 
-- **「仰せのまま」**：非常古典的日文，字面「照您的吩咐」，帶點武士/僕人的謙卑感。翻成「聽從妳的吩咐」保留這種下對上的姿態
+- **「仰せのまま」**：非常古典的日文，字面「照您的吩咐」，帶點武士/僕人的謙卑感。翻成「聽從你的吩咐」保留這種下對上的姿態
 - **「いかん」**：關西腔／老派用語的「不行」，比「だめ」更有俏皮感。翻成「不行」
-- **「踊るように踊らせている」**：日文的完美對仗（自動詞 vs 使役），「跳舞般 / 被使跳舞」，翻成「彷彿在跳舞般 被玩弄於股掌之間」保留玩弄的意味
+- **「踊るように踊らせている」**：日文的完美對仗（自動詞 vs 使役），「跳舞般 / 使人跳舞」，翻成「彷彿在跳舞般 被你玩弄於股掌之間」保留玩弄的意味
 
 ---
 
-**這首歌是整張《1999》的完美開場——用一杯融化中的冰飲，隱喻一段慢慢被吞噬的戀情。にしな 一開口就把你拉進她那個「文字有兩層意義、情感有兩層溫度」的世界。**
+這首歌是整張《1999》的完美開場——用一杯融化中的冰飲，隱喻一段慢慢被吞噬的戀情。にしな 一開口就把你拉進她那個「文字有兩層意義、情感有兩層溫度」的世界。
 
 ---
 
 ## 創作背景
 
-在にしな 為《1999》製作的**個人廣播節目「音樂雜談」**中，她親自談到了這首歌的來歷：
+在にしな 為《1999》製作的 **Spotify 節目「Music+Talk」**中，她親自談到了這首歌的來歷：
 
 ### 從舊樂團「アサナユフナ」時期就有的曲子
 
@@ -267,4 +267,4 @@ coverImage: "/covers/nishina/1999.jpg"
 
 > 這首歌是歌詞和旋律同時創作出來的。誰都有被像戀愛或人際關係折磨過的經歷——**那種感覺還挺讓人享受的，偶爾被這樣擺佈一下也不錯呢～** 以此為主題來寫的。帶著玩文字遊戲的感覺，當時並沒有設定一個明確的主題，就是隨心所欲、不強求最終結果的情況下自然完成的曲子。
 
-**出處**：[にしな『1999』音楽雑談 - Spotify Podcast](https://open.spotify.com/episode/7iJcJoi7PaLYrokyYxr84H)
+**出處**：[Spotify｜にしな「1999」Music+Talk](https://open.spotify.com/episode/7iJcJoi7PaLYrokyYxr84H)

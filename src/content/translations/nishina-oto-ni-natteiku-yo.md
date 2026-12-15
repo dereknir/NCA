@@ -14,9 +14,9 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 
 ## 歌曲介紹
 
-《音になっていくよ》（turning into sound）由 **Kazuma Nagasawa** 與にしな共同作詞作曲。整首歌把「人與人之間的溝通與磨合」寫成一場音樂——即使有摩擦、走音、拖拍、斷奏，這一切都會被包容進彼此的生命裡，成為只屬於兩人獨一無二的旋律。
+《音になっていくよ》（turning into sound）由 **永澤和真** 與にしな 共同作曲。整首歌把「人與人之間的溝通與磨合」寫成一場音樂——即使有摩擦、走音、拖拍、斷奏，這一切都會被包容進彼此的生命裡，成為只屬於兩人獨一無二的旋律。
 
-從「如果變成星星，希望**我**先走」到後段的「希望**你**先走一步，我不會讓你一個人寂寞」——這種心境轉變，是這首歌最溫柔的重擊。
+從「希望**我**能先走一步呢」到後段的「希望**你**能先走一步呢 我不會讓你一個人寂寞的」——這種心境轉變，是這首歌最溫柔的重擊。
 
 ---
 
@@ -77,7 +77,7 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 <div class="lyrics-line">
 <div class="romaji">nante ne, uso, seeno de tobikondeku</div>
 <div class="ja">なんてね、うそ、せーので飛び込んでく</div>
-<div class="zh">開玩笑的、騙你的 喊聲「一、二」一起跳進去</div>
+<div class="zh">開玩笑的 騙你的 喊聲「一、二」一起跳進去</div>
 </div>
 
 <div class="lyrics-line">
@@ -90,7 +90,7 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 
 <div class="lyrics-line">
 <div class="ja">1, 2 and 3 with you</div>
-<div class="zh">1, 2 and 3 with you</div>
+<div class="zh">一 二 三 和你一起</div>
 </div>
 
 <div class="lyrics-line">
@@ -151,7 +151,7 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 
 <div class="lyrics-line">
 <div class="ja">Bad dreaming night</div>
-<div class="zh">Bad dreaming night</div>
+<div class="zh">做著噩夢的夜晚</div>
 </div>
 
 <div class="lyrics-line">
@@ -168,17 +168,17 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 
 <div class="lyrics-line">
 <div class="ja">This is my crazy life</div>
-<div class="zh">This is my crazy life</div>
+<div class="zh">這是我瘋狂的人生</div>
 </div>
 
 <div class="lyrics-line">
 <div class="ja">I can't live without you, baby</div>
-<div class="zh">I can't live without you, baby</div>
+<div class="zh">沒有你我活不下去 寶貝</div>
 </div>
 
 <div class="lyrics-line">
 <div class="ja">Nothing at all</div>
-<div class="zh">Nothing at all</div>
+<div class="zh">什麼都沒有</div>
 </div>
 
 <div class="lyrics-break"></div>
@@ -198,13 +198,13 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 <div class="lyrics-line">
 <div class="romaji">me ni mienu mono ni koso</div>
 <div class="ja">目に見えぬものにこそ</div>
-<div class="zh">正因為是肉眼看不見的事物</div>
+<div class="zh">正是在肉眼看不見的事物裡</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">fukaku omoide wa yadotteru</div>
 <div class="ja">深く思い出は宿ってる</div>
-<div class="zh">才深深寄宿著回憶</div>
+<div class="zh">深深寄宿著回憶</div>
 </div>
 
 <div class="lyrics-line">
@@ -216,7 +216,7 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 <div class="lyrics-line">
 <div class="romaji">haru no sakura kakomu aji</div>
 <div class="ja">春の桜囲む味</div>
-<div class="zh">被春櫻環繞的味道</div>
+<div class="zh">圍著春櫻的味道</div>
 </div>
 
 <div class="lyrics-line">
@@ -261,7 +261,7 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 
 <div class="lyrics-line">
 <div class="ja">I and you endless loop</div>
-<div class="zh">I and you endless loop</div>
+<div class="zh">我和你 無盡的循環</div>
 </div>
 
 <div class="lyrics-line">
@@ -340,10 +340,10 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 
 歌曲有兩個對稱的段落：
 
-- **前半**：「私が先ならいいな」（希望**我**先走）
-  - 這是撒嬌，「我不想承受被留下的孤單」
-- **後半**：「貴方が先ならいいな／1人寂しくはさせない」（希望**你**先走／我不會讓你一個人寂寞的）
-  - 這是最深的溫柔——**願意獨自承受失去，只為了不讓對方孤單**
+- **前半**：「私が先ならいいな」（希望**我**能先走一步呢）
+  - 這可以讀成撒嬌，「我不想承受被留下的孤單」
+- **後半**：「貴方が先ならいいな／1人寂しくはさせない」（希望**你**能先走一步呢／我不會讓你一個人寂寞的）
+  - 這可以讀成最深的溫柔——**願意獨自承受失去，只為了不讓對方孤單**
 
 從「怕被留下」到「願意留下」，一整首歌走完了愛情最完整的成長弧線。
 
@@ -356,7 +356,7 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 | **夏末** | 煙火的氣味 | 嗅覺 |
 | **秋天** | 踩枯葉的聲音 | 聽覺 |
 | **冬天** | 吐息的溫度 | 觸覺 |
-| **春天** | 櫻花環繞的味道 | 味覺 |
+| **春天** | 圍著櫻花的味道 | 味覺 |
 
 而這些「肉眼看不見的事物」正是承載回憶的容器——**這些散落在日常裡的碎片，恰好呼應了專輯名《日々散漫》**（每一天的散漫）。最後這些碎片都匯聚成兩人的音樂。
 
@@ -369,4 +369,4 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 
 ---
 
-**這是一首把「不完美的關係」寫得最溫柔的歌——摩擦、走音、拖拍、斷奏，這些「聽起來不對」的瞬間，反而是專屬兩人的音樂裡最動人的旋律。**
+這是一首把「不完美的關係」寫得最溫柔的歌——摩擦、走音、拖拍、斷奏，這些「聽起來不對」的瞬間，反而是專屬兩人的音樂裡最動人的旋律。
