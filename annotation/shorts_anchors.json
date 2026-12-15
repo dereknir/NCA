@@ -43319,5 +43319,177 @@
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
+  },
+  "CNE43knnEsQ": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 57
+      },
+      {
+        "t": 1.02,
+        "line": 58
+      },
+      {
+        "t": 8.32,
+        "line": 59
+      }
+    ],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "B"
+  },
+  "botZocn6jWM": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 0
+      },
+      {
+        "t": 2.0,
+        "line": 1
+      },
+      {
+        "t": 3.66,
+        "line": 2
+      },
+      {
+        "t": 7.52,
+        "line": 3
+      },
+      {
+        "t": 9.62,
+        "line": 4
+      },
+      {
+        "t": 11.06,
+        "line": 5
+      },
+      {
+        "t": 14.7,
+        "line": 6
+      },
+      {
+        "t": 16.66,
+        "line": 7
+      },
+      {
+        "t": 18.85,
+        "line": 8
+      },
+      {
+        "t": 20.42,
+        "line": 9
+      },
+      {
+        "t": 22.1,
+        "line": 10
+      },
+      {
+        "t": 23.88,
+        "line": 11
+      },
+      {
+        "t": 25.71,
+        "line": 12
+      },
+      {
+        "t": 28.08,
+        "line": 13
+      }
+    ],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "3EcW8XtkFrI": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "ajrz9VVP_ns": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [],
+    "status": "auto",
+    "versionType": "live",
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
+  },
+  "NxaWvCrE1eo": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 0
+      },
+      {
+        "t": 1.88,
+        "line": 1
+      },
+      {
+        "t": 3.54,
+        "line": 2
+      },
+      {
+        "t": 7.4,
+        "line": 3
+      },
+      {
+        "t": 9.08,
+        "line": 4
+      },
+      {
+        "t": 11.24,
+        "line": 5
+      },
+      {
+        "t": 14.24,
+        "line": 6
+      },
+      {
+        "t": 16.52,
+        "line": 7
+      },
+      {
+        "t": 18.8,
+        "line": 8
+      },
+      {
+        "t": 20.44,
+        "line": 9
+      },
+      {
+        "t": 22.0,
+        "line": 10
+      },
+      {
+        "t": 23.78,
+        "line": 11
+      },
+      {
+        "t": 25.61,
+        "line": 12
+      },
+      {
+        "t": 27.96,
+        "line": 13
+      }
+    ],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
   }
 }

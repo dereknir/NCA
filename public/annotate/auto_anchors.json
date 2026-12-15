@@ -1,12 +1,12 @@
 {
  "meta": {
   "model": "small",
-  "updated": "2026-12-09 14:47",
-  "count": 1025,
+  "updated": "2026-12-15 17:22",
+  "count": 1032,
   "peer": {
-   "updated": "2026-12-09 14:47",
-   "count": 0,
-   "done_refs": 1179
+   "updated": "2026-12-15 17:22",
+   "count": 4,
+   "done_refs": 1191
   }
  },
  "items": {
@@ -178133,6 +178133,1382 @@
      "score": 94.1
     }
    ]
+  },
+  "CNE43knnEsQ": {
+   "videoId": "CNE43knnEsQ",
+   "title": "風になれ #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 66.7
+    },
+    {
+     "songId": "nishina-eden",
+     "score": 57.1
+    },
+    {
+     "songId": "nishina-inaho",
+     "score": 45.5
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 23.5,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "風に乗れ 風に乗れ"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 57,
+     "score": 75.0
+    },
+    {
+     "t": 1.02,
+     "line": 58,
+     "score": 60.0
+    },
+    {
+     "t": 8.32,
+     "line": 59,
+     "score": 50.0,
+     "est": true
+    }
+   ],
+   "confidence": 67.5,
+   "needsReview": [
+    "ambiguous_start"
+   ],
+   "grade": "B",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 57,
+      "score": 75.0
+     },
+     {
+      "t": 1.02,
+      "line": 58,
+      "score": 60.0
+     },
+     {
+      "t": 8.32,
+      "line": 59,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "B",
+    "confidence": 67.5,
+    "needsReview": [
+     "ambiguous_start"
+    ]
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 57,
+     "score": 75.0
+    },
+    {
+     "t": 1.02,
+     "line": 58,
+     "score": 60.0
+    },
+    {
+     "t": 8.32,
+     "line": 59,
+     "score": 50.0,
+     "est": true
+    }
+   ]
+  },
+  "botZocn6jWM": {
+   "videoId": "botZocn6jWM",
+   "title": "もうどっかに消えちゃいたいよ #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 66.5
+    },
+    {
+     "songId": "nishina-yoru-ni-natte",
+     "score": 29.1
+    },
+    {
+     "songId": "nishina-yonagi",
+     "score": 27.9
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 34.2,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "このこと 反動 満喫して クリーダムは 影のいたり ポカリ 心はいたり アンダリ"
+    },
+    {
+     "t": 7.52,
+     "text": "包まないセクション 裏がルダンス それそう"
+    },
+    {
+     "t": 11.06,
+     "text": "わかんない わかんない 見わかんない 優勢が 深夜 渋谷は スクランベー 吐息が 吸い込む"
+    },
+    {
+     "t": 18.44,
+     "text": "不意の下 笑い終え もうどっかに 消えちゃいたい"
+    },
+    {
+     "t": 22.18,
+     "text": "目継ぐ光 星抜けて痛み"
+    },
+    {
+     "t": 25.78,
+     "text": "蒸し入り出して 風になる"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 0,
+     "score": 77.8
+    },
+    {
+     "t": 2.0,
+     "line": 1,
+     "score": 84.2
+    },
+    {
+     "t": 3.66,
+     "line": 2,
+     "score": 83.7
+    },
+    {
+     "t": 7.52,
+     "line": 3,
+     "score": 61.5
+    },
+    {
+     "t": 9.62,
+     "line": 4,
+     "score": 75.0
+    },
+    {
+     "t": 11.06,
+     "line": 5,
+     "score": 81.0
+    },
+    {
+     "t": 14.7,
+     "line": 6,
+     "score": 69.2
+    },
+    {
+     "t": 16.66,
+     "line": 7,
+     "score": 55.6
+    },
+    {
+     "t": 18.85,
+     "line": 8,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 20.42,
+     "line": 9,
+     "score": 78.6
+    },
+    {
+     "t": 22.1,
+     "line": 10,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 23.88,
+     "line": 11,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 25.71,
+     "line": 12,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 28.08,
+     "line": 13,
+     "peer": true
+    }
+   ],
+   "confidence": 74.1,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 0,
+      "score": 77.8
+     },
+     {
+      "t": 2.0,
+      "line": 1,
+      "score": 84.2
+     },
+     {
+      "t": 3.66,
+      "line": 2,
+      "score": 83.7
+     },
+     {
+      "t": 7.52,
+      "line": 3,
+      "score": 61.5
+     },
+     {
+      "t": 9.62,
+      "line": 4,
+      "score": 75.0
+     },
+     {
+      "t": 11.06,
+      "line": 5,
+      "score": 81.0
+     },
+     {
+      "t": 14.7,
+      "line": 6,
+      "score": 69.2
+     },
+     {
+      "t": 16.66,
+      "line": 7,
+      "score": 55.6
+     },
+     {
+      "t": 18.44,
+      "line": 8,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 20.42,
+      "line": 9,
+      "score": 78.6
+     },
+     {
+      "t": 22.18,
+      "line": 10,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 24.1,
+      "line": 11,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 26.1,
+      "line": 12,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 27.82,
+      "line": 13,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "A",
+    "confidence": 74.1,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 0,
+     "score": 77.8
+    },
+    {
+     "t": 2.0,
+     "line": 1,
+     "score": 84.2
+    },
+    {
+     "t": 3.66,
+     "line": 2,
+     "score": 83.7
+    },
+    {
+     "t": 7.52,
+     "line": 3,
+     "score": 61.5
+    },
+    {
+     "t": 9.62,
+     "line": 4,
+     "score": 75.0
+    },
+    {
+     "t": 11.06,
+     "line": 5,
+     "score": 81.0
+    },
+    {
+     "t": 14.7,
+     "line": 6,
+     "score": 69.2
+    },
+    {
+     "t": 16.66,
+     "line": 7,
+     "score": 55.6
+    },
+    {
+     "t": 18.85,
+     "line": 8,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 20.42,
+     "line": 9,
+     "score": 78.6
+    },
+    {
+     "t": 22.1,
+     "line": 10,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 23.88,
+     "line": 11,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 25.71,
+     "line": 12,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 27.81,
+     "line": 13,
+     "score": 50.0,
+     "est": true
+    }
+   ],
+   "pairs": [
+    {
+     "v": "MC_wx5AzH6I",
+     "off": -25.824,
+     "sim": 0.995,
+     "n": 1069,
+     "lo": 25.824,
+     "hi": 34.208,
+     "ok": [
+      [
+       784,
+       1068
+      ]
+     ]
+    },
+    {
+     "v": "NxaWvCrE1eo",
+     "off": -0.128,
+     "sim": 0.998,
+     "n": 1069,
+     "lo": 0.128,
+     "hi": 33.44,
+     "ok": [
+      [
+       0,
+       1067
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "MC_wx5AzH6I",
+      "offset": -25.82,
+      "sim": 0.995
+     }
+    ],
+    "coverage": 0.25,
+    "songChanged": false
+   }
+  },
+  "3EcW8XtkFrI": {
+   "videoId": "3EcW8XtkFrI",
+   "title": "にしな「ただいまそかり」teaser #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 22.2,
+   "transcript": [],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [],
+   "confidence": 0,
+   "needsReview": [
+    "anchors<2",
+    "low_align",
+    "low_song_score"
+   ],
+   "grade": "C",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [],
+    "grade": "C",
+    "confidence": 0,
+    "needsReview": [
+     "anchors<2",
+     "low_align",
+     "low_song_score"
+    ]
+   },
+   "base": []
+  },
+  "ajrz9VVP_ns": {
+   "videoId": "ajrz9VVP_ns",
+   "title": "にしな ただいまそかり ライブ #にしな #nishina #ただいまそかり #ライブ #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 41.1,
+   "transcript": [],
+   "versionType": "live",
+   "conflict": false,
+   "anchors": [],
+   "confidence": 0,
+   "needsReview": [
+    "anchors<2",
+    "low_align",
+    "low_song_score"
+   ],
+   "grade": "C",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [],
+    "grade": "C",
+    "confidence": 0,
+    "needsReview": [
+     "anchors<2",
+     "low_align",
+     "low_song_score"
+    ]
+   },
+   "base": []
+  },
+  "NxaWvCrE1eo": {
+   "videoId": "NxaWvCrE1eo",
+   "title": "若気の至りぽっかり心空いたり病んだり #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 64.3
+    },
+    {
+     "songId": "nishina-one-room",
+     "score": 29.2
+    },
+    {
+     "songId": "nishina-yoru-ni-natte",
+     "score": 28.6
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 33.3,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "このこと 反動 満喫して クリーダムは 影のいたり ぼっかり 心はいたり アンダリ"
+    },
+    {
+     "t": 7.4,
+     "text": "包まないセクション ブラガルダンとそれぞう"
+    },
+    {
+     "t": 11.24,
+     "text": "わかんない わかんない 見わかんない 優勢かしや 渋谷はスクランデ 吐息が吸い込む"
+    },
+    {
+     "t": 18.32,
+     "text": "不意のして 笑い終え 何処かに消えちゃいたい"
+    },
+    {
+     "t": 22.0,
+     "text": "雨積る光 星抜けて 痛み 蒸し出して 風になる"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 0,
+     "score": 77.8
+    },
+    {
+     "t": 1.88,
+     "line": 1,
+     "score": 84.2
+    },
+    {
+     "t": 3.54,
+     "line": 2,
+     "score": 81.8
+    },
+    {
+     "t": 7.4,
+     "line": 3,
+     "score": 58.3
+    },
+    {
+     "t": 9.08,
+     "line": 4,
+     "score": 61.5
+    },
+    {
+     "t": 11.24,
+     "line": 5,
+     "score": 81.0
+    },
+    {
+     "t": 14.24,
+     "line": 6,
+     "score": 72.0
+    },
+    {
+     "t": 16.52,
+     "line": 7,
+     "score": 55.6
+    },
+    {
+     "t": 18.8,
+     "line": 8,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 20.44,
+     "line": 9,
+     "score": 57.1
+    },
+    {
+     "t": 22.0,
+     "line": 10,
+     "score": 62.5
+    },
+    {
+     "t": 23.78,
+     "line": 11,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 25.61,
+     "line": 12,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 27.96,
+     "line": 13,
+     "peer": true
+    }
+   ],
+   "confidence": 69.2,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 0,
+      "score": 77.8
+     },
+     {
+      "t": 1.88,
+      "line": 1,
+      "score": 84.2
+     },
+     {
+      "t": 3.54,
+      "line": 2,
+      "score": 81.8
+     },
+     {
+      "t": 7.4,
+      "line": 3,
+      "score": 58.3
+     },
+     {
+      "t": 9.08,
+      "line": 4,
+      "score": 61.5
+     },
+     {
+      "t": 11.24,
+      "line": 5,
+      "score": 81.0
+     },
+     {
+      "t": 14.24,
+      "line": 6,
+      "score": 72.0
+     },
+     {
+      "t": 16.52,
+      "line": 7,
+      "score": 55.6
+     },
+     {
+      "t": 18.32,
+      "line": 8,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 20.44,
+      "line": 9,
+      "score": 57.1
+     },
+     {
+      "t": 22.0,
+      "line": 10,
+      "score": 62.5
+     },
+     {
+      "t": 24.1,
+      "line": 11,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 25.98,
+      "line": 12,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 27.66,
+      "line": 13,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "A",
+    "confidence": 69.2,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 0,
+     "score": 77.8
+    },
+    {
+     "t": 1.88,
+     "line": 1,
+     "score": 84.2
+    },
+    {
+     "t": 3.54,
+     "line": 2,
+     "score": 81.8
+    },
+    {
+     "t": 7.4,
+     "line": 3,
+     "score": 58.3
+    },
+    {
+     "t": 9.08,
+     "line": 4,
+     "score": 61.5
+    },
+    {
+     "t": 11.24,
+     "line": 5,
+     "score": 81.0
+    },
+    {
+     "t": 14.24,
+     "line": 6,
+     "score": 72.0
+    },
+    {
+     "t": 16.52,
+     "line": 7,
+     "score": 55.6
+    },
+    {
+     "t": 18.8,
+     "line": 8,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 20.44,
+     "line": 9,
+     "score": 57.1
+    },
+    {
+     "t": 22.0,
+     "line": 10,
+     "score": 62.5
+    },
+    {
+     "t": 23.78,
+     "line": 11,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 25.61,
+     "line": 12,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 27.71,
+     "line": 13,
+     "score": 50.0,
+     "est": true
+    }
+   ],
+   "pairs": [
+    {
+     "v": "MC_wx5AzH6I",
+     "off": -25.696,
+     "sim": 0.998,
+     "n": 1041,
+     "lo": 25.696,
+     "hi": 33.312,
+     "ok": [
+      [
+       780,
+       1040
+      ]
+     ]
+    },
+    {
+     "v": "botZocn6jWM",
+     "off": 0.128,
+     "sim": 0.998,
+     "n": 1041,
+     "lo": 0.0,
+     "hi": 33.312,
+     "ok": [
+      [
+       0,
+       1040
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "MC_wx5AzH6I",
+      "offset": -25.7,
+      "sim": 0.998
+     }
+    ],
+    "coverage": 0.23,
+    "songChanged": false
+   }
+  },
+  "0TSLV9O0LsM": {
+   "videoId": "0TSLV9O0LsM",
+   "title": "Your lucky nishina track next week!? #にしな #nishina",
+   "queueSongId": "nishina-weekly",
+   "matchMethod": "review",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-kyou-mo-kyou-tote-remix",
+     "score": 47.4
+    },
+    {
+     "songId": "nishina-wawon",
+     "score": 44.8
+    },
+    {
+     "songId": "nishina-yoru-ni-natte",
+     "score": 28.1
+    }
+   ],
+   "songId": "nishina-wawon",
+   "duration": 36.0,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "ガーマンカートで3"
+    },
+    {
+     "t": 2.68,
+     "text": "恋と愛の仕掛けが嫌いな奴の話とは本気アニメはどう使ってよダメ?"
+    },
+    {
+     "t": 6.22,
+     "text": "ツボムラとか悪魔せずそもそこ散る話を掃除の道々"
+    },
+    {
+     "t": 9.2,
+     "text": "でも一番リデイ!"
+    },
+    {
+     "t": 10.08,
+     "text": "Everyday!"
+    },
+    {
+     "t": 10.66,
+     "text": "オーカチュウ!"
+    },
+    {
+     "t": 12.64,
+     "text": "愛中は少し暮らしまって"
+    },
+    {
+     "t": 15.8,
+     "text": "僕も僕もパトモシッテ"
+    },
+    {
+     "t": 18.48,
+     "text": "悲しみは僕もパトモシッテ"
+    },
+    {
+     "t": 21.78,
+     "text": "I love you"
+    },
+    {
+     "t": 23.06,
+     "text": "失った分難しくなって"
+    },
+    {
+     "t": 26.08,
+     "text": "大人になった分わからなくなったけど"
+    },
+    {
+     "t": 29.36,
+     "text": "でしょ何も出しなくとじゃない"
+    },
+    {
+     "t": 32.2,
+     "text": "本当は多分誰にもわからない"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 13.06,
+     "line": 0,
+     "peer": true
+    },
+    {
+     "t": 15.24,
+     "line": 1,
+     "peer": true
+    },
+    {
+     "t": 18.02,
+     "line": 2,
+     "peer": true
+    },
+    {
+     "t": 20.95,
+     "line": 3,
+     "peer": true
+    },
+    {
+     "t": 23.31,
+     "line": 4,
+     "peer": true
+    },
+    {
+     "t": 26.38,
+     "line": 5,
+     "peer": true
+    },
+    {
+     "t": 29.57,
+     "line": 6,
+     "peer": true
+    },
+    {
+     "t": 32.2,
+     "line": 7,
+     "peer": true
+    }
+   ],
+   "confidence": 0,
+   "needsReview": [
+    "no_song",
+    "not_single_song"
+   ],
+   "grade": "C",
+   "gradeBeforeNonsong": "C",
+   "nonSong": [
+    "title"
+   ],
+   "asr": {
+    "songId": null,
+    "anchors": [],
+    "grade": "C",
+    "confidence": 0,
+    "needsReview": [
+     "no_song",
+     "not_single_song"
+    ],
+    "nonSong": [
+     "title"
+    ],
+    "gradeBeforeNonsong": "C"
+   },
+   "base": [],
+   "pairs": [
+    {
+     "v": "7U4aD7BiYMA",
+     "off": -12.896,
+     "sim": 0.995,
+     "n": 1125,
+     "lo": 12.896,
+     "hi": 35.775999999999996,
+     "ok": [
+      [
+       380,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "ADk3Qpd1foA",
+     "off": -12.224,
+     "sim": 0.991,
+     "n": 1125,
+     "lo": 12.224,
+     "hi": 36.0,
+     "ok": [
+      [
+       359,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "z-MxxQrpDrE",
+     "off": -11.968,
+     "sim": 0.995,
+     "n": 1125,
+     "lo": 11.968,
+     "hi": 36.0,
+     "ok": [
+      [
+       351,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "mlXamoS3RGI",
+     "off": -11.264,
+     "sim": 0.985,
+     "n": 1125,
+     "lo": 11.264,
+     "hi": 36.0,
+     "ok": [
+      [
+       344,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "eDOzHPSr5xg",
+     "off": -12.288,
+     "sim": 0.994,
+     "n": 1125,
+     "lo": 12.288,
+     "hi": 35.647999999999996,
+     "ok": [
+      [
+       361,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "rsOdQeVfl-4",
+     "off": -12.576,
+     "sim": 0.995,
+     "n": 1125,
+     "lo": 12.576,
+     "hi": 35.84,
+     "ok": [
+      [
+       370,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "lnGlarrf7ms",
+     "off": -12.224,
+     "sim": 0.996,
+     "n": 1125,
+     "lo": 12.224,
+     "hi": 35.391999999999996,
+     "ok": [
+      [
+       359,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "pV0nYiIM--4",
+     "off": -12.224,
+     "sim": 0.994,
+     "n": 1125,
+     "lo": 12.224,
+     "hi": 36.0,
+     "ok": [
+      [
+       359,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "ydhIRHODOoM",
+     "off": -12.128,
+     "sim": 0.995,
+     "n": 1125,
+     "lo": 12.128,
+     "hi": 35.232,
+     "ok": [
+      [
+       356,
+       1123
+      ]
+     ]
+    },
+    {
+     "v": "3BHUCypuD_8",
+     "off": -12.16,
+     "sim": 0.994,
+     "n": 1125,
+     "lo": 12.16,
+     "hi": 35.456,
+     "ok": [
+      [
+       357,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "xUdlD49rjxY",
+     "off": -12.416,
+     "sim": 0.998,
+     "n": 1125,
+     "lo": 12.416,
+     "hi": 35.488,
+     "ok": [
+      [
+       365,
+       1124
+      ]
+     ]
+    },
+    {
+     "v": "N6uGeaN5MKU",
+     "off": -12.032,
+     "sim": 0.996,
+     "n": 1125,
+     "lo": 12.032,
+     "hi": 35.68,
+     "ok": [
+      [
+       353,
+       1124
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "7U4aD7BiYMA",
+      "offset": -12.9,
+      "sim": 0.995
+     },
+     {
+      "videoId": "ADk3Qpd1foA",
+      "offset": -12.22,
+      "sim": 0.991
+     },
+     {
+      "videoId": "z-MxxQrpDrE",
+      "offset": -11.97,
+      "sim": 0.995
+     },
+     {
+      "videoId": "mlXamoS3RGI",
+      "offset": -11.26,
+      "sim": 0.985
+     },
+     {
+      "videoId": "eDOzHPSr5xg",
+      "offset": -12.29,
+      "sim": 0.994
+     },
+     {
+      "videoId": "rsOdQeVfl-4",
+      "offset": -12.58,
+      "sim": 0.995
+     },
+     {
+      "videoId": "lnGlarrf7ms",
+      "offset": -12.22,
+      "sim": 0.996
+     },
+     {
+      "videoId": "pV0nYiIM--4",
+      "offset": -12.22,
+      "sim": 0.994
+     },
+     {
+      "videoId": "ydhIRHODOoM",
+      "offset": -12.13,
+      "sim": 0.995
+     },
+     {
+      "videoId": "3BHUCypuD_8",
+      "offset": -12.16,
+      "sim": 0.994
+     },
+     {
+      "videoId": "xUdlD49rjxY",
+      "offset": -12.42,
+      "sim": 0.998
+     },
+     {
+      "videoId": "N6uGeaN5MKU",
+      "offset": -12.03,
+      "sim": 0.996
+     }
+    ],
+    "coverage": 0.69,
+    "songChanged": true
+   }
+  },
+  "nvB2RytC9f8": {
+   "videoId": "nvB2RytC9f8",
+   "title": "🎤にしな ホールツアー2027 #にしな #nishina #ツアー",
+   "queueSongId": null,
+   "matchMethod": "out_of_catalog",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 70.8
+    },
+    {
+     "songId": "nishina-slow-motion",
+     "score": 33.3
+    },
+    {
+     "songId": "nishina-one-room",
+     "score": 33.3
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 15.7,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "きっと無いとこ 癒しとこ 身に食いとこ ぜんぶして"
+    },
+    {
+     "t": 8.0,
+     "text": "怖いとこ 優しいとこ 恥ずかしいとこ ぜんぶ ぜんぶ"
+    }
+   ],
+   "versionType": "live",
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 37,
+     "score": 57.1
+    },
+    {
+     "t": 2.53,
+     "line": 38,
+     "peer": true
+    },
+    {
+     "t": 4.19,
+     "line": 39,
+     "peer": true
+    },
+    {
+     "t": 7.99,
+     "line": 40,
+     "peer": true
+    },
+    {
+     "t": 9.76,
+     "line": 41,
+     "peer": true
+    },
+    {
+     "t": 11.66,
+     "line": 42,
+     "peer": true
+    }
+   ],
+   "confidence": 60.3,
+   "needsReview": [
+    "low_align",
+    "not_single_song",
+    "event_title"
+   ],
+   "grade": "C",
+   "gradeBeforeNonsong": "C",
+   "nonSong": [
+    "title"
+   ],
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 37,
+      "score": 57.1
+     },
+     {
+      "t": 9.08,
+      "line": 38,
+      "score": 57.1
+     },
+     {
+      "t": 12.02,
+      "line": 40,
+      "score": 66.7
+     },
+     {
+      "t": 13.94,
+      "line": 41,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "C",
+    "confidence": 60.3,
+    "needsReview": [
+     "low_align",
+     "not_single_song"
+    ],
+    "nonSong": [
+     "title"
+    ],
+    "gradeBeforeNonsong": "C"
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 37,
+     "score": 57.1
+    },
+    {
+     "t": 9.08,
+     "line": 38,
+     "score": 57.1
+    },
+    {
+     "t": 12.02,
+     "line": 40,
+     "score": 66.7
+    },
+    {
+     "t": 13.79,
+     "line": 41,
+     "score": 50.0,
+     "est": true
+    }
+   ],
+   "pairs": [
+    {
+     "v": "puZkJenVF1Q",
+     "off": -0.448,
+     "sim": 0.994,
+     "n": 492,
+     "lo": 0.448,
+     "hi": 15.744,
+     "ok": [
+      [
+       0,
+       491
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "puZkJenVF1Q",
+      "offset": -0.45,
+      "sim": 0.994
+     }
+    ],
+    "coverage": 0.97,
+    "songChanged": false
+   }
   }
  }
 }
