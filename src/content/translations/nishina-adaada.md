@@ -511,7 +511,7 @@ coverImage: "/covers/nishina/hibi-sanman.jpg"
 
 > 我心裡一直有一個念頭：**「如果我用 Afrobeat 來唱，會變成什麼樣子？」**——所以我跟 Yaffle さん 說「我想試試 Afrobeat」，他就在錄音室裡跟我一起做了初稿（たたき）。我把它帶回去完成。
 
-**問**：拍子是 Afrobeat 系，但曲名和歌詞都很有和風。
+**問**：伴奏是 Afrobeat 的調子，但曲名和歌詞的和風味道很重呢。
 
 にしな：
 

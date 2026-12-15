@@ -407,4 +407,4 @@ coverImage: "/covers/nishina/1999.jpg"
 >
 > **願大家都能自由地到達任何想去的地方**。
 
-**出處**：[Spotify｜にしな「1999」Music+Talk](https://open.spotify.com/episode/7iJcJoi7PaLYrokyYxr84H)
+**出處**：[Spotify｜にしな「1999」Music+Talk](https://open.spotify.com/episode/7iJcJoi7PaLYrokyYxr84H)、[Real Sound｜にしな、一人で進むために選んだ“仲間”との別れ　旅立ちと自由への希望を託した「青藍遊泳」のバックストーリー](https://realsound.jp/2022/06/post-1052941_2.html)、[Real Sound｜にしな、ニューアルバムより新曲「青藍遊泳」MV公開　監督は林響太朗が担当](https://realsound.jp/2022/06/post-1053881.html)

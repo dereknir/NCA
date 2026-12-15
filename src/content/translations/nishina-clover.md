@@ -2,7 +2,7 @@
 title: "クローバー"
 artist: "にしな"
 album: "單曲"
-trackNumber: 2
+trackNumber: 1
 publishDate: 2026-06-03
 lyricist: ["にしな"]
 composer: ["にしな"]
@@ -32,13 +32,13 @@ coverImage: "/covers/nishina/clover.jpg"
 <div class="lyrics-line">
 <div class="romaji">kuchibue wo fukeba sora takaku hazunda</div>
 <div class="ja">口笛を吹けば空高く弾んだ</div>
-<div class="zh">只要吹起口哨 心就會在天空中高高彈跳</div>
+<div class="zh">一吹起口哨 哨音就高高彈上了天空</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">ashibumi naraseba hana ga waratta</div>
 <div class="ja">足踏み鳴らせば花が笑った</div>
-<div class="zh">只要踏響腳步 花兒就會綻放笑容</div>
+<div class="zh">一踏響腳步 花兒就笑了</div>
 </div>
 
 <div class="lyrics-line">
@@ -110,13 +110,13 @@ coverImage: "/covers/nishina/clover.jpg"
 <div class="lyrics-line">
 <div class="romaji">kuchibue wo fukeba sora takaku hazunda</div>
 <div class="ja">口笛を吹けば空高く弾んだ</div>
-<div class="zh">只要吹起口哨 心就會在天空中高高彈跳</div>
+<div class="zh">一吹起口哨 哨音就高高彈上了天空</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">ashibumi naraseba hana ga waratta</div>
 <div class="ja">足踏み鳴らせば花が笑った</div>
-<div class="zh">只要踏響腳步 花兒就會綻放笑容</div>
+<div class="zh">一踏響腳步 花兒就笑了</div>
 </div>
 
 <div class="lyrics-line">
@@ -202,13 +202,13 @@ coverImage: "/covers/nishina/clover.jpg"
 <div class="lyrics-line">
 <div class="romaji">kuchibue wo fukeba sora takaku hazunda</div>
 <div class="ja">口笛を吹けば空高く弾んだ</div>
-<div class="zh">只要吹起口哨 心就會在天空中高高彈跳</div>
+<div class="zh">一吹起口哨 哨音就高高彈上了天空</div>
 </div>
 
 <div class="lyrics-line">
 <div class="romaji">ashibumi naraseba hana ga waratta</div>
 <div class="ja">足踏み鳴らせば花が笑った</div>
-<div class="zh">只要踏響腳步 花兒就會綻放笑容</div>
+<div class="zh">一踏響腳步 花兒就笑了</div>
 </div>
 
 <div class="lyrics-line">
@@ -308,7 +308,7 @@ coverImage: "/covers/nishina/clover.jpg"
 
 ### 8. 幾個特別的翻譯選擇
 
-- **口笛を吹けば空高く弾んだ**：直譯是「一吹口哨，天空就高高地彈起來了」——「弾む」= 彈跳，但主體不明確。我把主體理解為「心情」——「心就會在天空中高高彈跳」，把抽象的欣喜具象化
+- **口笛を吹けば空高く弾んだ／足踏み鳴らせば花が笑った**：「〜ば…た」是過去的句型（那時一吹口哨就…），所以譯成「一…就…了」，而不是「只要…就會…」這種現在式的通則。「弾む」= 彈跳，歌詞沒有寫出是什麼在彈跳，最自然的讀法是口哨聲，所以譯成「哨音就高高彈上了天空」
 - **鼻歌**：「哼歌、無詞地哼旋律」，翻成「哼起歌」
 - **アーケード**：「拱廊、商店街的頂棚結構」，日本地方城市常見。翻成「商店街的拱廊」讓中文讀者能想像那個空間
 - **それなりの日**：非常口語的日文，直譯困難。「それなり」=「還算可以、就那樣」。翻成「普普通通」保留這個「不好不壞」的中間感

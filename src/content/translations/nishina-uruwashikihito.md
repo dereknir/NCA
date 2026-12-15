@@ -1,11 +1,12 @@
 ---
 title: "うるわしきひと"
 artist: "にしな"
-album: "單曲"
-trackNumber: 1
+album: "いきものがかり meets 2"
+trackNumber: 3
 publishDate: 2026-03-11
 lyricist: ["水野良樹"]
 composer: ["水野良樹"]
+arranger: ["松本ジュン"]
 tags: ["J-POP", "戀愛", "翻唱", "いきものがかり"]
 originalLang: ja
 coverImage: "/covers/nishina/uruwashikihito.jpg"
