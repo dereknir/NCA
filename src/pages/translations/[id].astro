@@ -225,7 +225,7 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
 
   <script is:inline>
     /* 把 ShortsShelf 塞到「歌詞 / 翻譯」H2 之前;
-       這是唯一的節點搬移,不改動 markdown 內容順序、不動翻譯筆記 H3 結構。
+       (另一處搬移是 markCoda 把筆記結尾的總結段包進卡片) 不改動 markdown 內容順序、不動翻譯筆記 H3 結構。
        VT 語義: 同文腳本跨頁不重跑 → 掛 astro:page-load (首載也會觸發), 函式冪等
        (mount 已移除就 return), 不另行立即呼叫以免首載跑兩次。 */
     (function () {
@@ -257,6 +257,32 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
       function markLines() {
         document.querySelectorAll('[data-song-content] .lyrics-line').forEach(function (el, i) { el.id = 'L' + (i + 1); el.tabIndex = -1; });
       }
+      // 翻譯筆記最後那段總結 (筆記區最後一條分隔線之後、「創作背景」之前) 包成一張「結語」卡片, 樣式見 global.css .tr-coda。
+      // md 原檔不動; 分隔線後面直接接標題 (沒有總結段) 的歌不包。冪等: 已經包過就 return
+      function markCoda() {
+        var prose = document.querySelector('[data-song-content]');
+        if (!prose || prose.querySelector('.tr-coda')) return;
+        var kids = Array.from(prose.children), start = -1, end = kids.length;
+        for (var i = 0; i < kids.length; i++) {
+          if (kids[i].tagName !== 'H2') continue;
+          var t = kids[i].textContent || '';
+          if (start < 0 && t.indexOf('翻譯筆記') >= 0) start = i;
+          else if (start >= 0 && t.indexOf('創作背景') >= 0) { end = i; break; }
+        }
+        if (start < 0) return;
+        var seg = kids.slice(start + 1, end);
+        while (seg.length && seg[seg.length - 1].tagName === 'HR') seg.pop();
+        var last = -1;
+        seg.forEach(function (el, j) { if (el.tagName === 'HR') last = j; });
+        var coda = seg.slice(last + 1);
+        if (last < 0 || !coda.length || /^H[1-6]$/.test(coda[0].tagName)) return;
+        var box = document.createElement('div');
+        box.className = 'tr-coda';
+        box.setAttribute('role', 'note');
+        box.setAttribute('aria-label', '結語');
+        seg[last].replaceWith(box);
+        coda.forEach(function (el) { box.appendChild(el); });
+      }
       var firstLoad = true;
       function jumpToLine() {
         var fromOutside = firstLoad && !(document.referrer && new URL(document.referrer).origin === location.origin);
@@ -283,7 +309,7 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
         if (els.length > 2) scrollBy(0, -120);   // 一大段的話從頂端往下留一點, 不要貼著上緣
         els[0].focus({ preventScroll: true });
       }
-      document.addEventListener('astro:page-load', function () { moveShelf(); markLang(); markLines(); jumpToLine(); });
+      document.addEventListener('astro:page-load', function () { moveShelf(); markLang(); markLines(); markCoda(); jumpToLine(); });
       addEventListener('hashchange', jumpToLine);
     })();
   </script>
