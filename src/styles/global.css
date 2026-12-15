@@ -121,6 +121,35 @@
   padding: 0 .08em;
 }
 
+/* 結語卡片: 翻譯筆記最後那段總結 (歌詞頁腳本 markCoda 包的)。
+   以前整句加粗 = 整句螢光筆, 一整段都在畫重點反而看不出是結論; 改成一張安靜的卡:
+   左邊一道金線、像素小標「結語」, 卡片裡的粗體不再畫螢光筆, 只留白字 */
+.prose[data-song-content] .tr-coda {
+  margin: 2.5rem 0 1.5rem;
+  padding: 1.25rem 1.5rem 1.25rem 1.75rem;
+  background: var(--sh-card);
+  border: 1px solid var(--sh-line);
+  border-left: 3px solid var(--sh-gold);
+  border-radius: 6px;
+}
+.prose[data-song-content] .tr-coda::before {
+  content: '結語';
+  display: block;
+  font: 12px var(--sh-px);
+  letter-spacing: .08em;
+  color: var(--sh-gold);
+  margin-bottom: .5rem;
+}
+.prose[data-song-content] .tr-coda :is(p, li) { color: var(--sh-ink); }
+/* 結語常是一句一行的寫法 (md 裡單換行): 卡片裡照原稿換行, 不併成一段 */
+.prose[data-song-content] .tr-coda p { white-space: pre-line; }
+.prose[data-song-content] .tr-coda p + p { margin-top: .75rem; }
+.prose[data-song-content] .tr-coda :is(p, li, blockquote) strong { background: none; padding: 0; color: #fff; }
+.prose[data-song-content] .tr-coda blockquote { margin: .75rem 0; }
+@media (max-width: 389px) {
+  .prose[data-song-content] .tr-coda { padding: 1rem 1rem 1rem 1.125rem; }
+}
+
 /* Lyrics section */
 /* 歌詞區: 比頁面亮一點點的深藍底, 字不用純白 — 讀久了不刺眼, 中文對比 ~9:1 (原本紫色漸層上只有 2~3.6:1) */
 .lyrics-section {
