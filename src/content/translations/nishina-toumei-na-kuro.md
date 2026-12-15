@@ -294,7 +294,6 @@ coverImage: "/covers/nishina/odds-and-ends.jpg"
 - 風格**黑暗系電子 + 華麗編曲**——「墮落華麗感」
 
 這首歌的音樂特徵，很可能有不少來自くじら：
-- 華爾滋般的三拍節奏（Shall we dance）
 - 老唱片的軋軋聲
 - 甜膩到危險的香水味
 - 醉後扭曲的舞會
