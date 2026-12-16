@@ -1,8 +1,8 @@
 ---
 title: "うるわしきひと"
 artist: "にしな"
-album: "いきものがかり meets 2"
-trackNumber: 3
+album: "feat."
+trackNumber: 7
 publishDate: 2026-03-11
 lyricist: ["水野良樹"]
 composer: ["水野良樹"]
