@@ -2,7 +2,7 @@
   "meta": {
     "source": "src/content/translations/*.md",
     "song_count": 51,
-    "total_lyric_lines": 2053,
+    "total_lyric_lines": 2056,
     "schema": {
       "song": {
         "id": "kebab-case filename stem (nishina-plum, nishina-1999)",
@@ -63,7 +63,7 @@
           "index": 2,
           "romaji": "osanaku warau yokogao wo hanbun terashite",
           "ja": "幼く笑う横顔を 半分照らして",
-          "zh": "照亮你那稚氣笑臉的一半"
+          "zh": "照亮你稚氣笑著的半邊側臉"
         },
         {
           "index": 3,
@@ -93,7 +93,7 @@
           "index": 7,
           "romaji": "hikatte tobichitte kowarete iku",
           "ja": "光って飛び散って壊れていく",
-          "zh": "閃耀著、飛散著、逐漸崩壞碎裂"
+          "zh": "閃耀著 飛散著 逐漸崩壞碎裂"
         },
         {
           "index": 8,
@@ -141,13 +141,13 @@
           "index": 15,
           "romaji": "hikatte tobichitte kowarete iku",
           "ja": "光って飛び散って 壊れていく",
-          "zh": "閃耀著、飛散著、逐漸崩壞碎裂"
+          "zh": "閃耀著 飛散著 逐漸崩壞碎裂"
         },
         {
           "index": 16,
           "romaji": "itsuka wa kitto sugu otozureru yoru no koto",
           "ja": "いつかはきっとすぐ訪れる夜のこと",
-          "zh": "關於那總有一天、必定很快就會到來的夜晚"
+          "zh": "關於那總有一天 必定很快就會到來的夜晚"
         },
         {
           "index": 17,
@@ -195,13 +195,13 @@
           "index": 24,
           "romaji": "dakishime kakae hoshi ni naru n darou",
           "ja": "抱きしめ抱え星になるんだろう",
-          "zh": "都會被緊緊擁抱著、環抱著 化作星星的吧"
+          "zh": "全都緊緊擁在懷裡 抱著它們化作星星的吧"
         },
         {
           "index": 25,
           "romaji": "hikatte tobichitte kowarete iku",
           "ja": "光って飛び散って壊れていく",
-          "zh": "閃耀著、飛散著、逐漸崩壞碎裂"
+          "zh": "閃耀著 飛散著 逐漸崩壞碎裂"
         },
         {
           "index": 26,
@@ -399,7 +399,7 @@
           "index": 23,
           "romaji": null,
           "ja": "君は Vivid love, vivid love, vivid love girl",
-          "zh": "妳是 Vivid love, vivid love, vivid love girl"
+          "zh": "你是 Vivid love, vivid love, vivid love girl"
         },
         {
           "index": 24,
@@ -423,7 +423,7 @@
           "index": 27,
           "romaji": null,
           "ja": "君を Give me now, give me now",
-          "zh": "將妳 Give me now, give me now"
+          "zh": "將你 Give me now, give me now"
         },
         {
           "index": 28,
@@ -567,7 +567,7 @@
           "index": 51,
           "romaji": null,
           "ja": "君を Give me now, give me now",
-          "zh": "將妳 Give me now, give me now"
+          "zh": "將你 Give me now, give me now"
         },
         {
           "index": 52,
@@ -591,7 +591,7 @@
           "index": 55,
           "romaji": "kainarasarenai",
           "ja": "飼い慣らされない",
-          "zh": "那股不被馴服的"
+          "zh": "不被馴服的"
         },
         {
           "index": 56,
@@ -615,7 +615,7 @@
           "index": 59,
           "romaji": null,
           "ja": "君は Vivid love, vivid love, vivid love girl",
-          "zh": "妳是 Vivid love, vivid love, vivid love girl"
+          "zh": "你是 Vivid love, vivid love, vivid love girl"
         },
         {
           "index": 60,
@@ -639,7 +639,7 @@
           "index": 63,
           "romaji": null,
           "ja": "君を Give me now, give me now",
-          "zh": "將妳 Give me now, give me now"
+          "zh": "將你 Give me now, give me now"
         }
       ],
       "lyric_line_count": 64
@@ -717,7 +717,7 @@
           "index": 8,
           "romaji": "itsu demo doko demo oose no mama ni beibi",
           "ja": "いつでもどこでも仰せのままにベイビ",
-          "zh": "隨時隨地都聽從妳的吩咐 Baby"
+          "zh": "隨時隨地都聽從你的吩咐 Baby"
         },
         {
           "index": 9,
@@ -729,7 +729,7 @@
           "index": 10,
           "romaji": "kimi no tame nara hora, san-byaku-roku-juu-go nichikan",
           "ja": "君の為ならほら、365日間",
-          "zh": "看吧 只要是為了妳 365 天我都願意"
+          "zh": "看吧 只要是為了你 365 天我都願意"
         },
         {
           "index": 11,
@@ -747,7 +747,7 @@
           "index": 13,
           "romaji": "aimai na kimi no henji",
           "ja": "曖昧な君の返事",
-          "zh": "妳那曖昧的回答"
+          "zh": "你那曖昧的回答"
         },
         {
           "index": 14,
@@ -759,19 +759,19 @@
           "index": 15,
           "romaji": "odoru you ni odoraseteiru",
           "ja": "踊るように踊らせている",
-          "zh": "彷彿在跳舞般 被妳玩弄於股掌之間"
+          "zh": "彷彿在跳舞般 被你玩弄於股掌之間"
         },
         {
           "index": 16,
           "romaji": "aitai na ima sugu ni",
           "ja": "アイタイな今すぐに",
-          "zh": "好想見妳啊 就是現在"
+          "zh": "好想見你啊 就是現在"
         },
         {
           "index": 17,
           "romaji": "aa ima wa muri da naa",
           "ja": "あー今は無理だなぁ",
-          "zh": "啊ー現在不行呢"
+          "zh": "啊——現在不行呢"
         },
         {
           "index": 18,
@@ -783,7 +783,7 @@
           "index": 19,
           "romaji": "itsu demo doko demo oose no mama ni beibi",
           "ja": "いつでもどこでも仰せのままにベイビ",
-          "zh": "隨時隨地都聽從妳的吩咐 Baby"
+          "zh": "隨時隨地都聽從你的吩咐 Baby"
         },
         {
           "index": 20,
@@ -795,7 +795,7 @@
           "index": 21,
           "romaji": "kimi no tame nara hora, san-byaku-roku-juu-go nichikan",
           "ja": "君の為ならほら、365日間",
-          "zh": "看吧 只要是為了妳 365 天我都願意"
+          "zh": "看吧 只要是為了你 365 天我都願意"
         },
         {
           "index": 22,
@@ -853,7 +853,7 @@
           "index": 1,
           "romaji": "guda guda shabette waratte te wo tsunaide",
           "ja": "ぐだぐだ喋って笑って手を繋いで",
-          "zh": "懶洋洋地聊天、笑著、牽著手"
+          "zh": "懶洋洋地聊天 笑著 牽著手"
         },
         {
           "index": 2,
@@ -961,25 +961,25 @@
           "index": 19,
           "romaji": "tonari de waratte kureta kara ima demo waraeru",
           "ja": "隣で笑ってくれたから 今でも笑える",
-          "zh": "但因為你在身旁對我微笑,所以到現在還笑得出來"
+          "zh": "但因為你在身旁對我微笑 所以到現在還笑得出來"
         },
         {
           "index": 20,
           "romaji": "magukappu watta no yurushitenai yo beibii",
           "ja": "マグカップ割ったの許してないよベイビー",
-          "zh": "把你馬克杯打破這件事我可還沒原諒你喔 Baby"
+          "zh": "你打破馬克杯這件事 我可還沒原諒你喔 Baby"
         },
         {
           "index": 21,
           "romaji": "kono mama ikeba kantan ni",
           "ja": "このままいけば簡単に",
-          "zh": "「如果這樣下去的話,我們感覺能很輕易地"
+          "zh": "如果這樣下去的話 我們以為能很輕易地"
         },
         {
           "index": 22,
           "romaji": "futari de shineru to omotteita ne",
           "ja": "2人で死ねると思っていたね",
-          "zh": "兩個人一起走到生命的盡頭呢」"
+          "zh": "兩個人一起走到生命的盡頭呢"
         },
         {
           "index": 23,
@@ -997,13 +997,13 @@
           "index": 25,
           "romaji": "sono toki ni nareba nan demo suru sa",
           "ja": "その時になればなんでもするさ",
-          "zh": "「等到了那一天,要我做什麼都可以啦"
+          "zh": "「等到了那一天 要我做什麼都可以啦」"
         },
         {
           "index": 26,
           "romaji": "uchuu ryokou demo ikou ka!",
           "ja": "宇宙旅行でもいこうか!",
-          "zh": "就算是宇宙旅行我們也一起去吧!」"
+          "zh": "「就算是宇宙旅行我們也一起去吧！」"
         },
         {
           "index": 27,
@@ -1015,25 +1015,25 @@
           "index": 28,
           "romaji": "tada ii hito wo enjireba dekiru",
           "ja": "ただいい人を演じればできる",
-          "zh": "發現只要扮演一個好人就能做到的"
+          "zh": "只要扮演一個好人就能做到的"
         },
         {
           "index": 29,
           "romaji": "koi gokko wo kurikaeshite omou",
           "ja": "恋ごっこを繰り返して思う",
-          "zh": "那些「戀愛遊戲」,在不斷重複之後我不禁想著"
+          "zh": "那些「戀愛遊戲」 在不斷重複之後我不禁想著"
         },
         {
           "index": 30,
           "romaji": "are ga koi datta no ka na",
           "ja": "あれが恋だったのかな",
-          "zh": "那段感情,就是戀愛了吧"
+          "zh": "那段感情 就是戀愛了吧"
         },
         {
           "index": 31,
           "romaji": "are ga koi datta no ka na",
           "ja": "あれが恋だったのかな",
-          "zh": "那段感情,原來就是戀愛啊"
+          "zh": "那段感情 就是戀愛了吧"
         },
         {
           "index": 32,
@@ -1045,13 +1045,13 @@
           "index": 33,
           "romaji": "amaetagari de guzu de tanki de",
           "ja": "甘えたがりで愚図で短気で",
-          "zh": "愛撒嬌、笨拙、脾氣又急"
+          "zh": "愛撒嬌 拖拖拉拉 脾氣又急"
         },
         {
           "index": 34,
           "romaji": "wasureppoi kara ongaku ni shitoku yo",
           "ja": "忘れっぽいから音楽にしとくよ",
-          "zh": "因為我很健忘,所以就把這一切寫成音樂吧"
+          "zh": "因為我很健忘 所以就把這一切寫成音樂吧"
         },
         {
           "index": 35,
@@ -1063,7 +1063,7 @@
           "index": 36,
           "romaji": "tsuzuku to omotteita tsuzuku to omotteita yo",
           "ja": "続くと思っていた 続くと思っていたよ",
-          "zh": "會一直持續下去,以為會一直持續下去的啊"
+          "zh": "會一直持續下去 以為會一直持續下去的啊"
         },
         {
           "index": 37,
@@ -1075,7 +1075,7 @@
           "index": 38,
           "romaji": "tsuzuku to omotteita tsuzuku to omotteita yo",
           "ja": "続くと思っていた 続くと思っていたよ",
-          "zh": "會一直持續下去,以為會一直持續下去的啊"
+          "zh": "會一直持續下去 以為會一直持續下去的啊"
         },
         {
           "index": 39,
@@ -1273,7 +1273,7 @@
           "index": 26,
           "romaji": "bonnou goto buttobou yo",
           "ja": "煩悩ごとぶっ飛ぼうよ",
-          "zh": "把煩惱全都拋到九霄雲外吧"
+          "zh": "連同煩惱一起衝上天吧"
         },
         {
           "index": 27,
@@ -1285,7 +1285,7 @@
           "index": 28,
           "romaji": "Ah, keeping on oide",
           "ja": "Ah, keeping on おいで",
-          "zh": "Ah, keeping on 來吧"
+          "zh": "Ah keeping on 來吧"
         },
         {
           "index": 29,
@@ -1554,7 +1554,7 @@
           "index": 21,
           "romaji": "jikan wa boku wo ubai satteku",
           "ja": "時間は僕を奪い去ってく",
-          "zh": "時間將我無情地奪走"
+          "zh": "時間將我奪走"
         },
         {
           "index": 22,
@@ -1614,7 +1614,7 @@
           "index": 31,
           "romaji": null,
           "ja": "Every day every night",
-          "zh": "Every day every night"
+          "zh": "每一天 每一夜"
         },
         {
           "index": 32,
@@ -1644,7 +1644,7 @@
           "index": 36,
           "romaji": "sono saki no asayake wo dakishime tsuzukete iru",
           "ja": "その先の朝焼けを抱きしめ続けている",
-          "zh": "我都會繼續擁抱著那前方的晨曦"
+          "zh": "都一直擁抱著那前方的晨曦"
         }
       ],
       "lyric_line_count": 37
@@ -1655,7 +1655,7 @@
       "artist": "にしな",
       "album": "單曲",
       "album_year": null,
-      "track_number": "2",
+      "track_number": "1",
       "publish_date": "2026-06-03",
       "lyricist": [
         "にしな"
@@ -1679,19 +1679,19 @@
           "index": 0,
           "romaji": "kuchibue wo fukeba sora takaku hazunda",
           "ja": "口笛を吹けば空高く弾んだ",
-          "zh": "只要吹起口哨,心就會在天空中高高彈跳"
+          "zh": "一吹起口哨 哨音就高高彈上了天空"
         },
         {
           "index": 1,
           "romaji": "ashibumi naraseba hana ga waratta",
           "ja": "足踏み鳴らせば花が笑った",
-          "zh": "只要踏響腳步,花兒就會綻放笑容"
+          "zh": "一踏響腳步 花兒就笑了"
         },
         {
           "index": 2,
           "romaji": "ano shirotsumekusa no ashimoto ni kuroobaa",
           "ja": "あの白詰草の足元にクローバー",
-          "zh": "在那白三葉草的腳邊,長著幸運草"
+          "zh": "在那白三葉草的腳邊 長著幸運草"
         },
         {
           "index": 3,
@@ -1703,7 +1703,7 @@
           "index": 4,
           "romaji": "kaerimichi no yuugure yuuhan no nioi",
           "ja": "帰り道の夕暮れ 夕飯の匂い",
-          "zh": "回家路上的晚霞,晚餐飄來的香氣"
+          "zh": "回家路上的晚霞 晚餐飄來的香氣"
         },
         {
           "index": 5,
@@ -1721,13 +1721,13 @@
           "index": 7,
           "romaji": "ano hi no jibun wo futo omoiukabete imasu",
           "ja": "あの日の自分をふと思い浮かべています",
-          "zh": "讓我忽然想起了那一天的自己"
+          "zh": "我忽然想起了那一天的自己"
         },
         {
           "index": 8,
           "romaji": "akogaretari kurabetetari",
           "ja": "憧れたり 比べてたり",
-          "zh": "曾經去憧憬、曾經去比較"
+          "zh": "曾經去憧憬 曾經去比較"
         },
         {
           "index": 9,
@@ -1739,31 +1739,31 @@
           "index": 10,
           "romaji": "koi wo shitari yume wo mitari",
           "ja": "恋をしたり 夢を見たり",
-          "zh": "但也談了場戀愛、做了些夢想"
+          "zh": "但也談了場戀愛 做了些夢想"
         },
         {
           "index": 11,
           "romaji": "aa wasureteita",
           "ja": "あぁ 忘れていた",
-          "zh": "啊啊,我差點都忘了呢"
+          "zh": "啊啊 我都忘了呢"
         },
         {
           "index": 12,
           "romaji": "kuchibue wo fukeba sora takaku hazunda",
           "ja": "口笛を吹けば空高く弾んだ",
-          "zh": "只要吹起口哨,心就會在天空中高高彈跳"
+          "zh": "一吹起口哨 哨音就高高彈上了天空"
         },
         {
           "index": 13,
           "romaji": "ashibumi naraseba hana ga waratta",
           "ja": "足踏み鳴らせば花が笑った",
-          "zh": "只要踏響腳步,花兒就會綻放笑容"
+          "zh": "一踏響腳步 花兒就笑了"
         },
         {
           "index": 14,
           "romaji": "ano shirotsumekusa no ashimoto ni kuroobaa",
           "ja": "あの白詰草の足元にクローバー",
-          "zh": "在那白三葉草的腳邊,長著幸運草"
+          "zh": "在那白三葉草的腳邊 長著幸運草"
         },
         {
           "index": 15,
@@ -1781,13 +1781,13 @@
           "index": 17,
           "romaji": "bokura wa mata ne to te wo furikaeshi susumu",
           "ja": "僕らはまたねと手を振り返し進む",
-          "zh": "我們會揮著手回敬一句「下次見」,然後繼續前進"
+          "zh": "我們會揮著手回敬一句「下次見」 然後繼續前進"
         },
         {
           "index": 18,
           "romaji": "aakeedo wo nuke atarashii biru",
           "ja": "アーケードを抜け 新しいビル",
-          "zh": "穿過商店街的拱廊,映入眼簾的新大樓"
+          "zh": "穿過商店街的拱廊 映入眼簾的新大樓"
         },
         {
           "index": 19,
@@ -1799,31 +1799,31 @@
           "index": 20,
           "romaji": "tsumazuita hi mo sorenari no hi mo",
           "ja": "つまづいた日も それなりの日も",
-          "zh": "無論是跌倒受挫的日子,還是普普通通的日子"
+          "zh": "無論是跌倒受挫的日子 還是普普通通的日子"
         },
         {
           "index": 21,
           "romaji": "hora mata ashita",
           "ja": "ほらまた明日",
-          "zh": "你看,明天依然會到來"
+          "zh": "你看 明天依然會到來"
         },
         {
           "index": 22,
           "romaji": "hanauta fukaseba kaze soyogi asonda",
           "ja": "鼻歌吹かせば風そよぎ遊んだ",
-          "zh": "只要哼起歌,微風就會在一旁嬉戲"
+          "zh": "只要哼起歌 微風就會在一旁嬉戲"
         },
         {
           "index": 23,
           "romaji": "rararara koe ni sureba kanau ki ga shita",
           "ja": "ラララ声にすれば叶う気がした",
-          "zh": "啦啦啦,只要唱出聲,就覺得願望能夠實現"
+          "zh": "啦啦啦 只要唱出聲 就覺得願望能夠實現"
         },
         {
           "index": 24,
           "romaji": "ano kumoma no saki ni aoku sunda sora",
           "ja": "あの雲間の先に青く澄んだ空",
-          "zh": "在那雲隙的前方,是一片蔚藍清澈的天空"
+          "zh": "在那雲隙的前方 是一片蔚藍清澈的天空"
         },
         {
           "index": 25,
@@ -1835,19 +1835,19 @@
           "index": 26,
           "romaji": "kuchibue wo fukeba sora takaku hazunda",
           "ja": "口笛を吹けば空高く弾んだ",
-          "zh": "只要吹起口哨,心就會在天空中高高彈跳"
+          "zh": "一吹起口哨 哨音就高高彈上了天空"
         },
         {
           "index": 27,
           "romaji": "ashibumi naraseba hana ga waratta",
           "ja": "足踏み鳴らせば花が笑った",
-          "zh": "只要踏響腳步,花兒就會綻放笑容"
+          "zh": "一踏響腳步 花兒就笑了"
         },
         {
           "index": 28,
           "romaji": "ano shirotsumekusa no ashimoto ni kuroobaa",
           "ja": "あの白詰草の足元にクローバー",
-          "zh": "在那白三葉草的腳邊,長著幸運草"
+          "zh": "在那白三葉草的腳邊 長著幸運草"
         },
         {
           "index": 29,
@@ -2020,7 +2020,7 @@
           "index": 21,
           "romaji": "aimai na aizuchi, oo taikutsu sou jan... MAZUI!",
           "ja": "曖昧な相槌、おー退屈そうじゃん... MAZUI!",
-          "zh": "含糊的附和 喔ー看起來好無聊嘛... 不妙（MAZUI）！"
+          "zh": "含糊的附和 喔——看起來好無聊嘛... 不妙（MAZUI）！"
         },
         {
           "index": 22,
@@ -2032,7 +2032,7 @@
           "index": 23,
           "romaji": "daitai sou ja nai, hokorobi",
           "ja": "大体そうじゃない、綻び",
-          "zh": "大抵不是那樣吧 破綻百出"
+          "zh": "大抵不是那樣吧 破綻"
         },
         {
           "index": 24,
@@ -2116,7 +2116,7 @@
           "index": 37,
           "romaji": "hahhahaa waracchaou",
           "ja": "はっははー笑っちゃおう",
-          "zh": "哈哈哈ー就一笑置之吧"
+          "zh": "哈哈哈——就一笑置之吧"
         },
         {
           "index": 38,
@@ -2282,7 +2282,7 @@
           "index": 11,
           "romaji": "naichau tokoro ga suki yo",
           "ja": "泣いちゃう所が好きよ",
-          "zh": "反而自己哭出來的這一點 我曾是很喜歡的喔"
+          "zh": "反而自己哭出來的這一點 我很喜歡喔"
         },
         {
           "index": 12,
@@ -2384,7 +2384,7 @@
           "index": 28,
           "romaji": "koi wo yasashiku fuki-kesu yoru woo, woo, woo, woo",
           "ja": "恋を優しく吹き消す夜 woo, woo, woo, woo",
-          "zh": "溫柔地將這段戀情吹熄的夜晚 woo, woo, woo, woo"
+          "zh": "溫柔地將這段戀情吹熄的夜晚 woo woo woo woo"
         }
       ],
       "lyric_line_count": 29
@@ -2425,13 +2425,13 @@
           "index": 1,
           "romaji": "yorokobu you ni naite misete ageru",
           "ja": "喜ぶように泣いてみせてあげる",
-          "zh": "我會裝作歡喜地哭泣給你看"
+          "zh": "我會哭給你看 好讓你歡喜"
         },
         {
           "index": 2,
           "romaji": "yoru wa hakanaku ikiru ni nagai",
           "ja": "夜は儚く生きるに長い",
-          "zh": "夜晚太過虛幻 卻又漫長得足以生存"
+          "zh": "夜晚太過虛幻 要度過卻又漫長"
         },
         {
           "index": 3,
@@ -2467,13 +2467,13 @@
           "index": 8,
           "romaji": null,
           "ja": "Don't cry, dear child",
-          "zh": "Don't cry, dear child"
+          "zh": "別哭 親愛的孩子"
         },
         {
           "index": 9,
           "romaji": null,
           "ja": "You'll be loved a lot",
-          "zh": "You'll be loved a lot"
+          "zh": "你會被深深愛著"
         },
         {
           "index": 10,
@@ -2557,7 +2557,7 @@
           "index": 23,
           "romaji": "tada tadashiku tooi sora wo",
           "ja": "ただ正しく遠い空を",
-          "zh": "只因為對那正確且遙遠的天空"
+          "zh": "只是對那正確且遙遠的天空"
         },
         {
           "index": 24,
@@ -2569,13 +2569,13 @@
           "index": 25,
           "romaji": null,
           "ja": "Don't cry, dear child",
-          "zh": "Don't cry, dear child"
+          "zh": "別哭 親愛的孩子"
         },
         {
           "index": 26,
           "romaji": null,
           "ja": "I'll be loved a lot",
-          "zh": "I'll be loved a lot"
+          "zh": "我會被深深愛著"
         },
         {
           "index": 27,
@@ -2665,7 +2665,7 @@
           "index": 2,
           "romaji": "kinenbi yori tanjoubi yori",
           "ja": "記念日より誕生日より",
-          "zh": "比起紀念日、比起生日"
+          "zh": "比起紀念日 比起生日"
         },
         {
           "index": 3,
@@ -2677,7 +2677,7 @@
           "index": 4,
           "romaji": "kenka hitotsu mo dekinakatta",
           "ja": "喧嘩一つもできなかった",
-          "zh": "我們連一次架都沒吵過"
+          "zh": "我們連一次架都沒能吵過"
         },
         {
           "index": 5,
@@ -2701,7 +2701,7 @@
           "index": 8,
           "romaji": "tada tonari wa watashi ja nai",
           "ja": "ただ 隣は私じゃない",
-          "zh": "只是 你身旁的那個人已經不是我了"
+          "zh": "只是 你身旁的那個人不是我"
         },
         {
           "index": 9,
@@ -2725,7 +2725,7 @@
           "index": 12,
           "romaji": "meiku mo kaminoke mo",
           "ja": "メイクも髪の毛も",
-          "zh": "無論是妝容、頭髮"
+          "zh": "無論是妝容 頭髮"
         },
         {
           "index": 13,
@@ -2931,7 +2931,7 @@
           "index": 4,
           "romaji": "kimi to nara daijoubu",
           "ja": "君となら大丈夫",
-          "zh": "只要有你,就沒問題"
+          "zh": "只要有你 就沒問題"
         },
         {
           "index": 5,
@@ -2943,13 +2943,13 @@
           "index": 6,
           "romaji": "saigo made sa I show you",
           "ja": "最後までさ I show you",
-          "zh": "到最後,I show you"
+          "zh": "到最後 I show you"
         },
         {
           "index": 7,
           "romaji": "futari nara sa aishou Good good",
           "ja": "二人ならさ相性 Good good",
-          "zh": "我們兩個啊,相性 Good good"
+          "zh": "我們兩個啊 相性 Good good"
         },
         {
           "index": 8,
@@ -2967,13 +2967,13 @@
           "index": 10,
           "romaji": "I call you kimi wo sasotte",
           "ja": "I call you 君を誘って",
-          "zh": "I call you 誘惑著你"
+          "zh": "I call you 邀約著你"
         },
         {
           "index": 11,
           "romaji": "nagareru hoshi ni kimi to notte",
           "ja": "流れる星に君と乗って",
-          "zh": "乘上流星,和你一起"
+          "zh": "乘上流星 和你一起"
         },
         {
           "index": 12,
@@ -3003,13 +3003,13 @@
           "index": 16,
           "romaji": "hold on what you want",
           "ja": "hold on what you want",
-          "zh": "hold on what you want"
+          "zh": "抓緊你想要的"
         },
         {
           "index": 17,
           "romaji": "keep your eyes on me",
           "ja": "keep your eyes on me",
-          "zh": "keep your eyes on me"
+          "zh": "視線別離開我"
         },
         {
           "index": 18,
@@ -3081,13 +3081,13 @@
           "index": 29,
           "romaji": "dare ni mo barenai you ni sa naisho",
           "ja": "誰にもバレないようにさ内緒",
-          "zh": "別讓任何人發現,是秘密"
+          "zh": "別讓任何人發現 是秘密"
         },
         {
           "index": 30,
           "romaji": "saisho de saigo wo nando demo",
           "ja": "最初で最後を何度でも",
-          "zh": "「第一次也是最後一次」,不論重複多少遍"
+          "zh": "「第一次也是最後一次」 不論重複多少遍"
         },
         {
           "index": 31,
@@ -3099,7 +3099,7 @@
           "index": 32,
           "romaji": "sureta kanjou kojireta aijou",
           "ja": "擦れた感情 拗れた愛情",
-          "zh": "磨損的情感、彆扭的愛情"
+          "zh": "磨損的情感 彆扭的愛情"
         },
         {
           "index": 33,
@@ -3117,7 +3117,7 @@
           "index": 35,
           "romaji": "iranai joushiki ima wa suteru riyuu",
           "ja": "いらない常識 今は捨てる理由",
-          "zh": "不需要的常識,現在有理由拋掉"
+          "zh": "不需要的常識 現在有理由拋掉"
         },
         {
           "index": 36,
@@ -3129,7 +3129,7 @@
           "index": 37,
           "romaji": "chikaku natte tooku natte",
           "ja": "近くなって遠くなって",
-          "zh": "一下靠近、一下遠離"
+          "zh": "一下靠近 一下遠離"
         },
         {
           "index": 38,
@@ -3153,7 +3153,7 @@
           "index": 41,
           "romaji": "dekakatta kotoba wo ichido nomikomeba",
           "ja": "出かかった言葉を一度飲み込めば",
-          "zh": "將快要脫口的話再一次吞回去"
+          "zh": "一旦把快要脫口的話吞回去"
         },
         {
           "index": 42,
@@ -3177,19 +3177,19 @@
           "index": 45,
           "romaji": "tatoe moshi kyou ga yume de genjitsu ja nai to shite mo",
           "ja": "たとえもし今日が夢で現実じゃないとしても",
-          "zh": "就算今天是夢、不是現實"
+          "zh": "就算今天是夢 不是現實"
         },
         {
           "index": 46,
           "romaji": "donna kekka demo ore wa shinogono iwanai",
           "ja": "どんな結果でも俺はしのごの言わない",
-          "zh": "不管結果如何,我不會囉嗦地說什麼"
+          "zh": "不管結果如何 我不會囉嗦地說什麼"
         },
         {
           "index": 47,
           "romaji": "kyosei no atsugeshou desho?",
           "ja": "虚勢の厚化粧でしょ?",
-          "zh": "那不過是虛張聲勢的厚粉底吧?"
+          "zh": "那不過是虛張聲勢的厚粉底吧？"
         },
         {
           "index": 48,
@@ -3201,7 +3201,7 @@
           "index": 49,
           "romaji": "kuruoshii hodo ni ichizu na love",
           "ja": "狂おしい程に一途な love",
-          "zh": "瘋狂到不行、卻只朝著一人的 love"
+          "zh": "瘋狂到不行 卻只朝著一人的 love"
         },
         {
           "index": 50,
@@ -3213,25 +3213,25 @@
           "index": 51,
           "romaji": "atarimae ni kakurete kizukanai",
           "ja": "当たり前に隠れて気付かない",
-          "zh": "藏在理所當然背後,根本不會察覺"
+          "zh": "藏在理所當然背後 根本不會察覺"
         },
         {
           "index": 52,
           "romaji": "time limit wa? (nirvana)",
           "ja": "time limit は? (nirvana)",
-          "zh": "time limit 是幾點? (nirvana / 涅槃)"
+          "zh": "time limit 是幾點？ (nirvana / 涅槃)"
         },
         {
           "index": 53,
           "romaji": "issai nai konkyo to kyou no yohou doori tooriame",
           "ja": "一切無い根拠と今日の予報通り通り雨",
-          "zh": "全無根據、就像今日預報的那場雷陣雨"
+          "zh": "全無根據 就像今日預報的那場陣雨"
         },
         {
           "index": 54,
           "romaji": "nurasetari shinai hitori dake",
           "ja": "濡らせたりしない一人だけ",
-          "zh": "唯獨不會淋濕、只有一個人"
+          "zh": "唯獨不會淋濕 只有一個人"
         },
         {
           "index": 55,
@@ -3249,13 +3249,13 @@
           "index": 57,
           "romaji": "hold on what you want",
           "ja": "hold on what you want",
-          "zh": "hold on what you want"
+          "zh": "抓緊你想要的"
         },
         {
           "index": 58,
           "romaji": "keep your eyes on me",
           "ja": "keep your eyes on me",
-          "zh": "keep your eyes on me"
+          "zh": "視線別離開我"
         },
         {
           "index": 59,
@@ -3327,7 +3327,7 @@
           "index": 70,
           "romaji": "kimi to nara daijoubu",
           "ja": "君となら大丈夫",
-          "zh": "只要有你,就沒問題"
+          "zh": "只要有你 就沒問題"
         },
         {
           "index": 71,
@@ -3339,13 +3339,13 @@
           "index": 72,
           "romaji": "saigo made sa I show you",
           "ja": "最後までさ I show you",
-          "zh": "到最後,I show you"
+          "zh": "到最後 I show you"
         },
         {
           "index": 73,
           "romaji": "futari nara sa aishou Good good",
           "ja": "二人ならさ相性 Good good",
-          "zh": "我們兩個啊,相性 Good good"
+          "zh": "我們兩個啊 相性 Good good"
         }
       ],
       "lyric_line_count": 74
@@ -3438,7 +3438,7 @@
           "index": 10,
           "romaji": "kyoufushin nosete mawaru kairaku sa, oh, oh, oh",
           "ja": "恐怖心乗せて回る快楽さ、oh, oh, oh",
-          "zh": "乘載著恐懼心旋轉的快樂啊、oh, oh, oh"
+          "zh": "乘載著恐懼心旋轉的快感啊 oh, oh, oh"
         },
         {
           "index": 11,
@@ -3462,7 +3462,7 @@
           "index": 14,
           "romaji": null,
           "ja": "揚鶏臆病少年(FRIED CRISPY CHICKEN BOY)",
-          "zh": "Fried crispy chicken boy"
+          "zh": "Fried crispy chicken boy（膽小的炸雞少年）"
         },
         {
           "index": 15,
@@ -3492,13 +3492,13 @@
           "index": 19,
           "romaji": "tobikau misairu ai wo megakete kaboom",
           "ja": "飛び交うミサイル愛をめがけてkaboom",
-          "zh": "交錯飛舞的導彈瞄準著愛 kaboom（轟隆）"
+          "zh": "交錯飛舞的飛彈瞄準著愛 kaboom（轟隆）"
         },
         {
           "index": 20,
           "romaji": "nan demo waraechau yoo (koso sekai e)",
           "ja": "なんでも笑えちゃうよー（こそ 世界へ）",
-          "zh": "什麼事都能一笑置之喔ー（正是因為如此 走向世界）"
+          "zh": "什麼事都能一笑置之喔——（正是因為如此 走向世界）"
         },
         {
           "index": 21,
@@ -3612,7 +3612,7 @@
           "index": 39,
           "romaji": "kyoufushin nosete mawaru kairaku sa oh, oh, oh",
           "ja": "恐怖心乗せて回る快楽さ oh, oh, oh",
-          "zh": "乘載著恐懼心旋轉的快樂啊 oh, oh, oh"
+          "zh": "乘載著恐懼心旋轉的快感啊 oh, oh, oh"
         },
         {
           "index": 40,
@@ -3774,7 +3774,7 @@
           "index": 18,
           "romaji": "hitei no hitei wo muishiki ni motometeru",
           "ja": "否定の否定を無意識に求めてる",
-          "zh": "無意識地渴求著雙重否定（也就是肯定）"
+          "zh": "無意識地渴求著雙重否定"
         },
         {
           "index": 19,
@@ -3822,7 +3822,7 @@
           "index": 26,
           "romaji": "boku no koto aishiteru tte",
           "ja": "僕のこと愛してるって",
-          "zh": "訴說著「愛著我」"
+          "zh": "訴說著 它愛著我"
         },
         {
           "index": 27,
@@ -3982,7 +3982,7 @@
           "index": 4,
           "romaji": "sayonara to tsubomi ga fukurande",
           "ja": "さよならと蕾が膨らんで",
-          "zh": "伴隨著「再見」 花苞漸漸綻放"
+          "zh": "伴隨著「再見」 花苞漸漸鼓脹"
         },
         {
           "index": 5,
@@ -4030,7 +4030,7 @@
           "index": 12,
           "romaji": "zutto sotto sotto",
           "ja": "ずっとそっとそっと",
-          "zh": "一直、悄悄地、悄悄地"
+          "zh": "一直 悄悄地 悄悄地"
         },
         {
           "index": 13,
@@ -4060,13 +4060,13 @@
           "index": 17,
           "romaji": "koutei no sakura no ki no shita ni",
           "ja": "校庭の桜の木の下に",
-          "zh": "明明以為已經把這份心意"
+          "zh": "在校園的櫻花樹下"
         },
         {
           "index": 18,
           "romaji": "oite kita tsumori datta noni",
           "ja": "置いてきたつもりだったのに",
-          "zh": "留在校園的櫻花樹下了說"
+          "zh": "明明以為已經把這份心意留下了說"
         },
         {
           "index": 19,
@@ -4108,7 +4108,7 @@
           "index": 25,
           "romaji": "zutto sono mama zutto",
           "ja": "ずっとそのままずっと",
-          "zh": "一直、就這樣一直"
+          "zh": "一直 就這樣一直"
         },
         {
           "index": 26,
@@ -4174,7 +4174,7 @@
           "index": 5,
           "romaji": "karappo no kemuri wo tada mitsumete",
           "ja": "空っぽの煙をただ見つめて",
-          "zh": "只能呆呆地望著空虛的煙霧"
+          "zh": "只是呆呆地望著空虛的煙霧"
         },
         {
           "index": 6,
@@ -4216,7 +4216,7 @@
           "index": 12,
           "romaji": "soreka fukaku suikonde",
           "ja": "それか深く吸い込んで",
-          "zh": "或者深深地吸一口氣"
+          "zh": "或者深深地吸進去"
         },
         {
           "index": 13,
@@ -4276,7 +4276,7 @@
           "index": 22,
           "romaji": "soreka fukaku suikonde",
           "ja": "それか深く吸い込んで",
-          "zh": "或者深深地吸一口氣"
+          "zh": "或者深深地吸進去"
         },
         {
           "index": 23,
@@ -4330,7 +4330,7 @@
           "index": 31,
           "romaji": "soreka fukaku suikonde",
           "ja": "それか深く吸い込んで",
-          "zh": "或者深深地吸一口氣"
+          "zh": "或者深深地吸進去"
         },
         {
           "index": 32,
@@ -4366,7 +4366,7 @@
           "index": 37,
           "romaji": "soreka fukaku suikonde",
           "ja": "それか深く吸い込んで",
-          "zh": "或者深深地吸一口氣"
+          "zh": "或者深深地吸進去"
         },
         {
           "index": 38,
@@ -4378,7 +4378,7 @@
           "index": 39,
           "romaji": "anata ijou ni karada wo mushibame",
           "ja": "貴方以上に身体を蝕め",
-          "zh": "比你更深地侵蝕這副身體"
+          "zh": "讓它比你更深地侵蝕這副身體"
         }
       ],
       "lyric_line_count": 40
@@ -4454,13 +4454,13 @@
           "index": 7,
           "romaji": "nakunattari suru na yo na",
           "ja": "なくなったりするなよな",
-          "zh": "可千萬別弄丟了啊"
+          "zh": "可千萬別消失了啊"
         },
         {
           "index": 8,
           "romaji": "kodomo mitai na yoru ni waratte tokete shizunda",
           "ja": "子供みたいな夜に笑って溶けて沈んだ",
-          "zh": "在宛如孩童般的夜晚裡笑著、融化著、沉沒了"
+          "zh": "在宛如孩童般的夜晚裡笑著 融化著 沉沒了"
         },
         {
           "index": 9,
@@ -4542,7 +4542,7 @@
           "index": 5,
           "romaji": "mado garasu akehanatte",
           "ja": "窓ガラス開け放って",
-          "zh": "刻意將窗戶敞開"
+          "zh": "將窗戶大大敞開"
         },
         {
           "index": 6,
@@ -4566,13 +4566,13 @@
           "index": 9,
           "romaji": "nazoru futatsu no kioku",
           "ja": "なぞる2つの記憶",
-          "zh": "描摹著兩人的記憶"
+          "zh": "描摹著兩份記憶"
         },
         {
           "index": 10,
           "romaji": "nee itsuka wa owaru koi wo shite ita no ne watashitachi mo",
           "ja": "ねぇいつかは終わる恋をしていたのね 私達も",
-          "zh": "吶 原來我們談了一場總有一天會結束的戀愛呢"
+          "zh": "吶 原來我們也談了一場總有一天會結束的戀愛呢"
         },
         {
           "index": 11,
@@ -4614,7 +4614,7 @@
           "index": 17,
           "romaji": "uso no nai massugu na hitomi",
           "ja": "嘘のない真っ直ぐな瞳",
-          "zh": "沒有一絲謊言、直率的眼眸"
+          "zh": "沒有一絲謊言 直率的眼眸"
         },
         {
           "index": 18,
@@ -4869,7 +4869,7 @@
           "index": 18,
           "romaji": "otonabutta futari de smokey time, yeah",
           "ja": "大人ぶった二人で smokey time, yeah",
-          "zh": "故作大人的兩人 smokey time, yeah（微醺迷濛的時光）"
+          "zh": "故作大人的兩人 smokey time, yeah（煙霧迷濛的時光）"
         },
         {
           "index": 19,
@@ -5091,7 +5091,7 @@
           "index": 55,
           "romaji": "otonabutta futari de smokey time, yeah",
           "ja": "大人ぶった二人で smokey time, yeah",
-          "zh": "故作大人的兩人 smokey time, yeah（微醺迷濛的時光）"
+          "zh": "故作大人的兩人 smokey time, yeah（煙霧迷濛的時光）"
         },
         {
           "index": 56,
@@ -5174,13 +5174,13 @@
           "index": 4,
           "romaji": "mata okizari ka satta basu",
           "ja": "また置き去りか 去ったバス",
-          "zh": "又被丟下了嗎? 開走的公車"
+          "zh": "又被丟下了嗎 開走的公車"
         },
         {
           "index": 5,
           "romaji": "aru ze kasu ni mo ai kurai",
           "ja": "あるぜカスにも愛くらい",
-          "zh": "就算是個廢柴,至少也還是有愛吧"
+          "zh": "就算是個廢柴 至少也還是有愛吧"
         },
         {
           "index": 6,
@@ -5192,13 +5192,13 @@
           "index": 7,
           "romaji": "kanojo no insuta ni wa iine shiyou",
           "ja": "彼女のインスタにはいいねしよう",
-          "zh": "去點個讚給女友的 Instagram 吧"
+          "zh": "去點個讚給她的 Instagram 吧"
         },
         {
           "index": 8,
           "romaji": "Hokuto no beat yappa ii desho?",
           "ja": "Hokuto の beat やっぱ良いでしょ?",
-          "zh": "hokuto 製作的 beat 果然很棒對吧?"
+          "zh": "hokuto 製作的 beat 果然很棒對吧？"
         },
         {
           "index": 9,
@@ -5222,19 +5222,19 @@
           "index": 12,
           "romaji": "ishiki suru ikiru koto soshite shinu koto",
           "ja": "意識する生きる事 そして死ぬ事",
-          "zh": "去意識何謂生存,以及何謂死亡"
+          "zh": "去意識何謂生存 以及何謂死亡"
         },
         {
           "index": 13,
           "romaji": "jibun no teisai wo mamoru tame shinogono",
           "ja": "自分の体裁を守るためしのごの",
-          "zh": "為了維護自己的面子而三番兩次"
+          "zh": "為了維護自己的面子而東拉西扯"
         },
         {
           "index": 14,
           "romaji": "itteta maybe misenai damage",
           "ja": "言ってた maybe 見せない damage",
-          "zh": "找藉口 maybe(或許吧),不展露受到的傷痛(damage)"
+          "zh": "找藉口 maybe(或許吧) 不展露受到的傷痛(damage)"
         },
         {
           "index": 15,
@@ -5246,7 +5246,7 @@
           "index": 16,
           "romaji": "inaho wa herikudaru yueni sore wo shiru tame",
           "ja": "稲穂は謙る 故にそれを知るため",
-          "zh": "稻穗會低頭垂首,因此為了明白這個道理"
+          "zh": "稻穗會低頭垂首 因此為了明白這個道理"
         },
         {
           "index": 17,
@@ -5276,7 +5276,7 @@
           "index": 21,
           "romaji": "wakatteta kedo rokudenashi",
           "ja": "分かってたけどろくでなし",
-          "zh": "雖然早已心知肚明,我就是個沒用的傢伙"
+          "zh": "雖然早已心知肚明 我就是個沒用的傢伙"
         },
         {
           "index": 22,
@@ -5306,31 +5306,31 @@
           "index": 26,
           "romaji": "tasogare inaho wa tada tayutau uhh uhh",
           "ja": "黄昏、稲穂はただたゆたふ uhh uhh",
-          "zh": "黃昏時刻,稻穗只是隨風搖曳著 uhh uhh"
+          "zh": "黃昏時刻 稻穗只是隨風搖曳著 uhh uhh"
         },
         {
           "index": 27,
           "romaji": "aisuru hibi yuunagi",
           "ja": "愛する日々 夕凪",
-          "zh": "充滿愛的日子,夕陽下的風平浪靜"
+          "zh": "充滿愛的日子 夕陽下的風平浪靜"
         },
         {
           "index": 28,
           "romaji": "anata wo omoi yurare tayutau uhh uhh",
           "ja": "貴方を思い揺られたゆたふ uhh uhh",
-          "zh": "思念著你,隨風輕晃搖曳著 uhh uhh"
+          "zh": "思念著你 隨風輕晃搖曳著 uhh uhh"
         },
         {
           "index": 29,
           "romaji": "tada ukabu yurari",
           "ja": "ただ浮かぶ ゆらり",
-          "zh": "只是漂浮著,晃啊晃地"
+          "zh": "只是漂浮著 晃啊晃地"
         },
         {
           "index": 30,
           "romaji": "nasakenakute shinitakatta hi mo",
           "ja": "情け無くて死にたかった日も",
-          "zh": "連自己都覺得窩囊、痛苦想死的日子裡"
+          "zh": "連自己都覺得窩囊 痛苦想死的日子裡"
         },
         {
           "index": 31,
@@ -5342,13 +5342,13 @@
           "index": 32,
           "romaji": "zetsubou no ura ni aru no wa kibou?",
           "ja": "絶望の裏にあるのは希望?",
-          "zh": "絕望的背後藏著的是希望嗎?"
+          "zh": "絕望的背後藏著的是希望嗎？"
         },
         {
           "index": 33,
           "romaji": "maa jinsei aru ze iroiro",
           "ja": "まぁ 人生あるぜ色々",
-          "zh": "嘛,人生總是有著起起伏伏呢"
+          "zh": "嘛 人生總是有著起起伏伏呢"
         },
         {
           "index": 34,
@@ -5378,13 +5378,13 @@
           "index": 38,
           "romaji": "ore ni oshiete kureta hito wa \"ai no mama ni\"",
           "ja": "俺に教えてくれた人は『愛のままに』",
-          "zh": "而點醒了我的人,教導我要「順從愛意」"
+          "zh": "而點醒了我的人 教導我要「順從愛意」"
         },
         {
           "index": 39,
           "romaji": "mawaru jidai no chibu yashiga ill",
           "ja": "回る時代の恥部やしが ill",
-          "zh": "轉動著的時代的醜陋面,但依然很酷(ill)"
+          "zh": "轉動著的時代的醜陋面 但依然很酷(ill)"
         },
         {
           "index": 40,
@@ -5396,7 +5396,7 @@
           "index": 41,
           "romaji": "tarinai ana wo umeru tame hisshi datta",
           "ja": "足り無い穴を埋めるため必死だった",
-          "zh": "為了填補不夠完美的空缺,曾經拚盡了全力"
+          "zh": "為了填補不夠完美的空缺 曾經拚盡了全力"
         },
         {
           "index": 42,
@@ -5420,13 +5420,13 @@
           "index": 45,
           "romaji": "unmei wa eraberu ka? ALCHEMIST",
           "ja": "運命は選べるか? ALCHEMIST",
-          "zh": "命運是可以選擇的嗎? 煉金術師(alchemist)"
+          "zh": "命運是可以選擇的嗎？ 煉金術師(alchemist)"
         },
         {
           "index": 46,
           "romaji": "seikou wo eru tame ni wa misu mo hitsuyou",
           "ja": "成功を得るためにはミスも必要",
-          "zh": "為了獲得成功,失敗也是不可或缺的"
+          "zh": "為了獲得成功 失敗也是不可或缺的"
         },
         {
           "index": 47,
@@ -5438,7 +5438,7 @@
           "index": 48,
           "romaji": "kangaete mita kedo All day n' night",
           "ja": "考えてみたけど All day n' night",
-          "zh": "雖然試著思考過了 all day and night"
+          "zh": "雖然試著思考過了 all day and night(日日夜夜)"
         },
         {
           "index": 49,
@@ -5450,7 +5450,7 @@
           "index": 50,
           "romaji": "wakatteta kedo rokudenashi",
           "ja": "分かってたけどろくでなし",
-          "zh": "雖然早已心知肚明,我就是個沒用的傢伙"
+          "zh": "雖然早已心知肚明 我就是個沒用的傢伙"
         },
         {
           "index": 51,
@@ -5528,13 +5528,13 @@
           "index": 63,
           "romaji": "kawaita kokoro wo",
           "ja": "乾いた心を",
-          "zh": "為了去滋潤"
+          "zh": "枯竭的心靈"
         },
         {
           "index": 64,
           "romaji": "mitasu tame doko made mo",
           "ja": "満たすためどこまでも",
-          "zh": "枯竭的心靈,無論何處都會前行"
+          "zh": "為了去滋潤 無論何處都會前行"
         },
         {
           "index": 65,
@@ -5546,7 +5546,7 @@
           "index": 66,
           "romaji": "kokochi yoku suwarikomu",
           "ja": "心地よく座り込む",
-          "zh": "舒服地盤腿坐下"
+          "zh": "舒服地坐下"
         },
         {
           "index": 67,
@@ -5558,7 +5558,7 @@
           "index": 68,
           "romaji": "juubun no heigai mo fusoku no onkei mo",
           "ja": "十分の弊害も不足の恩恵も",
-          "zh": "不管是充足過頭帶來的弊端,還是匱乏不足給予的恩惠"
+          "zh": "不管是充足過頭帶來的弊端 還是匱乏不足給予的恩惠"
         }
       ],
       "lyric_line_count": 69
@@ -5655,13 +5655,13 @@
           "index": 6,
           "romaji": null,
           "ja": "It's a piece of cake",
-          "zh": "這只不過是小事一樁（It's a piece of cake）"
+          "zh": "It's a piece of cake"
         },
         {
           "index": 7,
           "romaji": "hitokuchi, hanikamu",
           "ja": "ひとくち、はにかむ",
-          "zh": "咬下一口、靦腆地笑了"
+          "zh": "咬下一口 靦腆地笑了"
         },
         {
           "index": 8,
@@ -5745,7 +5745,7 @@
           "index": 21,
           "romaji": null,
           "ja": "Don't be afraid",
-          "zh": "Don't be afraid（不要害怕）"
+          "zh": "不要害怕"
         },
         {
           "index": 22,
@@ -5835,13 +5835,13 @@
           "index": 36,
           "romaji": null,
           "ja": "It's a piece of cake",
-          "zh": "這只不過是小事一樁（It's a piece of cake）"
+          "zh": "It's a piece of cake"
         },
         {
           "index": 37,
           "romaji": "hitokuchi, hanikamu",
           "ja": "ひとくち、はにかむ",
-          "zh": "咬下一口、靦腆地笑了"
+          "zh": "咬下一口 靦腆地笑了"
         }
       ],
       "lyric_line_count": 38
@@ -6079,7 +6079,7 @@
           "index": 34,
           "romaji": "dakishimerarezu kowasu n darou",
           "ja": "抱きしめられず壊すんだろう",
-          "zh": "因為無法擁抱而將其破壞了吧"
+          "zh": "因為無法擁抱而會將其破壞吧"
         },
         {
           "index": 35,
@@ -6210,7 +6210,7 @@
           "index": 5,
           "romaji": "tobichiru wadai uou saou",
           "ja": "飛び散る話題右往左往",
-          "zh": "四處飛散的話題左右搖擺"
+          "zh": "四處飛散的話題 東奔西竄"
         },
         {
           "index": 6,
@@ -6310,7 +6310,7 @@
           "index": 7,
           "romaji": "ienai wasuretai tokenai yoru to",
           "ja": "言えない忘れたい溶けない夜と",
-          "zh": "無法訴說、想要忘記、卻又無法消融的夜晚 與"
+          "zh": "無法訴說 想要忘記 卻又無法消融的夜晚 與"
         },
         {
           "index": 8,
@@ -6328,7 +6328,7 @@
           "index": 10,
           "romaji": "kienai torenai tobenai you ni",
           "ja": "消えない取れない飛べないように",
-          "zh": "為了讓它無法消失、無法抹去、讓我無法飛離"
+          "zh": "為了讓它無法消失 無法抹去 讓我無法飛離"
         },
         {
           "index": 11,
@@ -6388,7 +6388,7 @@
           "index": 20,
           "romaji": "ikenai wasuretai tokenai yoru to",
           "ja": "いけない忘れたい溶けない夜と",
-          "zh": "不應該的、想要忘記、卻又無法消融的夜晚 與"
+          "zh": "不應該的 想要忘記 卻又無法消融的夜晚 與"
         },
         {
           "index": 21,
@@ -6406,7 +6406,7 @@
           "index": 23,
           "romaji": "kienai torenai tobenai you ni",
           "ja": "消えない取れない飛べないように",
-          "zh": "為了讓它無法消失、無法抹去、讓我無法飛離"
+          "zh": "為了讓它無法消失 無法抹去 讓我無法飛離"
         },
         {
           "index": 24,
@@ -6430,7 +6430,7 @@
           "index": 27,
           "romaji": "ienai wasuretai tokenai yoru to",
           "ja": "言えない忘れたい溶けない夜と",
-          "zh": "無法訴說、想要忘記、卻又無法消融的夜晚 與"
+          "zh": "無法訴說 想要忘記 卻又無法消融的夜晚 與"
         },
         {
           "index": 28,
@@ -6448,7 +6448,7 @@
           "index": 30,
           "romaji": "kienai torenai tobenai you ni",
           "ja": "消えない取れない飛べないように",
-          "zh": "為了讓它無法消失、無法抹去、讓我無法飛離"
+          "zh": "為了讓它無法消失 無法抹去 讓我無法飛離"
         },
         {
           "index": 31,
@@ -6567,7 +6567,7 @@
           "index": 12,
           "romaji": "yatsu-atari shita ato ni naita",
           "ja": "八つ当たりした後に泣いた",
-          "zh": "對你亂發脾氣之後 我哭了出來"
+          "zh": "亂發脾氣之後 我哭了出來"
         },
         {
           "index": 13,
@@ -6764,7 +6764,7 @@
           "index": 17,
           "romaji": "hottoke tte iitai",
           "ja": "ほっとけーって言いたい",
-          "zh": "真想大喊一聲「別管我ー」"
+          "zh": "真想大喊一聲「別管我——」"
         },
         {
           "index": 18,
@@ -6948,7 +6948,7 @@
           "index": 1,
           "romaji": "chanto tabeteru kaa tte sa",
           "ja": "ちゃんと食べてるかーってさ",
-          "zh": "還叮嚀我們「要好好吃啊ー」"
+          "zh": "還問「有沒有好好吃飯啊——」"
         },
         {
           "index": 2,
@@ -7026,7 +7026,7 @@
           "index": 14,
           "romaji": "roku-jou hitoma wanruumu yume bakari mite iru konna baka na ore dakara sa",
           "ja": "六畳一間ワンルーム夢ばかり見ている こんなバカな俺だからさ",
-          "zh": "在只有六個榻榻米大的單人套房裡 淨做著夢的 像我這樣的笨蛋啊"
+          "zh": "在只有六個榻榻米大的單人套房裡 淨做著夢的 因為我就是個這樣的笨蛋啊"
         },
         {
           "index": 15,
@@ -7038,7 +7038,7 @@
           "index": 16,
           "romaji": "tsunagi-tomerarenai yo na",
           "ja": "繋ぎ止められないよな",
-          "zh": "一定無法將你挽留吧"
+          "zh": "沒辦法好好將你挽留吧"
         },
         {
           "index": 17,
@@ -7050,7 +7050,7 @@
           "index": 18,
           "romaji": "ki ga nukete amattarui dake datta",
           "ja": "気が抜けて甘ったるいだけだった",
-          "zh": "沒了氣 只剩下甜膩的死白"
+          "zh": "沒了氣 只剩下甜膩而已"
         },
         {
           "index": 19,
@@ -7098,7 +7098,7 @@
           "index": 26,
           "romaji": "roku-jou hitoma wanruumu ore to gitaa to kimi to ja konna heya wa sema-sugiru yo na",
           "ja": "六畳一間ワンルーム俺とギターと君とじゃ こんな部屋は狭すぎるよな",
-          "zh": "六榻榻米大的單人套房裡 只有我、吉他和你 這樣的房間實在太狹窄了啊"
+          "zh": "六榻榻米大的單人套房裡 我和吉他還有你 這樣的房間實在太狹窄了啊"
         },
         {
           "index": 27,
@@ -7217,7 +7217,7 @@
           "index": 8,
           "romaji": "nante ne, uso, seeno de tobikondeku",
           "ja": "なんてね、うそ、せーので飛び込んでく",
-          "zh": "開玩笑的、騙你的 喊聲「一、二」一起跳進去"
+          "zh": "開玩笑的 騙你的 喊聲「一、二」一起跳進去"
         },
         {
           "index": 9,
@@ -7229,7 +7229,7 @@
           "index": 10,
           "romaji": null,
           "ja": "1, 2 and 3 with you",
-          "zh": "1, 2 and 3 with you"
+          "zh": "一 二 三 和你一起"
         },
         {
           "index": 11,
@@ -7289,7 +7289,7 @@
           "index": 20,
           "romaji": null,
           "ja": "Bad dreaming night",
-          "zh": "Bad dreaming night"
+          "zh": "做著噩夢的夜晚"
         },
         {
           "index": 21,
@@ -7307,19 +7307,19 @@
           "index": 23,
           "romaji": null,
           "ja": "This is my crazy life",
-          "zh": "This is my crazy life"
+          "zh": "這是我瘋狂的人生"
         },
         {
           "index": 24,
           "romaji": null,
           "ja": "I can't live without you, baby",
-          "zh": "I can't live without you, baby"
+          "zh": "沒有你我活不下去 寶貝"
         },
         {
           "index": 25,
           "romaji": null,
           "ja": "Nothing at all",
-          "zh": "Nothing at all"
+          "zh": "什麼都沒有"
         },
         {
           "index": 26,
@@ -7337,25 +7337,25 @@
           "index": 28,
           "romaji": "me ni mienu mono ni koso",
           "ja": "目に見えぬものにこそ",
-          "zh": "正因為是肉眼看不見的事物"
+          "zh": "正是在肉眼看不見的事物裡"
         },
         {
           "index": 29,
           "romaji": "fukaku omoide wa yadotteru",
           "ja": "深く思い出は宿ってる",
-          "zh": "才深深寄宿著回憶"
+          "zh": "深深寄宿著回憶"
         },
         {
           "index": 30,
           "romaji": "fuyu no toiki tsunaida ondo",
           "ja": "冬の吐息繋いだ温度",
-          "zh": "冬天吐息牽起的溫度"
+          "zh": "冬天的吐息 牽手的溫度"
         },
         {
           "index": 31,
           "romaji": "haru no sakura kakomu aji",
           "ja": "春の桜囲む味",
-          "zh": "被春櫻環繞的味道"
+          "zh": "圍著春櫻的味道"
         },
         {
           "index": 32,
@@ -7397,7 +7397,7 @@
           "index": 38,
           "romaji": null,
           "ja": "I and you endless loop",
-          "zh": "I and you endless loop"
+          "zh": "我和你 無盡的循環"
         },
         {
           "index": 39,
@@ -7511,7 +7511,7 @@
           "index": 4,
           "romaji": "tashitemo futari wa ichi ni naranai relation warikirenai mon bakka baka mitai",
           "ja": "足しても2人は1にならないrelation割り切れないもんばっか馬鹿みたい",
-          "zh": "就算加起來兩人也無法成為 1，relation 盡是些無法整除的東西，像傻瓜一樣"
+          "zh": "就算加起來兩人也無法成為 1 relation 盡是些無法整除的東西 像傻瓜一樣"
         },
         {
           "index": 5,
@@ -7727,7 +7727,7 @@
           "index": 40,
           "romaji": "nai nai nai nai nai deshou kyou mo rabu hakichigae",
           "ja": "ないないないないないでしょう今日もラブ履き違え",
-          "zh": "才沒沒沒沒沒沒有這回事吧 今天也搞錯了愛的定義"
+          "zh": "才沒沒沒沒沒有這回事吧 今天也搞錯了愛的定義"
         },
         {
           "index": 41,
@@ -8021,7 +8021,7 @@
           "index": 29,
           "romaji": "oobaa me ni hiku plum no ruuju",
           "ja": "オーバー目に引く plum のルージュ",
-          "zh": "刻意畫出邊界的 plum（李子色）唇膏"
+          "zh": "稍稍畫出唇線外的 plum（李子色）唇膏"
         },
         {
           "index": 30,
@@ -8117,7 +8117,7 @@
           "index": 4,
           "romaji": "moeagaru inochi mijikashi",
           "ja": "燃え上がるイノチミジカシ",
-          "zh": "燃燒吧 人生苦短（生命如花綻放頃刻間）"
+          "zh": "熊熊燃燒 人生苦短"
         },
         {
           "index": 5,
@@ -8135,7 +8135,7 @@
           "index": 7,
           "romaji": "getsu men chakuriku dekoboko datte",
           "ja": "月面着陸凸凹だって",
-          "zh": "就算月球表面凹凸不平"
+          "zh": "就算登陸的月面凹凸不平"
         },
         {
           "index": 8,
@@ -8177,7 +8177,7 @@
           "index": 14,
           "romaji": "aisubeki orokamono tachi",
           "ja": "愛すべき愚か者たち",
-          "zh": "我們這群可愛又迷人的愚蠢傢伙"
+          "zh": "可愛的愚蠢傢伙們"
         },
         {
           "index": 15,
@@ -8207,7 +8207,7 @@
           "index": 19,
           "romaji": "uso mitai ni You take my breath away",
           "ja": "嘘みたいに You take my breath away",
-          "zh": "像說謊一樣 你美得讓我屏息（You take my breath away）"
+          "zh": "簡直像假的一樣 你讓我屏息（You take my breath away）"
         },
         {
           "index": 20,
@@ -8273,7 +8273,7 @@
           "index": 30,
           "romaji": "getsu men chakuriku dekoboko datte",
           "ja": "月面着陸凸凹だって",
-          "zh": "就算月球表面凹凸不平"
+          "zh": "就算登陸的月面凹凸不平"
         },
         {
           "index": 31,
@@ -8303,7 +8303,7 @@
           "index": 35,
           "romaji": "anata wa watashi de kimi wa boku",
           "ja": "貴方は私で君は僕",
-          "zh": "你是我就像我是你"
+          "zh": "你是我 你也是我"
         },
         {
           "index": 36,
@@ -8315,7 +8315,7 @@
           "index": 37,
           "romaji": "uchuu mitai ni You take my breath away",
           "ja": "宇宙みたいに You take my breath away",
-          "zh": "像宇宙一般 你讓我深深著迷（You take my breath away）"
+          "zh": "像宇宙一般 你讓我屏息（You take my breath away）"
         }
       ],
       "lyric_line_count": 38
@@ -8398,7 +8398,7 @@
           "index": 8,
           "romaji": "dakarete susumu hito machinami kanjou",
           "ja": "抱かれて進む人 街並み 感情",
-          "zh": "擁抱著前行的人們、街道與感情"
+          "zh": "擁抱著前行的人們 街道與感情"
         },
         {
           "index": 9,
@@ -8470,7 +8470,7 @@
           "index": 20,
           "romaji": "meguri meguri ikiru shisou karada kanjou",
           "ja": "巡り巡り生きる思想 身体 感情",
-          "zh": "輪迴流轉、生生不息的思想、身體與感情"
+          "zh": "輪迴流轉 生生不息的思想 身體與感情"
         },
         {
           "index": 21,
@@ -8524,7 +8524,7 @@
           "index": 0,
           "romaji": "hajimari wa sou",
           "ja": "はじまりはそう",
-          "zh": "沒錯,一切的開始"
+          "zh": "沒錯 一切的開始"
         },
         {
           "index": 1,
@@ -8602,7 +8602,7 @@
           "index": 13,
           "romaji": "kangaeteta yo",
           "ja": "考えてたよ",
-          "zh": "一模一樣的事情啊"
+          "zh": "同樣的事情啊"
         },
         {
           "index": 14,
@@ -8612,7 +8612,7 @@
         },
         {
           "index": 15,
-          "romaji": "kurisumasu yoru wa kagayatte iru",
+          "romaji": "kurisumasu yoru wa hikatte iru",
           "ja": "クリスマス夜は輝っている",
           "zh": "聖誕節的夜晚閃耀著光芒"
         },
@@ -8674,7 +8674,7 @@
           "index": 25,
           "romaji": "hana wo kau no",
           "ja": "花を買うの",
-          "zh": "買了束花"
+          "zh": "去買束花"
         },
         {
           "index": 26,
@@ -8710,7 +8710,7 @@
           "index": 31,
           "romaji": "kangaeteta yo",
           "ja": "考えてたよ",
-          "zh": "一模一樣的事情啊"
+          "zh": "同樣的事情啊"
         },
         {
           "index": 32,
@@ -8720,7 +8720,7 @@
         },
         {
           "index": 33,
-          "romaji": "kurisumasu yoru wa kagayatte iru",
+          "romaji": "kurisumasu yoru wa hikatte iru",
           "ja": "クリスマス夜は輝っている",
           "zh": "聖誕節的夜晚閃耀著光芒"
         },
@@ -8768,7 +8768,7 @@
         },
         {
           "index": 41,
-          "romaji": "kurisumasu yoru wa kagayatte iru",
+          "romaji": "kurisumasu yoru wa hikatte iru",
           "ja": "クリスマス夜は輝っている",
           "zh": "聖誕節的夜晚閃耀著光芒"
         },
@@ -8792,7 +8792,7 @@
         },
         {
           "index": 45,
-          "romaji": "kurisumasu yoru wa kagayatte iru",
+          "romaji": "kurisumasu yoru wa hikatte iru",
           "ja": "クリスマス夜は輝っている",
           "zh": "聖誕節的夜晚閃耀著光芒"
         },
@@ -8841,7 +8841,7 @@
           "index": 0,
           "romaji": "kadode no yoru ni shinobi konde",
           "ja": "門出の夜に忍び込んで",
-          "zh": "潛入啟程之夜"
+          "zh": "在啟程之夜潛入"
         },
         {
           "index": 1,
@@ -8853,7 +8853,7 @@
           "index": 2,
           "romaji": "shikarareru koto zenbu shi-owaru toki",
           "ja": "叱られる事全部し終わる時",
-          "zh": "當把所有會被挨罵的事情都做完時"
+          "zh": "當把所有會挨罵的事情都做完時"
         },
         {
           "index": 3,
@@ -9037,7 +9037,7 @@
           "index": 3,
           "romaji": "kizutsukete ageru",
           "ja": "傷つけてあげる",
-          "zh": "去傷害他人"
+          "zh": "來傷害你"
         },
         {
           "index": 4,
@@ -9055,7 +9055,7 @@
           "index": 6,
           "romaji": "datte wakatte hoshiin da mon",
           "ja": "だって分かって欲しいんだもん",
-          "zh": "因為我想要你懂我的痛嘛"
+          "zh": "因為我想要你懂我嘛"
         },
         {
           "index": 7,
@@ -9067,7 +9067,7 @@
           "index": 8,
           "romaji": null,
           "ja": "I'm singing love for you",
-          "zh": "I'm singing love for you"
+          "zh": "我為你唱著愛"
         },
         {
           "index": 9,
@@ -9085,7 +9085,7 @@
           "index": 11,
           "romaji": "mou douse kowarechau kara",
           "ja": "もうどうせ壊れちゃうから",
-          "zh": "反正一切都已經壞掉了"
+          "zh": "反正一切都快要壞掉了"
         },
         {
           "index": 12,
@@ -9127,7 +9127,7 @@
           "index": 18,
           "romaji": null,
           "ja": "I'm singing love for you",
-          "zh": "I'm singing love for you"
+          "zh": "我為你唱著愛"
         },
         {
           "index": 19,
@@ -9163,7 +9163,7 @@
           "index": 24,
           "romaji": null,
           "ja": "I'm singing love for you",
-          "zh": "I'm singing love for you"
+          "zh": "我為你唱著愛"
         },
         {
           "index": 25,
@@ -9181,7 +9181,7 @@
           "index": 27,
           "romaji": "mou douse kowarechau kara",
           "ja": "もうどうせ壊れちゃうから",
-          "zh": "反正一切都已經壞掉了"
+          "zh": "反正一切都快要壞掉了"
         },
         {
           "index": 28,
@@ -9324,7 +9324,7 @@
           "index": 16,
           "romaji": "surimuita tte yuuutsu datte daijoubu",
           "ja": "擦りむいたって憂鬱だって大丈夫",
-          "zh": "就算擦傷、就算憂鬱也沒關係"
+          "zh": "就算擦傷 就算憂鬱也沒關係"
         },
         {
           "index": 17,
@@ -9396,7 +9396,7 @@
           "index": 28,
           "romaji": "haritsumeta ki ga nukete iku",
           "ja": "張り詰めた気が抜けていく",
-          "zh": "緊繃的神經瞬間放鬆了下來"
+          "zh": "緊繃的神經放鬆了下來"
         },
         {
           "index": 29,
@@ -9474,7 +9474,7 @@
           "index": 41,
           "romaji": "moumantai dai daun biito mo",
           "ja": "無問題だいダウンビートも",
-          "zh": "沒問題啦 就算是低潮弱拍（Downbeat）"
+          "zh": "沒問題啦 就算是低潮（Downbeat）"
         },
         {
           "index": 42,
@@ -9564,7 +9564,7 @@
           "index": 56,
           "romaji": "surimuita tte yuuutsu datte daijoubu",
           "ja": "擦りむいたって憂鬱だって大丈夫",
-          "zh": "就算擦傷、就算憂鬱也沒關係"
+          "zh": "就算擦傷 就算憂鬱也沒關係"
         },
         {
           "index": 57,
@@ -9640,13 +9640,13 @@
           "index": 0,
           "romaji": "ai mo kawarazu i wa nai ga",
           "ja": "相も変わらずiは無いが",
-          "zh": "依然如故,既沒有「我(i)」,也沒有「愛(ai)」"
+          "zh": "依然如故 既沒有「我（i）」 也沒有「愛（ai）」"
         },
         {
           "index": 1,
           "romaji": "ai wa iu to hanarete tsurai",
           "ja": "愛は言うと離れて辛い",
-          "zh": "但若說出了「愛」,遠離彼此又令人難受"
+          "zh": "但若說出了「愛」 遠離彼此又令人難受"
         },
         {
           "index": 2,
@@ -9658,7 +9658,7 @@
           "index": 3,
           "romaji": "tabako ni hi",
           "ja": "タバコに火",
-          "zh": "點燃香煙"
+          "zh": "點燃香菸"
         },
         {
           "index": 4,
@@ -9670,7 +9670,7 @@
           "index": 5,
           "romaji": "asahi wo matsu dakedo furu ame",
           "ja": "朝日を待つ だけど降る雨",
-          "zh": "等待著朝陽,降下的卻是雨水"
+          "zh": "等待著朝陽 降下的卻是雨水"
         },
         {
           "index": 6,
@@ -9682,19 +9682,19 @@
           "index": 7,
           "romaji": "kono mama ja dame?",
           "ja": "このままじゃダメ?",
-          "zh": "難道一直這樣下去不行嗎?"
+          "zh": "難道一直這樣下去不行嗎？"
         },
         {
           "index": 8,
           "romaji": "Money ja shiawase ni narenainda ne",
           "ja": "Money じゃ幸せになれないんだね",
-          "zh": "看來靠「金錢(Money)」是無法獲得幸福的呢"
+          "zh": "看來靠「金錢（Money）」是無法獲得幸福的呢"
         },
         {
           "index": 9,
           "romaji": "sameta yume katamuiteru babel",
           "ja": "覚めた夢傾いてる babel",
-          "zh": "醒來的夢境,正逐漸傾斜的巴別塔(Babel)"
+          "zh": "醒來的夢境 正逐漸傾斜的巴別塔（Babel）"
         },
         {
           "index": 10,
@@ -9712,13 +9712,13 @@
           "index": 12,
           "romaji": "kimi wa taiyou de ore ni wa nai mono ga aru",
           "ja": "君は太陽で俺には無い物がある",
-          "zh": "你是太陽,擁有著我所沒有的光芒"
+          "zh": "你是太陽 擁有著我所沒有的東西"
         },
         {
           "index": 13,
           "romaji": "Zion wa naku ubaiau love",
           "ja": "Zion は無く奪い合う love",
-          "zh": "沒有聖城錫安(Zion),只有互相爭奪的「愛(love)」"
+          "zh": "沒有聖城錫安（Zion） 只有互相爭奪的「愛（love）」"
         },
         {
           "index": 14,
@@ -9760,7 +9760,7 @@
           "index": 20,
           "romaji": "chigireta denpa",
           "ja": "千切れた電波",
-          "zh": "斷斷續續的訊號(電波)"
+          "zh": "斷斷續續的訊號"
         },
         {
           "index": 21,
@@ -9772,7 +9772,7 @@
           "index": 22,
           "romaji": "kimi dake ga kagayaite mienai seiza",
           "ja": "君だけが輝いて見えない星座",
-          "zh": "只有你獨自閃耀、看不清形狀的星座"
+          "zh": "只有你獨自閃耀 看不清形狀的星座"
         },
         {
           "index": 23,
@@ -9814,7 +9814,7 @@
           "index": 29,
           "romaji": "surechigau fuzoroi no paatsu de",
           "ja": "すれ違う不揃いのパーツで",
-          "zh": "用錯過擦肩、參差不齊的碎片"
+          "zh": "用錯過擦肩 參差不齊的碎片"
         },
         {
           "index": 30,
@@ -9844,19 +9844,19 @@
           "index": 34,
           "romaji": "nai reason",
           "ja": "無い reason",
-          "zh": "沒有「理由(reason)」"
+          "zh": "沒有「理由（reason）」"
         },
         {
           "index": 35,
           "romaji": "nokoriga dake nokosu perfume",
           "ja": "残り香だけ残す perfume",
-          "zh": "只留下餘香的「香水(perfume)」"
+          "zh": "只留下餘香的「香水（perfume）」"
         },
         {
           "index": 36,
           "romaji": "hitori ja tsunagenai futatsu no seiza",
           "ja": "1人じゃ繋げない 2つの星座",
-          "zh": "光憑一個人是無法連結的,兩座星座"
+          "zh": "光憑一個人是無法連結的 兩座星座"
         },
         {
           "index": 37,
@@ -9886,7 +9886,7 @@
           "index": 41,
           "romaji": "kimi dake ga kagayaite mienai seiza",
           "ja": "君だけが輝いて見えない星座",
-          "zh": "只有你獨自閃耀、看不清形狀的星座"
+          "zh": "只有你獨自閃耀 看不清形狀的星座"
         },
         {
           "index": 42,
@@ -9916,13 +9916,13 @@
           "index": 46,
           "romaji": "tachidomatte play back",
           "ja": "立ち止まって play back",
-          "zh": "停下腳步 play back(倒帶重播)"
+          "zh": "停下腳步 play back（倒帶重播）"
         },
         {
           "index": 47,
           "romaji": "nani wo machigatta? whatever",
           "ja": "何を間違った? whatever",
-          "zh": "究竟是哪裡出錯了? whatever(隨便吧)"
+          "zh": "究竟是哪裡出錯了？ whatever（隨便吧）"
         },
         {
           "index": 48,
@@ -9952,19 +9952,19 @@
           "index": 52,
           "romaji": "kimi dake ga kagayaite mienai seiza",
           "ja": "君だけが輝いて見えない星座",
-          "zh": "只有你獨自閃耀、看不清形狀的星座"
+          "zh": "只有你獨自閃耀 看不清形狀的星座"
         },
         {
           "index": 53,
-          "romaji": "ai ni ai ni iku",
-          "ja": "あいに会いに行く",
-          "zh": "踏上旅程,去見「愛/相遇/哀」"
+          "romaji": "ainiku my love",
+          "ja": "生憎 my love",
+          "zh": "很不巧 my love"
         },
         {
           "index": 54,
-          "romaji": "ai ni ai ni iku",
-          "ja": "あいに会いに行く",
-          "zh": "踏上旅程,去見「愛/相遇/哀」"
+          "romaji": "I missing tired",
+          "ja": "I missing tired",
+          "zh": "我因思念而疲憊不堪"
         },
         {
           "index": 55,
@@ -9977,9 +9977,27 @@
           "romaji": "nagareru hoshi no you ni fade out",
           "ja": "流れる星の様に fade out",
           "zh": "如流星般逐漸 fade out"
+        },
+        {
+          "index": 57,
+          "romaji": "ai ni ai ni iku",
+          "ja": "あいに会いに行く",
+          "zh": "去見「愛／相遇／哀」"
+        },
+        {
+          "index": 58,
+          "romaji": "ai ni ai ni iku",
+          "ja": "あいに会いに行く",
+          "zh": "去見「愛／相遇／哀」"
+        },
+        {
+          "index": 59,
+          "romaji": "ai ni ai ni iku",
+          "ja": "あいに会いに行く",
+          "zh": "去見「愛／相遇／哀」"
         }
       ],
-      "lyric_line_count": 57
+      "lyric_line_count": 60
     },
     {
       "id": "nishina-tadaima-sokari",
@@ -9987,7 +10005,7 @@
       "artist": "にしな",
       "album": "單曲",
       "album_year": null,
-      "track_number": "3",
+      "track_number": "2",
       "publish_date": "2026-12-09",
       "lyricist": [
         "にしな"
@@ -10023,7 +10041,7 @@
           "index": 2,
           "romaji": "wakage no itari pokkari kokoro aitari yandari",
           "ja": "若気の至りぽっかり心空いたり病んだり",
-          "zh": "年少輕狂，心時而空了一塊，時而病了"
+          "zh": "年少輕狂 心時而空了一塊 時而病了"
         },
         {
           "index": 3,
@@ -10035,13 +10053,13 @@
           "index": 4,
           "romaji": "muragaru danjo sore souou",
           "ja": "群がる男女それ相応",
-          "zh": "群聚的男女，也不過如此"
+          "zh": "湊在一起的男女 半斤八兩"
         },
         {
           "index": 5,
           "romaji": "wakannai wakannai imi wakannai yo sekai",
           "ja": "わかんないわかんない意味わかんないよ世界",
-          "zh": "不懂、不懂，莫名其妙啊這世界"
+          "zh": "不懂 不懂 莫名其妙啊這世界"
         },
         {
           "index": 6,
@@ -10167,7 +10185,7 @@
           "index": 26,
           "romaji": "joujin mo henjin mo bonjin mo chikyuujin mo iseijin mo",
           "ja": "常人も変人も凡人も地球人も異星人も",
-          "zh": "常人、怪人、凡人、地球人、外星人"
+          "zh": "常人 怪人 凡人 地球人 外星人"
         },
         {
           "index": 27,
@@ -10179,19 +10197,19 @@
           "index": 28,
           "romaji": "kiraou ga onore",
           "ja": "嫌おうが己",
-          "zh": "再怎麼討厭，也是自己"
+          "zh": "再怎麼討厭 也是自己"
         },
         {
           "index": 29,
           "romaji": "jibun sura aisezu dare wo aisu?",
           "ja": "自分すら愛せず誰を愛す？",
-          "zh": "連自己都不愛，還能愛誰？"
+          "zh": "連自己都不愛 還能愛誰？"
         },
         {
           "index": 30,
           "romaji": "shittaka ga urusee,",
           "ja": "知ったかがうるせえ、",
-          "zh": "不懂裝懂的人吵死了，"
+          "zh": "不懂裝懂的人吵死了"
         },
         {
           "index": 31,
@@ -10203,13 +10221,13 @@
           "index": 32,
           "romaji": "soredemo namida afurechau watashi ittai zentai doushite?",
           "ja": "それでも涙溢れちゃう私一体全体どうして？",
-          "zh": "可是眼淚還是湧出來，我到底是怎麼了？"
+          "zh": "可是眼淚還是湧出來 我到底是怎麼了？"
         },
         {
           "index": 33,
           "romaji": "uchuu no sumi de korogaru tada, tsubute",
           "ja": "宇宙の隅で転がるただ、礫",
-          "zh": "在宇宙角落滾動的，不過是，一顆小石子"
+          "zh": "在宇宙角落滾動的 不過是 一顆小石子"
         },
         {
           "index": 34,
@@ -10245,7 +10263,7 @@
           "index": 39,
           "romaji": "minikui toko mo zenbu oshiete ne",
           "ja": "醜いとこも全部教えてね",
-          "zh": "醜陋的地方，全都告訴我喔"
+          "zh": "醜陋的地方 全都告訴我喔"
         },
         {
           "index": 40,
@@ -10263,13 +10281,13 @@
           "index": 42,
           "romaji": "hazukashii toko mo zenbu zenbu",
           "ja": "恥ずかしいとこも全部全部",
-          "zh": "害羞的地方，全部全部"
+          "zh": "害羞的地方 全部全部"
         },
         {
           "index": 43,
           "romaji": "haikei, mama papa",
           "ja": "拝啓、ママパパ",
-          "zh": "敬啟，媽媽爸爸"
+          "zh": "敬啟 媽媽爸爸"
         },
         {
           "index": 44,
@@ -10281,7 +10299,7 @@
           "index": 45,
           "romaji": "shinpai bakari kakechatte gomen ne",
           "ja": "心配ばかりかけちゃってごめんね",
-          "zh": "老是讓你們擔心，對不起"
+          "zh": "老是讓你們擔心 對不起"
         },
         {
           "index": 46,
@@ -10299,31 +10317,31 @@
           "index": 48,
           "romaji": "toukyou mo yoake asamoya no shirabe",
           "ja": "東京も夜明け朝靄のしらべ",
-          "zh": "東京也天亮了，晨霧的旋律"
+          "zh": "東京也天亮了 晨霧的旋律"
         },
         {
           "index": 49,
           "romaji": "kousou biru yawarakai hikari",
           "ja": "高層ビル柔らかい光",
-          "zh": "高樓，柔和的光"
+          "zh": "高樓 柔和的光"
         },
         {
           "index": 50,
           "romaji": "umareochitari sattari",
           "ja": "産まれおちたり去ったり",
-          "zh": "有人誕生，有人離去"
+          "zh": "有人誕生 有人離去"
         },
         {
           "index": 51,
           "romaji": "yasashii hito tte nakinagara waratteru",
           "ja": "優しい人って泣きながら笑ってる",
-          "zh": "溫柔的人，總是哭著笑著"
+          "zh": "溫柔的人 總是哭著笑著"
         },
         {
           "index": 52,
           "romaji": "otona ni naru tte nan na no kashira ne",
           "ja": "大人になるってなんなのかしらね",
-          "zh": "長大成人，到底是什麼呢"
+          "zh": "長大成人 到底是什麼呢"
         },
         {
           "index": 53,
@@ -10335,13 +10353,13 @@
           "index": 54,
           "romaji": "hito no ma wo samayoi ikiru koto ga hora ningen dattari",
           "ja": "人の間を彷徨い生きることがほら人間だったり",
-          "zh": "在人與人之間徘徊著活下去，你看，這或許就是「人間」"
+          "zh": "在人與人之間徘徊著活下去 你看 這或許就是「人間」"
         },
         {
           "index": 55,
           "romaji": "wakaran kedo ne, kitto daijoubu tte",
           "ja": "わからんけどね、きっと大丈夫って",
-          "zh": "雖然我也不懂，但「一定沒問題的」"
+          "zh": "雖然我也不懂 但「一定沒問題的」"
         },
         {
           "index": 56,
@@ -10408,7 +10426,7 @@
           "index": 2,
           "romaji": "hitome wo ki ni shi kisu wo shiteru",
           "ja": "人目を気にしキスをしてる",
-          "zh": "在意著旁人的眼光 接了吻"
+          "zh": "在意著旁人的眼光 親吻著"
         },
         {
           "index": 3,
@@ -10456,7 +10474,7 @@
           "index": 10,
           "romaji": "nobiru kage iro toridori no Heaven",
           "ja": "伸びる影 色とりどりのHeaven",
-          "zh": "拉長的影子 五顏五色的 Heaven"
+          "zh": "拉長的影子 五顏六色的 Heaven"
         },
         {
           "index": 11,
@@ -10468,7 +10486,7 @@
           "index": 12,
           "romaji": "ikareta yoru no meranruu",
           "ja": "イカれた夜のメランルー",
-          "zh": "這瘋狂夜晚的 Melancholy（憂鬱輪迴）"
+          "zh": "這瘋狂夜晚的 Melancholy"
         },
         {
           "index": 13,
@@ -10486,7 +10504,7 @@
           "index": 15,
           "romaji": "takaku sora ni kakagete",
           "ja": "高く空に掲げて",
-          "zh": "高高地向天空揭示"
+          "zh": "高高地舉向天空"
         },
         {
           "index": 16,
@@ -10516,7 +10534,7 @@
           "index": 20,
           "romaji": "omae wa koko de jiyuu ni yaru no ka",
           "ja": "お前はここで自由にやるのか",
-          "zh": "難道你在這裡 就能自由自在嗎"
+          "zh": "你就在這裡 自由自在地過活嗎"
         },
         {
           "index": 21,
@@ -10624,7 +10642,7 @@
           "index": 38,
           "romaji": "takaku sora ni kakagete",
           "ja": "高く空に掲げて",
-          "zh": "高高地向天空揭示"
+          "zh": "高高地舉向天空"
         },
         {
           "index": 39,
@@ -10648,7 +10666,7 @@
           "index": 42,
           "romaji": "ikareta yoru no meranruu",
           "ja": "イカれた夜のメランルー",
-          "zh": "這瘋狂夜晚的 Melancholy（憂鬱輪迴）"
+          "zh": "這瘋狂夜晚的 Melancholy"
         },
         {
           "index": 43,
@@ -10797,13 +10815,13 @@
           "index": 16,
           "romaji": "itsu made mo",
           "ja": "いつまでも",
-          "zh": "無論到何時"
+          "zh": "總不能永遠"
         },
         {
           "index": 17,
           "romaji": "jibunkatte no mama ja irenai",
           "ja": "自分勝手のままじゃいれない",
-          "zh": "都不能再繼續這麼任性下去了"
+          "zh": "都這麼任性下去"
         },
         {
           "index": 18,
@@ -10857,7 +10875,7 @@
           "index": 26,
           "romaji": "itsuka kitto",
           "ja": "いつかきっと",
-          "zh": "總有一天一定會..."
+          "zh": "總有一天一定會"
         },
         {
           "index": 27,
@@ -10959,7 +10977,7 @@
           "index": 7,
           "romaji": "kishimi nagara mawari dance dance dance",
           "ja": "軋みながら回りdance dance dance",
-          "zh": "便會伴隨著傾軋聲旋轉 dance dance dance"
+          "zh": "便會伴隨著嘎吱聲旋轉 dance dance dance"
         },
         {
           "index": 8,
@@ -10995,7 +11013,7 @@
           "index": 13,
           "romaji": "moeru wakaba ni tenchi muyou naraba shigoku tanjun",
           "ja": "燃える若葉に天地無用ならば至極単純",
-          "zh": "若對燃燒的嫩葉來說天地皆無用 那一切就極度單純了"
+          "zh": "對燃燒的嫩葉來說 若上下顛倒都無所謂 那就單純至極"
         },
         {
           "index": 14,
@@ -11217,7 +11235,7 @@
           "index": 5,
           "romaji": "inochi wa tada moyuru",
           "ja": "いのちはただ燃ゆる",
-          "zh": "生命只是靜靜地燃燒著"
+          "zh": "生命只是燃燒著"
         },
         {
           "index": 6,
@@ -11502,7 +11520,7 @@
           "index": 9,
           "romaji": "nemuru toki mezameru toki ukande kuru no wa",
           "ja": "眠るとき目覚めるとき浮かんでくるのは",
-          "zh": "入睡時、醒來時 腦海中浮現的"
+          "zh": "入睡時 醒來時 腦海中浮現的"
         },
         {
           "index": 10,
@@ -11832,7 +11850,7 @@
           "index": 0,
           "romaji": "kami ka hotoke ka soretomo onore ka",
           "ja": "神か仏かそれとも己か",
-          "zh": "是神、是佛，抑或是自己？"
+          "zh": "是神 是佛 抑或是自己"
         },
         {
           "index": 1,
@@ -11844,7 +11862,7 @@
           "index": 2,
           "romaji": "koerarenai no wa hontou ni sen ka",
           "ja": "超えられないのは本当に線か",
-          "zh": "跨越不了的 真的只是一條線嗎？"
+          "zh": "跨越不了的 真的只是一條線嗎"
         },
         {
           "index": 3,
@@ -12048,7 +12066,7 @@
           "index": 36,
           "romaji": null,
           "ja": "The era will be over.",
-          "zh": "（這時代終將結束。）"
+          "zh": "這時代終將結束"
         }
       ],
       "lyric_line_count": 37
@@ -12057,9 +12075,9 @@
       "id": "nishina-uruwashikihito",
       "title": "うるわしきひと",
       "artist": "にしな",
-      "album": "單曲",
+      "album": "feat.",
       "album_year": null,
-      "track_number": "1",
+      "track_number": "7",
       "publish_date": "2026-03-11",
       "lyricist": [
         "水野良樹"
@@ -12067,7 +12085,9 @@
       "composer": [
         "水野良樹"
       ],
-      "arranger": null,
+      "arranger": [
+        "松本ジュン"
+      ],
       "tags": [
         "J-POP",
         "戀愛",
@@ -12083,7 +12103,7 @@
           "index": 0,
           "romaji": "aa uruwashiki ai no uta",
           "ja": "あぁ うるわしき あいのうた",
-          "zh": "啊,美麗的愛之歌"
+          "zh": "啊 美麗的愛之歌"
         },
         {
           "index": 1,
@@ -12101,7 +12121,7 @@
           "index": 3,
           "romaji": "utatte ite onegai",
           "ja": "歌っていて お願い",
-          "zh": "唱著吧,拜託了"
+          "zh": "唱著吧 拜託了"
         },
         {
           "index": 4,
@@ -12179,7 +12199,7 @@
           "index": 16,
           "romaji": "shinpai shinaide atashi wa",
           "ja": "心配しないで あたしは",
-          "zh": "別擔心,我啊"
+          "zh": "別擔心 我啊"
         },
         {
           "index": 17,
@@ -12191,7 +12211,7 @@
           "index": 18,
           "romaji": "aa uruwashiki ai no uta",
           "ja": "あぁ うるわしき あいのうた",
-          "zh": "啊,美麗的愛之歌"
+          "zh": "啊 美麗的愛之歌"
         },
         {
           "index": 19,
@@ -12209,7 +12229,7 @@
           "index": 21,
           "romaji": "utatte ite onegai",
           "ja": "歌っていて お願い",
-          "zh": "唱著吧,拜託了"
+          "zh": "唱著吧 拜託了"
         },
         {
           "index": 22,
@@ -12287,7 +12307,7 @@
           "index": 34,
           "romaji": "shinpai shinaide atashi wa",
           "ja": "心配しないで あたしは",
-          "zh": "別擔心,我啊"
+          "zh": "別擔心 我啊"
         },
         {
           "index": 35,
@@ -12299,7 +12319,7 @@
           "index": 36,
           "romaji": "aa kurikaesu ai no uta",
           "ja": "あぁ くりかえす あいのうた",
-          "zh": "啊,不斷重複的愛之歌"
+          "zh": "啊 不斷重複的愛之歌"
         },
         {
           "index": 37,
@@ -12347,7 +12367,7 @@
           "index": 44,
           "romaji": "aa tomenaide ai no uta",
           "ja": "あぁ とめないで あいのうた",
-          "zh": "啊,別停下這愛之歌"
+          "zh": "啊 別停下這愛之歌"
         },
         {
           "index": 45,
@@ -12365,7 +12385,7 @@
           "index": 47,
           "romaji": "utatte ite onegai",
           "ja": "歌っていて お願い",
-          "zh": "唱著吧,拜託了"
+          "zh": "唱著吧 拜託了"
         },
         {
           "index": 48,
@@ -12383,7 +12403,7 @@
           "index": 50,
           "romaji": "sou ippai no ai de",
           "ja": "そう いっぱいの愛で",
-          "zh": "沒錯,用滿滿的愛"
+          "zh": "沒錯 用滿滿的愛"
         },
         {
           "index": 51,
@@ -12413,7 +12433,7 @@
           "index": 55,
           "romaji": "utatte ite onegai",
           "ja": "歌っていて お願い",
-          "zh": "唱著吧,拜託了"
+          "zh": "唱著吧 拜託了"
         },
         {
           "index": 56,
@@ -12593,7 +12613,7 @@
           "index": 20,
           "romaji": "ataerareteta tte kizuita tte",
           "ja": "与えられてたって気づいたって",
-          "zh": "即便意識自己受惠於人"
+          "zh": "即便意識到自己受惠於人"
         },
         {
           "index": 21,
@@ -12605,7 +12625,7 @@
           "index": 22,
           "romaji": "ayamachi kara shika toki ni manabenu",
           "ja": "過ちからしか時に学べぬ",
-          "zh": "總在錯誤之中才得以學習成長"
+          "zh": "有時只能在錯誤之中學習成長"
         },
         {
           "index": 23,
@@ -12641,7 +12661,7 @@
           "index": 28,
           "romaji": "ouka suru gotoku ikiru nijuuyon nanaji",
           "ja": "謳歌するごとく生きる24/7",
-          "zh": "永不止息地頌詠人生地活著"
+          "zh": "如同頌詠人生般 永不止息地活著"
         },
         {
           "index": 29,
@@ -12683,7 +12703,7 @@
           "index": 35,
           "romaji": "kotae no nai toi no kurikaeshi",
           "ja": "答えの無い問いの繰り返し",
-          "zh": "在無解的詰問中反覆遊走"
+          "zh": "在無解的問題中反覆遊走"
         },
         {
           "index": 36,
@@ -12695,19 +12715,19 @@
           "index": 37,
           "romaji": "honki ni nari, kizutsuku hi mo aru",
           "ja": "本気になり、傷つく日もある",
-          "zh": "有些日子拚盡全力而傷痕累累"
+          "zh": "有些日子拚盡全力而受傷"
         },
         {
           "index": 38,
           "romaji": "baka mitai ni warai korogeru",
           "ja": "馬鹿みたいに笑い転げる",
-          "zh": "也有些日子像傻瓜般笑到不能自已"
+          "zh": "像傻瓜般笑到不能自已"
         },
         {
           "index": 39,
           "romaji": "naze ka wasurerarenu hi mo aru",
           "ja": "なぜか忘れられぬ日もある",
-          "zh": "無論如何都難以忘懷的日子"
+          "zh": "也有不知為何難以忘懷的日子"
         },
         {
           "index": 40,
@@ -12827,19 +12847,19 @@
           "index": 0,
           "romaji": "mandei, karada hikizutte",
           "ja": "マンデイ、身体引き摺って",
-          "zh": "Monday，拖著沉重的身體"
+          "zh": "Monday 拖著沉重的身體"
         },
         {
           "index": 1,
           "romaji": "chuuzudei, kibun wa saitei",
           "ja": "チューズデイ、気分は最低",
-          "zh": "Tuesday，心情盪到谷底"
+          "zh": "Tuesday 心情盪到谷底"
         },
         {
           "index": 2,
           "romaji": "wenzudei, sukoshi narete",
           "ja": "ウェンズデイ、少し慣れて",
-          "zh": "Wednesday，稍微習慣了這一切"
+          "zh": "Wednesday 稍微習慣了這一切"
         },
         {
           "index": 3,
@@ -12851,19 +12871,19 @@
           "index": 4,
           "romaji": "saazudei, muda ni nagakute",
           "ja": "サーズデイ、無駄に長くて",
-          "zh": "Thursday，無謂地漫長"
+          "zh": "Thursday 無謂地漫長"
         },
         {
           "index": 5,
           "romaji": "furaidei, ganbarechatte",
           "ja": "フライデイ、頑張れちゃって",
-          "zh": "Friday，竟然還能加把勁"
+          "zh": "Friday 竟然還能加把勁"
         },
         {
           "index": 6,
           "romaji": "satadei, doko ni mo ikanaide",
           "ja": "サタデイ、どこにも行かないで",
-          "zh": "Saturday，哪裡都別去"
+          "zh": "Saturday 哪裡都不去"
         },
         {
           "index": 7,
@@ -12875,19 +12895,19 @@
           "index": 8,
           "romaji": null,
           "ja": "Weekly",
-          "zh": null
+          "zh": "Weekly"
         },
         {
           "index": 9,
           "romaji": "chuuingu gamu no aji mo",
           "ja": "チューイングガムの味も",
-          "zh": "就像這陣子"
+          "zh": "連口香糖的味道"
         },
         {
           "index": 10,
           "romaji": "nakunaru kyou kono goro",
           "ja": "無くなる今日この頃",
-          "zh": "嚼到沒味道的口香糖一樣"
+          "zh": "都嚼到沒了的這陣子"
         },
         {
           "index": 11,
@@ -12947,7 +12967,7 @@
           "index": 20,
           "romaji": "nichiyoubi, wasureteta kedo",
           "ja": "日曜日、忘れてたけど",
-          "zh": "星期日，雖然早已忘記"
+          "zh": "星期日 雖然忘了"
         },
         {
           "index": 21,
@@ -12959,7 +12979,7 @@
           "index": 22,
           "romaji": null,
           "ja": "Freely",
-          "zh": null
+          "zh": "自由地"
         },
         {
           "index": 23,
@@ -12995,7 +13015,7 @@
           "index": 28,
           "romaji": null,
           "ja": "All day",
-          "zh": null
+          "zh": "一整天"
         },
         {
           "index": 29,
@@ -13019,7 +13039,7 @@
           "index": 32,
           "romaji": null,
           "ja": "Slow rain",
-          "zh": null
+          "zh": "緩緩的雨"
         },
         {
           "index": 33,
@@ -13031,7 +13051,7 @@
           "index": 34,
           "romaji": null,
           "ja": "It's OK",
-          "zh": null
+          "zh": "沒關係"
         },
         {
           "index": 35,
@@ -13043,7 +13063,7 @@
           "index": 36,
           "romaji": null,
           "ja": "All day",
-          "zh": null
+          "zh": "一整天"
         },
         {
           "index": 37,
@@ -13067,7 +13087,7 @@
           "index": 40,
           "romaji": null,
           "ja": "Slow rain",
-          "zh": null
+          "zh": "緩緩的雨"
         },
         {
           "index": 41,
@@ -13091,19 +13111,19 @@
           "index": 44,
           "romaji": null,
           "ja": "Weekly",
-          "zh": null
+          "zh": "Weekly"
         },
         {
           "index": 45,
           "romaji": "chuuingu gamu no aji mo",
           "ja": "チューイングガムの味も",
-          "zh": "那嚼到沒味道的口香糖"
+          "zh": "連口香糖的味道"
         },
         {
           "index": 46,
           "romaji": "nakunaru itoshii hibi",
           "ja": "無くなる愛しい日々",
-          "zh": "與逐漸逝去的可愛日子"
+          "zh": "都嚼到沒了的可愛日子"
         },
         {
           "index": 47,
@@ -13127,7 +13147,7 @@
           "index": 50,
           "romaji": null,
           "ja": "All day",
-          "zh": null
+          "zh": "一整天"
         },
         {
           "index": 51,
@@ -13151,7 +13171,7 @@
           "index": 54,
           "romaji": null,
           "ja": "Slow rain",
-          "zh": null
+          "zh": "緩緩的雨"
         },
         {
           "index": 55,
@@ -13228,7 +13248,7 @@
           "index": 4,
           "romaji": "kimi ni totte no boku to wa ittai nan darou ka",
           "ja": "君にとっての僕とは一体 なんだろうか",
-          "zh": "對你來說 我到底算什麼呢？"
+          "zh": "對你來說 我到底算什麼呢"
         },
         {
           "index": 5,
@@ -13264,13 +13284,13 @@
           "index": 10,
           "romaji": "yoru to hanii to torappu amaku tokashite yuku",
           "ja": "夜とハニーとトラップ 甘く溶かしてゆく",
-          "zh": "夜晚、蜂蜜與陷阱 甜膩地逐漸融化"
+          "zh": "夜晚 蜂蜜與陷阱 甜膩地逐漸融化"
         },
         {
           "index": 11,
           "romaji": "kawari naki mono nado kono yo ni aru darou ka",
           "ja": "代わりなきものなど この世にあるだろうか",
-          "zh": "這世上真的有無法替代的事物嗎？"
+          "zh": "這世上真的有無法替代的事物嗎"
         },
         {
           "index": 12,
@@ -13342,7 +13362,7 @@
       "album": "feat.",
       "album_year": null,
       "track_number": "5",
-      "publish_date": "2025-01-29",
+      "publish_date": "2025-01-17",
       "lyricist": [
         "川谷絵音"
       ],
@@ -13403,7 +13423,7 @@
           "index": 6,
           "romaji": "fuyu ga owaru made sayonara wa matte yo",
           "ja": "冬が終わるまでさよならは待ってよ",
-          "zh": "在冬天結束之前,請等一等再說再見吧"
+          "zh": "在冬天結束之前 請等一等再說再見吧"
         },
         {
           "index": 7,
@@ -13421,7 +13441,7 @@
           "index": 9,
           "romaji": "nee, ato sukoshi dake",
           "ja": "ねえ、あと少しだけ",
-          "zh": "吶,再給我一點點時間就好"
+          "zh": "吶 再給我一點點時間就好"
         },
         {
           "index": 10,
@@ -13433,19 +13453,19 @@
           "index": 11,
           "romaji": "sugireba sugiru hodo anhappii",
           "ja": "過ぎれば過ぎるほどアンハッピー",
-          "zh": "時間流逝得越多,就越顯得 Unhappy(不快樂)"
+          "zh": "時間流逝得越多 就越顯得 Unhappy（不快樂）"
         },
         {
           "index": 12,
           "romaji": "nibui shiro ga shikai de yureru kara",
           "ja": "鈍い白が視界で揺れるから",
-          "zh": "渾濁的白色在視線中搖曳"
+          "zh": "因為渾濁的白色在視線中搖曳"
         },
         {
           "index": 13,
           "romaji": "kirei na kuse ni kanashii yo",
           "ja": "綺麗なくせに悲しいよ",
-          "zh": "明明那麼美麗,卻又如此悲傷"
+          "zh": "明明那麼美麗 卻又如此悲傷"
         },
         {
           "index": 14,
@@ -13457,7 +13477,7 @@
           "index": 15,
           "romaji": "chotto suki datta",
           "ja": "ちょっと好きだった",
-          "zh": "我其實也有點喜歡呢"
+          "zh": "我其實也曾經有點喜歡呢"
         },
         {
           "index": 16,
@@ -13511,19 +13531,19 @@
           "index": 24,
           "romaji": "wakare wo irodoranaide winter",
           "ja": "別れを彩らないでウィンター",
-          "zh": "請別用離別來點綴 Winter(冬天)"
+          "zh": "請別替離別添上色彩 Winter（冬天）"
         },
         {
           "index": 25,
           "romaji": "anata dake de susundeku haiwei",
           "ja": "あなただけで進んでくハイウェイ",
-          "zh": "只有你獨自前行的 Highway(高速公路)"
+          "zh": "只有你獨自前行的 Highway（高速公路）"
         },
         {
           "index": 26,
           "romaji": "wakatteru kedo shiritakunai yo",
           "ja": "わかってるけど知りたくないよ",
-          "zh": "我雖然心知肚明,卻一點也不想去面對啊"
+          "zh": "我雖然心知肚明 卻一點也不想知道啊"
         },
         {
           "index": 27,
@@ -13541,7 +13561,7 @@
           "index": 29,
           "romaji": "fuyu ga owaru made sayonara wa matte yo",
           "ja": "冬が終わるまでさよならは待ってよ",
-          "zh": "在冬天結束之前,請等一等再說再見吧"
+          "zh": "在冬天結束之前 請等一等再說再見吧"
         },
         {
           "index": 30,
@@ -13559,7 +13579,7 @@
           "index": 32,
           "romaji": "nee, ato sukoshi dake",
           "ja": "ねえ、あと少しだけ",
-          "zh": "吶,再給我一點點時間就好"
+          "zh": "吶 再給我一點點時間就好"
         },
         {
           "index": 33,
@@ -13571,19 +13591,19 @@
           "index": 34,
           "romaji": "sugireba sugiru hodo anhappii",
           "ja": "過ぎれば過ぎるほどアンハッピー",
-          "zh": "時間流逝得越多,就越顯得 Unhappy"
+          "zh": "時間流逝得越多 就越顯得 Unhappy"
         },
         {
           "index": 35,
           "romaji": "nibui shiro ga shikai de yuraideru",
           "ja": "鈍い白が視界で揺らいでる",
-          "zh": "渾濁的白色正如雪花般在視線中搖曳著"
+          "zh": "渾濁的白色正在視線中搖曳著"
         },
         {
           "index": 36,
           "romaji": "fuyu ga owaru kara baibai",
           "ja": "冬が終わるからバイバイ",
-          "zh": "因為冬天要結束了,所以 Bye-bye"
+          "zh": "因為冬天要結束了 所以 Bye-bye"
         },
         {
           "index": 37,
@@ -13595,7 +13615,7 @@
           "index": 38,
           "romaji": "fuyu ga owaru kara baibai",
           "ja": "冬が終わるからバイバイ",
-          "zh": "因為冬天要結束了,所以 Bye-bye"
+          "zh": "因為冬天要結束了 所以 Bye-bye"
         },
         {
           "index": 39,
@@ -13665,19 +13685,19 @@
           "index": 5,
           "romaji": "watashi wa dokoka okashii kana",
           "ja": "私はどこかおかしいかな",
-          "zh": "我是不是哪裡不正常呢？"
+          "zh": "我是不是哪裡不正常呢"
         },
         {
           "index": 6,
           "romaji": "yoru ni natte mienaku nattara ubai-ai mashou",
           "ja": "夜になって見えなくなったら奪い合いましょう",
-          "zh": "當夜幕降臨、當我們不被看見時 就互相奪取彼此吧"
+          "zh": "當夜幕降臨 當我們不被看見時 就互相奪取彼此吧"
         },
         {
           "index": 7,
           "romaji": "koyoi wa engetsu kasanari-atta hitotoki no bou",
           "ja": "今宵は偃月重なり合ったひとときの望",
-          "zh": "今宵是弦月 是相互重疊的那片刻的期盼"
+          "zh": "今宵是弦月 相互重疊的 片刻的滿月"
         },
         {
           "index": 8,
@@ -13689,7 +13709,7 @@
           "index": 9,
           "romaji": "aishicha ikenai no wa",
           "ja": "愛しちゃいけないのは",
-          "zh": "為什麼我們卻不被允許相愛"
+          "zh": "不被允許去愛"
         },
         {
           "index": 10,
@@ -13731,13 +13751,13 @@
           "index": 16,
           "romaji": "watashi wa shippai-saku deshou ka",
           "ja": "私は失敗作でしょうか",
-          "zh": "難道我是一件失敗作嗎？"
+          "zh": "難道我是一件失敗作嗎"
         },
         {
           "index": 17,
           "romaji": "yoru ni natte mienaku nattara yurushi-ai mashou",
           "ja": "夜になって見えなくなったら許し合いましょう",
-          "zh": "當夜幕降臨、當我們不被看見時 就互相寬恕彼此吧"
+          "zh": "當夜幕降臨 當我們不被看見時 就互相寬恕彼此吧"
         },
         {
           "index": 18,
@@ -13755,13 +13775,13 @@
           "index": 20,
           "romaji": "watashi wa betsu ni kamawanai",
           "ja": "私は別に構わない",
-          "zh": "我也完全不在乎"
+          "zh": "我也並不在乎"
         },
         {
           "index": 21,
           "romaji": "iki-gataku urami haramu tabi ni",
           "ja": "生き難く恨み孕むたびに",
-          "zh": "每當感到生存艱難、孕育出怨恨時"
+          "zh": "每當感到生存艱難 孕育出怨恨時"
         },
         {
           "index": 22,
@@ -13779,13 +13799,13 @@
           "index": 24,
           "romaji": "ima hajiru koto wa naku",
           "ja": "今恥じることはなく",
-          "zh": "事到如今 已經沒什麼好羞恥的了"
+          "zh": "如今 已經沒什麼好羞恥的了"
         },
         {
           "index": 25,
           "romaji": "yoru ni natte mienaku nattara yurushi-ai mashou",
           "ja": "夜になって見えなくなったら許し合いましょう",
-          "zh": "當夜幕降臨、當我們不被看見時 就互相寬恕彼此吧"
+          "zh": "當夜幕降臨 當我們不被看見時 就互相寬恕彼此吧"
         },
         {
           "index": 26,
@@ -13803,7 +13823,7 @@
           "index": 28,
           "romaji": "watashi wa betsu ni kamawanai",
           "ja": "私は別に構わない",
-          "zh": "我也完全不在乎"
+          "zh": "我也並不在乎"
         }
       ],
       "lyric_line_count": 29
