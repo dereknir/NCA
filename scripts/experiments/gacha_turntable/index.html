@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>立體物件</title>
+<style>
+  :root { --bg: #efeae0; --ink: #46423c; --sub: #8a8174; --card: #f6f2ea; --line: #ddd5c7; --on: #46423c; --onink: #f6f2ea }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 -apple-system, "PingFang TC", "Hiragino Sans", sans-serif;
+         padding: 20px max(16px, env(safe-area-inset-left, 0px)) 48px max(16px, env(safe-area-inset-right, 0px)) }
+  h1 { font-size: 20px; margin: 0 0 2px }
+  .note { color: var(--sub); margin: 0 0 14px }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px }
+  .tabs button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 14px; cursor: pointer }
+  .tabs button.on { background: var(--on); color: var(--onink); border-color: var(--on) }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px }
+  .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 8px; min-width: 0 }
+  canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; touch-action: pan-y; cursor: grab }
+  canvas:active { cursor: grabbing }
+  .thumb { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; image-rendering: pixelated; opacity: .9; border-radius: 6px; background: var(--bg) }
+  .name { font-size: 14px; margin-top: 2px }
+  .song { font-size: 12px; color: var(--sub) }
+  .todo { position: absolute; left: 10px; top: 8px; font-size: 12px; color: var(--sub) }
+  .tabs .cmp { margin-left: auto }
+  .tabs .cmp.on { background: #a8503c; border-color: #a8503c }
+</style>
+</head>
+<body>
+<h1>立體物件</h1>
+<p class="note" id="note"></p>
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="grid"></div>
+<script src="data.js"></script>
+<script>
+const N = 48, S = 128, RADIUS = 40;
+const TYPES = [['done', '已做'], ['all', '全部'], ['F', '扁的'], ['R', '圓的'], ['B', '方的'], ['C', '複雜的']];
+const items = window.ITEMS || [];
+const isType = (it, t) => t === 'all' || (t === 'done' ? it.done : (it.type === t || (t === 'C' && it.type === 'P')));
+document.getElementById('note').textContent =
+  `已做 ${items.filter(i => i.done).length} / ${items.length}。按住左右拖會轉，放手後靠摩擦慢慢停；右上角小圖是原本的 2D。`;
+
+class Spinner {
+  constructor(canvas) {
+    Object.assign(this, { canvas, ctx: canvas.getContext('2d'), img: null, theta: 0, omega: 0, dragging: false, lastX: 0, samples: [] });
+    this.ctx.imageSmoothingEnabled = false;
+    canvas.addEventListener('pointerdown', e => this.down(e));
+    canvas.addEventListener('pointermove', e => this.move(e));
+    canvas.addEventListener('pointerup', e => this.up(e));
+    canvas.addEventListener('pointercancel', e => this.up(e));
+  }
+  radiusPx() { return RADIUS * this.canvas.clientWidth / S; }
+  down(e) { this.dragging = true; this.omega = 0; this.lastX = e.clientX; this.samples = [{ x: e.clientX, t: performance.now() }]; this.canvas.setPointerCapture(e.pointerId); }
+  move(e) {
+    if (!this.dragging) return;
+    const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.theta += dx / this.radiusPx();
+    const now = performance.now(); this.samples.push({ x: e.clientX, t: now });
+    while (this.samples.length > 2 && now - this.samples[0].t > 90) this.samples.shift();
+    this.draw();
+  }
+  up() {
+    if (!this.dragging) return; this.dragging = false;
+    const a = this.samples[0], b = this.samples[this.samples.length - 1], dt = (b.t - a.t) / 1000;
+    this.omega = dt > 0.005 && performance.now() - b.t < 60 ? (b.x - a.x) / dt / this.radiusPx() : 0;
+    active.add(this);
+  }
+  step(dt) {
+    if (this.dragging || this.omega === 0) { if (!this.dragging) active.delete(this); return; }
+    this.theta += this.omega * dt;
+    const brake = (1.4 + 0.8 * Math.abs(this.omega)) * dt;            // 軸承的固定摩擦 + 跟轉速有關的阻力
+    this.omega = Math.abs(this.omega) <= brake ? 0 : this.omega - Math.sign(this.omega) * brake;
+    this.draw();
+  }
+  draw() {
+    if (!this.img) return;
+    const k = ((Math.round(this.theta / (2 * Math.PI) * N) % N) + N) % N;
+    this.ctx.clearRect(0, 0, S * 2, S * 2);
+    this.ctx.drawImage(this.img, k * S, 0, S, S, 0, 0, S * 2, S * 2);
+  }
+}
+const active = new Set();
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const c = e.target; io.unobserve(c);
+  const img = new Image();
+  img.onload = () => { c._sp.img = img; c._sp.draw(); };
+  img.src = c.dataset.src;
+}), { rootMargin: '300px' });
+
+let before = false, cur = 'done';
+function show(t) {
+  cur = t;
+  document.querySelectorAll('#tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  const grid = document.getElementById('grid'); grid.textContent = '';
+  for (const it of items.filter(i => isType(i, t))) {
+    const card = document.createElement('div'); card.className = 'card';
+    const c = document.createElement('canvas'); c.width = S * 2; c.height = S * 2;
+    if (it.done) { c._sp = new Spinner(c); c.dataset.src = `${before ? 'out-before' : 'out'}/${it.id}.png`; io.observe(c); }
+    else {
+      const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
+      const src = new Image(); src.onload = () => ctx.drawImage(src, 32, 32, 192, 192); src.src = `src/${it.id}.png`;
+      const todo = document.createElement('div'); todo.className = 'todo'; todo.textContent = '還沒做'; card.appendChild(todo);
+    }
+    const th = document.createElement('img'); th.className = 'thumb'; th.src = `src/${it.id}.png`; th.alt = '';
+    const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = it.name;
+    const sg = document.createElement('div'); sg.className = 'song'; sg.textContent = it.song;
+    card.append(c, nm, sg); if (it.done) card.appendChild(th);
+    grid.appendChild(card);
+  }
+}
+const tabs = document.getElementById('tabs');
+for (const [t, label] of TYPES) {
+  const b = document.createElement('button'); b.dataset.t = t;
+  b.textContent = `${label} ${items.filter(i => isType(i, t)).length}`;
+  b.onclick = () => show(t); tabs.appendChild(b);
+}
+const cmp = document.createElement('button'); cmp.className = 'cmp'; cmp.textContent = '看重做前';
+cmp.onclick = () => { before = !before; cmp.classList.toggle('on', before); cmp.textContent = before ? '正在看重做前（按這裡回到現在）' : '看重做前'; show(cur); };
+tabs.appendChild(cmp);
+show('done');
+let last = performance.now();
+const tick = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; active.forEach(s => s.step(dt)); requestAnimationFrame(tick); };
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
