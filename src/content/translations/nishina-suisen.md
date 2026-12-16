@@ -369,15 +369,15 @@ excludeFromLyricAnalysis: true   # 主藝人 唾奇,にしな 掛名共同作詞
 </div>
 
 <div class="lyrics-line">
-<div class="romaji">ai ni ai ni iku</div>
-<div class="ja">あいに会いに行く</div>
-<div class="zh">去見「愛／相遇／哀」</div>
+<div class="romaji">ainiku my love</div>
+<div class="ja">生憎 my love</div>
+<div class="zh">很不巧 my love</div>
 </div>
 
 <div class="lyrics-line">
-<div class="romaji">ai ni ai ni iku</div>
-<div class="ja">あいに会いに行く</div>
-<div class="zh">去見「愛／相遇／哀」</div>
+<div class="romaji">I missing tired</div>
+<div class="ja">I missing tired</div>
+<div class="zh">我因思念而疲憊不堪</div>
 </div>
 
 <div class="lyrics-line">
@@ -470,7 +470,7 @@ excludeFromLyricAnalysis: true   # 主藝人 唾奇,にしな 掛名共同作詞
 
 ### 4. Verse 2 的絕技：哀 / 藍 / 曖昧 / 会いたい / 無い / あいに会いに 的「ai 音大合唱」
 
-にしな 的 Verse 2 是**全曲最精妙的日文押韻設計**——她把好幾個帶 **「ai」** 音的詞集中在同一段（表格最後一列的「あいに会いに」則出現在最後一段副歌）：
+にしな 的 Verse 2 是**全曲最精妙的日文押韻設計**——她把好幾個帶 **「ai」** 音的詞集中在同一段（表格最後一列的「あいに会いに」則留到 Outro 才出現）：
 
 | 詞 | 讀音 | 意思 |
 |---|---|---|
@@ -489,7 +489,7 @@ excludeFromLyricAnalysis: true   # 主藝人 唾奇,にしな 掛名共同作詞
 
 ### 5. Outro 的三重奏：「あいに会いに行く」
 
-歌曲最後一輪副歌唱了兩次這句短句，Outro 再接著唱三次：
+這句短句留到最後一輪副歌結束後才出現，Outro 連唱三次：
 > **あいに会いに行く**（ai ni ai ni iku）
 
 **這句短句同時包含三重意義**：
