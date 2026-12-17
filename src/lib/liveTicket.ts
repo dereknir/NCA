@@ -89,6 +89,12 @@ function text(g: G, s: string, x: number, y: number, px: number, o: { w?: number
   g.fillText(s, o.align === 'r' ? x - w : o.align === 'c' ? x - w / 2 : x, y);
   return w;
 }
+/** 量一段字的寬度 (跟 text() 同樣的字型設定, 但不畫) */
+function measure(g: G, s: string, px: number, ls = 0, w = 500) {
+  g.font = `${w} ${px}px ${FONT}`;
+  (g as G & { letterSpacing?: string }).letterSpacing = `${ls}px`;
+  return g.measureText(s).width;
+}
 /** 大小字混排的一行 (數字大、單位小), 靠右對齊到 x; parts: [字, 字級, 後面留多少] */
 function mixedRight(g: G, parts: [string, number, number][], x: number, y: number, ls: number) {
   const widths = parts.map(([s, px]) => { g.font = `500 ${px}px ${FONT}`; (g as G & { letterSpacing?: string }).letterSpacing = `${px > 30 ? ls : 1}px`; return g.measureText(s).width; });
@@ -192,11 +198,20 @@ export async function drawTicket(cv: HTMLCanvasElement, o: TicketOpts) {
   const st = seat(o.line, o.segs);
   mixedRight(g, [[fw(p2(st.seg)), 44, 8], ['段', 22, 16], [fw(p2(st.line)), 44, 8], ['句', 22, 0]], 990, 358, 3);
 
-  // 最下面一排
+  // 最下面一排: 先放右邊的聲明, 網址和票號排進剩下的空間。
+  // 預覽站的網址很長 (nca-git-develop-…vercel.app), 照原本的字級會把票號推到聲明上 → 先縮網址的字, 還不夠就截短
+  const warnW = text(g, '＜非公式記念券・入場不可＞', 990, 474, 18, { ls: 2, align: 'r' });
+  const no = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}${hm(d).replace(':', '')}`;
   x = 140 + text(g, '発券：', 140, 474, 16, { ls: 2 }) + 10;
-  x += text(g, o.host, x, 475, 20, { ls: 2 }) + 44;
-  text(g, `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}${hm(d).replace(':', '')}`, x, 474, 16, { ls: 2, color: C.sub });
-  text(g, '＜非公式記念券・入場不可＞', 990, 474, 18, { ls: 2, align: 'r' });
+  const space = 990 - warnW - 28 - x, noW = measure(g, no, 16, 2);   // 網址 + 間距 + 票號能用的寬度
+  let host = o.host, hp = 20, gap = 44;
+  while (hp > 13 && measure(g, host, hp, 2) + gap + noW > space) { hp--; gap = Math.max(24, gap - 4); }
+  if (measure(g, host, hp, 2) + gap + noW > space) {
+    while (host.length > 4 && measure(g, host + '…', hp, 2) + gap + noW > space) host = host.slice(0, -1);
+    host += '…';
+  }
+  x += text(g, host, x, 475, hp, { ls: 2 }) + gap;
+  text(g, no, x, 474, 16, { ls: 2, color: C.sub });
   if (qr) {
     const S = 88, q0 = { x: TK.w - 30 - S, y: 398 }, n = qr.length, cell = (S - 8) / n;
     g.fillStyle = '#fff'; g.fillRect(q0.x, q0.y, S, S);
