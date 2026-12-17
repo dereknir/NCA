@@ -58,6 +58,23 @@ test('底紋可以換成歌詞: 切換後重畫, 開演時間不變', async ({ p
   expect(await dlg.locator('canvas').getAttribute('data-issued')).toBe(issued);
 });
 
+test('也可以換成底片: 顯示、下載的是事先畫好的底片條, 再切回票根照舊', async ({ page }) => {
+  await open(page);
+  await page.locator('[data-lt] [data-a=open]').click();
+  const dlg = page.locator('[data-lt-dlg]');
+  const save = dlg.locator('[data-a=save]');
+  await expect(save).toBeVisible({ timeout: 15000 });
+  await dlg.locator('input[value=film]').check();
+  await expect(dlg.locator('.lt-film')).toBeVisible();
+  await expect(dlg.locator('canvas')).toBeHidden();
+  await expect(dlg.locator('[data-o=lyric]')).toBeHidden();   // 歌詞底紋只有票根有
+  await expect(save).toHaveAttribute('href', `/og/live-full/${SONG}.jpg`);
+  await expect(save).toHaveAttribute('download', `${SONG}-filmstrip.jpg`);
+  await dlg.locator('input[value=ticket]').check();
+  await expect(dlg.locator('canvas')).toBeVisible();
+  await expect(save).toHaveAttribute('download', `${SONG}-ticket.png`, { timeout: 15000 });
+});
+
 test('座位那一行跟著播放位置: 還沒播是第 1 段第 1 句, 播到後面就變', async ({ page }) => {
   await open(page);
   const seatInk = async () => {
