@@ -13,6 +13,7 @@ data/site_charset.txt (build_site_charset.py 產出)
 之後重跑直接用快取。字集有變 (新歌名/新頁面) 才需要重跑:
 
     python scripts/build_site_charset.py && python scripts/build_pixel_fonts.py
+    python scripts/build_pixel_fonts.py pixel          # 只重切像素字
     python scripts/build_pixel_fonts.py openhuninn     # 只重切粉圓 (像素字不動)
     python scripts/build_pixel_fonts.py dotgothic      # 只重切 DotGothic16
 
@@ -65,6 +66,13 @@ def ensure_sources(size: int):
     zip_path.unlink()
 
 
+# 中文版全形、日文版只有 4~7 格寬的字。版面的字型順序是中文版在前, 可是日文版先到、中文版還沒到的那一下,
+# 這幾個字會先用日文版畫: 整排變窄、換行少一行, 中文版一到又變回來 (歌詞頁標題區那排「·」就這樣上下跳)。
+# 12 / 10px 的日文版不收這幾個字, 中文版到之前由替身 (照中文版的寬度撐開) 暫代。
+# 8px 不動: 扭蛋卡面的 JP8 單獨用日文版, 少了字會掉到系統字。
+JA_SKIP = {12: (0xB7, 0x201C, 0x201D), 10: (0xB7, 0x201C, 0x201D)}
+
+
 def subset(size: int, lang: str):
     from fontTools import subset as fts
     src = SRC_DIR / f"fusion-pixel-{size}px-proportional-{lang}.ttf"
@@ -81,6 +89,8 @@ def subset(size: int, lang: str):
     ]
     fts.main(args)
     set_space(out, size)
+    if lang == "ja" and size in JA_SKIP:
+        drop_codepoints(out, JA_SKIP[size])
     print(f"✓ {out.relative_to(ROOT)} ({out.stat().st_size // 1024}KB)")
 
 
@@ -96,6 +106,16 @@ def set_space(path, size: int):
     if g:
         f["hmtx"][g] = (SPACE_PX * f["head"].unitsPerEm // size, 0)   # 這套字一格 = upem / 字級 (12px: 100)
         f.save(path)
+
+
+def drop_codepoints(path, cps):
+    """字型裡拿掉這幾個字的對應 (字形留著, 只是不再宣稱有這幾個字)"""
+    from fontTools.ttLib import TTFont
+    f = TTFont(path)
+    for t in f["cmap"].tables:
+        for cp in cps:
+            t.cmap.pop(cp, None)
+    f.save(path)
 
 
 def verify_coverage():
@@ -341,6 +361,13 @@ def main():
     if not CHARSET.exists():
         print("先跑 scripts/build_site_charset.py", file=sys.stderr)
         sys.exit(1)
+    if sys.argv[1:] == ["pixel"]:
+        for size in SIZES:
+            ensure_sources(size)
+            for lang in LANGS:
+                subset(size, lang)
+        verify_coverage()
+        return
     if sys.argv[1:] == ["openhuninn"]:
         subset_openhuninn()
         return
