@@ -1,12 +1,22 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1448,
+    "totalInQueue": 1449,
     "songCount": 43,
     "unmatchedCount": 844
   },
   "queue": {
     "nishina-tadaima-sokari": [
+      {
+        "videoId": "Fhs7cgisDuE",
+        "title": "自分すら愛せず誰を愛す？ #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/Fhs7cgisDuE/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 29,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
       {
         "videoId": "W-1bMoHwLxc",
         "title": "いつか私も誰かと愛し合って家族になれるかな？ #にしな #nishina #ただいまそかり #newmusic #shorts",
