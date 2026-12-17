@@ -1,12 +1,12 @@
 {
  "meta": {
   "model": "small",
-  "updated": "2026-12-15 17:22",
-  "count": 1032,
+  "updated": "2026-12-17 16:49",
+  "count": 1035,
   "peer": {
-   "updated": "2026-12-15 17:22",
-   "count": 4,
-   "done_refs": 1191
+   "updated": "2026-12-17 16:49",
+   "count": 2,
+   "done_refs": 1195
   }
  },
  "items": {
@@ -179509,6 +179509,423 @@
     "coverage": 0.97,
     "songChanged": false
    }
+  },
+  "W-1bMoHwLxc": {
+   "videoId": "W-1bMoHwLxc",
+   "title": "いつか私も誰かと愛し合って家族になれるかな？ #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 69.2
+    },
+    {
+     "songId": "nishina-darling",
+     "score": 46.2
+    },
+    {
+     "songId": "nishina-yonagi",
+     "score": 42.3
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 14.6,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "一生 私 恋と恋しあって"
+    },
+    {
+     "t": 11.0,
+     "text": "家族になれるかな"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.23,
+     "line": 46,
+     "peer": true
+    },
+    {
+     "t": 11.68,
+     "line": 47,
+     "peer": true
+    }
+   ],
+   "confidence": 77.3,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 46,
+      "score": 60.6
+     },
+     {
+      "t": 11.38,
+      "line": 47,
+      "score": 94.1
+     }
+    ],
+    "grade": "A",
+    "confidence": 77.3,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 46,
+     "score": 60.6
+    },
+    {
+     "t": 11.38,
+     "line": 47,
+     "score": 94.1
+    }
+   ],
+   "pairs": [
+    {
+     "v": "CoE5qsY8p2g",
+     "off": 14.624,
+     "sim": 0.998,
+     "n": 455,
+     "lo": 0.0,
+     "hi": 14.464,
+     "ok": [
+      [
+       0,
+       454
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "CoE5qsY8p2g",
+      "offset": 14.62,
+      "sim": 0.998
+     }
+    ],
+    "coverage": 0.99,
+    "songChanged": false
+   }
+  },
+  "VXKo3dNJTSY": {
+   "videoId": "VXKo3dNJTSY",
+   "title": "汚いとこも 卑しいとこも 醜いとこも全部教えてね #にしな #nishina #ただいまそかり #ライブ #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 68.0
+    },
+    {
+     "songId": "nishina-slow-motion",
+     "score": 36.0
+    },
+    {
+     "songId": "nishina-one-room",
+     "score": 36.0
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 29.2,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "きっとないとこ いやしとこ 見にくいとこ 全部知ってる"
+    },
+    {
+     "t": 6.96,
+     "text": "怖いとこ 優しいとこ 恥ずかしいとこ 全部全部"
+    }
+   ],
+   "versionType": "live",
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 37,
+     "peer": true
+    },
+    {
+     "t": 1.95,
+     "line": 38,
+     "peer": true
+    },
+    {
+     "t": 3.61,
+     "line": 39,
+     "peer": true
+    },
+    {
+     "t": 7.41,
+     "line": 40,
+     "peer": true
+    },
+    {
+     "t": 9.18,
+     "line": 41,
+     "peer": true
+    },
+    {
+     "t": 11.08,
+     "line": 42,
+     "peer": true
+    }
+   ],
+   "confidence": 71.4,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 37,
+      "score": 71.4
+     },
+     {
+      "t": 1.94,
+      "line": 38,
+      "score": 83.3
+     },
+     {
+      "t": 3.78,
+      "line": 39,
+      "score": 64.3
+     },
+     {
+      "t": 11.36,
+      "line": 40,
+      "score": 66.7
+     },
+     {
+      "t": 13.22,
+      "line": 41,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 21.23,
+      "line": 42,
+      "score": 100.0,
+      "est": true
+     }
+    ],
+    "grade": "A",
+    "confidence": 71.4,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 37,
+     "score": 71.4
+    },
+    {
+     "t": 1.94,
+     "line": 38,
+     "score": 83.3
+    },
+    {
+     "t": 3.78,
+     "line": 39,
+     "score": 64.3
+    },
+    {
+     "t": 11.36,
+     "line": 40,
+     "score": 66.7
+    },
+    {
+     "t": 13.13,
+     "line": 41,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 15.03,
+     "line": 42,
+     "score": 100.0,
+     "est": true
+    }
+   ],
+   "pairs": [
+    {
+     "v": "puZkJenVF1Q",
+     "off": 0.128,
+     "sim": 0.999,
+     "n": 914,
+     "lo": 0.0,
+     "hi": 29.248,
+     "ok": [
+      [
+       0,
+       913
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "puZkJenVF1Q",
+      "offset": 0.13,
+      "sim": 0.999
+     }
+    ],
+    "coverage": 1.0,
+    "songChanged": false
+   }
+  },
+  "nF3RtmO8QqA": {
+   "videoId": "nF3RtmO8QqA",
+   "title": "大人になるってなんなのかしらね #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 60.7
+    },
+    {
+     "songId": "nishina-panda-girl",
+     "score": 33.3
+    },
+    {
+     "songId": "nishina-sugar-spot",
+     "score": 31.0
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 15.6,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "今日も夜明け 明日も夜の調べ"
+    },
+    {
+     "t": 3.66,
+     "text": "転びる柔らかい光 生まれ落ちたりさたり"
+    },
+    {
+     "t": 7.76,
+     "text": "優しい人って 泣きながら笑ってる"
+    },
+    {
+     "t": 11.46,
+     "text": "大人になるって 何なのか知らね"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 48,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 3.66,
+     "line": 49,
+     "score": 57.1
+    },
+    {
+     "t": 6.02,
+     "line": 50,
+     "score": 72.7
+    },
+    {
+     "t": 8.14,
+     "line": 51,
+     "score": 77.8
+    },
+    {
+     "t": 12.32,
+     "line": 52,
+     "score": 75.9
+    }
+   ],
+   "confidence": 70.9,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 48,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 3.66,
+      "line": 49,
+      "score": 57.1
+     },
+     {
+      "t": 6.02,
+      "line": 50,
+      "score": 72.7
+     },
+     {
+      "t": 8.14,
+      "line": 51,
+      "score": 77.8
+     },
+     {
+      "t": 12.32,
+      "line": 52,
+      "score": 75.9
+     }
+    ],
+    "grade": "A",
+    "confidence": 70.9,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 48,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 3.66,
+     "line": 49,
+     "score": 57.1
+    },
+    {
+     "t": 6.02,
+     "line": 50,
+     "score": 72.7
+    },
+    {
+     "t": 8.14,
+     "line": 51,
+     "score": 77.8
+    },
+    {
+     "t": 12.32,
+     "line": 52,
+     "score": 75.9
+    }
+   ]
   }
  }
 }
