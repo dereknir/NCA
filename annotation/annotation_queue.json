@@ -1,12 +1,22 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1447,
+    "totalInQueue": 1448,
     "songCount": 43,
     "unmatchedCount": 844
   },
   "queue": {
     "nishina-tadaima-sokari": [
+      {
+        "videoId": "W-1bMoHwLxc",
+        "title": "いつか私も誰かと愛し合って家族になれるかな？ #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/W-1bMoHwLxc/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 46,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
       {
         "videoId": "VXKo3dNJTSY",
         "title": "汚いとこも 卑しいとこも 醜いとこも全部教えてね #にしな #nishina #ただいまそかり #ライブ #shorts",
