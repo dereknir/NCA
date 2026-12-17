@@ -4,9 +4,12 @@
  * 票面上跟這個人有關的東西都是當場算的: 打開頁面的時間 (開場)、按下去的時間 (開演)、
  * 瀏覽器和裝置 (會場)、播放器現在聽到第幾段第幾句 (座位, 從 FullLivePlayer 發的 flp:line 事件拿)。
  * 隨時都能拿, 不用聽完。
+ * 視窗裡也可以換成「底片」: 就是這首的連結預覽圖 (public/og/live-full/<id>.jpg, scripts/og-live.mjs 事先畫好的底片條),
+ * 網域還沒定之前聊天軟體不一定抓得到預覽圖, 所以在這裡也讓人直接下載、分享。
  */
 import { getEntry } from 'astro:content';
 import { plan, summary, type FLSong } from '../lib/fullLive';
+import { existsSync } from 'node:fs';
 import { coverAt } from '../lib/covers';
 
 interface Props { song: FLSong }
@@ -21,7 +24,8 @@ const hook = song.lines
   .filter(l => { const n = [...l.ja].length; return n >= 6 && n <= 22 && /[぀-ヿ一-鿿]/.test(l.ja); })
   .sort((a, b) => b.n - a.n || a.i - b.i)[0]?.ja ?? '';
 const cover = coverAt((await getEntry('translations', song.id))?.data.coverImage, 320) ?? '';
-const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook };
+const film = existsSync(`public/og/live-full/${song.id}.jpg`) ? `/og/live-full/${song.id}.jpg` : '';   // 底片條 (完整的歌才有)
+const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook, film };
 ---
 
 <div class="lt" data-lt data-ticket={JSON.stringify(ticket)} data-cover-src={cover}>
@@ -31,10 +35,15 @@ const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook 
 <dialog class="lt-dlg" data-lt-dlg aria-labelledby="ltTitle">
   <div class="lt-hd"><span id="ltTitle">票根</span><button type="button" class="x" data-a="close" aria-label="關閉">esc</button></div>
   <div class="lt-opts">
-    {hook && <label><input type="checkbox" data-o="lyric"> 底紋換成歌詞</label>}
+    {film && <span class="lt-kind" role="radiogroup" aria-label="要哪一張">
+      <label><input type="radio" name="lt-kind" value="ticket" data-o="kind" checked> 票根</label>
+      <label><input type="radio" name="lt-kind" value="film" data-o="kind"> 底片</label>
+    </span>}
+    {hook && <label data-for="ticket"><input type="checkbox" data-o="lyric"> 底紋換成歌詞</label>}
   </div>
   <div class="lt-paper">
     <canvas width="2400" height="1260" role="img" aria-label="票根"></canvas>
+    <img class="lt-film" alt="" width="1200" height="630" hidden>
     <div class="lt-wait"><p aria-live="polite">印製中…</p><button type="button" data-a="retry" hidden>↻ 再試一次</button></div>
   </div>
   <div class="lt-ft">
@@ -47,7 +56,7 @@ const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook 
   const root = document.querySelector<HTMLElement>('[data-lt]');
   const dlg = document.querySelector<HTMLDialogElement>('[data-lt-dlg]');
   if (root && dlg) {
-    const data = JSON.parse(root.dataset.ticket!) as { id: string; title: string; segs: { from: number; to: number }[]; L: number[]; nonLive: boolean; hook: string };
+    const data = JSON.parse(root.dataset.ticket!) as { id: string; title: string; segs: { from: number; to: number }[]; L: number[]; nonLive: boolean; hook: string; film: string };
     const opened = new Date();                 // 開場 = 打開這一頁的時間
     let line = -1;                             // 播放器現在聽到第幾句 (還沒播 = -1)
     document.querySelector('[data-flp]')?.addEventListener('flp:line', e => { const l = (e as CustomEvent<number>).detail; if (l >= 0) line = l; });
@@ -57,6 +66,9 @@ const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook 
     const save = dlg.querySelector<HTMLAnchorElement>('[data-a=save]')!;
     const share = dlg.querySelector<HTMLButtonElement>('[data-a=share]')!;
     const retry = dlg.querySelector<HTMLButtonElement>('[data-a=retry]')!;
+    const filmImg = dlg.querySelector<HTMLImageElement>('.lt-film')!;
+    const title = dlg.querySelector<HTMLElement>('#ltTitle')!;
+    const kind = () => (dlg!.querySelector('[data-o=kind]:checked') as HTMLInputElement | null)?.value === 'film' ? 'film' : 'ticket';
     let cover: HTMLImageElement | null = null, coverTried = false;
     let drawN = 0, now = new Date();
 
@@ -65,8 +77,35 @@ const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook 
       if (msg !== null) { wait.querySelector('p')!.textContent = msg; save.hidden = true; share.hidden = true; }
       retry.hidden = !canRetry;
     }
+    /** 底片: 事先畫好的那張圖, 載得到就能下載 / 分享 */
+    async function showFilm(n: number) {
+      waiting('沖洗中…');
+      cv.hidden = true; filmImg.hidden = false;
+      try {
+        if (filmImg.getAttribute('src') !== data.film) { filmImg.src = data.film; filmImg.alt = `${data.title} 完整 Live 的底片條`; }
+        await filmImg.decode();
+        if (n !== drawN) return;
+        const name = `${data.id}-filmstrip.jpg`;
+        save.href = data.film; save.download = name;
+        waiting(null);
+        save.hidden = false;
+        const blob = await fetch(data.film).then(r => r.ok ? r.blob() : null).catch(() => null);
+        if (n !== drawN) return;
+        const file = blob && new File([blob], name, { type: 'image/jpeg' });
+        share.hidden = !(file && navigator.canShare?.({ files: [file] }));
+        share.onclick = () => { if (file) navigator.share({ files: [file] }).catch(() => {}); };
+      } catch {
+        if (n !== drawN) return;
+        waiting('沒沖洗出來（網路不順）', true);
+      }
+    }
     async function draw() {
       const n = ++drawN;
+      const k = kind();
+      title.textContent = k === 'film' ? '底片' : '票根';
+      dlg!.querySelectorAll<HTMLElement>('[data-for=ticket]').forEach(el => { el.hidden = k === 'film'; });
+      if (k === 'film') return showFilm(n);
+      cv.hidden = false; filmImg.hidden = true;
       waiting('印製中…');
       try {
         const src = root!.dataset.coverSrc || '';
@@ -130,7 +169,10 @@ const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook 
   .lt-opts label { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; cursor: pointer; }
   .lt-opts input { accent-color: #e8c94a; width: 16px; height: 16px; margin: 0; }
   .lt-paper { position: relative; margin: 12px 14px; }
-  .lt-paper canvas { display: block; width: 100%; height: auto; aspect-ratio: 2400 / 1260; border: 2px solid #1f1838; background: #14131a; }
+  .lt-paper canvas, .lt-paper .lt-film { display: block; width: 100%; height: auto; aspect-ratio: 2400 / 1260; border: 2px solid #1f1838; background: #14131a; }
+  .lt-paper canvas[hidden], .lt-paper .lt-film[hidden], .lt-opts [hidden] { display: none; }
+  .lt-kind { display: inline-flex; gap: 12px; padding-right: 14px; border-right: 2px solid #2b2647; }
+  .lt-opts:not(:has([data-for=ticket]:not([hidden]))) .lt-kind { border-right: 0; }   /* 底片模式後面沒東西: 不留分隔線 */
   .lt-wait { position: absolute; inset: 0; display: grid; place-content: center; place-items: center; gap: 12px; margin: 0; font: 12px var(--sh-px); color: var(--sh-ink2); }
   .lt-wait p { margin: 0; }
   .lt-wait button { min-height: 36px; padding: 8px 14px; font: inherit; color: var(--sh-ink); background: #1a1630; border: 2px solid #3b335f; cursor: pointer; }
