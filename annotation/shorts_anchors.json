@@ -43571,8 +43571,8 @@
         "line": 47
       }
     ],
-    "status": "auto",
-    "versionType": null,
+    "status": "done",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
@@ -43581,7 +43581,7 @@
     "songId": "nishina-tadaima-sokari",
     "anchors": [
       {
-        "t": 0.0,
+        "t": 0,
         "line": 37
       },
       {
@@ -43605,8 +43605,8 @@
         "line": 42
       }
     ],
-    "status": "auto",
-    "versionType": "live",
+    "status": "done",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
@@ -43615,7 +43615,7 @@
     "songId": "nishina-tadaima-sokari",
     "anchors": [
       {
-        "t": 0.0,
+        "t": 0,
         "line": 48
       },
       {
@@ -43635,8 +43635,8 @@
         "line": 52
       }
     ],
-    "status": "auto",
-    "versionType": null,
+    "status": "done",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
