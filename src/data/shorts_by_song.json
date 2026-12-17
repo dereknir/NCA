@@ -1,10 +1,10 @@
 {
   "meta": {
     "song_count": 46,
-    "short_count": 1212,
+    "short_count": 1215,
     "skipped": {
       "pending": 0,
-      "auto": 3,
+      "auto": 0,
       "skip": 0,
       "no_song": 0,
       "no_anchors": 9,
@@ -43311,6 +43311,91 @@
           {
             "t": 27.95,
             "line": 13
+          }
+        ]
+      },
+      {
+        "videoId": "W-1bMoHwLxc",
+        "title": "いつか私も誰かと愛し合って家族になれるかな？",
+        "url": "https://www.youtube.com/shorts/W-1bMoHwLxc",
+        "thumbnail": "https://i.ytimg.com/vi/W-1bMoHwLxc/hqdefault.jpg",
+        "viewCount": 0,
+        "versionType": "mv",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0.23,
+            "line": 46
+          },
+          {
+            "t": 11.68,
+            "line": 47
+          }
+        ]
+      },
+      {
+        "videoId": "VXKo3dNJTSY",
+        "title": "汚いとこも 卑しいとこも 醜いとこも全部教えてね",
+        "url": "https://www.youtube.com/shorts/VXKo3dNJTSY",
+        "thumbnail": "https://i.ytimg.com/vi/VXKo3dNJTSY/hqdefault.jpg",
+        "viewCount": 0,
+        "versionType": "mv",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 37
+          },
+          {
+            "t": 1.95,
+            "line": 38
+          },
+          {
+            "t": 3.61,
+            "line": 39
+          },
+          {
+            "t": 7.41,
+            "line": 40
+          },
+          {
+            "t": 9.18,
+            "line": 41
+          },
+          {
+            "t": 11.08,
+            "line": 42
+          }
+        ]
+      },
+      {
+        "videoId": "nF3RtmO8QqA",
+        "title": "大人になるってなんなのかしらね",
+        "url": "https://www.youtube.com/shorts/nF3RtmO8QqA",
+        "thumbnail": "https://i.ytimg.com/vi/nF3RtmO8QqA/hqdefault.jpg",
+        "viewCount": 0,
+        "versionType": "mv",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 48
+          },
+          {
+            "t": 3.66,
+            "line": 49
+          },
+          {
+            "t": 6.02,
+            "line": 50
+          },
+          {
+            "t": 8.14,
+            "line": 51
+          },
+          {
+            "t": 12.32,
+            "line": 52
           }
         ]
       }
