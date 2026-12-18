@@ -114,7 +114,7 @@ function formatViews(n: number): string {
                   <a href={s.url} target="_blank" rel="noopener noreferrer" class="sh-card sl-short">
                     <div class="aspect-[9/16] overflow-hidden relative" style="background: #05050b">
                       <img src={s.thumbnail} alt={s.title} loading="lazy" class="w-full h-full object-cover" />
-                      <span class="sl-views">▶ {formatViews(s.viewCount)}</span>
+                      {s.viewCount ? <span class="sl-views">▶ {formatViews(s.viewCount)}</span> : null}
                     </div>
                     <div class="sl-short-t">{s.title}</div>
                   </a>

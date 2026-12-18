@@ -98,7 +98,7 @@ const componentId = `shelf-${Math.random().toString(36).slice(2, 9)}`;
             <span class="shelf-play-icon">▶</span>
           </div>
           <div class="shelf-card-title">{s.title || 'YouTube Short'}</div>
-          <div class="shelf-card-meta">{formatViews(s.viewCount)} views</div>
+          {s.viewCount ? <div class="shelf-card-meta">{formatViews(s.viewCount)} views</div> : null}
         </button>
       ))}
     </div>
