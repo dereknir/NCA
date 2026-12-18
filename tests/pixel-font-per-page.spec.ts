@@ -196,14 +196,17 @@ for (const path of ['/extras/']) {
   });
 }
 
-test('扭蛋不切小檔 (canvas 本來就載整個大檔): 不多抓, 行高照舊從像素字算', async ({ page }) => {
+test('扭蛋也切小檔: 小物名、歌詞行在 objects.json 裡 (build 時跟著 script 收), 抽一次、開收藏冊都不抓大檔', async ({ page }) => {
   const got = await open(page, '/gacha/');
-  expect(got.filter((g) => g.path.startsWith('/fonts/pixel/page/'))).toEqual([]);
-  // 不切的頁要保證「空白歸大檔」(不然行高會改從後備字型算, 版面會跳): 像素字子集現在自己有空白, 大檔的 unicode-range 也收,
-  // data-page-px 這份是保險, 一樣要在
-  const st = await page.locator('style[data-page-px]').textContent();
-  expect(st).toContain('/fonts/pixel/fp12-site-zh_hant.woff2');
-  expect(st).toMatch(/unicode-range: U\+20[,;]/);
+  expect(got.some((g) => g.path.startsWith('/fonts/pixel/page/'))).toBe(true);
+  await expect(page.locator('#hint')).toContainText('點金色旋鈕抽一次');
+  // 抽一個 (Enter = 轉旋鈕), 小物名、歌名、歌詞行都畫出來之後再看
+  await page.locator('#machine').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  expect(got.filter((g) => BIG.test(g.path)).map((g) => g.path)).toEqual([]);
   expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').length)).toBe(0);
 });
 

@@ -12,7 +12,7 @@ build_site_charset.py — 掃出「像素字型會渲染到」的全站字集 �
   src/layouts/*.astro, src/components/**/*.astro (元件連 client script 一起掃), src/lib/*.ts
   src/content/translations/*.md     只取 frontmatter title/artist/album
   live/*.template.html              live 三頁的靜態 UI 文字
-  public/gacha/*                    ガチャ卡面 (canvas, fp12/10/8) + UI + pool.json
+  public/gacha/*                    扭蛋頁 UI + objects.json (小物名、歌名、歌詞行)
   public/js/site-shell.js 等         全站外殼 (頁首選單 / 指令列 / 靜態頁 hero / 首頁房間)
 外加保險:
   ASCII 可見區 + 全形標點 + 平假名/片假名全表 + 常用 UI 緩衝字
@@ -109,17 +109,16 @@ def collect(scheduled: bool = True) -> str:
     if scheduled:
         chars |= sched
 
-    # ガチャ (public/gacha): 卡面文字在 canvas 上用 fp12/fp10/fp8 畫, UI 字串藏在 JS 裡;
-    # 卡池 pool.json 的歌詞行來自 md (已收), 但 songTitle/album/註解等欄位也一起掃, 過收無害。
+    # 扭蛋 (public/gacha): UI 字串藏在 JS 裡; objects.json 的小物名、歌名、歌詞行 (日文 + 翻譯) 都會用像素字畫出來
     gacha = ROOT / "public" / "gacha"
     f = gacha / "index.html"
     if f.exists():
         chars |= set(strip_markup(f.read_text(encoding="utf-8"), keep_script=True))
     for f in gacha.glob("*.js"):
         chars |= set(f.read_text(encoding="utf-8"))
-    pool = gacha / "pool.json"
-    if pool.exists():
-        chars |= set(pool.read_text(encoding="utf-8"))
+    objs = gacha / "objects.json"
+    if objs.exists():
+        chars |= set(objs.read_text(encoding="utf-8"))
 
     # 全站外殼: 頁首選單 / 指令列的字串在 JS 跟 site-nav.json 裡; 歌詞宇宙、索引、星圖的 hero 寫在靜態 HTML
     # 歌詞索引整份內嵌在 public/kwic/index.html 裡, 下面連 script 一起掃

@@ -55,9 +55,6 @@ jobs:
       - name: Diff report → recent_new_shorts.json
         run: python scripts/build_recent_new.py
 
-      - name: Rebuild gacha LIVE pool from shorts_anchors.json
-        run: python scripts/build_gacha_live_pool.py
-
       - name: Rebuild shorts_by_song.json + shorts_extras.json from anchors
         run: python scripts/import_anchors.py
 
@@ -134,7 +131,6 @@ jobs:
                   public/annotate/lyrics.json \
                   public/annotate/setlists.json \
                   public/annotate/appearances.json \
-                  public/gacha/live_pool.json \
                   public/setlists/ \
                   public/live/ \
                   src/data/shorts_by_song.json \

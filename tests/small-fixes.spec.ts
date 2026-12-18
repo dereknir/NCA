@@ -54,20 +54,21 @@ test('#6 手機: 從列表站內換頁進歌頁, 小卡一樣蓋在 N247i 按鈕
   expect(await hitInside(page, cx, cy, '[data-ll-pop]')).toBe(true);
 });
 
-test('#7 /gacha 沒有斜線也能載入: 腳本、卡池都用絕對路徑', async ({ page }) => {
+test('#7 /gacha 沒有斜線也能載入: 腳本、資料、圖都用絕對路徑', async ({ page }) => {
   const bad: string[] = [];
   page.on('response', (r) => { if (r.url().startsWith('http://127.0.0.1') && r.status() >= 400) bad.push(`${r.status()} ${r.url()}`); });
   page.on('pageerror', (e) => bad.push(`pageerror: ${e.message}`));
-  const pool = page.waitForResponse((r) => r.url().endsWith('/gacha/pool.json'));
+  const data = page.waitForResponse((r) => r.url().endsWith('/gacha/objects.json'));
   await page.goto('/gacha');
-  expect((await pool).ok()).toBe(true);
+  expect((await data).ok()).toBe(true);
+  await expect(page.locator('#hint')).toContainText('點金色旋鈕抽一次');
   await page.waitForTimeout(500);
   expect(bad).toEqual([]);
 });
 
-test('/gacha/backpack-test.html 舊 demo 頁拿掉了, 網址打不開', async ({ request }) => {
-  const r = await request.get('/gacha/backpack-test.html');
-  expect(r.status()).toBe(404);
+test('舊的歌詞卡扭蛋拿掉了: 卡池、引擎、demo 頁的網址都打不開', async ({ request }) => {
+  for (const u of ['/gacha/backpack-test.html', '/gacha/pool.json', '/gacha/live_pool.json', '/gacha/engine.js', '/gacha/backpack.js'])
+    expect((await request.get(u)).status(), u).toBe(404);
 });
 
 test('#8 歌詞列表: 選了專輯點進一首歌, 按上一頁回來篩選還在', async ({ page }) => {

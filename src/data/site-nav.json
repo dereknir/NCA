@@ -13,7 +13,7 @@
       { "name": "花絮", "href": "/extras/", "key": "X", "planet": "phobos", "path": "~/mars/phobos/extras" }
     ] },
     { "name": "遊樂", "items": [
-      { "name": "歌詞卡ガチャ", "href": "/gacha/", "key": "G", "planet": "jupiter", "path": "~/jupiter/gacha" },
+      { "name": "小物ガチャ", "href": "/gacha/", "key": "G", "planet": "jupiter", "path": "~/jupiter/gacha" },
       { "name": "にしなの宇宙", "href": "/galaxy/", "key": "O", "planet": "sun", "path": "~/galaxy" }
     ] },
     { "name": "本站", "items": [

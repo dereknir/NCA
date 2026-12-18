@@ -116,32 +116,37 @@ async function clickKnob(page: Page) {
   await page.locator('#machine').click({ position: { x: (64.5 / 160) * box.width, y: (108.5 / 148) * box.height } });
 }
 
-test('扭蛋: 點旋鈕抽一張, 卡片下面的歌連結打得開、是同一首歌', async ({ page }) => {
+test('扭蛋: 點旋鈕抽一個小物, 下面的歌連結打得開、是同一首歌; 收進收藏冊', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto('/gacha/');
-  // 卡池、字型載完, 提示才會換成「點機器抽一張」
-  await expect(page.locator('#hint')).toContainText('點機器抽一張');
+  // 資料、機台的圖載完, 提示才會換成「點金色旋鈕抽一次」
+  await expect(page.locator('#hint')).toContainText('點金色旋鈕抽一次');
   await expect(page.locator('#hero')).toBeHidden();
 
   await clickKnob(page);
   await expect(page.locator('#hint')).toContainText('抽選中');
-  // 演出大約 3 秒 (SR 會多搖兩下)
+  // 演出大約 3 秒
   await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#heroRarity')).toHaveText(/^稀有度 (N|R|SR|LIVE)$/);
+  await expect(page.locator('#heroInfo .tag')).toHaveText(/^(NEW|集滿〈.+〉了！)$/);
+  await expect(page.locator('#heroInfo h2')).not.toBeEmpty();
 
-  const link = page.locator('#heroSong a');
+  const link = page.locator('#heroInfo .song a');
   await expect(link).toBeVisible();
   const href = (await link.getAttribute('href'))!;
-  expect(href).toMatch(/^\/translations\/[a-z0-9-]+$/);
-  const title = (await link.textContent())!.replace(/\s*→\s*#\d+$/, '').trim();
+  expect(href).toMatch(/^\/translations\/[a-z0-9-]+\/$/);
+  const title = (await link.textContent())!.replace(/^〈|〉$/g, '').trim();
   expect(title.length).toBeGreaterThan(0);
 
   const res = await page.request.get(href);
   expect(res.ok()).toBe(true);
   expect(await res.text()).toContain(title);
 
-  // 收進圖鑑: 卡片收起來, 圖鑑數字變成 1 / N
-  await page.locator('#heroKeep').click();
+  // 轉盤真的畫出東西
+  await expect.poll(() => page.locator('#heroSpin').evaluate((c: HTMLCanvasElement) =>
+    c.getContext('2d')!.getImageData(0, 0, 256, 256).data.some((v, i) => i % 4 === 3 && v > 0))).toBe(true);
+
+  // 收進收藏冊: 收起來, 收藏冊數字變成 1 / N
+  await page.locator('#heroOk').click();
   await expect(page.locator('#hero')).toBeHidden();
   await expect(page.locator('#bookCount')).toHaveText(/^1 \/ \d+$/);
   expect(errors).toEqual([]);

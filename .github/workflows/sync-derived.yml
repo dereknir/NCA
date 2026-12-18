@@ -2,14 +2,14 @@ name: Sync derived data (annotator push)
 
 # 觸發: annotator 使用者存 GitHub → 推 annotation/shorts_anchors.json →
 # 這個輕量 workflow 立刻跑, 只把「衍生檔案」重生, 讓 /extras/ + /translations/<song>/
-# shelf + /gacha/ live pool 反映最新標註結果.
+# shelf + 完整 Live 反映最新標註結果.
 #
 # 跟每日 03:00 排程 (scrape-shorts.yml) 的關係:
 #   排程做:  yt-dlp scrape + classify + build queue + 全部衍生
 #   本份做:  只跑衍生檔部分 (~30 秒), 不重抓 YouTube
 #
 # 無限循環保護: 這個 workflow 的 commit 動作只 push 衍生檔
-# (shorts_by_song.json / shorts_extras.json / live_pool.json / full_live.json),
+# (shorts_by_song.json / shorts_extras.json / full_live.json),
 # 從不 push annotation/shorts_anchors.json — 所以自己不會再觸發自己.
 on:
   push:
@@ -46,9 +46,6 @@ jobs:
       - name: Rebuild shorts_by_song.json + shorts_extras.json from anchors
         run: python scripts/import_anchors.py
 
-      - name: Rebuild gacha LIVE pool from shorts_anchors.json
-        run: python scripts/build_gacha_live_pool.py
-
       - name: 完整 Live — 補影片長度 + 重整素材 (src/data/full_live.json)
         run: |
           python scripts/fetch_short_durations.py
@@ -81,7 +78,7 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # 只 stage 衍生檔案, 絕不動 shorts_anchors.json (那是 source of truth)
-          git add src/data/shorts_by_song.json src/data/shorts_extras.json src/data/shorts_tours.json public/gacha/live_pool.json \
+          git add src/data/shorts_by_song.json src/data/shorts_extras.json src/data/shorts_tours.json \
                   src/data/full_live.json data/short_durations.json \
                   public/og/live-full/ data/og_live_frames/ data/og_live_cards.json
           if git diff --staged --quiet; then
