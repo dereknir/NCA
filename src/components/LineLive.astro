@@ -2,7 +2,7 @@
 /**
  * LineLive — 這句的現場: 讀到哪一句, 就能聽にしな在 Live 唱那一句
  * - 每句右邊距一根 5 格的像素音量表: 越多支現場短片唱到越多格亮 (滑過才出現 ♪ 確切數字)
- * - 點了跳出小卡: 這句被哪幾支唱到 (現場 / THE FIRST TAKE / MV …分頁, 照觀看數排)
+ * - 點了跳出小卡: 這句被哪幾支唱到 (現場 / THE FIRST TAKE / MV …分頁, 有觀看數就照觀看數排)
  * - 圖例的淡紫色那格只列這首歌實際有的非現場版本 (例: 真白 只有「MV」), 沒有就不顯示
  *   點一支 = 打開 LIVE 播放器從這句開始播; 「連播這句」= 每個版本只播這一句, 播完接下一個
  * - 整首聲波 (src/lib/lineHeat.ts): ① 歌詞開頭一條, 點一根跳到那句; 手機一根只有幾 px, 手指按住左右拖, 手指下面那根就是選到的句子 (1:1 跟手), 放開跳過去; ② 捲進歌詞後縮成導覽列下面一條細的, ▲ 跟著讀到的那句;
@@ -76,7 +76,9 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   let lines: HTMLElement[] = [], byLine: Hit[][] = [], names: Record<string, string> = {};
   let pop: HTMLElement | null = null, cur: HTMLElement | null = null, curTab = 'live', curLine = -1;
   const nameOf = (s: Short) => names[s.videoId] || s.title || '';
-  // 這支短片唱了哪幾句; 同一句的不同短片靠這個 + 縮圖 + 觀看數分辨
+  // 這支短片唱了哪幾句; 同一句的不同短片靠這個 + 縮圖分辨
+  // 觀看數: YouTube 2026-12 起 Shorts 清單不給了 (抓到的都是 0), 沒有就不顯示
+  const seen = (s: Short) => s.viewCount ? `${views(s.viewCount)} 次觀看・` : '';
   const span = (s: Short) => { const ls = s.anchors.map(a => a.line + 1), a = Math.min(...ls), b = Math.max(...ls); return a === b ? `只唱第 ${a} 句` : `唱第 ${a}–${b} 句`; };
 
   function mount() {
@@ -148,7 +150,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
       <ul class="ll-list">${list.map((h, j) => `<li><button type="button" data-j="${j}">
           <img src="${esc(h.s.thumbnail)}" alt="" loading="lazy" width="36" height="48">
           <span class="nm">${esc(nameOf(h.s))}</span>
-          <span class="mt">${views(h.s.viewCount)} 次觀看・${span(h.s)}</span>
+          <span class="mt">${seen(h.s)}${span(h.s)}</span>
         </button></li>`).join('')}</ul>
       <div class="ll-ft">點一支 = 打開 LIVE 播放器, 從這句開始播</div>`;
   }
@@ -349,7 +351,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     if (j < 0) return;
     qi = j; const h = Q[j];
     player.loadVideoById({ videoId: h.s.videoId, startSeconds: Math.max(0, h.t - .15), endSeconds: h.end });
-    d.querySelector('.ll-now')!.innerHTML = `<b>${j + 1}</b> / ${Q.length}　${esc(nameOf(h.s))}<br><span>${views(h.s.viewCount)} 次觀看・${span(h.s)}</span>`;
+    d.querySelector('.ll-now')!.innerHTML = `<b>${j + 1}</b> / ${Q.length}　${esc(nameOf(h.s))}<br><span>${seen(h.s)}${span(h.s)}</span>`;
     d.querySelectorAll('.ll-dots li').forEach((x, k) => { x.className = k < j ? 'done' : k === j ? 'on' : ''; });
   }
   document.addEventListener('click', e => {

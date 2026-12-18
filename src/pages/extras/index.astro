@@ -88,7 +88,7 @@ function formatViews(n: number): string {
                   <button type="button" class="play-ov" aria-label={`播放「${s.title}」`}>
                     <span aria-hidden="true"><svg viewBox="0 0 7 7" width="14" height="14" shape-rendering="crispEdges" fill="currentColor"><path d="M1 0h1v1h1v1h1v1h1v1H4v1H3v1H2v1H1z"/></svg></span>
                   </button>
-                  <span class="views-badge">▶ {formatViews(s.viewCount)}</span>
+                  {s.viewCount ? <span class="views-badge">▶ {formatViews(s.viewCount)}</span> : null}
                   <a href={s.url} target="_blank" rel="noopener noreferrer" title="在 YouTube 開啟" aria-label={`在 YouTube 開啟「${s.title}」`} class="yt-link">↗</a>
                 </div>
                 <div class="ex-t">
