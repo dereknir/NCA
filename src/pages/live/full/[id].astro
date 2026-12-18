@@ -29,7 +29,7 @@ const desc = `以 ${sum.segs} 段現場片段接成完整的一首，逐句對�
     chips={[...(sum.nonLive ? [[String(sum.nonLiveLines), '句以非現場版本補足'] as [string, string]] : []),
       ...(sum.skipped.length ? [[String(sum.skipped.length), '句無現場片段・略過'] as [string, string]] : []),
       ...(sum.longSegs ? [[String(sum.longSegs), '段取自官方長片'] as [string, string]] : []),
-      ...(sum.fills - sum.studioFills ? [[String(sum.fills - sum.studioFills), '段前奏、間奏或尾奏取自其他現場'] as [string, string]] : []),
+      // 取自其他現場的前奏 / 間奏 / 尾奏不另外標 (一樣是現場); 錄音室版的才標, 那段不是現場的聲音
       ...(sum.studioFills ? [[String(sum.studioFills), '段前奏、間奏或尾奏取自錄音室版'] as [string, string]] : [])]}
     actions={[{ label: '歌詞翻譯', href: `/translations/${song.id}/` }]} />
   <!-- ?embed=1: N247i 的ワンセグ用 iframe 開這頁, 只留舞台和歌詞; 單鍵跳頁也關掉 (不然在 iframe 裡按 L 會整個跳走) -->

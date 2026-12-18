@@ -8,35 +8,57 @@
  * 慢網路整頁要 20 秒。按之前舞台上是第一段的縮圖 (i.ytimg.com, CSP 本來就放行; 抓不到就是底下的 CSS 格子)。
  * ?mock=1 換成假播放器 (自動測試用, 參數見 mockPlayer)。
  */
-import { plan, type FLSong } from '../lib/fullLive';
+import { plan, ytUrl, type FLSong } from '../lib/fullLive';
 
 interface Props { song: FLSong }
 const { song } = Astro.props;
 // 封面: 第一段有人拍到的那支 short 的縮圖 (跟右邊清單用同一張, 不多抓一種尺寸)
-const first = plan(song).find(s => !s.gap);
+const segs0 = plan(song);
+const first = segs0.find(s => !s.gap);
 const coverV = first && !first.gap ? first.v : '';
+// 「YT」連結還沒開播時指向第一段有唱歌的影片 (補的前奏不算)
+const firstSung = segs0.find(s => !s.gap && !s.fill);
+const ytHref = firstSung && !firstSung.gap ? ytUrl(song, firstSung.v, firstSung.start) : 'https://www.youtube.com/@nishina__official';
+const VOL_STEPS = 10;
 ---
 
 <div class="flp" data-flp data-song={JSON.stringify(song)}>
   <div class="flp-main">
     <div>
+      <!-- 舞台 = 上面一條 OSD (LIVE / CAM / 第幾段) + 影片 + 下面一條影片名稱。
+           YouTube 規定不能在嵌入的播放器上面疊字, 所以 OSD、名稱都在影片框外面, 不壓到 YouTube 自己的標題 / 按鈕 -->
       <div class="flp-stage" data-stage>
-        <div class="flp-cover" data-cover>{coverV && <img src={`https://i.ytimg.com/vi/${coverV}/hqdefault.jpg`} alt="" decoding="async">}</div>
-        <div class="flp-pl" data-pl="0" inert><div></div></div>
-        <div class="flp-pl" data-pl="1" inert><div></div></div>
-        <div class="flp-nosig" data-nosig><div><b>NO SIGNAL</b>這句還沒有人拍到<br><span data-nosig-t></span></div></div>
-        <div class="flp-crt"></div>
-        <canvas class="flp-noise" data-noise width="90" height="160"></canvas>
-        <div class="flp-osd"><span class="rec" data-osd-l>LIVE</span><span data-osd-r>— / —</span></div>
-        <div class="flp-osd-big" data-osd-big></div>
-        <div class="flp-cap" data-cap></div>
-        <button class="flp-start" data-start type="button"><div><span>▶ 播放</span>從第一句聽到最後一句</div></button>
-        <p class="flp-sr" data-say role="status"></p>
+        <div class="flp-osd"><span class="rec" data-osd-l>LIVE</span><span class="flp-cam" data-osd-c></span><span data-osd-r>— / —</span></div>
+        <div class="flp-screen">
+          <div class="flp-cover" data-cover>{coverV && <img src={`https://i.ytimg.com/vi/${coverV}/hqdefault.jpg`} alt="" decoding="async">}</div>
+          <div class="flp-pl" data-pl="0" inert><div></div></div>
+          <div class="flp-pl" data-pl="1" inert><div></div></div>
+          <div class="flp-nosig" data-nosig><div><b>NO SIGNAL</b>這句還沒有人拍到<br><span data-nosig-t></span></div></div>
+          <div class="flp-crt"></div>
+          <canvas class="flp-noise" data-noise width="90" height="160"></canvas>
+          <button class="flp-start" data-start type="button"><div><span>▶ 播放</span></div></button>
+          <p class="flp-sr" data-say role="status"></p>
+        </div>
+        <div class="flp-cap" data-cap><div class="idle" lang="ja">{song.title}</div></div>
       </div>
       <div class="flp-ctl">
         <button data-prev type="button">&lt; 上一段</button>
         <button data-play type="button">▶ 播放</button>
         <button data-next type="button">下一段 &gt;</button>
+      </div>
+      <!-- 音量 / 靜音 / 到 YouTube 開正在播的這支。YouTube 播放器本身不能點 (兩支輪流接、音量由這裡淡入淡出),
+           所以音量在這裡調 (乘在淡入淡出上); 按讚、收藏、訂閱到 YouTube 上做 -->
+      <div class="flp-aux">
+        <button class="flp-mute" data-mute type="button" aria-pressed="false" aria-label="靜音" title="靜音">
+          <svg viewBox="0 0 10 8" width="20" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
+            <path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM4 0h1v8H4z"/>
+            <path class="w" d="M6 3h1v2H6zM7 1h1v1H7zM8 2h1v4H8zM7 6h1v1H7z"/>
+            <path class="x" d="M6 2h1v1H6zM9 2h1v1H9zM7 3h2v2H7zM6 5h1v1H6zM9 5h1v1H9z"/>
+          </svg>
+        </button>
+        <div class="flp-vol" data-vol role="slider" tabindex="0" aria-label="音量" aria-valuemin="0" aria-valuemax="100"
+          aria-valuenow="100" aria-valuetext="100%"><span>{Array.from({ length: VOL_STEPS }, (_, i) => <i class="on" style={`height:${(i + 2) * 2}px`}></i>)}</span></div>
+        <a class="flp-yt" data-yt href={ytHref} target="_blank" rel="noopener" aria-label="在 YouTube 開這段影片" title="在 YouTube 開這段影片">YT ↗</a>
       </div>
     </div>
     <div class="flp-lyr" data-lyr><div class="flp-lyr-in" data-lyr-in></div></div>
@@ -47,12 +69,15 @@ const coverV = first && !first.gap ? first.v : '';
 </div>
 
 <style is:global>
-  /* 舞台高度跟著視窗: 筆電上底下的按鈕也要看得到; 寬度照 9:16 */
-  .flp { --flp-h: clamp(480px, calc(100svh - 220px), 640px); --flp-stage: calc(var(--flp-h) * 9 / 16); --glow: 255 140 105; margin-top: 8px; }
+  /* 舞台高度跟著視窗: 筆電上底下的按鈕 (兩排) 也要看得到。舞台 = 上下兩條 (--flp-bars) + 影片;
+     寬度讓中間的影片剛好 9:16 (全站 border-box: 高寬都含舞台 2px 的框) */
+  .flp { --flp-h: clamp(480px, calc(100svh - 260px), 640px); --flp-bars: 72px;
+    --flp-stage: calc((var(--flp-h) - var(--flp-bars) - 4px) * 9 / 16 + 4px); --glow: 255 140 105; margin-top: 8px; }
   .flp-main { display: grid; grid-template-columns: var(--flp-stage) minmax(0, 1fr) 280px; gap: 40px; align-items: start; }
 
-  .flp-stage { position: relative; width: var(--flp-stage); height: var(--flp-h); background: #000; border: 2px solid var(--sh-line);
-    box-shadow: 0 0 0 6px #0b0b16, 0 0 80px rgb(var(--glow) / .35); transition: box-shadow .4s; overflow: hidden; }
+  .flp-stage { position: relative; display: flex; flex-direction: column; width: var(--flp-stage); height: var(--flp-h); background: #000;
+    border: 2px solid var(--sh-line); box-shadow: 0 0 0 6px #0b0b16, 0 0 80px rgb(var(--glow) / .35); transition: box-shadow .4s; overflow: hidden; }
+  .flp-screen { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #000; }
   .flp-stage.alt { box-shadow: 0 0 0 6px #0b0b16, 0 0 80px rgb(182 194 224 / .25); }
   /* 還沒按播放 / 播完: 第一段的縮圖 (照 9:16 裁中間); 圖抓不到就只剩底下的格子 */
   .flp-cover { position: absolute; inset: 0; background: #0a0a15 repeating-conic-gradient(#0d1020 0 25%, #141a30 0 50%) 0 0 / 16px 16px; }
@@ -66,15 +91,19 @@ const coverV = first && !first.gap ? first.v : '';
                 radial-gradient(120% 90% at 50% 50%, transparent 60%, rgb(0 0 0 / .55)); mix-blend-mode: multiply; }
   .flp-noise { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; image-rendering: pixelated; opacity: 0; pointer-events: none; }
   .flp-noise.on { opacity: 1; }
-  .flp-osd { position: absolute; z-index: 5; left: 14px; top: 12px; right: 14px; display: flex; justify-content: space-between;
-    font: 12px var(--sh-px); color: var(--sh-ink); text-shadow: 0 0 6px rgb(0 0 0 / .9), 1px 1px 0 #000; pointer-events: none; }
+  /* 上面那條: ● LIVE (或 MV 等非現場版本) / CAM 02 (補的段落寫 INTRO 等, 換段時閃一下) / 第幾段 / 總段數 */
+  .flp-osd { flex: none; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #07070f;
+    border-bottom: 2px solid var(--sh-line); font: 12px var(--sh-px); color: var(--sh-ink); white-space: nowrap; }
   .flp-osd .rec::before { content: '●'; color: #ff4d4d; margin-right: 4px; animation: sh-blink 1s steps(2) infinite; }
-  .flp-stage.alt .flp-osd span:first-child { background: var(--sh-ink2); color: #0a0a15; padding: 0 6px; text-shadow: none; }
-  .flp-osd-big { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; pointer-events: none;
-    font: 36px var(--sh-px); color: #fff; text-shadow: 3px 3px 0 #000, 0 0 18px rgb(var(--glow) / .9); opacity: 0; }
-  .flp-osd-big.on { opacity: 1; }
-  .flp-cap { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; padding: 32px 14px 12px; color: var(--sh-ink);
-    background: linear-gradient(transparent, rgb(0 0 0 / .85)); font: 12px/1.6 var(--sh-pxja); pointer-events: none; }
+  .flp-stage.alt .flp-osd span:first-child { background: var(--sh-ink2); color: #0a0a15; padding: 0 6px; }
+  .flp-cam { flex: 1; min-width: 0; text-align: center; color: var(--sh-ink2); letter-spacing: .08em; overflow: hidden; }
+  .flp-cam.flash { animation: flp-cam .75s steps(1) both; }
+  @keyframes flp-cam { 0%, 40% { color: #fff; text-shadow: 0 0 10px rgb(var(--glow)); } 20%, 60% { color: rgb(var(--glow)); text-shadow: none; } 100% { color: var(--sh-ink2); } }
+  /* 下面那條: 這段影片的名稱 (還沒播 / 播完是歌名); 最多兩行 */
+  .flp-cap { flex: none; height: 42px; display: flex; align-items: center; padding: 0 12px; background: #07070f;
+    border-top: 2px solid var(--sh-line); color: var(--sh-ink); font: 12px/1.5 var(--sh-pxja); }
+  .flp-cap > div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .flp-cap .idle { color: var(--sh-ink3); }
   .flp-nosig { position: absolute; inset: 0; z-index: 2; display: none; place-items: center; text-align: center;
     font: 12px/1.6 var(--sh-px); color: var(--sh-ink2); background: #050509; }
   .flp-nosig.on { display: grid; }
@@ -82,18 +111,40 @@ const coverV = first && !first.gap ? first.v : '';
   .flp-start { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: rgb(5 5 10 / .72);
     cursor: pointer; border: 0; color: var(--sh-ink2); font: 12px/1.6 var(--sh-px); text-shadow: 1px 1px 0 #000; }
   .flp-start span { display: block; font: 24px var(--sh-px); color: #fff; margin-bottom: 8px; }
+  .flp-start span:last-child { margin-bottom: 0; }      /* 只有「▶ 播放」沒有小字時置中 */
+  .flp-start small { display: block; font: inherit; }
   .flp-start[hidden] { display: none; }
+  /* 「點一下繼續」等蓋在舞台上的時候, 停住的播放器先藏起來 (不在 YouTube 播放器上面疊東西) */
+  .flp-stage:has(.flp-start:not([hidden])) .flp-pl { opacity: 0; }
   /* 播放器載入中: 不 disabled (鍵盤焦點會掉), 只換游標 + 一個閃的底線 */
   .flp-start[aria-busy="true"], .flp-ctl [aria-busy="true"] { cursor: progress; }
   /* 底線只是畫面上閃的, 「/ ''」讓報讀器不要把它念成名字的一部分 (以前會念「載入中_」) */
   .flp-start[aria-busy="true"] span::after { content: '_' / ''; animation: sh-blink 1s steps(2) infinite; }
   .flp-ctl { display: flex; gap: 8px; margin-top: 16px; }
   .flp-ctl button { flex: 1; font: 12px var(--sh-px); color: var(--sh-ink); background: rgb(10 10 21 / .6); border: 2px solid var(--sh-line);
-    padding: 8px 10px; cursor: pointer; }
+    padding: 8px 6px; cursor: pointer; white-space: nowrap; }
   .flp-ctl button:hover { border-color: var(--sh-gold); }
   /* 中間那顆會在「▶ 播放 / ⏸ 暫停 / 載入中」之間換字: 墊一個看不到、零高的「⏸ 暫停」撐住最窄的寬度,
      ?embed=1 那種不換行、照字撐寬的版面換字的時候也不會跳 (「載入中」三個字比它窄) */
   .flp-ctl [data-play]::after { content: '⏸ 暫停'; display: block; height: 0; overflow: hidden; visibility: hidden; }
+  /* 音量 / 靜音 / YT: 跟上面那排按鈕同一種框; 音量是 10 格由低到高的像素柱 (點 / 拖 / 方向鍵) */
+  .flp-aux { display: flex; gap: 8px; margin-top: 8px; }
+  .flp-aux > * { display: flex; align-items: center; height: 32px; box-sizing: border-box; border: 2px solid var(--sh-line);
+    background: rgb(10 10 21 / .6); color: var(--sh-ink2); }
+  .flp-aux > *:hover { border-color: var(--sh-gold); color: var(--sh-ink); }
+  .flp-mute { flex: none; width: 40px; justify-content: center; padding: 0; cursor: pointer; }
+  .flp-mute svg { display: block; }
+  .flp-mute .x, .flp-mute[aria-pressed="true"] .w { display: none; }
+  .flp-mute[aria-pressed="true"] .x { display: inline; }
+  .flp-vol { flex: 1; justify-content: center; min-width: 0; cursor: pointer; touch-action: none; }
+  .flp-vol[hidden] { display: none; }
+  .flp-vol > span { display: flex; align-items: flex-end; gap: 3px; height: 22px; max-width: 100%; padding: 0 6px; }
+  .flp-vol i { flex: 0 1 auto; width: 9px; min-width: 4px; background: var(--sh-line); }   /* 窄的舞台 (矮螢幕) 格子跟著變細 */
+  .flp-vol i.on { background: var(--sh-ink2); }
+  .flp-vol:hover i.on, .flp-vol:focus-visible i.on { background: var(--sh-gold); }
+  .flp-vol.muted i.on { background: #3a4566; }          /* 靜音中: 格子還在, 但暗下來 */
+  .flp-yt { flex: none; padding: 0 12px; font: 12px var(--sh-px); letter-spacing: .04em; text-decoration: none; white-space: nowrap; }
+  .flp-yt[aria-disabled="true"] { opacity: .4; pointer-events: none; }
 
   .flp-lyr { height: var(--flp-h); overflow: hidden; position: relative; mask-image: linear-gradient(transparent, #000 16%, #000 82%, transparent); }
   .flp-lyr.top { mask-image: linear-gradient(#000 82%, transparent); }   /* 第一句貼在最上面: 上緣不淡出 */
@@ -117,7 +168,7 @@ const coverV = first && !first.gap ? first.v : '';
   .flp-ln.skip { cursor: default; opacity: .45; }
   .flp-ln.skip .ja::after { content: ' ── 沒有 short 拍到，跳過'; font: 12px var(--sh-px); color: var(--sh-ink3); }
   /* 換段記號: 色條上一個發光的方塊 (剪接點), 往右一條淡出的虛線 — 鏡頭換了, 不用文字講。
-     影片名稱 / 觀看數寬版右邊清單有, 這裡只給螢幕閱讀器; 清單看不到的版面 (≤1180px / ?embed=1) 才在虛線前顯示一行小字 */
+     影片名稱寬版右邊清單有, 這裡只給螢幕閱讀器; 清單看不到的版面 (≤1180px / ?embed=1) 才在虛線前顯示一行小字 */
   .flp-seam { position: relative; height: 26px; margin-top: 6px; }
   .flp-seam::before { content: ''; position: absolute; left: -2px; top: 9px; width: 8px; height: 8px; background: var(--c); box-shadow: 0 0 10px var(--c); }
   .flp-seam::after { content: ''; position: absolute; left: 16px; right: 35%; top: 12px; height: 2px; opacity: .55;
@@ -140,6 +191,14 @@ const coverV = first && !first.gap ? first.v : '';
   .flp-it .m { color: var(--sh-ink3); }
   .flp-it.cur { border-color: var(--c); background: rgb(25 25 45 / .9); }
   .flp-it.done { opacity: .5; }
+  /* 補的前奏 / 間奏 / 尾奏: 不是一段, 只是段跟段中間一條虛線上的「♪ 前奏」(沒有縮圖、不佔段落顏色) */
+  .flp-it.is-fill { display: flex; align-items: center; gap: 10px; padding: 0 4px; background: none; border: 0; color: var(--sh-ink3); }
+  .flp-it.is-fill::before, .flp-it.is-fill::after { content: ''; position: static; flex: 1; width: auto; height: 2px; opacity: .5;
+    background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 8px); }
+  .flp-it.is-fill b { color: inherit; white-space: nowrap; }
+  .flp-it.is-fill b::before { content: '♪ ' / ''; }
+  .flp-it.is-fill:hover, .flp-it.is-fill.cur { color: var(--sh-ink); }
+  .flp-it.is-fill.cur::before, .flp-it.is-fill.cur::after { opacity: 1; }
 
   .flp-track-h { display: flex; justify-content: flex-end; margin: 32px 0 8px; font: 12px var(--sh-px); color: var(--sh-ink2); }
   .flp-track-h b { color: var(--sh-gold); font-weight: 400; }
@@ -147,7 +206,7 @@ const coverV = first && !first.gap ? first.v : '';
   /* 最窄 24px: 手機上短的段落 (MC、轉場) 也點得到; 320 寬塞 11 段時讓一點, 不擠出軌道 */
   /* 最窄的格子: 手機上有唱歌的每一格至少 24px (--n 格; 補的 --f 格各留 3px + 間隔), 再窄的螢幕就平均分 */
   .flp-seg { position: relative; flex: var(--w) 1 0; min-width: min(24px, calc((100vw - 32px - (var(--n, 11) + var(--f, 0) - 1) * 3px - var(--f, 0) * 3px) / var(--n, 11))); background: #111 center / cover no-repeat; cursor: pointer; overflow: hidden; border: 0; padding: 0; }
-  .flp-seg.is-fill { min-width: 3px; }
+  .flp-seg.is-fill { min-width: 3px; background: #141a2c; }   /* 補的段落: 沒有縮圖的素色格 */
   .flp-seg.is-fill::after { opacity: .7; }
   .flp-seg::after { content: attr(data-n); position: absolute; left: 6px; top: 4px; font: 12px var(--sh-px); color: #fff; text-shadow: 1px 1px 0 #000; }
   .flp-seg > .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--c); z-index: 1; }
@@ -160,11 +219,11 @@ const coverV = first && !first.gap ? first.v : '';
   /* ?embed=1 (N247i ワンセグ 的大螢幕裡): 只留舞台 + 歌詞, 塞滿整個視窗 */
   .flp-embed, .flp-embed body { background: #05050b !important; overflow: hidden; }
   .flp-embed .sh-hd, .flp-embed .sh-hero, .flp-embed .site-footer, .flp-embed .sh-cli, .flp-embed .flp-list,
-  .flp-embed .flp-track-h, .flp-embed .flp-track { display: none !important; }
+  .flp-embed .flp-track-h, .flp-embed .flp-track, .flp-embed .flp-aux { display: none !important; }
   .flp-embed main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
   .flp-embed .flp { --flp-h: calc(100vh - 76px); margin: 0; padding: 12px 16px 0; }
-  .flp-embed .flp-main { grid-template-columns: calc(var(--flp-h) * 9 / 16) minmax(0, 1fr) !important; gap: 24px; }
-  .flp-embed .flp-stage { width: calc(var(--flp-h) * 9 / 16) !important; height: var(--flp-h) !important; aspect-ratio: auto !important; margin: 0 !important; }
+  .flp-embed .flp-main { grid-template-columns: var(--flp-stage) minmax(0, 1fr) !important; gap: 24px; }
+  .flp-embed .flp-stage { width: var(--flp-stage) !important; height: var(--flp-h) !important; aspect-ratio: auto !important; margin: 0 !important; }
   .flp-embed .flp-ctl { margin: 10px 0 0 !important; max-width: none !important; }
   .flp-embed .flp-ctl button { white-space: nowrap; padding: 8px 4px; }
   .flp-embed .flp-lyr { display: block !important; height: calc(var(--flp-h) + 48px) !important; }
@@ -175,30 +234,31 @@ const coverV = first && !first.gap ? first.v : '';
   .flp-embed .flp-seam > span { position: static; width: auto; height: auto; clip-path: none; text-overflow: ellipsis; max-width: 80%;
     font: 12px var(--sh-px); color: var(--c); letter-spacing: .04em; }
   .flp-embed .flp-seam span[lang] { font-family: var(--sh-pxja); }
-  .flp-embed .flp-seam i { font-style: normal; color: var(--sh-ink3); }
   @media (max-aspect-ratio: 1/1) {   /* 直的視窗 (手機): 只放舞台 */
     .flp-embed .flp { --flp-h: calc(100vh - 76px); }
     .flp-embed .flp-main { grid-template-columns: 1fr !important; justify-items: center; }
-    .flp-embed .flp-stage { width: min(calc(var(--flp-h) * 9 / 16), 100%) !important; height: auto !important; aspect-ratio: 9 / 16 !important; }
+    .flp-embed .flp-stage { width: min(var(--flp-stage), 100%) !important; height: auto !important; aspect-ratio: auto !important; }
+    .flp-embed .flp-screen { flex: none; aspect-ratio: 9 / 16; }
     .flp-embed .flp-lyr { display: none !important; }
   }
 
   @media (max-width: 1180px) {
     .flp-main { grid-template-columns: var(--flp-stage) minmax(0, 1fr); }
     .flp-list { display: none; }
-    /* 右邊清單藏起來了: 換段記號旁顯示這段的影片名稱 / 觀看數 */
+    /* 右邊清單藏起來了: 換段記號旁顯示這段的影片名稱 */
     .flp-seam, .flp-seam.first { display: flex; align-items: center; gap: 10px; height: auto; min-height: 26px; padding-left: 16px; }
     .flp-seam.first::before, .flp-seam.first::after { display: block; }
     .flp-seam::after { position: static; flex: 1 1 24px; min-width: 24px; }
     .flp-seam > span { position: static; width: auto; height: auto; clip-path: none; text-overflow: ellipsis; max-width: 80%;
       font: 12px var(--sh-px); color: var(--c); letter-spacing: .04em; }
     .flp-seam span[lang] { font-family: var(--sh-pxja); }
-    .flp-seam i { font-style: normal; color: var(--sh-ink3); }
   }
   @media (max-width: 760px) {
     .flp-main { grid-template-columns: 1fr; gap: 20px; }
-    .flp-stage { width: min(360px, 100%); height: auto; aspect-ratio: 9 / 16; margin: 0 auto; }
+    .flp-stage { width: min(360px, 100%); height: auto; margin: 0 auto; }
+    .flp-screen { flex: none; aspect-ratio: 9 / 16; }      /* 手機: 影片照 9:16, 舞台高度 = 影片 + 上下兩條 */
     .flp-ctl { max-width: 360px; margin: 16px auto 0; }
+    .flp-aux { max-width: 360px; margin: 8px auto 0; }
     .flp-lyr { height: 320px; }
     .flp-lyr-in { padding: 130px 0; }
     .flp-ln.cur .ja { font-size: 24px; }
@@ -206,7 +266,7 @@ const coverV = first && !first.gap ? first.v : '';
 </style>
 
 <script>
-  import { plan, type FLSong, type FLSeg } from '../lib/fullLive';
+  import { plan, ytUrl, type FLSong, type FLSeg } from '../lib/fullLive';
 
   declare const YT: any;
   type Seg = FLSeg & { color: string; s0?: number; p0?: number };   // s0 / p0 = 排定的 start / pause (見 splice())
@@ -219,6 +279,7 @@ const coverV = first && !first.gap ? first.v : '';
 
   const Q = new URLSearchParams(location.search), MOCK = Q.has('mock'), SPEED = MOCK ? +(Q.get('speed') || 1) : 1;
   const COLORS = ['#ff8c69', '#5ca8ff', '#e8c94a', '#46be6e', '#c86ef0', '#60e0d2', '#f064a0', '#ffb347'];
+  const FILL_C = '#7d89a8';   // 補的前奏 / 間奏 / 尾奏: 不佔段落顏色 (= --sh-ink3)
   const LEAD = 2.5;       // 下一段提早幾秒在背景載入, 載好後停在切入點等
   const XF = 0.12;        // 換段時兩段最多重疊 (交叉淡化) 幾秒 — 只用新段第一句前的換氣, 起音貼著切入點的段不重疊
   const HOLD = 1.2;       // 時間到了下一段還沒準備好: 目前這段最多再多播幾秒等它 (只在 seg.safe 以內, 不會播到下一句)
@@ -226,7 +287,6 @@ const coverV = first && !first.gap ? first.v : '';
   const FADE_END = 2;     // 整首最後一段最多淡出幾秒 (只淡人聲唱完後的尾巴, 見 seg.sung)
   const hex2rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const views = (n: number) => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') + ' 萬次觀看' : n + ' 次觀看';
   const esc = (s: string) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
   // iPhone 不能用 JS 調音量 (只能靜音 / 取消靜音), 也同時只准一支影片有聲音: 不做交叉淡化, 在切點直接換
@@ -311,7 +371,9 @@ const coverV = first && !first.gap ? first.v : '';
     const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)! as unknown as T;
     const stage = q('[data-stage]'), lyrIn = q('[data-lyr-in]'), lyr = q('[data-lyr]'), list = q('[data-list]'), track = q('[data-track]');
     const startBtn = q<HTMLButtonElement>('[data-start]'), playBtn = q('[data-play]'), cap = q('[data-cap]'), coverEl = q('[data-cover]');
-    const osdL = q('[data-osd-l]'), osdR = q('[data-osd-r]'), osdBig = q('[data-osd-big]'), nosig = q('[data-nosig]');
+    const osdL = q('[data-osd-l]'), osdR = q('[data-osd-r]'), osdC = q('[data-osd-c]'), nosig = q('[data-nosig]');
+    const capIdle = cap.innerHTML;                        // 還沒播 / 播完: 下面那條是歌名
+    const ytA = q<HTMLAnchorElement>('[data-yt]'), ytHome = ytA.href, volEl = q('[data-vol]'), muteBtn = q('[data-mute]');
     const plEls = [...root.querySelectorAll<HTMLElement>('[data-pl]')];
     // 封面縮圖抓不到 (擋廣告 / 連不到 ytimg): 把 <img> 拿掉, 不然 Chrome 會在舞台左上角畫一個破圖示壓在 LIVE 上;
     // 拿掉之後就只剩底下的格子。可能在這段 script 跑之前就已經失敗了, 所以兩種都要看
@@ -356,6 +418,17 @@ const coverV = first && !first.gap ? first.v : '';
     let paused = false, lost = false, tapped = false, gate: number | null = null, gateFix = false, seen = { t: NaN, at: 0 };
     let gapT0 = 0, gapAt = 0, durs: number[] = [], curLine = -2, vol = -1;
     let players: Player[] = [], isReady = MOCK;
+    // 使用者調的音量 (0〜VOL_STEPS 格) / 靜音: 程式裡的音量 (vol、淡入淡出) 都照 0〜100 算, 真的設給播放器時才乘上它。
+    // iPhone 不能用 JS 調音量, 只剩靜音 (音量格藏起來); 靜音用 mute(), 所以兩種都靜得下來
+    const VOL_STEPS = 10;
+    let step = VOL_STEPS, userMuted = false;
+    try {
+      const v = localStorage.getItem('flp-vol');
+      if (v != null && /^\d+$/.test(v)) step = Math.min(VOL_STEPS, +v);
+      userMuted = localStorage.getItem('flp-mute') === '1';
+    } catch (e) {}
+    const setVol = (p: Player, v: number) => p.setVolume(userMuted ? 0 : Math.round(v * step / VOL_STEPS));
+    const hear = (p: Player) => { if (userMuted) p.mute(); else p.unMute(); };
     const segDur = (s: FLSeg) => s.gap ? s.len : s.end - s.start;
     // 新段第一句起音前的換氣: 淡入 / 跟上一段重疊都只用這一段 (淡入在起音前 0.05 秒就到滿)。
     // 起音貼著切入點 (連唱 / 影片一開頭就在唱) 就不淡入也不重疊, 免得吃掉第一個字
@@ -366,6 +439,9 @@ const coverV = first && !first.gap ? first.v : '';
     const overlapOf = (s: RealSeg) => volLocked ? 0 : s.xf != null ? s.xf : s.pause ? 0
       : s.cues.length ? Math.min(XF, Math.max(0, s.cues[0][1] - s.start - 0.03)) : 0;
     const NAME = { intro: '前奏', inter: '間奏', outro: '尾奏' } as const;
+    const OSD_FILL = { intro: 'INTRO', inter: 'INTERLUDE', outro: 'OUTRO' } as const;   // 舞台上的字 (補的段落不是一台機位, 不寫 CAM)
+    // no[n] = 第 n 格是第幾段 (只數有唱歌的; 補的前奏 / 間奏 / 尾奏不編號), total = 總段數 — 舞台上的 CAM 編號、「x / 總數」都照這個
+    let no: number[] = [], total = 0;
     const level = (x: number) => Math.round(100 * Math.max(0, Math.min(1, x)));
     let ahead = 0.025 * SPEED;     // 音量一拍 (~25 ms) 才調一次: 照下一拍的位置算, 淡出才會在切點前真的到 0 (拍子變粗就看更遠)
 
@@ -547,7 +623,7 @@ const coverV = first && !first.gap ? first.v : '';
     /** 對停在切入點的第 i 支按播放; 起音貼著切入點的段直接全開, 其他從 0 由計時器淡入 */
     function play(i: number, s: RealSeg, m: boolean): number {
       const p = players[i], v0 = finOf(s) <= 0.03 ? 100 : 0;
-      p.unMute(); p.setVolume(v0);                         // unMute 會把音量拉到至少 5, 所以先 unMute 再設
+      hear(p); setVol(p, v0);                              // unMute 會把音量拉到至少 5, 所以先 unMute 再設
       kickOff(i, s.start, m);
       return v0;
     }
@@ -581,13 +657,15 @@ const coverV = first && !first.gap ? first.v : '';
       if ((st === -1 || st === 5 || st == null) && idle > 12) { if (tapped) recover(); else needTap(); return true; }
       return false;
     }
-    function startLabel(big: string, small: string) { startBtn.firstElementChild!.innerHTML = `<span>${big}</span>${small}`; }
+    function startLabel(big: string, small: string) { startBtn.firstElementChild!.innerHTML = `<span>${big}</span>${small ? `<small>${small}</small>` : ''}`; }
 
     /* ---------- 換段雜訊 ---------- */
     const nz = q<HTMLCanvasElement>('[data-noise]'), ng = nz.getContext('2d')!, nimg = ng.createImageData(90, 160);
+    /** 換段: 影片上閃 0.3 秒雜訊, 上面那條中間換成這段的 CAM 編號 (閃一下) */
     function glitch(text: string) {
       const t0 = performance.now();
-      nz.classList.add('on'); osdBig.textContent = text; osdBig.classList.add('on');
+      nz.classList.add('on'); osdC.textContent = text;
+      osdC.classList.remove('flash'); void osdC.offsetWidth; osdC.classList.add('flash');   // 重新觸發動畫
       (function f(t: number) {
         for (let i = 0; i < nimg.data.length; i += 4) {
           const v = Math.random() * 255 | 0, band = ((i / 360 | 0) + (t / 16 | 0)) % 23 < 2;
@@ -595,13 +673,20 @@ const coverV = first && !first.gap ? first.v : '';
         }
         ng.putImageData(nimg, 0, 0);
         if (t - t0 < 300) requestAnimationFrame(f);
-        else { nz.classList.remove('on'); setTimeout(() => osdBig.classList.remove('on'), 450); }
+        else nz.classList.remove('on');
       })(t0);
     }
 
     /* ---------- 畫面 ---------- */
     function build(next: FLSeg[]) {
-      segs = next.map((s, n) => ({ ...s, color: COLORS[n % COLORS.length] }));
+      // 顏色只輪給有唱歌的段落 (補的前奏 / 間奏 / 尾奏是素色, 不吃掉一個顏色); no / total 見上面
+      no = []; total = 0;
+      segs = next.map((s, n) => {
+        const fill = !s.gap && !!s.fill;
+        no[n] = (n ? no[n - 1] : 0) + (fill ? 0 : 1);
+        if (!fill) total++;
+        return { ...s, color: fill ? FILL_C : COLORS[(no[n] - 1) % COLORS.length] };
+      });
       // iPhone 不能交叉淡化, 在切點直接換: 時間軸接好的段落頭尾各多含了半個重疊, 拿掉才不會同一小段聽到兩次
       if (volLocked) segs.forEach((s, n) => {
         if (s.gap) return;
@@ -610,8 +695,8 @@ const coverV = first && !first.gap ? first.v : '';
         if (nx && !nx.gap && nx.xf) { s.end -= nx.xf / 2; s.safe = Math.min(s.safe, s.end); }
       });
       durs = segs.map(segDur);
-      const lineSeg: number[] = [], no: number[] = [];       // no = 第幾段 (只數有唱歌的; 補的前奏 / 間奏 / 尾奏不編號)
-      segs.forEach((s, n) => { for (let l = s.from; l <= s.to; l++) lineSeg[l] = n; no[n] = (n ? no[n - 1] : 0) + (!s.gap && s.fill ? 0 : 1); });
+      const lineSeg: number[] = [];
+      segs.forEach((s, n) => { for (let l = s.from; l <= s.to; l++) lineSeg[l] = n; });
       const fillOf = (s: Seg) => s.gap ? undefined : s.fill, isFill = (s: Seg) => !!fillOf(s);
       // 補的段落在歌詞裡: 夾在前後兩句中間的一行記號 (不是 .flp-ln, setLine 靠 .flp-ln 的順序對句號)
       const fillRow = (l: number) => segs.map((s, n) => !s.gap && s.fill && s.from === l
@@ -620,23 +705,24 @@ const coverV = first && !first.gap ? first.v : '';
         const n = lineSeg[l], s = segs[n];
         if (!s) return fillRow(l) + `<div class="flp-ln skip" data-l="${l}"><span class="ja" lang="ja">${esc(ln.ja)}</span><span class="zh">${esc(ln.zh)}</span></div>`;
         // song.skip 裡沒人拍到的句子: 不屬於任何一段, 照樣列出來 (setLine 靠 .flp-ln 的順序對句號), 但不能點
-        // 換段記號: 剪接點 (純視覺); 名稱 / 觀看數寬版只給螢幕閱讀器 (右邊清單有), 清單看不到的版面才顯示 (見 CSS)
+        // 換段記號: 剪接點 (純視覺); 影片名稱寬版只給螢幕閱讀器 (右邊清單有), 清單看不到的版面才顯示 (見 CSS)
         const part = s.from === l && !s.gap
           ? `<div class="flp-seam${n ? '' : ' first'}" style="--c:${s.color}"><span><b class="flp-sr">第 ${no[n]} 段・</b>`
-            + `${s.live ? '' : `<em class="flp-kind">${s.kind}</em> `}<span lang="ja">${esc(s.title)}</span> <i>${views(s.views)}</i></span></div>` : '';
+            + `${s.live ? '' : `<em class="flp-kind">${s.kind}</em> `}<span lang="ja">${esc(s.title)}</span></span></div>` : '';
         return fillRow(l) + part + `<div class="flp-ln${s.gap ? ' gap' : ''}" data-l="${l}" data-n="${n}" style="--c:${s.gap ? '#243154' : s.color}">`
           + `<span class="ja" lang="ja">${esc(ln.ja)}</span><span class="zh">${esc(ln.zh)}</span></div>`;
       }).join('') + fillRow(song.lines.length);
       list.innerHTML = segs.map((s, n) => s.gap
         ? `<button class="flp-it" type="button" data-i="${n}" style="--c:#243154"><img alt=""><div><b>第 ${no[n]} 段</b><div class="t">還沒有人拍到</div><div class="m">第 ${s.from + 1} 句</div></div></button>`
-        : `<button class="flp-it${s.fill ? ' is-fill' : ''}" type="button" data-i="${n}" style="--c:${s.color}"><img src="https://i.ytimg.com/vi/${s.v}/hqdefault.jpg" alt="" loading="lazy">`
-          + `<div><b>${s.fill ? NAME[s.fill] : `第 ${no[n]} 段`}${s.live ? '' : ` <em class="flp-kind">${s.kind}</em>`}</b><div class="t" lang="ja">${esc(s.title)}</div>`
-          + `<div class="m">${s.fill ? `${Math.round(durs[n])} 秒` : `第 ${s.from + 1}–${s.to + 1} 句・${views(s.views)}`}</div></div></button>`).join('');
-      // 時間軸: 補的段落是細的一格 (照長度比例, 最窄 3px); 手機上太窄不好點沒關係, 右邊清單跟歌詞裡的記號是同一個入口
+        // 補的段落: 一條虛線中間的「♪ 前奏」(取自哪支影片放在滑過的提示裡); 非現場的照樣標出來
+        : s.fill ? `<button class="flp-it is-fill" type="button" data-i="${n}" title="${esc(s.title)}"><b>${NAME[s.fill]}${s.live ? '' : ` <em class="flp-kind">${s.kind}</em>`}</b></button>`
+        : `<button class="flp-it" type="button" data-i="${n}" style="--c:${s.color}"><img src="https://i.ytimg.com/vi/${s.v}/hqdefault.jpg" alt="" loading="lazy">`
+          + `<div><b>第 ${no[n]} 段${s.live ? '' : ` <em class="flp-kind">${s.kind}</em>`}</b><div class="t" lang="ja">${esc(s.title)}</div></div></button>`).join('');
+      // 時間軸: 補的段落是細的素色一格 (照長度比例, 最窄 3px); 手機上太窄不好點沒關係, 右邊清單跟歌詞裡的記號是同一個入口
       track.style.setProperty('--n', String(segs.filter(s => !isFill(s)).length));
       track.style.setProperty('--f', String(segs.filter(isFill).length));
-      track.innerHTML = segs.map((s, n) => `<button class="flp-seg${s.gap ? ' gap' : ''}${isFill(s) ? ' is-fill' : ''}" type="button" data-n="${isFill(s) ? '♪' : no[n]}${s.gap || s.live ? '' : ' ' + s.kind}" data-i="${n}"`
-        + ` title="${s.gap ? '還沒有人拍到' : (s.fill ? NAME[s.fill] + '・' : '') + esc(s.title)}" style="--w:${durs[n].toFixed(2)};--c:${s.color};${s.gap ? '' : `background-image:url(https://i.ytimg.com/vi/${s.v}/mqdefault.jpg)`}">`
+      track.innerHTML = segs.map((s, n) => `<button class="flp-seg${s.gap ? ' gap' : ''}${isFill(s) ? ' is-fill' : ''}" type="button" data-n="${isFill(s) ? '♪' : no[n]}${s.gap || s.live ? '' : ' ' + s.kind}" data-i="${n}"${s.gap ? '' : ` data-v="${s.v}"`}`
+        + ` title="${s.gap ? '還沒有人拍到' : (s.fill ? NAME[s.fill] + '・' : '') + esc(s.title)}" style="--w:${durs[n].toFixed(2)};--c:${s.color};${s.gap || s.fill ? '' : `background-image:url(https://i.ytimg.com/vi/${s.v}/mqdefault.jpg)`}">`
         + '<span class="fill"></span><span class="bar"></span></button>').join('') + '<div class="flp-head" data-head></div>';
       q('[data-all]').textContent = fmt(durs.reduce((a, b) => a + b, 0));
     }
@@ -687,18 +773,23 @@ const coverV = first && !first.gap ? first.v : '';
       k = n; seen = { t: NaN, at: performance.now() }; tapped = false; curLim = Infinity;
       coverEl.hidden = true;
       root.style.setProperty('--glow', hex2rgb(s.gap ? '#6f7a99' : s.color));
-      glitch(s.gap ? 'NO SIGNAL' : s.live ? `CAM ${String(n + 1).padStart(2, '0')}` : s.kind);
-      osdR.textContent = `${n + 1} / ${segs.length}`;
+      // CAM 編號 / 右邊的「第幾段 / 總段數」只數有唱歌的段落; 補的前奏 / 間奏 / 尾奏寫 INTRO / INTERLUDE / OUTRO。
+      // 非現場版本 / 還沒人拍到的: 左邊已經寫了 (MV / NO SIGNAL), 中間空著
+      const fill = s.gap ? undefined : s.fill;
+      glitch(s.gap ? '' : fill ? OSD_FILL[fill] : s.live ? `CAM ${String(no[n]).padStart(2, '0')}` : '');
+      osdR.textContent = fill ? `— / ${total}` : `${no[n]} / ${total}`;
+      if (s.gap) ytA.setAttribute('aria-disabled', 'true');
+      else { ytA.removeAttribute('aria-disabled'); ytA.href = ytUrl(song, s.v, s.start); }
       osdL.textContent = s.gap ? 'NO SIGNAL' : s.live ? 'LIVE' : s.kind;
       osdL.classList.toggle('rec', !s.gap && s.live);
       stage.classList.toggle('alt', !s.gap && !s.live);
       if (s.gap) {
         showPl(-1);
-        nosig.classList.add('on'); gapT0 = performance.now(); gapAt = 0; cap.replaceChildren();
+        nosig.classList.add('on'); gapT0 = performance.now(); gapAt = 0; cap.innerHTML = '<div class="idle">—</div>';
       } else {
         nosig.classList.remove('on');
         showPl(act);
-        cap.innerHTML = `<div>${esc(s.title)}</div>`;      // 只放影片名稱; 第幾段 / 觀看數 / 第幾句右邊清單有
+        cap.innerHTML = `<div lang="ja">${esc(s.title)}</div>`;   // 只放影片名稱; 第幾段右邊清單有
       }
       mark(n);
     }
@@ -722,7 +813,7 @@ const coverV = first && !first.gap ? first.v : '';
         kick[nextAct] = null;
         splice(n, 0);                                      // 不是接著上一段進來的 (手動跳段 / 預載沒用上): 從排定的切入點開始
         load(nextAct, s.v, s.start);
-        p.unMute(); p.setVolume(vol = 0);                 // 由計時器淡入 (unMute 會把音量拉到至少 5, 所以後設)
+        hear(p); setVol(p, vol = 0);                      // 由計時器淡入 (unMute 會把音量拉到至少 5, 所以後設)
       } else if (pre!.fired) {
         vol = -1;                                          // 已經按了播放 (正在 / 馬上出聲): 不再動它, 下一拍照它的時間設音量
       } else if (pre!.parked) {
@@ -732,7 +823,7 @@ const coverV = first && !first.gap ? first.v : '';
         // 但影片資訊還沒回來 (長度 0、時間是佔位的 0) 時不能 seek: 會被吃掉、還蓋掉 startSeconds, 變成從 0 靜音播 start 秒
         const t = p.getCurrentTime();
         if (t != null && (p.getDuration?.() || 0) > 0 && (t > s.start + .15 || t < s.start - .6)) seek(nextAct, s.start);
-        p.setVolume(vol = 0); p.playVideo(); gate = s.start; gateFix = false; kick[nextAct] = null;
+        setVol(p, vol = 0); p.playVideo(); gate = s.start; gateFix = false; kick[nextAct] = null;
       }
       if (nextAct !== prevAct) { players[prevAct].pauseVideo(); kick[prevAct] = null; }
       act = nextAct; pre = null;
@@ -747,7 +838,7 @@ const coverV = first && !first.gap ? first.v : '';
       const n = pre!.n, np = pre!.p, ns = segs[n] as RealSeg, pre0vol = pre!.vol ?? 0;
       out = { p: act, end: pre!.oe ?? clip(act, segs[k] as RealSeg).end, v: vol < 0 ? 100 : vol, x: ns.xf != null ? Math.max(0.03, ns.xf) : XF };
       act = np; pre = null;
-      players[np].setVolume(vol = Math.max(pre0vol, level(fadeIn(ns, (pos(np) ?? ns.start) + ahead))));
+      setVol(players[np], vol = Math.max(pre0vol, level(fadeIn(ns, (pos(np) ?? ns.start) + ahead))));
       fadeOut();                                           // 上一段這一拍也要照斜線降, 不要停一拍
       show(n);
     }
@@ -758,7 +849,7 @@ const coverV = first && !first.gap ? first.v : '';
       const op = players[out.p], ot = pos(out.p) ?? out.end, ost = op.getPlayerState(), lt = lastT[out.p];
       lastT[out.p] = ot;
       const ov = out.v = Math.min(out.v, level((out.end - ot - ahead) / out.x));   // 只降不升
-      op.setVolume(ov);
+      setVol(op, ov);
       if (ov === 0 || ot >= out.end || (ost !== 1 && ost !== 3) || ot < lt - 1) stopFade();
     }
 
@@ -799,10 +890,11 @@ const coverV = first && !first.gap ? first.v : '';
 
     function finish() {
       stopAll(); k = -1; setLine(-1); paused = false; lost = false;
-      osdL.textContent = 'END'; osdL.classList.remove('rec'); osdR.textContent = `${segs.length} / ${segs.length}`;
-      delete startBtn.dataset.resume; startLabel('↺ 再聽一次', '從第一句聽到最後一句'); startBtn.hidden = false;
+      osdL.textContent = 'END'; osdL.classList.remove('rec'); osdR.textContent = `${total} / ${total}`;
+      delete startBtn.dataset.resume; startLabel('↺ 再聽一次', ''); startBtn.hidden = false;
+      ytA.removeAttribute('aria-disabled'); ytA.href = ytHome;
       playBtn.textContent = '▶ 播放';
-      cap.replaceChildren(); coverEl.hidden = false;
+      cap.innerHTML = capIdle; osdC.textContent = ''; coverEl.hidden = false;   // 播完: 下面那條回到歌名
       root.dispatchEvent(new CustomEvent('flp:end'));
     }
 
@@ -902,7 +994,7 @@ const coverV = first && !first.gap ? first.v : '';
         if (watchdog(st, t) || paused) return;
         into = Math.max(0, t - s.start);
         if (gate !== null) {                              // 還在載入時接手的: 到切入點才出聲
-          if (t >= gate - 0.01) { p.unMute(); gate = null; vol = -1; }
+          if (t >= gate - 0.01) { hear(p); gate = null; vol = -1; }
           else if (st === 1 && t < gate - 1 && !gateFix) { gateFix = true; seek(act, gate); }   // 還是從 0 播起了: 拉回切入點一次
         }
         if (s.fill) setLine(s.from - .5);                  // 補的段落: 沒有歌詞, 停在前後兩句中間
@@ -937,7 +1029,7 @@ const coverV = first && !first.gap ? first.v : '';
           }
           // 還沒交棒前就照它自己的時間淡入 (起音前的換氣)
           const nv = level(fadeIn(ns, npos + ahead));
-          if (nv > (pre!.vol ?? 0)) { pre!.vol = nv; np.setVolume(nv); }
+          if (nv > (pre!.vol ?? 0)) { pre!.vol = nv; setVol(np, nv); }
         }
         // 這段淡到哪: 下一段已經按了播放 → oe; 停好時還來得及完整淡出 (r2, 記住不變) → 照一般換段在 end 前淡完
         // (換過去不會讓音量突然掉一截才換); 還沒準備好 → 最多多播到 safe / end + HOLD (之後就是下一句了); 沒有下一段要接 → end
@@ -952,7 +1044,7 @@ const coverV = first && !first.gap ? first.v : '';
         let v = level(Math.min(fadeIn(s, t + ahead), (limit - t - ahead) / fo));
         curLim = (limit - t - ahead) / fo < 1 ? limit : Infinity;
         if (fired && vol >= 0) v = Math.min(v, vol);       // 下一段按了播放之後, 這段只會越來越小聲
-        if (v !== vol) { vol = v; p.setVolume(v); }
+        if (v !== vol) { vol = v; setVol(p, v); }
         if (t >= limit || st === 0) {
           if (gapNext && mine && pre!.parked && !pre!.fired && fireTimer) {     // 空白中: 這段停住 (嵌入的 Shorts 播到片尾會自己從頭再播), 等計時器
             if (!pre!.held) { pre!.held = true; p.setVolume(vol = 0); p.pauseVideo(); }
@@ -1009,9 +1101,65 @@ const coverV = first && !first.gap ? first.v : '';
     list.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('.flp-it'); if (b) jump(+b.dataset.i!); });
     lyrIn.addEventListener('click', e => { const l = (e.target as Element).closest<HTMLElement>('.flp-ln, .flp-fill'); if (l?.dataset.n) jump(+l.dataset.n); });
 
+    /* ---------- 音量 / 靜音 / YT ---------- */
+    function volUi() {
+      const pct = Math.round(step / VOL_STEPS * 100);
+      volEl.setAttribute('aria-valuenow', String(pct));
+      volEl.setAttribute('aria-valuetext', userMuted ? `${pct}%（靜音中）` : `${pct}%`);
+      volEl.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i < step));
+      volEl.classList.toggle('muted', userMuted);
+      muteBtn.setAttribute('aria-pressed', String(userMuted));
+    }
+    /** 使用者改了音量 / 靜音: 記住, 正在出聲的那支 (和已經按了播放、正在淡入的下一段) 馬上照新的設;
+     *  淡出中的上一段每一拍都會重設, 不用管。還在等切入點的 (gate) 不先取消靜音, 到了切入點自己會照設定 */
+    function applyVol() {
+      volUi();
+      try { localStorage.setItem('flp-vol', String(step)); localStorage.setItem('flp-mute', userMuted ? '1' : '0'); } catch (e) {}
+      if (!isReady || !players.length || k < 0 || segs[k].gap) return;
+      try {
+        const p = players[act];
+        if (userMuted) p.mute(); else if (gate === null) p.unMute();
+        if (vol >= 0) setVol(p, vol);                      // vol = -1: 下一拍照它的時間設
+        if (pre && pre.fired) { hear(players[pre.p]); setVol(players[pre.p], pre.vol ?? 0); }
+      } catch (e) {}
+    }
+    function setStep(n: number) {
+      n = Math.max(0, Math.min(VOL_STEPS, Math.round(n)));
+      if (n === step && !(userMuted && n > 0)) return;
+      step = n;
+      if (n > 0) userMuted = false;                        // 靜音中調音量 = 取消靜音
+      applyVol();
+    }
+    const bars = volEl.firstElementChild as HTMLElement;
+    const volAt = (x: number) => { const r = bars.getBoundingClientRect(); setStep(Math.ceil((x - r.left) / r.width * VOL_STEPS)); };
+    volEl.addEventListener('pointerdown', e => { try { volEl.setPointerCapture(e.pointerId); } catch (err) {} volAt(e.clientX); });
+    volEl.addEventListener('pointermove', e => { if (volEl.hasPointerCapture(e.pointerId)) volAt(e.clientX); });
+    const VOL_KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 2, PageDown: -2 };
+    volEl.addEventListener('keydown', e => {
+      const to = e.key === 'Home' ? 0 : e.key === 'End' ? VOL_STEPS : e.key in VOL_KEYS ? step + VOL_KEYS[e.key] : null;
+      if (to == null) return;
+      e.preventDefault(); setStep(to);
+    });
+    muteBtn.addEventListener('click', () => {
+      userMuted = !userMuted;
+      if (!userMuted && step === 0) step = VOL_STEPS / 2;  // 音量拉到 0 又取消靜音: 給一半, 不然按了還是沒聲音
+      applyVol();
+    });
+    // iPhone 不能用 JS 調音量 (volLocked 要等一下才知道): 只留靜音
+    const lockVol = () => { volEl.hidden = volLocked; };
+    lockVol(); setTimeout(lockVol, 300);
+    volUi();
+    // 到 YouTube 開正在播的這支 (長片從現在播到的地方開); 開了就先停這裡, 兩邊不要同時出聲
+    ytA.addEventListener('click', () => {
+      const s = k >= 0 ? segs[k] : null;
+      if (!s || s.gap) return;
+      ytA.href = ytUrl(song, s.v, pos(act) ?? s.start);
+      if (!paused) setPaused(true);
+    });
+
     build(plan(song, bad));
     setLine(-1);
-    osdR.textContent = `— / ${segs.length}`;
+    osdR.textContent = `— / ${total}`;
     setLine(-1);
   }
 
