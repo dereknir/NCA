@@ -61,6 +61,13 @@ const OUTRO = 3;                        // 整首最後一句: 唱完後再播�
 const ON_OK: [number, number] = [-0.8, 0.5];   // 量到的起音要落在錨點 -0.8〜+0.5 秒內才採用 (之外當成量錯; 細的規則在 full_live_vocals.py)
 export const KIND: Record<string, string> = { mv: 'MV', other: '其他版本', tft: 'THE FIRST TAKE', acoustic: '不插電版', audio: '錄音室版' };
 
+/** 這支影片在 YouTube 上的網址: shorts 開 Shorts 頁; 長片 (官方長片補段 / 時間軸補段用到的影片) 開一般播放頁, 從 t 秒開始 */
+export function ytUrl(song: FLSong, v: string, t = 0): string {
+  const sh = song.shorts.find(x => x.v === v);
+  return sh && !sh.long ? `https://www.youtube.com/shorts/${v}`
+    : `https://www.youtube.com/watch?v=${v}${t >= 1 ? `&t=${Math.floor(t)}s` : ''}`;
+}
+
 type Prepared = FLShort & { at: Map<number, number>; last: number; on: Map<number, [number, number, number]>;
   cin: Map<number, number>; cout: Map<number, number>; ban: Set<number> };
 const prepared = new WeakMap<FLShort, Prepared>();

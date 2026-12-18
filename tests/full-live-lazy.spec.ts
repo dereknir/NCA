@@ -844,7 +844,7 @@ test('一直沒開始、12 秒後出「點一下繼續」: 點了就開播, 之�
   expect(await play.innerText()).toContain('暫停');
   // 這 13 秒裡可能已經在預載下一段 (loads 會多), 所以看時間軸: 第一段還是原本那支, 沒被當成壞的排掉
   const first = (await yt(page))!.loads[0];
-  expect(await page.locator('.flp-seg[data-i="0"]').evaluate((e) => (e as HTMLElement).style.backgroundImage)).toContain(`/${first}/`);
+  expect(await page.locator('.flp-seg[data-i="0"]').getAttribute('data-v')).toBe(first);
 });
 
 // 點了「點一下繼續」還是不動: 不是瀏覽器擋, 是這支影片壞了 → 再等 12 秒就換別人拍的同一句, 不會一直叫使用者點
@@ -898,9 +898,9 @@ test('正在播的影片報錯 (onError): 換另一支影片從同一句接著�
   await expect(play).toContainText('暫停');
   await expect(page.locator('[data-now]')).not.toHaveText('0:00', { timeout: 8000 });   // 換上來的那支真的在走
   // 壞掉的那支不會再被排回來
-  const again = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.flp-seg:not(.gap)')].map((e) => e.style.backgroundImage));
+  const again = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.flp-seg:not(.gap)')].map((e) => e.dataset.v));
   expect(again.length).toBeGreaterThan(0);
-  expect(again.filter((b) => b.includes(`/${y.loads[0]}/`)), '壞掉的影片還排在時間軸上').toEqual([]);
+  expect(again.filter((v) => v === y.loads[0]), '壞掉的影片還排在時間軸上').toEqual([]);
 });
 
 test('暫停的時候影片報錯: 先不動 (不會自己出聲), 按「繼續」才換另一支', async ({ page }) => {
@@ -1049,29 +1049,30 @@ async function preloaded(page: Page) {
   await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
   return { cur, spare };
 }
-const bg = (page: Page, i: number) => page.locator(`.flp-seg[data-i="${i}"]`).evaluate((e) => (e as HTMLElement).style.backgroundImage);
+// 時間軸第 i 格是哪支影片 (補的前奏 / 間奏沒有縮圖, 所以看 data-v 不看縮圖)
+const vid = (page: Page, i: number) => page.locator(`.flp-seg[data-i="${i}"]`).getAttribute('data-v');
 
 test('預載中的下一段報錯 (onError): 現在這段照播, 下一段馬上換別支重新預載, 到切點直接接上', async ({ page }) => {
   await stub(page);
   const start = page.locator('[data-start]'), play = page.locator('[data-play]');
   const { spare } = await preloaded(page);
   const badV = (await yt(page))!.loads[1];
-  expect(await bg(page, 1), '預載的應該就是時間軸上的第 2 段').toContain(`/${badV}/`);
+  expect(await vid(page, 1), '預載的應該就是時間軸上的第 2 段').toBe(badV);
   await emit(page, spare, 'onError', 150);
   // 現在這段不受影響
   expect(await start.isVisible(), '預載那支報錯就把正在播的停下來').toBe(false);
   expect(await play.innerText()).toContain('暫停');
   await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
   // 壞掉的那支從後面的時間軸排掉
-  const after = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.flp-seg:not(.gap)')].map((e) => e.style.backgroundImage));
-  expect(after.filter((b) => b.includes(`/${badV}/`)), '壞掉的影片還排在時間軸上').toEqual([]);
-  expect(await bg(page, 0)).toContain(`/${(await yt(page))!.loads[0]}/`);   // 正在播的第 1 段沒被換掉
+  const after = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.flp-seg:not(.gap)')].map((e) => e.dataset.v));
+  expect(after.filter((v) => v === badV), '壞掉的影片還排在時間軸上').toEqual([]);
+  expect(await vid(page, 0)).toBe((await yt(page))!.loads[0]);   // 正在播的第 1 段沒被換掉
   // 不等切過去才發現: 馬上在備用那支重新預載換上來的那支
   await stepUntil(page, (y) => y.loads.length === 3, '換一支重新預載');
   let y = (await yt(page))!;
   expect(y.loads[2], '重新預載的還是壞掉那支').not.toBe(badV);
   expect(y.by[2]).toBe(spare);
-  expect(await bg(page, 1)).toContain(`/${y.loads[2]}/`);
+  expect(await vid(page, 1)).toBe(y.loads[2]);
   expect(await segs(page)).toContain(y.loads[2]);
   // 過了切點: 接上的是換上來的那支, 不用再載一次, 也沒停下來
   await run(page, 300);
@@ -1108,7 +1109,7 @@ test('預載中的下一段報 onAutoplayBlocked (還沒輪到它出聲): 不會
   const y = (await yt(page))!;
   expect(y.loads.slice(0, 2), '預載好的那支被丟掉重載了').toEqual([y.loads[0], pre]);
   expect(y.loads.filter((v) => v === pre).length).toBe(1);
-  expect(await bg(page, 1)).toContain(`/${pre}/`);
+  expect(await vid(page, 1)).toBe(pre);
 });
 
 // 切點前對預載那支按了播放、瀏覽器不准它出聲 (Safari: 這支沒在點擊裡碰過): 不能悶著頭切過去變成沒聲音, 要停下來請使用者點
@@ -1229,7 +1230,7 @@ test('預載的下一段在背景就被擋 (onAutoplayBlocked)、一直沒播起
   expect(await start.isVisible(), '接上之後又跳出「點一下繼續」').toBe(false);
   const y = (await yt(page))!;
   expect(y.loads, '預載的那支被丟掉重載 / 換成別支').toEqual([y.loads[0], pre]);
-  expect(await bg(page, 1)).toContain(`/${pre}/`);
+  expect(await vid(page, 1)).toBe(pre);
   expect(y.dead, '用到已拆掉的播放器').toEqual([]);
 });
 
