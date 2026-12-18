@@ -25,8 +25,8 @@ const VOL_STEPS = 10;
 <div class="flp" data-flp data-song={JSON.stringify(song)}>
   <div class="flp-main">
     <div>
-      <!-- 舞台 = 上面一條 OSD (LIVE / CAM / 第幾段) + 影片 + 下面一條影片名稱。
-           YouTube 規定不能在嵌入的播放器上面疊字, 所以 OSD、名稱都在影片框外面, 不壓到 YouTube 自己的標題 / 按鈕 -->
+      <!-- 舞台 = 上面一條 OSD (LIVE / CAM / 第幾段) + 影片。YouTube 規定不能在嵌入的播放器上面疊字, 所以 OSD 在影片框外面,
+           不壓到 YouTube 自己的標題 / 按鈕。影片名稱不另外寫: Shorts 的播放器自己會顯示 (長片的段落右邊清單有) -->
       <div class="flp-stage" data-stage>
         <div class="flp-osd"><span class="rec" data-osd-l>LIVE</span><span class="flp-cam" data-osd-c></span><span data-osd-r>— / —</span></div>
         <div class="flp-screen">
@@ -39,15 +39,14 @@ const VOL_STEPS = 10;
           <button class="flp-start" data-start type="button"><div><span>▶ 播放</span></div></button>
           <p class="flp-sr" data-say role="status"></p>
         </div>
-        <div class="flp-cap" data-cap><div class="idle" lang="ja">{song.title}</div></div>
       </div>
       <div class="flp-ctl">
         <button data-prev type="button">&lt; 上一段</button>
         <button data-play type="button">▶ 播放</button>
         <button data-next type="button">下一段 &gt;</button>
       </div>
-      <!-- 音量 / 靜音 / 到 YouTube 開正在播的這支。YouTube 播放器本身不能點 (兩支輪流接、音量由這裡淡入淡出),
-           所以音量在這裡調 (乘在淡入淡出上); 按讚、收藏、訂閱到 YouTube 上做 -->
+      <!-- 音量 / 靜音 / 到 YouTube 開正在播的這支。兩支播放器輪流接, 換段時的淡入淡出由這裡控制, 所以音量在這裡調
+           (乘在淡入淡出上, 換段也照這個)。YouTube 播放器上的按讚 / 分享 / 靜音也能直接按, 靜音會同步到這裡 -->
       <div class="flp-aux">
         <button class="flp-mute" data-mute type="button" aria-pressed="false" aria-label="靜音" title="靜音">
           <svg viewBox="0 0 10 8" width="20" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
@@ -69,9 +68,9 @@ const VOL_STEPS = 10;
 </div>
 
 <style is:global>
-  /* 舞台高度跟著視窗: 筆電上底下的按鈕 (兩排) 也要看得到。舞台 = 上下兩條 (--flp-bars) + 影片;
+  /* 舞台高度跟著視窗: 筆電上底下的按鈕 (兩排) 也要看得到。舞台 = 上面那條 OSD (--flp-bars) + 影片;
      寬度讓中間的影片剛好 9:16 (全站 border-box: 高寬都含舞台 2px 的框) */
-  .flp { --flp-h: clamp(480px, calc(100svh - 260px), 640px); --flp-bars: 72px;
+  .flp { --flp-h: clamp(480px, calc(100svh - 260px), 640px); --flp-bars: 30px;
     --flp-stage: calc((var(--flp-h) - var(--flp-bars) - 4px) * 9 / 16 + 4px); --glow: 255 140 105; margin-top: 8px; }
   .flp-main { display: grid; grid-template-columns: var(--flp-stage) minmax(0, 1fr) 280px; gap: 40px; align-items: start; }
 
@@ -83,9 +82,10 @@ const VOL_STEPS = 10;
   .flp-cover { position: absolute; inset: 0; background: #0a0a15 repeating-conic-gradient(#0d1020 0 25%, #141a30 0 50%) 0 0 / 16px 16px; }
   .flp-cover[hidden] { display: none; }
   .flp-cover img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.8); }
-  .flp-pl { position: absolute; inset: 0; opacity: 0; transition: opacity .12s; }
-  .flp-pl.on { opacity: 1; }
-  .flp-pl iframe, .flp-pl > div { width: 100%; height: 100%; border: 0; pointer-events: none; }
+  /* 正在畫面上的那支可以點 (YouTube 自己的按讚 / 分享 / 靜音 / 暫停); 備用那支看不到也點不到 */
+  .flp-pl { position: absolute; inset: 0; opacity: 0; transition: opacity .12s; pointer-events: none; }
+  .flp-pl.on { opacity: 1; pointer-events: auto; }
+  .flp-pl iframe, .flp-pl > div { width: 100%; height: 100%; border: 0; }
   .flp-crt { position: absolute; inset: 0; pointer-events: none; z-index: 3;
     background: repeating-linear-gradient(0deg, rgb(0 0 0 / .22) 0 1px, transparent 1px 3px),
                 radial-gradient(120% 90% at 50% 50%, transparent 60%, rgb(0 0 0 / .55)); mix-blend-mode: multiply; }
@@ -99,11 +99,6 @@ const VOL_STEPS = 10;
   .flp-cam { flex: 1; min-width: 0; text-align: center; color: var(--sh-ink2); letter-spacing: .08em; overflow: hidden; }
   .flp-cam.flash { animation: flp-cam .75s steps(1) both; }
   @keyframes flp-cam { 0%, 40% { color: #fff; text-shadow: 0 0 10px rgb(var(--glow)); } 20%, 60% { color: rgb(var(--glow)); text-shadow: none; } 100% { color: var(--sh-ink2); } }
-  /* 下面那條: 這段影片的名稱 (還沒播 / 播完是歌名); 最多兩行 */
-  .flp-cap { flex: none; height: 42px; display: flex; align-items: center; padding: 0 12px; background: #07070f;
-    border-top: 2px solid var(--sh-line); color: var(--sh-ink); font: 12px/1.5 var(--sh-pxja); }
-  .flp-cap > div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .flp-cap .idle { color: var(--sh-ink3); }
   .flp-nosig { position: absolute; inset: 0; z-index: 2; display: none; place-items: center; text-align: center;
     font: 12px/1.6 var(--sh-px); color: var(--sh-ink2); background: #050509; }
   .flp-nosig.on { display: grid; }
@@ -274,7 +269,7 @@ const VOL_STEPS = 10;
   type Player = {
     loadVideoById(o: { videoId: string; startSeconds: number }): void; playVideo(): void; pauseVideo(): void;
     seekTo(s: number, a?: boolean): void; getCurrentTime(): number | undefined; getPlayerState(): number | undefined;
-    getDuration(): number | undefined; mute(): void; unMute(): void; setVolume(v: number): void;
+    getDuration(): number | undefined; mute(): void; unMute(): void; setVolume(v: number): void; isMuted?(): boolean;
   };
 
   const Q = new URLSearchParams(location.search), MOCK = Q.has('mock'), SPEED = MOCK ? +(Q.get('speed') || 1) : 1;
@@ -313,6 +308,7 @@ const VOL_STEPS = 10;
     let vid = '', pos = 0, at = 0, on = false, vol = 100, muted = false, unlocked = false, loading = 0, reports: number[] = [];
     let info: { st?: number; ct?: number; at?: number } = {};
     el.style.cssText = 'width:100%;height:100%;background:#111 center/cover';
+    el.tabIndex = -1;                                     // 點得到、拿得到焦點 (= 使用者點進 YouTube 播放器)
     const len = () => durOf(vid) - +(Q.get('short') || 0), LOOP = Q.has('loopend');
     // &loopend: 一過片尾就是從頭再播 — 位置照時間算, 不等下面 20 ms 才看一次 (不然播放器幾乎都搶在它跳回去之前就停好, 測不到)
     const raw = () => pos + Math.max(0, now() - at) / 1000 * SPEED;
@@ -361,6 +357,7 @@ const VOL_STEPS = 10;
         if (on && locked()) { halt(); wait(() => ev.blocked(api), 5); } else solo();
       },
       setVolume(v) { if (v > 0) touch(); if (!IOS) vol = v; },
+      isMuted: () => muted,
       probe: () => ({ v: vid, t: cur(), on: on && now() >= at, vol: muted ? 0 : IOS ? 1 : vol / 100 }),
     };
     return api;
@@ -370,9 +367,8 @@ const VOL_STEPS = 10;
     const song: FLSong = JSON.parse(root.dataset.song!);
     const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)! as unknown as T;
     const stage = q('[data-stage]'), lyrIn = q('[data-lyr-in]'), lyr = q('[data-lyr]'), list = q('[data-list]'), track = q('[data-track]');
-    const startBtn = q<HTMLButtonElement>('[data-start]'), playBtn = q('[data-play]'), cap = q('[data-cap]'), coverEl = q('[data-cover]');
+    const startBtn = q<HTMLButtonElement>('[data-start]'), playBtn = q('[data-play]'), coverEl = q('[data-cover]');
     const osdL = q('[data-osd-l]'), osdR = q('[data-osd-r]'), osdC = q('[data-osd-c]'), nosig = q('[data-nosig]');
-    const capIdle = cap.innerHTML;                        // 還沒播 / 播完: 下面那條是歌名
     const ytA = q<HTMLAnchorElement>('[data-yt]'), ytHome = ytA.href, volEl = q('[data-vol]'), muteBtn = q('[data-mute]');
     const plEls = [...root.querySelectorAll<HTMLElement>('[data-pl]')];
     // 封面縮圖抓不到 (擋廣告 / 連不到 ytimg): 把 <img> 拿掉, 不然 Chrome 會在舞台左上角畫一個破圖示壓在 LIVE 上;
@@ -421,14 +417,14 @@ const VOL_STEPS = 10;
     // 使用者調的音量 (0〜VOL_STEPS 格) / 靜音: 程式裡的音量 (vol、淡入淡出) 都照 0〜100 算, 真的設給播放器時才乘上它。
     // iPhone 不能用 JS 調音量, 只剩靜音 (音量格藏起來); 靜音用 mute(), 所以兩種都靜得下來
     const VOL_STEPS = 10;
-    let step = VOL_STEPS, userMuted = false;
+    let step = VOL_STEPS, userMuted = false, heardAt = 0;   // heardAt = 這邊上次動靜音的時間 (見 tick 裡的靜音同步)
     try {
       const v = localStorage.getItem('flp-vol');
       if (v != null && /^\d+$/.test(v)) step = Math.min(VOL_STEPS, +v);
       userMuted = localStorage.getItem('flp-mute') === '1';
     } catch (e) {}
     const setVol = (p: Player, v: number) => p.setVolume(userMuted ? 0 : Math.round(v * step / VOL_STEPS));
-    const hear = (p: Player) => { if (userMuted) p.mute(); else p.unMute(); };
+    const hear = (p: Player) => { heardAt = performance.now(); if (userMuted) p.mute(); else p.unMute(); };
     const segDur = (s: FLSeg) => s.gap ? s.len : s.end - s.start;
     // 新段第一句起音前的換氣: 淡入 / 跟上一段重疊都只用這一段 (淡入在起音前 0.05 秒就到滿)。
     // 起音貼著切入點 (連唱 / 影片一開頭就在唱) 就不淡入也不重疊, 免得吃掉第一個字
@@ -516,7 +512,10 @@ const VOL_STEPS = 10;
       players = plEls.map(el => { const m = mockPlayer(el.firstElementChild as HTMLElement, mocks, durOf, { error: onPlayerError, blocked: onBlocked }); mocks.push(m); return m; });
       (window as any).__flpMock = { probe: () => mocks.map(m => m.probe()), segs: () => segs,
         state: () => ({ k, act, lat, paused, worker: !!tw, pre: pre && { n: pre.n, parked: pre.parked, fired: !!pre.fired } }),
-        sysPause: () => mocks[act].pauseVideo(), sysPlay: () => mocks[act].playVideo() };   // 模擬系統 / 媒體鍵在背後暫停 / 播放
+        sysPause: () => mocks[act].pauseVideo(), sysPlay: () => mocks[act].playVideo(),   // 模擬系統 / 媒體鍵在背後暫停 / 播放
+        // 模擬使用者在 YouTube 播放器上按 (先點進播放器拿到焦點, 再按暫停 / 播放 / 靜音)
+        ytPause: () => { mocks[act].pauseVideo(); }, ytPlay: () => { mocks[act].playVideo(); },
+        ytMute: (m: boolean) => { if (m) mocks[act].mute(); else mocks[act].unMute(); } };
     }
 
     /* ---------- YouTube 播放器: 按了才載 ----------
@@ -640,7 +639,10 @@ const VOL_STEPS = 10;
       setPaused(true); tapped = true;
       startLabel('▶ 點一下繼續', ''); startBtn.dataset.resume = '1'; startBtn.hidden = false;
     }
-    // 看門狗被觸發後, 使用者用媒體鍵 / 耳機 / 系統控制在外面恢復了播放: 跟著繼續 (不要再把它停掉)
+    // 使用者點進了正在畫面上的 YouTube 播放器 (按讚 / 分享 / 暫停 / 靜音): 點跨網域的 iframe, 焦點會落在那個 iframe 上,
+    // 點回這一頁別的地方就離開。這段時間播放器自己停住 / 播起來 / 靜音, 都當成使用者自己按的
+    const ytFocus = () => { const a = document.activeElement; return !!a && a !== document.body && !!a.closest?.('.flp-pl.on'); };
+    // 看門狗被觸發後, 使用者用媒體鍵 / 耳機 / 系統控制在外面恢復了播放; 或在 YouTube 播放器上按了播放: 跟著繼續 (不要再把它停掉)
     function externalResume() {
       delete startBtn.dataset.resume; startBtn.hidden = true;
       paused = false; playBtn.textContent = '⏸ 暫停'; seen = { t: NaN, at: performance.now() };
@@ -653,6 +655,8 @@ const VOL_STEPS = 10;
       const now = performance.now();
       if (t !== seen.t) { if (Number.isFinite(seen.t)) tapped = false; seen = { t, at: now }; return false; }
       const idle = (now - seen.at) / 1000 * SPEED;
+      // 在 YouTube 播放器上按了暫停: 跟按這邊的暫停一樣 (播放鈕變「繼續」), 不跳「點一下繼續」
+      if (st === 2 && idle > 0.3 && ytFocus()) { setPaused(true); return true; }
       if (st === 2 && idle > 1.5) { needTap(); return true; }
       if ((st === -1 || st === 5 || st == null) && idle > 12) { if (tapped) recover(); else needTap(); return true; }
       return false;
@@ -785,11 +789,10 @@ const VOL_STEPS = 10;
       stage.classList.toggle('alt', !s.gap && !s.live);
       if (s.gap) {
         showPl(-1);
-        nosig.classList.add('on'); gapT0 = performance.now(); gapAt = 0; cap.innerHTML = '<div class="idle">—</div>';
+        nosig.classList.add('on'); gapT0 = performance.now(); gapAt = 0;
       } else {
         nosig.classList.remove('on');
         showPl(act);
-        cap.innerHTML = `<div lang="ja">${esc(s.title)}</div>`;   // 只放影片名稱; 第幾段右邊清單有
       }
       mark(n);
     }
@@ -894,7 +897,7 @@ const VOL_STEPS = 10;
       delete startBtn.dataset.resume; startLabel('↺ 再聽一次', ''); startBtn.hidden = false;
       ytA.removeAttribute('aria-disabled'); ytA.href = ytHome;
       playBtn.textContent = '▶ 播放';
-      cap.innerHTML = capIdle; osdC.textContent = ''; coverEl.hidden = false;   // 播完: 下面那條回到歌名
+      osdC.textContent = ''; coverEl.hidden = false;
       root.dispatchEvent(new CustomEvent('flp:end'));
     }
 
@@ -934,6 +937,14 @@ const VOL_STEPS = 10;
     /* 計時器 (~25 ms 一拍): 拍子由 Worker 打 — macOS Safari 的分頁在背景 / 視窗被遮住時, 主執行緒的計時器
      * 會被對齊到 1 秒一拍 (有聲也一樣), 換段就會亂掉; Worker 的計時器和它傳回來的訊息不受影響。
      * Worker 起不來 (或被擋) 才由主執行緒的計時器補 */
+    // 在 YouTube 播放器上按了靜音 / 取消靜音: 同步到這邊的靜音鈕 (之後換段也照這個)。暫停中按的也算, 不然按繼續又被打開。
+    // 這邊剛動過靜音的先不看 (播放器回報的狀態會晚一點才變, 會被當成使用者又按了一次)
+    function syncMute() {
+      const p = players[act];
+      if (segs[k].gap || gate !== null || !p.isMuted || !ytFocus() || performance.now() - heardAt <= 800) return;
+      const m = !!p.isMuted();
+      if (m !== userMuted) { userMuted = m; if (!m && step === 0) step = VOL_STEPS / 2; applyVol(); }
+    }
     let lastTick = 0, prevDt = 0.025;
     function tick() {
       pace();
@@ -947,7 +958,7 @@ const VOL_STEPS = 10;
       players.forEach((pl, i) => {
         if (pl.getPlayerState() !== 1) return;
         if (k >= 0 && ((i === act && !paused && !segs[k].gap) || pre?.p === i || out?.p === i)) return;
-        if (k >= 0 && paused && i === act && !segs[k].gap && startBtn.dataset.resume) return externalResume();
+        if (k >= 0 && paused && i === act && !segs[k].gap && (startBtn.dataset.resume || ytFocus())) return externalResume();
         pl.pauseVideo();
       });
       if (k < 0) return;
@@ -958,6 +969,7 @@ const VOL_STEPS = 10;
         pp.pauseVideo(); seek(pre.p, (segs[pre.n] as RealSeg).start);
         pre.parked = parkedNow = true; pre.parkedAt = now; lastT[pre.p] = NaN;
       }
+      syncMute();
       if (paused) return;
       fadeOut();                                            // 上一段在交叉淡化
       const s = segs[k];
@@ -1118,6 +1130,7 @@ const VOL_STEPS = 10;
       if (!isReady || !players.length || k < 0 || segs[k].gap) return;
       try {
         const p = players[act];
+        heardAt = performance.now();
         if (userMuted) p.mute(); else if (gate === null) p.unMute();
         if (vol >= 0) setVol(p, vol);                      // vol = -1: 下一拍照它的時間設
         if (pre && pre.fired) { hear(players[pre.p]); setVol(players[pre.p], pre.vol ?? 0); }
