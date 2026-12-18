@@ -1,30 +1,31 @@
-# 歌詞卡ガチャ (/gacha/)
+# 小物ガチャ (/gacha/)
 
-## 跑起來
+每天轉扭蛋，收集にしな歌詞和 MV 裡出現的小東西 (164 個)。抽到的小物可以 360° 轉、看它出現的那句歌詞、點去聽那首歌。
+
+## 規則
+
+- 每天 3 次，午夜補；沒用完的可以存，最多 9 次 (幾天沒來一次補齊)。
+- 一般抽 = 164 個裡隨機，不能指定歌。
+- 抽到重複 → 1 片撥片。1 片撥片抽一次：指定一首**抽過、還沒集滿**的歌，或「？？？」= 隨機一首還沒遇過的歌。撥片抽到重複一樣給撥片。
+- 紀錄存在瀏覽器 localStorage (`nishina-gacha-objects`)，沒有登入。換手機、換瀏覽器、iOS Safari 七天沒開被清掉，都靠備份碼 (`NCA1.` 開頭) 搬回來。
+
+## 資料和圖
+
+小物本體在本機 `~/nca-gacha-objects` 做 (轉盤管線、96px 原圖)，整理進網站用：
 
 ```bash
-npm run dev            # http://localhost:4321/gacha/
-# 不開 astro: cd public && python -m http.server 8000 → http://localhost:8000/gacha/
+python3 scripts/gacha/build_objects.py        # → public/gacha/objects.json、obj/<id>.png、obj/atlas.png
+python3 scripts/build_site_charset.py && python3 scripts/build_pixel_fonts.py   # 小物名、歌詞行有新字的話
 ```
 
-要走 http (FontFace / fetch 不吃 file://)。字型用站根的 /fonts/pixel/,所以要從 public/ 當根目錄起 server。
-
-## 卡池與稀有度
-
-- 每張卡的身分 = `${songId}#${lineIndex}`,抽卡紀錄存在 localStorage (`nishina-gacha-log`),圖鑑從這裡算。
-- 稀有度 `RATES` = LIVE 1 / SR 5 / R 16 / N 78。`CURATED` 填 `'nishina-plum#14'` 這種格式就生效,池子空了自動降級。
-- 印刷 seed 顯示成 hex,同一個 seed 畫出同一張卡。
-- `songUrl` 路由、`RATES`、`CURATED` 都在 index.html 頂部的 `===== 站長策展區 =====` 裡。
-- `pool.json` 目前手動維護;LIVE 池 `live_pool.json` 由 `scripts/build_gacha_live_pool.py` 產生。
+- `objects.json`：`songs` (id、歌名、有沒有完整 Live) + `objects` (id、歌、名字、atlas 位置、歌詞行、MV 時間點)。
+- 小物的 id 固定不變，存檔和備份碼都靠它；新增的往後加。備份碼裡的收集紀錄照 `objects` 的順序排，**不能重排、不能從中間刪**。
+- `full` (有完整 Live) 是跑腳本當下看 `public/og/live-full/` 決定的；之後新增的完整 Live 要重跑才會連過去 (沒重跑的連到歌詞頁，那裡也有完整 Live 的按鈕)。
+- `obj/<id>.png`：48 格轉盤，每格 128px；`obj/atlas.png`：96px 原圖 16 欄 (收藏冊縮圖)。
 
 ## 畫面
 
-- 卡框 (N / R / SR / LIVE)、圖標、卡背、閃光、扭蛋機、旋鈕、扭蛋、開蛋、圖鑑格框、迷你卡、翻頁鈕、鎖頭都是像素圖,在 `public/gacha/art/*.png`。
-- 原始檔在 `art/gacha/*.aseprite`,`art/gacha/preview/` 是動畫與排版的預覽。
-- 扭蛋機場景 160×148,版面數字跟 `art/gacha/machine.aseprite`、`capsule_open.aseprite` 一致,改圖要一起改 `public/gacha/machine.js`。
-- SR / LIVE 卡面的金色由 `engine.framePalette` 依歌曲主色微調;抽到時先蓋卡背再翻面,SR / LIVE 每 4 秒閃一次光。
-- 字型走全站共用的 `/fonts/pixel/fp{12,10,8}-site-{ja,zh_hant}.woff2`,字集由 `scripts/build_site_charset.py` → `scripts/build_pixel_fonts.py` 產生 (已包含扭蛋的字)。
-
-## 檔案
-
-`public/gacha/`: index.html、engine.js (引擎, node 也能跑)、machine.js (扭蛋機)、backpack.js (圖鑑)、pool.json、live_pool.json、art/。
+- 扭蛋機、旋鈕、扭蛋、開蛋是 `art/gacha/*.aseprite` 匯出的 `public/gacha/art/*.png`，場景 160×148，版面數字在 `public/gacha/machine.js`，改圖要一起改。
+- 撥片 `art/gacha/coins.aseprite` → `public/gacha/art/coin-pick-{64,24}.png` (另一版 247 硬幣 `coin-247-*` 也在，換只要改 index.html 的圖檔名)。
+- 轉盤照拖的距離轉，放手後靠摩擦慢慢停 (跟 `~/nca-gacha-objects/turntable/index.html` 同一套)。
+- 字走全站像素字，頁面自己的小檔在 build 時從 index.html + objects.json + machine.js 收字切出來。

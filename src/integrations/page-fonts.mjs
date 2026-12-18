@@ -29,7 +29,7 @@ import { createSubsetPool } from './subset-pool.mjs';
 const CSS = 'public/css/site-shell.css';
 const CACHE_DIR = 'node_modules/.cache/page-fonts';
 // readdir 在 Windows 回的是「year\2026\index.html」: 下面都用「/」比對資料夾 (pages / pixelSkip / pixelData 的設定也是「/」),
-// 不換的話本機 build 子資料夾的頁全部比不到 (粉圓小檔沒切、扭蛋沒跳過、JS 畫的頁沒收資料裡的字), 跟線上 (Linux) 的結果不一樣
+// 不換的話本機 build 子資料夾的頁全部比不到 (粉圓小檔沒切、JS 畫的頁沒收資料裡的字), 跟線上 (Linux) 的結果不一樣
 const slash = (/** @type {string} */ f) => sep === '/' ? f : f.replaceAll(sep, '/');
 const FACE = /@font-face\s*\{[^}]*font-family:\s*'openhuninn'[^}]*url\('(\/fonts\/openhuninn\/oh-\d+\.woff2)'\)[^}]*unicode-range:\s*([^;]+);[^}]*\}/g;
 
@@ -101,7 +101,7 @@ const INLINE_MAX = 600;   // 一段 script 裡不同的非英數字超過這個�
 /**
  * 頁面自己的 <script> 裡的字 (JS 之後才畫上去的: 歌詞頁快捷鍵說明的「羅馬拼音」、完整 Live 的歌單)。
  * follow = 內容整個是 JS 畫的頁 (年表 / 公演清單 / 足跡 / 扭蛋): script 裡 fetch / import 的站內 json、js 也收, 只跟一層
- * (扭蛋: pool.json、live_pool.json、engine.js …)。這些字不收的話小檔 + 大檔都抓, 比沒切還胖。
+ * (扭蛋: objects.json、machine.js)。這些字不收的話小檔 + 大檔都抓, 比沒切還胖。
  */
 async function scriptData(/** @type {string} */ html, /** @type {string} */ root, /** @type {boolean} */ follow) {
   const unesc = (/** @type {string} */ s) => s.replace(/\\u\{([0-9a-f]+)\}/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
@@ -239,7 +239,6 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
   // 不切的頁 (pixelSkip、上面收不齊的): 補一份「空白歸大檔」的宣告, 行高照像素字算 (像素字子集現在有空白, 大檔的 unicode-range
   // 本來就收 U+20, 這份是保險: 字型檔沒有空白時大檔不收空白, 行高會改從後備字型算)。
   // 上面從大檔挖掉的 emoji 字這裡也加回來 (這些頁沒有小檔可以收)。
-  // 扭蛋就是這種: 畫卡片的 canvas 本來就自己把六個大檔整個載進來, 再切小檔只是多抓。
   const whole = `<style data-page-px>${fonts.map(f => `@font-face { font-family: '${f.family}'; src: url('${f.url}') format('woff2');${f.extra ?? ''} font-display: swap; unicode-range: ${toRange([0x20, ...[...emoji].filter(c => f.cps.has(c))])}; }`).join('\n')}</style>`;
   let before = 0, after = 0, n = 0;
   // 每頁每套字要切的先全部丟給快取 (N98): 快取沒有的 worker 會同時切好幾個; 下面的迴圈再照原本的順序一頁一頁等結果、寫檔

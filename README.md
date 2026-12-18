@@ -21,7 +21,7 @@
 - **完整 Live**: 把多場演出的 shorts 依歌詞位置接成整首,缺的前奏、間奏、尾奏以官方長片或錄音室版補上,接點對準原曲的拍子。
 - **演出資料**: 年表、公演史、出演足跡地圖、歷年巡演 setlist,以及每首歌在各次巡演中的演唱紀錄。
 - **歌詞分析**: 意象 / 色彩 / 詞彙統計 (歌詞宇宙)、KWIC 索引、以句向量繪製的歌詞星圖。
-- **其他**: 主題標籤、年度回顧、歌詞卡扭蛋;支援加到手機主畫面,看過的頁面離線也能開啟。
+- **其他**: 主題標籤、年度回顧、小物扭蛋;支援加到手機主畫面,看過的頁面離線也能開啟。
 
 ## 運作方式
 
@@ -43,7 +43,7 @@ flowchart LR
 2. **產生初稿**: 在本機以語音辨識 (Qwen3-ASR,whisper 補漏) 轉出逐字稿,與歌詞做模糊比對,
    得到「第幾句、第幾秒」的初稿,並依可信度評為 A / B / C。可以從標注工具一鍵在本機執行 (`scripts/local_runner.py`)。
 3. **人工審核**: 內部標注工具依信心排序列出待審片段,修正後直接透過 GitHub API commit 回 repo,手機上也能操作。
-4. **產生衍生資料**: 定稿一推上去,Actions 重新產生歌詞頁、完整 Live、扭蛋使用的 JSON。
+4. **產生衍生資料**: 定稿一推上去,Actions 重新產生歌詞頁、完整 Live 使用的 JSON。
 5. **建置與部署**: Astro 輸出純靜態網站,由 Vercel 部署。
 
 人工定稿同時是對齊演算法的評估集,依影片 ID 固定切成 dev / test,另保留一組 fresh 作為最終驗收;
@@ -118,7 +118,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 | `/star-map/` | 歌詞星圖: 句向量 → UMAP → 分群 | `scripts/embed_star_map.py` (本機執行) |
 | `/extras/` | 音樂以外的 shorts | `src/data/shorts_extras.json` |
 | `/year/2026/` | 年度回顧 | 巡演、setlist、翻譯日期 |
-| `/gacha/` | 歌詞卡扭蛋 | `public/gacha/` |
+| `/gacha/` | 小物扭蛋 | `public/gacha/` |
 | `/galaxy/` | 各區塊入口 (shader 行星) | `public/galaxy/` |
 | `/about` `/about/how-nca-works/` | 關於本站、運作方式 | `src/pages/about/`、`src/docs/` |
 
@@ -174,8 +174,7 @@ yt-dlp (@nishina__official/shorts) → data/nishina_shorts_raw.jsonl (gitignored
 scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型初稿,status=auto)
 標注工具人工審核 → annotation/shorts_anchors.json (source of truth,由標注工具直接 commit)
   ├─ scripts/import_anchors.py        → src/data/shorts_by_song.json / shorts_extras.json / shorts_tours.json
-  ├─ scripts/build_full_live.py       → src/data/full_live.json
-  └─ scripts/build_gacha_live_pool.py → public/gacha/live_pool.json
+  └─ scripts/build_full_live.py       → src/data/full_live.json
 ```
 評估: `scripts/eval_golden.py` (含逐字時間) 與 `scripts/eval_align.py` (只評句子)。
 

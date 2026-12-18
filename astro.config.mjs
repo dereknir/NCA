@@ -91,11 +91,10 @@ export default defineConfig({
     // 歌詞頁不用 (已經有每首歌自己的字型); 公演史那幾頁只用到第 0 片, 切了也省不到。
     // 像素字 (N74) 則是用到 site-shell.css 的每一頁都切 (全站一個大檔 94~169 KB → 每頁幾 KB)。
     // 年表 / 公演清單 / 足跡的內容是 JS 畫的 (資料在頁面 script 裡): 那些字也要餵進小檔, 不然小檔 + 大檔都抓。
-    // 扭蛋不切: 畫卡片的 canvas 本來就把大檔整個載進來了。
+    // 扭蛋的小物名、歌詞行在 objects.json 裡 (follow 會跟著 script 裡的路徑收)。
     pageFonts({
       pages: ['year', 'about', 'translations/tags'],
-      pixelData: ['live/timeline', 'live/concerts', 'live/footprint'],
-      pixelSkip: ['gacha'],
+      pixelData: ['live/timeline', 'live/concerts', 'live/footprint', 'gacha'],
     }),
     // public/js/ 的外殼 JS 送出去前壓過 (原始檔註解照寫)。要排在 pageFonts 後面: 它從 dist 的 site-shell.js 收字
     minifyPublicJs(),

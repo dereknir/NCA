@@ -56,9 +56,9 @@ export const BUDGETS: Record<string, Budget> = {
   timeline: budget('/live/timeline/',              { js: 16,  font: 255,  total: 320,  cls: 0.05 }), // 10.9 / 539 / 588 / 0.002 → N74 像素字每頁小檔後 227 / 284
   concerts: budget('/live/concerts/',              { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 539 / 581 / 0.014 → N74 像素字每頁小檔後 213 / 264
   footprint: budget('/live/footprint/',            { js: 16,  font: 255,  total: 335,  cls: 0.05 }), // 10.9 / 539 / 602 / 0.001 → N74 像素字每頁小檔後 224 / 297
-  // 12/13 扭蛋套上像素圖 (卡框 / 圖標 / 卡背翻面 / 閃光、扭蛋機場景、圖鑑迷你卡 / 格框 / 翻頁鈕): engine / machine / backpack 三支 JS 21.8 → 29.2,
-  // 上限照「現況 + ~5」從 27 調到 34 (圖檔 13 張共約 32 KB 算在 other, 總量照舊在上限內)
-  gacha: budget('/gacha/',                         { js: 34,  font: 780,  total: 890,  cls: 0.05 }), // 21.8 / 689 / 789 / 0 → 套像素圖後 29.2
+  // 12/18 換成小物ガチャ: 卡面不再用 canvas 畫字, 像素字改切這頁自己的小檔 (689 → 42); 收藏冊縮圖一張 atlas 186 KB 算在 other。
+  // 轉盤 (每個小物一張) 抽到才載, 不算在開頁
+  gacha: budget('/gacha/',                         { js: 16,  font: 50,   total: 345,  cls: 0.05 }), // 21.8 / 689 / 789 / 0 → 套像素圖後 29.2 → 小物版 10.5 / 42.4 / 306 / 0.005
   year: budget('/year/2026/',                      { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
   tags: budget('/translations/tags/',              { js: 22,  font: 250,  total: 310,  cls: 0.05 }), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
   'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 230,  total: 300,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265
