@@ -1,12 +1,22 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1450,
+    "totalInQueue": 1451,
     "songCount": 43,
     "unmatchedCount": 844
   },
   "queue": {
     "nishina-tadaima-sokari": [
+      {
+        "videoId": "Mk3f3ZjdUYU",
+        "title": "MERRY ROCK PARADE 2026🐏🎄 #にしな #nishina #ただいまそかり #newmusic #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/Mk3f3ZjdUYU/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 8,
+        "matchScore": 27.27272727272727,
+        "matchMethod": "hashtag"
+      },
       {
         "videoId": "7THO1k6Px84",
         "title": "拝啓、ママパパ #にしな #nishina #ただいまそかり #newmusic",
