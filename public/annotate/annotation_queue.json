@@ -1,12 +1,22 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1451,
+    "totalInQueue": 1453,
     "songCount": 43,
-    "unmatchedCount": 844
+    "unmatchedCount": 845
   },
   "queue": {
     "nishina-tadaima-sokari": [
+      {
+        "videoId": "jcOrvl84fOM",
+        "title": "心配ばかりかけちゃってごめんね #にしな #nishina #newmusic #ライブ  #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/jcOrvl84fOM/hqdefault.jpg",
+        "songId": "nishina-tadaima-sokari",
+        "lineHint": 45,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
       {
         "videoId": "Mk3f3ZjdUYU",
         "title": "MERRY ROCK PARADE 2026🐏🎄 #にしな #nishina #ただいまそかり #newmusic #shorts",
@@ -6163,6 +6173,16 @@
       }
     ],
     "__unmatched": [
+      {
+        "videoId": "K68Ow9bXQ9A",
+        "title": "Your lucky nishina track next week!? #にしな #nishina",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/K68Ow9bXQ9A/hqdefault.jpg",
+        "songId": "nishina-weekly",
+        "lineHint": 8,
+        "matchScore": 80.0,
+        "matchMethod": "review"
+      },
       {
         "videoId": "0TSLV9O0LsM",
         "title": "Your lucky nishina track next week!? #にしな #nishina",
