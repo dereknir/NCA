@@ -68,6 +68,13 @@ def main():
     scene_txt = json.loads((SRC / 'scenes_site.json').read_text()) if (SRC / 'scenes_site.json').exists() else {}
     full = {p.stem for p in (ROOT / 'public/og/live-full').glob('*.jpg')}     # 有完整 Live 頁的歌 (底片條只有完整的歌才畫)
 
+    # 轉盤還沒做好的小物先不放: 只收前面連續做好的那一段 (後面的就算做好了也先等),
+    # 這樣 objects.json 的順序只會往後加, 備份碼不會亂
+    ready = [(SRC / f"turntable/out/{it['id']}.png").exists() for it in items]
+    if not all(ready):
+        cut = ready.index(False)
+        print(f"! 轉盤還沒好: {', '.join(it['id'] for it, r in zip(items, ready) if not r)}; 這次只收前 {cut} 個")
+        items = items[:cut]
     (OUT / 'obj').mkdir(parents=True, exist_ok=True)
     songs, objs, pages = {}, [], {}
     for k, it in enumerate(items):
