@@ -1095,6 +1095,14 @@ const VOL_STEPS = 10;
     }
     beat();
 
+    // 流量統計: 有開播、沒暫停、YouTube 回報播放中、分頁看得到, 才算聽了一秒; 每滿 60 秒記一筆 listen-min-<歌>
+    let heard = 0;
+    const listenTimer = window.setInterval(() => {
+      if (!root.isConnected) { clearInterval(listenTimer); return; }
+      if (k >= 0 && !paused && !document.hidden && players[act]?.getPlayerState() === 1 && ++heard % 60 === 0)
+        (window as unknown as { ncaTrack?: (n: string) => void }).ncaTrack?.(`listen-min-${song.id}`);
+    }, 1000);
+
     /* ---------- 操作 (都在點擊的同步流程裡做, Safari 才會把播放器解鎖) ---------- */
     function jump(n: number) {
       if (!isReady) return loadApi(n);                     // 播放器還沒載: 先載, 好了再去第 n 段

@@ -66,6 +66,9 @@ const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook,
     const save = dlg.querySelector<HTMLAnchorElement>('[data-a=save]')!;
     const share = dlg.querySelector<HTMLButtonElement>('[data-a=share]')!;
     const retry = dlg.querySelector<HTMLButtonElement>('[data-a=retry]')!;
+    // 流量統計: 下載 / 分享票根各記一筆 (哪首歌不記, 只看大家用不用這個功能)
+    const track = (n: string) => (window as unknown as { ncaTrack?: (n: string) => void }).ncaTrack?.(n);
+    save.addEventListener('click', () => track('ticket-save'));
     const filmImg = dlg.querySelector<HTMLImageElement>('.lt-film')!;
     const title = dlg.querySelector<HTMLElement>('#ltTitle')!;
     const kind = () => (dlg!.querySelector('[data-o=kind]:checked') as HTMLInputElement | null)?.value === 'film' ? 'film' : 'ticket';
@@ -93,7 +96,7 @@ const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook,
         if (n !== drawN) return;
         const file = blob && new File([blob], name, { type: 'image/jpeg' });
         share.hidden = !(file && navigator.canShare?.({ files: [file] }));
-        share.onclick = () => { if (file) navigator.share({ files: [file] }).catch(() => {}); };
+        share.onclick = () => { if (file) { track('ticket-share'); navigator.share({ files: [file] }).catch(() => {}); } };
       } catch {
         if (n !== drawN) return;
         waiting('沒沖洗出來（網路不順）', true);
@@ -133,7 +136,7 @@ const ticket = { id: song.id, title: song.title, segs, L: song.L, nonLive, hook,
           if (n !== drawN) return;
           const file = blob && new File([blob], name, { type: 'image/png' });
           share.hidden = !(file && navigator.canShare?.({ files: [file] }));
-          share.onclick = () => { if (file) navigator.share({ files: [file] }).catch(() => {}); };
+          share.onclick = () => { if (file) { track('ticket-share'); navigator.share({ files: [file] }).catch(() => {}); } };
         }, 'image/png');
       } catch {
         if (n !== drawN) return;

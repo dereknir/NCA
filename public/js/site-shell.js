@@ -500,5 +500,33 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  /* ---------- 流量統計 (GoatCounter) ----------
+     GC_CODE 是 goatcounter.com 的站台代號, 空著 = 完全不追蹤 (不載入任何東西)。
+     填了之後: 每一頁自動記一次瀏覽 (翻譯頁圈內 ClientRouter 換頁也算); 其他地方用 window.ncaTrack('事件名') 記事件。
+     事件名不能用 / 開頭, 也不能帶數值 (要計量就每單位送一筆, 例如完整 Live 每聽滿一分鐘一筆)。
+     GoatCounter 不存 IP、不用 cookie; 本機 (localhost)、開了「不要追蹤」的瀏覽器一律不送。count.js 還沒載完前的事件先排隊。 */
+  const GC_CODE = '';
+  const gcQueue = [];
+  const gcOff = !GC_CODE || navigator.doNotTrack === '1' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  window.ncaTrack = (name) => {
+    if (gcOff || !name) return;
+    if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: String(name).replace(/^\/+/, ''), title: String(name), event: true });
+    else gcQueue.push(name);
+  };
+  if (!gcOff && !window.__gcLoaded) {
+    window.__gcLoaded = true;
+    const s = document.createElement('script');
+    s.async = true; s.src = 'https://gc.zgo.at/count.js';
+    s.dataset.goatcounter = `https://${GC_CODE}.goatcounter.com/count`;
+    s.onload = () => { for (const n of gcQueue.splice(0)) window.ncaTrack(n); };
+    document.head.appendChild(s);
+    let first = true;
+    document.addEventListener('astro:page-load', () => {          // 第一次 count.js 自己會記; 之後的軟換頁補記
+      if (first) { first = false; return; }
+      if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: location.pathname });
+    });
+  }
+
   document.addEventListener('astro:page-load', init);
 })();

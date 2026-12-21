@@ -422,6 +422,7 @@ async function drawOne(choice = null) {
   if (choice == null) state.stock--; else state.coins--;
   const r = roll(choice);
   save(); renderStatus();
+  window.ncaTrack?.(choice == null ? 'gacha-draw' : 'gacha-coin-draw');   // 流量統計 (沒設定時什麼都不做)
   current = r;
   if (!reduced) await choreography(!r.dup, Math.floor(Math.random() * CAP_COLORS));
   setScene({ ...SCENE0 });
