@@ -58,7 +58,8 @@ export const BUDGETS: Record<string, Budget> = {
   footprint: budget('/live/footprint/',            { js: 16,  font: 255,  total: 335,  cls: 0.05 }), // 10.9 / 539 / 602 / 0.001 → N74 像素字每頁小檔後 224 / 297
   // 12/18 換成小物ガチャ: 卡面不再用 canvas 畫字, 像素字改切這頁自己的小檔 (689 → 42); 收藏冊縮圖一張 atlas 186 KB 算在 other。
   // 轉盤 (每個小物一張) 抽到才載, 不算在開頁
-  gacha: budget('/gacha/',                         { js: 16,  font: 50,   total: 345,  cls: 0.05 }), // 21.8 / 689 / 789 / 0 → 套像素圖後 29.2 → 小物版 10.5 / 42.4 / 306 / 0.005
+  // 12/21 小物 164 → 185 個: atlas 每多一個小物約 +1.4 KB, 總量上限照現況 × 1.12 放寬到 395
+  gacha: budget('/gacha/',                         { js: 16,  font: 56,   total: 395,  cls: 0.05 }), // 21.8 / 689 / 789 / 0 → 套像素圖後 29.2 → 小物版 10.5 / 42.4 / 306 / 0.005 → 185 個 10.5 / 49.7 / 350
   year: budget('/year/2026/',                      { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
   tags: budget('/translations/tags/',              { js: 22,  font: 250,  total: 310,  cls: 0.05 }), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
   'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 230,  total: 300,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265
