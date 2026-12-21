@@ -137,7 +137,7 @@
     <div class="sh-hero-text">
       <div class="sh-prompt"><span class="u">derek@nishina</span>:<span class="pa">~/jupiter/gacha</span> $ <span class="cmd">./gacha --spin</span></div>
       <h1 class="sh-title" id="sh-title">小物ガチャ</h1>
-      <div class="sh-row"><span class="sh-chip">每天 3 次</span><span class="sh-chip">164 個小物</span></div>
+      <div class="sh-row"><span class="sh-chip">每天 3 次</span><span class="sh-chip" id="objCount">176 個小物</span></div>
     </div>
   </div>
 </div>
@@ -239,7 +239,7 @@ const owned = id => (state.own[id] || 0) > 0;
 const met = sid => BY_SONG.get(sid).some(o => owned(o.id));
 const doneSong = sid => BY_SONG.get(sid).every(o => owned(o.id));
 const rand = a => a[Math.floor(Math.random() * a.length)];
-// 一般抽: 164 個裡隨機。用撥片: 指定的那首歌裡隨機, 或「？？？」= 還沒遇過的歌裡隨機。重複一律給一片撥片 (撥片抽也一樣)
+// 一般抽: 全部小物裡隨機。用撥片: 指定的那首歌裡隨機, 或「？？？」= 還沒遇過的歌裡隨機。重複一律給一片撥片 (撥片抽也一樣)
 function roll(choice) {
   const pool = choice == null ? DATA.objects : choice === '?' ? DATA.objects.filter(o => !met(o.song)) : BY_SONG.get(choice);
   const o = rand(pool), dup = owned(o.id), wasDone = doneSong(o.song);
@@ -589,6 +589,7 @@ async function boot() {
     d.songs = d.songs.filter(s => BY_SONG.has(s.id));
     if (!d.objects.length) throw { bad: true };
     DATA = d;
+    $('objCount').textContent = `${d.objects.length} 個小物`;   // 小物會陸續增加, 數字照資料
   } catch (err) {
     const e = err instanceof Error ? { bad: true, cause: err } : err;   // 內容格式不對 (欄位缺、型別錯) 也算資料不完整
     $('hint').textContent = `${e.art ? '圖片' : '資料'}載入失敗（${e.late ? '等太久沒有回應' : e.status ? e.status : e.bad ? '資料不完整' : '網路問題'}）。`;

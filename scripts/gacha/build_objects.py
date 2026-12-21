@@ -1,6 +1,7 @@
 """扭蛋小物: 把本機做好的小物 (~/nca-gacha-objects) 整理成網站用的資料和圖。
 
-    python3 scripts/gacha/build_objects.py [小物資料夾]
+    python3 scripts/gacha/build_objects.py [小物資料夾] [--upto <id>]
+    --upto: 只收到這個小物為止 (轉盤做好但還沒驗收的先不放)
 
 讀 (小物資料夾底下):
   turntable/items.json      小物清單 (id、名字、歌)
@@ -29,7 +30,10 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 else Path.home() / 'nca-gacha-objects'
+ARGS = [a for a in sys.argv[1:]]
+UPTO = ARGS[ARGS.index('--upto') + 1] if '--upto' in ARGS else None
+if UPTO: del ARGS[ARGS.index('--upto'):ARGS.index('--upto') + 2]
+SRC = Path(ARGS[0]).expanduser() if ARGS else Path.home() / 'nca-gacha-objects'
 OUT = ROOT / 'public' / 'gacha'
 COLS = 16
 
@@ -68,6 +72,8 @@ def main():
     scene_txt = json.loads((SRC / 'scenes_site.json').read_text()) if (SRC / 'scenes_site.json').exists() else {}
     full = {p.stem for p in (ROOT / 'public/og/live-full').glob('*.jpg')}     # 有完整 Live 頁的歌 (底片條只有完整的歌才畫)
 
+    if UPTO:
+        items = items[:[it['id'] for it in items].index(UPTO) + 1]
     # 轉盤還沒做好的小物先不放: 只收前面連續做好的那一段 (後面的就算做好了也先等),
     # 這樣 objects.json 的順序只會往後加, 備份碼不會亂
     ready = [(SRC / f"turntable/out/{it['id']}.png").exists() for it in items]
