@@ -75,6 +75,8 @@
   .info .line{font-size:12px;line-height:20px;border-left:2px solid var(--line);padding:2px 0 2px 10px;text-align:left}
   .info .line span{display:block}
   .info .line span+span{color:var(--dim)}
+  .info .line .lbl{color:var(--gold)}
+  .info .line .lbl+span{color:var(--text)}
   .info .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
   .info .links a{font-size:12px}
   .hint2{font-size:12px;color:var(--dim)}
@@ -385,9 +387,14 @@ function fillInfo(box, o, tag) {
   }
   el('h2', null, o.name).id = box.id === 'heroInfo' ? 'heroName' : 'itemName';
   const song = el('p', 'song');
-  const a = document.createElement('a'); a.href = `/translations/${o.song}/`; a.lang = 'ja'; a.textContent = `〈${s.title}〉`;
+  // 有歌詞句的直接連到歌詞頁的那一句 (#L12 會捲過去並標亮)
+  const a = document.createElement('a'); a.href = `/translations/${o.song}/${o.l ? `#L${o.l}` : ''}`; a.lang = 'ja'; a.textContent = `〈${s.title}〉`;
   song.append('出現在 ', a);
-  if (o.ja) { const q = el('blockquote', 'line'); const j = document.createElement('span'); j.lang = 'ja'; j.textContent = o.ja; const z = document.createElement('span'); z.textContent = o.zh || ''; q.append(j, z); }
+  // 出處三選一: 歌詞那一句 / MV 裡的那一幕 / 歌名本身
+  const span = (text, cls, lang) => { const e = document.createElement('span'); e.textContent = text; if (cls) e.className = cls; if (lang) e.lang = lang; return e; };
+  if (o.ja) el('blockquote', 'line').append(span(o.ja, '', 'ja'), span(o.zh || ''));
+  else if (o.scene) el('blockquote', 'line').append(span('MV 裡的這一幕', 'lbl'), span(o.scene));
+  else if (o.title) el('blockquote', 'line').append(span('出自歌名', 'lbl'), span(s.title, '', 'ja'));
   const links = el('p', 'links');
   const listen = document.createElement('a');
   listen.href = s.full ? `/live/full/${o.song}/` : `/translations/${o.song}/`;

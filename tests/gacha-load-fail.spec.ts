@@ -30,7 +30,7 @@ async function expectCanDraw(page: Page) {
   await clickKnob(page);
   await expect(page.locator('#hero')).toBeVisible();
   await expect(page.locator('#heroInfo h2')).not.toBeEmpty();
-  await expect(page.locator('#heroInfo .song a')).toHaveAttribute('href', /^\/translations\/[a-z0-9-]+\/$/);
+  await expect(page.locator('#heroInfo .song a')).toHaveAttribute('href', /^\/translations\/[a-z0-9-]+\/(#L\d+)?$/);
 }
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -234,6 +234,8 @@ test('撥片: 只能指定抽過、還沒集滿的歌, 抽出來一定是那首�
   await choices.nth(0).click();
   await expect(page.locator('#hero')).toBeVisible();
   expect(inA.map((o) => o.name)).toContain(await page.locator('#heroInfo h2').textContent());
+  // 撥片抽一樣是真隨機: 抽到 a 已經有的那個 = 重複, 撥片拿回來一片
+  const dup = (await page.locator('#heroInfo .tag').textContent())!.startsWith('重複');
   await page.locator('#heroOk').click();
 
   await page.locator('#coinBtn').click();
@@ -244,8 +246,8 @@ test('撥片: 只能指定抽過、還沒集滿的歌, 抽出來一定是那首�
   expect([a.id, b.id]).not.toContain(got.song);
   await expect(page.locator('#heroInfo .tag')).toHaveText(/^(NEW|集滿〈.+〉了！)$/);   // 只有一個小物的歌, 抽到就集滿
   await page.locator('#heroOk').click();
-  expect((await saved(page)).coins).toBe(0);
-  await expect(page.locator('#coinBtn')).toBeDisabled();
+  expect((await saved(page)).coins).toBe(dup ? 1 : 0);
+  if (!dup) await expect(page.locator('#coinBtn')).toBeDisabled();
   expect(errors).toEqual([]);
 });
 
@@ -314,5 +316,42 @@ test('鍵盤: 機台可以 Tab 到, Enter / 空白鍵抽; 收進收藏冊後焦�
   await expect(page.locator('#hero')).toBeVisible();
   await expect(page.locator('#heroOk')).toBeFocused();
   await expect(page.locator('#stock')).toHaveText('1');
+  expect(errors).toEqual([]);
+});
+
+/* ---------- 出處 ---------- */
+
+type Src = Obj & { ja?: string; zh?: string; l?: number; scene?: string; title?: boolean };
+
+test('每個小物都有出處: 歌詞那一句 (有第幾句)、MV 裡的那一幕、或歌名本身, 而且歌詞句是乾淨的一句', async ({ page }) => {
+  const { objects: all } = await objects(page) as { objects: Src[] };
+  for (const o of all) {
+    const kinds = [o.ja ? 'line' : '', o.scene ? 'scene' : '', o.title ? 'title' : ''].filter(Boolean);
+    expect(kinds, o.id).toHaveLength(1);
+    if (o.ja) {
+      expect(o.l, o.id).toBeGreaterThan(0);
+      expect(o.ja, o.id).not.toMatch(/\n/);
+    }
+  }
+});
+
+test('收藏冊: 歌名連到歌詞頁的那一句 (#L), 打開就是同一句; MV 才有的小物寫 MV 裡的這一幕', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { objects: all } = await objects(page) as { objects: Src[] };
+  const withLine = all.find((o) => o.l && o.l > 5)!, withScene = all.find((o) => o.scene)!;
+  await seed(page, { v: 1, own: { [withLine.id]: 1, [withScene.id]: 1 }, coins: 0, stock: 3, day: today() });
+  await page.goto(PAGE);
+
+  await page.locator(`#book .th.own[aria-label="${withScene.name}"]`).click();
+  await expect(page.locator('#itemInfo .line')).toContainText('MV 裡的這一幕');
+  await expect(page.locator('#itemInfo .line')).toContainText(withScene.scene!);
+  await page.keyboard.press('Escape');
+
+  await page.locator(`#book .th.own[aria-label="${withLine.name}"]`).click();
+  const link = page.locator('#itemInfo .song a');
+  await expect(link).toHaveAttribute('href', `/translations/${withLine.song}/#L${withLine.l}`);
+  await expect(page.locator('#itemInfo .line [lang=ja]')).toHaveText(withLine.ja!);
+  await link.click();
+  await expect(page.locator(`#L${withLine.l} .ja`)).toHaveText(withLine.ja!);
   expect(errors).toEqual([]);
 });

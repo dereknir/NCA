@@ -18,7 +18,8 @@ python3 scripts/gacha/build_objects.py        # → public/gacha/objects.json、
 python3 scripts/build_site_charset.py && python3 scripts/build_pixel_fonts.py   # 小物名、歌詞行有新字的話
 ```
 
-- `objects.json`：`songs` (id、歌名、有沒有完整 Live) + `objects` (id、歌、名字、atlas 位置、歌詞行、MV 時間點)。
+- `objects.json`：`songs` (id、歌名、有沒有完整 Live) + `objects` (id、歌、名字、atlas 位置、出處、MV 時間點)。
+- 每個小物都有出處，三選一：歌詞那一句 (`ja`/`zh`，`l` = 歌詞頁第幾句，連結直接跳 `#L<l>`)、MV 裡的那一幕 (`scene`，歌詞沒唱到的)、歌名本身 (`title`)。歌詞句的字和翻譯以歌詞頁 (md) 為準。腳本找不到出處會直接停下來。
 - 小物的 id 固定不變，存檔和備份碼都靠它；新增的往後加。備份碼裡的收集紀錄照 `objects` 的順序排，**不能重排、不能從中間刪**。
 - `full` (有完整 Live) 是跑腳本當下看 `public/og/live-full/` 決定的；之後新增的完整 Live 要重跑才會連過去 (沒重跑的連到歌詞頁，那裡也有完整 Live 的按鈕)。
 - `obj/<id>.png`：48 格轉盤，每格 128px；`obj/atlas.png`：96px 原圖 16 欄 (收藏冊縮圖)。

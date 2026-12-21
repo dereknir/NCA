@@ -8,6 +8,14 @@
   turntable/out/<id>.png    48 格 360° 轉盤 (每格 128px)
   draw_plan.json            每首歌挑了哪些小物、從歌詞還是 MV 來
   data.json                 每首歌的歌名、歌詞行、MV 資料
+  scenes_site.json          MV 那一幕的說明 (網站上顯示的版本; 沒寫的退回 data.json 裡的整理筆記)
+
+另外讀 src/content/translations/<歌>.md: 歌詞句以歌詞頁為準 (字、翻譯、第幾句 = 頁面上的 #L 錨點)。
+
+每個小物都要有出處, 三種擇一:
+  ja/zh + l   歌詞裡的那一句 (l = 歌詞頁第幾句, 連結直接跳過去)
+  scene       MV 裡的那一幕 (只出現在 MV 畫面、歌詞沒唱到的)
+  title       歌名本身 (歌詞裡沒出現)
 
 寫:
   public/gacha/objects.json     給扭蛋頁讀的資料
@@ -16,7 +24,7 @@
 
 小物的 id 固定不變 (存檔和備份碼靠它), 新增的往後加。
 """
-import json, shutil, sys
+import html, json, re, shutil, sys
 from pathlib import Path
 from PIL import Image
 
@@ -30,27 +38,62 @@ def secs(t):
     m, s = t.split(':'); return int(m) * 60 + int(s)
 
 
+def text(h):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', h))).strip()
+
+
+def page_lines(sid):
+    """歌詞頁上的每一句 (順序 = #L1、#L2 …)"""
+    md = (ROOT / 'src/content/translations' / f'{sid}.md').read_text()
+    out = []
+    for b in re.findall(r'<div class="lyrics-line">(.*?)\n</div>', md, re.S):
+        ja = re.search(r'<div class="ja">(.*?)</div>', b, re.S); zh = re.search(r'<div class="zh">(.*?)</div>', b, re.S)
+        out.append({'ja': text(ja.group(1)) if ja else '', 'zh': text(zh.group(1)) if zh else ''})
+    return out
+
+
+def find_line(lines, i, ja):
+    """小物資料裡的第 i 句 → 歌詞頁的第幾句。資料裡有幾句把英文、羅馬拼音黏在一起 (Weekly), 取最後一段的日文來比;
+    同一句重複出現 (副歌) 取最接近原本位置的那個。"""
+    seg = [x for x in ja.split('\n') if x.strip()][-1]
+    key = re.sub(r'\s', '', seg)
+    hits = [j for j, l in enumerate(lines) if re.sub(r'\s', '', l['ja']) == key]
+    return min(hits, key=lambda j: abs(j - i)) if hits else None
+
+
 def main():
     items = json.loads((SRC / 'turntable/items.json').read_text())
     plan = json.loads((SRC / 'draw_plan.json').read_text())
     data = {s['id']: s for s in json.loads((SRC / 'data.json').read_text())}
+    scene_txt = json.loads((SRC / 'scenes_site.json').read_text()) if (SRC / 'scenes_site.json').exists() else {}
     full = {p.stem for p in (ROOT / 'public/og/live-full').glob('*.jpg')}     # 有完整 Live 頁的歌 (底片條只有完整的歌才畫)
 
     (OUT / 'obj').mkdir(parents=True, exist_ok=True)
-    songs, objs = {}, []
+    songs, objs, pages = {}, [], {}
     for k, it in enumerate(items):
         sid = it['song']; s = data[sid]
         p = next(x for x in plan[sid] if x['name'] == it['name'])
-        lines = []
+        lines, c, m = [], None, None
         if p['src'] in ('歌詞', '詞'):
-            c = [c for c in s['candidates'] if c['name_zh'] == it['name']]
-            if c: lines = c[0].get('lines', [])
+            c = next((c for c in s['candidates'] if c['name_zh'] == it['name']), None)
+            if c: lines = c.get('lines', [])
         else:
-            m = [m for m in (s.get('mv') or {}).get('items', []) if m['name_zh'] == it['name']]
-            if m: lines = m[0].get('lyric_lines') or []
-        line = next((s['lines'][str(i)] for i in lines if str(i) in s['lines']), None)
+            m = next((m for m in (s.get('mv') or {}).get('items', []) if m['name_zh'] == it['name']), None)
+            if m: lines = m.get('lyric_lines') or []
         o = {'id': it['id'], 'song': sid, 'name': it['name'], 'at': k}
-        if line: o['ja'], o['zh'] = line['ja'], line['zh']
+        if sid not in pages: pages[sid] = page_lines(sid)
+        for i in lines:
+            if str(i) not in s['lines']: continue
+            j = find_line(pages[sid], i, s['lines'][str(i)]['ja'])
+            if j is None: print(f"! {it['id']}: 第 {i} 句在歌詞頁找不到, 跳過"); continue
+            o['ja'], o['zh'], o['l'] = pages[sid][j]['ja'], pages[sid][j]['zh'], j + 1
+            break
+        if 'ja' not in o:
+            if m and (it['id'] in scene_txt or m.get('why_zh')):
+                if it['id'] not in scene_txt: print(f"! {it['id']}: scenes_site.json 沒寫, 先用整理筆記")
+                o['scene'] = scene_txt.get(it['id']) or m['why_zh']
+            elif c and not c.get('lines'): o['title'] = True
+            else: sys.exit(f"{it['id']} ({it['name']}) 沒有出處: 歌詞句、MV 那一幕、歌名都對不上")
         vid = (s.get('mv') or {}).get('vid')
         if p['src'] == 'MV' and vid and p.get('times'):
             o['mv'] = f"https://www.youtube.com/watch?v={vid}&t={secs(p['times'][0])}s"
@@ -68,7 +111,8 @@ def main():
 
     (OUT / 'objects.json').write_text(json.dumps({'cols': COLS, 'songs': list(songs.values()), 'objects': objs},
                                                  ensure_ascii=False, separators=(',', ':')) + '\n')
-    print(f'{len(objs)} objects, {len(songs)} songs, {sum(1 for o in objs if "ja" in o)} with a lyric line')
+    print(f'{len(objs)} objects, {len(songs)} songs: lyric line {sum("ja" in o for o in objs)}, '
+          f'MV scene {sum("scene" in o for o in objs)}, song title {sum("title" in o for o in objs)}')
 
 
 if __name__ == '__main__':

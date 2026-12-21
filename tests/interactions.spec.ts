@@ -133,7 +133,7 @@ test('扭蛋: 點旋鈕抽一個小物, 下面的歌連結打得開、是同一�
   const link = page.locator('#heroInfo .song a');
   await expect(link).toBeVisible();
   const href = (await link.getAttribute('href'))!;
-  expect(href).toMatch(/^\/translations\/[a-z0-9-]+\/$/);
+  expect(href).toMatch(/^\/translations\/[a-z0-9-]+\/(#L\d+)?$/);   // 有歌詞句的直接跳到那一句
   const title = (await link.textContent())!.replace(/^〈|〉$/g, '').trim();
   expect(title.length).toBeGreaterThan(0);
 
