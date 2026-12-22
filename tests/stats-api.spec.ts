@@ -83,7 +83,7 @@ test('整份面板資料', async () => {
 });
 
 test('還沒有任何資料 (GoatCounter 回空的清單): 每一欄都是空的, 不會壞', async () => {
-  const d = await weekly(async (p) => (p.startsWith('/stats/hits') ? { hits: [], total: 0, more: false } : { stats: [], more: false }),
+  const d = await weekly(async (p: string) => (p.startsWith('/stats/hits') ? { hits: [], total: 0, more: false } : { stats: [], more: false }),
     Date.parse('2026-12-22T05:00:00Z'));
   expect(d.ok).toBe(true);
   expect(d.listen).toEqual([]); expect(d.lyrics).toEqual([]); expect(d.rising).toBeNull();
