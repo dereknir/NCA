@@ -10,7 +10,8 @@ check_sync.py — 驗證「有鏡像副本」的衍生資料檔兩邊一致 (CI 
 也檢查 kwic / 歌詞宇宙 / 星圖這三個「範本 + 注入資料」的產出頁: 範本那部分要逐字一樣
 (只改資料照舊不會紅)。最後順便跑 check_data.py (主要資料檔的結構檢查), 以及 live/inject.py --check
 (live 三頁是範本 + 資料產生的, 手改產出檔的修正會被排程重產蓋掉), CI 只要跑這一支就都檢查到。
-另外 data/site_charset.txt 要跟頁面重掃出來的一樣 (有裝 fonttools 的話連像素字型子集收齊沒也一起看)。
+另外 data/site_charset.txt 要跟頁面重掃出來的一樣 (有裝 fonttools 的話連像素字型子集收齊沒也一起看),
+以及 check_wording.py (公開 repo 不寫站長的工作和私人環境)。
 
 用法: python scripts/check_sync.py      (exit 0 = 全部一致且資料結構正確)
 """
@@ -151,6 +152,9 @@ def main() -> int:
 
     sys.path.insert(0, str(ROOT / 'scripts'))
     bad += check_charset()
+
+    import check_wording   # 公開 repo: 不寫站長的工作和私人環境
+    bad += check_wording.main()
 
     if bad:
         print(f'\n{bad} 項有問題', file=sys.stderr)

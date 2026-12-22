@@ -1787,8 +1787,7 @@ document.addEventListener('keydown', e=>{
   e.preventDefault();
   S.plain = !S.plain;
   const el = document.getElementById('plain');
-  if(S.plain && !el.textContent) el.textContent = Array.from({length:48}, (_, i) =>
-    `${String(i+1).padStart(3)}  ${['SELECT','FROM','WHERE','GROUP BY','ORDER BY','LIMIT'][i%6].padEnd(9)} ${['title, lines','songs s','s.done = 1','title','lines DESC','50'][i%6]}`).join('\n');
+  if(S.plain && !el.textContent) el.textContent = '暫停中, 按 ` 回來';
   el.classList.toggle('on', S.plain);
   if(S.plain && S.ready) S.player.pauseVideo();
 });
