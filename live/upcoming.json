@@ -1,11 +1,11 @@
 {
- "fetched": "2026-12-20",
+ "fetched": "2026-12-22",
  "source": "https://eplus.jp/sf/word/0000130029",
  "events": [
   {
    "date": "2027-06-20",
    "date_end": null,
-   "name": "◆オフィシャル最速先行",
+   "name": "◆オフィシャル2次先行",
    "venue": "Niterra日本特殊陶業市民会館ビレッジホール",
    "pref": "愛知",
    "url": "https://eplus.jp/sf/detail/3419100001-P0030074P021001"
@@ -13,7 +13,7 @@
   {
    "date": "2027-07-04",
    "date_end": null,
-   "name": "◆オフィシャル最速先行",
+   "name": "◆オフィシャル2次先行",
    "venue": "SGC HALL ARIAKE",
    "pref": "東京",
    "url": "https://eplus.jp/sf/detail/3419100001-P0030075P021001"
@@ -21,7 +21,7 @@
   {
    "date": "2027-07-30",
    "date_end": null,
-   "name": "◆オフィシャル最速先行",
+   "name": "◆オフィシャル2次先行",
    "venue": "NHK大阪ホール",
    "pref": "大阪",
    "url": "https://eplus.jp/sf/detail/3419100001-P0030076P021001"
@@ -29,7 +29,7 @@
   {
    "date": "2027-07-31",
    "date_end": null,
-   "name": "◆オフィシャル最速先行",
+   "name": "◆オフィシャル2次先行",
    "venue": "福岡国際会議場 メインホール",
    "pref": "福岡",
    "url": "https://eplus.jp/sf/detail/3419100001-P0030077P021001"

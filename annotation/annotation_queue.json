@@ -1,11 +1,183 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1453,
+    "totalInQueue": 1454,
     "songCount": 43,
     "unmatchedCount": 845
   },
   "queue": {
+    "nishina-hot-milk": [
+      {
+        "videoId": "mP7215zYnV4",
+        "title": "幼いほどに夢を見続ける 貴方が好きだった #にしな #nishina #ホットミルク #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/mP7215zYnV4/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 14,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "phzWcPIFTe8",
+        "title": "上手に眠れない夜の隅 #にしな #nishina #ホットミルク #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/phzWcPIFTe8/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 0,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "aMcwrv1lS10",
+        "title": "貴方が好きだった #にしな #nishina #ホットミルク #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/aMcwrv1lS10/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 15,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "uWfPFM12L1o",
+        "title": "ai,—soon becomes a harmony #にしな #nishina #live #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/uWfPFM12L1o/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 33,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "ppHfPMJR0r0",
+        "title": "With a hunched back, going my way! #nishina #live #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/ppHfPMJR0r0/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 33,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "9LekE4TEph4",
+        "title": "ai,—soon becomes a harmony #nishina #live #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/9LekE4TEph4/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 33,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "uISv5za3XVE",
+        "title": "ai,—soon becomes a harmony #nishina #live #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/uISv5za3XVE/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 33,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "qbCP1cxHwcw",
+        "title": "nishina - heavy smoke #nishina #live #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/qbCP1cxHwcw/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 33,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "8_mX10NzV5U",
+        "title": "ai,—soon becomes a harmony #nishina #newmusic #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/8_mX10NzV5U/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 33,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "D4Y10QstHe4",
+        "title": "With a hunched back, going my way! #nishina #newmusic #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/D4Y10QstHe4/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 33,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "_63X6uSJnhU",
+        "title": "かき混ぜれば解けてゆく悲しみさえ切ない #にしな #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/_63X6uSJnhU/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 11,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "UKCFq_swXgs",
+        "title": "ねぇ誰かと出会ってまた恋をしてね #にしな #ホットミルク #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/UKCFq_swXgs/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 22,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "tMheW6wgJjA",
+        "title": "ねぇ誰かと出会ってまた恋をしてね #にしな #ホットミルク #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/tMheW6wgJjA/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 22,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "sgfLbwbCU8Q",
+        "title": "もう1人でも平気よ #にしな #ホットミルク #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/sgfLbwbCU8Q/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 3,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "1B0isQ8eq20",
+        "title": "上手に眠れない夜の隅 #にしな #ホットミルク #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/1B0isQ8eq20/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 0,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "pc96AKi9eW4",
+        "title": "貴方が好きだった #にしな #ホットミルク #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/pc96AKi9eW4/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 15,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "Huqc3PZFIsg",
+        "title": "もう1人でも平気よ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/Huqc3PZFIsg/hqdefault.jpg",
+        "songId": "nishina-hot-milk",
+        "lineHint": 3,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      }
+    ],
     "nishina-tadaima-sokari": [
       {
         "videoId": "jcOrvl84fOM",
@@ -1768,168 +1940,6 @@
         "thumbnail": "https://i.ytimg.com/vi/yersq1mwdFU/hqdefault.jpg",
         "songId": "nishina-rendezvous",
         "lineHint": 14,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      }
-    ],
-    "nishina-hot-milk": [
-      {
-        "videoId": "phzWcPIFTe8",
-        "title": "上手に眠れない夜の隅 #にしな #nishina #ホットミルク #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/phzWcPIFTe8/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 0,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "aMcwrv1lS10",
-        "title": "貴方が好きだった #にしな #nishina #ホットミルク #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/aMcwrv1lS10/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 15,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "uWfPFM12L1o",
-        "title": "ai,—soon becomes a harmony #にしな #nishina #live #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/uWfPFM12L1o/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 33,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "ppHfPMJR0r0",
-        "title": "With a hunched back, going my way! #nishina #live #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/ppHfPMJR0r0/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 33,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "9LekE4TEph4",
-        "title": "ai,—soon becomes a harmony #nishina #live #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/9LekE4TEph4/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 33,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "uISv5za3XVE",
-        "title": "ai,—soon becomes a harmony #nishina #live #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/uISv5za3XVE/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 33,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "qbCP1cxHwcw",
-        "title": "nishina - heavy smoke #nishina #live #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/qbCP1cxHwcw/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 33,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "8_mX10NzV5U",
-        "title": "ai,—soon becomes a harmony #nishina #newmusic #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/8_mX10NzV5U/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 33,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "D4Y10QstHe4",
-        "title": "With a hunched back, going my way! #nishina #newmusic #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/D4Y10QstHe4/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 33,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "_63X6uSJnhU",
-        "title": "かき混ぜれば解けてゆく悲しみさえ切ない #にしな #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/_63X6uSJnhU/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 11,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "UKCFq_swXgs",
-        "title": "ねぇ誰かと出会ってまた恋をしてね #にしな #ホットミルク #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/UKCFq_swXgs/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 22,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "tMheW6wgJjA",
-        "title": "ねぇ誰かと出会ってまた恋をしてね #にしな #ホットミルク #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/tMheW6wgJjA/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 22,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "sgfLbwbCU8Q",
-        "title": "もう1人でも平気よ #にしな #ホットミルク #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/sgfLbwbCU8Q/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 3,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "1B0isQ8eq20",
-        "title": "上手に眠れない夜の隅 #にしな #ホットミルク #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/1B0isQ8eq20/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 0,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "pc96AKi9eW4",
-        "title": "貴方が好きだった #にしな #ホットミルク #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/pc96AKi9eW4/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 15,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "Huqc3PZFIsg",
-        "title": "もう1人でも平気よ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/Huqc3PZFIsg/hqdefault.jpg",
-        "songId": "nishina-hot-milk",
-        "lineHint": 3,
         "matchScore": 100.0,
         "matchMethod": "lyric_match"
       }
