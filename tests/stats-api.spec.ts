@@ -81,3 +81,11 @@ test('整份面板資料', async () => {
   expect(d.countries).toEqual([{ name: '台灣', pct: 75 }, { name: '日本', pct: 25 }]);
   expect(d.refs).toEqual([{ name: 'X', pct: 100 }]);
 });
+
+test('還沒有任何資料 (GoatCounter 回空的清單): 每一欄都是空的, 不會壞', async () => {
+  const d = await weekly(async (p) => (p.startsWith('/stats/hits') ? { hits: [], total: 0, more: false } : { stats: [], more: false }),
+    Date.parse('2026-12-22T05:00:00Z'));
+  expect(d.ok).toBe(true);
+  expect(d.listen).toEqual([]); expect(d.lyrics).toEqual([]); expect(d.rising).toBeNull();
+  expect(d.countries).toEqual([]); expect(d.refs).toEqual([]);
+});

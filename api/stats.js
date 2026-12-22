@@ -21,7 +21,13 @@ export default async function handler(req, res) {
   const get = async (path) => {
     if (calls++) await sleep(300);
     const r = await fetch(base + path, { headers: { Authorization: `Bearer ${KEY}`, Accept: 'application/json' } });
-    if (!r.ok) throw new Error(`goatcounter ${r.status} ${path.split('?')[0]}`);
+    if (!r.ok) {
+      // GoatCounter 自己的錯誤訊息只寫進 Vercel 的紀錄 (不公開), 先把 key 遮掉; 公開的回應只說狀態碼和路徑
+      const why = (await r.text().catch(() => '')).replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ').trim().split(KEY).join('***').slice(-200);
+      console.error('goatcounter', r.status, path.split('?')[0], why);
+      throw new Error(`goatcounter ${r.status} ${path.split('?')[0]}`);
+    }
     return r.json();
   };
   try {
