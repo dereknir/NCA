@@ -507,9 +507,11 @@
      事件名不能用 / 開頭, 也不能帶數值。GoatCounter 同一個人同一個名字 8 小時內只算一次, 要計量就把單位放進名字
      (完整 Live 聽滿第 n 分鐘送 listen-<歌>-<n>, 各分鐘人數加起來就是總分鐘數)。統計面板讀的是 /api/stats (api/stats.js)。
      GoatCounter 不存 IP、不用 cookie; 本機 (localhost)、開了「不要追蹤」的瀏覽器一律不送。count.js 還沒載完前的事件先排隊。 */
-  const GC_CODE = '';
+  const GC_CODE = 'derekk';   // https://derekk.goatcounter.com (代號本來就會出現在計數網址裡, 不是秘密; 讀統計的 key 只放在 Vercel 環境變數)
   const gcQueue = [];
-  const gcOff = !GC_CODE || navigator.doNotTrack === '1' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  // 只記正式網站: 本機、Vercel 的預覽網址 (develop / review 分支, 都是 *.vercel.app) 不記; 以後換成自己的網域也會記
+  const gcHost = location.hostname, gcLive = gcHost === 'nca-red.vercel.app' || !/(^|\.)vercel\.app$|^(localhost|127\.0\.0\.1)$/.test(gcHost);
+  const gcOff = !GC_CODE || navigator.doNotTrack === '1' || !gcLive;
   window.ncaTrack = (name) => {
     if (gcOff || !name) return;
     if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: String(name).replace(/^\/+/, ''), title: String(name), event: true });

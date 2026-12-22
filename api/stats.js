@@ -2,10 +2,11 @@
  * 伺服器端拿 GOATCOUNTER_KEY (Vercel 的環境變數, 不進程式碼) 去讀 GoatCounter, 整理成面板要的樣子 (api/_stats.js)。
  * 回應讓 Vercel 的 CDN 快取一小時 (過期後一天內先給舊的、背景再更新), 所以不管多少人點放大鏡, GoatCounter 一小時只會被讀一輪
  * (一輪大約 4–6 次請求, GoatCounter 限制每秒 4 次, 這裡每次間隔 0.3 秒)。
- * 還沒設定代號或 key: 回 503 { ok: false, reason: 'not-configured' }, 面板會寫「統計還沒開始」。 */
+ * Vercel 上還沒設 GOATCOUNTER_KEY: 回 503 { ok: false, reason: 'not-configured' }, 面板會寫「還沒有資料」。
+ * key 只開「讀統計」(和唯讀的匯出), 只給 derekk.goatcounter.com 這個站。 */
 import { weekly } from './_stats.js';
 
-const SITE = process.env.GOATCOUNTER_SITE || '';   // GoatCounter 的站台代號 (https://<代號>.goatcounter.com), 跟 site-shell.js 的 GC_CODE 同一個
+const SITE = process.env.GOATCOUNTER_SITE || 'derekk';   // GoatCounter 的站台代號 (https://<代號>.goatcounter.com), 跟 site-shell.js 的 GC_CODE 同一個
 const KEY = process.env.GOATCOUNTER_KEY || '';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
