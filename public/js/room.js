@@ -53,7 +53,7 @@
   function hideTip() { if (cur) cur.classList.remove('on'); cur = null; tip.classList.remove('show'); }
 
   /* ---------- 點了之後 ---------- */
-  const ACTS = { phone: pickUp, cli: () => window.__shellCli?.open(), shippo: swing, lamp: () => setLamp(!want.on), none() {} };
+  const ACTS = { phone: pickUp, cli: () => window.__shellCli?.open(), shippo: swing, lamp: () => setLamp(!want.on), stats: openStats, none() {} };
   stage.querySelectorAll('.rm-hs').forEach(el => {
     el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { showTip(el); if (el.dataset.act === 'shippo') swing(); } });
     el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && cur === el) hideTip(); });
@@ -292,6 +292,86 @@
     wrap.focus();   // 焦點放在這層上, 按鍵直接給手機
     fitPhone(); addEventListener('resize', fitPhone);
   }
+  /* ---------- 放大鏡: 「本週 NCA」 ----------
+     /api/stats (Vercel Function, 讀 GoatCounter, CDN 快取一小時) 給這 7 天的: 完整 Live 聽最久的 5 首 (分鐘)、
+     歌詞頁前 5、突然變多的一首、國家和從哪裡來 (百分比)。歌名從 RoomScene 塞進來的 #rm-songs 查。
+     本機 (astro preview 沒有 /api) 可以加 ?stats=demo 看假資料的樣子。 */
+  const statsDlg = document.querySelector('.rm-stats');
+  let statsData = null;
+  const SONG = (() => { try { return JSON.parse(document.getElementById('rm-songs')?.textContent || '{}'); } catch { return {}; } })();
+  const mmdd = iso => { const d = new Date(new Date(iso).getTime() + 9 * 36e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+  const hrs = m => m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ''}` : `${m} 分鐘`;
+  const DEMO = { ok: true, range: { start: '2026-12-15T03:00:00Z', end: '2026-12-22T03:00:00Z' },
+    listen: [{ song: 'nishina-plum', min: 412 }, { song: 'nishina-1999', min: 260 }, { song: 'nishina-centi', min: 95 }, { song: 'nishina-bugs', min: 61 }, { song: 'nishina-weekly', min: 34 }],
+    lyrics: [{ song: 'nishina-plum', n: 80 }, { song: 'nishina-nekoze', n: 41 }, { song: 'nishina-1999', n: 30 }, { song: 'nishina-u-plus', n: 22 }, { song: 'nishina-inaho', n: 15 }],
+    rising: { song: 'nishina-yonagi', now: 12, before: 2 },
+    countries: [{ name: '台灣', pct: 71 }, { name: '日本', pct: 12 }, { name: '香港', pct: 8 }, { name: '馬來西亞', pct: 4 }, { name: '美國', pct: 3 }, { name: '其他', pct: 2 }],
+    refs: [{ name: 'X', pct: 38 }, { name: 'Threads', pct: 24 }, { name: 'Google', pct: 17 }, { name: '直接打開', pct: 12 }, { name: 'PTT', pct: 5 }, { name: '其他', pct: 4 }] };
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function songItem(id, href, value) {
+    const li = el('li'), t = el('span', 't'), a = el('a', null, SONG[id] || id);
+    a.href = href; a.lang = 'ja'; t.append(a); li.append(t);
+    if (value) li.append(el('span', 'v', value));
+    return li;
+  }
+  function shareList(rows) {
+    const ol = el('ul', 'share');   // 百分比不排名次
+    for (const r of rows) {
+      const li = el('li'), bar = el('span', 'bar'), fill = el('i');
+      fill.style.width = Math.max(2, r.pct) + '%'; bar.append(fill);
+      li.append(el('span', 't', r.name), bar, el('span', 'v', r.pct + '%')); ol.append(li);
+    }
+    return ol;
+  }
+  function renderStats(d) {
+    const body = statsDlg.querySelector('[data-st=body]'), when = statsDlg.querySelector('[data-st=when]');
+    body.textContent = '';
+    if (!d || !d.ok) {
+      when.textContent = '';
+      body.append(el('p', 'msg', d && d.reason === 'not-configured' ? '計數器剛裝上去, 還沒有資料。過一陣子再來看看。' : d === null ? '翻資料中…' : '現在讀不到 (網路或計數器那邊), 等一下再看。'));
+      return;
+    }
+    when.textContent = `${mmdd(d.range.start)} – ${mmdd(d.range.end)}（最近 7 天）`;
+    const sec = (title, node) => { body.append(el('h3', null, title), node); };
+    const none = el('p', 'empty', '這週還沒有');
+    if (d.listen.length) { const ol = el('ol'); d.listen.forEach(r => ol.append(songItem(r.song, `/live/full/${r.song}/`, hrs(r.min)))); sec('完整 Live 聽最久', ol); }
+    else sec('完整 Live 聽最久', none.cloneNode(true));
+    if (d.lyrics.length) { const ol = el('ol'); d.lyrics.forEach(r => ol.append(songItem(r.song, `/translations/${r.song}/`))); sec('最多人看的歌詞', ol); }
+    else sec('最多人看的歌詞', none.cloneNode(true));
+    if (d.rising) {
+      const p = el('p', 'rise'), a = el('a', null, SONG[d.rising.song] || d.rising.song);
+      a.href = `/translations/${d.rising.song}/`; a.lang = 'ja';
+      p.append('這週突然變多：', a, d.rising.before ? `（是上週的 ${Math.round(d.rising.now / d.rising.before)} 倍）` : '（上週還沒人看）');
+      body.append(p);
+    }
+    const cols = el('div', 'rm-st-cols'), c1 = el('div'), c2 = el('div');
+    c1.append(el('h3', null, '從哪裡來'), d.countries.length ? shareList(d.countries) : none.cloneNode(true));
+    c2.append(el('h3', null, '從哪裡點進來'), d.refs.length ? shareList(d.refs) : none.cloneNode(true));
+    cols.append(c1, c2); body.append(cols);
+  }
+  async function loadStats() {
+    if (new URLSearchParams(location.search).get('stats') === 'demo') return DEMO;
+    try {
+      const r = await fetch('/api/stats', { headers: { Accept: 'application/json' } });
+      const j = await r.json().catch(() => ({ ok: false }));
+      return j && typeof j === 'object' ? j : { ok: false };
+    } catch { return { ok: false }; }
+  }
+  function openStats() {
+    if (!statsDlg || statsDlg.open) return;
+    hideTip();
+    renderStats(statsData);
+    statsDlg.showModal();
+    statsDlg.querySelector('.rm-st-x').focus();
+    if (!statsData || !statsData.ok) loadStats().then(d => { statsData = d; if (statsDlg.open) renderStats(d); });
+  }
+  if (statsDlg) {
+    const closeStats = () => statsDlg.close();
+    statsDlg.querySelector('.rm-st-x').addEventListener('click', closeStats);
+    statsDlg.addEventListener('click', e => { if (e.target === statsDlg) closeStats(); });
+    statsDlg.addEventListener('close', () => stage.querySelector('[data-k="loupe"]')?.focus({ preventScroll: true }));
+  }
+
   // 分享出去的 ?n2=uta/<id> 這種連結: 直接拿起手機, 讓手機自己開到那一頁
   if (new URLSearchParams(location.search).has('n2')) pickUp();
 

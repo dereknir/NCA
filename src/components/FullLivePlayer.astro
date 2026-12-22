@@ -1095,12 +1095,13 @@ const VOL_STEPS = 10;
     }
     beat();
 
-    // 流量統計: 有開播、沒暫停、YouTube 回報播放中、分頁看得到, 才算聽了一秒; 每滿 60 秒記一筆 listen-min-<歌>
+    // 流量統計: 有開播、沒暫停、YouTube 回報播放中、分頁看得到, 才算聽了一秒; 聽滿第 n 分鐘記一筆 listen-<歌>-<n>。
+    // GoatCounter 同一個人同一個路徑 8 小時內只算一次, 所以分鐘數要放進名字裡: 各分鐘的人數加起來 = 這首歌被聽了幾分鐘
     let heard = 0;
     const listenTimer = window.setInterval(() => {
       if (!root.isConnected) { clearInterval(listenTimer); return; }
       if (k >= 0 && !paused && !document.hidden && players[act]?.getPlayerState() === 1 && ++heard % 60 === 0)
-        (window as unknown as { ncaTrack?: (n: string) => void }).ncaTrack?.(`listen-min-${song.id}`);
+        (window as unknown as { ncaTrack?: (n: string) => void }).ncaTrack?.(`listen-${song.id}-${heard / 60}`);
     }, 1000);
 
     /* ---------- 操作 (都在點擊的同步流程裡做, Safari 才會把播放器解鎖) ---------- */

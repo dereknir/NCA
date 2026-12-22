@@ -12,6 +12,8 @@
  * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫 (/img/room/window-*.png, 480×400);
  * 每次打開網站演一次 (sessionStorage), 把窗拉開才進來, 所以房間裡的窗是開著的。
  */
+import { getCollection } from 'astro:content';
+
 interface Spot { k: string; sub: string; x: number; y: number; w: number; h: number; href?: string; act?: string }
 
 const SPOTS: Spot[] = [
@@ -28,12 +30,15 @@ const SPOTS: Spot[] = [
   { k: 'about', sub: '關於本站', x: 325, y: 137, w: 16, h: 16, href: '/about' },
   { k: 'how', sub: '運作方式', x: 325, y: 153, w: 16, h: 16, href: '/about/how-nca-works/' },
   { k: 'radio', sub: '花絮', x: 366, y: 146, w: 50, h: 60, href: '/extras/' },
+  { k: 'loupe', sub: '本週 NCA', x: 369, y: 188, w: 22, h: 21, act: 'stats' },   // 靠在收音機前的放大鏡 (/img/room/loupe*.png), 蓋在收音機上面
   { k: 'calendar', sub: 'Live 演出', x: 393, y: 14, w: 48, h: 68, href: '/live/' },
   { k: 'corkboard', sub: '巡演 Setlist', x: 385, y: 87, w: 64, h: 43, href: '/setlists/' },
   { k: 'shippo', sub: '', x: 420, y: 121, w: 32, h: 63, act: 'shippo' },   // 不連去哪, 點了會晃
 ];
 // 熱區沒有名牌的時候 (しっぽ), 讀螢幕的人還是要知道那是什麼
-const LABEL: Record<string, string> = { shippo: 'しっぽ (點了會晃)', phone: 'N247i: 拿起來看看', crt: '電腦: 打開指令列', lamp: '檯燈: 開關' };
+const LABEL: Record<string, string> = { shippo: 'しっぽ (點了會晃)', phone: 'N247i: 拿起來看看', crt: '電腦: 打開指令列', lamp: '檯燈: 開關', loupe: '放大鏡: 本週 NCA (統計)' };
+// 「本週 NCA」面板只拿到歌的 id, 歌名在這裡先給
+const SONGS = Object.fromEntries((await getCollection('translations')).map(t => [t.id, t.data.title]));
 
 // 會亮的小東西 (圖上本來就畫了, 這裡只負責閃)。
 // 用蓋的那兩個多蓋一圈: 倍率有小數時 (手機 8/3) 邊界會差一個實體像素, 底下的燈會露一圈邊
@@ -87,7 +92,8 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
       },
       urls(s, lamp, k) {
         const lit = s === 'd' ? 'd' : 'n', f = n => `/img/room/${n}.png`;   // 傍晚從窗外看, 房間的燈已經開了
-        return { room: f(ROOM[s][+lamp]), sky: f('sky/' + k), shippo: f(s === 'd' ? 'shippo-d' : 'shippo'), edge: f(s === 'd' ? 'room-edge-d' : 'room-edge'),
+        return { room: f(ROOM[s][+lamp]), sky: f('sky/' + k), shippo: f(s === 'd' ? 'shippo-d' : 'shippo'), loupe: f(s === 'd' ? 'loupe-d' : 'loupe'),
+          edge: f(s === 'd' ? 'room-edge-d' : 'room-edge'),
           out: f('window-' + s), outsky: f(`sky/${k}-out`), sash: f('window-sash-' + lit), frame: f('window-frame-' + lit) };
       },
       paint(s, lamp, k) {
@@ -125,6 +131,7 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
       <canvas class="rm-cv rm-cal" width="44" height="54" style={pos({ x: 395, y: 23, w: 44, h: 54 })} aria-hidden="true"></canvas>
       <canvas class="rm-cv rm-clock" width="25" height="8" style={pos({ x: 54, y: 121, w: 25, h: 8 })} aria-hidden="true"></canvas>
       <div class="rm-shippo" aria-hidden="true"></div>
+      <div class="rm-loupe" aria-hidden="true"></div>
       {PX.map(p => <span class={`rm-px ${p.c}`} style={pos(p)} aria-hidden="true"></span>)}
       <div class="rm-scan" style={pos({ x: 271, y: 135, w: 72, h: 41 })} aria-hidden="true"><i></i></div>
       <div class="rm-sky" style={pos({ x: 153, y: 18, w: 85, h: 52 })} aria-hidden="true"></div>
@@ -136,6 +143,18 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
     </div>
   </div>
   <p class="rm-swipe" aria-hidden="true">← 左右滑 →</p>
+
+  <!-- 放大鏡點開的「本週 NCA」: 這 7 天大家聽了什麼、看了哪幾首歌詞、從哪裡來 (資料 /api/stats, room.js 填) -->
+  <dialog class="rm-stats" aria-labelledby="rmStatsT">
+    <div class="rm-st-paper">
+      <h2 id="rmStatsT">本週 NCA</h2>
+      <p class="rm-st-when" data-st="when"></p>
+      <div class="rm-st-body" data-st="body" aria-live="polite"></div>
+      <p class="rm-st-foot">計數用 GoatCounter：不用 cookie、不存 IP，只看得到加總。每小時更新一次。<a href="/about/#stats">怎麼算的</a></p>
+      <button class="rm-st-x" type="button">闔上</button>
+    </div>
+  </dialog>
+  <script type="application/json" id="rm-songs" set:html={JSON.stringify(SONGS)}></script>
 
   <!-- 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫, 看得到窗下書桌上螢幕、手機、檯燈的背面。
        今天那首歌的歌詞從縫裡飄出來; 把外面那扇窗往右拉開才進來 -->

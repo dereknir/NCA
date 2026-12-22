@@ -504,7 +504,8 @@
   /* ---------- 流量統計 (GoatCounter) ----------
      GC_CODE 是 goatcounter.com 的站台代號, 空著 = 完全不追蹤 (不載入任何東西)。
      填了之後: 每一頁自動記一次瀏覽 (翻譯頁圈內 ClientRouter 換頁也算); 其他地方用 window.ncaTrack('事件名') 記事件。
-     事件名不能用 / 開頭, 也不能帶數值 (要計量就每單位送一筆, 例如完整 Live 每聽滿一分鐘一筆)。
+     事件名不能用 / 開頭, 也不能帶數值。GoatCounter 同一個人同一個名字 8 小時內只算一次, 要計量就把單位放進名字
+     (完整 Live 聽滿第 n 分鐘送 listen-<歌>-<n>, 各分鐘人數加起來就是總分鐘數)。統計面板讀的是 /api/stats (api/stats.js)。
      GoatCounter 不存 IP、不用 cookie; 本機 (localhost)、開了「不要追蹤」的瀏覽器一律不送。count.js 還沒載完前的事件先排隊。 */
   const GC_CODE = '';
   const gcQueue = [];
