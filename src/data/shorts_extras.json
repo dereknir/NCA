@@ -1,11 +1,11 @@
 {
   "meta": {
-    "total": 161,
+    "total": 164,
     "by_category": {
       "daily": 5,
       "cover": 5,
-      "promo": 61,
-      "live_song": 54,
+      "promo": 63,
+      "live_song": 55,
       "mc": 10,
       "travel": 9,
       "yearly": 6,
@@ -131,7 +131,7 @@
     "promo": {
       "displayName": "宣傳",
       "emoji": "📣",
-      "count": 61,
+      "count": 63,
       "shorts": [
         {
           "videoId": "iw2deFw5p80",
@@ -742,13 +742,33 @@
           "versionType": null,
           "instrumental": false,
           "anchors": []
+        },
+        {
+          "videoId": "TVnLg8g-R7M",
+          "title": "TBS火曜ドラマ『焼肉の女 綾門寺赤奈』主題歌「10.」",
+          "url": "https://www.youtube.com/shorts/TVnLg8g-R7M",
+          "thumbnail": "https://i.ytimg.com/vi/TVnLg8g-R7M/hqdefault.jpg",
+          "viewCount": 0,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": []
+        },
+        {
+          "videoId": "K68Ow9bXQ9A",
+          "title": "Your lucky nishina track next week!?",
+          "url": "https://www.youtube.com/shorts/K68Ow9bXQ9A",
+          "thumbnail": "https://i.ytimg.com/vi/K68Ow9bXQ9A/hqdefault.jpg",
+          "viewCount": 0,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": []
         }
       ]
     },
     "live_song": {
       "displayName": "出演演唱",
       "emoji": "🎸",
-      "count": 54,
+      "count": 55,
       "shorts": [
         {
           "videoId": "w4JjAipFj1k",
@@ -1451,6 +1471,19 @@
           "appearanceName": "WONDERLIVET2026（韓国）",
           "songId": "nishina-kedamono-no-friends",
           "songTitle": "ケダモノのフレンズ"
+        },
+        {
+          "videoId": "Mk3f3ZjdUYU",
+          "title": "MERRY ROCK PARADE 2026🐏🎄",
+          "url": "https://www.youtube.com/shorts/Mk3f3ZjdUYU",
+          "thumbnail": "https://i.ytimg.com/vi/Mk3f3ZjdUYU/hqdefault.jpg",
+          "viewCount": 0,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": [],
+          "appearanceName": "MERRY ROCK PARADE",
+          "songId": "nishina-tadaima-sokari",
+          "songTitle": "ただいまそかり"
         }
       ]
     },
