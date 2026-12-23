@@ -4,12 +4,18 @@ import { test, expect, type Page } from '@playwright/test';
 // 用 CDP 送真的觸控事件 (Playwright 的 touchscreen 只有 tap)。
 const SONG = '/translations/nishina-wawon/';
 
+// 手指的接觸面。不給的話 CDP 預設半徑 1px (直徑 2px, 比真的指尖細很多)。
+// 瀏覽器把「點一下」算在按下去那根上, 條件是按下的位置還在「放開的位置 ± 半個接觸面」裡面; 2px 的接觸面動 3px 就出界,
+// 改用放開的位置重新找最近的 (剛好在兩根中間 → 變成隔壁那根)。Linux 的 Chromium 會自動墊到 25px, macOS 不墊,
+// 所以「只動一點點」那條只在 macOS 上失敗。這裡直接給 25px (Android Chrome 是 20–32px), 哪裡跑都一樣
+const FINGER = { radiusX: 12.5, radiusY: 12.5 };
+
 // 同一根手指的 start / move / end 要用同一個 CDP session
 const sessions = new WeakMap<Page, import('@playwright/test').CDPSession>();
 async function touch(page: Page, type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) {
   let cdp = sessions.get(page);
   if (!cdp) { cdp = await page.context().newCDPSession(page); sessions.set(page, cdp); }
-  await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, ...FINGER }] });
 }
 
 async function bars(page: Page) {
