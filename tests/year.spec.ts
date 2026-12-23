@@ -28,10 +28,12 @@ test('年度回顧 2026: 巡演逐場列出、音樂祭不漏、完整 Live 只�
   // 巡演表格: 每一場一列, 有日期 / 地區 / 場館
   await expect(page.locator('.yr-table tbody tr')).toHaveCount(stops);
   await expect(page.locator('.yr-table')).toContainText('Zepp Fukuoka');
-  // 音樂祭: 官方新聞裡今年的每一場都要在
+  // 音樂祭: 官方新聞裡今年舉辦的每一場都要在。看活動日期 (標題結尾的 2026.12.19), 不是公告日期:
+  // 年底公告的隔年場次 (例如 12 月公告的 2027.2.20) 不算今年的; 標題沒寫年份的才退回公告日期
   const news = json('live/data/nishina_news_classified.json');
   const items = Array.isArray(news) ? news : (news.items ?? news.news);
-  const want = items.filter((n: any) => String(n.date).startsWith(Y) && n.live_type === 'APPEARANCE').length;
+  const eventYear = (n: any) => String(n.title).match(/\d{4}(?=\.\d{1,2}\.\d{1,2})/g)?.pop() ?? String(n.date).slice(0, 4);
+  const want = items.filter((n: any) => n.live_type === 'APPEARANCE' && eventYear(n) === Y).length;
   await expect(page.locator('.yr-dated li')).toHaveCount(want);
   // 完整 Live: 跟 /live/full/ 的數字一樣
   await page.goto('/live/full/');
