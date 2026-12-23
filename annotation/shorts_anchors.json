@@ -43640,5 +43640,188 @@
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
+  },
+  "mP7215zYnV4": {
+    "songId": "nishina-hot-milk",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 24
+      },
+      {
+        "t": 6.57,
+        "line": 25
+      },
+      {
+        "t": 11.96,
+        "line": 26
+      },
+      {
+        "t": 19.58,
+        "line": 27
+      }
+    ],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "jcOrvl84fOM": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 43
+      },
+      {
+        "t": 3.94,
+        "line": 44
+      },
+      {
+        "t": 6.56,
+        "line": 45
+      },
+      {
+        "t": 14.26,
+        "line": 46
+      },
+      {
+        "t": 25.71,
+        "line": 47
+      }
+    ],
+    "status": "auto",
+    "versionType": "live",
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "Mk3f3ZjdUYU": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 43
+      },
+      {
+        "t": 2.32,
+        "line": 44
+      },
+      {
+        "t": 5.94,
+        "line": 45
+      },
+      {
+        "t": 16.08,
+        "line": 46
+      },
+      {
+        "t": 23.26,
+        "line": 47
+      }
+    ],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "7THO1k6Px84": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 43
+      },
+      {
+        "t": 3.72,
+        "line": 44
+      },
+      {
+        "t": 7.09,
+        "line": 45
+      },
+      {
+        "t": 14.79,
+        "line": 46
+      },
+      {
+        "t": 26.24,
+        "line": 47
+      }
+    ],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "Fhs7cgisDuE": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+      {
+        "t": 0.0,
+        "line": 24
+      },
+      {
+        "t": 2.17,
+        "line": 25
+      },
+      {
+        "t": 3.71,
+        "line": 26
+      },
+      {
+        "t": 7.61,
+        "line": 27
+      },
+      {
+        "t": 9.53,
+        "line": 28
+      },
+      {
+        "t": 11.19,
+        "line": 29
+      },
+      {
+        "t": 14.91,
+        "line": 30
+      },
+      {
+        "t": 16.61,
+        "line": 31
+      },
+      {
+        "t": 18.33,
+        "line": 32
+      },
+      {
+        "t": 22.69,
+        "line": 33
+      },
+      {
+        "t": 26.89,
+        "line": 34
+      },
+      {
+        "t": 27.77,
+        "line": 35
+      }
+    ],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "A"
+  },
+  "TVnLg8g-R7M": {
+    "songId": null,
+    "anchors": [],
+    "status": "auto",
+    "versionType": null,
+    "instrumental": false,
+    "source": "auto",
+    "autoGrade": "C"
   }
 }

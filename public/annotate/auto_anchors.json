@@ -1,12 +1,12 @@
 {
  "meta": {
   "model": "small",
-  "updated": "2026-12-17 16:49",
-  "count": 1035,
+  "updated": "2026-12-23 17:36",
+  "count": 1042,
   "peer": {
-   "updated": "2026-12-17 16:49",
-   "count": 2,
-   "done_refs": 1195
+   "updated": "2026-12-23 17:36",
+   "count": 3,
+   "done_refs": 1198
   }
  },
  "items": {
@@ -179924,6 +179924,1252 @@
      "t": 12.32,
      "line": 52,
      "score": 75.9
+    }
+   ]
+  },
+  "mP7215zYnV4": {
+   "videoId": "mP7215zYnV4",
+   "title": "幼いほどに夢を見続ける 貴方が好きだった #にしな #nishina #ホットミルク #shorts",
+   "queueSongId": "nishina-hot-milk",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-hot-milk",
+     "score": 74.0
+    },
+    {
+     "songId": "nishina-tougenkyou",
+     "score": 30.0
+    },
+    {
+     "songId": "nishina-oto-ni-natteiku-yo",
+     "score": 30.0
+    }
+   ],
+   "songId": "nishina-hot-milk",
+   "duration": 23.6,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "ベランバーの空には星がひとつ こそりこぼえてる"
+    },
+    {
+     "t": 12.0,
+     "text": "おさらにほどに夢を見続ける あなたが好きだった"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 24,
+     "peer": true
+    },
+    {
+     "t": 6.57,
+     "line": 25,
+     "peer": true
+    },
+    {
+     "t": 11.96,
+     "line": 26,
+     "peer": true
+    },
+    {
+     "t": 19.58,
+     "line": 27,
+     "peer": true
+    }
+   ],
+   "confidence": 75.3,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-hot-milk",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 24,
+      "score": 81.5
+     },
+     {
+      "t": 7.06,
+      "line": 25,
+      "score": 77.8
+     },
+     {
+      "t": 12.5,
+      "line": 26,
+      "score": 64.0
+     },
+     {
+      "t": 17.92,
+      "line": 27,
+      "score": 77.8
+     }
+    ],
+    "grade": "B",
+    "confidence": 75.3,
+    "needsReview": [
+     "ambiguous_start"
+    ]
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 24,
+     "score": 81.5
+    },
+    {
+     "t": 7.06,
+     "line": 25,
+     "score": 77.8
+    },
+    {
+     "t": 12.5,
+     "line": 26,
+     "score": 64.0
+    },
+    {
+     "t": 17.92,
+     "line": 27,
+     "score": 77.8
+    }
+   ],
+   "pairs": [
+    {
+     "v": "zQve_a0BLoI",
+     "off": -0.224,
+     "sim": 0.994,
+     "n": 738,
+     "lo": 0.224,
+     "hi": 23.584,
+     "ok": [
+      [
+       0,
+       737
+      ]
+     ]
+    },
+    {
+     "v": "1B0isQ8eq20",
+     "off": 0.0,
+     "sim": 0.994,
+     "n": 738,
+     "lo": 0.0,
+     "hi": 23.616,
+     "ok": [
+      [
+       0,
+       737
+      ]
+     ]
+    },
+    {
+     "v": "sgfLbwbCU8Q",
+     "off": -12.224,
+     "sim": 0.993,
+     "n": 738,
+     "lo": 12.224,
+     "hi": 23.616,
+     "ok": [
+      [
+       359,
+       737
+      ]
+     ]
+    },
+    {
+     "v": "Huqc3PZFIsg",
+     "off": -12.224,
+     "sim": 0.993,
+     "n": 738,
+     "lo": 12.224,
+     "hi": 23.616,
+     "ok": [
+      [
+       359,
+       737
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "zQve_a0BLoI",
+      "offset": -0.22,
+      "sim": 0.994
+     },
+     {
+      "videoId": "1B0isQ8eq20",
+      "offset": 0.0,
+      "sim": 0.994
+     },
+     {
+      "videoId": "sgfLbwbCU8Q",
+      "offset": -12.22,
+      "sim": 0.993
+     },
+     {
+      "videoId": "Huqc3PZFIsg",
+      "offset": -12.22,
+      "sim": 0.993
+     }
+    ],
+    "coverage": 1.0,
+    "songChanged": false
+   }
+  },
+  "jcOrvl84fOM": {
+   "videoId": "jcOrvl84fOM",
+   "title": "心配ばかりかけちゃってごめんね #にしな #nishina #newmusic #ライブ  #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "lyric_match",
+   "model": "medium",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 55.1
+    },
+    {
+     "songId": "nishina-yonagi",
+     "score": 33.7
+    },
+    {
+     "songId": "nishina-tougenkyou",
+     "score": 33.3
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 35.2,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "あなたが言ってくれてありがとうと"
+    },
+    {
+     "t": 7.56,
+     "text": "知らないばかりかけちゃったらねえねえ"
+    },
+    {
+     "t": 14.58,
+     "text": "いつか私を見てたとおりに"
+    }
+   ],
+   "versionType": "live",
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 43,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 3.94,
+     "line": 44,
+     "score": 81.8
+    },
+    {
+     "t": 6.56,
+     "line": 45,
+     "score": 60.6
+    },
+    {
+     "t": 14.26,
+     "line": 46,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 25.71,
+     "line": 47,
+     "score": 50,
+     "est": true
+    }
+   ],
+   "confidence": 71.2,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 43,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 3.94,
+      "line": 44,
+      "score": 81.8
+     },
+     {
+      "t": 6.56,
+      "line": 45,
+      "score": 60.6
+     },
+     {
+      "t": 13.34,
+      "line": 46,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "A",
+    "confidence": 71.2,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 43,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 3.94,
+     "line": 44,
+     "score": 81.8
+    },
+    {
+     "t": 6.56,
+     "line": 45,
+     "score": 60.6
+    },
+    {
+     "t": 14.26,
+     "line": 46,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 25.71,
+     "line": 47,
+     "score": 50,
+     "est": true
+    }
+   ]
+  },
+  "Mk3f3ZjdUYU": {
+   "videoId": "Mk3f3ZjdUYU",
+   "title": "MERRY ROCK PARADE 2026🐏🎄 #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 64.3
+    },
+    {
+     "songId": "nishina-toumei-na-kuro",
+     "score": 33.9
+    },
+    {
+     "songId": "nishina-heavy-smoke",
+     "score": 33.9
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 34.9,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "アイテムなパパ 踏んでくれて 理解をしてばかり 駆けちゃってくるね"
+    },
+    {
+     "t": 16.08,
+     "text": "私も俺が不愛しあった 家族になれるかな"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 43,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 2.32,
+     "line": 44,
+     "score": 63.6
+    },
+    {
+     "t": 5.94,
+     "line": 45,
+     "score": 60.6
+    },
+    {
+     "t": 16.08,
+     "line": 46,
+     "score": 60.0
+    },
+    {
+     "t": 23.26,
+     "line": 47,
+     "score": 94.1
+    }
+   ],
+   "confidence": 69.6,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 43,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 2.32,
+      "line": 44,
+      "score": 63.6
+     },
+     {
+      "t": 5.94,
+      "line": 45,
+      "score": 60.6
+     },
+     {
+      "t": 16.08,
+      "line": 46,
+      "score": 60.0
+     },
+     {
+      "t": 23.26,
+      "line": 47,
+      "score": 94.1
+     }
+    ],
+    "grade": "A",
+    "confidence": 69.6,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 43,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 2.32,
+     "line": 44,
+     "score": 63.6
+    },
+    {
+     "t": 5.94,
+     "line": 45,
+     "score": 60.6
+    },
+    {
+     "t": 16.08,
+     "line": 46,
+     "score": 60.0
+    },
+    {
+     "t": 23.26,
+     "line": 47,
+     "score": 94.1
+    }
+   ]
+  },
+  "7THO1k6Px84": {
+   "videoId": "7THO1k6Px84",
+   "title": "拝啓、ママパパ #にしな #nishina #ただいまそかり #newmusic",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 61.0
+    },
+    {
+     "songId": "nishina-rinne",
+     "score": 32.6
+    },
+    {
+     "songId": "nishina-one-room",
+     "score": 32.2
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 29.0,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "ハイケーとマッパパ 踏んでくれて 心配ばかり 駆けちゃってるね"
+    },
+    {
+     "t": 15.22,
+     "text": "いつか私の胸心にしようと 家族になれるかな"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 43,
+     "peer": true
+    },
+    {
+     "t": 3.72,
+     "line": 44,
+     "peer": true
+    },
+    {
+     "t": 7.09,
+     "line": 45,
+     "peer": true
+    },
+    {
+     "t": 14.79,
+     "line": 46,
+     "peer": true
+    },
+    {
+     "t": 26.24,
+     "line": 47,
+     "peer": true
+    }
+   ],
+   "confidence": 70.1,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 43,
+      "score": 62.5
+     },
+     {
+      "t": 2.7,
+      "line": 44,
+      "score": 63.2
+     },
+     {
+      "t": 5.62,
+      "line": 45,
+      "score": 60.6
+     },
+     {
+      "t": 15.22,
+      "line": 46,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 26.36,
+      "line": 47,
+      "score": 94.1
+     }
+    ],
+    "grade": "A",
+    "confidence": 70.1,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 43,
+     "score": 62.5
+    },
+    {
+     "t": 2.7,
+     "line": 44,
+     "score": 63.2
+    },
+    {
+     "t": 5.62,
+     "line": 45,
+     "score": 60.6
+    },
+    {
+     "t": 13.96,
+     "line": 46,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 26.36,
+     "line": 47,
+     "score": 94.1
+    }
+   ],
+   "pairs": [
+    {
+     "v": "CoE5qsY8p2g",
+     "off": 0.064,
+     "sim": 1.0,
+     "n": 908,
+     "lo": 0.0,
+     "hi": 29.024,
+     "ok": [
+      [
+       0,
+       907
+      ]
+     ]
+    },
+    {
+     "v": "W-1bMoHwLxc",
+     "off": -14.56,
+     "sim": 0.999,
+     "n": 908,
+     "lo": 14.56,
+     "hi": 29.056,
+     "ok": [
+      [
+       432,
+       907
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "CoE5qsY8p2g",
+      "offset": 0.06,
+      "sim": 1.0
+     },
+     {
+      "videoId": "W-1bMoHwLxc",
+      "offset": -14.56,
+      "sim": 0.999
+     }
+    ],
+    "coverage": 1.0,
+    "songChanged": false
+   }
+  },
+  "Fhs7cgisDuE": {
+   "videoId": "Fhs7cgisDuE",
+   "title": "自分すら愛せず誰を愛す？ #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 63.8
+    },
+    {
+     "songId": "nishina-rinne",
+     "score": 28.2
+    },
+    {
+     "songId": "nishina-nekoze",
+     "score": 28.2
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 34.7,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "カジカラメのコンフレス 空行くないもんね"
+    },
+    {
+     "t": 3.62,
+     "text": "じゅうじもんへんじもんぶんじもんちきゅうじもんいっせじもん"
+    },
+    {
+     "t": 7.58,
+     "text": "なきたきれうどんれ いやふうがうどんれ"
+    },
+    {
+     "t": 11.14,
+     "text": "じぶんすらあいせすたれ"
+    },
+    {
+     "t": 13.8,
+     "text": "あいすしたかがらせしあせんよ"
+    },
+    {
+     "t": 17.1,
+     "text": "そのとわけそれでもなみがぷるちゅうとし"
+    },
+    {
+     "t": 20.66,
+     "text": "たじんたいどんじて"
+    },
+    {
+     "t": 22.16,
+     "text": "うちのすみでうろかるたつくて"
+    },
+    {
+     "t": 25.6,
+     "text": "たえのばして 風に乗る"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 24,
+     "peer": true
+    },
+    {
+     "t": 2.17,
+     "line": 25,
+     "peer": true
+    },
+    {
+     "t": 3.71,
+     "line": 26,
+     "peer": true
+    },
+    {
+     "t": 7.61,
+     "line": 27,
+     "peer": true
+    },
+    {
+     "t": 9.53,
+     "line": 28,
+     "peer": true
+    },
+    {
+     "t": 11.19,
+     "line": 29,
+     "peer": true
+    },
+    {
+     "t": 14.91,
+     "line": 30,
+     "peer": true
+    },
+    {
+     "t": 16.61,
+     "line": 31,
+     "peer": true
+    },
+    {
+     "t": 18.33,
+     "line": 32,
+     "peer": true
+    },
+    {
+     "t": 22.69,
+     "line": 33,
+     "peer": true
+    },
+    {
+     "t": 26.89,
+     "line": 34,
+     "peer": true
+    },
+    {
+     "t": 27.77,
+     "line": 35,
+     "peer": true
+    }
+   ],
+   "confidence": 64.3,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 24,
+      "score": 72.0
+     },
+     {
+      "t": 2.12,
+      "line": 25,
+      "score": 66.7
+     },
+     {
+      "t": 3.86,
+      "line": 26,
+      "score": 72.7
+     },
+     {
+      "t": 7.58,
+      "line": 27,
+      "score": 55.6
+     },
+     {
+      "t": 9.26,
+      "line": 28,
+      "score": 61.5
+     },
+     {
+      "t": 11.14,
+      "line": 29,
+      "score": 80.0
+     },
+     {
+      "t": 15.0,
+      "line": 30,
+      "score": 57.1
+     },
+     {
+      "t": 16.38,
+      "line": 31,
+      "score": 57.1
+     },
+     {
+      "t": 18.24,
+      "line": 32,
+      "score": 58.8
+     },
+     {
+      "t": 22.16,
+      "line": 33,
+      "score": 66.7
+     },
+     {
+      "t": 26.18,
+      "line": 34,
+      "score": 66.7
+     },
+     {
+      "t": 27.78,
+      "line": 35,
+      "score": 57.1
+     }
+    ],
+    "grade": "C",
+    "confidence": 64.3,
+    "needsReview": [
+     "low_align"
+    ]
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 24,
+     "score": 72.0
+    },
+    {
+     "t": 2.12,
+     "line": 25,
+     "score": 66.7
+    },
+    {
+     "t": 3.86,
+     "line": 26,
+     "score": 72.7
+    },
+    {
+     "t": 7.58,
+     "line": 27,
+     "score": 55.6
+    },
+    {
+     "t": 9.26,
+     "line": 28,
+     "score": 61.5
+    },
+    {
+     "t": 11.14,
+     "line": 29,
+     "score": 80.0
+    },
+    {
+     "t": 15.0,
+     "line": 30,
+     "score": 57.1
+    },
+    {
+     "t": 16.38,
+     "line": 31,
+     "score": 57.1
+    },
+    {
+     "t": 18.24,
+     "line": 32,
+     "score": 58.8
+    },
+    {
+     "t": 22.16,
+     "line": 33,
+     "score": 66.7
+    },
+    {
+     "t": 26.18,
+     "line": 34,
+     "score": 66.7
+    },
+    {
+     "t": 27.78,
+     "line": 35,
+     "score": 57.1
+    }
+   ],
+   "pairs": [
+    {
+     "v": "5U22mTGUw4Q",
+     "off": 0.032,
+     "sim": 0.998,
+     "n": 1085,
+     "lo": 0.0,
+     "hi": 34.72,
+     "ok": [
+      [
+       0,
+       1084
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "5U22mTGUw4Q",
+      "offset": 0.03,
+      "sim": 0.998
+     }
+    ],
+    "coverage": 1.0,
+    "songChanged": false
+   }
+  },
+  "TVnLg8g-R7M": {
+   "videoId": "TVnLg8g-R7M",
+   "title": "TBS火曜ドラマ『焼肉の女 綾門寺赤奈』主題歌「10.」 # #にしな #nishina #焼肉の女綾門寺赤奈 #ドラマ #shorts",
+   "queueSongId": null,
+   "matchMethod": "out_of_catalog",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-u-plus",
+     "score": 32.9
+    },
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 32.9
+    },
+    {
+     "songId": "nishina-himitsu-kichi",
+     "score": 32.6
+    }
+   ],
+   "songId": null,
+   "duration": 28.8,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "七個のビアを聞く 転がる日々"
+    },
+    {
+     "t": 7.4,
+     "text": "赤い傷口 空は燃え尽きぬ心を居るで"
+    },
+    {
+     "t": 13.38,
+     "text": "ついの甘いの 苦いからでも"
+    },
+    {
+     "t": 19.7,
+     "text": "きっと大丈夫 全部私になっていく"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [],
+   "confidence": 0,
+   "needsReview": [
+    "no_song"
+   ],
+   "grade": "C",
+   "asr": {
+    "songId": null,
+    "anchors": [],
+    "grade": "C",
+    "confidence": 0,
+    "needsReview": [
+     "no_song"
+    ]
+   },
+   "base": []
+  },
+  "K68Ow9bXQ9A": {
+   "videoId": "K68Ow9bXQ9A",
+   "title": "Your lucky nishina track next week!? #にしな #nishina",
+   "queueSongId": "nishina-weekly",
+   "matchMethod": "review",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-kyou-mo-kyou-tote-remix",
+     "score": 58.8
+    },
+    {
+     "songId": "nishina-centi",
+     "score": 32.3
+    },
+    {
+     "songId": "nishina-weekly",
+     "score": 28.0
+    }
+   ],
+   "songId": "nishina-kyou-mo-kyou-tote-remix",
+   "duration": 39.7,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "ガーマン・カット・テッサン"
+    },
+    {
+     "t": 2.8,
+     "text": "恋と愛の仕掛けだいなやつ"
+    },
+    {
+     "t": 4.34,
+     "text": "無しとアコンキャリーメンはどう使わせてよ"
+    },
+    {
+     "t": 5.96,
+     "text": "ダメつぼもらうとか"
+    },
+    {
+     "t": 6.76,
+     "text": "悪魔せずゾウムゾッと散るはダイオ"
+    },
+    {
+     "t": 8.34,
+     "text": "そうしようどうどう"
+    },
+    {
+     "t": 9.26,
+     "text": "でもいっぱいリデイ"
+    },
+    {
+     "t": 10.0,
+     "text": "エブリデイ"
+    },
+    {
+     "t": 10.6,
+     "text": "オーカッチュー"
+    },
+    {
+     "t": 12.6,
+     "text": "今来どん遠くまで"
+    },
+    {
+     "t": 15.12,
+     "text": "フライオン"
+    },
+    {
+     "t": 16.82,
+     "text": "どこかへと連れ去ってよ"
+    },
+    {
+     "t": 21.32,
+     "text": "まだ大人にならないレリーツンディー"
+    },
+    {
+     "t": 27.14,
+     "text": "苦労しくなるような"
+    },
+    {
+     "t": 29.48,
+     "text": "夢さえ見つけられずに"
+    },
+    {
+     "t": 34.84,
+     "text": "ラリラリラリラリラリラリラリラ"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 2.8,
+     "line": 0,
+     "score": 63.6
+    },
+    {
+     "t": 3.7,
+     "line": 1,
+     "score": 60.0
+    },
+    {
+     "t": 4.8,
+     "line": 2,
+     "score": 63.6
+    },
+    {
+     "t": 5.75,
+     "line": 3,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 6.72,
+     "line": 4,
+     "score": 63.6
+    },
+    {
+     "t": 7.69,
+     "line": 5,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 8.74,
+     "line": 6,
+     "score": 70.0
+    },
+    {
+     "t": 9.88,
+     "line": 7,
+     "score": 66.7
+    },
+    {
+     "t": 10.61,
+     "line": 9,
+     "score": 50,
+     "est": true
+    }
+   ],
+   "confidence": 64.6,
+   "needsReview": [
+    "low_align",
+    "not_single_song"
+   ],
+   "grade": "C",
+   "gradeBeforeNonsong": "C",
+   "nonSong": [
+    "title"
+   ],
+   "asr": {
+    "songId": "nishina-kyou-mo-kyou-tote-remix",
+    "anchors": [
+     {
+      "t": 2.8,
+      "line": 0,
+      "score": 63.6
+     },
+     {
+      "t": 3.7,
+      "line": 1,
+      "score": 60.0
+     },
+     {
+      "t": 4.8,
+      "line": 2,
+      "score": 63.6
+     },
+     {
+      "t": 5.6,
+      "line": 3,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 6.72,
+      "line": 4,
+      "score": 63.6
+     },
+     {
+      "t": 7.66,
+      "line": 5,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 8.74,
+      "line": 6,
+      "score": 70.0
+     },
+     {
+      "t": 9.88,
+      "line": 7,
+      "score": 66.7
+     },
+     {
+      "t": 10.6,
+      "line": 8,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "C",
+    "confidence": 64.6,
+    "needsReview": [
+     "low_align",
+     "not_single_song"
+    ],
+    "nonSong": [
+     "title"
+    ],
+    "gradeBeforeNonsong": "C"
+   },
+   "base": [
+    {
+     "t": 2.8,
+     "line": 0,
+     "score": 63.6
+    },
+    {
+     "t": 3.7,
+     "line": 1,
+     "score": 60.0
+    },
+    {
+     "t": 4.8,
+     "line": 2,
+     "score": 63.6
+    },
+    {
+     "t": 5.75,
+     "line": 3,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 6.72,
+     "line": 4,
+     "score": 63.6
+    },
+    {
+     "t": 7.69,
+     "line": 5,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 8.74,
+     "line": 6,
+     "score": 70.0
+    },
+    {
+     "t": 9.88,
+     "line": 7,
+     "score": 66.7
+    },
+    {
+     "t": 10.61,
+     "line": 9,
+     "score": 50,
+     "est": true
     }
    ]
   }
