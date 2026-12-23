@@ -10,7 +10,7 @@
  * 凌晨 2:47 那一分鐘是原本那片夜空。第一張是 RoomScene 開頭那段 script 決定的, 這裡每 15 秒再看一次。
  * 白天的海報、月曆、鬧鐘跟著房間亮一階, 流星只有晚上才有。
  * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫, 今天那首歌的歌詞從縫裡飄出來 (晚上飄過屋簷會變成一顆星);
- * 把外面那扇窗往右拉開 (拖、點、Enter), 拉到底停一下就直接切到房間裡。鏡頭不動, 沒有特效; Esc 直接進去。
+ * 把外面那扇窗往右拉開 (拖、甩、點、Enter), 窗照真的拉窗滑 (跟手、摩擦、撞到窗框), 開到底停一下就直接切到房間裡。鏡頭不動, 沒有特效; Esc 直接進去。
  * 右下角的喇叭: 自己合成的 lo-fi, 隔著玻璃是悶的, 窗拉開一點清楚一點; 外面有風, 偶爾遠遠的平交道跟電車。
  */
 (() => {
@@ -425,7 +425,7 @@
       ws.buffer = long; ws.loop = true; wf.type = 'bandpass'; wf.frequency.value = 420; wf.Q.value = .6;
       windG = ac.createGain(); windG.gain.value = inside ? .012 : .02;
       ws.connect(wf).connect(windG).connect(amb); ws.start();
-      // 拉窗: 鋁窗的滾輪在軌道上「ゴロゴロ」, 音量跟著速度
+      // 拉窗: 拉窗的滾輪在軌道上「ゴロゴロ」, 音量跟著速度
       const rs = ac.createBufferSource(), rf = ac.createBiquadFilter();
       rs.buffer = long; rs.loop = true; rf.type = 'bandpass'; rf.frequency.value = 850; rf.Q.value = 2.2;
       rollG = ac.createGain(); rollG.gain.value = 0; rs.connect(rf).connect(rollG).connect(ac.destination); rs.start();
@@ -488,8 +488,7 @@
       },
       setOpen(f) { ajar = f; if (ac && !inside) lp.frequency.setTargetAtTime(MUFFLED + (AJAR - MUFFLED) * f, ac.currentTime, .05); },
       roll(vel) { if (ok()) rollG.gain.setTargetAtTime(Math.min(.1, vel * .045), ac.currentTime, .03); },
-      seam(vel) { if (ok()) hiss(ac.currentTime, 'bandpass', 2600 + Math.random() * 900, .02 + vel * .03, .015, ac.destination); },   // 軌道的接縫
-      stop() {   // 拉到底「コトン」
+      stop() {   // 撞到窗框「コトン」
         if (!ok()) return;
         const t = ac.currentTime; rollG.gain.setTargetAtTime(0, t, .02);
         hiss(t, 'lowpass', 300, .16, .07, ac.destination); hiss(t, 'bandpass', 900, .05, .04, ac.destination);
@@ -520,20 +519,51 @@
       placeSash();
     }
 
-    // 外面那扇窗往右拉: 8 = 原本開著的縫, 72 = 全開。拖的時候有點重, 像有摩擦的彈簧
-    let off = 8, offT = 8, vel = 0, stuck = true, lastSeam = 8;
-    const placeSash = () => { sash.style.translate = off * k + 'px 0'; };
-    function stepSash(dt) {
-      const d = clamp(offT, 8, 72) - off;
-      if (Math.abs(d) < .05 && Math.abs(vel) < .01) { if (vel) { vel = 0; lofi.roll(0); } return; }
-      vel += (d * .018 - vel * .22) * dt / 16;
-      vel = clamp(vel, -1.6, 1.6);
-      const prev = off; off = clamp(off + vel * dt / 16, 8, 72);
-      if ((off === 72 && vel > 0) || (off === 8 && vel < 0)) { if (Math.abs(vel) > .25) lofi.stop(); vel = 0; }
-      lofi.roll(Math.abs(off - prev) * 16 / dt);
-      if (Math.abs(off - lastSeam) > 5) { lastSeam = off; lofi.seam(Math.min(1, Math.abs(vel))); }
-      lofi.setOpen((off - 8) / 64); placeSash();
+    // 外面那扇窗往右拉: 8 = 原本開著的縫, 72 = 全開 (原圖像素; 64px 的行程 ≈ 一扇窗寬 0.85m, 1px ≈ 13mm)。照真的拉窗算:
+    // 這個大小的拉窗 13–15kg, 開了縫之後推著走只要 7–14N (毛刷的摩擦為主, 跟窗多重沒什麼關係) → 放手之後是乾摩擦在減速:
+    // 每秒扣掉固定的速度 (AF), 速度直直往下掉、突然停住, 沒有慢慢靠上去的尾巴, 也不會倒退, 停在哪就在哪。
+    // 拖的時候窗被手抓著, 就在手指那裡; 點一下 = 手從縫裡往右推一把 (TP 秒, 力慢慢加上去再收掉) 就放開讓它滑,
+    // 推多大力看窗本來開多少, 讓它撞到窗框的時候都是 VHIT; 窗框沒有緩衝, 放開的窗彈回 E 倍的速度 (一格左右) 就停在那。
+    // 每一段動作都是時間的公式 (不是一格一格累加), 畫面 30、60、120Hz 走出來都一樣; 窗一律整格整格移動, 跟房間的像素一樣。
+    const X0 = 8, X1 = 72, AF = 55, VREL = 130, TP = .32, VHIT = 48, E = .2, HOLD = .3;   // px、px/s²、px/s、秒
+    let x = X0, v = 0, seg = null, held = false, recoil = null, now = 0, restAt = null, shown = -1, heard = X0;
+    const run = (g, t) => { g.t0 = t; seg = g; };
+    // 沒有手: 乾摩擦, 速度直直往下掉; 撞到右邊窗框 → hit; 左邊那頭 (縫的位置) 直接停
+    function free(x0, v0) {
+      const dir = Math.sign(v0), edge = dir > 0 ? X1 : X0, disc = v0 * v0 - 2 * AF * Math.abs(edge - x0), reach = disc >= 0;
+      const dur = (Math.abs(v0) - (reach ? Math.sqrt(disc) : 0)) / AF;
+      return { dur, x: u => x0 + v0 * u - dir * AF * u * u / 2, v: u => v0 - dir * AF * u,
+        done(t) { if (reach) { x = edge; hit(Math.abs(v0) - AF * dur, false, t, dir); } else v = 0; } };
     }
+    // 撞到窗框: 一下子的事, 沒有變形也不會震; 放開的窗彈回 E 倍的速度 (最多 14 px/s), 彈不到半格就看起來是直接停; 手還在上面的直接停
+    function hit(vc, hand, t, dir = 1) {
+      if (vc > 15) lofi.stop();
+      v = 0;
+      if (dir < 0 || hand) return;
+      const vb = Math.min(E * vc, 14);
+      if (vb * vb / (2 * AF) >= .5) { recoil = t; run(free(X1, -vb), t); }
+    }
+    // 推一把: TP 秒裡力從 0 長上來再收掉 (0.1 秒最用力), 手放開讓它滑
+    function push(x0) {
+      const b = .6 * AF * TP, vr = -b + Math.sqrt(b * b + VHIT ** 2 + 2 * AF * (X1 - x0));
+      const px = u => { const r = u / TP; return x0 + vr * TP * (2 * r ** 3 - 2 * r ** 4 + .6 * r ** 5); };
+      const pv = u => { const r = u / TP; return vr * (6 * r ** 2 - 8 * r ** 3 + 3 * r ** 4); };
+      let dur = TP, early = false;
+      if (px(TP) > X1) { let lo = 0, hi = TP; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (px(m) < X1) lo = m; else hi = m; } dur = hi; early = true; }
+      return { dur, hand: true, x: px, v: pv, done(t) { if (early) { x = X1; hit(pv(dur), true, t); } else run(free(px(TP), vr), t); } };
+    }
+    function advance(t) {
+      while (seg && t >= seg.t0 + seg.dur) { const g = seg; x = g.x(g.dur); v = g.v(g.dur); seg = null; g.done(g.t0 + g.dur); }
+      if (seg) { const u = Math.max(0, t - seg.t0); x = seg.x(u); v = seg.v(u); }
+      now = t;
+    }
+    // 整格整格畫: 四捨五入; 撞到的那一下先停在 72 (最少 25ms), 之後是彈回的那格 (最多回到 71)
+    const pos = () => { const R = Math.floor(x + .5); return recoil == null ? R : now < recoil + .025 ? X1 : Math.min(X1 - 1, R); };
+    const placeSash = () => {
+      const dpr = devicePixelRatio || 1;
+      shown = pos(); sash.style.translate = Math.round(shown * k * dpr) / dpr + 'px 0';
+      lofi.setOpen((shown - X0) / (X1 - X0));   // 窗拉開一點, 裡面的音樂清楚一點
+    };
 
     // 今天那首歌的歌詞: 從窗縫飄出來, 沿著牆往上; 晚上過了屋簷會變成一顆星
     const fxData = gfx.createImageData(OW, OH), fx32 = new Uint32Array(fxData.data.buffer), stars = [];
@@ -560,7 +590,7 @@
       el.append(document.createElement('b'), document.createElement('i'));
       el.firstChild.textContent = l.ja; el.lastChild.textContent = l.zh || '';
       lyr.append(el);
-      const x0 = 167 + off * .5, xe = 185 + Math.random() * 120, ye = 58 + Math.random() * 40;
+      const x0 = 167 + pos() * .5, xe = 185 + Math.random() * 120, ye = 58 + Math.random() * 40;
       const at = (x, y, z, o) => ({ left: x / OW * 100 + '%', top: y / OH * 100 + '%', opacity: o, transform: `translate(-50%, -50%) scale(${z})` });
       el.animate([at(x0, 214, .75, 0), at(x0 - 8, 196, .9, .85), at((x0 + xe) / 2 - 14, 150, .82, .75), at((x0 + xe * 2) / 3, 112, .66, .5), at(xe, ye, .35, 0)],
         { duration: 11000, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }).onfinish = () => {
@@ -569,13 +599,14 @@
       };
     }
 
-    // 進去: 鏡頭不動。窗拉到底、停一下, 直接切到房間裡 (房間裡的窗就是剛剛拉開的樣子)
-    function openUp() {
+    // 進去: 鏡頭不動。窗開到底、停穩了 (手放開、彈完) 再停一下, 直接切到房間裡 (房間裡的窗就是剛剛拉開的樣子)
+    // 點一下 / Enter: 推一把。手正在推、已經開了、還在滑而且自己就會到底的, 不理; 滑到一半會停的, 手接住從那裡再推
+    function tap(t) {
       if (state !== 'out') return;
       if (still) return enterRoom();
-      state = 'opening'; stuck = false; offT = 72;
-      const wait = () => { if (state !== 'opening') return; if (off > 71.5) setTimeout(enterRoom, 420); else requestAnimationFrame(wait); };
-      requestAnimationFrame(wait);
+      advance(t);
+      if (held || seg?.hand || x >= X1 - 2 || (seg && v > 0 && v * v / (2 * AF) >= X1 - x)) return;
+      v = 0; recoil = null; run(push(x), t);
     }
     function enterRoom() {
       if (state === 'in') return;
@@ -586,39 +617,74 @@
       out.remove(); html.classList.remove('rm-intro'); pan.inert = false;
     }
 
-    // 拖 (往右)、點一下、Enter 都會拉開; Esc 直接進去
+    // 拖、往右甩、點一下、Enter 都會拉開; Esc 直接進去。只認第一根手指, 滑鼠只認左鍵; 手指點下去本來就會滑一點, 觸控的「點」放寬
+    // 事件發生的那一刻 (跟畫面的時間同一個鐘; 鐘對不上的瀏覽器就用現在)
+    const at = e => { const t = e.timeStamp / 1000; return Math.abs(t - performance.now() / 1000) > 5 ? performance.now() / 1000 : Math.max(now, t); };
+    // 放手時的速度: 最近 100ms 的位置用二次曲線最小平方擬合, 取最後一點的斜率; 最後一次移動離放手超過 40ms 就當作停了;
+    // 點太少、時間太短的不直接除 (剛按下去那一下會算出很誇張的速度)
+    function releaseV(pts, tUp) {
+      const end = pts[pts.length - 1];
+      if (tUp - end[0] > .04) return 0;
+      const p = pts.filter(([t]) => end[0] - t <= .1);
+      if (p.length < 2) return 0;
+      const span = end[0] - p[0][0];
+      if (p.length < 4 || span < .03) return (end[1] - p[0][1]) / Math.max(.04, span);
+      const S = [0, 0, 0, 0, 0], B = [0, 0, 0];
+      for (const [t, px] of p) { const u = t - end[0]; let w = 1; for (let i = 0; i < 5; i++) { S[i] += w; if (i < 3) B[i] += px * w; w *= u; } }
+      const det = (a, b, c, d, e, f, g, h, i) => a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+      const D = det(S[0], S[1], S[2], S[1], S[2], S[3], S[2], S[3], S[4]);
+      return D ? det(S[0], B[0], S[2], S[1], B[1], S[3], S[2], B[2], S[4]) / D : 0;   // 原圖像素 / 秒
+    }
     let drag = null;
     grab.addEventListener('pointerdown', e => {
-      if (state !== 'out') return;
-      drag = { x: e.clientX, y: e.clientY, off, moved: 0 };
+      if (state !== 'out' || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      advance(at(e)); seg = null; v = 0; recoil = null; held = true;   // 手把窗接住
+      drag = { id: e.pointerId, cx: e.clientX, cy: e.clientY, x0: x, moved: 0, pts: [[e.timeStamp / 1000, x]],
+        slop: e.pointerType === 'mouse' ? 6 : e.pointerType === 'pen' ? 10 : 14 };
       grab.setPointerCapture(e.pointerId); grab.classList.add('drag');
     });
     grab.addEventListener('pointermove', e => {
-      if (!drag) return;
-      drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
-      let to = drag.off + (e.clientX - drag.x) / k;
-      if (stuck) { if (to - 8 < 3) to = 8; else { stuck = false; lofi.seam(1); } }   // 一開始卡卡的, 用點力才動
-      offT = to;
+      if (!drag || e.pointerId !== drag.id) return;
+      const evs = e.getCoalescedEvents?.();
+      for (const ev of evs?.length ? evs : [e]) {
+        drag.moved = Math.max(drag.moved, Math.hypot(ev.clientX - drag.cx, ev.clientY - drag.cy));
+        const to = drag.x0 + (ev.clientX - drag.cx) / k, t = ev.timeStamp / 1000, prev = drag.pts[drag.pts.length - 1];
+        if (to !== prev[1]) { drag.pts.push([t, to]); if (drag.pts.length > 60) drag.pts.shift(); }
+        const nx = clamp(to, X0, X1);   // 窗就在手指那裡; 碰到兩頭就停在那, 手指可以再往外跑
+        if (nx === X1 && x < X1 && t > prev[0] && (to - prev[1]) / (t - prev[0]) > 15) lofi.stop();
+        x = nx;
+      }
+      placeSash();
     });
-    grab.addEventListener('pointerup', () => {
-      if (!drag) return;
-      const d = drag; drag = null; grab.classList.remove('drag');
-      if (d.moved < 6 || off > 30) openUp(); else { offT = 8; stuck = true; }
-    });
-    grab.addEventListener('pointercancel', () => { if (drag) { drag = null; grab.classList.remove('drag'); offT = 8; stuck = true; } });
-    grab.addEventListener('click', e => { if (e.detail === 0) openUp(); });   // 鍵盤按的
+    function lift(e, cancel) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag, t = at(e); drag = null; held = false; now = t; grab.classList.remove('drag');
+      if (!cancel && d.moved < d.slop) return tap(t);   // 沒怎麼動 = 點一下 (按多久都一樣)
+      // 放手: 帶著手指最後的速度滑 (最快 VREL); 停在兩頭的就不動
+      let vr = cancel || x >= X1 || x <= X0 ? 0 : clamp(releaseV(d.pts.map(([tt, px]) => [tt, clamp(px, X0, X1)]), e.timeStamp / 1000), -VREL, VREL);
+      if (still) { if (vr > 0 && vr * vr / (2 * AF) >= X1 - x) enterRoom(); }   // 不要動畫的: 甩得到底的直接進去, 其他停在放手的地方
+      else if (vr) run(free(x, vr), t);
+    }
+    grab.addEventListener('pointerup', e => lift(e, false));
+    grab.addEventListener('pointercancel', e => lift(e, true));
+    grab.addEventListener('click', e => { if (e.detail === 0) tap(at(e)); });   // 鍵盤按的
     const onKey = e => {
       if (e.target.closest?.('.rm-snd')) return;
-      if ((e.key === 'Enter' || e.key === ' ') && state === 'out') { e.preventDefault(); openUp(); }
+      if ((e.key === 'Enter' || e.key === ' ') && state === 'out') { e.preventDefault(); tap(at(e)); }
       else if (e.key === 'Escape' && state !== 'in') { e.preventDefault(); enterRoom(); }
     };
 
     let last = performance.now();
-    function frame(t) {
+    function frame(ts) {
       if (state === 'in') return;
-      const dt = Math.min(50, t - last); last = t;
-      stepSash(dt); drawStars(t);
-      if (state === 'out' && !still && (lyricT += dt) > 5200) { lyricT = 0; emitLyric(); }
+      const t = ts / 1000, dt = Math.min(50, ts - last); last = ts;
+      if (held) now = t; else advance(t);
+      lofi.roll(Math.abs(x - heard) * 16 / Math.max(1, dt)); heard = x;   // 滾輪在軌道上的聲音跟著窗的速度
+      if (pos() !== shown) placeSash();
+      drawStars(ts);
+      if (!held && !seg && x >= X1 - 2) { if (restAt == null) restAt = t; else if (t - restAt >= HOLD) return enterRoom(); }
+      else restAt = null;
+      if (!still && (lyricT += dt) > 5200) { lyricT = 0; emitLyric(); }
       requestAnimationFrame(frame);
     }
     layout();
