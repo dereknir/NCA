@@ -43645,7 +43645,7 @@
     "songId": "nishina-hot-milk",
     "anchors": [
       {
-        "t": 0.0,
+        "t": 0,
         "line": 24
       },
       {
@@ -43661,7 +43661,7 @@
         "line": 27
       }
     ],
-    "status": "auto",
+    "status": "done",
     "versionType": null,
     "instrumental": false,
     "source": "auto",
@@ -43671,67 +43671,48 @@
     "songId": "nishina-tadaima-sokari",
     "anchors": [
       {
-        "t": 0.0,
+        "t": 0,
         "line": 43
       },
       {
-        "t": 3.94,
+        "t": 3.49,
         "line": 44
       },
       {
-        "t": 6.56,
+        "t": 7.27,
         "line": 45
       },
       {
-        "t": 14.26,
+        "t": 14.54,
         "line": 46
       },
       {
-        "t": 25.71,
+        "t": 26.03,
         "line": 47
       }
     ],
-    "status": "auto",
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
   },
   "Mk3f3ZjdUYU": {
-    "songId": "nishina-tadaima-sokari",
-    "anchors": [
-      {
-        "t": 0.0,
-        "line": 43
-      },
-      {
-        "t": 2.32,
-        "line": 44
-      },
-      {
-        "t": 5.94,
-        "line": 45
-      },
-      {
-        "t": 16.08,
-        "line": 46
-      },
-      {
-        "t": 23.26,
-        "line": 47
-      }
-    ],
-    "status": "auto",
+    "songId": "__live_song",
+    "anchors": [],
+    "status": "done",
     "versionType": null,
     "instrumental": false,
     "source": "auto",
-    "autoGrade": "A"
+    "autoGrade": "A",
+    "liveSongId": "nishina-tadaima-sokari",
+    "appearanceName": "MERRY ROCK PARADE"
   },
   "7THO1k6Px84": {
     "songId": "nishina-tadaima-sokari",
     "anchors": [
       {
-        "t": 0.0,
+        "t": 0,
         "line": 43
       },
       {
@@ -43751,8 +43732,8 @@
         "line": 47
       }
     ],
-    "status": "auto",
-    "versionType": null,
+    "status": "done",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
@@ -43761,7 +43742,7 @@
     "songId": "nishina-tadaima-sokari",
     "anchors": [
       {
-        "t": 0.0,
+        "t": 0,
         "line": 24
       },
       {
@@ -43809,19 +43790,26 @@
         "line": 35
       }
     ],
-    "status": "auto",
-    "versionType": null,
+    "status": "done",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
   },
   "TVnLg8g-R7M": {
-    "songId": null,
+    "songId": "__promo",
     "anchors": [],
-    "status": "auto",
+    "status": "done",
     "versionType": null,
     "instrumental": false,
     "source": "auto",
     "autoGrade": "C"
+  },
+  "K68Ow9bXQ9A": {
+    "songId": "__promo",
+    "anchors": [],
+    "status": "done",
+    "versionType": null,
+    "instrumental": false
   }
 }
