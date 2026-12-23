@@ -1,10 +1,15 @@
 {
   "meta": {
-    "total": 72,
+    "total": 73,
     "unregistered": 0,
     "source": "live/data/nishina_live_events.json appearance + news 未登記的出演"
   },
   "appearances": [
+    {
+      "name": "浮現祭 EMERGE FEST 2027",
+      "date": "2027.2.20–21（擇一）",
+      "news_url": "https://nishina247.jp/news/2160/"
+    },
     {
       "name": "COUNTDOWN JAPAN 26/27",
       "date": "2026-12-30",
