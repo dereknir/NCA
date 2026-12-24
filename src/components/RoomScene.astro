@@ -25,7 +25,7 @@ const SPOTS: Spot[] = [
   { k: 'shelf', sub: '日文歌翻譯', x: 22, y: 128, w: 86, h: 74, href: '/translations' },
   { k: 'cabinet', sub: '歌詞索引', x: 22, y: 202, w: 86, h: 66, href: '/kwic/' },
   { k: 'drawer', sub: '小物ガチャ', x: 121, y: 223, w: 82, h: 20, href: '/gacha/' },
-  { k: 'phone', sub: '拿起來看看', x: 210, y: 150, w: 42, h: 58, act: 'phone' },
+  { k: 'phone', sub: 'N247i', x: 210, y: 150, w: 42, h: 58, act: 'phone' },
   { k: 'crt', sub: '指令列', x: 258, y: 118, w: 98, h: 88, act: 'cli' },
   { k: 'about', sub: '關於本站', x: 325, y: 137, w: 16, h: 16, href: '/about' },
   { k: 'how', sub: '運作方式', x: 325, y: 153, w: 16, h: 16, href: '/about/how-nca-works/' },
@@ -36,7 +36,7 @@ const SPOTS: Spot[] = [
   { k: 'shippo', sub: '', x: 420, y: 121, w: 32, h: 63, act: 'shippo' },   // 不連去哪, 點了會晃
 ];
 // 熱區沒有名牌的時候 (しっぽ), 讀螢幕的人還是要知道那是什麼
-const LABEL: Record<string, string> = { shippo: 'しっぽ (點了會晃)', phone: 'N247i: 拿起來看看', crt: '電腦: 打開指令列', lamp: '檯燈: 開關', loupe: '放大鏡: 本週 NCA (統計)' };
+const LABEL: Record<string, string> = { shippo: 'しっぽ（會擺動）', phone: 'N247i：拿起手機', crt: '電腦：打開指令列', lamp: '檯燈：開關', loupe: '放大鏡：本週 NCA（統計）' };
 // 「本週 NCA」面板只拿到歌的 id, 歌名在這裡先給
 const SONGS = Object.fromEntries((await getCollection('translations')).map(t => [t.id, t.data.title]));
 
@@ -126,7 +126,7 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
   <h1 class="sr-only">Derek 的房間</h1>
   <div class="rm-pan">
     <div class="rm-stage">
-      <div class="rm-bg" role="img" aria-label="我的房間: 書桌上有檯燈、插在充電座上的折疊手機、CRT 電腦和收音機, 窗開著"></div>
+      <div class="rm-bg" role="img" aria-label="我的房間：書桌上有檯燈、插在充電座上的折疊手機、CRT 電腦和收音機，窗開著"></div>
       <canvas class="rm-cv rm-poster" width="66" height="66" style={pos({ x: 31, y: 33, w: 66, h: 66 })} aria-hidden="true"></canvas>
       <canvas class="rm-cv rm-cal" width="44" height="54" style={pos({ x: 395, y: 23, w: 44, h: 54 })} aria-hidden="true"></canvas>
       <canvas class="rm-cv rm-clock" width="25" height="8" style={pos({ x: 54, y: 121, w: 25, h: 8 })} aria-hidden="true"></canvas>
@@ -145,12 +145,11 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
   <p class="rm-swipe" aria-hidden="true">← 左右滑 →</p>
 
   <!-- 放大鏡點開的「本週 NCA」: 這 7 天大家聽了什麼、看了哪幾首歌詞、從哪裡來 (資料 /api/stats, room.js 填) -->
-  <dialog class="rm-stats" aria-labelledby="rmStatsT">
+  <dialog class="rm-stats" aria-labelledby="rmStatsT" tabindex="-1">
     <div class="rm-st-paper">
       <h2 id="rmStatsT">本週 NCA</h2>
       <p class="rm-st-when" data-st="when"></p>
       <div class="rm-st-body" data-st="body" aria-live="polite"></div>
-      <p class="rm-st-foot">計數用 GoatCounter：不用 cookie、不存 IP，只看得到加總。每小時更新一次。<a href="/about/#stats">怎麼算的</a></p>
       <button class="rm-st-x" type="button">闔上</button>
     </div>
   </dialog>
@@ -160,10 +159,10 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
        把外面那扇窗往右拉開才進來 -->
   <div class="rm-out">
     <div class="rm-out-stage">
-      <i class="rm-ol rm-ol-base" role="img" aria-label="二樓的窗開著一條縫, 窗下是書桌"></i>
+      <i class="rm-ol rm-ol-base" role="img" aria-label="二樓的窗開著一條縫，窗下是書桌"></i>
       <i class="rm-ol rm-ol-sash" aria-hidden="true"></i>
       <i class="rm-ol rm-ol-frame" aria-hidden="true"></i>
-      <button class="rm-op rm-grab" type="button" style={pos({ x: 162, y: 147, w: 157, h: 108 })} aria-label="把窗拉開, 進房間"></button>
+      <button class="rm-op rm-grab" type="button" style={pos({ x: 162, y: 147, w: 157, h: 108 })} aria-label="把窗拉開，進房間"></button>
     </div>
     <!-- 趕時間的捷徑, 先收起來, 之後要用再打開
     <p class="rm-rush">趕時間的話 → <a href="/about">關於本站</a><a href="/translations">日文歌翻譯</a></p>

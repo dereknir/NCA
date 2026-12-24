@@ -42,9 +42,9 @@ test('放大鏡: 有資料時列出歌名、時數、百分比, 闔上回到放�
   await expect(dlg.locator('li', { hasText: 'plum' })).toContainText('2 小時 5 分');
   await expect(dlg.locator('a[href="/live/full/nishina-1999/"]')).toHaveText('1999');
   await expect(dlg.locator('a[href="/translations/nishina-nekoze/"]')).toHaveText('ねこぜ');
-  await expect(dlg.locator('.rise')).toContainText('是上週的 4 倍');
+  await expect(dlg.locator('.rise')).toContainText('上週的 4 倍');
   await expect(dlg.locator('ul.share li', { hasText: '台灣' })).toContainText('80%');
-  await expect(dlg).toContainText('這週還沒有');                 // 沒有來源資料的那一欄
+  await expect(dlg).toContainText('本週尚無資料');                 // 沒有來源資料的那一欄
   await dlg.locator('.rm-st-x').click();
   await expect(dlg).toBeHidden();
   await expect(page.locator('[data-k="loupe"]')).toBeFocused();
@@ -58,10 +58,10 @@ test('放大鏡: 計數器還沒設定 / 讀不到, 都給一句話不壞掉', a
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const dlg = await openLoupe(page);
-  await expect(dlg).toContainText('還沒有資料');
+  await expect(dlg).toContainText('尚無統計資料');
   await dlg.locator('.rm-st-x').click();
   mode = 'down';
   await page.locator('[data-k="loupe"]').click({ force: true });
-  await expect(dlg).toContainText('現在讀不到');
+  await expect(dlg).toContainText('目前無法取得統計資料');
   expect(errors).toEqual([]);
 });

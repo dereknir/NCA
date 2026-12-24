@@ -94,7 +94,7 @@
     lampSpot.dataset.sub = lampOn ? '關燈' : '開燈';
     if (cur === lampSpot) showTip(lampSpot);
     const [when, out] = WHEN[set];
-    bg.setAttribute('aria-label', `${when}的房間: 書桌上有${lampOn ? '亮著的' : ''}檯燈、插在充電座上的折疊手機、CRT 電腦和收音機, 窗開著, 外面是${out}`);
+    bg.setAttribute('aria-label', `${when}的房間：書桌上有${lampOn ? '亮著的' : ''}檯燈、插在充電座上的折疊手機、CRT 電腦和收音機，窗開著，外面是${out}`);
     paintPoster(); drawCal(); tickClock();
     ready(set, !lampOn, want.k, 'low');   // 另一盞燈的圖先載好, 開關的時候馬上換
   }
@@ -122,7 +122,7 @@
   function drawPoster(song) {
     const spot = stage.querySelector('[data-k="poster"]');
     spot.href = `/live/full/${song.id}/`; spot.dataset.sub = `${song.title} · 完整 Live`;
-    spot.setAttribute('aria-label', `今日の一曲: ${song.title} 的完整 Live`);
+    spot.setAttribute('aria-label', `今日の一曲：${song.title} 的完整 Live`);
     if (!song.cover) return;
     const img = new Image();
     img.onload = () => {
@@ -155,6 +155,8 @@
     C: '14171616161714', D: '30171717171730', E: '31161630161631', F: '31161630161616', G: '14171623171715', J: '07020202021812',
     L: '16161616161631', M: '17272121171717', N: '17172521191717', O: '14171717171714', P: '30171730161616', R: '30171730201817',
     S: '15161614010130', T: '31040404040404', U: '17171717171714', V: '17171717171004', Y: '17171004040404' };
+  const DIG = { 0: [7, 5, 5, 5, 7], 1: [1, 1, 1, 1, 1], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1],
+    5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 1, 1], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7] };   // 3×5 的七段數字
   const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   const RING = [[1, 0], [2, 0], [3, 0], [0, 1], [4, 1], [0, 2], [4, 2], [0, 3], [4, 3], [0, 4], [4, 4], [1, 5], [2, 5], [3, 5], [5, 0], [6, -1]];
   let next = null;   // 下一場
@@ -170,7 +172,9 @@
     const start = new Date(Date.UTC(y, m, 1)).getUTCDay(), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
     const weeks = Math.ceil((start + days) / 7), rowH = weeks > 5 ? 6 : 7;
     box(0, 0, 44, 10, '#d9507a'); box(0, 10, 44, 1, '#8f8270'); box(0, 11, 44, 43, '#cfc2a4');
-    text(String(m + 1), 3, 2, '#ece8ff'); text(MON[m], 24, 2, '#ece8ff');
+    // 標題: 月份的英文縮寫, 右邊小字是年 (3×5 的數字, 跟鬧鐘同一套)
+    text(MON[m], 3, 2, '#ece8ff');
+    [...String(y)].forEach((ch, n) => DIG[ch].forEach((row, r) => { for (let b = 0; b < 3; b++) if (row & (4 >> b)) dot(26 + n * 4 + b, 4 + r, '#ece8ff'); }));
     const tone = col => col === 0 ? '#c4532a' : col === 6 ? '#3f63a8' : '#5a3a48';
     for (let i = 0; i < 7; i++) box(3 + 6 * i, 13, 3, 1, tone(i));
     box(1, 15, 42, 1, '#8f8270');
@@ -195,8 +199,6 @@
   }).catch(() => {});
 
   /* ---------- 書櫃上的鬧鐘: 黑底綠字, 跟著現在的時間走 ---------- */
-  const DIG = { 0: [7, 5, 5, 5, 7], 1: [1, 1, 1, 1, 1], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1],
-    5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 1, 1], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7] };   // 3×5 的七段數字
   const clock = stage.querySelector('.rm-clock'), cx = clock.getContext('2d');
   function tickClock() {
     const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
@@ -254,8 +256,8 @@
   function pickUp() {
     if (document.querySelector('.rm-pick')) return;
     if (!window.N247i || !phoneCssOk()) {
-      say('手機載入中…');
-      loadPhone().then(pickUp, () => say('手機載不進來 (網路?), 再點一次試試', 5000));
+      say('載入中…');
+      loadPhone().then(pickUp, () => say('手機載入失敗，請再試一次', 5000));
       return;
     }
     hideTip();
@@ -293,7 +295,7 @@
   }
   /* ---------- 放大鏡: 「本週 NCA」 ----------
      /api/stats (Vercel Function, 讀 GoatCounter, CDN 快取一小時) 給這 7 天的: 完整 Live 聽最久的 5 首 (分鐘)、
-     歌詞頁前 5、突然變多的一首、國家和從哪裡來 (百分比)。歌名從 RoomScene 塞進來的 #rm-songs 查。
+     歌詞頁前 5、成長最多的一首、國家和來源網站 (百分比)。歌名從 RoomScene 塞進來的 #rm-songs 查。
      本機 (astro preview 沒有 /api) 可以加 ?stats=demo 看假資料的樣子。 */
   const statsDlg = document.querySelector('.rm-stats');
   let statsData = null;
@@ -327,25 +329,25 @@
     body.textContent = '';
     if (!d || !d.ok) {
       when.textContent = '';
-      body.append(el('p', 'msg', d && d.reason === 'not-configured' ? '計數器剛裝上去, 還沒有資料。過一陣子再來看看。' : d === null ? '翻資料中…' : '現在讀不到 (網路或計數器那邊), 等一下再看。'));
+      body.append(el('p', 'msg', d && d.reason === 'not-configured' ? '尚無統計資料。' : d === null ? '載入中…' : '目前無法取得統計資料。'));
       return;
     }
     when.textContent = `${mmdd(d.range.start)} – ${mmdd(d.range.end)}（最近 7 天）`;
     const sec = (title, node) => { body.append(el('h3', null, title), node); };
-    const none = el('p', 'empty', '這週還沒有');
-    if (d.listen.length) { const ol = el('ol'); d.listen.forEach(r => ol.append(songItem(r.song, `/live/full/${r.song}/`, hrs(r.min)))); sec('完整 Live 聽最久', ol); }
-    else sec('完整 Live 聽最久', none.cloneNode(true));
-    if (d.lyrics.length) { const ol = el('ol'); d.lyrics.forEach(r => ol.append(songItem(r.song, `/translations/${r.song}/`))); sec('最多人看的歌詞', ol); }
-    else sec('最多人看的歌詞', none.cloneNode(true));
+    const none = el('p', 'empty', '本週尚無資料');
+    if (d.listen.length) { const ol = el('ol'); d.listen.forEach(r => ol.append(songItem(r.song, `/live/full/${r.song}/`, hrs(r.min)))); sec('完整 Live 收聽時間', ol); }
+    else sec('完整 Live 收聽時間', none.cloneNode(true));
+    if (d.lyrics.length) { const ol = el('ol'); d.lyrics.forEach(r => ol.append(songItem(r.song, `/translations/${r.song}/`))); sec('歌詞瀏覽排行', ol); }
+    else sec('歌詞瀏覽排行', none.cloneNode(true));
     if (d.rising) {
       const p = el('p', 'rise'), a = el('a', null, SONG[d.rising.song] || d.rising.song);
       a.href = `/translations/${d.rising.song}/`; a.lang = 'ja';
-      p.append('這週突然變多：', a, d.rising.before ? `（是上週的 ${Math.round(d.rising.now / d.rising.before)} 倍）` : '（上週還沒人看）');
+      p.append('本週成長最多：', a, d.rising.before ? `（上週的 ${Math.round(d.rising.now / d.rising.before)} 倍）` : '（上週無人瀏覽）');
       body.append(p);
     }
     const cols = el('div', 'rm-st-cols'), c1 = el('div'), c2 = el('div');
-    c1.append(el('h3', null, '從哪裡來'), d.countries.length ? shareList(d.countries) : none.cloneNode(true));
-    c2.append(el('h3', null, '從哪裡點進來'), d.refs.length ? shareList(d.refs) : none.cloneNode(true));
+    c1.append(el('h3', null, '訪客地區'), d.countries.length ? shareList(d.countries) : none.cloneNode(true));
+    c2.append(el('h3', null, '來源網站'), d.refs.length ? shareList(d.refs) : none.cloneNode(true));
     cols.append(c1, c2); body.append(cols);
   }
   async function loadStats() {
@@ -361,7 +363,7 @@
     hideTip();
     renderStats(statsData);
     statsDlg.showModal();
-    statsDlg.querySelector('.rm-st-x').focus();
+    statsDlg.focus();   // 焦點放在面板本身, 不會一打開就框住「闔上」; Tab 再到裡面的連結和按鈕
     if (!statsData || !statsData.ok) loadStats().then(d => { statsData = d; if (statsDlg.open) renderStats(d); });
   }
   if (statsDlg) {
