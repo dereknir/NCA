@@ -30,10 +30,10 @@ test('影片卡角標: 五種都是不透明底、白字對比 ≥ 4.5', async (
   }
 });
 
-test('宇宙頁提示字、返回連結對比 ≥ 4.5', async ({ page }) => {
+test('宇宙頁探索數、返回連結對比 ≥ 4.5', async ({ page }) => {
   await page.goto('/galaxy/');
   const bg = parse(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).slice(0, 3);
-  for (const sel of ['#hint', '#title a[href="/"]']) {
+  for (const sel of ['#hud', '#title a[href="/"]']) {
     const fg = parse(await page.locator(sel).evaluate(el => getComputedStyle(el).color)).slice(0, 3);
     expect(ratio(fg, bg), sel).toBeGreaterThanOrEqual(4.5);
   }
