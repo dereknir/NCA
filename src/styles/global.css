@@ -76,8 +76,6 @@
 .prose blockquote {
   border-left: 4px solid #374151;
   padding-left: 1rem;
-  color: #9ca3af;
-  font-style: italic;
   margin: 1rem 0;
 }
 
@@ -179,10 +177,9 @@
 }
 .lyrics-line .romaji {
   font-size: 0.75rem;
-  opacity: 0.6;
+  color: #b0a78c;   /* 拼音用暖灰跟日文 (白)、中文 (藍灰) 分開, 不用斜體 */
   letter-spacing: 0.02em;
   margin-bottom: 0.25rem;
-  font-style: italic;
 }
 .lyrics-line .ja {
   font-family: 'Noto Sans JP', sans-serif;
@@ -406,6 +403,9 @@ body {
   color: #d4dcf0;
 }
 .prose p + p { margin-top: 1.4rem; }
+/* 引文 (訪談原話) 用暖一階的字色、金色的邊線跟內文分開, 不用斜體: 中日文沒有斜體字形, 瀏覽器硬把字推斜, 筆畫會歪 */
+.prose blockquote { border-left-color: rgb(232 201 74 / .55); }
+.prose blockquote, .prose blockquote p { color: #c9bf9f; }
 /* 歌詞頁: 介紹 / 筆記的段落跟同一欄的現場熱度圖、歌詞一樣寬 (896px), 不套上面的 36em —
    上下都是滿寬的區塊, 只有段落縮在 720px 會像提早換行 (2026-12 決定只改歌詞頁) */
 .prose[data-song-content] :is(p, li, blockquote) { max-width: none; }
