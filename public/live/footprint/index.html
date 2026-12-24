@@ -28,7 +28,7 @@
   #wrap{display:grid;grid-template-columns:minmax(340px,1fr) 300px;gap:20px;margin-top:26px}
   #map{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
   #map svg{width:100%;height:auto}
-#map:empty{aspect-ratio:700/780}   /* script 畫地圖前先佔位: 手機單欄時下面的縣別欄不會被往下推 */
+#map:empty{aspect-ratio:547/612}   /* script 畫地圖前先佔位 (比例 = 裁過的地圖): 下面的東西不會被往下推 */
   .tile{fill:#141d31;stroke:#2a3a63;stroke-width:.7;stroke-linejoin:round;cursor:default}
   .tile.hit{cursor:pointer}
   .tile.hit:hover{stroke:var(--gold);stroke-width:1.4}
@@ -103,7 +103,10 @@
   .icsb{font-size:12px;border:1px solid var(--line);border-radius:6px;background:transparent;
         color:var(--dim);cursor:pointer;padding:1px 7px;margin-left:6px;font-family:inherit}
   .icsb:hover{border-color:var(--accent);color:var(--accent)}
-  @media(max-width:760px){#wrap{grid-template-columns:1fr}}
+  /* 手機單欄: 還沒選縣時不放右欄 (選了才展開在地圖下面), 地圖少留一點邊 */
+  @media(max-width:760px){#wrap{grid-template-columns:1fr}#map{padding:8px}#side{min-height:0}#side.idle{display:none}}
+  .pf{background:none;border:0;padding:0;color:var(--accent);font:inherit;cursor:pointer}
+  .pf:hover,.pf:focus-visible{color:var(--gold)}
   footer{margin-top:60px;color:#7d89a8;font-size:12px;text-align:center}
 
   /* ---- planet hero ---- */
@@ -171,7 +174,7 @@
         <span id="cap"></span></div>
       <div id="map" role="group" aria-label="日本地圖，方向鍵換縣、Enter 開啟"></div>
     </div>
-    <div id="side"><div class="ph">← 點一個縣</div></div>
+    <div id="side" class="idle"></div>
   </div>
   <div id="facts"></div>
   <div id="unmapped"></div>
@@ -255,6 +258,7 @@ let visited = {};
 try { visited = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
 const saveV = () => { try { localStorage.setItem(LS, JSON.stringify(visited)); } catch (e) {} };
 let selPref = null;
+const TODAY = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // JST 基準
 
 const byPref = {}, unmapped = [];
 for (const ev of DATA.appearance) {
@@ -282,11 +286,33 @@ const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','
 /* 畫地圖:真實日本縣界(可重繪:蓋章後縣上出現紅印)
    瓷磚版退路:見上方註解掉的 PREF 與 zip 歷史版本 */
 const side = document.getElementById('side');
+/* 視野裁到有場次的縣 (公演 + 出演全部算, 切圖層、播放時不跳), 四周留一點邊; 原圖右邊和下面一大片是空的海。
+   沖縄的小框原本在左上角, 裁完會被切掉: 整個框搬進視野的左上角 (沖縄有場次的話它本來就在範圍裡, 不搬)。 */
+const VIEW = (() => {
+  const M = JAPAN.meta, PAD = 12;
+  const box = d => { const n = d.match(/-?\d+(?:\.\d+)?/g).map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const has = new Set([...Object.keys(byPref), ...Object.keys(byPrefOne)]);
+  const bs = Object.entries(JAPAN.prefs).filter(([n]) => has.has(n)).map(([n, p]) => n === '沖縄' ? M.inset : box(p.d));
+  if (!bs.length) return { x: 0, y: 0, w: M.w, h: M.h };
+  const x = Math.max(0, Math.min(...bs.map(b => b[0])) - PAD), y = Math.max(0, Math.min(...bs.map(b => b[1])) - PAD);
+  const x1 = Math.min(M.w, Math.max(...bs.map(b => b[2])) + PAD), y1 = Math.min(M.h, Math.max(...bs.map(b => b[3])) + PAD);
+  if (!has.has('沖縄') && JAPAN.prefs['沖縄']) {
+    const dx = x + 4 - M.inset[0], dy = y + 4 - M.inset[1], o = JAPAN.prefs['沖縄'];
+    let i = 0;
+    o.d = o.d.replace(/-?\d+(?:\.\d+)?/g, v => +v + (i++ % 2 ? dy : dx));
+    o.cx += dx; o.cy += dy;
+    M.inset = [M.inset[0] + dx, M.inset[1] + dy, M.inset[2] + dx, M.inset[3] + dy];
+  }
+  return { x, y, w: x1 - x, h: y1 - y };
+})();
+// 畫面上 1px 等於地圖幾個單位: 數字固定畫成 12px (像素字要整數倍), 地圖縮多小都一樣大
+const unit = () => VIEW.w / Math.max(1, mapEl.clientWidth - parseFloat(getComputedStyle(mapEl).paddingLeft) * 2);
 function renderMap(counts = null, playhl = null, mxOverride = null) {
   counts = counts || effCounts();
   const mx = mxOverride || Math.max(1, ...Object.values(counts).map(a => a.length), 1);
-  const M = JAPAN.meta;
-  let svg = `<svg viewBox="0 0 ${M.w} ${M.h}" xmlns="http://www.w3.org/2000/svg">
+  const M = JAPAN.meta, u = unit();
+  let svg = `<svg viewBox="${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}" xmlns="http://www.w3.org/2000/svg">
     <rect x="${M.inset[0]}" y="${M.inset[1]}" width="${M.inset[2] - M.inset[0]}" height="${M.inset[3] - M.inset[1]}"
           fill="none" stroke="#243154" stroke-dasharray="5 4"/>`;
   // 縣面層
@@ -302,15 +328,22 @@ function renderMap(counts = null, playhl = null, mxOverride = null) {
     svg += `<path class="tile${n ? ' hit' : ''}${name === selPref ? ' sel' : ''}${name === playhl ? ' playhl' : ''}" data-p="${name}"${kb}
         d="${p.d}" style="fill:${fill}"><title>${name}${n ? `・${n} 場` : ''}</title></path>`;
   }
-  // 標記層(最上,不被縣界蓋住)
-  for (const [name, p] of Object.entries(JAPAN.prefs)) {
-    const evs = counts[name] || [];
-    if (!evs.length) continue;
+  // 標記層(最上,不被縣界蓋住)。數字從場次多的縣排起, 會疊到已經放好的數字就不放 (手機上關東、關西擠在一起)
+  const placed = [];
+  const marks = Object.entries(JAPAN.prefs).filter(([name]) => (counts[name] || []).length)
+    .sort((a, b) => counts[b[0]].length - counts[a[0]].length);
+  for (const [name, p] of marks) {
+    const evs = counts[name];
     const been = evs.some(e => e.tour ? stopStamped(e) : visited[e.news_url]);
-    svg += `<text class="tnum" x="${p.cx}" y="${p.cy + 4}" text-anchor="middle">${evs.length}</text>`;
-    if (been) svg += `<circle cx="${p.cx - 12}" cy="${p.cy + 9}" r="4.5" fill="#d65555" stroke="#0a0a15" stroke-width="1"/>`;
-    if (evs.some(e => e.tour) && evs.some(e => !e.tour))
-      svg += `<circle cx="${p.cx + 12}" cy="${p.cy + 9}" r="4" fill="#e8c94a" stroke="#0a0a15" stroke-width="1"/>`;
+    const hw = (String(evs.length).length * 7 + 4) / 2 * u, hh = 7 * u;
+    const clash = placed.some(q => Math.abs(q.x - p.cx) < q.hw + hw && Math.abs(q.y - p.cy) < q.hh + hh);
+    if (!clash) {
+      placed.push({ x: p.cx, y: p.cy, hw, hh });
+      svg += `<text class="tnum" x="${p.cx}" y="${p.cy + 4 * u}" text-anchor="middle" style="font-size:${12 * u}px;stroke-width:${3 * u}px">${evs.length}</text>`;
+    }
+    if (been) svg += `<circle cx="${p.cx - 10 * u}" cy="${p.cy + 8 * u}" r="${4 * u}" fill="#d65555" stroke="#0a0a15" stroke-width="${u}"/>`;
+    if (!clash && evs.some(e => e.tour) && evs.some(e => !e.tour))
+      svg += `<circle cx="${p.cx + 10 * u}" cy="${p.cy + 8 * u}" r="${3.5 * u}" fill="#e8c94a" stroke="#0a0a15" stroke-width="${u}"/>`;
   }
   svg += '</svg>';
   // 整張重畫: 焦點原本在某個縣上的話, 畫完放回同一個縣
@@ -348,7 +381,8 @@ function closePref() {
   if (!selPref) return;
   const p = selPref;
   selPref = null;
-  side.innerHTML = '<div class="ph">← 點一個縣</div>';
+  sidePage = 0;
+  renderRecent();
   mapStop = p;
   renderMap();
   mapEl.querySelector(`.tile.hit[data-p="${p}"]`)?.focus({ preventScroll: true });
@@ -398,26 +432,47 @@ function updateStats() {
     : '可標記參加過的場次，紀錄只存在這個瀏覽器。';
 }
 let sidePage = 0, sideItems = [], sideTitle = '';
-const PAGE_SIZE = 6;
+// 右欄跟地圖一樣高: 桌機一頁放得下 9 筆, 手機單欄維持 6 筆
+const PAGE_SIZE = matchMedia('(max-width:760px)').matches ? 6 : 9;
+const dots = d => d.replace(/-/g, '.');
+// pf: 這一筆在哪個縣 (近期場次用; 某個縣自己的清單不用再寫一次)
+const pfBtn = p => p ? `・<button class="pf" data-p="${esc(p)}">${esc(p)}</button>` : '';
+const row = (e, pf) => `<div class="ev">
+    <button class="stx${visited[e.news_url] ? ' on' : ''}" data-k="${esc(e.news_url)}">${visited[e.news_url] ? '参' : ''}</button>
+    <div class="body"><div class="d">${esc(dots(e.event_date || e.date_text))}${pfBtn(pf)}</div>
+    <a href="${esc(e.news_url)}" target="_blank" rel="noopener">${esc(e.name)}</a>
+    ${e.status ? '<span class="cx">中止</span>' : ''}
+    ${(e.event_date || '') > TODAY ? `<button class="icsb" data-k="${e.event_date}" data-t="${esc(e.name)}" data-u="${esc(e.news_url)}">📅</button>` : ''}</div></div>`;
+const oneRow = (e, pf) => `<div class="ev">
+    <button class="stx${stopStamped(e) ? ' on' : ''}" data-stop="${esc(stopKey(e))}"${visited['oneman:' + e.tn] && !visited[stopKey(e)] ? ' title="已在公演史標記整場"' : ''}>${stopStamped(e) ? '参' : ''}</button>
+    <div class="body"><div class="d">${esc(dots(e.date))}${pfBtn(pf)}・${esc(e.venue)}</div>
+    <a href="${ROUTES.concerts ? `${ROUTES.concerts}#c${e.tn}` : esc(e.news_url)}"${ROUTES.concerts ? '' : ' target="_blank" rel="noopener"'}>${esc(e.tour)}</a>
+    <a href="${esc(e.news_url)}" target="_blank" rel="noopener" style="color:var(--dim);margin-left:6px">news↗</a></div></div>`;
+/* 還沒選縣時右欄放近期場次: 還沒到的 (近的在前) + 最近結束的幾場。手機單欄不放 (CSS 的 #side.idle) */
+function renderRecent() {
+  const all = [
+    ...(layers.app ? DATA.appearance.filter(e => e.event_date).map(e => ({ k: e.event_date, pf: locate(e), html: p => row(e, p) })) : []),
+    ...(layers.one ? Object.entries(byPrefOne).flatMap(([p, a]) => a.map(e => ({ k: e.date, pf: p, html: q => oneRow(e, q) }))) : []),
+  ].sort((a, b) => a.k.localeCompare(b.k));
+  const next = all.filter(x => x.k >= TODAY);
+  // 連兩個小標一起剛好一頁, 不用翻頁 (還沒到的很多時至少留 3 場結束的)
+  const past = all.filter(x => x.k < TODAY).reverse().slice(0, Math.max(3, PAGE_SIZE - next.length - 2));
+  sideItems = [];
+  if (next.length) sideItems.push(`<div class="sgh">即將演出</div>`, ...next.map(x => x.html(x.pf)));
+  if (past.length) sideItems.push(`<div class="sgh"${next.length ? ' style="color:var(--dim)"' : ''}>已結束</div>`, ...past.map(x => x.html(x.pf)));
+  sideTitle = `<h3>近期場次</h3>`;
+  side.classList.add('idle');
+  renderSidePage();
+}
 function openPref(p) {
   if (playing) stopPlay();
   if (selPref !== p) sidePage = 0;
   selPref = p;
+  side.classList.remove('idle');
   renderMap();
   const all = effCounts()[p] || [];
   const oneEvs = all.filter(e => e.tour);
   const evs = all.filter(e => !e.tour);
-  const row = e => `<div class="ev">
-      <button class="stx${visited[e.news_url] ? ' on' : ''}" data-k="${esc(e.news_url)}">${visited[e.news_url] ? '参' : ''}</button>
-      <div class="body"><div class="d">${esc(e.event_date || e.date_text)}</div>
-      <a href="${esc(e.news_url)}" target="_blank" rel="noopener">${esc(e.name)}</a>
-      ${e.status ? '<span class="cx">中止</span>' : ''}
-      ${(e.event_date || '') > TODAY ? `<button class="icsb" data-k="${e.event_date}" data-t="${esc(e.name)}" data-u="${esc(e.news_url)}">📅</button>` : ''}</div></div>`;
-  const oneRow = e => `<div class="ev">
-      <button class="stx${stopStamped(e) ? ' on' : ''}" data-stop="${esc(stopKey(e))}"${visited['oneman:' + e.tn] && !visited[stopKey(e)] ? ' title="已在公演史標記整場"' : ''}>${stopStamped(e) ? '参' : ''}</button>
-      <div class="body"><div class="d">${esc(e.date)}・${esc(e.venue)}</div>
-      <a href="${ROUTES.concerts ? `${ROUTES.concerts}#c${e.tn}` : esc(e.news_url)}"${ROUTES.concerts ? '' : ' target="_blank" rel="noopener"'}>${esc(e.tour)}</a>
-      <a href="${esc(e.news_url)}" target="_blank" rel="noopener" style="color:var(--dim);margin-left:6px">news↗</a></div></div>`;
   sideItems = [];
   if (oneEvs.length) {
     sideItems.push(`<div class="sgh">♪ 公演 ×${oneEvs.length}</div>`);
@@ -443,6 +498,8 @@ function openPref(p) {
   }
   sideTitle = `<h3>${p}（${all.length} 場）</h3>`;
   renderSidePage();
+  // 手機單欄: 清單在地圖下面, 展開時露出來
+  if (side.getBoundingClientRect().top > innerHeight - 120) side.scrollIntoView({ block: 'nearest' });
 }
 function renderSidePage() {
   const pages = Math.max(1, Math.ceil(sideItems.length / PAGE_SIZE));
@@ -465,6 +522,8 @@ function renderSidePage() {
   if (nx) nx.onclick = flip(1, 'pgNext', 'pgPrev');
 }
 side.addEventListener('click', e => {
+  const pb = e.target.closest('.pf');
+  if (pb) return openPref(pb.dataset.p);
   const ib = e.target.closest('.icsb');
   if (ib) {
     const d = ib.dataset.k.replace(/-/g, '');
@@ -485,14 +544,33 @@ side.addEventListener('click', e => {
   renderMap();
   updateStats();
   if (selPref) { const keep = sidePage; openPref(selPref); sidePage = keep; renderSidePage(); }
+  else renderRecent();
   // 側欄重畫過: 焦點放回剛剛按的那顆章 (不然鍵盤蓋完章焦點掉回頁首)
   const attr = b.dataset.stop ? 'data-stop' : 'data-k';
   side.querySelector(`.stx[${attr}="${CSS.escape(k)}"]`)?.focus();
 });
 renderMap();
+renderRecent();
 updateStats();
-
-const TODAY = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // JST 基準
+// 地圖寬度變了 (轉向、拉視窗): 數字要維持 12px, 重畫一次
+{
+  let w = mapEl.clientWidth;
+  new ResizeObserver(() => { if (mapEl.clientWidth !== w) { w = mapEl.clientWidth; if (!playing) renderMap(); } }).observe(mapEl);
+}
+// 手機上小縣 (東京、大阪) 只有幾 px, 手指點不到: 點在縣外面、或沒有場次的縣上, 算點到 24px 以內最近的有場次的縣
+mapEl.addEventListener('click', e => {
+  if (e.target.closest('.tile.hit')) return;
+  const svgEl = mapEl.querySelector('svg');
+  if (!svgEl) return;
+  const m = svgEl.getScreenCTM();
+  let best = null, bd = 24;
+  for (const t of mapEl.querySelectorAll('.tile.hit')) {
+    const p = JAPAN.prefs[t.dataset.p];
+    const d = Math.hypot(p.cx * m.a + m.e - e.clientX, p.cy * m.d + m.f - e.clientY);
+    if (d < bd) { bd = d; best = t.dataset.p; }
+  }
+  if (best) openPref(best);
+});
 
 /* ④ 足跡の旅:按時間點亮縣 */
 for (const [id, key] of [['lyOne', 'one'], ['lyApp', 'app']])
@@ -500,7 +578,7 @@ for (const [id, key] of [['lyOne', 'one'], ['lyApp', 'app']])
     layers[key] = !layers[key];
     this.setAttribute('aria-pressed', this.classList.toggle('on'));
     if (playing) stopPlay();
-    if (selPref) openPref(selPref); else renderMap();
+    if (selPref) openPref(selPref); else { renderMap(); renderRecent(); }
     renderFacts();
   };
 
@@ -524,6 +602,8 @@ playBtn.onclick = () => {
   playing = true;
   playBtn.textContent = '■ 停止';
   selPref = null;
+  sidePage = 0;
+  renderRecent();
   let i = 0;
   const cum = {};
   timer = setInterval(() => {

@@ -159,7 +159,7 @@ async function mapState(page: Page) {
     const hits = [...document.querySelectorAll('#map .tile.hit')].map((t) => (t as HTMLElement).dataset.p!);
     const nums = [...document.querySelectorAll('#map text.tnum')].reduce((n, t) => n + Number(t.textContent), 0);
     const facts = document.getElementById('facts')!.textContent!;
-    const nPref = Number(/・(\d+)縣/.exec(facts)?.[1] ?? NaN);
+    const nPref = Number(/・(\d+) 縣/.exec(facts)?.[1] ?? NaN);
     return { hits, nums, nPref };
   });
 }
@@ -185,7 +185,7 @@ test('足跡: 關掉出演圖層, 地圖、清單、縣數一起變; 打開回�
   // 關掉出演: 只剩公演站
   await page.locator('#lyApp').click();
   await expect(page.locator('#lyApp')).not.toHaveClass(/\bon\b/);
-  await expect(page.locator('#side h3')).toContainText(`(${tokyoOne} 場)`);
+  await expect(page.locator('#side h3')).toContainText(`（${tokyoOne} 場）`);
   await expect(page.locator('#side .sgh')).toHaveCount(1);
   const oneOnly = await mapState(page);
   expect(oneOnly.hits.length).toBeLessThan(all.hits.length);
@@ -197,7 +197,7 @@ test('足跡: 關掉出演圖層, 地圖、清單、縣數一起變; 打開回�
   // 打開回來: 全部回到一開始的樣子
   await page.locator('#lyApp').click();
   await expect(page.locator('#lyApp')).toHaveClass(/\bon\b/);
-  await expect(page.locator('#side h3')).toContainText(`(${tokyoAll} 場)`);
+  await expect(page.locator('#side h3')).toContainText(`（${tokyoAll} 場）`);
   await expect(page.locator('#map .tile.hit[data-p="東京"] title')).toHaveText(`東京・${tokyoAll} 場`);
   expect(await mapState(page)).toEqual(all);
   expect(errors).toEqual([]);
@@ -211,10 +211,10 @@ test('足跡: 兩層都關掉, 清單空掉、0縣; 再打開一層就回來', a
   await expect(page.locator('#side h3')).toContainText('東京');
   await page.locator('#lyApp').click();
   await page.locator('#lyOne').click();
-  await expect(page.locator('#side h3')).toContainText('(0 場)');
+  await expect(page.locator('#side h3')).toContainText('（0 場）');
   await expect(page.locator('#side .ev')).toHaveCount(0);
   await expect(page.locator('#map .tile.hit')).toHaveCount(0);
-  await expect(page.locator('#facts')).toContainText('0縣');
+  await expect(page.locator('#facts')).toContainText('0 縣');
   await page.locator('#lyOne').click();
   await expect(page.locator('#side .ev').first()).toBeVisible();
   expect((await mapState(page)).nPref).toBeGreaterThan(0);

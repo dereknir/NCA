@@ -259,9 +259,10 @@ test('足跡: 地圖 Tab 得到、方向鍵換縣有焦點框、Enter 打開、�
   await expect(page.locator('#sideNav .pg')).toContainText('2 /');
   expect(await page.evaluate(() => document.activeElement!.closest('#sideNav') !== null)).toBe(true);
 
-  // Esc 收起: 側欄回到提示, 焦點回東京
+  // Esc 收起: 側欄回到近期場次 (手機單欄這時不顯示), 焦點回東京
   await page.keyboard.press('Escape');
-  await expect(page.locator('#side .ph')).toBeVisible();
+  await expect(page.locator('#side')).toHaveClass(/\bidle\b/);
+  await expect(page.locator('#side h3')).toHaveText('近期場次');
   expect((await active(page)).p).toBe('東京');
   await expect(page.locator('#map .tile[data-p="東京"]')).toHaveAttribute('aria-pressed', 'false');
 
