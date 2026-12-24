@@ -7,8 +7,8 @@
  * 資訊 (chips) 不加框, 排成一行淡色字, 才看得出跟按鈕不一樣; 動作那排只放要去別頁的, 主按鈕永遠排第一個。
  * 用法: <PageHero slot="hero" planet="earth" title="日文歌翻譯" desc="…" chips={[['51/51', '已翻譯']]} />
  * variant: page (預設) / tool (收成一條, 工具頁) / song (封面 + 資訊, 背景是封面馬賽克)
- * compact: 內容才是主角的頁 (完整 Live 播放、運作方式) 標題區壓矮, 一打開就看得到內容; 列表頁保留大的星空跟行星
- * width 要跟 BaseLayout 的 width 一樣, 左緣才會對齊內文。
+ * compact: 內容才是主角的頁 (完整 Live 播放) 標題區壓矮, 一打開就看得到內容; 其他頁保留大的星空跟行星
+ * 標題區的寬度每一頁都跟頁首一樣 (樣式固定), width 只有播放器頁的 stage 有作用 (頁首跟著變寬)。
  * orb={false} 不畫行星, 改用 slot="aside" 放自己的東西 (Live 頁的雷達)。
  */
 import { PLANETS, NAV_GROUPS } from '../config';
@@ -79,7 +79,7 @@ const acts = actions.toSorted((a, b) => Number(!!b.primary) - Number(!!a.primary
       {desc && <p class="sh-desc">{desc}</p>}
       <slot />
       {chips.length > 0 && (
-        <p class="sh-facts">{chips.map(([num, label, href], i) => <>{i > 0 && <i aria-hidden="true">·</i>}{href ? <a href={href}><b>{num}</b>{label}</a> : <span>{label ? <><b>{num}</b>{label}</> : num}</span>}</>)}</p>
+        <p class="sh-facts sh-facts--wrap">{chips.map(([num, label, href], i) => <span class="sh-fact">{i > 0 && <i aria-hidden="true">·</i>}{href ? <a href={href}><b>{num}</b>{label}</a> : (label ? <><b>{num}</b>{label}</> : num)}</span>)}</p>
       )}
       {tags.length > 0 && (
         <ul class="sh-hero-tags" aria-label="技術">{tags.map(t => <li class="sh-tag">{t}</li>)}</ul>

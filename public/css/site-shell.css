@@ -164,7 +164,8 @@
   --sh-w: 1024px;
 }
 
-/* 內容寬度: 列表/工具 1024, 閱讀 896, 播放器 1280 (只有完整 Live)。hero 跟內文用同一個 wrap, 左緣永遠對齊 */
+/* 內容寬度: 列表/工具 1024, 閱讀 896, 播放器 1280 (只有完整 Live)。
+   標題區不跟內文走: 每一頁都跟頁首同寬 (1024; 播放器頁頁首、標題區都是 1280), 站名、路徑、標題的左緣在每一頁都是同一條線 */
 /* 置中: 外面的寬度跟內容寬度一奇一偶時, margin: auto 算出來是 .5px, 整頁像素字都落在半格上糊掉。
    內容寬度補 0~2px 跟外面同奇偶 → 左緣一定是整數 px。要包 @supports: 式子裡有 var(), 不認 mod() 的舊瀏覽器解析時不會丟掉這條,
    算值時才失效 → 退成 max-width: none (整頁撐滿), 不會用前面那條 */
@@ -188,6 +189,7 @@ main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用�
   border-bottom: 1px solid rgb(255 255 255 / .06); view-transition-name: sh-header;
   font-family: var(--sh-px); color: var(--sh-ink); }
 .sh-hd .sh-wrap { --sh-w: 1024px; display: flex; align-items: center; height: 100%; gap: 14px; }
+body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /* 播放器頁: 頁首跟舞台同寬 */
 .sh-hd a { color: inherit; text-decoration: none; }
 .sh-logo { font-size: 24px; white-space: nowrap; }
 .sh-logo:hover { color: var(--sh-gold); }
@@ -229,7 +231,10 @@ main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用�
 }
 
 /* ---------- hero ----------
-   骨架固定: shell 提示 (路徑) / 標題 / 一句說明 / 數字 chip / 動作。右邊一顆像素行星 */
+   骨架固定: shell 提示 (路徑) / 標題 / 一句說明 / 數字 chip / 動作。右邊一顆像素行星。
+   內容從上往下排, 上緣固定: 提示列、標題在每一頁都落在同一個高度, 說明多寡只影響下面 (切頁時標題不會跳)。
+   兩種高度: 一般 (上緣 64px, 標題 36px; 手機 72px / 24px) 跟矮版 (--compact / --slim, 上緣 28px, 標題 24px; 手機 20px / 24px)。
+   標題字級只用 36 / 24 (12 格像素字的整數倍) */
 .sh-hero { position: relative; overflow: hidden; isolation: isolate; color: var(--sh-ink);
   display: flex; flex-direction: column;
   min-height: clamp(260px, 38vh, 360px);   /* 最小高度, 字放大或說明比較長的時候往下長, 不會被切掉 */
@@ -237,17 +242,19 @@ main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用�
 .sh-hero--tool { min-height: 220px; }
 .sh-hero-bg { position: absolute; inset: 0; z-index: -1; view-transition-name: sh-hero-bg; }
 .sh-hero-bg canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
-.sh-hero-inner { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
-  padding-bottom: 32px; }
+.sh-hero-inner { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-start;
+  padding-top: 64px; padding-bottom: 32px; --sh-w: 1024px; }
+.sh-hero-inner.sh-wrap--stage { --sh-w: 1280px; }
 .sh-hero-text { max-width: calc(100% - 220px); }
-.sh-prompt { font: 12px var(--sh-px); letter-spacing: 0; color: var(--sh-ink2); white-space: pre-wrap; word-break: break-all; }
+/* 提示列只佔一行: 放不下就在尾巴 (指令那段) 收成「…」, 不從字中間折到第二行 (折了標題也會被往下推) */
+.sh-prompt { font: 12px var(--sh-px); letter-spacing: 0; color: var(--sh-ink2); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .sh-prompt .u { color: rgb(var(--sh-accent)); }
 .sh-prompt .pa { color: var(--sh-gold); }
 .sh-prompt :is(nav, ol, li) { display: inline; margin: 0; padding: 0; list-style: none; }   /* 麵包屑排成一行, 看起來還是一條指令 */
 .sh-prompt .cmd::after { content: ''; display: inline-block; width: .6em; height: 1em; margin-left: 4px; vertical-align: -2px;
   background: var(--sh-ink); animation: sh-blink 1.1s steps(2) infinite; }
 @keyframes sh-blink { 50% { opacity: 0; } }
-/* 標題字級跟著版型變 (36 / 28 / 24 / 22px): 字距照 .1em 算、四捨五入到整數 px (不認 round() 的舊瀏覽器用前面那條) */
+/* 標題字級 36px (矮版、手機 24px): 字距照 .1em 算、四捨五入到整數 px (不認 round() 的舊瀏覽器用前面那條) */
 .sh-title { font: 400 36px/1.25 var(--sh-px); letter-spacing: .1em; letter-spacing: round(.1em, 1px); margin: 12px 0 8px; color: #fff;
   text-shadow: 0 2px 0 rgb(0 0 0 / .55); view-transition-name: sh-title; text-wrap: balance; }
 .sh-title:lang(ja) { font-family: var(--sh-pxja); letter-spacing: 1px; }
@@ -258,6 +265,12 @@ main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用�
 .sh-facts b { font-weight: 400; color: rgb(var(--sh-accent)); margin-right: 4px; }
 .sh-facts i { font-style: normal; color: var(--sh-ink3); margin: 0 7px; }   /* 原本 .6em = 7.2px, 分隔點後面整排字都落在小數位置 */
 .sh-facts > span, .sh-facts > a { white-space: nowrap; }   /* 一個項目不要從中間折行 (yt-dlp 會被拆成 yt- / dlp) */
+/* .sh-facts--wrap: 分隔點包在後面那個項目裡 (<span class="sh-fact"><i>·</i>…</span>), 折行時分隔點不會掉在行首。
+   每個項目前面留 20px 放分隔點, 整排往左拉 20px 再把那 20px 剪掉 → 每一行第一個項目的分隔點都落在剪掉的那一段, 字的左緣照樣對齊 */
+.sh-facts--wrap { display: flex; flex-wrap: wrap; margin-left: -20px; clip-path: inset(0 0 0 20px); }
+.sh-facts--wrap > .sh-fact { white-space: nowrap; }
+.sh-facts--wrap > .sh-fact > i { display: inline-block; width: 20px; margin: 0; text-align: center; }
+.sh-facts--wrap > .sh-fact:first-child { padding-left: 20px; }
 .sh-facts a { color: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
 .sh-facts a:hover { color: var(--sh-gold); text-decoration-style: solid; }
 /* 提示列的路徑: 有頁面的那段可以點 (點狀底線, 滑過去變實線、變亮) */
@@ -286,10 +299,10 @@ a.sh-chip:hover { border-color: var(--sh-gold); }
   width: 192px; height: 192px; image-rendering: pixelated; filter: drop-shadow(0 0 40px rgb(var(--sh-accent) / .35));
   view-transition-name: sh-orb; pointer-events: none; }
 .sh-hero--tool .sh-orb { width: 120px; height: 120px; }
-/* 矮版: 內容才是主角的頁, 標題區只留一小條 (路徑、標題、說明、按鈕都在, 字小一點、行星小一顆) */
+/* 矮版: 內容才是主角的頁 (完整 Live 的播放頁), 標題區只留一小條 (路徑、標題、說明、按鈕都在, 字小一點、行星小一顆) */
 .sh-hero--compact { min-height: 0; }
 .sh-hero--compact .sh-hero-inner { padding-top: 28px; padding-bottom: 20px; }
-.sh-hero--compact .sh-title { font-size: 28px; margin: 14px 0 10px; }   /* 壓矮只縮外面的留白, 行與行之間照樣留呼吸 */
+.sh-hero--compact .sh-title { font-size: 24px; margin: 14px 0 10px; }   /* 壓矮只縮外面的留白, 行與行之間照樣留呼吸 */
 .sh-hero--compact .sh-desc { font-size: 1rem; line-height: 1.75; }
 .sh-hero--compact .sh-hero-text { max-width: calc(100% - 140px); }   /* 小行星縮成 96px, 不用再讓出 220px */
 body:has(.sh-hero--compact) .sh-main { padding-top: 12px; }   /* 壓矮的標題區下面直接接內容, 不要再空一大段 */
@@ -298,10 +311,14 @@ body:has(.sh-hero--compact) .sh-main { padding-top: 12px; }   /* 壓矮的標題
 .sh-hero--compact .sh-row { margin-top: 20px; }
 .sh-hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
 .sh-hero--compact .sh-orb { width: 96px; height: 96px; }
+/* 滿版工具頁 (星圖) 的矮版: 上緣、標題的位置跟 --compact 一樣 */
+.sh-hero--slim { min-height: 0; }
+.sh-hero--slim .sh-hero-inner { padding-top: 28px; padding-bottom: 20px; }
+.sh-hero--slim .sh-title { font-size: 24px; margin: 14px 0 10px; }
+.sh-hero--slim .sh-orb { width: 96px; height: 96px; }
 @media (max-width: 760px) {
-  .sh-hero { min-height: 240px; }
-  .sh-hero-inner { flex: none; }   /* 手機: 內容從上面排下來, 多的高度留在下面 */
-  .sh-hero-inner { padding-top: 72px; }
+  .sh-hero, .sh-hero--tool { min-height: 0; }   /* 手機: 標題區多高由內容決定, 只有標題的頁下面不留一段空的 */
+  .sh-hero-inner { flex: none; padding-top: 72px; }
   .sh-hero-text { max-width: none; }
   .sh-orb { width: 72px; height: 72px; top: 20px; translate: 0 0; right: 16px; }
   .sh-prompt { padding-right: 84px; }   /* 右上角的小行星: 路徑長的時候先換行, 不要壓到 */
@@ -310,12 +327,10 @@ body:has(.sh-hero--compact) .sh-main { padding-top: 12px; }   /* 壓矮的標題
   .sh-hero--tool .sh-orb { width: 64px; height: 64px; }
   .sh-title { font-size: 24px; }
   .sh-desc { font-size: 1rem; }
-  .sh-hero--compact { min-height: 0; }
-  .sh-hero--compact .sh-hero-inner { padding-top: 20px; padding-bottom: 16px; }
+  .sh-hero--compact .sh-hero-inner, .sh-hero--slim .sh-hero-inner { padding-top: 20px; padding-bottom: 16px; }
   .sh-hero--compact .sh-hero-text { max-width: none; }
-  .sh-hero--compact .sh-title { font-size: 22px; }
-  .sh-hero--compact .sh-orb { width: 48px; height: 48px; top: 14px; }
-  .sh-hero--compact .sh-prompt { padding-right: 60px; }
+  .sh-hero--compact .sh-orb, .sh-hero--slim .sh-orb { width: 48px; height: 48px; top: 14px; }
+  .sh-hero--compact .sh-prompt, .sh-hero--slim .sh-prompt { padding-right: 60px; }
 }
 
 /* 歌曲內頁: 封面 + 資訊, 背景是封面縮成 24×24 的馬賽克 */
@@ -324,7 +339,7 @@ body:has(.sh-hero--compact) .sh-main { padding-top: 12px; }   /* 壓矮的標題
 .sh-hero--song .sh-hero-bg::after { content: ''; position: absolute; inset: 0;
   background: linear-gradient(90deg, var(--sh-bg) 0%, rgb(10 10 21 / .75) 45%, rgb(10 10 21 / .35)),
               linear-gradient(180deg, transparent 50%, var(--sh-bg)); }
-.sh-hero--song .sh-hero-inner { flex-direction: row; align-items: flex-end; justify-content: flex-start; gap: 28px; padding-top: 40px; }
+.sh-hero--song .sh-hero-inner { flex-direction: row; align-items: flex-start; justify-content: flex-start; gap: 28px; padding-top: 40px; }   /* 字跟封面的上緣對齊: 每首歌的路徑、歌名都在同一個高度 */
 .sh-hero--song .sh-hero-text { max-width: none; flex: 1; min-width: 0; }
 .sh-cover { width: 224px; aspect-ratio: 1; flex: none; object-fit: cover; border: 2px solid rgb(255 255 255 / .15);
   filter: drop-shadow(6px 6px 0 rgb(0 0 0 / .5)); }
@@ -480,11 +495,12 @@ a.sh-card:hover, a.sh-card:focus-visible { border-color: var(--sh-gold); transla
 .sh-tbl a[hidden] { display: none; }
 /* 靜態頁: body 可能是置中的 flex 欄 (ガチャ) 或滿版工具 (星圖) */
 .sh-hd, .sh-hero { flex-shrink: 0; align-self: stretch; }
-.sh-hero--slim { min-height: 150px; }
-.sh-hero--slim .sh-hero-inner { padding-bottom: 18px; }
-.sh-hero--slim .sh-title { font-size: 24px; margin: 8px 0 0; }
-.sh-hero--slim .sh-orb { width: 96px; height: 96px; }
 .sh-wrap--full { max-width: none; }
+/* 內文滿版的頁, 標題區還是跟頁首同寬 */
+.sh-hero-inner.sh-wrap--full { max-width: calc(var(--sh-w) + 48px); }
+@supports (width: mod(3px, 2px)) {
+  .sh-hero-inner.sh-wrap--full { max-width: calc(var(--sh-w) + 48px + mod(100% - var(--sh-w) - 48px, 2px)); }
+}
 /* 滿版工具頁 (星圖) 左下角有圖例: 提示鈕收起來, 按 / 一樣叫得出指令列 */
 [data-sh-pill="off"] .sh-cli:not(.open) { display: none; }
 
