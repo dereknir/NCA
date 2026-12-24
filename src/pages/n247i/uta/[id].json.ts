@@ -6,10 +6,21 @@ import lyrics from '../../../../data/lyrics.json';
 import data from '../../../data/full_live.json';
 import { summary, type FLSong } from '../../../lib/fullLive';
 
-// markdown → 純文字段落 (粗體 / 連結 / 標籤拿掉, 空行分段)
+// markdown → 純文字段落 (粗體 / 連結 / 標籤拿掉, 空行分段)。清單的每一項自己一段, 開頭的「-」換成「・」; 引言的「>」拿掉
 const plain = (md: string) => md
-  .replace(/<[^>]+>/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*|__|\*|`/g, '')
-  .split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, '').trim()).filter(p => p && !/^(-{3,}|#)/.test(p));
+  .replace(/<[^>]+>/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+  .split(/\n\s*\n/).flatMap(block => {
+    const out: string[] = [];
+    let item = false;
+    for (const raw of block.split('\n')) {
+      const m = raw.match(/^\s*[-*+]\s+(.*)$/), line = (m ? m[1] : raw.replace(/^\s*>\s?/, '')).trim();
+      if (m) { out.push('・' + line); item = true; }
+      else if (out.length && (!item || /^\s/.test(raw))) out[out.length - 1] += line;   // 同一段 (或清單項目縮排的續行) 接在後面
+      else { out.push(line); item = false; }
+    }
+    return out;
+  })
+  .map(p => p.replace(/\*\*|__|\*|`/g, '').trim()).filter(p => p && p !== '・' && !/^(-{3,}|#)/.test(p));
 
 export async function getStaticPaths() {
   return (await getCollection('translations')).map(t => ({ params: { id: t.id }, props: { t } }));
