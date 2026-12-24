@@ -31,8 +31,10 @@
   @media (max-width:900px){#app{grid-template-columns:1fr}}
   .panel{background:var(--panel);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.45)}
 
-  /* 舞台 */
-  #stagePanel{padding:16px;display:flex;flex-direction:column;align-items:center;position:relative;min-height:560px;container:stage/inline-size}
+  /* 舞台: 機台跟抽到的東西疊在同一格, 面板的高度跟著比較高的那個長 (不另外捲) */
+  #stagePanel{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);min-height:560px;container:stage/inline-size;scroll-margin:64px 0 12px}
+  #play,#hero{grid-area:1/1}
+  #play{display:flex;flex-direction:column;align-items:center}
   /* 機台: 場景 160×148, CSS 放大 3 倍 (舞台窄就 2 倍) */
   #machine{margin-top:auto;cursor:default;max-width:calc(100% + 32px);width:480px;height:auto;--mpx:3px}
   @container stage (width < 448px){#machine{width:320px;--mpx:2px}}
@@ -52,10 +54,10 @@
   .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.pri{background:var(--gold);border-color:var(--gold);color:#0a0a15}
-  #stagePanel:has(#hero.show) :is(#machine,#hint,#status){visibility:hidden}
+  #stagePanel:has(#hero.show) #play{visibility:hidden}
 
-  /* 抽到的東西: 蓋在舞台上 */
-  #hero{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;gap:10px;padding:16px;background:var(--panel);overflow:auto}
+  /* 抽到的東西: 換掉機台 */
+  #hero{display:none;flex-direction:column;align-items:center;gap:10px}
   #hero.show{display:flex}
   /* 轉盤墊一張米白的紙卡: 小物的接地影 (#ddd5c7) 是照淺色底畫的, 深色的小物也要靠淺底才看得出輪廓。
      邊框算在外面 (content-box), 畫布維持 256px, 拖的距離換算角度才不會變 */
@@ -64,12 +66,12 @@
   .spin:active{cursor:grabbing}
   .tag{font-size:12px;letter-spacing:1px;min-height:16px;text-align:center}
   .tag.new{color:var(--gold)}
-  .tag.coin{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .tag.coin{display:flex;align-items:center;justify-content:center;gap:6px;line-height:24px}
   /* 撥片: 往上拋、照重力落回來, 再小彈一下 (位置照拋物線取樣, 一格一格跳) */
-  .tag .toss{width:64px;height:64px;animation:toss .6s steps(1,end) both}
-  @keyframes toss{0%{transform:translateY(0)}9%{transform:translateY(-13px)}18%{transform:translateY(-22px)}27%{transform:translateY(-27px)}
-    36%{transform:translateY(-28px)}45%{transform:translateY(-25px)}54%{transform:translateY(-18px)}63%{transform:translateY(-7px)}
-    72%{transform:translateY(0)}81%{transform:translateY(-5px)}90%{transform:translateY(-3px)}100%{transform:translateY(0)}}
+  .tag .toss{width:24px;height:24px;animation:toss .5s steps(1,end) both}
+  @keyframes toss{0%{transform:translateY(0)}9%{transform:translateY(-5px)}18%{transform:translateY(-9px)}27%{transform:translateY(-11px)}
+    36%{transform:translateY(-12px)}45%{transform:translateY(-11px)}54%{transform:translateY(-8px)}63%{transform:translateY(-3px)}
+    72%{transform:translateY(0)}81%{transform:translateY(-2px)}90%{transform:translateY(-1px)}100%{transform:translateY(0)}}
   @media (prefers-reduced-motion:reduce){.tag .toss{animation:none}}
   .info{max-width:420px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
   .info h2{font-size:24px;line-height:32px;font-weight:400;letter-spacing:2px}
@@ -146,13 +148,15 @@
 
 <main id="app">
   <section id="stagePanel" class="panel">
-    <canvas id="machine" class="px" width="160" height="148" tabindex="0" role="button" aria-label="轉動旋鈕抽一次（演出中再按一次可跳過）"></canvas>
-    <div id="hint" role="status">載入中…</div>
-    <button id="retry" class="btn" type="button" hidden>再試一次</button>
-    <div id="status">
-      <span>今天還能抽<b class="n" id="stock">–</b>次</span>
-      <span id="coins"><img class="px" src="/gacha/art/coin-pick-24.png" alt="撥片" width="24" height="24">× <b class="n" id="coinN">0</b></span>
-      <button id="coinBtn" class="btn" type="button" disabled>用撥片指定一首歌</button>
+    <div id="play">
+      <canvas id="machine" class="px" width="160" height="148" tabindex="0" role="button" aria-label="轉動旋鈕抽一次（演出中再按一次可跳過）"></canvas>
+      <div id="hint" role="status">載入中…</div>
+      <button id="retry" class="btn" type="button" hidden>再試一次</button>
+      <div id="status">
+        <span>今天還能抽<b class="n" id="stock">–</b>次</span>
+        <span id="coins"><img class="px" src="/gacha/art/coin-pick-24.png" alt="撥片" width="24" height="24">× <b class="n" id="coinN">0</b></span>
+        <button id="coinBtn" class="btn" type="button" disabled>用撥片指定一首歌</button>
+      </div>
     </div>
     <div id="hero" aria-live="polite">
       <canvas id="heroSpin" class="spin px" width="256" height="256" role="img" aria-label=""></canvas>
@@ -380,8 +384,9 @@ function fillInfo(box, o, tag) {
   const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; if (text != null) e.textContent = text; box.appendChild(e); return e; };
   if (tag) {
     const p = el('p', 'tag' + (tag.new ? ' new' : '') + (tag.coin ? ' coin' : ''));
-    if (tag.coin) { const i = new Image(64, 64); i.src = '/gacha/art/coin-pick-64.png'; i.alt = ''; i.className = 'px toss'; p.append(i); }
-    p.append(tag.text);
+    // 重複: 跟「重複」同一行放一片撥片 (跟機台下的撥片數同一張圖)
+    if (tag.coin) { const i = new Image(24, 24); i.src = '/gacha/art/coin-pick-24.png'; i.alt = '撥片'; i.className = 'px toss'; p.append('重複', i, '× 1'); }
+    else p.append(tag.text);
   }
   el('h2', null, o.name).id = box.id === 'heroInfo' ? 'heroName' : 'itemName';
   const song = el('p', 'song');
@@ -425,11 +430,13 @@ async function drawOne(choice = null) {
   setScene({ ...SCENE0 });
   const s = SONG.get(r.o.song);
   const tag = r.completed ? { new: true, text: `〈${s.title}〉已收齊` }
-            : r.dup ? { coin: true, text: '重複，獲得撥片 ×1' } : { new: true, text: 'NEW' };
+            : r.dup ? { coin: true } : { new: true, text: 'NEW' };
   fillInfo($('heroInfo'), r.o, tag);
   $('heroSpin').setAttribute('aria-label', `${r.o.name} 的 360 度轉盤`);
   heroSpin.load(r.o.id, 3.2);
   $('hero').classList.add('show');
+  // 面板長高之後整塊捲進畫面 (已經看得到就不動), 「收進收藏冊」不會落在畫面外
+  $('stagePanel').scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   $('heroOk').focus({ preventScroll: true });
   mCv.classList.remove('busy');
   skip = false;
