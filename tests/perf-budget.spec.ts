@@ -44,13 +44,17 @@ export const BUDGETS: Record<string, Budget> = {
   about: budget('/about/',                        { js: 18,  font: 250,  total: 315,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258 → 改成「關於本站」後 13 / 224 / 281
   how: budget('/about/how-nca-works/',          { js: 19,  font: 320,  total: 510,  cls: 0.05 }), // 14 / 282 / 451 / 0 (流程圖與標注工具截圖都在這頁)
   // 星圖: HTML 原檔 ~300 KB (星點資料直接內嵌)。d3 只留用到部分之後 JS 102 → 41、總量 424 → 363 (N27)。
-  'star-map': budget('/star-map/',                   { js: 46,  font: 40,  total: 210,  cls: 0.05 }), // 41 / 222 / 363 / 0.003 → N74 像素字每頁小檔後 26 / 179
+  // 內容的字 (星座名、圖例、歌詞) 從系統字改成站上的像素字: 資料放 application/json, 裡面的字收進這頁的小檔 (2000 字左右, 76 KB),
+  // 滑過星星、釘選都不用再抓別的字型。
+  'star-map': budget('/star-map/',                   { js: 46,  font: 90,  total: 270,  cls: 0.05 }), // 41 / 222 / 363 / 0.003 → N74 像素字每頁小檔後 26 / 179 → 內容改像素字後 77 / 236
   // CLS 以前桌機 0.079: 天體 canvas 的 left/top 要等第一個 rAF frame() 才設, 在那之前先被排版在 (0,0)。
   // 現在 script 結尾先 placeBodies() 一次, 第一次排版就在定位上。剩下的是行星每幀公轉 (left/top) 的零頭。
   galaxy: budget('/galaxy/',                       { js: 5,   font: 460,  total: 500,  cls: 0.05 }), // 0 / 409 / 439 / 0.001
-  kwic: budget('/kwic/',                         { js: 15,  font: 200,  total: 380,  cls: 0.05 }), // 10.5 / 370 / 524 / 0 → N74 像素字每頁小檔後 174 / 334
+  // 內容改成站上的像素字 (輸入框是 16 格的點陣字, 多一個小檔)。語料的字不收進小檔: 搜尋出結果時才從全站大檔補 (這裡量的是剛開頁)
+  kwic: budget('/kwic/',                         { js: 15,  font: 210,  total: 390,  cls: 0.05 }), // 10.5 / 370 / 524 / 0 → N74 像素字每頁小檔後 174 / 334 → 內容改像素字後 183 / 348
   // d3 只留這頁用到的部分 (力導向 + 拖曳 + select + max): JS 102 → 23 KB
-  'lyric-universe': budget('/lyric-universe/',               { js: 28,  font: 210,  total: 290,  cls: 0.05 }), // 22.9 / 370 / 437 / 0 → N74 像素字每頁小檔後 182 / 257
+  // 內容改成站上的像素字: 資料放 application/json, 專輯名、詞、例句的字收進這頁的小檔 (16 → 44 KB)
+  'lyric-universe': budget('/lyric-universe/',               { js: 28,  font: 220,  total: 310,  cls: 0.05 }), // 22.9 / 370 / 437 / 0 → N74 像素字每頁小檔後 182 / 257 → 內容改像素字後 195 / 272
   // N43: 公演史 (排程會重產)、扭蛋、年度回顧、標籤頁、番外。量法同上, 2026-11-27 develop (三次一樣)。
   // 年度回顧字型 849 已經超過 target 680 (一頁把整年的歌名 / 歌詞摘句都放上去, 要載的字型分包多), 先只擋再變胖。
   timeline: budget('/live/timeline/',              { js: 16,  font: 255,  total: 320,  cls: 0.05 }), // 10.9 / 539 / 588 / 0.002 → N74 像素字每頁小檔後 227 / 284
