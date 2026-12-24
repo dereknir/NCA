@@ -152,8 +152,23 @@ export async function drawTicket(cv: HTMLCanvasElement, o: TicketOpts) {
   if (o.mark === 'lyric' && o.hook) {
     g.save();
     g.translate(60, 150); g.rotate(-7 * Math.PI / 180);
-    const row = (o.hook + '　').repeat(Math.ceil(90 / (o.hook.length + 1)));
-    for (let i = 0; i < 14; i++) text(g, row, (i % 3) * -70, i * 30, 17, { ls: 3, color: C.micro });
+    const row = [...(o.hook + '　').repeat(Math.ceil(90 / (o.hook.length + 1)))];
+    // 底紋一個字一個字印: 會壓到小字的 (¥0 那一行、最下面発券 / 票號 / 聲明那一排) 整個字不印, 小字底下留白
+    const KEEP_OUT = [[196, 342, 372, 372], [130, 454, 1000, 488]];   // 票紙座標 [x0, y0, x1, y1]
+    const cos = Math.cos(-7 * Math.PI / 180), sin = Math.sin(-7 * Math.PI / 180);
+    const adv = new Map<string, number>();
+    for (const ch of new Set(row)) adv.set(ch, measure(g, ch, 17, 3));
+    for (let i = 0; i < 14; i++) {
+      let cx = (i % 3) * -70;
+      const cy = i * 30;
+      for (const ch of row) {
+        const w = adv.get(ch)!;
+        // 這個字在票紙上佔的範圍 (中心轉回票紙座標, 四邊各留半個字)
+        const mx = cx + w / 2, my = cy - 6, px = 60 + mx * cos - my * sin, py = 150 + mx * sin + my * cos;
+        if (!KEEP_OUT.some(([x0, y0, x1, y1]) => px > x0 - 10 && px < x1 + 10 && py > y0 - 10 && py < y1 + 10)) text(g, ch, cx, cy, 17, { ls: 3, color: C.micro });
+        cx += w;
+      }
+    }
     g.restore();
   } else halftone(g, '247', 190, 160, 78, 30, 8, C.dot);
 
