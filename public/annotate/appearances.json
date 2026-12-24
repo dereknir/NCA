@@ -1,6 +1,6 @@
 {
   "meta": {
-    "total": 73,
+    "total": 72,
     "unregistered": 0,
     "source": "live/data/nishina_live_events.json appearance + news 未登記的出演"
   },
@@ -86,7 +86,7 @@
       "news_url": "https://nishina247.jp/news/1906/"
     },
     {
-      "name": "第66回「新大祭」 - 2025.10.19 （新潟）",
+      "name": "第66回「新大祭」（新潟）",
       "date": "2025-10-19",
       "news_url": "https://nishina247.jp/news/1875/"
     },
@@ -131,7 +131,7 @@
       "news_url": "https://nishina247.jp/news/1393/"
     },
     {
-      "name": "FM802 35th ANNIVERSARY“Be FUNKY!!” ROCK FESTIVAL RADIO CRAZY 2024ｰレディクレ15th- - ……",
+      "name": "FM802 35th ANNIVERSARY“Be FUNKY!!” ROCK FESTIVAL RADIO CRAZY 2024ｰレディクレ15th-",
       "date": "2024-12-27",
       "news_url": "https://nishina247.jp/news/1406/"
     },
@@ -251,19 +251,14 @@
       "news_url": "https://nishina247.jp/news/966/"
     },
     {
+      "name": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤシ",
+      "date": "2023-08-09",
+      "news_url": "https://nishina247.jp/news/954/"
+    },
+    {
       "name": "NUMBER SHOT 2023（福岡）",
       "date": "2023-07-23",
       "news_url": "https://nishina247.jp/news/937/"
-    },
-    {
-      "name": "クランベリージャムをかけて：仙台Rensa公演に関して",
-      "date": "2023-07-16",
-      "news_url": "https://nishina247.jp/news/995/"
-    },
-    {
-      "name": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤ……",
-      "date": "2023-07-01",
-      "news_url": "https://nishina247.jp/news/954/"
     },
     {
       "name": "METROCK2023（東京）",
@@ -291,19 +286,24 @@
       "news_url": "https://nishina247.jp/news/910/"
     },
     {
+      "name": "COUNTDOWN JAPAN22/23",
+      "date": "2022-12-28",
+      "news_url": "https://nishina247.jp/news/775/"
+    },
+    {
       "name": "FM802 ROCK FESTIVAL RADIO CRAZY 2022",
       "date": "2022-12-26",
       "news_url": "https://nishina247.jp/news/826/"
     },
     {
-      "name": "COUNTDOWN JAPAN22/23",
-      "date": "2022-12-25",
-      "news_url": "https://nishina247.jp/news/775/"
+      "name": "Merry Rock Parade 2022",
+      "date": "2022-12-18",
+      "news_url": "https://nishina247.jp/news/847/"
     },
     {
-      "name": "Merry Rock Parade 2022",
-      "date": "2022-12-23",
-      "news_url": "https://nishina247.jp/news/847/"
+      "name": "ぴあ 50thAnniversary PIA MUSIC COMPLEX 2022",
+      "date": "2022-10-01",
+      "news_url": "https://nishina247.jp/news/669/"
     },
     {
       "name": "TOKYO ISLAND",
@@ -326,11 +326,6 @@
       "news_url": "https://nishina247.jp/news/469/"
     },
     {
-      "name": "ぴあ 50thAnniversary PIA MUSIC COMPLEX 2022 - 10 .1",
-      "date": "2022-06-20",
-      "news_url": "https://nishina247.jp/news/669/"
-    },
-    {
       "name": "Distinct Musics",
       "date": "2022-05-15",
       "news_url": "https://nishina247.jp/news/581/"
@@ -342,18 +337,18 @@
     },
     {
       "name": "ARABAKI ROCK FEST.22",
-      "date": "2022-01-26",
+      "date": "2022-05-01",
       "news_url": "https://nishina247.jp/news/509/"
+    },
+    {
+      "name": "FM802 RADIO CRAZY presents LIVE HOUSE Antenna -GSシリーズｰ",
+      "date": "2022-01-06",
+      "news_url": "https://nishina247.jp/news/432/"
     },
     {
       "name": "MERRY ROCK PARADE",
       "date": "2021-12-18",
       "news_url": "https://nishina247.jp/news/407/"
-    },
-    {
-      "name": "FM802 RADIO CRAZY presents LIVE HOUSE Antenna -GSシリーズｰ 2022.1.6",
-      "date": "2021-11-27",
-      "news_url": "https://nishina247.jp/news/432/"
     },
     {
       "name": "PLAYLIST FESTIVAL2021",

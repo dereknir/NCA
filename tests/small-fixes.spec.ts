@@ -130,7 +130,7 @@ test.describe('#11 手機點擊區至少 24px', () => {
   test.skip(({ isMobile }) => !isMobile, '只看手機');
 
   test('timeline「今日のにしな」的切換圓點', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-11-27T12:00:00+09:00'));   // 這天有兩則, 會出現圓點
+    await page.clock.setFixedTime(new Date('2026-12-18T12:00:00+09:00'));   // 這天有兩則 (2021、2022 的 MERRY ROCK PARADE), 會出現圓點
     await page.goto('/live/timeline/');
     const dots = page.locator('#today .dot');
     await expect(dots.first()).toBeVisible();

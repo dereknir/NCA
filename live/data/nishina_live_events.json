@@ -1,9 +1,9 @@
 {
  "meta": {
-  "source": "nishina247.jp/news 全 119 條",
+  "source": "nishina247.jp/news",
   "generated": "2026-07-26",
   "oneman": 10,
-  "appearance": 67,
+  "appearance": 72,
   "note": "oneman 期間與站點自官方 news 內文+setlist 頁補完(2026-08)"
  },
  "oneman": [
@@ -202,6 +202,11 @@
    "name": "ツアー「クランベリージャムをかけて」(WITH CRANBERRY JAM TOUR)",
    "period": "2023.6.24 - 7.27",
    "news": [
+    {
+     "date": "2023.07.16",
+     "title": "クランベリージャムをかけて：仙台Rensa公演に関して",
+     "url": "https://nishina247.jp/news/995/"
+    },
     {
      "date": "2023.06.24",
      "title": "【ワンマン】 ツアー「クランベリージャムをかけて」",
@@ -542,15 +547,6 @@
    "news_url": "https://nishina247.jp/news/315/"
   },
   {
-   "name": "FM802 RADIO CRAZY presents LIVE HOUSE Antenna -GSシリーズｰ 2022.1.6",
-   "event_date": "2021-11-27",
-   "date_text": "2021.11.27",
-   "venue": "ZEPP NAMBA",
-   "category": "イベント",
-   "status": null,
-   "news_url": "https://nishina247.jp/news/432/"
-  },
-  {
    "name": "MERRY ROCK PARADE",
    "event_date": "2021-12-18",
    "date_text": "2021.12.18",
@@ -560,10 +556,19 @@
    "news_url": "https://nishina247.jp/news/407/"
   },
   {
+   "name": "FM802 RADIO CRAZY presents LIVE HOUSE Antenna -GSシリーズｰ",
+   "event_date": "2022-01-06",
+   "date_text": "2022.1.6",
+   "venue": "ZEPP NAMBA",
+   "category": "イベント",
+   "status": null,
+   "news_url": "https://nishina247.jp/news/432/"
+  },
+  {
    "name": "ARABAKI ROCK FEST.22",
-   "event_date": "2022-01-26",
-   "date_text": "2022.01.26",
-   "venue": null,
+   "event_date": "2022-05-01",
+   "date_text": "2022.5.1",
+   "venue": "みちのく公園北地区 エコキャンプみちのく",
    "category": "フェス",
    "status": null,
    "news_url": "https://nishina247.jp/news/509/"
@@ -587,15 +592,6 @@
    "news_url": "https://nishina247.jp/news/581/"
   },
   {
-   "name": "ぴあ 50thAnniversary PIA MUSIC COMPLEX 2022 - 10 .1",
-   "event_date": "2022-06-20",
-   "date_text": "2022.06.20",
-   "venue": "新木場若洲公園",
-   "category": "イベント",
-   "status": null,
-   "news_url": "https://nishina247.jp/news/669/"
-  },
-  {
    "name": "『BE FES!!』",
    "event_date": "2022-07-05",
    "date_text": "2022.7.5",
@@ -608,7 +604,7 @@
    "name": "SWEET LOVE SHOWER 2022",
    "event_date": "2022-08-28",
    "date_text": "8.28",
-   "venue": "山梨県&nbsp;山中湖交流プラザ&nbsp;きらら",
+   "venue": "山梨県 山中湖交流プラザ きらら",
    "category": "フェス",
    "status": null,
    "news_url": "https://nishina247.jp/news/699/"
@@ -632,22 +628,22 @@
    "news_url": "https://nishina247.jp/news/703/"
   },
   {
+   "name": "ぴあ 50thAnniversary PIA MUSIC COMPLEX 2022",
+   "event_date": "2022-10-01",
+   "date_text": "2022.10.1",
+   "venue": "新木場若洲公園",
+   "category": "イベント",
+   "status": null,
+   "news_url": "https://nishina247.jp/news/669/"
+  },
+  {
    "name": "Merry Rock Parade 2022",
-   "event_date": "2022-12-23",
-   "date_text": "2022.12.23",
-   "venue": "12.18",
+   "event_date": "2022-12-18",
+   "date_text": "2022.12.18",
+   "venue": null,
    "category": "フェス",
    "status": null,
    "news_url": "https://nishina247.jp/news/847/"
-  },
-  {
-   "name": "COUNTDOWN JAPAN22/23",
-   "event_date": "2022-12-25",
-   "date_text": "2022.12.25",
-   "venue": "12.28",
-   "category": "フェス",
-   "status": null,
-   "news_url": "https://nishina247.jp/news/775/"
   },
   {
    "name": "FM802 ROCK FESTIVAL RADIO CRAZY 2022",
@@ -657,6 +653,15 @@
    "category": "フェス",
    "status": null,
    "news_url": "https://nishina247.jp/news/826/"
+  },
+  {
+   "name": "COUNTDOWN JAPAN22/23",
+   "event_date": "2022-12-28",
+   "date_text": "2022.12.28",
+   "venue": "幕張メッセ国際展示場",
+   "category": "フェス",
+   "status": null,
+   "news_url": "https://nishina247.jp/news/775/"
   },
   {
    "name": "FM NORTH WAVE & WESS PRESENTS IMPACT！XIX supported by アルキタ",
@@ -704,24 +709,6 @@
    "news_url": "https://nishina247.jp/news/904/"
   },
   {
-   "name": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤ……",
-   "event_date": "2023-07-01",
-   "date_text": "2023.07.01",
-   "venue": null,
-   "category": "イベント",
-   "status": null,
-   "news_url": "https://nishina247.jp/news/954/"
-  },
-  {
-   "name": "クランベリージャムをかけて：仙台Rensa公演に関して",
-   "event_date": "2023-07-16",
-   "date_text": "2023.07.16",
-   "venue": null,
-   "category": "(無分類)",
-   "status": null,
-   "news_url": "https://nishina247.jp/news/995/"
-  },
-  {
    "name": "NUMBER SHOT 2023（福岡）",
    "event_date": "2023-07-23",
    "date_text": "2023.7.23",
@@ -729,6 +716,15 @@
    "category": "フェス",
    "status": null,
    "news_url": "https://nishina247.jp/news/937/"
+  },
+  {
+   "name": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤシ",
+   "event_date": "2023-08-09",
+   "date_text": "2023.8.9",
+   "venue": "なんばHatch",
+   "category": "イベント",
+   "status": null,
+   "news_url": "https://nishina247.jp/news/954/"
   },
   {
    "name": "TREASURE05X 2023 20th Anniversary",
@@ -779,7 +775,7 @@
    "name": "日比谷野音100周年 Billboard JAPAN Women In Music vol.1 Supported by CASIO",
    "event_date": "2023-11-03",
    "date_text": "2023.11.3",
-   "venue": null,
+   "venue": "日比谷公園大音楽堂（日比谷野音）",
    "category": "イベント",
    "status": null,
    "news_url": "https://nishina247.jp/news/1009/"
@@ -938,7 +934,7 @@
    "news_url": "https://nishina247.jp/news/1402/"
   },
   {
-   "name": "FM802 35th ANNIVERSARY“Be FUNKY!!” ROCK FESTIVAL RADIO CRAZY 2024ｰレディクレ15th- - ……",
+   "name": "FM802 35th ANNIVERSARY“Be FUNKY!!” ROCK FESTIVAL RADIO CRAZY 2024ｰレディクレ15th-",
    "event_date": "2024-12-27",
    "date_text": "2024.12.27",
    "venue": null,
@@ -1019,7 +1015,7 @@
    "news_url": "https://nishina247.jp/news/1740/"
   },
   {
-   "name": "第66回「新大祭」 - 2025.10.19 （新潟）",
+   "name": "第66回「新大祭」（新潟）",
    "event_date": "2025-10-19",
    "date_text": "2025.10.19",
    "venue": null,

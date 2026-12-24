@@ -1,19 +1,20 @@
 {
  "meta": {
-  "appearances": 67,
+  "appearances": 72,
   "series": 46,
   "note": "系列鍵=去年份正規化;合併僅限前綴補全(kb endswith ka);SLS SPRING 與本家視為不同系列,站長可裁併"
  },
  "series": [
   {
    "series": "Merry Rock Parade",
-   "count": 5,
+   "count": 6,
    "years": [
     "2021",
     "2022",
     "2023",
     "2024",
-    "2025"
+    "2025",
+    "2026"
    ],
    "editions": [
     {
@@ -24,9 +25,9 @@
      "news_url": "https://nishina247.jp/news/407/"
     },
     {
-     "date": "2022-12-23",
+     "date": "2022-12-18",
      "name": "Merry Rock Parade 2022",
-     "venue": "12.18",
+     "venue": null,
      "status": null,
      "news_url": "https://nishina247.jp/news/847/"
     },
@@ -50,6 +51,61 @@
      "venue": null,
      "status": null,
      "news_url": "https://nishina247.jp/news/1906/"
+    },
+    {
+     "date": "2026-12-19",
+     "name": "MERRY ROCK PARADE",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/2124/"
+    }
+   ]
+  },
+  {
+   "series": "FM802 ROCK FESTIVAL RADIO CRAZY",
+   "count": 5,
+   "years": [
+    "2022",
+    "2023",
+    "2024",
+    "2025",
+    "2026"
+   ],
+   "editions": [
+    {
+     "date": "2022-12-26",
+     "name": "FM802 ROCK FESTIVAL RADIO CRAZY 2022",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/826/"
+    },
+    {
+     "date": "2023-12-27",
+     "name": "FM802 ROCK FESTIVAL RADIO CRAZY",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/1076/"
+    },
+    {
+     "date": "2024-12-27",
+     "name": "FM802 35th ANNIVERSARY“Be FUNKY!!” ROCK FESTIVAL RADIO CRAZY 2024ｰレディクレ15th-",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/1406/"
+    },
+    {
+     "date": "2025-12-26",
+     "name": "FM802 ROCK FESTIVAL RADIO CRAZY 2025",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/1892/"
+    },
+    {
+     "date": "2026-12-27",
+     "name": "FM802 RADIO CRAZY 2026",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/2111/"
     }
    ]
   },
@@ -94,6 +150,46 @@
    ]
   },
   {
+   "series": "COUNTDOWN JAPAN",
+   "count": 4,
+   "years": [
+    "2022",
+    "2023",
+    "2025",
+    "2026"
+   ],
+   "editions": [
+    {
+     "date": "2022-12-28",
+     "name": "COUNTDOWN JAPAN22/23",
+     "venue": "幕張メッセ国際展示場",
+     "status": null,
+     "news_url": "https://nishina247.jp/news/775/"
+    },
+    {
+     "date": "2023-12-31",
+     "name": "COUNTDOWN JAPAN 23/24",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/1073/"
+    },
+    {
+     "date": "2025-12-29",
+     "name": "COUNTDOWN JAPAN 2526",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/1896/"
+    },
+    {
+     "date": "2026-12-30",
+     "name": "COUNTDOWN JAPAN 26/27",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/2118/"
+    }
+   ]
+  },
+  {
    "series": "SPACE SHOWER SWEET LOVE SHOWER",
    "count": 3,
    "years": [
@@ -112,7 +208,7 @@
     {
      "date": "2022-08-28",
      "name": "SWEET LOVE SHOWER 2022",
-     "venue": "山梨県&nbsp;山中湖交流プラザ&nbsp;きらら",
+     "venue": "山梨県 山中湖交流プラザ きらら",
      "status": null,
      "news_url": "https://nishina247.jp/news/699/"
     },
@@ -222,38 +318,6 @@
    ]
   },
   {
-   "series": "FM802 ROCK FESTIVAL RADIO CRAZY",
-   "count": 3,
-   "years": [
-    "2022",
-    "2023",
-    "2025"
-   ],
-   "editions": [
-    {
-     "date": "2022-12-26",
-     "name": "FM802 ROCK FESTIVAL RADIO CRAZY 2022",
-     "venue": null,
-     "status": null,
-     "news_url": "https://nishina247.jp/news/826/"
-    },
-    {
-     "date": "2023-12-27",
-     "name": "FM802 ROCK FESTIVAL RADIO CRAZY",
-     "venue": null,
-     "status": null,
-     "news_url": "https://nishina247.jp/news/1076/"
-    },
-    {
-     "date": "2025-12-26",
-     "name": "FM802 ROCK FESTIVAL RADIO CRAZY 2025",
-     "venue": null,
-     "status": null,
-     "news_url": "https://nishina247.jp/news/1892/"
-    }
-   ]
-  },
-  {
    "series": "ARABAKI ROCK FEST",
    "count": 2,
    "years": [
@@ -262,9 +326,9 @@
    ],
    "editions": [
     {
-     "date": "2022-01-26",
+     "date": "2022-05-01",
      "name": "ARABAKI ROCK FEST.22",
-     "venue": null,
+     "venue": "みちのく公園北地区 エコキャンプみちのく",
      "status": null,
      "news_url": "https://nishina247.jp/news/509/"
     },
@@ -274,30 +338,6 @@
      "venue": null,
      "status": null,
      "news_url": "https://nishina247.jp/news/871/"
-    }
-   ]
-  },
-  {
-   "series": "COUNTDOWN JAPAN",
-   "count": 2,
-   "years": [
-    "2022",
-    "2023"
-   ],
-   "editions": [
-    {
-     "date": "2022-12-25",
-     "name": "COUNTDOWN JAPAN22/23",
-     "venue": "12.28",
-     "status": null,
-     "news_url": "https://nishina247.jp/news/775/"
-    },
-    {
-     "date": "2023-12-31",
-     "name": "COUNTDOWN JAPAN 23/24",
-     "venue": null,
-     "status": null,
-     "news_url": "https://nishina247.jp/news/1073/"
     }
    ]
   },
@@ -366,15 +406,15 @@
    ]
   },
   {
-   "series": "FM802 RADIO CRAZY presents LIVE HOUSE Antenna -GSシリーズｰ .1.6",
+   "series": "FM802 RADIO CRAZY presents LIVE HOUSE Antenna -GSシリーズｰ",
    "count": 1,
    "years": [
-    "2021"
+    "2022"
    ],
    "editions": [
     {
-     "date": "2021-11-27",
-     "name": "FM802 RADIO CRAZY presents LIVE HOUSE Antenna -GSシリーズｰ 2022.1.6",
+     "date": "2022-01-06",
+     "name": "FM802 RADIO CRAZY presents LIVE HOUSE Antenna -GSシリーズｰ",
      "venue": "ZEPP NAMBA",
      "status": null,
      "news_url": "https://nishina247.jp/news/432/"
@@ -398,15 +438,15 @@
    ]
   },
   {
-   "series": "ぴあ PIA MUSIC COMPLEX - 10 .1",
+   "series": "ぴあ PIA MUSIC COMPLEX",
    "count": 1,
    "years": [
     "2022"
    ],
    "editions": [
     {
-     "date": "2022-06-20",
-     "name": "ぴあ 50thAnniversary PIA MUSIC COMPLEX 2022 - 10 .1",
+     "date": "2022-10-01",
+     "name": "ぴあ 50thAnniversary PIA MUSIC COMPLEX 2022",
      "venue": "新木場若洲公園",
      "status": null,
      "news_url": "https://nishina247.jp/news/669/"
@@ -462,34 +502,18 @@
    ]
   },
   {
-   "series": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤ……",
+   "series": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤシ",
    "count": 1,
    "years": [
     "2023"
    ],
    "editions": [
     {
-     "date": "2023-07-01",
-     "name": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤ……",
-     "venue": null,
+     "date": "2023-08-09",
+     "name": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤシ",
+     "venue": "なんばHatch",
      "status": null,
      "news_url": "https://nishina247.jp/news/954/"
-    }
-   ]
-  },
-  {
-   "series": "クランベリージャムをかけて：仙台Rensa公演に関して",
-   "count": 1,
-   "years": [
-    "2023"
-   ],
-   "editions": [
-    {
-     "date": "2023-07-16",
-     "name": "クランベリージャムをかけて：仙台Rensa公演に関して",
-     "venue": null,
-     "status": null,
-     "news_url": "https://nishina247.jp/news/995/"
     }
    ]
   },
@@ -583,7 +607,7 @@
     {
      "date": "2023-11-03",
      "name": "日比谷野音100周年 Billboard JAPAN Women In Music vol.1 Supported by CASIO",
-     "venue": null,
+     "venue": "日比谷公園大音楽堂（日比谷野音）",
      "status": null,
      "news_url": "https://nishina247.jp/news/1009/"
     }
@@ -766,22 +790,6 @@
    ]
   },
   {
-   "series": "FM802 “Be FUNKY!!” ROCK FESTIVAL RADIO CRAZY ｰレディクレ - ……",
-   "count": 1,
-   "years": [
-    "2024"
-   ],
-   "editions": [
-    {
-     "date": "2024-12-27",
-     "name": "FM802 35th ANNIVERSARY“Be FUNKY!!” ROCK FESTIVAL RADIO CRAZY 2024ｰレディクレ15th- - ……",
-     "venue": null,
-     "status": null,
-     "news_url": "https://nishina247.jp/news/1406/"
-    }
-   ]
-  },
-  {
    "series": "WurtS LIVEHOUSE TOUR Ⅳ",
    "count": 1,
    "years": [
@@ -830,7 +838,7 @@
    ]
   },
   {
-   "series": "第66回「新大祭」 - .10.19 （新潟）",
+   "series": "第66回「新大祭」（新潟）",
    "count": 1,
    "years": [
     "2025"
@@ -838,26 +846,10 @@
    "editions": [
     {
      "date": "2025-10-19",
-     "name": "第66回「新大祭」 - 2025.10.19 （新潟）",
+     "name": "第66回「新大祭」（新潟）",
      "venue": null,
      "status": null,
      "news_url": "https://nishina247.jp/news/1875/"
-    }
-   ]
-  },
-  {
-   "series": "COUNTDOWN JAPAN 2526",
-   "count": 1,
-   "years": [
-    "2025"
-   ],
-   "editions": [
-    {
-     "date": "2025-12-29",
-     "name": "COUNTDOWN JAPAN 2526",
-     "venue": null,
-     "status": null,
-     "news_url": "https://nishina247.jp/news/1896/"
     }
    ]
   },
@@ -906,6 +898,52 @@
      "venue": null,
      "status": null,
      "news_url": "https://nishina247.jp/news/2079/"
+    }
+   ]
+  },
+  {
+   "series": "GLICO LIVE “NEXT” SPECIAL",
+   "count": 1,
+   "years": [
+    "2026"
+   ],
+   "editions": [
+    {
+     "date": "2026-11-11",
+     "name": "GLICO LIVE “NEXT” SPECIAL",
+     "venue": "心斎橋BIGCAT",
+     "status": null,
+     "news_url": "https://nishina247.jp/news/2102/"
+    }
+   ]
+  },
+  {
+   "series": "WONDERLIVET（韓国）",
+   "count": 1,
+   "years": [
+    "2026"
+   ],
+   "editions": [
+    {
+     "date": "2026-11-20",
+     "name": "WONDERLIVET2026（韓国）",
+     "venue": null,
+     "status": null,
+     "news_url": "https://nishina247.jp/news/2095/"
+    }
+   ]
+  },
+  {
+   "series": "浮現祭 EMERGE FEST",
+   "count": 1,
+   "years": [],
+   "editions": [
+    {
+     "date": null,
+     "name": "浮現祭 EMERGE FEST 2027",
+     "venue": "台灣・台中",
+     "status": null,
+     "news_url": "https://nishina247.jp/news/2160/"
     }
    ]
   }

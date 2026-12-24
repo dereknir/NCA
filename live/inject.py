@@ -49,6 +49,19 @@ ORDER = ['hatsu', '虎虎', '1999ツアー', '1999限定弾き語りツアー', 
          'Feeling', 'SUPER COMPLEX', 'MUSICK', 'MUSICK 2', '日々散漫']
 setlists = json.dumps([sl.get(k) for k in ORDER], ensure_ascii=False)
 
+# 出演資料的基本檢查。官方標題寫成「活動名 @ 12.28」時, 演出日曾經被當成場地、消息發佈日被當成演出日
+# (年表的「N 年前的今天」就錯一天到幾個月)。場地欄只有數字和日期符號的一律擋下來, 先把資料改對再產。
+_ev = json.loads(events)
+_date_venue = [a['name'] for a in _ev['appearance'] if re.fullmatch(r'[\d.\s\-–—~〜&/]+', a.get('venue') or '')]
+assert not _date_venue, f'appearance 的 venue 是日期 (演出日填到場地欄): {_date_venue}'
+_html_ent = [a['name'] for a in _ev['appearance'] if re.search(r'&[a-z]+;', (a.get('venue') or '') + a['name'])]
+assert not _html_ent, f'appearance 的名稱 / 場地裡有沒解開的 HTML 實體: {_html_ent}'
+# 系列檔 (回訪第幾回) 是另外整理的: 出演新增之後忘了補, 年表的回訪標籤和足跡頁的統計就會少算。只提醒, 不擋。
+_in_series = {e['news_url'] for s in json.loads(series)['series'] for e in s['editions']}
+_no_series = [a['name'] for a in _ev['appearance'] if a.get('news_url') not in _in_series]
+if _no_series:
+    print(f'· nishina_appearance_series.json 少了 {len(_no_series)} 場出演: ' + '、'.join(_no_series))
+
 JOBS = [
   ('timeline.template.html', 'timeline',
    [('/*__DATA__*/null', news), ('/*__SERIES__*/null', series),
@@ -82,7 +95,7 @@ for a in ev_obj['appearance']:
         pool.append({'d': a['event_date'], 'n': a['name'], 's': a.get('venue') or ''})
 for t in tours_obj['tours']:
     for st in t['stops']:
-        pool.append({'d': st['date'], 'n': t['name'], 's': f"{st['venue']}({st['pref']})"})
+        pool.append({'d': st['date'], 'n': t['name'], 's': f"{st['venue']}（{st['pref']}）"})
 pool.sort(key=lambda x: x['d'])
 ev_out = PUB / 'events.json'
 emit(ev_out, json.dumps(pool, ensure_ascii=False))
