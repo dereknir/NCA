@@ -157,7 +157,7 @@ test('星圖: 有過濾字時 Tab 停點跟方向鍵只在亮著的星之間', a
   expect(seen.size).toBeGreaterThan(1);
 
   await page.locator('#filter').fill('zzzqqq');
-  await expect(page.locator('#sky-live')).toHaveText('沒有相符的星');
+  await expect(page.locator('#sky-live')).toHaveText('沒有符合的句子');
   expect(errors).toEqual([]);
 });
 
