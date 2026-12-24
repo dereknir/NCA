@@ -20,8 +20,9 @@
         --accent:#5ca8ff;--gold:#e8c94a;--teal:#3aa981;--pink:#e1518e;
         --px:var(--sh-px,'PX-ZH','PX-JA',sans-serif)}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font:12px/2 var(--px)}
-  main{max-width:944px;margin:0 auto;padding:0 24px 120px}
+  /* body 的行高會傳進全站頁首 (logo 的框跟著變), 照舊不動; 內容的字級、行高寫在 main */
+  body{background:var(--bg);color:var(--text);font-family:var(--px);line-height:1.7}
+  main{max-width:944px;margin:0 auto;padding:0 24px 120px;font:12px/2 var(--px)}
   main b,main h2,main h3{font-weight:400}   /* 像素字沒有粗體, 瀏覽器硬加粗會糊 */
   section{margin-top:72px;opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
   section.vis{opacity:1;transform:none}
