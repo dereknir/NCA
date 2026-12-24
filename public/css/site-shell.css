@@ -436,8 +436,8 @@ a.sh-card:hover, a.sh-card:focus-visible { border-color: var(--sh-gold); transla
 .sh-cli-panel { display: none; }
 .sh-cli.open { left: 0; right: 0; bottom: 0; }
 .sh-cli.open .sh-cli-pill { display: none; }
-.sh-cli.open .sh-cli-panel { display: block; background: rgb(10 10 21 / .95); border-top: 1px solid rgb(255 255 255 / .12);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+/* 底色不透明: 半透明的時候, 底下貼著畫面邊的按鈕 (首頁右下的喇叭) 會從輸入列透出來 */
+.sh-cli.open .sh-cli-panel { display: block; background: #0a0a15; border-top: 1px solid rgb(255 255 255 / .12); }
 .sh-cli-out { max-height: min(50vh, 420px); overflow: auto; padding: 8px 0; }
 .sh-cli-out:empty { display: none; }
 .sh-cli-out a, .sh-cli-out .row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 8px;
