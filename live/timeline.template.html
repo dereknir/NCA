@@ -201,7 +201,7 @@ function titleDate(i) {
   let end = null;
   const more = [...m[4].matchAll(new RegExp(`${ONE_DAY}|(\\d{1,2})(?![\\d.])`, 'g'))].pop();
   if (more) end = more[4] ? `${start.slice(0, 8)}${pad2(more[4])}` : `${more[1] || y}-${pad2(more[2])}-${pad2(more[3])}`;
-  const before = rest.slice(0, m.index).replace(/\s*[@＠]?\s*$/, ''), after = rest.slice(m.index + m[0].length).replace(/^[@＠]\s*/, '');
+  const before = rest.slice(0, m.index).replace(/\s*[@\uFF20]?\s*$/, ''), after = rest.slice(m.index + m[0].length).replace(/^[@\uFF20]\s*/, '');
   const text = head + (before && after ? `${before}${/^[(（]/.test(after) ? '' : ' @ '}${after}` : before || after);
   return { start, end, text };
 }
