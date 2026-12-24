@@ -1,0 +1,16 @@
+---
+/**
+ * PixelIcon — 站上的像素圖示 (圖在 src/lib/pixelIcons.ts), 直接輸出成 SVG。
+ * 主色跟著文字顏色 (currentColor), 次一階是同色半透明, 重點色用 --pxi-accent (預設金色)。
+ * size 用 16 的整數倍。純裝飾, 讀螢幕不念 (旁邊一定有文字)。
+ */
+import { iconRuns, type PixelIconName } from '../lib/pixelIcons';
+
+interface Props { name: PixelIconName; size?: 16 | 32 | 48; class?: string; [attr: `data-${string}`]: unknown }
+// rest: 用的那一頁的樣式範圍標記 (data-astro-cid-*) 要跟著傳到 svg 上, 那一頁的 CSS 才選得到
+const { name, size = 16, class: cls, ...rest } = Astro.props;
+const runs = iconRuns(name);
+---
+<svg class:list={['pxi', cls]} viewBox="0 0 16 16" width={size} height={size} shape-rendering="crispEdges" aria-hidden="true" focusable="false" {...rest}>{runs.map(r => (
+  <rect x={r.x} y={r.y} width={r.w} height="1" fill={r.tone === '*' ? 'var(--pxi-accent, #e8c94a)' : 'currentColor'} opacity={r.tone === '+' ? '.5' : undefined} />
+))}</svg>
