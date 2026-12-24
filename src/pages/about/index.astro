@@ -43,8 +43,8 @@ const STATS: Array<{ n: string; u: string; links: Array<[string, string]>; note:
 
     <div class="ab">
       <div class="ab-me">
-        <!-- 頁尾那顆帶環小行星放大 -->
-        <BrandPlanet size={128} class="ab-planet" />
+        <!-- 頁尾那顆帶環小行星: 一格畫成 4px, 跟標題區的行星同一個密度 (手機 2px) -->
+        <BrandPlanet size={64} class="ab-planet" />
 
         <div>
           <h2 class="px-h2" style="margin: 0 0 12px">非官方粉絲站</h2>
@@ -129,14 +129,15 @@ const STATS: Array<{ n: string; u: string; links: Array<[string, string]>; note:
 </BaseLayout>
 
 <style>
-  .ab-me { display: flex; align-items: flex-start; gap: 32px; }
-  .ab-planet { flex: none; image-rendering: pixelated; filter: drop-shadow(0 0 24px rgb(232 201 74 / .25)); }
+  .ab-me { display: flex; align-items: flex-start; gap: 24px; }
+  /* 行星是別的元件畫的 svg, 這一頁的樣式範圍選不到它, 所以用 :global */
+  .ab-me :global(.ab-planet) { flex: none; filter: drop-shadow(0 0 24px rgb(232 201 74 / .25)); }
   .ab-p { margin: 0 0 12px; font: 1.125rem/1.9 var(--sh-read); color: var(--sh-ink2); }
   .ab-hr { margin: 32px 0; border: 0; border-top: 1px dashed var(--sh-line); }
   .ab-credits { list-style: none; margin: 0; padding: 0; font: 12px/2 var(--sh-px); color: var(--sh-ink3); }
   @media (max-width: 640px) {
-    .ab-me { flex-direction: column; align-items: center; text-align: center; gap: 16px; }
-    .ab-planet { width: 96px; height: 96px; }
+    .ab-me { flex-direction: column; gap: 12px; }
+    .ab-me :global(.ab-planet) { width: 32px; height: 32px; }
   }
   .ab-term { background: #07060f; border: 2px solid #2b2249; padding: 16px 18px; }
   /* 整張表共用一個格線 (li 是 display: contents), 每一欄上下對齊: 數字 (靠右) / 單位 / 連到哪 / # 說明; 手機說明換到下一行 */
