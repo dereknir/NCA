@@ -63,6 +63,7 @@ const acts = actions.toSorted((a, b) => Number(!!b.primary) - Number(!!a.primary
   data-palette={p ? JSON.stringify(p.palette) : undefined}
   data-cover={isSong ? coverAt(cover, 80) : undefined}
   data-orb={orb ? undefined : 'off'}
+  data-title={title}
   style={p ? `--sh-accent:${p.palette[0].join(' ')}` : undefined}
 >
   <div class="sh-hero-bg" aria-hidden="true"></div>

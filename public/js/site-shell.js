@@ -461,7 +461,8 @@
       : idx && pkey ? idx.planets[pkey] : null;
     if (planet) document.documentElement.style.setProperty('--sh-accent', planet.palette[0].join(' '));
 
-    const title = hero?.querySelector('.sh-title')?.textContent.trim();
+    // 歌曲頁的歌名有打字機入場, 這時候去讀畫面上的字只讀得到打到一半的 (「plum」讀成「p」): 先用頁面給的完整標題
+    const title = (hero?.dataset.title || hero?.querySelector('.sh-title')?.textContent || '').trim();
     const dock = hd?.querySelector('.sh-dock');
     if (dock && title && !dock.textContent) dock.innerHTML = `／ <b>${esc(title)}</b>`;
 
