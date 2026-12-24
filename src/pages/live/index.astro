@@ -15,7 +15,7 @@ import LiveRadar from '../../components/LiveRadar.astro';
 import events from '../../../live/data/nishina_live_events.json';
 import news from '../../../live/data/nishina_news_classified.json';
 import tours from '../../../live/data/tour_stops.json';
-import upcoming from '../../../live/upcoming.json';
+import { showsFrom, jstToday } from '../../lib/nextShow';
 import fullLive from '../../data/full_live.json';
 import { summary, type FLSong } from '../../lib/fullLive';
 
@@ -23,7 +23,9 @@ const oneman = events.oneman.length;
 const app = events.appearance.length;
 const total = news.length;
 const stops = tours.meta.total_stops;
-const next = upcoming.events[0];
+// 下一場: 售票資料、出演、巡演各站合起來照日期排; 頁面上顯示哪一場由瀏覽器照日本時間的今天挑 (LiveRadar 的 nextLabel)
+const shows = showsFrom(jstToday()).slice(0, 12);
+const next = shows[0];
 const fullSongs = (fullLive.songs as FLSong[]).filter(s => summary(s).complete);
 ---
 
@@ -33,8 +35,8 @@ const fullSongs = (fullLive.songs as FLSong[]).filter(s => summary(s).complete);
     chips={[[String(total), '條 news', '/live/timeline/'], [String(oneman), '場個人公演', '/live/concerts/'], [String(app), '場音樂祭出演', '/live/footprint/']]}>
     {next && (
       <div class="sh-row">
-        <a class="sh-chip" href={next.url} target="_blank" rel="noopener noreferrer" data-next-date={next.date}>
-          <b>▶ 下一場 <span data-days>{next.date.slice(5).replace('-', '/')}</span></b>{next.name}・{next.venue}
+        <a class="sh-chip" href={next.url} target="_blank" rel="noopener noreferrer" data-next={JSON.stringify(shows)}>
+          <b>▶ 下一場 <span data-days>{next.date.slice(5).replace('-', '/')}</span></b><span data-what>{[next.name, next.venue].filter(Boolean).join('・')}</span>
         </a>
       </div>
     )}

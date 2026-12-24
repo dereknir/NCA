@@ -537,13 +537,19 @@ const palette = PLANETS.mars.palette;
     box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget as Node | null)) show(null); });
   }
 
-  // hero 裡「下一場」的倒數 (Live 頁標 data-next-date), 一樣用瀏覽器的今天算
+  // hero 裡「下一場」(Live 頁的 data-next): 清單是建站時排好的, 哪一場算下一場、還有幾天, 用瀏覽器的今天 (日本時間) 算,
+  // 所以建站之後過了幾天也不會停在已經結束的那一場
   function nextLabel() {
-    for (const a of document.querySelectorAll<HTMLElement>('[data-next-date]')) {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-next]')) {
       const jst = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
-      const days = Math.round((Date.parse(a.dataset.nextDate!) - Date.parse(jst)) / 864e5);
-      if (days < 0) { a.remove(); continue; }
+      let list: Array<{ date: string; name: string; venue: string; url?: string }> = [];
+      try { list = JSON.parse(a.dataset.next!); } catch { /* 清單壞了就當沒有 */ }
+      const next = list.find(s => s.date >= jst);
+      if (!next) { a.closest('.sh-row')?.remove(); continue; }
+      const days = Math.round((Date.parse(next.date) - Date.parse(jst)) / 864e5);
       a.querySelector('[data-days]')!.textContent = days === 0 ? '今天' : `${days} 天後`;
+      a.querySelector('[data-what]')!.textContent = [next.name, next.venue].filter(Boolean).join('・');
+      if (next.url) a.href = next.url; else a.removeAttribute('href');
     }
   }
 

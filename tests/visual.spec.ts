@@ -23,7 +23,7 @@ const PAGES: [string, string][] = [
 // 關於頁底下 du -h 那張表 (shorts 數、場數、最近翻譯日期) 一樣會跟著資料變
 // 「下一場」那行名稱長短會改變行數、把下面整頁推下去 (手機試過換一個長名稱 → 6% 像素差), 所以截圖時直接拿掉
 const HIDE: Record<string, string> = {
-  live: '.sh-row:has([data-next-date]) { display: none !important; }',
+  live: '.sh-row:has([data-next]) { display: none !important; }',
   // 星座名跟引線直接藏起來 (不用遮罩): 標籤會照字寬排開、夾回畫布, 位置看系統字型, 遮罩框跟著跑一樣會對不上
   'star-map': '#sky text.cl, #sky line.leader { visibility: hidden !important; }',
 };
