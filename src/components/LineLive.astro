@@ -393,7 +393,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
 <style is:global>
   /* 每句右邊距: 5 格音量表 (跟左邊抄歌詞的鉛筆對稱); 滑過那句換成 ♪ + 幾支現場 */
   .ll-mark { position: absolute; right: -30px; top: 50%; translate: 0 -50%; width: 26px; min-height: 34px; display: grid; place-items: center; padding: 0;
-    color: var(--sh-gold); background: none; border: 0; cursor: pointer; font: 10px/1 var(--sh-px); }
+    color: var(--sh-gold); background: none; border: 0; cursor: pointer; font: 10px/1 var(--sh-px10); }
   .ll-mark .vu { display: flex; flex-direction: column-reverse; gap: 2px; }
   .ll-mark .vu b { width: 8px; height: 4px; background: #2b2249; }
   .ll-mark[data-lv="1"] .vu b:nth-child(-n+1), .ll-mark[data-lv="2"] .vu b:nth-child(-n+2), .ll-mark[data-lv="3"] .vu b:nth-child(-n+3),
@@ -417,7 +417,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   /* ① 歌詞開頭的聲波 */
   .wv-head { margin: 0 0 2rem; padding: 14px 16px 12px; border: 2px solid #1f1838; background: rgb(10 10 21 / .45); }
   .wv-head figcaption { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 10px; font: 12px var(--sh-px); color: var(--sh-ink2); }
-  .wv-head figcaption .hint { color: var(--sh-ink3); font-size: 11px; }
+  .wv-head figcaption .hint { color: var(--sh-ink3); }
   .wv-head { position: relative; }
   .wv-head .wv { touch-action: pan-y pinch-zoom; }   /* 橫向拖交給頁面 (選句), 直的照樣捲頁 */
   .wv-head .wv-b { cursor: pointer; }
@@ -433,7 +433,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   .wv-head .wv-b:disabled { cursor: default; pointer-events: none; }   /* 沒有短片的根: 點下去交給整條聲波, 算最近那根 (disabled 按鈕瀏覽器不派發 click, 不然會變死區) */
   .wv-head .wv-b:not(:disabled):hover .l, .wv-head .wv-b:focus-visible .l { background: #fff3c4; }
   .wv-head .wv-b:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 1px; }
-  .wv-key { display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 8px; font: 11px var(--sh-px); color: var(--sh-ink3); }
+  .wv-key { display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 8px; font: 12px var(--sh-px); color: var(--sh-ink3); }
   .wv-key i { display: inline-block; width: 8px; height: 6px; margin-right: 5px; }
   .wv-key .k1 { background: var(--sh-gold); }
   .wv-key .k2 { background: #3b335f; }
@@ -491,10 +491,10 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
   .ll-list img { grid-row: 1 / 3; width: 36px; height: 48px; object-fit: cover; border: 1px solid #2b2249; }
   .ll-list .nm { color: var(--sh-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: end; }
-  .ll-list .mt { color: var(--sh-ink3); font-size: 11px; }
+  .ll-list .mt { color: var(--sh-ink3); }
   .ll-list button:hover, .ll-list button:focus-visible { background: rgb(232 201 74 / .1); outline: none; }
   .ll-list button:hover .nm, .ll-list button:focus-visible .nm { color: var(--sh-gold); }
-  .ll-ft { padding: 6px 14px 10px; color: var(--sh-ink3); font-size: 11px; border-top: 1px dashed #2b2249; }
+  .ll-ft { padding: 6px 14px 10px; color: var(--sh-ink3); border-top: 1px dashed #2b2249; }
   @media (max-width: 640px) {   /* 手機: 從底部滑出的抽屜 */
     .ll-pop { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-height: 75dvh; overflow-y: auto;
       border-width: 2px 0 0; box-shadow: 0 -6px 0 rgb(0 0 0 / .4); }

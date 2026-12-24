@@ -145,9 +145,9 @@ function formatViews(n: number): string {
   .sl-trk { list-style: none; margin: 0; padding: 16px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; }
   .sl-trk li { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
   .sl-trk .n { font: 12px var(--sh-px); color: var(--sh-ink3); width: 22px; flex: none; text-align: right; }
-  .sl-trk a { font: 16px/1.7 'PX10-JA', var(--sh-px10); color: var(--sh-ink); text-decoration: none; min-width: 0; }
+  .sl-trk a { font: 20px/28px 'PX10-JA', var(--sh-px10); color: var(--sh-ink); text-decoration: none; min-width: 0; }
   .sl-trk a:hover, .sl-trk a:focus-visible { color: var(--sh-gold); text-decoration: underline dotted; text-underline-offset: 4px; }
-  .sl-trk .wip { font: 16px/1.7 'PX10-JA', var(--sh-px10); color: var(--sh-ink3); min-width: 0; }
+  .sl-trk .wip { font: 20px/28px 'PX10-JA', var(--sh-px10); color: var(--sh-ink3); min-width: 0; }
   .sl-trk .wip small { font: 12px var(--sh-px); }
   .sl-recap { padding: 16px 20px 20px; border-top: 1px dashed var(--sh-line); }
   .sl-short { overflow: hidden; }
@@ -156,7 +156,6 @@ function formatViews(n: number): string {
   @media (max-width: 640px) {
     .sl-hd { gap: 14px; padding: 14px; }
     .sl-cover { width: 80px; height: 80px; }
-    .sl-hd-t h2 { font-size: 18px; line-height: 24px; }
     .sl-trk { grid-template-columns: 1fr; padding: 12px 14px; }
   }
 </style>

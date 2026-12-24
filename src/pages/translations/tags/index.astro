@@ -83,7 +83,7 @@ const creditGroups = CREDIT_GROUPS
   .tg-theme .nm b { font-weight: 400; color: rgb(var(--sh-accent)); margin-right: 4px; }
   .tg-theme .n { align-self: center; font: 12px var(--sh-px); color: rgb(var(--sh-accent)); letter-spacing: .06em; }
   .tg-theme .d { grid-column: 1 / -1; font: 12px/1.6 var(--sh-px); color: var(--sh-ink2); letter-spacing: .04em; }
-  .tg-theme .s { grid-column: 1 / -1; font: 12px/1.6 'PX10-JA', var(--sh-px10); color: var(--sh-ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tg-theme .s { grid-column: 1 / -1; font: 12px/1.6 var(--sh-pxja); color: var(--sh-ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tg-theme:hover .nm, .tg-theme:focus-visible .nm { color: var(--sh-gold); }
 
   .tg-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
@@ -91,19 +91,18 @@ const creditGroups = CREDIT_GROUPS
   .tg-chip small { margin-left: 8px; font-size: 12px; color: rgb(var(--sh-accent)); }
   .tg-chip:hover, .tg-chip:focus-visible { color: var(--sh-gold); border-color: var(--sh-gold); outline: none; }
 
-  .tg-sub { margin: 20px 0 8px; font: 13px var(--sh-px); color: var(--sh-ink2); letter-spacing: .06em; }
+  .tg-sub { margin: 20px 0 8px; font: 12px var(--sh-px); color: var(--sh-ink2); letter-spacing: .06em; }
   .tg-sub:first-of-type { margin-top: 4px; }
   .tg-credits { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 28px; }
   .tg-credits > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-bottom: 1px solid rgb(255 255 255 / .04); }
   .tg-credits dt { font: 12px/24px var(--sh-px); color: var(--sh-ink3); letter-spacing: .06em; overflow-wrap: anywhere; }
-  .tg-credits dd { margin: 0; font: 16px/24px 'PX10-JA', var(--sh-px10); }
+  .tg-credits dd { margin: 0; font: 12px/24px var(--sh-pxja); letter-spacing: .04em; }
   .tg-credits dd i { font-style: normal; color: var(--sh-ink3); margin: 0 .5em; }
   /* 歌名整個換行, 不從中間切斷 */
   .tg-credits dd a { white-space: nowrap; }
   @media (max-width: 640px) {
     .tg-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .tg-theme { padding: 10px; }
-    .tg-theme .nm { font-size: 16px; line-height: 24px; }
     .tg-theme .d { display: none; }
     .tg-credits { grid-template-columns: minmax(0, 1fr); }
     /* 手機: 名稱在上、歌名在下, 長的作品名不會被擠成兩行 */

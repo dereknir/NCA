@@ -238,12 +238,12 @@ const albumCount = tabs.filter(t => t.year > 0).length;
   .tr-tile .st-at .stamp { background: rgb(10 10 21 / .82); }
   .tr-tile.is-wip img { filter: grayscale(.85) brightness(.6); }
   .tr-tile .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 8px;
-    font: 16px/1.35 'PX10-JA', var(--sh-px10); }
+    font: 20px/1.3 'PX10-JA', var(--sh-px10); }
   .tr-tile:hover .cv, .tr-tile:focus-visible .cv { border-color: var(--sh-gold); translate: -2px -2px; filter: drop-shadow(6px 6px 0 rgb(0 0 0 / .5)); }
   .tr-tile:hover .t { color: var(--sh-gold); }
   .tr-tile:focus-visible { outline: none; }
   .tr-tile:focus-visible .t { color: var(--sh-gold); text-decoration: underline; }
-  @media (max-width: 640px) { .tr-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; } .tr-tile .t { font-size: 12px; } }
+  @media (max-width: 640px) { .tr-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; } .tr-tile .t { font: 12px/1.5 var(--sh-pxja); } }
 
   /* ---------- 唱片櫃 ---------- */
   .tr-alb { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; padding: 24px 0; border-bottom: 1px solid rgb(255 255 255 / .06); }
@@ -257,12 +257,12 @@ const albumCount = tabs.filter(t => t.year > 0).length;
   .tr-trk a:hover { background: rgb(var(--sh-accent) / .08); }
   .tr-trk a:hover .tt { color: var(--sh-gold); }
   .tr-trk .n { font: 12px var(--sh-px); color: var(--sh-ink3); }
-  .tr-trk .tt { font: 16px/1.4 'PX10-JA', var(--sh-px10); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr-trk .tt { font: 20px/1.4 'PX10-JA', var(--sh-px10); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 640px) {
     .tr-alb { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
     .tr-alb .big { width: 96px; height: 96px; }
     .tr-alb-body { display: contents; }
-    .tr-alb h2 { grid-column: 2; grid-row: 1; align-self: end; font-size: 18px; line-height: 24px; }
+    .tr-alb h2 { grid-column: 2; grid-row: 1; align-self: end; }
     .tr-alb .meta { grid-column: 2; grid-row: 2; align-self: start; }
     .tr-alb .big { grid-row: 1 / span 2; }
     .tr-trk { grid-column: 1 / -1; columns: 1; }

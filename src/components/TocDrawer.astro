@@ -42,7 +42,7 @@
   /* 目錄、[ ] 跳過去的落點: 焦點移過去是給讀螢幕接著念, 不用框一圈 */
   :is(.prose h2, .prose h3, .shelf)[tabindex="-1"]:focus { outline: none; }
   /* 小節標題旁的 #: 平常淡淡的, 滑到標題上 / 鍵盤停到才亮 (手機沒有滑過這回事, 一直淡淡地在) */
-  .h-anchor { margin-left: .4em; font: 400 .75em var(--sh-px); color: var(--sh-ink3); text-decoration: none; opacity: .35; }
+  .h-anchor { margin-left: .4em; font: 400 12px var(--sh-px); color: var(--sh-ink3); text-decoration: none; opacity: .35; }
   :is(h2, h3):hover > .h-anchor, .h-anchor:focus-visible { opacity: 1; color: var(--sh-gold); }
   .h-anchor:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
   @media (hover: hover) { .h-anchor { opacity: 0; } }
@@ -67,8 +67,7 @@
     border: 1px solid rgb(55 65 81);
     border-radius: 999px;
     padding: 6px 14px 6px 10px;
-    font-family: inherit;
-    font-size: 0.82rem;
+    font: 12px var(--sh-px);
     cursor: pointer;
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
   }
@@ -118,7 +117,7 @@
     border-bottom: 1px solid rgb(55 65 81);
     flex-shrink: 0;
   }
-  .toc-heading { font-size: 0.95rem; font-weight: 600; color: rgb(243 244 246); margin: 0; letter-spacing: 0.02em; }
+  .toc-heading { font: 400 12px var(--sh-px); color: rgb(243 244 246); margin: 0; letter-spacing: 0.02em; }
   .toc-close {
     background: transparent;
     border: 0;
@@ -138,16 +137,15 @@
     display: block;
     color: rgb(156 163 175);
     padding: 8px 1.25rem;
-    font-size: 0.85rem;
-    line-height: 1.4;
+    font: 12px/1.6 var(--sh-px);
     text-decoration: none;
     border-left: 2px solid transparent;
   }
   .toc-item:hover { background: rgb(31 41 55); color: rgb(243 244 246); }
   .toc-item:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
   .toc-item[aria-current="true"] { color: rgb(248 113 113); border-left-color: rgb(239 68 68); background: rgba(239, 68, 68, 0.08); font-weight: 500; }
-  .toc-item-l3 { padding-left: 2.5rem; font-size: 0.78rem; }
-  .toc-item-num { display: inline-block; color: rgb(156 163 175); margin-right: 0.4rem; font-variant-numeric: tabular-nums; font-size: 0.72rem; }
+  .toc-item-l3 { padding-left: 2.5rem; }
+  .toc-item-num { display: inline-block; color: rgb(156 163 175); margin-right: 0.4rem; font-variant-numeric: tabular-nums; }
   .toc-item[aria-current="true"] .toc-item-num { color: rgb(248 113 113); }
 
   /* 窄螢幕 (頁首收成「選單」那顆的時候): 目錄鈕收進頁首, 排在「選單」左邊, 樣子跟它一樣;

@@ -163,12 +163,12 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
 </script>
 
 <style>
-  .yr-sec { font: 20px var(--sh-px); color: var(--sh-ink); margin: 32px 0 16px; }
+  .yr-sec { font: 24px var(--sh-px); color: var(--sh-ink); margin: 32px 0 16px; }
   .yr-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
   .yr-card { background: var(--sh-bg2); border: 2px solid var(--sh-line); padding: 20px; box-shadow: 4px 4px 0 rgb(0 0 0 / .5); }
   .yr-k { font: 12px var(--sh-px); letter-spacing: .08em; color: var(--sh-ink3); margin: 0 0 8px; }
   .yr-n { font: 48px/1 var(--sh-px); color: var(--sh-gold); margin: 0 0 12px; }
-  .yr-n span { font-size: 16px; color: var(--sh-ink2); margin-left: 6px; }
+  .yr-n span { font-size: 12px; color: var(--sh-ink2); margin-left: 6px; }
   .yr-d { font: .95rem/1.7 var(--sh-read); color: var(--sh-ink2); margin: 0 0 6px; }
   .yr-d a { color: rgb(var(--sh-accent)); text-decoration: underline dotted; text-underline-offset: 4px; }   /* 不能只靠顏色跟旁邊的字分開 */
   /* 瀑布流開啟後: 列高 4px、列間距由 script 算進每張卡片佔的列數 */
@@ -190,18 +190,18 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
   :global(body:has([data-masonry]) .sh-main) { padding-top: 8px; }
   .yr-note { font: .8rem/1.7 var(--sh-read); color: var(--sh-ink3); margin: 10px 0 0; }
   .yr-table { width: 100%; border-collapse: collapse; margin-top: 10px; font: .9rem/1.6 var(--sh-read); color: var(--sh-ink); }
-  .yr-table th { font: 11px var(--sh-px); letter-spacing: .06em; color: var(--sh-ink3); text-align: left; padding: 4px 8px 6px 0; border-bottom: 1px solid var(--sh-line); }
+  .yr-table th { font: 12px var(--sh-px); letter-spacing: .06em; color: var(--sh-ink3); text-align: left; padding: 4px 8px 6px 0; border-bottom: 1px solid var(--sh-line); }
   .yr-table td { padding: 5px 8px 5px 0; border-bottom: 1px solid rgb(255 255 255 / .05); vertical-align: top; }
   .yr-table td:first-child { font: 12px/1.9 var(--sh-px); color: var(--sh-ink2); white-space: nowrap; width: 3.5em; }
   .yr-table td:nth-child(2) { white-space: nowrap; width: 4.5em; }
   .yr-dated, .yr-setlist { margin: 0; padding: 0; list-style: none; font: .9rem/1.8 var(--sh-read); color: var(--sh-ink); }
   .yr-dated li { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
   .yr-date { font: 12px var(--sh-px); color: var(--sh-ink2); }
-  .yr-dated em, .yr-setlist em { font: 10px var(--sh-px); font-style: normal; color: var(--sh-gold); border: 1px solid currentColor; padding: 0 4px; white-space: nowrap; }
+  .yr-dated em, .yr-setlist em { font: 10px var(--sh-px10); font-style: normal; color: var(--sh-gold); border: 1px solid currentColor; padding: 0 4px; white-space: nowrap; }
   .yr-setlist { counter-reset: s; }
   .yr-setlist li { counter-increment: s; break-inside: avoid; display: flex; gap: 6px; align-items: baseline; }
   .yr-setlist li > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .yr-setlist li::before { content: counter(s); font: 11px var(--sh-px); color: var(--sh-ink3); min-width: 1.6em; text-align: right; }
+  .yr-setlist li::before { content: counter(s); font: 12px var(--sh-px); color: var(--sh-ink3); min-width: 1.6em; text-align: right; }
 
   .yr-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 80px; align-items: end; margin: 8px 0 12px; }
   .yr-bar { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
