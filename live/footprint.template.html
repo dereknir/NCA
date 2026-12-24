@@ -78,7 +78,7 @@
   #cardModal.open{display:flex}
   #cardBox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;
         display:flex;flex-direction:column;align-items:center;gap:12px;max-width:560px;width:100%}
-  #passCv{width:100%;image-rendering:pixelated;border-radius:6px}
+  #passCv{width:100%;image-rendering:pixelated}
   #cardBox button{background:var(--panel-2,#1a2440);color:var(--text);border:1px solid var(--line);
         border-radius:10px;padding:8px 16px;font-size:13px;cursor:pointer;font-family:inherit}
   #unmapped{margin-top:22px;background:var(--panel);border:1px dashed var(--line);
@@ -645,7 +645,7 @@ function loadPassFonts() {
 async function renderPassport() {
   const W = 168, H = 126;
   const pixelFonts = await loadPassFonts();
-  const P = { bg: [12,18,32], deep: [30,42,74], accent: [61,99,255], dim: [139,152,184],
+  const P = { bg: [12,18,32], deep: [30,42,74], sea: [52,74,150], accent: [61,99,255], dim: [139,152,184],
               light: [158,180,255], text: [242,244,250], gold: [232,201,74], red: [214,85,85] };
   const buf = new Uint8Array(W * H * 3);
   const px = (x, y, c) => { x|=0; y|=0; if (x<0||y<0||x>=W||y>=H) return;
@@ -654,9 +654,11 @@ async function renderPassport() {
   rect(0, 0, W, H, P.bg);
   let seed = 20210625;
   const rnd = () => { seed = (seed*1103515245+12345)>>>0; return seed/4294967296; };
+  // 星點只畫在右半的海上: 左邊的字、上面的名字和日期那一帶不畫 (壓在字上會像缺筆畫)。金色留給去過的縣
   for (let i = 0; i < 85; i++) {
     const x=(rnd()*W)|0, y=(rnd()*H)|0, r=rnd();
-    px(x, y, r<.5?P.dim:r<.86?P.light:P.gold);
+    if (x < 92 || y < 24 || x > W - 6 || y > H - 8) continue;   // 框外也不畫
+    px(x, y, r<.55?P.dim:P.light);
   }
   const fr=(x,y,w,h,c,t)=>{rect(x,y,w,t,c);rect(x,y+h-t,w,t,c);rect(x,y,t,h,c);rect(x+w-t,y,t,h,c);};
   fr(2,2,W-4,H-4,P.accent,2); rect(2,H-5,W-4,3,P.accent);
@@ -668,12 +670,21 @@ async function renderPassport() {
   TOURS.tours.forEach((t, i) => t.stops.forEach(st => {
     if (visited['oneman:' + (i + 1)] || visited[`stop:${t.id}:${st.date}`]) lit.add(st.pref);
   }));
-  // 迷你日本(真實縣質心縮放)
-  const sc = 0.089, ox = 96, oy = 20;
-  for (const [name, pp] of Object.entries(JAPAN.prefs)) {
-    const x = ox + Math.round(pp.cx*sc), y = oy + Math.round(pp.cy*sc);
-    if (lit.has(name)) { rect(x-1, y-1, 3, 3, P.gold); px(x, y-2, P.light); }
-    else px(x, y, P.deep);
+  // 右半放日本地圖: 照縣界填色 (跟頁面上的地圖同一個視野), 去過的縣金色、有場次的縣藍色、其他深色。
+  // 一個縣一個縣畫再取硬邊, 顏色才不會在縣界混在一起
+  const sc = Math.min(72 / VIEW.w, 92 / VIEW.h);
+  const ox = 88 + (72 - VIEW.w * sc) / 2, oy = 24 + (92 - VIEW.h * sc) / 2;
+  const mp = new OffscreenCanvas(W, H), mc = mp.getContext('2d', { willReadFrequently: true });
+  const shown = new Set([...Object.keys(byPref), ...Object.keys(byPrefOne)]);
+  const order = Object.keys(JAPAN.prefs).sort((a, b) => lit.has(a) - lit.has(b) || shown.has(a) - shown.has(b));
+  for (const name of order) {
+    mc.setTransform(1, 0, 0, 1, 0, 0);
+    mc.clearRect(0, 0, W, H);
+    mc.setTransform(sc, 0, 0, sc, ox - VIEW.x * sc, oy - VIEW.y * sc);
+    mc.fill(new Path2D(JAPAN.prefs[name].d));
+    const a = mc.getImageData(0, 0, W, H).data;
+    const c = lit.has(name) ? P.gold : shown.has(name) ? P.sea : P.deep;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] >= 96) px(x, y, c);
   }
   // 統計
   const nOne = TOURS.tours.filter((t, i) => visited['oneman:' + (i + 1)]
@@ -696,10 +707,12 @@ async function renderPassport() {
     t.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
     t.fillText(str, x, y);
   };
-  put('にしな', 10, 9, 12, F, P.dim);
-  put(new Date().toISOString().slice(0, 10), W - 66, 10, 10, 'monospace', P.dim);
+  put('にしな', 12, 9, 12, F, P.text);
+  // 日期用日本時間 (跟頁面其他地方同一個基準), 靠右對齊
+  t.font = `12px ${F}`;
+  put(dots(TODAY), W - 12 - Math.ceil(t.measureText(dots(TODAY)).width), 9, 12, F, P.dim);
   put('参戦の記録', 12, 30, 12, F, P.gold);
-  put(`公演 ${nOne}/10`, 12, 54, 12, FT, P.text);
+  put(`公演 ${nOne}/${TOURS.tours.length}`, 12, 54, 12, FT, P.text);
   put(`出演 ${nApp} 場`, 12, 72, 12, FT, P.text);
   put(`${lit.size} 都道府縣`, 12, 90, 12, FT, P.light);
   const ti = t.getImageData(0, 0, W, H);
@@ -738,7 +751,7 @@ document.addEventListener('keydown', e => {
 });
 document.getElementById('passDl').onclick = () => {
   const a = document.createElement('a');
-  a.download = `nishina-sansen-${new Date().toISOString().slice(0, 10)}.png`;
+  a.download = `nishina-sansen-${TODAY}.png`;
   a.href = document.getElementById('passCv').toDataURL('image/png');
   a.click();
 };

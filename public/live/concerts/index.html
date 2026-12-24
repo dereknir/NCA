@@ -206,7 +206,7 @@ DATA.oneman.forEach((ev, idx) => {
     const v = visited[key];
     card.classList.toggle('stamped', !!v);
     btn.textContent = v ? '取消標記' : '標記參戰';
-    if (v) st.textContent = new Date(v).toISOString().slice(0, 10);
+    if (v) st.textContent = new Date(v + 9 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '.');   // 日本時間
   };
   btn.onclick = () => {
     if (visited[key]) delete visited[key]; else visited[key] = Date.now();
