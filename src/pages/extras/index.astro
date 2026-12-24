@@ -53,10 +53,6 @@ function formatViews(n: number): string {
     desc="にしな 的 YouTube shorts 裡，歌曲以外的現場片段、MC、廣告、節目和翻唱。"
     chips={[[String(meta.total), '支'], [String(orderedCategories.length), '類']]} />
   <div>
-    <p class="sh-label mb-8">
-      共 {meta.total} 支 · 分為 {orderedCategories.length} 類 · 資料來源:手動分類 annotator + YouTube shorts
-    </p>
-
     {meta.total === 0 ? (
       <div class="sh-card p-10 text-center sh-label" style="border-style: dashed">
         還沒有 shorts 被分到這些類別。
