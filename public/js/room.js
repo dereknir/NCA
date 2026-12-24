@@ -9,7 +9,7 @@
  * 天色: 照東京現在的太陽高度換白天 / 傍晚 / 晚上的房間, 窗外的天空 (照東京灣直播抄的) 太陽高度一格換一套;
  * 凌晨 2:47 那一分鐘是原本那片夜空。第一張是 RoomScene 開頭那段 script 決定的, 這裡每 15 秒再看一次。
  * 白天的海報、月曆、鬧鐘跟著房間亮一階, 流星只有晚上才有。
- * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫, 今天那首歌的歌詞從縫裡飄出來 (晚上飄過屋簷會變成一顆星);
+ * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫;
  * 把外面那扇窗往右拉開 (拖、甩、點、Enter), 窗照真的拉窗滑 (跟手、摩擦、撞到窗框), 開到底停一下就直接切到房間裡。鏡頭不動, 沒有特效; Esc 直接進去。
  * 右下角的喇叭: 自己合成的 lo-fi, 隔著玻璃是悶的, 窗拉開一點清楚一點; 外面有風, 偶爾遠遠的平交道跟電車。
  */
@@ -185,14 +185,13 @@
     c.classList.add('on');
   }
 
-  let todayLines = [];   // 今日の一曲的歌詞, 開場從窗縫飄出來的就是這首
   fetch('/n247i.json').then(r => r.json()).then(d => {
     next = (d.upcoming || []).find(e => e.date >= today) || null;
     const cal = stage.querySelector('[data-k="calendar"]');
     if (next) cal.dataset.sub = `Live 演出 · 下一場 ${+next.date.slice(5, 7)}/${+next.date.slice(8)}`;
     drawCal();
     const song = d.songs.length ? d.songs[jstDay % d.songs.length] : null;   // N247i 的今日の一曲也是這樣挑
-    if (song) { drawPoster(song); todayLines = song.lines.filter(l => l.ja); }
+    if (song) drawPoster(song);
   }).catch(() => {});
 
   /* ---------- 書櫃上的鬧鐘: 黑底綠字, 跟著現在的時間走 ---------- */
@@ -505,7 +504,6 @@
   function intro() {
     const OW = 480, OH = 400;
     const ostage = out.querySelector('.rm-out-stage'), sash = out.querySelector('.rm-ol-sash'), grab = out.querySelector('.rm-grab');
-    const lyr = out.querySelector('.rm-lyrics'), gfx = out.querySelector('.rm-ol-fx').getContext('2d');
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     let state = 'out', k = 1;
     pan.inert = true;   // 還站在窗外, Tab 不會跑到房間裡的東西上
@@ -564,40 +562,6 @@
       shown = pos(); sash.style.translate = Math.round(shown * k * dpr) / dpr + 'px 0';
       lofi.setOpen((shown - X0) / (X1 - X0));   // 窗拉開一點, 裡面的音樂清楚一點
     };
-
-    // 今天那首歌的歌詞: 從窗縫飄出來, 沿著牆往上; 晚上過了屋簷會變成一顆星
-    const fxData = gfx.createImageData(OW, OH), fx32 = new Uint32Array(fxData.data.buffer), stars = [];
-    const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(n => (n + .5) / 16), bay = (x, y) => BAY[(y & 3) * 4 + (x & 3)];
-    const STAR = 0xffd6f0ee, STAR2 = 0xffe6c3c9;   // #eef0d6 / #c9c3e6 (ImageData 是 RGBA, 小端序倒過來寫)
-    let drawn = false;
-    function drawStars(t) {
-      if (!stars.length && !drawn) return;
-      fx32.fill(0);
-      for (let i = stars.length - 1; i >= 0; i--) {
-        const st = stars[i], age = t - st.born;
-        if (age > 45000 || set !== 'n') { stars.splice(i, 1); continue; }
-        if (age < 2000 && bay(st.x, st.y) > age / 2000) continue;               // 慢慢浮現
-        if (age > 40000 && bay(st.x, st.y) < (age - 40000) / 5000) continue;    // 慢慢淡掉
-        fx32[st.y * OW + st.x] = Math.sin(age * .003 + st.p) > .3 ? STAR : STAR2;
-      }
-      gfx.putImageData(fxData, 0, 0); drawn = stars.length > 0;
-    }
-    let li = 0, lyricT = 2600;
-    function emitLyric() {
-      if (!todayLines.length) return;
-      const l = todayLines[li++ % todayLines.length], el = document.createElement('div');
-      el.className = 'rm-lyric';
-      el.append(document.createElement('b'), document.createElement('i'));
-      el.firstChild.textContent = l.ja; el.lastChild.textContent = l.zh || '';
-      lyr.append(el);
-      const x0 = 167 + pos() * .5, xe = 185 + Math.random() * 120, ye = 58 + Math.random() * 40;
-      const at = (x, y, z, o) => ({ left: x / OW * 100 + '%', top: y / OH * 100 + '%', opacity: o, transform: `translate(-50%, -50%) scale(${z})` });
-      el.animate([at(x0, 214, .75, 0), at(x0 - 8, 196, .9, .85), at((x0 + xe) / 2 - 14, 150, .82, .75), at((x0 + xe * 2) / 3, 112, .66, .5), at(xe, ye, .35, 0)],
-        { duration: 11000, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }).onfinish = () => {
-        el.remove();
-        if (state === 'out' && set === 'n') stars.push({ x: Math.round(xe), y: Math.round(ye), born: performance.now(), p: Math.random() * 6 });
-      };
-    }
 
     // 進去: 鏡頭不動。窗開到底、停穩了 (手放開、彈完) 再停一下, 直接切到房間裡 (房間裡的窗就是剛剛拉開的樣子)
     // 點一下 / Enter: 推一把。手正在推、已經開了、還在滑而且自己就會到底的, 不理; 滑到一半會停的, 手接住從那裡再推
@@ -681,10 +645,8 @@
       if (held) now = t; else advance(t);
       lofi.roll(Math.abs(x - heard) * 16 / Math.max(1, dt)); heard = x;   // 滾輪在軌道上的聲音跟著窗的速度
       if (pos() !== shown) placeSash();
-      drawStars(ts);
       if (!held && !seg && x >= X1 - 2) { if (restAt == null) restAt = t; else if (t - restAt >= HOLD) return enterRoom(); }
       else restAt = null;
-      if (!still && (lyricT += dt) > 5200) { lyricT = 0; emitLyric(); }
       requestAnimationFrame(frame);
     }
     layout();
