@@ -76,7 +76,7 @@ test('歌詞宇宙手機: 鍵盤 Enter 也捲到側欄, Esc 收起、焦點回�
   expect(m.top).toBeGreaterThanOrEqual(m.hd);
   expect(m.bottom).toBeLessThanOrEqual(m.ih);
   await page.keyboard.press('Escape');
-  await expect(side).toContainText('點一個詞');
+  await expect(side).toContainText('點選一個詞');
   expect(await page.evaluate(() => document.activeElement?.getAttribute('data-name'))).toBe(name);
   expect(errors).toEqual([]);
 });
@@ -115,7 +115,7 @@ test('歌詞宇宙手機: 點圖上方的詞再按 Esc, 那個詞捲回畫面內
   await page.keyboard.press('Enter');
   await expect(page.locator('#netside b').first()).toHaveText(name!);
   await page.keyboard.press('Escape');
-  await expect(page.locator('#netside')).toContainText('點一個詞');
+  await expect(page.locator('#netside')).toContainText('點選一個詞');
   expect(await page.evaluate(() => document.activeElement?.getAttribute('data-name'))).toBe(name);
   const r = await node.evaluate((el) => {
     const b = el.getBoundingClientRect();

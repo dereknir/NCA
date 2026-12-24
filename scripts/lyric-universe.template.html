@@ -15,68 +15,66 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="/js/d3-lyric-universe.min.js" defer></script>
 <style>
-  /* 對齊主站深空調色: body #0a0a15 / gray-800 卡 / gray-100 字 / blue-400 hover */
-  :root{--bg:#0a0a15;--panel:#141425;--line:rgba(255,255,255,0.08);--text:#f3f4f6;--dim:#9ca3af;
-        --accent:#60a5fa;--teal:#3aa981;--pink:#e1518e;--font:"Noto Sans TC","Hiragino Sans",system-ui,sans-serif}
+  /* 字和框跟站上其他內容頁同一套: 像素字 12 / 24 / 36px、2px 直角框 */
+  :root{--bg:#0a0a15;--panel:#0f0f1d;--line:#243154;--text:#e8ecf6;--ink2:#b6c2e0;--dim:#7d89a8;
+        --accent:#5ca8ff;--gold:#e8c94a;--teal:#3aa981;--pink:#e1518e;
+        --px:var(--sh-px,'PX-ZH','PX-JA',sans-serif)}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.7}
-  /* 頂端 mini header — 對齊主站,只放站名連結回主頁 */
-  .site-topbar{position:sticky;top:0;z-index:50;background:rgba(10,10,21,0.75);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  .site-topbar-inner{max-width:1200px;margin:0 auto;padding:14px 24px}
-  .site-topbar a{color:var(--text);font-size:20px;font-weight:700;text-decoration:none;transition:color .15s}
-  .site-topbar a:hover{color:var(--accent)}
+  body{background:var(--bg);color:var(--text);font:12px/2 var(--px)}
   main{max-width:944px;margin:0 auto;padding:0 24px 120px}
-  section{margin-top:110px;opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+  main b,main h2,main h3{font-weight:400}   /* 像素字沒有粗體, 瀏覽器硬加粗會糊 */
+  section{margin-top:72px;opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
   section.vis{opacity:1;transform:none}
-  h1{font-size:44px;letter-spacing:.06em;margin-top:96px}
-  h2{font-size:26px;margin-bottom:6px}
-  .sub{color:var(--dim);font-size:14px;margin-bottom:26px}
-  .hero-nums{display:flex;gap:44px;margin-top:8px;flex-wrap:wrap}
-  .hero-nums b{font-size:40px;display:block}
-  .hero-nums span{color:var(--dim);font-size:13px}
-  .note{border-left:3px solid var(--accent);background:var(--panel);padding:14px 18px;
-        border-radius:0 10px 10px 0;margin-top:26px;font-size:14.5px;color:var(--dim)}
-  .note b{color:var(--text)}
-  .row{display:grid;grid-template-columns:110px repeat(var(--nalb),1fr) 60px;align-items:center;
-       gap:8px;padding:10px 8px;border-radius:10px;cursor:pointer}
-  .row:hover{background:var(--panel)}
-  .row .g{font-size:15px}
-  .row .t{color:var(--dim);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+  h2{font-size:24px;line-height:1.5;margin-bottom:8px}
+  h3{font-size:12px;color:var(--gold);letter-spacing:1px}
+  .sub{color:var(--ink2);margin-bottom:24px;max-width:56em}
+  .hero-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px}
+  .hero-nums div{border:2px solid var(--line);background:var(--panel);padding:16px 16px 12px;min-width:0}
+  .hero-nums b{font-size:36px;line-height:1;display:block;min-height:36px}
+  .hero-nums span{color:var(--dim);display:block;margin-top:8px}
+  @media(max-width:620px){.hero-nums{grid-template-columns:1fr 1fr}}
+  /* 專輯欄一律等寬 (minmax(0,1fr): 不讓圓點把自己那欄撐寬), 每一列的圓點才會上下對齊、對到上面的專輯名 */
+  .row,.alb-head{display:grid;grid-template-columns:112px repeat(var(--nalb),minmax(0,1fr)) 48px;align-items:center;gap:8px}
+  .row{padding:8px;cursor:pointer;border:2px solid transparent}
+  .row:hover{background:var(--panel);border-color:var(--line)}
+  .row .t{color:var(--dim);text-align:right}
   .cell{display:flex;justify-content:center;align-items:center;height:44px}
-  .dot{border-radius:50%;background:var(--teal);opacity:.85}
-  .alb-head{display:grid;grid-template-columns:110px repeat(var(--nalb),1fr) 60px;gap:8px;
-            padding:0 8px 6px;color:var(--dim);font-size:11.5px;text-align:center}
-  .alb-head div:first-child,.alb-head div:last-child{text-align:left}
-  /* 320 寬小手機: 110px 標籤欄 + 60px 總計欄 + 專輯欄的字/圓點最小寬, 加起來比畫面寬; 390 以下欄位收窄、專輯欄可以縮 */
-  @media(max-width:389px){.row,.alb-head{grid-template-columns:84px repeat(var(--nalb),minmax(0,1fr)) 40px;gap:4px}.alb-head{font-size:10px}}
-  .refs{display:none;padding:8px 16px 18px;border-left:2px solid var(--line);margin:0 0 8px 14px}
+  .dot{border-radius:50%;background:var(--teal);opacity:.85;max-width:100%;aspect-ratio:1}
+  .alb-head{padding:0 10px 8px;color:var(--dim);text-align:center;line-height:1.5;align-items:end}
+  .alb-head div{overflow-wrap:anywhere}
+  .alb-head div:last-child{text-align:right}
+  @media(max-width:480px){.row,.alb-head{grid-template-columns:72px repeat(var(--nalb),minmax(0,1fr)) 32px;gap:4px}}
+  .refs{display:none;padding:4px 16px 16px;border-left:2px solid var(--line);margin:0 0 8px 12px}
   .refs.open{display:block}
-  .refline{margin-top:10px;font-size:14px}
-  .refline .zh{color:var(--dim);font-size:12.5px}
-  .refline a{color:var(--accent);text-decoration:none;font-size:12px;margin-left:8px}
-  .bars .brow{display:flex;align-items:center;gap:14px;margin-top:14px}
-  .bars .lab{width:64px;font-size:16px}
-  .bars .track{flex:1;display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--panel)}
+  .refline{margin-top:12px;line-height:1.75}
+  .refline .zh{color:var(--dim)}
+  .refline a{color:var(--accent);text-decoration:none;margin-left:8px;white-space:nowrap}
+  .refline a:hover{color:var(--gold)}
+  .bars .brow{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .bars .lab{width:48px}
+  .bars .track{flex:1;display:flex;height:24px;overflow:hidden;background:var(--panel);border:2px solid var(--line)}
   .bars .seg{height:100%}
-  .bars .n{width:40px;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
-  .legend{display:flex;gap:18px;margin-top:18px;font-size:12.5px;color:var(--dim);flex-wrap:wrap}
-  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
-  .palette{display:flex;gap:26px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
-  .swatch{text-align:center;cursor:pointer}
-  .swatch .c{border-radius:50%;margin:0 auto;border:1px solid rgba(255,255,255,.14)}
-  .swatch .nm{font-size:13px;margin-top:8px}
-  .swatch .ct{font-size:11.5px;color:var(--dim)}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:8px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-  .card h3{font-size:16px}
-  .card .yr{color:var(--dim);font-size:12px}
-  .card .stat{font-size:12.5px;color:var(--dim);margin-top:10px}
-  .card .kana{height:8px;background:#0e1526;border-radius:4px;margin-top:4px;overflow:hidden}
+  .bars .n{width:36px;color:var(--dim);text-align:right}
+  .legend{display:flex;gap:4px 16px;margin-top:16px;color:var(--dim);flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;margin-right:6px}
+  .palette{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}
+  .swatch{text-align:center;cursor:pointer;line-height:1.5}
+  .swatch .c{margin:0 auto;border:2px solid var(--line)}
+  .swatch:hover .c{border-color:var(--gold)}
+  .swatch .nm{margin-top:8px}
+  .swatch .ct{color:var(--dim)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:8px}
+  .card{background:var(--panel);border:2px solid var(--line);padding:16px}
+  .card h3{font-size:24px;line-height:1.25;color:var(--text);letter-spacing:0;overflow-wrap:anywhere}
+  .card .yr{color:var(--dim);margin-top:4px}
+  .card .stat{color:var(--ink2);margin-top:8px}
+  .card .kana{height:8px;background:var(--bg);border:2px solid var(--line);box-sizing:content-box;margin-top:2px;overflow:hidden}
   .card .kana i{display:block;height:100%;background:var(--teal)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-  .chips span{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:#b9c5e2}
-  #net-wrap{display:grid;grid-template-columns:1fr 260px;gap:16px;margin-top:8px}
-  #net{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:520px}
+  .chips span{border:2px solid var(--line);padding:0 8px;line-height:20px;color:var(--ink2)}
+  #net-wrap{display:grid;grid-template-columns:1fr 260px;gap:12px;margin-top:8px}
+  /* 寬高寫死: 沒寫寬度的 svg 先當 300px 寬, viewBox 照那個量, 整張圖連字被放大成 2 倍多 (像素字不在整數倍上) */
+  #net{display:block;width:100%;height:524px;background:var(--panel);border:2px solid var(--line)}
   #net text{fill:var(--text);font-size:12px;pointer-events:none}
   #net circle{cursor:grab}
   /* 鍵盤焦點: 節點不畫 outline (Chrome 會框成 bbox), 改畫方框跟著節點走, 金色同全站 focus */
@@ -85,24 +83,23 @@
   #net .ring rect{fill:none;shape-rendering:crispEdges;pointer-events:none}
   #net .ring .bk{stroke:#0a0a15;stroke-width:4}
   #net .ring .fg{stroke:#e8c94a;stroke-width:2}
-  #netside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;
-            font-size:13.5px;max-height:520px;overflow-y:auto}
+  #netside{background:var(--panel);border:2px solid var(--line);padding:16px;max-height:524px;overflow-y:auto}
   #netside .ph{color:var(--dim)}
+  #netside .w{font-size:24px;line-height:1.5;margin-right:8px}
+  #netside .c{color:var(--dim)}
   #net-wrap>*{min-width:0}
-  #net{max-width:100%}  /* svg 沒寫寬度時預設 300px, 320 寬的格子欄只有 272px 還是會被撐出畫面 */
   @media(max-width:760px){#net-wrap{grid-template-columns:1fr}}
   /* 詞彙羈絆榜 */
-  .bonds{margin-top:22px}
-  .bonds ol{list-style:none;counter-reset:b;display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:12px}
+  .bonds{margin-top:32px}
+  .bonds ol{list-style:none;counter-reset:b;display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-top:12px}
   @media(max-width:760px){.bonds ol{grid-template-columns:1fr}}
   .bonds li{counter-increment:b;display:grid;grid-template-columns:24px 1fr auto;align-items:baseline;
-    gap:10px;padding:8px 10px;border-radius:8px;font-size:14.5px}
+    gap:8px;padding:4px 8px;border-bottom:2px solid rgb(36 49 84 / .5)}
   .bonds li:hover{background:var(--panel)}
-  .bonds li::before{content:counter(b);color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
-  .bonds .pair b{color:var(--text)}
+  .bonds li::before{content:counter(b);color:var(--dim)}
   .bonds .pair span{color:var(--dim);margin:0 6px}
-  .bonds .stat{color:var(--dim);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  footer{color:var(--dim);font-size:12px;margin-top:90px;text-align:center}
+  .bonds .stat{color:var(--dim);white-space:nowrap}
+  footer{color:var(--dim);margin-top:88px;text-align:center}
 </style>
 <link rel="stylesheet" href="/css/scrollbar.css">
 <link rel="stylesheet" href="/css/site-shell.css">
@@ -124,55 +121,57 @@
   <div class="hero-nums" id="hero"></div>
 
   <section id="s-imagery">
-    <h2>意象,隨專輯呼吸</h2>
-    <p class="sub">圓點大小 = 每 100 行歌詞的出現密度(已正規化,專輯長短不影響比較)。點任一列看例句。</p>
+    <h2>意象，隨專輯呼吸</h2>
+    <p class="sub">圓點大小為每 100 行歌詞的出現次數，專輯長短不影響比較。點選任一列可看例句。</p>
     <div class="alb-head" id="im-head"></div>
     <div id="im-rows"></div>
   </section>
 
   <section id="s-pron">
     <h2>私、君、僕、あなた</h2>
-    <p class="sub">她用誰的口吻唱歌?色段 = 各專輯貢獻。</p>
+    <p class="sub">她用誰的口吻唱歌？色段為各專輯的出現次數。</p>
     <div class="bars" id="pron-bars"></div>
     <div class="legend" id="alb-legend"></div>
   </section>
 
   <section id="s-color">
     <h2>歌詞世界的調色盤</h2>
-    <p class="sub">歌詞中實際出現的色彩詞,依出現行數。點色圓看例句。</p>
+    <p class="sub">歌詞中出現的色彩詞，依出現行數排列。點選色塊可看例句。</p>
     <div class="palette" id="palette"></div>
     <div class="refs" id="color-refs"></div>
   </section>
 
   <section id="s-fp">
     <h2>專輯的用詞指紋</h2>
-    <p class="sub">TF-IDF 特徵詞(該專輯用得特別多的詞)與文體統計。樣本小的專輯僅供參考。</p>
+    <p class="sub">各專輯用得特別多的詞，以及假名比例與每行字數。曲數少的專輯僅供參考。</p>
     <div class="cards" id="fp-cards"></div>
   </section>
 
   <section id="s-net">
     <h2>詞彙共現網絡</h2>
-    <p class="sub">同行或鄰行一起出現 ≥3 次的詞。節點大小 = 出現行數,可拖曳;點節點看它活著的句子。同曲副歌反覆的行已去重,不會灌水計數。鍵盤: Tab 到圖上, 方向鍵換詞, Enter 看句子, Esc 收起。</p>
+    <p class="sub">在同一行或相鄰兩行一起出現 3 次以上的詞。圓愈大，出現的行數愈多；點選可看例句，也可拖曳。副歌重複的行只計一次。</p>
     <div id="net-wrap">
       <svg id="net" role="group" aria-label="詞彙共現網絡: 方向鍵在詞之間移動, Enter 看句子, Esc 收起"></svg>
-      <div id="netside"><div class="ph">← 點一個詞</div></div>
+      <div id="netside"><div class="ph">點選一個詞，查看它出現的句子。</div></div>
       <div id="net-live" class="sr-only" aria-live="polite"></div>
     </div>
 
     <div class="bonds">
-      <h3 style="font-size:18px;margin-top:28px">詞彙羈絆榜</h3>
-      <p class="sub" style="margin-top:4px">依 Dunning G² (對數概似) 排序 —— 越前面代表兩詞的共現越「有意義」,而非兩個都常出現才碰到。</p>
+      <h3>詞彙羈絆榜</h3>
+      <p class="sub" style="margin-bottom:0">依兩個詞結伴出現的關聯程度排序，愈前面愈常一起出現。</p>
       <ol id="bond-list"></ol>
     </div>
   </section>
 
-  <footer>統計皆為描述性事實・引用一律單句並連結至歌曲頁・にしな歌詞宇宙</footer>
+  <footer>各項數字為歌詞用詞的統計。引用以單句為限，並連結至歌曲頁。</footer>
 </main>
 
+<!-- 資料放 application/json: 這頁的像素字小檔會把裡面的字一起收進去 (專輯名、詞、例句都是 JS 畫的) -->
+<script type="application/json" id="page-data">/*__DATA__*/null</script>
 <script>
 // d3 改放站上 (/js/d3-lyric-universe.min.js) 而且 defer, 不擋畫面; 主程式等它跑完
 addEventListener('DOMContentLoaded', () => {
-const DATA = /*__DATA__*/null;
+const DATA = JSON.parse(document.getElementById('page-data').textContent);
 // 站內歌曲頁
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const songUrl = id => `/translations/${encodeURIComponent(id)}/`;
@@ -184,9 +183,9 @@ document.documentElement.style.setProperty('--nalb', albums.length);
 /* hero */
 document.getElementById('hero').innerHTML = [
   [DATA.meta.songs, '首歌'], [DATA.meta.lines, '行歌詞'],
-  [DATA.imagery[0].group + ' ' + DATA.imagery[0].total, '最強意象'],
-  [DATA.colors.length ? DATA.colors[0].name : '—', '最常出現的顏色'],
-].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  [DATA.imagery[0].group, `最常見的意象（${DATA.imagery[0].total} 次）`],
+  DATA.colors.length ? [DATA.colors[0].name, `最常出現的顏色（${DATA.colors[0].count} 行）`] : null,
+].filter(Boolean).map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 
 /* refs helper */
 const refHtml = r =>
@@ -198,9 +197,10 @@ document.getElementById('im-head').innerHTML =
 const maxD = Math.max(...DATA.imagery.flatMap(g => g.perAlbum.map(p => p.density)));
 document.getElementById('im-rows').innerHTML = DATA.imagery.map((g, i) => {
   const cells = g.perAlbum.map(p => {
-    const d = p.density ? Math.max(8, Math.sqrt(p.density / maxD) * 40) : 0;
-    return `<div class="cell">${d ? `<div class="dot" title="${esc(p.album)}: ${p.count} 次 (密度 ${p.density})"
-      style="width:${d}px;height:${d}px"></div>` : ''}</div>`;
+    // 直徑取偶數: 置中時圓心落在整數 px, 每一列才對得齊
+    const d = p.density ? Math.max(8, Math.round(Math.sqrt(p.density / maxD) * 20) * 2) : 0;
+    return `<div class="cell">${d ? `<div class="dot" title="${esc(p.album)}：${p.count} 次"
+      style="width:${d}px"></div>` : ''}</div>`;
   }).join('');
   return `<div class="row" data-i="${i}"><div class="g">${esc(g.group)}</div>${cells}
     <div class="t">${g.total}</div></div>
@@ -226,7 +226,7 @@ document.getElementById('alb-legend').innerHTML =
 /* S3 色彩牆 */
 const maxC = Math.max(...DATA.colors.map(c => c.count), 1);
 document.getElementById('palette').innerHTML = DATA.colors.map((c, i) => {
-  const d = Math.max(34, Math.sqrt(c.count / maxC) * 96);
+  const d = Math.max(36, Math.round(Math.sqrt(c.count / maxC) * 48) * 2);
   return `<div class="swatch" data-i="${i}"><div class="c" style="width:${d}px;height:${d}px;background:${esc(c.hex)}"></div>
     <div class="nm">${esc(c.name)}</div><div class="ct">${c.count} 行</div></div>`;
 }).join('');
@@ -241,20 +241,20 @@ document.getElementById('palette').addEventListener('click', e => {
 
 /* S4 指紋卡 */
 document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
-  <div class="card"><h3>${esc(f.album)}</h3><div class="yr">${f.year} · ${f.songs} 曲 · ${f.lines} 行</div>
+  <div class="card"><h3>${esc(f.album)}</h3><div class="yr">${[f.year, `${f.songs} 曲`, `${f.lines} 行`].filter(Boolean).join('・')}</div>
     <div class="stat">假名比例 ${(f.kanaRatio * 100).toFixed(0)}%</div>
     <div class="kana"><i style="width:${f.kanaRatio * 100}%"></i></div>
     <div class="stat">平均每行 ${f.avgLineChars} 字</div>
     ${f.topTerms.length
       ? `<div class="chips">${f.topTerms.map(t => `<span>${esc(t.term)}</span>`).join('')}</div>`
-      : '<div class="stat">(樣本過小,不列特徵詞)</div>'}
+      : '<div class="stat">曲數過少，不列特徵詞。</div>'}
   </div>`).join('');
 
 /* S5 共現網絡 (d3-force) */
 (function () {
   const side = document.getElementById('netside');
   if (typeof d3 === 'undefined') {
-    side.innerHTML = '<div class="ph">D3 載入失敗——網絡圖出不來, 其餘章節不受影響。</div>';
+    side.innerHTML = '<div class="ph">圖表元件載入失敗，其餘段落不受影響。</div>';
     return;
   }
   const svg = d3.select('#net');
@@ -297,8 +297,7 @@ document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
     if (pinned) pinned.setAttribute('aria-pressed', 'false');
     el.setAttribute('aria-pressed', 'true');
     live.textContent = `已打開: ${d.id}`;
-    side.innerHTML = `<b style="font-size:16px">${esc(d.id)}</b>
-      <span style="color:var(--dim);font-size:12px"> 出現 ${d.count} 行</span>`
+    side.innerHTML = `<b class="w">${esc(d.id)}</b><span class="c">出現 ${d.count} 行</span>`
       + d.refs.map(refHtml).join('');
     pinned = el;
     rove(el);
@@ -401,7 +400,7 @@ document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
     link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
         .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
     node.attr('cx', d => d.x).attr('cy', d => d.y);
-    label.attr('x', d => d.x).attr('y', d => d.y + 4);
+    label.attr('x', d => Math.round(d.x)).attr('y', d => Math.round(d.y) + 4);   // 像素字落在整數 px 才不糊
     placeRing();
   });
 })();
@@ -414,7 +413,7 @@ document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
   list.innerHTML = pairs.map(p => `
     <li>
       <div class="pair"><b>${esc(p.a)}</b><span>×</span><b>${esc(p.b)}</b></div>
-      <div class="stat">${p.count} 次 · PMI ${p.pmi > 0 ? '+' : ''}${p.pmi.toFixed(1)}</div>
+      <div class="stat">${p.count} 次</div>
     </li>
   `).join('');
 })();
