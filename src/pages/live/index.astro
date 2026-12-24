@@ -12,6 +12,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import LiveRadar from '../../components/LiveRadar.astro';
+import PixelIcon from '../../components/PixelIcon.astro';
 import events from '../../../live/data/nishina_live_events.json';
 import news from '../../../live/data/nishina_news_classified.json';
 import tours from '../../../live/data/tour_stops.json';
@@ -26,6 +27,7 @@ const stops = tours.meta.total_stops;
 // 下一場: 售票資料、出演、巡演各站合起來照日期排; 頁面上顯示哪一場由瀏覽器照日本時間的今天挑 (LiveRadar 的 nextLabel)
 const shows = showsFrom(jstToday()).slice(0, 12);
 const next = shows[0];
+const firstYear = events.oneman[0]?.period.slice(0, 4);
 const fullSongs = (fullLive.songs as FLSong[]).filter(s => summary(s).complete);
 ---
 
@@ -45,31 +47,31 @@ const fullSongs = (fullLive.songs as FLSong[]).filter(s => summary(s).complete);
   <div>
 
     <div class="grid gap-5 md:grid-cols-3">
-      <a href="/live/timeline/" class="hub-card">
-        <div class="hub-emoji">🗓</div>
+      <a href="/live/timeline/" class="sh-card hub-card">
+        <PixelIcon name="calendar" size={32} class="hub-ic" />
         <h2>年表</h2>
-        <p class="hub-sub">六色標籤篩選 + 搜尋(?q= 深連結)。未來場次倒數、一鍵加入行事曆(.ics)</p>
+        <p class="hub-sub">歷年的官方公告，依時間排列。</p>
         <div class="hub-num">{total} 件</div>
       </a>
-      <a href="/live/concerts/" class="hub-card">
-        <div class="hub-emoji">🎤</div>
+      <a href="/live/concerts/" class="sh-card hub-card">
+        <PixelIcon name="mic" size={32} class="hub-ic" />
         <h2>公演史</h2>
-        <p class="hub-sub">2021「hatsu」→ 2026「日々散漫」全 {oneman} 場。各場巡演站數、setlist 歌單直連、參戰蓋章</p>
+        <p class="hub-sub">{firstYear} 年至今的個人公演與各場歌單。</p>
         <div class="hub-num">{oneman} 場</div>
       </a>
-      <a href="/live/footprint/" class="hub-card">
-        <div class="hub-emoji">🗾</div>
+      <a href="/live/footprint/" class="sh-card hub-card">
+        <PixelIcon name="pin" size={32} class="hub-ic" />
         <h2>出演足跡</h2>
-        <p class="hub-sub">真實縣界日本地圖,公演/出演雙圖層。「足跡の旅」時間軸動畫、像素參戰卡生成</p>
+        <p class="hub-sub">公演與音樂祭出演的地點，標在日本地圖上。</p>
         <div class="hub-num">{app + stops} 點</div>
       </a>
     </div>
 
     {fullSongs.length > 0 && (
-      <a href="/live/full/" class="hub-card full-card">
+      <a href="/live/full/" class="sh-card hub-card full-card">
         <div>
           <h2>完整 Live</h2>
-          <p class="hub-sub">把不同場次的演唱會 shorts 照歌詞一句一句接起來，從第一句聽到最後一句</p>
+          <p class="hub-sub">把不同場次的演唱會 shorts 照歌詞一句一句接起來，從第一句聽到最後一句。</p>
           <div class="full-songs">{fullSongs.map(s => <span lang="ja">{s.title}</span>)}</div>
         </div>
         <div class="hub-num">{fullSongs.length} 首</div>
@@ -77,53 +79,21 @@ const fullSongs = (fullLive.songs as FLSong[]).filter(s => summary(s).complete);
     )}
 
     <p class="sh-label" style="margin: 2.5rem 0 0">
-      資料源:nishina247.jp/news(2021.04 開站起)・僅日期/標題/連結,內文請至官方
+      資料來源：nishina247.jp/news（2021.04 起）・僅列日期、標題與連結，內文請見官方網站
     </p>
   </div>
 
   <style>
-    .hub-card {
-      display: block;
-      background: #141d31;
-      border: 1px solid #243154;
-      border-radius: 14px;
-      padding: 24px 22px;
-      color: inherit;
-      text-decoration: none;
-      transition: transform .15s ease, border-color .15s ease;
-      position: relative;
-    }
-    .hub-card:hover {
-      transform: translateY(-2px);
-      border-color: #3d63ff;
-    }
+    /* 入口卡: 框、底色、硬影、滑過去的樣子都用全站的 .sh-card */
+    .hub-card { position: relative; padding: 20px; }
+    .hub-ic { display: block; margin-bottom: 12px; color: var(--sh-ink); --pxi-accent: rgb(var(--sh-accent)); }
+    .hub-card h2 { font: 400 24px/1.25 var(--sh-px); letter-spacing: 1px; margin: 0 0 8px; color: #fff; }
+    .hub-sub { margin: 0; font: 1rem/1.7 var(--sh-read); letter-spacing: .05em; color: var(--sh-ink2); }
+    .hub-num { position: absolute; top: 20px; right: 20px; font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-gold); }
     /* 完整 Live: 橫跨整排, 右邊放首數 */
     .full-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-top: 20px; }
-    .full-card .hub-sub { min-height: 0; }
-    .full-songs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .full-songs span { font: 12px var(--sh-pxja); padding: 4px 8px; border: 1px solid #243154; color: #e8ecf6; }
+    .full-songs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .full-songs span { font: 12px var(--sh-pxja); padding: 4px 8px; border: 2px solid var(--sh-line); color: var(--sh-ink); }
     .full-card .hub-num { position: static; white-space: nowrap; }
-    .hub-emoji { font-size: 36px; margin-bottom: 8px; }
-    .hub-card h2 {
-      font-size: 20px;
-      font-weight: 700;
-      margin: 0 0 8px;
-      letter-spacing: .04em;
-    }
-    .hub-sub {
-      font-size: 13px;
-      color: #8b97b8;
-      line-height: 1.6;
-      min-height: 4em;
-    }
-    .hub-num {
-      position: absolute;
-      top: 18px;
-      right: 20px;
-      font-size: 15px;
-      color: #e8c94a;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: .05em;
-    }
   </style>
 </BaseLayout>
