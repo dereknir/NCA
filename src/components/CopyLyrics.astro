@@ -265,7 +265,8 @@ const { songId, title, artist, cover } = Astro.props;
   .cp-bar button.pri:focus-visible { outline: 2px solid #0a0a15; outline-offset: -5px; }
 
   /* 卡片對話框 */
-  .cp-card { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; color: var(--sh-ink); background: #0b0b16; border: 2px solid #3b335f; box-shadow: 6px 6px 0 rgb(0 0 0 / .5); }
+  /* margin: auto — 樣式重設把 <dialog> 預設的置中拿掉了, 不補的話對話框會貼在左上角 */
+  .cp-card { margin: auto; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; color: var(--sh-ink); background: #0b0b16; border: 2px solid #3b335f; box-shadow: 6px 6px 0 rgb(0 0 0 / .5); }
   .cp-card::backdrop { background: rgb(7 6 15 / .78); }
   .cp-hd { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font: 12px var(--sh-px); color: var(--sh-ink2); border-bottom: 2px solid #1f1838; }
   .cp-hd .x { font: 12px var(--sh-px); color: var(--sh-ink3); background: none; border: 2px solid #3b335f; padding: 2px 6px; cursor: pointer; }
