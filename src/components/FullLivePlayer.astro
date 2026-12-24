@@ -229,12 +229,15 @@ const VOL_STEPS = 10;
   .flp-embed .flp-seam > span { position: static; width: auto; height: auto; clip-path: none; text-overflow: ellipsis; max-width: 80%;
     font: 12px var(--sh-px); color: var(--c); letter-spacing: .04em; }
   .flp-embed .flp-seam span[lang] { font-family: var(--sh-pxja); }
-  @media (max-aspect-ratio: 1/1) {   /* 直的視窗 (手機): 只放舞台 */
-    .flp-embed .flp { --flp-h: calc(100vh - 76px); }
-    .flp-embed .flp-main { grid-template-columns: 1fr !important; justify-items: center; }
-    .flp-embed .flp-stage { width: min(var(--flp-stage), 100%) !important; height: auto !important; aspect-ratio: auto !important; }
-    .flp-embed .flp-screen { flex: none; aspect-ratio: 9 / 16; }
-    .flp-embed .flp-lyr { display: none !important; }
+  @media (max-aspect-ratio: 1/1) {   /* 直的視窗 (手機): 舞台在上, 下面控制列, 歌詞用剩下的高度 */
+    .flp-embed .flp { --flp-h: 54vh; padding: 8px 12px 0; }
+    .flp-embed .flp-main { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
+    .flp-embed .flp-main > :first-child { justify-self: center; width: min(var(--flp-stage), 100%); }
+    .flp-embed .flp-stage { width: 100% !important; }
+    .flp-embed .flp-screen { flex: 1; aspect-ratio: auto; }
+    .flp-embed .flp-ctl { margin: 8px 0 0 !important; }
+    .flp-embed .flp-lyr { height: calc(100vh - var(--flp-h) - 68px) !important; margin-left: 0; }   /* 68 = 上邊距 8 + 控制列 44 + 兩個間隔 */
+    .flp-embed .flp-lyr-in { padding: 14vh 0 !important; }
   }
 
   @media (max-width: 1180px) {
