@@ -122,7 +122,8 @@
   #backup{font-size:12px;border-top:2px solid var(--line);padding-top:10px}
   #backup summary{color:var(--dim)}
   #backup p{margin:8px 0;line-height:20px;color:var(--dim)}
-  #backup textarea{width:100%;min-height:60px;background:var(--bg);color:var(--text);border:2px solid var(--line);font:12px/18px ui-monospace,monospace;padding:6px;word-break:break-all}
+  #backup textarea{display:block;width:100%;height:68px;resize:none;background:var(--bg);color:var(--text);border:2px solid var(--line);font:12px/16px var(--font);padding:6px;word-break:break-all}
+  #backup textarea:focus-visible,summary:focus-visible,#app a:focus-visible,dialog a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   #backup .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
   #backupMsg{color:var(--gold)}
   /* 手機: 備份放在收藏冊標題那一列的右邊, 打開的內容接在標題下面 */
