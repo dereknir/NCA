@@ -1,11 +1,263 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1457,
+    "totalInQueue": 1458,
     "songCount": 43,
     "unmatchedCount": 847
   },
   "queue": {
+    "nishina-seiran-yuuei": [
+      {
+        "videoId": "-dFIasUKvng",
+        "title": "永遠に僕は大人になれずに #にしな #nishina #青藍遊泳 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/-dFIasUKvng/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 20,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "C29ytIk_uVs",
+        "title": "永遠に僕は大人になれずに #にしな #nishina #青藍遊泳 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/C29ytIk_uVs/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 20,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "wF9Ahg1rwO0",
+        "title": "振り向けばまだそこに笑い声 #にしな #nishina #青藍遊泳 #ライブ#shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/wF9Ahg1rwO0/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 16,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "4bBr2ut6KNU",
+        "title": "赤い奇跡を僕らは見つけた #にしな #nishina #青藍遊泳 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/4bBr2ut6KNU/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 13,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "EWFVgH24zFI",
+        "title": "名残惜しさは振り払って もう行かなきゃ #にしな #nishina #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/EWFVgH24zFI/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 18,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "YzDus5M3URQ",
+        "title": "門出の夜に忍び込んで 青いプール金魚を放とう #にしな #nishina #青藍遊泳 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/YzDus5M3URQ/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 0,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "SCQ3YtiD89M",
+        "title": "さらば友よ、忘れてしまえよ #にしな #nishina #青藍遊泳 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/SCQ3YtiD89M/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 10,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "I11HYAJFsaE",
+        "title": "ただ好き勝手に泳いでいく #にしな #nishina #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/I11HYAJFsaE/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 11,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "K0SLZrb9IwA",
+        "title": "さらば友よ、忘れてしまえよ #にしな #nishina #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/K0SLZrb9IwA/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 10,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "SwAtwiWvSdE",
+        "title": "永遠に僕らは大人になれずに #にしな #nishina  #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/SwAtwiWvSdE/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 8,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "g9gTdmCa3FE",
+        "title": "永遠に僕らは大人になれずに #にしな #nishina #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/g9gTdmCa3FE/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 8,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "pPFXZ99O0DM",
+        "title": "もう行かなきゃ #にしな #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/pPFXZ99O0DM/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 19,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "6TZIGpZS8ZE",
+        "title": "さらば友よ #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/6TZIGpZS8ZE/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 10,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "rvzFeJ0lcBo",
+        "title": "永遠に僕らは大人になれずに #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/rvzFeJ0lcBo/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 8,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "gz_lzqzgVFU",
+        "title": "染み込んだ夜の向こう #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/gz_lzqzgVFU/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 5,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "r4CM9Os2E8Q",
+        "title": "青いプール金魚を放とう #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/r4CM9Os2E8Q/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 1,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "wF9oCsyWkkQ",
+        "title": "ただ必死になって泳いでいく #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/wF9oCsyWkkQ/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 23,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "fkIAFNC331I",
+        "title": "夜空の星屑　盗む事ばかり企んでいる #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/fkIAFNC331I/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 9,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "bNIPQRvUIUk",
+        "title": "ただ好き勝手に泳いでいく #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/bNIPQRvUIUk/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 11,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "YIYUTvpTaA0",
+        "title": "もう行かなきゃ #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/YIYUTvpTaA0/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 19,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "PCTEG-DYr74",
+        "title": "さらば友よ、忘れてしまえよ #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/PCTEG-DYr74/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 10,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "fyWT9erHnW4",
+        "title": "ただ好き勝手に泳いでいく #にしな #青藍遊泳 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/fyWT9erHnW4/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 11,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "XuetlAe3bgc",
+        "title": "さらば友よ、忘れてしまえよ #にしな #青藍遊泳",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/XuetlAe3bgc/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 10,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "I7HgEbU6POM",
+        "title": "永遠に僕らは大人になれずに",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/I7HgEbU6POM/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 8,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "aE5U_gwzzQg",
+        "title": "永遠に僕らは大人になれずに #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/aE5U_gwzzQg/hqdefault.jpg",
+        "songId": "nishina-seiran-yuuei",
+        "lineHint": 8,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      }
+    ],
     "nishina-tadaima-sokari": [
       {
         "videoId": "mNkXwrMyb9s",
@@ -2910,248 +3162,6 @@
         "thumbnail": "https://i.ytimg.com/vi/N0iEvnwQsfM/hqdefault.jpg",
         "songId": "nishina-mashiro",
         "lineHint": 5,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      }
-    ],
-    "nishina-seiran-yuuei": [
-      {
-        "videoId": "C29ytIk_uVs",
-        "title": "永遠に僕は大人になれずに #にしな #nishina #青藍遊泳 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/C29ytIk_uVs/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 20,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "wF9Ahg1rwO0",
-        "title": "振り向けばまだそこに笑い声 #にしな #nishina #青藍遊泳 #ライブ#shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/wF9Ahg1rwO0/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 16,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "4bBr2ut6KNU",
-        "title": "赤い奇跡を僕らは見つけた #にしな #nishina #青藍遊泳 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/4bBr2ut6KNU/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 13,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "EWFVgH24zFI",
-        "title": "名残惜しさは振り払って もう行かなきゃ #にしな #nishina #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/EWFVgH24zFI/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 18,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "YzDus5M3URQ",
-        "title": "門出の夜に忍び込んで 青いプール金魚を放とう #にしな #nishina #青藍遊泳 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/YzDus5M3URQ/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 0,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "SCQ3YtiD89M",
-        "title": "さらば友よ、忘れてしまえよ #にしな #nishina #青藍遊泳 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/SCQ3YtiD89M/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 10,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "I11HYAJFsaE",
-        "title": "ただ好き勝手に泳いでいく #にしな #nishina #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/I11HYAJFsaE/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 11,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "K0SLZrb9IwA",
-        "title": "さらば友よ、忘れてしまえよ #にしな #nishina #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/K0SLZrb9IwA/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 10,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "SwAtwiWvSdE",
-        "title": "永遠に僕らは大人になれずに #にしな #nishina  #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/SwAtwiWvSdE/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 8,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "g9gTdmCa3FE",
-        "title": "永遠に僕らは大人になれずに #にしな #nishina #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/g9gTdmCa3FE/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 8,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "pPFXZ99O0DM",
-        "title": "もう行かなきゃ #にしな #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/pPFXZ99O0DM/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 19,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "6TZIGpZS8ZE",
-        "title": "さらば友よ #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/6TZIGpZS8ZE/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 10,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "rvzFeJ0lcBo",
-        "title": "永遠に僕らは大人になれずに #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/rvzFeJ0lcBo/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 8,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "gz_lzqzgVFU",
-        "title": "染み込んだ夜の向こう #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/gz_lzqzgVFU/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 5,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "r4CM9Os2E8Q",
-        "title": "青いプール金魚を放とう #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/r4CM9Os2E8Q/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 1,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "wF9oCsyWkkQ",
-        "title": "ただ必死になって泳いでいく #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/wF9oCsyWkkQ/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 23,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "fkIAFNC331I",
-        "title": "夜空の星屑　盗む事ばかり企んでいる #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/fkIAFNC331I/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 9,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "bNIPQRvUIUk",
-        "title": "ただ好き勝手に泳いでいく #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/bNIPQRvUIUk/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 11,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "YIYUTvpTaA0",
-        "title": "もう行かなきゃ #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/YIYUTvpTaA0/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 19,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "PCTEG-DYr74",
-        "title": "さらば友よ、忘れてしまえよ #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/PCTEG-DYr74/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 10,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "fyWT9erHnW4",
-        "title": "ただ好き勝手に泳いでいく #にしな #青藍遊泳 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/fyWT9erHnW4/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 11,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "XuetlAe3bgc",
-        "title": "さらば友よ、忘れてしまえよ #にしな #青藍遊泳",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/XuetlAe3bgc/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 10,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "I7HgEbU6POM",
-        "title": "永遠に僕らは大人になれずに",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/I7HgEbU6POM/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 8,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "aE5U_gwzzQg",
-        "title": "永遠に僕らは大人になれずに #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/aE5U_gwzzQg/hqdefault.jpg",
-        "songId": "nishina-seiran-yuuei",
-        "lineHint": 8,
         "matchScore": 100.0,
         "matchMethod": "lyric_match"
       }
