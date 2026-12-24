@@ -41,7 +41,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
 <div class="ll-pop" data-ll-pop role="dialog" aria-label="這句的現場" hidden></div>
 
 <dialog class="ll-box" data-ll-box aria-labelledby="llBoxTtl">
-  <div class="ll-hd"><b id="llBoxTtl" class="ttl"></b><button type="button" class="x" data-c="close" aria-label="關閉">esc</button></div>
+  <div class="ll-hd"><b id="llBoxTtl" class="ttl"></b><button type="button" class="x sh-x" data-c="close" aria-label="關閉">esc</button></div>
   <div class="ll-stage">
     <div class="ll-vid"><div data-ll-player></div></div>
     <div class="ll-side">
@@ -143,7 +143,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     const all = byLine[i], tabs = ORDER.filter(k => all.some(h => vtOf(h.s) === k));
     if (!tabs.includes(curTab)) curTab = tabs[0];
     const list = all.filter(h => vtOf(h.s) === curTab), el = lines[i];
-    pop.innerHTML = `<div class="ll-hd"><b>♪ ${all.length} 支短片唱到這句</b><button type="button" class="x" data-p="close" aria-label="關閉">esc</button></div>
+    pop.innerHTML = `<div class="ll-hd"><b>♪ ${all.length} 支短片唱到這句</b><button type="button" class="x sh-x" data-p="close" aria-label="關閉">esc</button></div>
       <div class="ll-q"><div lang="ja">${esc(txt(el, '.ja'))}</div><div class="zh">${esc(txt(el, '.zh'))}</div></div>
       ${tabs.length > 1 ? `<div class="ll-tabs" role="group" aria-label="版本">${tabs.map(k => `<button type="button" data-tab="${k}" aria-pressed="${k === curTab}">${VT[k]} <i>${all.filter(h => vtOf(h.s) === k).length}</i></button>`).join('')}</div>` : ''}
       ${list.length > 1 ? `<button type="button" class="ll-chain" data-p="chain">▶ 連播這句・${list.length} 支${VT[curTab]}短片</button>` : ''}

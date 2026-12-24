@@ -293,7 +293,7 @@
     // 輸入框是 combobox: 下面的結果是它的 listbox, 方向鍵選到哪一個由 aria-activedescendant 告訴讀螢幕
     box.innerHTML = `${pillHTML}
       <div class="sh-cli-panel"><div class="sh-wrap"><div class="sh-cli-out" id="sh-cli-out" role="listbox" aria-label="搜尋結果"></div>
-      <label class="sh-cli-line"><span class="u">guest@nishina</span><span class="gt">&gt;</span><input type="text" role="combobox" aria-expanded="false" aria-controls="sh-cli-out" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="/help" aria-label="指令列"><span class="sh-cli-keys" aria-hidden="true"><kbd>↑↓</kbd> 選 <kbd>↵</kbd> 開</span><button class="esc" type="button">esc</button></label></div></div>`;
+      <label class="sh-cli-line"><span class="u">guest@nishina</span><span class="gt">&gt;</span><input type="text" role="combobox" aria-expanded="false" aria-controls="sh-cli-out" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="/help" aria-label="指令列"><span class="sh-cli-keys" aria-hidden="true"><kbd>↑↓</kbd> 選 <kbd>↵</kbd> 開</span><button class="esc sh-x" type="button" aria-label="關閉">esc</button></label></div></div>`;
     document.body.append(box);
     const pill = box.querySelector('.sh-cli-pill'), out = box.querySelector('.sh-cli-out'), input = box.querySelector('input');
     let hits = [], sel = 0, back = null;
@@ -399,7 +399,7 @@
     d.className = 'sh-help';
     d.setAttribute('aria-label', '鍵盤快捷鍵');
     d.innerHTML = `<div class="sh-help-hd"><span><span class="u">guest@nishina</span>:<span class="pa">~</span> $ man keys</span>
-        <button type="button" class="x" aria-label="關閉">esc</button></div>
+        <button type="button" class="x sh-x" aria-label="關閉">esc</button></div>
       <div class="sh-help-grid">${groups}<!--page-->
         <section><h2>指令列</h2><dl>${row(k('/'), '打開, 搜歌名、跳頁')}${row(k('↑') + k('↓'), '選')}${row(k('Enter'), '前往')}${row(k('Esc'), '關掉')}</dl></section>
         <section><h2>其他</h2><dl>${row(k('?'), '這份說明')}${row(k('Esc'), '關掉跳出來的東西')}</dl></section>

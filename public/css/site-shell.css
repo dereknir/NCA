@@ -456,6 +456,13 @@ a.sh-card:hover, a.sh-card:focus-visible { border-color: var(--sh-gold); transla
 .sh-cli-line .esc { font-size: 12px; color: var(--sh-ink3); background: none; border: 0; cursor: pointer; }
 /* 按鍵提示 (Esc 就是旁邊那顆): 有實體鍵盤的才看得到 */
 .sh-cli-keys { font-size: 12px; color: var(--sh-ink3); white-space: nowrap; }
+/* 關閉鈕 (.sh-x): 有鍵盤的裝置寫 esc (那顆鍵按得到); 觸控裝置沒有那顆鍵, 改畫一個 7 格的像素 × (一格 2px) */
+@media (hover: none) and (pointer: coarse) {
+  .sh-x { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 32px; min-height: 32px; padding: 0 !important; font-size: 0 !important; }
+  .sh-x::before { content: ''; width: 14px; height: 14px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM3 3h1v1h-1zM4 4h1v1h-1zM2 4h1v1h-1zM5 5h1v1h-1zM1 5h1v1h-1zM6 6h1v1h-1zM0 6h1v1h-1z'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM3 3h1v1h-1zM4 4h1v1h-1zM2 4h1v1h-1zM5 5h1v1h-1zM1 5h1v1h-1zM6 6h1v1h-1zM0 6h1v1h-1z'/%3E%3C/svg%3E") center / 14px 14px no-repeat; }
+}
 .sh-cli-keys kbd { font: inherit; color: var(--sh-ink2); padding: 0 4px; border: 1px solid var(--sh-line); }
 @media (pointer: coarse), (max-width: 640px) { .sh-cli-keys { display: none; } }
 @media (max-width: 640px) { .sh-cli { left: 12px; bottom: 12px; } .sh-cli-pill .hint { display: none; } }

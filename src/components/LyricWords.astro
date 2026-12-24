@@ -58,7 +58,7 @@ const data = lyricWordsFor(Astro.props.songId);
       var lemma = btn.dataset.l;
       card.innerHTML =
         '<div class="wcard-hd"><b lang="ja">' + esc(w.head) + '</b>' + (w.read ? '<span class="rd" lang="ja">' + esc(w.read) + '</span>' : '') +
-        '<button type="button" class="x" aria-label="關閉">esc</button></div>' +
+        '<button type="button" class="x sh-x" aria-label="關閉">esc</button></div>' +
         '<div class="wcard-meta">' + (w.pos ? '<span class="tag">' + esc(w.pos) + '</span>' : '') + w.songs + ' 首歌<i>·</i>' + w.lines + ' 句</div>' +
         (w.forms.length > 1 ? '<div class="wcard-forms">變化: ' + w.forms.map(function (f) { return '<span lang="ja">' + esc(f[0]) + '</span>×' + f[1]; }).join('　') + '</div>' : '') +
         (w.ex.length

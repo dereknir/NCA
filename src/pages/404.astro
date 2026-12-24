@@ -34,6 +34,7 @@ import PageHero from '../components/PageHero.astro';
   .nf-list :global(.nf-none) { margin: 0 0 4px; color: var(--sh-ink3); font: 12px/24px var(--sh-px, monospace); }
   .nf-tip { margin-top: 24px; color: var(--sh-ink3); font: 12px/24px var(--sh-px, monospace); }
   .nf-tip kbd { color: rgb(var(--sh-accent)); font: inherit; }
+  @media (hover: none) and (pointer: coarse) { .nf-tip { display: none; } }   /* 觸控裝置沒有 / 鍵, 這一行不顯示 */
 </style>
 
 <script is:inline>

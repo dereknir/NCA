@@ -22,7 +22,7 @@ const { songId, title, artist, cover } = Astro.props;
 
 <dialog class="cp-card" data-cp-card aria-labelledby="cpCardTitle"
   data-song={songId} data-title={title} data-artist={artist} data-cover={coverAt(cover, 320) ?? ''}>
-  <div class="cp-hd"><span id="cpCardTitle">抄到紙上</span><button type="button" class="x" data-a="close" aria-label="關閉">esc</button></div>
+  <div class="cp-hd"><span id="cpCardTitle">抄到紙上</span><button type="button" class="x sh-x" data-a="close" aria-label="關閉">esc</button></div>
   <div class="cp-opts">
     <label><input type="checkbox" data-o="ro"> 拼音</label>
     {cover && <label><input type="checkbox" data-o="photo" checked> 貼上封面</label>}
