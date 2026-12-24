@@ -3,7 +3,7 @@
  *
  * - 沒有日期的 (還沒公布哪一天) 不列。
  * - 同一天只留一筆: 巡演的站 / 出演的名稱優先, 售票頁的網址補上去。
- * - e+ 的活動名稱有時是售票階段 (「◆オフィシャル2次先行」「一般発売」), 不是活動本身的名字:
+ * - e+ 的活動名稱有時是售票階段 (「◆オフィシャル2次先行」這一類), 不是活動本身的名字:
  *   這種改用同一年、最近一則個人公演公告的標題; 找不到就不放名稱, 只留場地。
  * 「今天」由用的地方決定 (頁面在瀏覽器用日本時間算), 這裡只負責給完整的清單。
  */
@@ -17,7 +17,8 @@ export interface Show { date: string; name: string; venue: string; url?: string 
 const web = (u?: string | null) => (u && /^https:\/\//.test(u) ? u : undefined);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** 售票階段的名稱, 不是活動名 */
-export const isSaleStage = (name: string) => /^[◆◇■□●○★☆▼▽]/.test(name) || /(先行|一般発売|一般販売|抽選|受付)$/.test(name.trim());
+// 開頭是 ◆■★ 這類記號, 或結尾是先行 / 一般發售 (日文寫法的最後一個字用 \u58F2) / 抽選 / 受付
+export const isSaleStage = (name: string) => /^[\u25C6\u25C7\u25A0\u25A1\u25CF\u25CB\u2605\u2606\u25BC\u25BD]/.test(name) || /(先行|一般発\u58F2|一般販\u58F2|抽選|受付)$/.test(name.trim());
 /** 公告標題 → 活動名: 去掉開頭的【分類】、後面的「※…」註記和日期 */
 export const cleanTitle = (title: string) => title.replace(/^(【[^】]*】\s*)+/, '').replace(/\s*※.*$/, '')
   .replace(/\s*[-–—]\s*\d{4}[.\d\s\-–—()A-Za-z]*$/, '').trim();
