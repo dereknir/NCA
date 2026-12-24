@@ -16,6 +16,7 @@
 <style>
   :root{--bg:#0a0a15;--panel:#141d31;--panel-2:#1a2440;--line:#243154;
         --text:#e8ecf6;--dim:#8b97b8;--accent:#6d8bff;--gold:#e8c94a;
+        --card:#f1e7c8;--card-edge:#c9bb93;--slot:#34426b;
         --font:var(--sh-px,"Microsoft JhengHei","PingFang TC",sans-serif)}
   /* 字: 站殼的像素字。只用 12px 字的整數倍 (12 / 24px), 其他大小會糊; 字距也只用整數 px */
   *{box-sizing:border-box;margin:0;padding:0}
@@ -58,7 +59,10 @@
   /* 抽到的東西: 蓋在舞台上 */
   #hero{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;gap:10px;padding:16px;background:var(--panel);overflow:auto}
   #hero.show{display:flex}
-  .spin{width:256px;height:256px;cursor:grab;touch-action:pan-y}
+  /* 轉盤墊一張米白的紙卡: 小物的接地影 (#ddd5c7) 是照淺色底畫的, 深色的小物也要靠淺底才看得出輪廓。
+     邊框算在外面 (content-box), 畫布維持 256px, 拖的距離換算角度才不會變 */
+  .spin{box-sizing:content-box;width:256px;height:256px;cursor:grab;touch-action:pan-y;
+        background:var(--card);border:2px solid var(--card-edge);box-shadow:4px 4px 0 rgba(0,0,0,.45)}
   .spin:active{cursor:grabbing}
   .tag{font-size:12px;letter-spacing:1px;min-height:16px;text-align:center}
   .tag.new{color:var(--gold)}
@@ -95,12 +99,12 @@
   .song-row .st .c{color:var(--dim);white-space:nowrap}
   .song-row.done .st .c{color:var(--gold)}
   .items{display:flex;flex-wrap:wrap;gap:4px}
-  .th{width:52px;height:52px;border:2px solid transparent;background:var(--panel-2);cursor:default;padding:0;display:block}
+  .th{width:52px;height:52px;border:2px solid transparent;background:var(--slot);cursor:default;padding:0;display:block}
   .th i{display:block;width:48px;height:48px;background:var(--img) no-repeat;background-size:var(--bw) auto;
         background-position:var(--bx) var(--by);image-rendering:pixelated}
-  /* 還沒拿到的只看得到剪影 */
-  .th:not(.own) i{filter:brightness(0);opacity:.55}
-  .th.own{cursor:pointer}
+  /* 還沒拿到的只看得到剪影; 拿到的放在跟轉盤同一張紙卡上 */
+  .th:not(.own) i{filter:brightness(0);opacity:.6}
+  .th.own{cursor:pointer;background:var(--card)}
   .th.own:hover,.th.own:focus-visible{border-color:var(--gold);outline:none}
   .th.fresh{border-color:var(--gold)}
 
