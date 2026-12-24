@@ -89,7 +89,7 @@
 
   /* 收藏冊 */
   #bookPanel{padding:14px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 40px);position:sticky;top:14px}
-  @media (max-width:900px){#bookPanel{position:static;max-height:none}}
+  @media (max-width:900px){#bookPanel{position:relative;top:0;max-height:none}}
   #bookHead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px}
   #bookHead .t{font-size:24px;line-height:24px;letter-spacing:2px}
   #book{position:relative;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
@@ -108,14 +108,31 @@
   .th.own{cursor:pointer;background:var(--card)}
   .th.own:hover,.th.own:focus-visible{border-color:var(--gold);outline:none}
   .th.fresh{border-color:var(--gold)}
+  /* 收合的列 (備份、手機上還沒抽到的歌): 不用瀏覽器的三角形, 跟頁首選單同一個 ▾, 打開時上下翻過來 */
+  summary{list-style:none;cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:'▾';display:inline-block;margin-left:6px;color:var(--dim)}
+  details[open]>summary::after{transform:scaleY(-1)}
+  /* 手機: 還沒抽到過的歌收成一列, 點開才列出來 */
+  .rest>summary{display:flex;gap:8px;border-top:2px solid var(--line);padding:10px 0;font-size:12px;color:var(--dim)}
+  .rest>summary .c{margin-left:auto}
+  .rest .song-row{margin-bottom:10px}
 
   /* 備份 */
   #backup{font-size:12px;border-top:2px solid var(--line);padding-top:10px}
-  #backup summary{cursor:pointer;color:var(--dim)}
+  #backup summary{color:var(--dim)}
   #backup p{margin:8px 0;line-height:20px;color:var(--dim)}
   #backup textarea{width:100%;min-height:60px;background:var(--bg);color:var(--text);border:2px solid var(--line);font:12px/18px ui-monospace,monospace;padding:6px;word-break:break-all}
   #backup .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
   #backupMsg{color:var(--gold)}
+  /* 手機: 備份放在收藏冊標題那一列的右邊, 打開的內容接在標題下面 */
+  @media (max-width:900px){
+    #bookHead{justify-content:flex-start;gap:12px;padding-right:72px}
+    #backup{border-top:0;padding-top:0}
+    #backup:not([open]){margin-top:-12px}
+    #backup>summary{position:absolute;right:14px;top:10px;padding:4px 0 4px 16px;line-height:24px}
+    #backup p{margin-top:0}
+  }
 
   /* 彈窗: 收藏冊裡的小物、用撥片指定歌 */
   dialog{margin:auto;background:var(--panel);color:var(--text);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.5);
@@ -512,6 +529,12 @@ $('coinBtn').onclick = () => {
 };
 
 /* ---------- 收藏冊 ---------- */
+// 單欄 (手機) 時: 只列抽到過的歌, 其餘收成一列; 備份移到標題旁。兩欄時全部列出來, 備份在最下面
+const narrow = matchMedia('(max-width:900px)');
+let restOpen = false;
+const placeBackup = () => { if (narrow.matches) $('bookHead').after($('backup')); else $('bookPanel').append($('backup')); };
+placeBackup();
+narrow.addEventListener('change', () => { placeBackup(); if (DATA) renderBook(); });
 function thumb(o) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'th';
   const k = o.at, cols = DATA.cols, im = document.createElement('i');
@@ -526,6 +549,7 @@ function thumb(o) {
 function renderBook(freshId) {
   const book = $('book'); book.textContent = '';
   let n = 0;
+  const rest = [];
   for (const s of DATA.songs) {
     const objs = BY_SONG.get(s.id), got = objs.filter(o => owned(o.id)).length; n += got;
     const row = document.createElement('section'); row.className = 'song-row' + (got === objs.length ? ' done' : '');
@@ -535,10 +559,18 @@ function renderBook(freshId) {
     st.append(a, c);
     const items = document.createElement('div'); items.className = 'items';
     for (const o of objs) { const t = thumb(o); if (o.id === freshId) t.classList.add('fresh'); items.appendChild(t); }
-    row.append(st, items); book.appendChild(row);
+    row.append(st, items);
+    if (narrow.matches && !got) rest.push(row); else book.appendChild(row);
     // 剛收進來的那首捲到看得到 (只捲收藏冊自己; 手機上收藏冊在下面、整頁捲, 不動, 免得點完又要捲回機台)
     if (freshId && book.scrollHeight > book.clientHeight && objs.some(o => o.id === freshId))
       requestAnimationFrame(() => { const top = row.offsetTop; if (top < book.scrollTop || top + row.offsetHeight > book.scrollTop + book.clientHeight) book.scrollTop = top - 8; });
+  }
+  if (rest.length) {
+    const d = document.createElement('details'), sm = document.createElement('summary'), c = document.createElement('span');
+    d.className = 'rest'; d.open = restOpen; c.className = 'c'; c.textContent = `${rest.length} 首`;
+    sm.append('未收集', c); d.append(sm, ...rest);
+    d.addEventListener('toggle', () => { restOpen = d.open; });
+    book.appendChild(d);
   }
   $('bookCount').textContent = `${n} / ${DATA.objects.length}`;
 }

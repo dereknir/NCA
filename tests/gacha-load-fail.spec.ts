@@ -269,6 +269,33 @@ test('收藏冊: 拿到的點得開 (轉盤 + 名字), 沒拿到的是剪影、�
   expect(errors).toEqual([]);
 });
 
+test('收藏冊: 單欄 (手機) 只列抽到過的歌, 其餘收成一列、點開才列出來, 備份在標題旁; 兩欄全部列出來', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { songs, objects: all } = await objects(page);
+  await seed(page, { v: 1, own: { [all[0].id]: 1 }, coins: 0, stock: 3, day: today() });
+  await page.goto(PAGE);
+  await expect(page.locator('#book .th.own')).toHaveCount(1);
+  const rows = page.locator('#book .song-row'), rest = page.locator('#book details.rest');
+  await expect(rows).toHaveCount(songs.length);
+  if (page.viewportSize()!.width > 900) {
+    await expect(rest).toHaveCount(0);
+    await expect(rows.last()).toBeVisible();
+    expect(await page.evaluate(() => document.getElementById('book')!.nextElementSibling?.id)).toBe('backup');
+  } else {
+    await expect(rest.locator('summary')).toHaveText(`未收集${songs.length - 1} 首`);
+    await expect(page.locator('#book > .song-row')).toHaveCount(1);
+    await expect(rows.last()).toBeHidden();
+    expect(await page.evaluate(() => document.getElementById('bookHead')!.nextElementSibling?.id)).toBe('backup');
+    await rest.locator('summary').click();
+    await expect(rows.last()).toBeVisible();
+    // 抽一次, 收藏冊重畫之後還是打開的
+    await clickKnob(page);
+    await page.locator('#heroOk').click();
+    await expect(rest).toHaveAttribute('open', '');
+  }
+  expect(errors).toEqual([]);
+});
+
 test('備份碼: 複製 → 清掉網站資料 → 貼回來 (按兩次確認) 收集、撥片、次數都回來; 亂打的讀不出來', async ({ page }) => {
   const errors = watchPageErrors(page);
   const { objects: all } = await objects(page);
