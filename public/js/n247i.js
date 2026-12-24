@@ -4,6 +4,7 @@
  *   N247i.overlay()     手機上的導航: 疊在整頁上, 直接開在 MENU (site-shell 的指令列按鈕在觸控裝置上會叫這個)
  *
  * にしな = に・し・な = 2・4・7: 機型 N247i、鍵盤 2 4 7 的假名是「に し な」、撥 247 會打給にしな (電話帳裡也有),
+ * 方向鍵是包著決定鍵的圓環 (上下左右), 跟鍵盤的方向鍵同一套: MENU 移動選取、清單上下移、歌詞上下捲。
  * 2:47 / 14:47 待受的時鐘會變金色。新着メール一天最多一封 (讀過就記在瀏覽器), 寄件人是手機自己 (N247i)。
  */
 (function () {
@@ -56,6 +57,43 @@
     me:    ['..###...', '.#####..', '.#####..', '..###...', '........', '.#####..', '#######.', '#######.'],
   };
 
+  /* 方向鍵: 圓環包著中間的決定鍵 (當年 N 系列的排法), 22×22 格、一格 4px, 跟外殼的輪廓同一個格子。
+     環的上下左右各是一個方向, 上面刻小三角; 按著的那一塊跟數字鍵一樣變金色 */
+  const PAD = 22, DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+  function drawPad(c, down, focus) {
+    const g = c.getContext('2d'), m = PAD / 2, d2 = (x, y) => (x + .5 - m) ** 2 + (y + .5 - m) ** 2;
+    const ring = (x, y) => x >= 0 && y >= 0 && x < PAD && y < PAD && d2(x, y) <= (m - .25) ** 2, btn = (x, y) => d2(x, y) <= 3.9 ** 2;
+    const edge = (f, x, y) => !(f(x - 1, y) && f(x + 1, y) && f(x, y - 1) && f(x, y + 1));
+    const side = (x, y) => { const dx = x + .5 - m, dy = y + .5 - m; return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'L' : 'R') : (dy < 0 ? 'U' : 'D'); };
+    g.clearRect(0, 0, PAD, PAD);
+    for (let y = 0; y < PAD; y++) for (let x = 0; x < PAD; x++) {
+      if (!ring(x, y)) continue;
+      const lit = x + y < PAD - 1, shade = x + y > PAD - 1;   // 光從左上來
+      let col;
+      if (btn(x, y)) col = edge(btn, x, y) ? '#3b335f' : down === 'C' ? '#e8c94a' : lit && (edge(btn, x - 1, y) || edge(btn, x, y - 1)) ? '#ffb89c' : '#ff8c69';
+      else if (edge(ring, x, y)) col = '#3b335f';
+      else if (side(x, y) === down) col = '#e8c94a';
+      else col = lit && (edge(ring, x - 1, y) || edge(ring, x, y - 1)) ? '#ece8ff' : shade && (edge(ring, x + 1, y) || edge(ring, x, y + 1)) ? '#8279b5' : '#9d95c9';
+      g.fillStyle = col; g.fillRect(x, y, 1, 1);
+    }
+    // 小三角: 尖端朝外, 2、4、6 格
+    for (const [k, [ax, ay]] of Object.entries(DIRS)) {
+      g.fillStyle = k === focus && k !== down ? '#fff3c4' : '#3b335f';
+      for (let r = 0; r < 3; r++) for (let i = -1 - r; i <= r; i++) {
+        const t = 2 + r;   // 離外緣幾格
+        g.fillRect(ax ? (ax < 0 ? t : PAD - 1 - t) : m + i, ay ? (ay < 0 ? t : PAD - 1 - t) : m + i, 1, 1);
+      }
+    }
+  }
+  // 吊飾: 桌上那支掛在轉軸左邊的粉紅吊繩跟金色星星 (一格 4px)
+  const STRAP = ['.........pp', '.......pp..', '......p....', '.....p.....', '....p......', '...p.......', '...p.......', '..p........', '..p........', '..p........', '..p........',
+    '..y........', '.yhy.......', 'yhyyy......', '.yyy.......', '..y........'];
+  function drawStrap(c) {
+    const g = c.getContext('2d'), col = { p: '#d9507a', y: '#e8c94a', h: '#fff3c4' };
+    STRAP.forEach((row, y) => [...row].forEach((ch, x) => { if (col[ch]) { g.fillStyle = col[ch]; g.fillRect(x, y, 1, 1); } }));
+    return c;
+  }
+
   /* 鍵盤 12 顆 = 網站選單的 12 個地方, 順序照 src/data/site-nav.json; 改選單時兩邊一起看 */
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
   const KANA = { 1: 'あ', 2: 'に', 3: 'さ', 4: 'し', 5: 'な', 6: 'は', 7: 'な', 8: 'や', 9: 'ら', 0: 'わ', '*': '', '#': '' };   // 2 4 7 = に し な
@@ -90,14 +128,20 @@
           <div class="n2-view n2-conn" data-v="conn"></div>
           <div class="n2-ring"><div>✉<b>新着メール 1件</b>N247i</div></div>
           <div class="n2-soft"><span></span><span></span><span></span></div>
+          <i class="n2-off"></i>
         </div></div>
-        <div class="n2-hinge"></div>
+        <div class="n2-hinge"><i class="n2-hled"></i></div>
         <div class="n2-shell n2-bot">
           <div class="n2-dpad"><button type="button" data-k="L" aria-label="左ソフトキー"></button>
-            <span class="ring"><button type="button" data-k="C" aria-label="決定"></button></span>
+            <div class="n2-pad">
+              <button type="button" data-d="U" aria-label="上"></button><button type="button" data-d="L" aria-label="左"></button>
+              <button type="button" data-k="C" aria-label="決定"></button>
+              <button type="button" data-d="R" aria-label="右"></button><button type="button" data-d="D" aria-label="下"></button>
+            </div>
             <button type="button" data-k="R" aria-label="右ソフトキー"></button></div>
           <div class="n2-keys"></div>
           <div class="n2-brand">N247i</div>
+          <div class="n2-lid" aria-hidden="true"><i class="cam"></i><i class="sub"></i></div>
         </div>
       </div>`;
     const $ = s => root.querySelector(s);
@@ -131,7 +175,7 @@
     KEYS.forEach(k => {
       const b = document.createElement('button'); b.type = 'button';
       if ('247'.includes(k)) b.className = 'n247';
-      b.innerHTML = `${k}<small>${KANA[k] || '&nbsp;'}</small>`;
+      b.innerHTML = `<span>${k}</span><small>${KANA[k] || ''}</small>`;
       b.addEventListener('click', () => press(k));
       keys.append(b);
     });
@@ -279,6 +323,7 @@
     function refreshUnread() {
       const u = unread();
       $('.n2-led').classList.toggle('on', u && !overlay);
+      $('.n2-hled').classList.toggle('on', u);
       pMail.classList.toggle('on', u);
       const live = daysToLive();
       $('.n2-sub .m').textContent = [song && `♪ 今日の一曲「${song.title}」`, 'N247i', u && '新着メール 1件', live && live.days && `ライブまであと ${live.days} 日`]
@@ -357,6 +402,40 @@
       else if (view === 'book') { if (w === 'L') show('standby'); if (w === 'C') { number = '247'; placeCall(); } }
       else if (view === 'call') show('standby');
     }
+    // 方向: MENU 九宮格移動選取、清單上下移、歌詞上下捲; 其他畫面沒有作用
+    function nav(d) {
+      if (view === 'list') { if (d === 'U' || d === 'D') listMove(d === 'D' ? 1 : -1); }
+      else if (view === 'song') { if (d === 'U' || d === 'D') views.song.scrollBy(0, d === 'D' ? 48 : -48); }
+      else if (view === 'menu') pick((sel + { L: -1, R: 1, U: -3, D: 3 }[d] + APPS.length) % APPS.length);
+    }
+    function arrow(d) {
+      active = phone;
+      if (!phone.isOpen()) return open();
+      if (ringing) return openMail();
+      nav(d);
+    }
+    // 圓環: 按下去那一塊變色; 按著不放會連續 (0.4 秒後每 0.12 秒一下), 跟實體鍵一樣
+    const padEl = $('.n2-pad'), padCv = canvas(PAD, PAD);
+    padEl.prepend(padCv);
+    let padDown = null, padFocus = null, padT = 0;
+    const paintPad = () => drawPad(padCv, padDown, padFocus);
+    const release = () => { clearTimeout(padT); clearInterval(padT); if (padDown) { padDown = null; paintPad(); } };
+    padEl.querySelectorAll('button').forEach(b => {
+      const d = b.dataset.d || 'C';
+      b.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        release(); padDown = d; paintPad();
+        if (d === 'C') return;
+        arrow(d);
+        padT = setTimeout(() => { padT = setInterval(() => arrow(d), 120); }, 400);
+      });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(ev, () => { if (padDown === d) release(); });   // 只放開自己 (按下另一塊時, 上一塊的 blur 晚一步才到)
+      b.addEventListener('focus', () => { padFocus = b.matches(':focus-visible') ? d : null; paintPad(); });
+      b.addEventListener('blur', () => { padFocus = null; paintPad(); });
+      if (d !== 'C') b.addEventListener('click', e => { if (e.detail === 0) arrow(d); });   // 鍵盤 (Enter / 空白) 按的; 滑鼠、手指在 pointerdown 就動了
+    });
+    paintPad();
+    $('.n2-open').append(drawStrap(Object.assign(canvas(11, 16), { className: 'n2-strap' })));
     root.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => soft(b.dataset.k)));
     $('.n2-ring').addEventListener('click', () => { active = phone; if (ringing) openMail(); });   // 通知畫面直接點也開信
     phone.key = e => {
@@ -369,12 +448,7 @@
         if (view === 'list') list.back(); else if (view === 'song') songBack();
         else if (view === (overlay ? 'menu' : 'standby')) close(); else show(overlay ? 'menu' : 'standby');
       }
-      else if ((view === 'list') && (k === 'ArrowDown' || k === 'ArrowUp')) { e.preventDefault(); listMove(k === 'ArrowDown' ? 1 : -1); }
-      else if (view === 'song' && (k === 'ArrowDown' || k === 'ArrowUp')) { e.preventDefault(); views.song.scrollBy(0, k === 'ArrowDown' ? 48 : -48); }
-      else if (view === 'menu' && /^Arrow/.test(k)) {
-        e.preventDefault();
-        pick((sel + { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[k] + APPS.length) % APPS.length);
-      }
+      else if (/^Arrow(Up|Down|Left|Right)$/.test(k) && (view === 'menu' || ((view === 'list' || view === 'song') && /Up|Down/.test(k)))) { e.preventDefault(); nav(k[5]); }
     };
 
     function open() {
@@ -408,6 +482,29 @@
     const timer = setInterval(() => { if (!root.isConnected) return clearInterval(timer); tick(); }, 10000);
     show(overlay ? 'menu' : 'standby');
     phone.open = open;
+    // 畫面放不下整支的時候: 螢幕維持原本大小 (像素字才不會糊), 先收型號字和邊距, 再縮按鍵的間距和高度 (矮到一個程度假名排到數字旁邊)。
+    // 連這樣都放不下 (很矮的橫向畫面) 才整支縮小。最後把位置對到整數像素。
+    const openEl = $('.n2-open');   // 縮排用的 class 掛在這層 (root 的 class 有人在看: 開闔)
+    phone.fit = (availH, availW) => {
+      openEl.classList.remove('n2-tight', 'n2-squat');
+      for (const k of ['--n2-kh', '--n2-kg', 'zoom', 'translate']) root.style.removeProperty(k);
+      if (!phone.isOpen()) return;
+      let over = root.offsetHeight - availH;
+      if (over > 0) {
+        openEl.classList.add('n2-tight');
+        over = root.offsetHeight - availH;
+        if (over > 0) {
+          root.style.setProperty('--n2-kg', '4px'); over -= 12;
+          const kh = Math.max(24, 44 - 2 * Math.ceil(Math.max(0, over) / 8));
+          root.style.setProperty('--n2-kh', kh + 'px');
+          openEl.classList.toggle('n2-squat', kh < 36);
+        }
+      }
+      const z = Math.min(1, availH / root.offsetHeight, availW / root.offsetWidth);
+      if (z < 1) root.style.zoom = z.toFixed(3);
+      const r = root.getBoundingClientRect();
+      root.style.translate = `${Math.round(r.left) - r.left}px ${Math.round(r.top) - r.top}px`;
+    };
     return phone;
   }
 
@@ -476,8 +573,8 @@
       wrap.showModal();
       phone.open();
       wrap.focus();   // 焦點放在這層上, 方向鍵、數字鍵直接給手機
-      // 手機螢幕放不下整支 (掀開約 640px 高) 就整支縮小, 鍵盤不會被切掉
-      const fit = () => { host.style.zoom = ''; const k = Math.min(1, (innerHeight - 24) / host.offsetHeight, (innerWidth - 24) / host.offsetWidth); if (k < 1) host.style.zoom = k.toFixed(3); };
+      // 手機螢幕放不下整支就縮按鍵 (phone.fit), 鍵盤不會被切掉
+      const fit = () => phone.fit(innerHeight - 24, innerWidth - 24);
       fit(); addEventListener('resize', fit);
       const off = close; close = () => { removeEventListener('resize', fit); off(); };
       return phone;

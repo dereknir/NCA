@@ -272,8 +272,12 @@
     document.documentElement.style.overflow = 'hidden';
 
     const phone = N247i.mount(host);
-    // 掀開的手機約 640px 高, 畫面放不下就整支縮小
-    const fitPhone = () => { host.style.zoom = ''; const k = Math.min(1, (innerHeight - 72) / host.offsetHeight, (innerWidth - 24) / host.offsetWidth); if (k < 1) host.style.zoom = k.toFixed(3); };
+    // 畫面放不下掀開的手機時縮按鍵, 螢幕不縮 (phone.fit)。「放下」在右上角: 畫面窄到它會碰到手機, 手機就排在它下面
+    const fitPhone = () => {
+      const b = put.getBoundingClientRect(), under = (innerWidth + host.offsetWidth) / 2 + 8 > b.left ? Math.ceil(b.bottom) + 6 : 0;
+      wrap.style.paddingTop = under ? under + 'px' : '';
+      phone.fit(innerHeight - (under || 8) - 8, innerWidth - 24);
+    };
     let done = false;
     const close = () => {
       if (done) return; done = true;
