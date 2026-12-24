@@ -266,7 +266,7 @@ for (const mode of ['abort', 'hang', 'notjs'] as Mode[]) {
     if (mode === 'hang') await page.clock.runFor(HANG);
     const tip = page.locator('.rm-tip');
     await expect(tip).toHaveClass(/show/);
-    await expect(tip).toContainText('載不進來');
+    await expect(tip).toContainText('載入失敗');
     await expect(page.locator('.rm-pick')).toHaveCount(0);
     st.broken = false;
     await spot.dispatchEvent('click');
@@ -289,7 +289,7 @@ for (const mode of ['abort', '500', 'hang', 'notcss'] as Mode[]) {
     await expect.poll(() => st.asked).toBe(1);
     if (mode === 'hang') await page.clock.runFor(HANG);
     const tip = page.locator('.rm-tip');
-    await expect(tip).toContainText('載不進來');
+    await expect(tip).toContainText('載入失敗');
     await expect(page.locator('.rm-pick')).toHaveCount(0);
     // 404 / 500 的空樣式表、卡住那支 <link> 都要拿掉, 頁面上不能留著一張假的
     await expect(page.locator('link[href^="/css/n247i.css"]')).toHaveCount(0);
@@ -372,7 +372,7 @@ test('首頁拿起手機, 程式卡住放棄後舊請求才失敗 → 不會清�
   await spot.dispatchEvent('click');
   await expect.poll(() => asked).toBe(1);
   await page.clock.runFor(HANG);
-  await expect(page.locator('.rm-tip')).toContainText('載不進來');
+  await expect(page.locator('.rm-tip')).toContainText('載入失敗');
   await spot.dispatchEvent('click');            // 第二次: 換網址 ?r=1 重抓, 也先攔著
   await expect.poll(() => asked).toBe(2);
   await held[0].abort('failed');                // 第一次那支這時才回失敗

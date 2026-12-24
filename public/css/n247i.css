@@ -81,20 +81,20 @@
 .n2-menu a.sel { border-color: var(--n2-gold); background: #1c2a5c; color: #fff; }
 
 /* 新着メール */
-.n2-ring { position: absolute; inset: 0; z-index: 25; display: none; place-items: center; text-align: center; background: #142047; color: #fff; }
+.n2-ring { position: absolute; inset: 0 0 20px; z-index: 25; cursor: pointer; display: none; place-items: center; text-align: center; background: #142047; color: #fff; }
 .n2-ring.on { display: grid; animation: n2-ringbg .5s steps(2) infinite; }
 @keyframes n2-ringbg { 50% { background: #2a1f5c; } }
 .n2-ring b { display: block; font: 24px var(--sh-px); color: var(--n2-gold); margin: 8px 0; font-weight: 400; }
 .n2-mail { background: #f4f1ff; color: #142047; padding: 24px 10px 26px; font: 12px/1.75 var(--sh-pxja); }
 .n2-mail .hd { border-bottom: 2px dashed #9d95c9; padding-bottom: 4px; margin-bottom: 6px; color: #3b335f; }
-.n2-mail .deco { color: #e0403a; }
-.n2-mail .ft { color: #6f7a99; }
+.n2-mail p { margin: 0 0 10px; }
+.n2-mail b { font-weight: 400; color: #6c63a0; }
+.n2-lcd:has(.n2-mail.on) .n2-pict { background: #142047; }   /* 信是白底, 狀態列改實心的深色, 天線和電池才看得到 */
 
 /* 撥號 / 電話帳 / 通話 */
 .n2-dial { padding: 26px 12px 0; }
 .n2-dial .dl { color: #6f7a99; }
 .n2-dial .num { font: 36px/1.2 var(--sh-px); color: #fff; text-align: right; word-break: break-all; margin-top: 40px; letter-spacing: .06em; }
-.n2-dial .dh { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; color: #6f7a99; }
 .n2-book { padding: 24px 8px 0; }
 .n2-book .bh { color: var(--n2-gold); margin-bottom: 6px; }
 .n2-book .be { display: flex; justify-content: space-between; padding: 4px 8px; border: 2px solid var(--n2-gold); background: #1c2a5c; color: #fff; font: 12px var(--sh-pxja); }
@@ -128,6 +128,7 @@
 /* ---------- App 畫面 (着うた / ワンセグ清單 / 接続中) ---------- */
 .n2-list, .n2-song { top: 18px; bottom: 20px; padding: 0 0 4px; overflow-y: auto; scrollbar-width: none; }   /* 從狀態列下面開始捲, 標題列才不會鑽到天線底下 */
 .n2-list::-webkit-scrollbar, .n2-song::-webkit-scrollbar { display: none; }      /* 小螢幕裡不放捲軸, 用方向鍵 / 手指捲 */
+canvas.n2-ti, .n2 canvas.n2-ti { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; image-rendering: pixelated; }
 .n2-list .hd, .n2-song .hd { position: sticky; top: 0; z-index: 2; padding: 3px 8px; background: #142047; color: var(--n2-gold); font: 12px var(--sh-pxja); }
 .n2-song .hd i { display: block; font-style: normal; color: #6f7a99; font-family: var(--sh-px); }
 .n2-list .it { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; border-bottom: 1px dashed #1c2a5c; color: #cfe8ff; cursor: pointer; font: 12px var(--sh-pxja); }
@@ -161,6 +162,7 @@
 .n2-tv-x { font: 12px var(--sh-px); color: #3b335f; background: #ece8ff; border: 3px solid #3b335f; padding: 4px 12px; cursor: pointer;
   box-shadow: inset -3px -3px 0 #9d95c9; flex: none; }
 .n2-tv-x:hover { background: #e8c94a; }
+.n2-tv-x:focus-visible { background: #e8c94a; outline: 2px solid #3b335f; outline-offset: 2px; }
 .n2-tv-screen { flex: 1; min-height: 0; background: #05050b; border: 4px solid #3b335f; position: relative; }
 .n2-tv-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .2s; }
 .n2-tv-screen iframe.on { opacity: 1; }

@@ -4,7 +4,7 @@
  *   N247i.overlay()     手機上的導航: 疊在整頁上, 直接開在 MENU (site-shell 的指令列按鈕在觸控裝置上會叫這個)
  *
  * にしな = に・し・な = 2・4・7: 機型 N247i、鍵盤 2 4 7 的假名是「に し な」、撥 247 會打給にしな (電話帳裡也有),
- * 2:47 / 14:47 待受的時鐘會變金色。新着メール一天最多一封 (讀過就記在瀏覽器)。
+ * 2:47 / 14:47 待受的時鐘會變金色。新着メール一天最多一封 (讀過就記在瀏覽器), 寄件人是手機自己 (N247i)。
  */
 (function () {
   if (window.N247i) return;
@@ -34,6 +34,8 @@
     return c;
   }
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // 標題列前面的小圖示 (8×8 放大兩倍), 跟 MENU 用同一套圖
+  const titleIcon = (name, color) => { const c = bitmap(canvas(8, 8), ICONS[name], color); c.className = 'n2-ti'; c.setAttribute('aria-hidden', 'true'); return c; };
   const PICT = {
     ant: ['#.#......##', '#.#....####', '.#...######', '.#..#######', '.#..#######', '.#..#######', '.#..#######', '.#..#######'],
     mail: ['#########', '##.....##', '#.#...#.#', '#..#.#..#', '#...#...#', '#.......#', '#########'],
@@ -86,7 +88,7 @@
           <div class="n2-view n2-list" data-v="list"></div>
           <div class="n2-view n2-song" data-v="song"></div>
           <div class="n2-view n2-conn" data-v="conn"></div>
-          <div class="n2-ring"><div>✉<b>新着メール 1件</b>にしな<br><br>決定キーで開く</div></div>
+          <div class="n2-ring"><div>✉<b>新着メール 1件</b>N247i</div></div>
           <div class="n2-soft"><span></span><span></span><span></span></div>
         </div></div>
         <div class="n2-hinge"></div>
@@ -151,11 +153,12 @@
     }
 
     /* ---------- App: 清單 (着うた的專輯 / 歌, ワンセグ的歌) ---------- */
-    let list = null;     // { title, msg, items: [{ label, sub, act }], sel, back }   msg: 項目上面的一行字 (読込中… / 失敗的原因)
+    let list = null;     // { title, icon, msg, items: [{ label, sub, act }], sel, back }   icon: 標題前的像素圖示 (ICONS 的名字); msg: 項目上面的一行字 (読込中… / 失敗的原因)
     function openList(l) { list = { sel: 0, ...l }; renderList(); show('list'); return list; }
     function renderList() {
       views.list.innerHTML = `<div class="hd">${esc(list.title)}</div>` + (list.msg ? `<p class="none">${esc(list.msg)}</p>` : '') + list.items.map((it, i) =>
         `<div class="it${i === list.sel ? ' sel' : ''}" data-i="${i}"><span class="n">${i < 9 ? i + 1 : ''}</span><span class="l">${esc(it.label)}</span>${it.sub ? `<span class="s">${esc(it.sub)}</span>` : ''}</div>`).join('');
+      if (list.icon) views.list.querySelector('.hd').prepend(titleIcon(list.icon, '#e8c94a'));
       views.list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
     }
     function listMove(d) { if (!list.items.length) return; list.sel = (list.sel + d + list.items.length) % list.items.length; renderList(); }
@@ -205,7 +208,7 @@
 
     /* ワンセグ: 能完整播的歌 → サイクロイド大螢幕 */
     function openSegList() {
-      openList({ title: '📺 ワンセグ ・ 完整 Live', back: () => show('menu'),
+      openList({ title: 'ワンセグ ・ 完整 Live', icon: 'live', back: () => show('menu'),
         items: data.songs.map(sg => ({ label: sg.title, sub: sg.album, act: () => openSeg(sg.id, sg.title) })) });
     }
 
@@ -282,25 +285,25 @@
         .filter(Boolean).join(' ◆ ') + ' ◆';
     }
 
-    /* 新着メール: 一天最多一封 */
+    /* 新着メール: 一天最多一封。今天的一首可以完整聽、下一場公演的日期場地和倒數 */
     function incoming() {
       if (!phone.isOpen() || !unread() || ringing || view !== 'standby') return;
       ringing = true; $('.n2-ring').classList.add('on');
+      ['', '開く', ''].forEach((t, i) => { softEls[i].textContent = t; });   // 響的時候三顆鍵都是開信, 螢幕上只寫中間那顆
       top.classList.remove('n2-shake'); void top.offsetWidth; top.classList.add('n2-shake');
     }
     function openMail() {
       ringing = false; $('.n2-ring').classList.remove('on');
       store.set('n247i-mail', jstDate()); refreshUnread();
-      const live = daysToLive();
-      views.mail.innerHTML = `<div class="hd">From: にしな<br>Sub: <span class="deco">★</span>今日の一曲<span class="deco">★</span></div>
-        ${song ? `今日は「${esc(song.title)}」を<br>最初から最後まで聴けるよ <span class="deco">♪♪</span><br>` : ''}
-        ${live && live.days > 0 ? `${esc(live.ev.date.slice(5).replace('-', '/'))} は ${esc(live.ev.venue)}！<br>あと <b>${live.days}</b> 日 <span class="deco">(*^▽^*)</span><br>` : ''}<br>
-        <span class="ft">右鍵：完整 Live ・ 左鍵：戻る</span>`;
+      const live = daysToLive(), md = live && new Date(live.ev.date + 'T00:00:00Z');
+      views.mail.innerHTML = `<div class="hd">From: N247i<br>Sub: 本日の一曲</div>`
+        + (song ? `<p>「${esc(song.title)}」<br>ライブ映像を最初から最後までご視聴いただけます。</p>` : '')
+        + (live && live.days > 0 ? `<p><b>次回公演</b><br>${md.getUTCMonth() + 1}/${md.getUTCDate()}(${WD[md.getUTCDay()]}) ${esc(live.ev.venue)}<br>あと ${live.days} 日</p>` : '');
       show('mail');
     }
 
     /* 撥號: 待受直接按數字就開始撥 (跟真的ガラケー一樣), 決定鍵発信; 247 = にしな, 其他號碼是「現在使われておりません」 */
-    function renderDial() { views.dial.innerHTML = `<div class="dl">発信番号</div><div class="num">${esc(number) || '&nbsp;'}</div><div class="dh">決定キー：発信</div>`; }
+    function renderDial() { views.dial.innerHTML = `<div class="dl">発信番号</div><div class="num">${esc(number) || '&nbsp;'}</div>`; }
     function typeDigit(k) { if (view !== 'dial') { number = ''; show('dial'); } number = (number + k).slice(0, 16); renderDial(); }
     function clearDigit() { number = number.slice(0, -1); if (number) renderDial(); else show('standby'); }
     function placeCall() {
@@ -326,6 +329,7 @@
       active = phone;
       if (!phone.isOpen()) return open();
       flash(k);
+      if (ringing) return openMail();
       if (view === 'menu') pick(KEYS.indexOf(k));
       else if (view === 'list' && /\d/.test(k) && +k >= 1 && +k <= list.items.length) { list.sel = +k - 1; renderList(); list.items[list.sel].act(); }
       else if (view === 'standby' || view === 'dial') typeDigit(k);
@@ -354,6 +358,7 @@
       else if (view === 'call') show('standby');
     }
     root.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => soft(b.dataset.k)));
+    $('.n2-ring').addEventListener('click', () => { active = phone; if (ringing) openMail(); });   // 通知畫面直接點也開信
     phone.key = e => {
       const k = e.key;
       if (KEYS.includes(k)) { e.preventDefault(); press(k); }
@@ -413,12 +418,14 @@
     closeSeg();
     // <dialog> (showModal): 背後的頁面點不到、Tab 不會跑出去, 關掉時焦點回到按下ワンセグ的那顆鍵
     tv = document.createElement('dialog'); tv.className = 'n2-tv'; tv.setAttribute('aria-label', 'ワンセグ 完整 Live');
-    tv.innerHTML = `<div class="n2-tv-set"><div class="n2-tv-bar"><span>📺 ワンセグ ・ 完整 Live「${esc(title)}」</span>
+    tv.innerHTML = `<div class="n2-tv-set"><div class="n2-tv-bar"><span>ワンセグ ・ 完整 Live「${esc(title)}」</span>
         <button type="button" class="n2-tv-x">◀ 戻る</button></div>
       <div class="n2-tv-screen"><iframe title="完整 Live「${esc(title)}」" src="/live/full/${encodeURIComponent(id)}/?embed=1" allow="autoplay; encrypted-media"></iframe></div></div>`;
+    tv.querySelector('.n2-tv-bar span').prepend(titleIcon('live', '#3b335f'));
     document.body.append(tv);
-    tv.tabIndex = -1; tv.autofocus = true;   // 打開時焦點放在電視本身 (不是「戻る」上, 不會一打開就框一圈); Tab 再到按鈕
+    tv.tabIndex = -1;
     tv.showModal();
+    tv.focus();   // 打開時焦點放在電視本身 (不是「戻る」上, 不會一打開就框一圈); Tab 再到按鈕
     tv.addEventListener('cancel', e => { e.preventDefault(); closeSeg(); });   // Esc
     const fr = tv.querySelector('iframe');
     fr.addEventListener('load', () => fr.classList.add('on'));
