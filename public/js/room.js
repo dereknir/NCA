@@ -605,12 +605,13 @@
       const D = det(S[0], S[1], S[2], S[1], S[2], S[3], S[2], S[3], S[4]);
       return D ? det(S[0], B[0], S[2], S[1], B[1], S[3], S[2], B[2], S[4]) / D : 0;   // 原圖像素 / 秒
     }
+    const slop = e => e.pointerType === 'mouse' ? 6 : e.pointerType === 'pen' ? 10 : 14;
     let drag = null;
     grab.addEventListener('pointerdown', e => {
       if (state !== 'out' || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
       advance(at(e)); seg = null; v = 0; recoil = null; held = true;   // 手把窗接住
       drag = { id: e.pointerId, cx: e.clientX, cy: e.clientY, x0: x, moved: 0, pts: [[e.timeStamp / 1000, x]],
-        slop: e.pointerType === 'mouse' ? 6 : e.pointerType === 'pen' ? 10 : 14 };
+        slop: slop(e) };
       grab.setPointerCapture(e.pointerId); grab.classList.add('drag');
     });
     grab.addEventListener('pointermove', e => {
@@ -638,6 +639,12 @@
     grab.addEventListener('pointerup', e => lift(e, false));
     grab.addEventListener('pointercancel', e => lift(e, true));
     grab.addEventListener('click', e => { if (e.detail === 0) tap(at(e)); });   // 鍵盤按的
+    // 點窗旁邊的牆: 手伸過去推一把。只認「點」(放寬的量跟窗上一樣), 在牆上拖不動窗
+    const near = out.querySelector('.rm-near');
+    let np = null;
+    near.addEventListener('pointerdown', e => { np = e.pointerType === 'mouse' && e.button !== 0 ? null : { id: e.pointerId, cx: e.clientX, cy: e.clientY, slop: slop(e) }; });
+    near.addEventListener('pointerup', e => { const d = np; np = null; if (d && d.id === e.pointerId && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < d.slop) tap(at(e)); });
+    near.addEventListener('pointercancel', () => { np = null; });
     const onKey = e => {
       if (e.target.closest?.('.rm-snd')) return;
       if ((e.key === 'Enter' || e.key === ' ') && state === 'out') { e.preventDefault(); tap(at(e)); }

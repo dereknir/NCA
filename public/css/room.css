@@ -97,6 +97,11 @@
   width: calc(var(--w) * 100% / 480); height: calc(var(--h) * 100% / 400); }
 .rm-grab { padding: 0; border: 0; background: none; cursor: grab; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
 .rm-grab.drag { cursor: grabbing; }
+/* 外面那扇窗的引手 (圖上只有一道暗的凹槽): 疊一圈黃銅的框, 上緣一點反光, 跟著窗一起動 */
+.rm-pull { background: 0 0 / 100% 100% no-repeat; image-rendering: pixelated; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 15' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath fill='%23b9954e' d='M0 1h1v13H0zM1 0h1v1H1z'/%3E%3Cpath fill='%23f3e6b0' d='M0 0h1v3H0z'/%3E%3Cpath fill='%237d5f30' d='M1 14h1v1H1zM0 13h1v2H0z'/%3E%3C/svg%3E"); }
+:root:not([data-rm-set="d"]) .rm-pull { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 15' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath fill='%238a744a' d='M0 1h1v13H0zM1 0h1v1H1z'/%3E%3Cpath fill='%23d9cda0' d='M0 0h1v3H0z'/%3E%3Cpath fill='%234a3a26' d='M1 14h1v1H1zM0 13h1v2H0z'/%3E%3C/svg%3E"); }
+/* 窗旁邊的牆: 點一下也是推窗 */
+.rm-near { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* 高對比模式會把背景拿掉, 四個角框就不見了: 改畫系統色的外框 */
 @media (forced-colors: active) { .rm-hs:focus-visible, .rm-grab:focus-visible { outline: 2px solid CanvasText; } }
 /* 聲音開關: 右下角一個小喇叭, 窗外跟房間裡都在 */

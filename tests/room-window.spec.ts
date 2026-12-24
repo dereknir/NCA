@@ -177,6 +177,29 @@ test.describe('首頁開場的窗', () => {
     await expect(page.locator('html')).not.toHaveClass(/rm-intro/, { timeout: 500 });
   });
 
+  test('窗旁邊的牆: 點一下也是推到底; 在牆上拖, 窗不跟著動', async ({ page, hasTouch }) => {
+    const o = await outside(page), send = await hand(page, !!hasTouch);
+    // 窗的正上方 (窗框外面的牆)
+    const wall = await page.evaluate(() => { const r = document.querySelector('.rm-grab')!.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top - 20 }; });
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, wall)).toContain('rm-near');
+    let t0 = Date.now() / 1000 + .05;
+    await send('down', wall.x, wall.y, t0);
+    for (let i = 1; i <= 6; i++) await send('move', wall.x + 20 * i, wall.y, t0 + .016 * i);
+    await settle(page);
+    expect(await pos(page), '牆上拖: 窗還在原本的縫').toBe(X0);
+    await send('up', wall.x + 120, wall.y, t0 + .3);
+    await page.waitForTimeout(400);
+    expect(await pos(page)).toBe(X0);
+    t0 = Date.now() / 1000 + .05;
+    await send('down', wall.x, wall.y, t0);
+    await send('up', wall.x, wall.y, t0 + .06);
+    await inRoom(page);
+    const { rec } = await record(page);
+    expect(Math.max(...rec.map(([, x]) => x)), '推到底').toBe(X1);
+    expect(rec[rec.length - 1][1], '彈回一格').toBe(X1 - 1);
+    expect(o.k).toBeGreaterThan(0);
+  });
+
   test('不要動畫的: 點一下直接進房間, 窗不滑', async ({ page, hasTouch }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const o = await outside(page), send = await hand(page, !!hasTouch);
