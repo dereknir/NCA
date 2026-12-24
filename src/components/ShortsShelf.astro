@@ -8,6 +8,9 @@
  * Phase 1: 點卡片 → dispatch 'shelf:play' 事件 (待 Phase 2 的 LiveStage 監聽)
  *          若尚無 Stage,退化為新分頁開 YouTube shorts URL。
  */
+import PixelIcon from './PixelIcon.astro';
+import type { PixelIconName } from '../lib/pixelIcons';
+
 interface Anchor { t: number; line: number }
 interface Short {
   videoId: string;
@@ -34,16 +37,15 @@ for (const s of shorts) {
   counts[k] = (counts[k] || 0) + 1;
 }
 
-const VERSION_META = {
-  live:     { label: 'LIVE',    icon: '🎤' },
-  mv:       { label: 'MV',      icon: '📀' },
-  acoustic: { label: '弾き語り', icon: '🎸' },
-  tft:      { label: 'TFT',     icon: '🎧' },
-  other:    { label: '其他',    icon: '🎬' },
+const VERSION_META: Record<string, { label: string; icon: PixelIconName }> = {
+  live:     { label: 'LIVE',    icon: 'mic' },
+  mv:       { label: 'MV',      icon: 'disc' },
+  acoustic: { label: '弾き語り', icon: 'guitar' },
+  tft:      { label: 'TFT',     icon: 'headphones' },
+  other:    { label: '其他',    icon: 'clapper' },
 };
 // 防禦: 未知 versionType (annotator 新增類別還沒同步到這) 一律當 other, 不炸 build
-const vMeta = (k?: string | null) =>
-  VERSION_META[(k || 'other') as keyof typeof VERSION_META] ?? VERSION_META.other;
+const vMeta = (k?: string | null) => VERSION_META[k || 'other'] ?? VERSION_META.other;
 
 function formatViews(n?: number): string {
   if (!n) return '—';
@@ -58,7 +60,6 @@ const componentId = `shelf-${Math.random().toString(36).slice(2, 9)}`;
 <section class="shelf" data-shelf-id={componentId} data-shorts={JSON.stringify(shorts)}>
   <div class="shelf-head">
     <h3 class="shelf-title">
-      <span class="shelf-title-icon">🎬</span>
       各版本
       <span class="shelf-count">{shorts.length}</span>
     </h3>
@@ -67,20 +68,19 @@ const componentId = `shelf-${Math.random().toString(36).slice(2, 9)}`;
   <!-- 篩下面那排影片的單選開關 (不是分頁, 所以用 aria-pressed) -->
   <div class="shelf-filters" role="group" aria-label="版本">
     <button type="button" class="shelf-chip active" data-filter="all" aria-pressed="true">
-      全部 <span class="shelf-chip-count">{counts.all}</span>
+      全部<small class="shelf-chip-count">{counts.all}</small>
     </button>
     {(['live','mv','acoustic','tft','other'] as const)
       .filter(k => counts[k])
       .map(k => (
         <button type="button" class="shelf-chip" data-filter={k} aria-pressed="false">
-          {VERSION_META[k].icon} {VERSION_META[k].label}
-          <span class="shelf-chip-count">{counts[k]}</span>
+          <PixelIcon name={VERSION_META[k].icon} />{VERSION_META[k].label}<small class="shelf-chip-count">{counts[k]}</small>
         </button>
       ))}
   </div>
 
   <div class="shelf-row-wrap">
-    <button type="button" class="shelf-arrow shelf-arrow-left" data-dir="-1" aria-label="向左捲動">‹</button>
+    <button type="button" class="shelf-arrow shelf-arrow-left" data-dir="-1" aria-label="向左捲動"><svg viewBox="0 0 7 7" width="14" height="14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M6 0H5v1H4v1H3v1H2v1h1v1h1v1h1v1h1z"/></svg></button>
     <div class="shelf-row" role="tabpanel">
       {shorts.map(s => (
         <button
@@ -91,248 +91,93 @@ const componentId = `shelf-${Math.random().toString(36).slice(2, 9)}`;
         >
           <div class="shelf-thumb">
             <img src={s.thumbnail} loading="lazy" alt={s.title} />
-            <span class={`shelf-badge shelf-badge-${vKey(s.versionType)}`}>
-              {vMeta(s.versionType).icon}
-              {vMeta(s.versionType).label}
-            </span>
-            <span class="shelf-play-icon">▶</span>
+            <span class={`shelf-badge shelf-badge-${vKey(s.versionType)}`}>{vMeta(s.versionType).label}</span>
+            <span class="shelf-play-icon" aria-hidden="true"><span><svg viewBox="0 0 7 7" width="14" height="14" shape-rendering="crispEdges" fill="currentColor"><path d="M1 0h1v1h1v1h1v1h1v1H4v1H3v1H2v1H1z"/></svg></span></span>
           </div>
           <div class="shelf-card-title">{s.title || 'YouTube Short'}</div>
           {s.viewCount ? <div class="shelf-card-meta">{formatViews(s.viewCount)} views</div> : null}
         </button>
       ))}
     </div>
-    <button type="button" class="shelf-arrow shelf-arrow-right" data-dir="1" aria-label="向右捲動">›</button>
+    <button type="button" class="shelf-arrow shelf-arrow-right" data-dir="1" aria-label="向右捲動"><svg viewBox="0 0 7 7" width="14" height="14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M1 0h1v1h1v1h1v1h1v1H4v1H3v1H2v1H1z"/></svg></button>
   </div>
 </section>
 
 <style>
-  .shelf {
-    margin: 2.5rem 0;
-  }
+  /* 跟花絮頁同一套: 直角 2px 框的卡片、方形的分類按鈕、像素播放鍵; 字一律 12px 像素字 (標題 24px) */
+  .shelf { margin: 2.5rem 0; }
 
-  .shelf-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
-    flex-wrap: wrap;
-  }
+  .shelf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 12px; flex-wrap: wrap; }
   .shelf-title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 1.15rem;
-    font-weight: 600;
-    margin: 0;
-    /* 覆蓋 .prose h3 的分隔線 (shelf 被 inline-script 插到 .prose 內) */
-    padding-top: 0;
-    border-top: none;
+    display: flex; align-items: baseline; gap: 10px; margin: 0;
+    font: 400 24px/1.25 var(--sh-px); letter-spacing: 1px; color: #fff;
+    /* 蓋掉 .prose h3 的分隔線 (書架會被搬進 .prose 裡) */
+    padding-top: 0; border-top: none;
   }
-  .shelf-title-icon { font-size: 1rem; }
-  .shelf-count {
-    font-size: 0.72rem;
-    background: rgba(239, 68, 68, 0.15);
-    color: rgb(220 38 38);
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-weight: 600;
-  }
-  :global(.dark) .shelf-count { color: rgb(248 113 113); }
-  .shelf-hint {
-    font-size: 0.8rem;
-    color: rgb(107 114 128);
-  }
-  :global(.dark) .shelf-hint { color: rgb(156 163 175); }
+  .shelf-count { font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink3); }
 
-  .shelf-filters {
-    display: flex;
-    gap: 0.4rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.9rem;
-  }
+  .shelf-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
   .shelf-chip {
-    background: transparent;
-    border: 1px solid rgb(229 231 235);
-    color: rgb(75 85 99);
-    padding: 5px 12px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink2);
+    background: rgb(10 10 21 / .6); border: 2px solid var(--sh-line); padding: 7px 12px;
   }
-  :global(.dark) .shelf-chip {
-    border-color: rgb(55 65 81);
-    color: rgb(156 163 175);
-  }
-  .shelf-chip:hover {
-    background: rgb(243 244 246);
-    border-color: rgb(156 163 175);
-  }
-  :global(.dark) .shelf-chip:hover {
-    background: rgb(55 65 81);
-    border-color: rgb(107 114 128);
-  }
-  /* 選中: 紅色壓深一階, 白字對比 3.8 → 5.6 */
-  .shelf-chip.active {
-    background: rgb(198 47 47);
-    border-color: rgb(198 47 47);
-    color: #fff;
-  }
-  .shelf-chip-count {
-    font-size: 0.68rem;
-    opacity: 0.75;
-    background: rgba(0, 0, 0, 0.15);
-    padding: 0 5px;
-    border-radius: 999px;
-    line-height: 1.4;
-  }
-  .shelf-chip.active .shelf-chip-count {
-    background: rgba(0, 0, 0, 0.2);
-    opacity: 1;
-  }
+  .shelf-chip :global(.pxi) { flex: none; --pxi-accent: rgb(var(--sh-accent)); }
+  .shelf-chip-count { font-size: 12px; color: var(--sh-ink3); }
+  .shelf-chip:hover { border-color: var(--sh-gold); color: var(--sh-gold); }
+  .shelf-chip:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
+  .shelf-chip.active { background: rgb(var(--sh-accent)); border-color: rgb(var(--sh-accent)); color: #0a0a15; }
+  .shelf-chip.active .shelf-chip-count { color: #0a0a15; }
+  .shelf-chip.active :global(.pxi) { --pxi-accent: #fff; }
 
-  .shelf-row-wrap {
-    position: relative;
-  }
+  .shelf-row-wrap { position: relative; }
   .shelf-row {
-    display: flex;
-    gap: 0.75rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding: 0 0.75rem;
-    padding: 0.25rem 0.25rem 1rem;
-    -webkit-overflow-scrolling: touch;
+    display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 4px;
+    padding: 4px 6px 16px 4px; -webkit-overflow-scrolling: touch;
   }
 
   .shelf-card {
-    flex: 0 0 130px;
-    scroll-snap-align: start;
-    background: transparent;
-    border: 0;
-    padding: 0;
-    cursor: pointer;
-    font-family: inherit;
-    color: inherit;
-    text-align: left;
-    transition: transform 0.15s ease;
+    flex: 0 0 132px; scroll-snap-align: start; cursor: pointer; padding: 0; text-align: left; color: inherit;
+    font: 12px/20px var(--sh-px);
+    background: var(--sh-bg2); border: 2px solid var(--sh-line); filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .45));
   }
-  .shelf-card:hover { transform: translateY(-3px); }
-  .shelf-card:hover .shelf-play-icon { opacity: 1; }
+  .shelf-card:hover, .shelf-card:focus-visible { border-color: var(--sh-gold); translate: -2px -2px; filter: drop-shadow(6px 6px 0 rgb(0 0 0 / .5)); outline: none; }
   .shelf-card[data-hidden="true"] { display: none; }
 
-  .shelf-thumb {
-    position: relative;
-    aspect-ratio: 9 / 16;
-    width: 100%;
-    overflow: hidden;
-    background: #000;
-    border-radius: 0.6rem;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
-  }
-  .shelf-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .shelf-badge {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    font-size: 0.62rem;
-    padding: 2px 6px;
-    border-radius: 4px;
-    color: #fff;
-    background: rgba(0, 0, 0, 0.65);
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    line-height: 1.3;
-  }
+  .shelf-thumb { position: relative; aspect-ratio: 9 / 16; width: 100%; overflow: hidden; background: #05050b; }
+  .shelf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shelf-badge { position: absolute; top: 4px; left: 4px; font: 12px/1.5 var(--sh-px); padding: 0 5px; color: #fff; background: rgb(5 5 12 / .75); }
   .shelf-badge-live { background: #c81e1e; }
   .shelf-badge-mv { background: #1d4ed8; }
   .shelf-badge-acoustic { background: #a14f05; }
   .shelf-badge-tft { background: #7e22ce; }
   .shelf-badge-other { background: #4b5563; }
-  .shelf-play-icon {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 2rem;
-    color: rgba(255, 255, 255, 0.95);
-    opacity: 0;
-    transition: opacity 0.15s ease;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
-    pointer-events: none;
-  }
+  .shelf-play-icon { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .shelf-play-icon span { display: grid; place-items: center; width: 40px; height: 40px; color: #fff; background: rgb(5 5 12 / .65); border: 2px solid rgb(255 255 255 / .5); }
+  .shelf-card:hover .shelf-play-icon span, .shelf-card:focus-visible .shelf-play-icon span { background: #e2603a; border-color: #fff; }
 
   .shelf-card-title {
-    font-size: 0.72rem;
-    line-height: 1.4;
-    color: rgb(55 65 81);
-    margin-top: 0.4rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    /* 固定 2 行高度 = font-size × line-height × 2 = 0.72 × 1.4 × 2 rem
-       短標題也保留這個高度, 讓 views 那行對齊 */
-    min-height: 2.016rem;
+    margin: 8px 8px 0; color: var(--sh-ink2); font-family: var(--sh-pxja);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    min-height: 40px;   /* 固定兩行高: 標題只有一行的卡, 觀看數那行也對得齊 */
   }
-  :global(.dark) .shelf-card-title { color: rgb(209 213 219); }
-  .shelf-card-meta {
-    font-size: 0.65rem;
-    color: rgb(156 163 175);
-    margin-top: 2px;
-  }
+  .shelf-card-meta { margin: 0 8px 8px; color: var(--sh-ink3); }
+  .shelf-card-title:last-child { margin-bottom: 8px; }
 
-  /* 左右箭頭:桌機捲動輔助 */
+  /* 左右箭頭: 桌機上內容超出時才出現 */
   .shelf-arrow {
-    position: absolute;
-    top: calc((100% - 1.25rem) / 2 - 0.5rem);
-    z-index: 5;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.95);
-    color: rgb(31 41 55);
-    border: 1px solid rgb(229 231 235);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
-    cursor: pointer;
-    font-size: 1.4rem;
-    line-height: 1;
-    font-family: inherit;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 0 0 2px;
-    transition: all 0.15s ease;
+    position: absolute; top: calc(50% - 26px); z-index: 5; width: 32px; height: 32px; padding: 0; cursor: pointer;
+    display: none; place-items: center; color: var(--sh-ink);
+    background: var(--sh-bg2); border: 2px solid var(--sh-line); filter: drop-shadow(3px 3px 0 rgb(0 0 0 / .5));
   }
-  .shelf-arrow:hover {
-    transform: scale(1.1);
-    background: #fff;
-  }
-  :global(.dark) .shelf-arrow {
-    background: rgb(31 41 55);
-    color: rgb(243 244 246);
-    border-color: rgb(55 65 81);
-  }
-  :global(.dark) .shelf-arrow:hover { background: rgb(55 65 81); }
+  .shelf-arrow:hover, .shelf-arrow:focus-visible { border-color: var(--sh-gold); color: var(--sh-gold); outline: none; }
   .shelf-arrow-left { left: -12px; }
   .shelf-arrow-right { right: -12px; }
-  .shelf-arrow[data-visible="true"] { display: flex; }
+  .shelf-arrow[data-visible="true"] { display: grid; }
 
   @media (max-width: 768px) {
     .shelf-arrow { display: none !important; }
-    .shelf-row { padding-left: 0; padding-right: 0; }
+    .shelf-row { padding-left: 2px; padding-right: 6px; }
   }
 </style>
 

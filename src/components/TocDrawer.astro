@@ -243,7 +243,7 @@
       var items = [];
       article.querySelectorAll('.prose h2, .prose h3, .shelf').forEach(function (el) {
         var shelf = el.classList.contains('shelf'), text = shelf ? '現場 & 版本' : (el.textContent || '').trim();
-        if (!text || (!shelf && el.closest('.shelf'))) return;   // 書架自己的「🎬 各版本」標題不算 (書架整塊已經是一項)
+        if (!text || (!shelf && el.closest('.shelf'))) return;   // 書架自己的「各版本」標題不算 (書架整塊已經是一項)
         if (!el.id) el.id = 'toc-' + slugify(text) + '-' + items.length;
         el.setAttribute('tabindex', '-1');   // 跳過去的時候焦點也移到這一節
         var level = shelf || el.tagName === 'H2' ? 2 : 3, num = null, label = text;

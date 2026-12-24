@@ -19,6 +19,7 @@
  * - 本體是瀏覽器內建的 <dialog> (showModal): Esc、背景 inert、焦點回原處都不用自己寫
  */
 import { coverAt } from '../lib/covers';
+import PixelIcon from './PixelIcon.astro';
 
 interface Anchor { t: number; line: number }
 interface Short {
@@ -97,7 +98,7 @@ if (!shorts || shorts.length === 0) return null;
         <button type="button" class="stage-romaji-toggle" aria-pressed="false" title="顯示 / 隱藏羅馬拼音">
           Aa
         </button>
-        <div class="stage-inst-pill" hidden title="純演奏 / 無歌詞段落">🎵</div>
+        <div class="stage-inst-pill" hidden title="純演奏 / 無歌詞段落"><PixelIcon name="note" /></div>
       </div>
     </div>
 
@@ -490,7 +491,7 @@ if (!shorts || shorts.length === 0) return null;
   .stage-followback:hover { transform: translateX(-50%) translateY(-2px); }
   .stage-followback-arrow { font-size: 1rem; line-height: 1; }
 
-  /* 純演奏 pill (只有 🎵, 出現在歌詞欄右上角, 提示這段沒歌詞同步) */
+  /* 純演奏 pill (只有一個音符, 出現在歌詞欄右上角, 提示這段沒歌詞同步) */
   .stage-inst-pill {
     position: absolute;
     top: 0.75rem;
@@ -682,6 +683,7 @@ if (!shorts || shorts.length === 0) return null;
 
 <script>
   import { lineHeat, waveHTML, paintWave } from '../lib/lineHeat';
+  import { iconInline, type PixelIconName } from '../lib/pixelIcons';
   interface Anchor { t: number; line: number }
   interface Short {
     videoId: string;
@@ -738,12 +740,12 @@ if (!shorts || shorts.length === 0) return null;
 
   /* ==== 版本分組 ==== */
   const VERSION_ORDER = ['live', 'mv', 'acoustic', 'tft', 'other'] as const;
-  const VERSION_META = {
-    live: { label: 'LIVE', icon: '🎤' },
-    mv: { label: 'MV', icon: '📀' },
-    acoustic: { label: '弾き語り', icon: '🎸' },
-    tft: { label: 'TFT', icon: '🎧' },
-    other: { label: '其他', icon: '🎬' },
+  const VERSION_META: Record<string, { label: string; icon: PixelIconName }> = {
+    live: { label: 'LIVE', icon: 'mic' },
+    mv: { label: 'MV', icon: 'disc' },
+    acoustic: { label: '弾き語り', icon: 'guitar' },
+    tft: { label: 'TFT', icon: 'headphones' },
+    other: { label: '其他', icon: 'clapper' },
   };
   const byVersion: Record<string, Short[]> = { live: [], mv: [], acoustic: [], tft: [], other: [] };
   for (const s of shortsAll) {
@@ -885,7 +887,7 @@ if (!shorts || shorts.length === 0) return null;
       btn.className = 'stage-tab';
       btn.dataset.version = key;
       btn.setAttribute('aria-pressed', 'false');   // 篩下面那排影片的單選開關 (不是分頁)
-      btn.innerHTML = `${VERSION_META[key].icon} ${VERSION_META[key].label}
+      btn.innerHTML = `${iconInline(VERSION_META[key].icon)} ${VERSION_META[key].label}
         <span class="stage-tab-count">${list.length}</span>`;
       btn.addEventListener('click', () => selectVersion(key));
       tabsEl.appendChild(btn);
