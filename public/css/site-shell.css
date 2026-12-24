@@ -269,7 +269,7 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
    每個項目前面留 20px 放分隔點, 整排往左拉 20px 再把那 20px 剪掉 → 每一行第一個項目的分隔點都落在剪掉的那一段, 字的左緣照樣對齊 */
 .sh-facts--wrap { display: flex; flex-wrap: wrap; margin-left: -20px; clip-path: inset(0 0 0 20px); }
 .sh-facts--wrap > .sh-fact { white-space: nowrap; }
-.sh-facts--wrap > .sh-fact > i { display: inline-block; width: 20px; margin: 0; text-align: center; }
+.sh-facts--wrap > .sh-fact > i { display: inline-block; box-sizing: border-box; width: 20px; margin: 0; padding-left: 7px; text-align: left; }   /* 不用置中: 6px 寬的點置中在 20px 裡會落在半格上 */
 .sh-facts--wrap > .sh-fact:first-child { padding-left: 20px; }
 .sh-facts a { color: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
 .sh-facts a:hover { color: var(--sh-gold); text-decoration-style: solid; }
