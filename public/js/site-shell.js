@@ -146,14 +146,38 @@
     let s = (seed * 9301 | 0) % 2147483646 + 1;
     const r = () => (s = s * 16807 % 2147483647) / 2147483647;
     const st = Array.from({ length: Math.round(90 * H / 120) }, () => ({ x: r() * W | 0, y: r() * H | 0, p: r() * 6.28, b: r() < .15 }));
-    loop(c, t => {
+    const draw = t => {
       g.clearRect(0, 0, W, H);
       for (const p of st) {
+        if (p.off) continue;
         const a = still ? .7 : .35 + .65 * Math.abs(Math.sin(t / 900 + p.p));
         g.fillStyle = p.b ? `rgba(232,201,74,${a})` : `rgba(205,214,238,${a})`;
         g.fillRect(p.x, p.y, 1, 1);
       }
-    }, 20);
+    };
+    // 落在字上的星星不畫: 跟字一樣亮, 疊上去像多出來的標點 (「1,025」的 0 上多一點)。
+    // 量標題區裡每一段字、每顆按鈕實際佔的範圍 (多留一格), 換算成畫布的格子; 字型到了、標題區大小變了再量一次
+    const hero = bg.parentElement;
+    const mask = () => {
+      const b = bg.getBoundingClientRect();
+      if (!b.width || !b.height) return;
+      const sx = W / b.width, sy = H / b.height, boxes = [], rg = document.createRange();
+      const add = q => { if (q.width && q.height) boxes.push([(q.left - b.left) * sx - 1, (q.top - b.top) * sy - 1, (q.right - b.left) * sx + 1, (q.bottom - b.top) * sy + 1]); };
+      const inner = hero.querySelector('.sh-hero-inner') || hero;
+      const tw = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
+      for (let n; (n = tw.nextNode());) {
+        if (!n.nodeValue.trim()) continue;
+        rg.selectNodeContents(n);
+        for (const q of rg.getClientRects()) add(q);
+      }
+      inner.querySelectorAll('.sh-btn, .sh-chip, .sh-tag, .sh-cover, button, input, select, img').forEach(el => add(el.getBoundingClientRect()));
+      for (const p of st) p.off = boxes.some(m => p.x >= m[0] && p.x < m[2] && p.y >= m[1] && p.y < m[3]);
+      if (still) draw(0);
+    };
+    mask();
+    document.fonts?.ready.then(() => c.isConnected && mask());
+    if ('ResizeObserver' in window) new ResizeObserver(() => c.isConnected && mask()).observe(hero);
+    loop(c, draw, 20);
   }
 
   function mosaic(bg, src) {
