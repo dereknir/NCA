@@ -298,6 +298,40 @@
     const pill = box.querySelector('.sh-cli-pill'), out = box.querySelector('.sh-cli-out'), input = box.querySelector('input');
     let hits = [], sel = 0, back = null;
     const signal = fresh('cli');
+    // 觸控裝置: N247i 鈕浮在內文上面。往下捲 (在讀) 的時候退到畫面外, 往上捲再回來; 焦點在它身上、指令列開著的時候不退 (樣式那邊擋)
+    if (coarse) {
+      const top = () => Math.min(Math.max(0, scrollY), Math.max(0, document.documentElement.scrollHeight - innerHeight));   // 夾住 iOS 的回彈
+      let last = top(), turn = last, shy = false;
+      // 工具頁 (扭蛋機、歌詞索引) 一打開, 左下角可能就是操作區 (扭蛋機的「今天還能抽」那一列): 停在頁首會蓋到字或按鈕的話, 在頁首就不出來
+      const covers = () => {
+        const r = box.getBoundingClientRect(), rg = document.createRange(), seen = new Set();
+        const over = q => q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom;
+        for (let a = 0; a <= 4; a++) for (let b = 0; b <= 2; b++)
+          for (const el of document.elementsFromPoint(r.left + 1 + (r.width - 2) * a / 4, r.top + 1 + (r.height - 2) * b / 2)) {
+            if (seen.has(el) || box.contains(el)) continue;
+            seen.add(el);
+            if (el.matches('a, button, input, select, summary, label, [role=button]')) return true;
+            for (const n of el.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) { rg.selectNodeContents(n); if ([...rg.getClientRects()].some(over)) return true; }
+          }
+        return false;
+      };
+      const rest = () => {
+        if (!box.isConnected || top() >= 8 || !document.querySelector('.sh-hero--tool')) return;
+        shy = covers();
+        if (shy) box.dataset.away = ''; else delete box.dataset.away;
+      };
+      requestAnimationFrame(rest);
+      addEventListener('load', rest, { signal });
+      addEventListener('resize', rest, { signal });
+      document.fonts?.ready.then(rest);
+      addEventListener('scroll', () => {
+        const y = top(), dir = Math.sign(y - last);
+        if (dir && dir !== Math.sign(last - turn)) turn = last;   // 換方向: 從這裡重新算捲了多遠
+        if (y - turn > 24 || (y < 8 && shy)) box.dataset.away = '';
+        else if (turn - y > 24 || y < 8) delete box.dataset.away;
+        last = y;
+      }, { passive: true, signal });
+    }
 
     const items = allItems(idx);
     // 頁面指令就是整段路徑 (/live、/live/full 各一個); 同一個路徑只留第一個
