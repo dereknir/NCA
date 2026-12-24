@@ -299,6 +299,7 @@ a.sh-chip:hover { border-color: var(--sh-gold); }
   width: 192px; height: 192px; image-rendering: pixelated; filter: drop-shadow(0 0 40px rgb(var(--sh-accent) / .35));
   view-transition-name: sh-orb; pointer-events: none; }
 .sh-hero--tool .sh-orb { width: 120px; height: 120px; }
+.sh-hero:has(.sh-wrap--stage) .sh-orb { right: max(24px, calc((100vw - 1328px) / 2 + 24px)); }   /* 播放器頁: 行星跟著 1280 寬的右緣 */
 /* 矮版: 內容才是主角的頁 (完整 Live 的播放頁), 標題區只留一小條 (路徑、標題、說明、按鈕都在, 字小一點、行星小一顆) */
 .sh-hero--compact { min-height: 0; }
 .sh-hero--compact .sh-hero-inner { padding-top: 28px; padding-bottom: 20px; }
