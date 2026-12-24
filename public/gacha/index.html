@@ -165,11 +165,11 @@
     <div id="bookHead"><span class="t">收藏冊</span><span id="bookCount">—</span></div>
     <div id="book"></div>
     <details id="backup">
-      <summary>備份・換手機</summary>
-      <p>收集紀錄只存在這個瀏覽器裡。換手機、換瀏覽器、清掉網站資料（iPhone 的 Safari 七天沒開也會清），都要靠備份碼搬回來。</p>
+      <summary>備份</summary>
+      <p>收集紀錄只存在這個瀏覽器，更換裝置或清除網站資料前請先複製備份碼。</p>
       <div class="row"><button id="backupCopy" class="btn" type="button">複製備份碼</button><span id="backupMsg" aria-live="polite"></span></div>
       <textarea id="backupCode" aria-label="備份碼" placeholder="貼上之前複製的備份碼"></textarea>
-      <div class="row"><button id="backupLoad" class="btn" type="button">用這組備份碼還原</button></div>
+      <div class="row"><button id="backupLoad" class="btn" type="button">以備份碼還原</button></div>
     </details>
   </aside>
 </main>
@@ -185,13 +185,13 @@
 <dialog id="pickDlg" aria-labelledby="pickTitle">
   <button class="btn x" type="button" data-close aria-label="關閉">esc</button>
   <div class="body">
-    <h2 id="pickTitle" style="font-size:24px;font-weight:400;letter-spacing:2px">用一片撥片</h2>
-    <p class="hint2">指定一首抽過、還沒集滿的歌，或遇一首還沒遇過的歌。抽到重複一樣會拿回撥片。</p>
+    <h2 id="pickTitle" style="font-size:24px;font-weight:400;letter-spacing:2px">使用撥片</h2>
+    <p class="hint2">指定一首尚未收齊的歌曲，或抽一首未收集過的歌曲。</p>
     <div id="pickList"></div>
   </div>
 </dialog>
 
-<footer>每天午夜補 3 次，沒用完的最多存到 9 次。抽到重複會拿到一片撥片。<br>收集紀錄存在這個瀏覽器裡，記得偶爾複製備份碼。</footer>
+<footer>每日午夜補充 3 次，未使用的次數最多累積 9 次。抽到重複的小物時獲得撥片 ×1。</footer>
 
 <script type="module">
 // 一律絕對路徑: 從 /gacha (沒斜線) 進來時, 相對路徑會解析錯
@@ -424,8 +424,8 @@ async function drawOne(choice = null) {
   if (!reduced) await choreography(!r.dup, Math.floor(Math.random() * CAP_COLORS));
   setScene({ ...SCENE0 });
   const s = SONG.get(r.o.song);
-  const tag = r.completed ? { new: true, text: `集滿〈${s.title}〉了！` }
-            : r.dup ? { coin: true, text: '重複了，拿到一片撥片' } : { new: true, text: 'NEW' };
+  const tag = r.completed ? { new: true, text: `〈${s.title}〉已收齊` }
+            : r.dup ? { coin: true, text: '重複，獲得撥片 ×1' } : { new: true, text: 'NEW' };
   fillInfo($('heroInfo'), r.o, tag);
   $('heroSpin').setAttribute('aria-label', `${r.o.name} 的 360 度轉盤`);
   heroSpin.load(r.o.id, 3.2);
@@ -479,7 +479,7 @@ $('coinBtn').onclick = () => {
   const list = $('pickList'); list.textContent = '';
   for (const c of pickChoices()) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
-    if (c.id === '?') { b.textContent = '？？？'; const sm = document.createElement('small'); sm.textContent = '一首還沒遇過的歌'; b.append(sm); }
+    if (c.id === '?') { b.textContent = '？？？'; const sm = document.createElement('small'); sm.textContent = '未收集過的歌曲'; b.append(sm); }
     else {
       const t = document.createElement('span'); t.lang = 'ja'; t.textContent = c.s.title;
       const objs = BY_SONG.get(c.id), sm = document.createElement('small'); sm.textContent = `${objs.filter(o => owned(o.id)).length} / ${objs.length}`;
@@ -500,7 +500,7 @@ function thumb(o) {
   if (owned(o.id)) {
     b.classList.add('own'); b.setAttribute('aria-label', o.name);
     b.onclick = () => openItem(o);
-  } else { b.setAttribute('aria-label', '還沒拿到'); b.disabled = true; }
+  } else { b.setAttribute('aria-label', '尚未取得'); b.disabled = true; }
   return b;
 }
 function renderBook(freshId) {
@@ -511,7 +511,7 @@ function renderBook(freshId) {
     const row = document.createElement('section'); row.className = 'song-row' + (got === objs.length ? ' done' : '');
     const st = document.createElement('div'); st.className = 'st';
     const a = document.createElement('a'); a.href = `/translations/${s.id}/`; a.lang = 'ja'; a.textContent = s.title;
-    const c = document.createElement('span'); c.className = 'c'; c.textContent = got === objs.length ? `集滿 ${got}/${objs.length}` : `${got}/${objs.length}`;
+    const c = document.createElement('span'); c.className = 'c'; c.textContent = got === objs.length ? `收齊 ${got}/${objs.length}` : `${got}/${objs.length}`;
     st.append(a, c);
     const items = document.createElement('div'); items.className = 'items';
     for (const o of objs) { const t = thumb(o); if (o.id === freshId) t.classList.add('fresh'); items.appendChild(t); }
@@ -551,16 +551,16 @@ function decode(code) {
 }
 $('backupCopy').onclick = async () => {
   const code = encode(); $('backupCode').value = code;
-  try { await navigator.clipboard.writeText(code); $('backupMsg').textContent = '已複製，存在安全的地方'; }
+  try { await navigator.clipboard.writeText(code); $('backupMsg').textContent = '已複製'; }
   catch { $('backupCode').select(); $('backupMsg').textContent = '請按 ⌘C / Ctrl+C 複製'; }
 };
 let armed = false;
 $('backupLoad').onclick = () => {
   let next;
-  try { next = decode($('backupCode').value); } catch { $('backupMsg').textContent = '這組備份碼讀不出來，確認有沒有貼完整'; armed = false; return; }
-  if (!armed) { armed = true; $('backupMsg').textContent = '會蓋掉這個瀏覽器現在的紀錄，確定的話再按一次'; return; }
+  try { next = decode($('backupCode').value); } catch { $('backupMsg').textContent = '無法讀取備份碼，請確認是否完整貼上'; armed = false; return; }
+  if (!armed) { armed = true; $('backupMsg').textContent = '將覆蓋這個瀏覽器目前的紀錄，再按一次確認'; return; }
   armed = false; state = next; refill(); save(); renderBook(); renderStatus();
-  $('backupMsg').textContent = `還原好了：${Object.keys(state.own).length} 個小物、${state.coins} 片撥片`;
+  $('backupMsg').textContent = '已還原';
 };
 $('backupCode').addEventListener('input', () => { armed = false; });
 
@@ -594,7 +594,7 @@ async function boot() {
     $('objCount').textContent = `${d.objects.length} 個小物`;   // 小物會陸續增加, 數字照資料
   } catch (err) {
     const e = err instanceof Error ? { bad: true, cause: err } : err;   // 內容格式不對 (欄位缺、型別錯) 也算資料不完整
-    $('hint').textContent = `${e.art ? '圖片' : '資料'}載入失敗（${e.late ? '等太久沒有回應' : e.status ? e.status : e.bad ? '資料不完整' : '網路問題'}）。`;
+    $('hint').textContent = `${e.art ? '圖片' : '資料'}載入失敗（${e.late ? '沒有回應' : e.status ? e.status : e.bad ? '資料不完整' : '網路問題'}）。`;
     btn.hidden = false; btn.disabled = false; booting = false;
     if (hadFocus) btn.focus();
     console.error(e.art ? '/gacha/art/' : '/gacha/objects.json', e.status || '', e.cause || e);

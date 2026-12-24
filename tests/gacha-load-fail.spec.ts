@@ -143,13 +143,13 @@ test('資料一直不回: 20 秒後放棄, 出「再試一次」, 不會永遠�
   await expect(hint).toHaveText('載入中…');
   await expect(retry).toBeHidden();
   await page.clock.fastForward(11_000);
-  await expect(hint).toHaveText('資料載入失敗（等太久沒有回應）。');
+  await expect(hint).toHaveText('資料載入失敗（沒有回應）。');
   await retry.click();
   await expect(hint).toHaveText('載入中…');
   await expect(retry).toBeDisabled();                                         // 重試中按鈕關著但不藏
   stall = false;
   await page.clock.fastForward(21_000);
-  await expect(hint).toHaveText('資料載入失敗（等太久沒有回應）。');          // 第二次那個請求還是卡著的那個
+  await expect(hint).toHaveText('資料載入失敗（沒有回應）。');          // 第二次那個請求還是卡著的那個
   await retry.click();
   await expectCanDraw(page);
   expect(errors).toEqual([]);
@@ -163,7 +163,7 @@ test('資料跟圖片都卡住: 20 秒後報資料 (主要的那個), 不是圖�
   await page.goto(PAGE);
   await expect(page.locator('#hint')).toHaveText('載入中…');
   await page.clock.fastForward(21_000);
-  await expect(page.locator('#hint')).toHaveText('資料載入失敗（等太久沒有回應）。');
+  await expect(page.locator('#hint')).toHaveText('資料載入失敗（沒有回應）。');
   expect(errors).toEqual([]);
 });
 
@@ -211,7 +211,7 @@ test('抽到重複給一片撥片; 全部集滿時撥片按鈕關著 (沒有歌�
   await page.goto(PAGE);
   await clickKnob(page);
   await expect(page.locator('#hero')).toBeVisible();
-  await expect(page.locator('#heroInfo .tag')).toHaveText('重複了，拿到一片撥片');
+  await expect(page.locator('#heroInfo .tag')).toHaveText(/^重複/);
   await expect(page.locator('#coinN')).toHaveText('1');
   await page.locator('#heroOk').click();
   await expect(page.locator('#coinBtn')).toBeDisabled();
@@ -245,7 +245,7 @@ test('撥片: 只能指定抽過、還沒集滿的歌, 抽出來一定是那首�
   const name = await page.locator('#heroInfo h2').textContent();
   const got = all.find((o) => o.name === name)!;
   expect([a.id, b.id]).not.toContain(got.song);
-  await expect(page.locator('#heroInfo .tag')).toHaveText(/^(NEW|集滿〈.+〉了！)$/);   // 只有一個小物的歌, 抽到就集滿
+  await expect(page.locator('#heroInfo .tag')).toHaveText(/^(NEW|〈.+〉已收齊)$/);   // 只有一個小物的歌, 抽到就收齊
   await page.locator('#heroOk').click();
   expect((await saved(page)).coins).toBe(dup ? 1 : 0);
   if (!dup) await expect(page.locator('#coinBtn')).toBeDisabled();
@@ -286,14 +286,14 @@ test('備份碼: 複製 → 清掉網站資料 → 貼回來 (按兩次確認) �
   await page.locator('#backup summary').click();
   await page.locator('#backupCode').fill('NCA1.亂打');
   await page.locator('#backupLoad').click();
-  await expect(page.locator('#backupMsg')).toHaveText('這組備份碼讀不出來，確認有沒有貼完整');
+  await expect(page.locator('#backupMsg')).toHaveText('無法讀取備份碼，請確認是否完整貼上');
 
   await page.locator('#backupCode').fill(code);
   await page.locator('#backupLoad').click();
   await expect(page.locator('#backupMsg')).toContainText('再按一次');
   await expect(page.locator('#bookCount')).toHaveText(/^0 \/ /);      // 第一次只是確認, 還沒蓋
   await page.locator('#backupLoad').click();
-  await expect(page.locator('#backupMsg')).toHaveText('還原好了：3 個小物、4 片撥片');
+  await expect(page.locator('#backupMsg')).toHaveText('已還原');
   await expect(page.locator('#bookCount')).toHaveText(/^3 \/ /);
   await expect(page.locator('#stock')).toHaveText('6');
   const s = await saved(page);

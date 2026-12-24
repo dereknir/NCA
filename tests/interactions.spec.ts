@@ -127,7 +127,7 @@ test('扭蛋: 點旋鈕抽一個小物, 下面的歌連結打得開、是同一�
   await expect(page.locator('#machine')).toHaveClass(/\bbusy\b/);
   // 演出大約 3 秒
   await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#heroInfo .tag')).toHaveText(/^(NEW|集滿〈.+〉了！)$/);
+  await expect(page.locator('#heroInfo .tag')).toHaveText(/^(NEW|〈.+〉已收齊)$/);
   await expect(page.locator('#heroInfo h2')).not.toBeEmpty();
 
   const link = page.locator('#heroInfo .song a');
