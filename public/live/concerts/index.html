@@ -123,7 +123,7 @@
     <div class="sh-hero-text">
       <div class="sh-prompt"><span class="u">derek@nishina</span>:<span class="pa">~/mars/live/concerts</span> $ <span class="cmd">ls tours/</span></div>
       <h1 class="sh-title" id="sh-title">公演史</h1>
-      <p class="sh-desc">個人公演全 10 場・2021「hatsu」→ 2026「日々散漫」</p>
+      <p class="sh-desc">歷年的個人公演與巡演，附各站的場地與 Setlist。</p>
       <div class="sh-row"><a class="sh-btn" href="/live/">&lt; Live 演出</a></div>
     </div>
   </div>
@@ -131,7 +131,7 @@
 <main>
   <div id="att"></div>
   <div id="list"></div>
-  <footer>news 連結指向官方・SETLIST 連結由站長自 lnk.to 各場短連結填入</footer>
+  <footer>資料來源：nishina247.jp/news、nishina.lnk.to/live_setlist。</footer>
 </main>
 <script>
 setTimeout(() => document.querySelector('main')?.classList.add('cc-ready'));
@@ -165,7 +165,7 @@ function tourStamped(ev, i) {
 function updateAtt() {
   const n = DATA.oneman.filter((ev, i) => tourStamped(ev, i)).length;
   document.getElementById('att').innerHTML =
-    n ? `你的參戰:<b>${n}</b> / 10 場公演` : '參戰過的公演,按「参戦」蓋個章吧(僅存於你的瀏覽器)';
+    n ? `參戰紀錄：<b>${n}</b> / ${DATA.oneman.length} 場公演` : '可標記參加過的公演，紀錄只存在這個瀏覽器。';
 }
 DATA.oneman.forEach((ev, idx) => {
   const n = idx + 1;
@@ -178,8 +178,8 @@ DATA.oneman.forEach((ev, idx) => {
   card.innerHTML = `
     <div class="num">${String(n).padStart(2, '0')}</div>
     <div class="name">${esc(ev.name)}</div>
-    <div class="period${todo}">${esc(ev.period)}${ev.note ? '(' + esc(ev.note) + ')' : ''}</div>
-    ${ev.stops?.length ? `<div class="stops" data-tg role="button" tabindex="0" aria-expanded="false"><b>${ev.stops.length} 站</b>:${esc([...new Set(ev.stops.map(s => s.pref))].join('・'))} ▾</div>
+    <div class="period${todo}">${esc(ev.period)}${ev.note ? '（' + esc(ev.note) + '）' : ''}</div>
+    ${ev.stops?.length ? `<div class="stops" data-tg role="button" tabindex="0" aria-expanded="false"><b>${ev.stops.length} 站</b>：${esc([...new Set(ev.stops.map(s => s.pref))].join('・'))} ▾</div>
     <div class="stopsdetail">${ev.stops.map(st => `
       <div class="stoprow">
         <button class="stx${(visited['stop:' + ev.tid + ':' + st.date] || visited[key]) ? ' on' : ''}"
@@ -191,7 +191,7 @@ DATA.oneman.forEach((ev, idx) => {
         <span>${esc(st.venue)}</span>
       </div>`).join('')}</div>` : ''}
     <div class="links">
-      ${ev.news.map(nw => `<a href="${esc(nw.url)}" target="_blank" rel="noopener">news: ${esc(nw.title.slice(0, 18))}…</a>`).join('')}
+      ${ev.news.map(nw => `<a href="${esc(nw.url)}" target="_blank" rel="noopener">news：${esc(nw.title.length > 18 ? nw.title.slice(0, 18) + '…' : nw.title)}</a>`).join('')}
       ${svc && Object.keys(svc).length
         ? `<span class="slwrap"><a class="setlist" href="#" data-sl role="button" aria-expanded="false">♪ SETLIST</a>
              <span class="slmenu">${Object.entries(svc).map(([label, url]) =>
@@ -204,7 +204,7 @@ DATA.oneman.forEach((ev, idx) => {
   const paint = () => {
     const v = visited[key];
     card.classList.toggle('stamped', !!v);
-    btn.textContent = v ? '取消蓋章' : '参戦した!';
+    btn.textContent = v ? '取消標記' : '標記參戰';
     if (v) st.textContent = new Date(v).toISOString().slice(0, 10);
   };
   btn.onclick = () => {

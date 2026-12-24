@@ -25,7 +25,7 @@ for (const path of PAGES) {
   });
 }
 
-// 有蓋章紀錄的人: 「你的足跡」那行字比預設短; 窄手機上預設字兩行、蓋章後一行, 也不能讓下面往上跳
+// 有蓋章紀錄的人: 「參戰紀錄」那行字比預設短; 窄手機上預設字兩行、蓋章後一行, 也不能讓下面往上跳
 test('慢網路 + 有蓋章紀錄: 360 寬足跡頁不跳版', async ({ page, context }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 360, height: 780 });

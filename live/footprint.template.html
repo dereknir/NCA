@@ -151,13 +151,13 @@
     <div class="sh-hero-text">
       <div class="sh-prompt"><span class="u">derek@nishina</span>:<span class="pa">~/mars/live/footprint</span> $ <span class="cmd">map --japan</span></div>
       <h1 class="sh-title" id="sh-title">出演足跡</h1>
-      <p class="sh-desc">67 場音樂祭/活動出演,按都道府縣落點・點色塊看場次・按 ⭘ 蓋參戰章</p>
+      <p class="sh-desc">音樂祭、活動與巡演的演出地點，依都道府縣標示。</p>
       <div class="sh-row"><a class="sh-btn" href="/live/">&lt; Live 演出</a></div>
     </div>
   </div>
 </div>
 <main>
-  <div id="mystats" style="display:inline-block">去過的場次蓋個章,足跡會落在地圖上(僅存於你的瀏覽器)</div><button id="mkcard">🎴 生成參戰卡</button>
+  <div id="mystats" style="display:inline-block">可標記參加過的場次，紀錄只存在這個瀏覽器。</div><button id="mkcard">🎴 生成參戰卡</button>
   <div id="cardModal"><div id="cardBox" role="dialog" aria-modal="true" aria-label="參戰卡">
     <canvas id="passCv" width="840" height="630"></canvas>
     <div><button id="passDl">下載 PNG</button> <button id="passClose">關閉</button></div>
@@ -168,13 +168,13 @@
         <button class="ly on" id="lyOne" aria-pressed="true"><i style="background:var(--gold)"></i>公演</button>
         <button class="ly on" id="lyApp" aria-pressed="true"><i style="background:var(--accent)"></i>出演</button>
         <span id="cap"></span></div>
-      <div id="map" role="group" aria-label="日本地圖, 方向鍵換縣、Enter 打開"></div>
+      <div id="map" role="group" aria-label="日本地圖，方向鍵換縣、Enter 開啟"></div>
     </div>
     <div id="side"><div class="ph">← 點一個縣</div></div>
   </div>
   <div id="facts"></div>
   <div id="unmapped"></div>
-  <footer>地點對照表為站長可編輯的關鍵字規則(頁內 GEO 常數)・未定位場次列於下方待補</footer>
+  <footer>資料來源：nishina247.jp/news。地圖：dataofjapan/land。</footer>
 </main>
 <script>
 const DATA = /*__DATA__*/null;
@@ -216,7 +216,7 @@ const GEO = [
  ['京都大作戦','京都'],['OTODAMA','大阪'],['RADIO CRAZY','大阪'],['FM802','大阪'],
  ['SAKAE SP-RING','愛知'],['MERRY ROCK PARADE','愛知'],['Merry Rock Parade','愛知'],
  ['FM NORTH WAVE','北海道'],['ROCK KIDS 802','大阪'],['PIA MUSIC','東京'],
- ['Osaka','大阪'],['Nagoya','愛知'],['Tokyo','東京'],
+ ['Osaka','大阪'],['Nagoya','愛知'],['Tokyo','東京'],['心斎橋','大阪'],
  ['宇都宮大学','栃木'],['徳島大学','徳島'],
  /* 2026-08 定位補完(標注=查證方式) */
  ['BEAT PHOENIX','福井'],          // 搜尋確認:フェニックス・プラザ(FM福井主催)
@@ -393,8 +393,8 @@ function updateStats() {
   for (const [p, evs] of Object.entries(byPrefOne))
     if (evs.some(stopStamped)) prefs.add(p);
   document.getElementById('mystats').innerHTML = (nApp + nStop)
-    ? `你的足跡:<b>${nStop}</b> 站公演・<b>${nApp}</b> 場出演・<b>${prefs.size}</b> 個都道府縣`
-    : '去過的場次蓋個章,足跡會落在地圖上(僅存於你的瀏覽器)';
+    ? `參戰紀錄：<b>${nStop}</b> 站公演・<b>${nApp}</b> 場出演・<b>${prefs.size}</b> 個都道府縣`
+    : '可標記參加過的場次，紀錄只存在這個瀏覽器。';
 }
 let sidePage = 0, sideItems = [], sideTitle = '';
 const PAGE_SIZE = 6;
@@ -413,7 +413,7 @@ function openPref(p) {
       ${e.status ? '<span class="cx">中止</span>' : ''}
       ${(e.event_date || '') > TODAY ? `<button class="icsb" data-k="${e.event_date}" data-t="${esc(e.name)}" data-u="${esc(e.news_url)}">📅</button>` : ''}</div></div>`;
   const oneRow = e => `<div class="ev">
-      <button class="stx${stopStamped(e) ? ' on' : ''}" data-stop="${esc(stopKey(e))}"${visited['oneman:' + e.tn] && !visited[stopKey(e)] ? ' title="已於公演史頁蓋整場章"' : ''}>${stopStamped(e) ? '参' : ''}</button>
+      <button class="stx${stopStamped(e) ? ' on' : ''}" data-stop="${esc(stopKey(e))}"${visited['oneman:' + e.tn] && !visited[stopKey(e)] ? ' title="已在公演史標記整場"' : ''}>${stopStamped(e) ? '参' : ''}</button>
       <div class="body"><div class="d">${esc(e.date)}・${esc(e.venue)}</div>
       <a href="${ROUTES.concerts ? `${ROUTES.concerts}#c${e.tn}` : esc(e.news_url)}"${ROUTES.concerts ? '' : ' target="_blank" rel="noopener"'}>${esc(e.tour)}</a>
       <a href="${esc(e.news_url)}" target="_blank" rel="noopener" style="font-size:10px;color:var(--dim);margin-left:6px">news↗</a></div></div>`;
@@ -440,7 +440,7 @@ function openPref(p) {
     if (multi.length || oneEvs.length) sideItems.push(`<div class="sgh" style="color:var(--dim)">單次出演</div>`);
     single.forEach(e => sideItems.push(row(e)));
   }
-  sideTitle = `<h3>${p}(${all.length} 場)</h3>`;
+  sideTitle = `<h3>${p}（${all.length} 場）</h3>`;
   renderSidePage();
 }
 function renderSidePage() {
@@ -677,19 +677,23 @@ function renderFacts() {
   const nStops = TOURS.tours.reduce((n, t) => n + t.stops.length, 0);
   // 公演、出演兩層都關掉: 地圖上一縣都沒有, 跟縣有關的兩條不顯示
   const F = [
-    `出演<b>${DATA.appearance.length}</b>場・巡演<b>${nStops}</b>站・<b>${prefs.length}</b>縣`,
-    topPref ? `最常出沒 <b>${topPref}</b> ${ec[topPref].length}場` : '',
-    topS ? `<b>${topS.series.slice(0, 20)}</b> ${topS.count}年皆勤` : '',
+    `出演 <b>${DATA.appearance.length}</b> 場・巡演 <b>${nStops}</b> 站・<b>${prefs.length}</b> 縣`,
+    topPref ? `場次最多 <b>${topPref}</b> ${ec[topPref].length} 場` : '',
+    topS ? `<b>${topS.series.slice(0, 20)}</b> 出演 ${topS.count} 次` : '',
     prefs.length ? `最北 <b>${north}</b>・最南 <b>${south}</b>` : '',
-    topYear ? `最忙碌 <b>${topYear[0]}</b>年 ${topYear[1]}場` : '',
+    topYear ? `出演最多 <b>${topYear[0]}</b> 年 ${topYear[1]} 場` : '',
   ].filter(Boolean);
   document.getElementById('facts').innerHTML = F.map(f => `<div class="fact">${f}</div>`).join('');
 }
 renderFacts();
 
-document.getElementById('unmapped').innerHTML =
-  `<b>未定位 ${unmapped.length} 場</b>(補 GEO 規則後自動上圖):<br>` +
-  unmapped.map(e => `${esc(e.event_date || e.date_text)} ${esc(e.name)}`).join('・');
+// 日本地圖上標不出來的場次 (海外、地點還沒公布); 沒有就整塊不顯示
+{
+  const um = document.getElementById('unmapped');
+  um.hidden = !unmapped.length;
+  um.innerHTML = `<b>未列入地圖 ${unmapped.length} 場</b><br>` +
+    unmapped.map(e => `${esc((e.event_date || e.date_text).replace(/-/g, '.'))} ${esc(e.name)}`).join('・');
+}
 </script>
 </body>
 </html>

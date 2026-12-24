@@ -114,10 +114,10 @@ test('#5 足跡頁: 公演、出演都關掉不丟錯, 數字跟著變', async (
   await page.locator('#lyOne').click();
   await page.locator('#lyApp').click();
   expect(errors).toEqual([]);
-  await expect(facts).toContainText('0縣');
-  await expect(facts).not.toContainText('最常出沒');
+  await expect(facts).toContainText('0 縣');
+  await expect(facts).not.toContainText('場次最多');
   // 再打開一個, 數字回來
   await page.locator('#lyApp').click();
   expect(errors).toEqual([]);
-  await expect(facts).toContainText('最常出沒');
+  await expect(facts).toContainText('場次最多');
 });
