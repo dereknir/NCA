@@ -9,6 +9,8 @@
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
+import PixelIcon from '../../components/PixelIcon.astro';
+import type { PixelIconName } from '../../lib/pixelIcons';
 import extras from '../../data/shorts_extras.json';
 
 interface Short {
@@ -34,6 +36,10 @@ const meta = extras.meta;
 
 // tab 顯示順序 (跟 annotator 的順序一致)
 const TAB_ORDER = ['live_song', 'mc', 'ad', 'promo', 'cover', 'tv', 'travel', 'yearly', 'daily'];
+// 分類的圖示 (資料檔裡的 emoji 不用)
+const TAB_ICON: Record<string, PixelIconName> = {
+  live_song: 'guitar', mc: 'mic', ad: 'billboard', promo: 'megaphone', cover: 'note', tv: 'tv', travel: 'plane', yearly: 'sparkle', daily: 'cup',
+};
 const orderedCategories = TAB_ORDER
   .map(k => ({ key: k, ...categories[k] }))
   .filter(c => c.displayName);   // 保護: 若 schema 少 category, 不 crash
@@ -63,7 +69,7 @@ function formatViews(n: number): string {
         <div class="ex-tabs" id="extraTabs" role="group" aria-label="花絮分類">
           {orderedCategories.map((cat, i) => (
             <button type="button" class="tab-btn" aria-pressed={i === activeIdx ? 'true' : 'false'} data-tab={cat.key}>
-              {cat.emoji} {cat.displayName}<small>{cat.count}</small>
+              {TAB_ICON[cat.key] && <PixelIcon name={TAB_ICON[cat.key]} />}{cat.displayName}<small>{cat.count}</small>
             </button>
           ))}
         </div>
@@ -71,7 +77,7 @@ function formatViews(n: number): string {
         {/* 各分類的格子 */}
         {orderedCategories.map((cat, i) => (
           <section
-            class={`extras-panel grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 ${i === activeIdx ? '' : 'hidden'}`}
+            class={`extras-panel grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 ${i === activeIdx ? '' : 'hidden'}`}
             data-panel={cat.key}>
             {cat.shorts.length === 0 && (
               <div class="col-span-full text-center py-10 sh-label">目前這個類別還沒有 short。</div>
@@ -90,8 +96,8 @@ function formatViews(n: number): string {
                 <div class="ex-t">
                   {(s.appearanceName || s.songTitle) ? (
                     <div>
-                      <div class="a">{s.appearanceName ?? '(未指定場次)'}</div>
-                      <div class="b">· {s.songTitle ?? '未指定歌曲'}</div>
+                      {s.appearanceName && <div class="a">{s.appearanceName}</div>}
+                      {s.songTitle && <div class={s.appearanceName ? 'b' : 'a'} lang="ja">{s.songTitle}</div>}
                     </div>
                   ) : (
                     <div class="c">{s.title}</div>
@@ -154,6 +160,13 @@ function formatViews(n: number): string {
     .ex-tabs button[aria-pressed="true"] { background: rgb(var(--sh-accent)); border-color: rgb(var(--sh-accent)); color: #0a0a15; }
     .ex-tabs button[aria-pressed="true"] small { color: #0a0a15; }
     .ex-tabs button:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
+    .ex-tabs :global(.pxi) { flex: none; --pxi-accent: rgb(var(--sh-accent)); }
+    .ex-tabs button[aria-pressed="true"] :global(.pxi) { --pxi-accent: #fff; }
+    /* 手機兩欄: 一欄一支的話縮圖要放大到三倍多、整頁也太長。寬度扣掉間距是奇數時第一欄取整數寬, 像素字才不會落在半格上 */
+    .extras-panel { gap: 16px; }
+    @media (max-width: 639px) {
+      .extras-panel { gap: 12px; grid-template-columns: 1fr 1fr; grid-template-columns: round(down, (100% - 12px) / 2, 1px) 1fr; }
+    }
     .ex-card { overflow: hidden; }
     .thumb-wrap { background: #05050b; }
     .play-ov { position: absolute; inset: 0; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
