@@ -61,7 +61,7 @@ test('#7 /gacha 沒有斜線也能載入: 腳本、資料、圖都用絕對路�
   const data = page.waitForResponse((r) => r.url().endsWith('/gacha/objects.json'));
   await page.goto('/gacha');
   expect((await data).ok()).toBe(true);
-  await expect(page.locator('#hint')).toContainText('點金色旋鈕抽一次');
+  await expect(page.locator('#stock')).toHaveText(/^\d$/);   // 資料載完, 次數從「–」換成數字
   await page.waitForTimeout(500);
   expect(bad).toEqual([]);
 });

@@ -33,8 +33,6 @@
 
   /* 舞台 */
   #stagePanel{padding:16px;display:flex;flex-direction:column;align-items:center;position:relative;min-height:560px;container:stage/inline-size}
-  #stageTitle{font-size:24px;line-height:32px;letter-spacing:2px;margin-bottom:10px}
-  #stageTitle b{font-weight:400;margin-right:6px;color:#b9c6ff}
   /* 機台: 場景 160×148, CSS 放大 3 倍 (舞台窄就 2 倍) */
   #machine{margin-top:auto;cursor:default;max-width:calc(100% + 32px);width:480px;height:auto;--mpx:3px}
   @container stage (width < 448px){#machine{width:320px;--mpx:2px}}
@@ -84,7 +82,6 @@
   .info .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
   .info .links a{font-size:12px}
   .hint2{font-size:12px;color:var(--dim)}
-  .drag{font-size:12px;color:var(--dim)}
 
   /* 收藏冊 */
   #bookPanel{padding:14px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 40px);position:sticky;top:14px}
@@ -141,7 +138,7 @@
     <div class="sh-hero-text">
       <div class="sh-prompt"><span class="u">derek@nishina</span>:<span class="pa">~/jupiter/gacha</span> $ <span class="cmd">./gacha --spin</span></div>
       <h1 class="sh-title" id="sh-title">小物ガチャ</h1>
-      <div class="sh-row"><span class="sh-chip">每天 3 次</span><span class="sh-chip" id="objCount">185 個小物</span></div>
+      <div class="sh-row"><span class="sh-chip" id="objCount">185 個小物</span></div>
     </div>
   </div>
 </div>
@@ -149,8 +146,7 @@
 
 <main id="app">
   <section id="stagePanel" class="panel">
-    <div id="stageTitle"><b lang="ja">にしな</b>の扭蛋機</div>
-    <canvas id="machine" class="px" width="160" height="148" tabindex="0" role="button" aria-label="轉扭蛋機的旋鈕 (演出中再按一次可跳過)" title="點金色旋鈕抽一次 (演出中再點旋鈕可跳過)"></canvas>
+    <canvas id="machine" class="px" width="160" height="148" tabindex="0" role="button" aria-label="轉動旋鈕抽一次（演出中再按一次可跳過）"></canvas>
     <div id="hint" role="status">載入中…</div>
     <button id="retry" class="btn" type="button" hidden>再試一次</button>
     <div id="status">
@@ -160,7 +156,6 @@
     </div>
     <div id="hero" aria-live="polite">
       <canvas id="heroSpin" class="spin px" width="256" height="256" role="img" aria-label=""></canvas>
-      <div class="drag">左右拖可以轉一圈</div>
       <div class="info" id="heroInfo"></div>
       <button id="heroOk" class="btn pri" type="button">收進收藏冊</button>
     </div>
@@ -183,7 +178,6 @@
   <button class="btn x" type="button" data-close aria-label="關閉">esc</button>
   <div class="body">
     <canvas id="itemSpin" class="spin px" width="256" height="256" role="img" aria-label=""></canvas>
-    <div class="drag">左右拖可以轉一圈</div>
     <div class="info" id="itemInfo"></div>
   </div>
 </dialog>
@@ -417,12 +411,11 @@ async function drawOne(choice = null) {
   if (!DATA) return;
   if (busy) { skip = true; return; }
   refill();
-  if (choice == null && state.stock <= 0) { $('hint').textContent = '今天的次數用完了，明天午夜會再補 3 次'; renderStatus(); return; }
+  if (choice == null && state.stock <= 0) { renderStatus(); return; }
   if (choice != null && state.coins <= 0) return;
   busy = true; skip = false;
   mCv.classList.add('busy'); mCv.classList.remove('knob-hover');
   $('hero').classList.remove('show');
-  $('hint').textContent = '抽選中…（再點旋鈕可跳過演出）';
   if (choice == null) state.stock--; else state.coins--;
   const r = roll(choice);
   save(); renderStatus();
@@ -449,7 +442,6 @@ function closeHero() {
   busy = false;
   renderBook(current.o.id);
   renderStatus();
-  $('hint').textContent = state.stock > 0 ? '點旋鈕再抽一次' : '今天的次數用完了，明天午夜會再補 3 次';
   current = null;
   if (kb) mCv.focus({ preventScroll: true });   // 焦點不掉回頁首, 直接回到機台
 }
@@ -463,6 +455,11 @@ function knobHit(x, y) {
 mCv.addEventListener('click', e => { if (knobHit(e.clientX, e.clientY)) drawOne(); });
 mCv.addEventListener('mousemove', e => { if (!busy) mCv.classList.toggle('knob-hover', knobHit(e.clientX, e.clientY)); });
 mCv.addEventListener('mouseleave', () => mCv.classList.remove('knob-hover'));
+// 旋鈕跟著手: 按住先轉一格, 放開才抽; 次數用完時轉不過去, 放開就彈回原位
+let pressed = false;
+mCv.addEventListener('pointerdown', e => { if (DATA && !busy && knobHit(e.clientX, e.clientY)) { pressed = true; setScene({ knob: 1 }); } });
+for (const t of ['pointerup', 'pointercancel', 'pointerleave'])
+  mCv.addEventListener(t, () => { if (!pressed) return; pressed = false; if (!busy) setScene({ knob: 0 }); });
 // 鍵盤: 機台本身可以按 (Enter / 空白鍵 = 轉旋鈕)
 // 空白鍵等放開才抽 (按鈕的慣例): 按下就抽的話, 放開那一下會落在剛跳出來的「收進收藏冊」上, 結果一閃就關掉
 mCv.addEventListener('keydown', e => {
@@ -606,7 +603,7 @@ async function boot() {
   btn.hidden = true;
   state = loadState(); refill();
   renderBook(); renderStatus();
-  $('hint').textContent = state.stock > 0 ? '點金色旋鈕抽一次' : '今天的次數用完了，明天午夜會再補 3 次';
+  $('hint').textContent = '';
   booting = false;
 }
 $('retry').onclick = boot;

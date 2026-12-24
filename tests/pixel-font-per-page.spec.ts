@@ -199,7 +199,7 @@ for (const path of ['/extras/']) {
 test('扭蛋也切小檔: 小物名、歌詞行在 objects.json 裡 (build 時跟著 script 收), 抽一次、開收藏冊都不抓大檔', async ({ page }) => {
   const got = await open(page, '/gacha/');
   expect(got.some((g) => g.path.startsWith('/fonts/pixel/page/'))).toBe(true);
-  await expect(page.locator('#hint')).toContainText('點金色旋鈕抽一次');
+  await expect(page.locator('#stock')).toHaveText(/^\d$/);   // 資料載完, 次數從「–」換成數字
   // 抽一個 (Enter = 轉旋鈕), 小物名、歌名、歌詞行都畫出來之後再看
   await page.locator('#machine').focus();
   await page.keyboard.press('Enter');

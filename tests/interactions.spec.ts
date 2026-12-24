@@ -119,12 +119,12 @@ async function clickKnob(page: Page) {
 test('扭蛋: 點旋鈕抽一個小物, 下面的歌連結打得開、是同一首歌; 收進收藏冊', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto('/gacha/');
-  // 資料、機台的圖載完, 提示才會換成「點金色旋鈕抽一次」
-  await expect(page.locator('#hint')).toContainText('點金色旋鈕抽一次');
+  // 資料、機台的圖載完, 次數才會從「–」換成數字
+  await expect(page.locator('#stock')).toHaveText('3');
   await expect(page.locator('#hero')).toBeHidden();
 
   await clickKnob(page);
-  await expect(page.locator('#hint')).toContainText('抽選中');
+  await expect(page.locator('#machine')).toHaveClass(/\bbusy\b/);
   // 演出大約 3 秒
   await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#heroInfo .tag')).toHaveText(/^(NEW|集滿〈.+〉了！)$/);

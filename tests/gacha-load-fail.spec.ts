@@ -24,7 +24,7 @@ async function clickKnob(page: Page) {
 }
 
 async function expectCanDraw(page: Page) {
-  await expect(page.locator('#hint')).toContainText('點金色旋鈕抽一次');
+  await expect(page.locator('#hint')).toBeEmpty();           // 載完之後機台下只剩次數
   await expect(page.locator('#retry')).toBeHidden();
   await expect(page.locator('#bookCount')).toHaveText(/^0 \/ \d+$/);
   await clickKnob(page);
@@ -185,14 +185,15 @@ test('存檔壞掉 (不是 JSON): 當成新的開始, 不會炸', async ({ page 
 
 /* ---------- 規則 ---------- */
 
-test('每天 3 次: 用完了點旋鈕只出提示; 幾天沒來一次補齊, 最多存到 9 次', async ({ page }) => {
+test('每天 3 次: 用完了點旋鈕抽不出來; 幾天沒來一次補齊, 最多存到 9 次', async ({ page }) => {
   const errors = watchPageErrors(page);
   await seed(page, { v: 1, own: {}, coins: 0, stock: 0, day: today() });
   await page.goto(PAGE);
   await expect(page.locator('#stock')).toHaveText('0');
   await clickKnob(page);
-  await expect(page.locator('#hint')).toHaveText('今天的次數用完了，明天午夜會再補 3 次');
   await expect(page.locator('#hero')).toBeHidden();
+  await expect(page.locator('#stock')).toHaveText('0');
+  await expect(page.locator('#hint')).toBeEmpty();
 
   await page.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify({ v: 1, own: {}, coins: 0, stock: 1, day: d })), [KEY, daysAgo(2)]);
   await page.reload();
@@ -304,7 +305,7 @@ test('備份碼: 複製 → 清掉網站資料 → 貼回來 (按兩次確認) �
 test('鍵盤: 機台可以 Tab 到, Enter / 空白鍵抽; 收進收藏冊後焦點回到機台 (空白鍵放開不會順便把結果關掉)', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto(PAGE);
-  await expect(page.locator('#hint')).toContainText('點金色旋鈕抽一次');
+  await expect(page.locator('#stock')).toHaveText('3');
   await page.locator('#machine').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#hero')).toBeVisible();
