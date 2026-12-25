@@ -126,6 +126,23 @@ test('#10 /star-map/ 頁首 logo、選單跟其他靜態頁同一個位置', asy
   expect(star).toEqual(ref);
 });
 
+test('年表的搜尋框: 有字才出現清除鈕, 按了回到完整的年表、焦點留在搜尋框', async ({ page }) => {
+  await page.goto('/live/timeline/');
+  const q = page.locator('#q'), clr = page.getByRole('button', { name: '清除' });
+  await expect(clr).toBeHidden();
+  const all = await page.locator('#tl .item').count();
+  await q.fill('ホール');
+  await expect(clr).toBeVisible();
+  await expect(page).toHaveURL(/\?q=/);
+  expect(await page.locator('#tl .item').count()).toBeLessThan(all);
+  await clr.click();
+  await expect(q).toHaveValue('');
+  await expect(q).toBeFocused();
+  await expect(clr).toBeHidden();
+  await expect(page).not.toHaveURL(/\?q=/);
+  await expect(page.locator('#tl .item')).toHaveCount(all);
+});
+
 test.describe('#11 手機點擊區至少 24px', () => {
   test.skip(({ isMobile }) => !isMobile, '只看手機');
 

@@ -69,9 +69,17 @@
   #next b{color:var(--gold)}
   b{font-weight:400}   /* 像素字不加粗, 靠顏色區分 */
   #next .ics{margin-left:12px}
-  #q{background:var(--panel);border:1px solid var(--line);border-radius:99px;color:var(--text);
-        padding:8px 16px;font-size:16px;font-family:inherit;width:min(320px,100%);margin-top:14px}
-  #q:focus{outline:none;border-color:var(--accent)}
+  /* 搜尋框: 跟歌詞索引同一套。瀏覽器自己的清除鈕收掉, 改用右邊那顆 */
+  .qbox{position:relative;display:flex;width:min(320px,100%);margin-top:14px}
+  #q{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:var(--panel);border:2px solid var(--line);border-radius:0;
+        color:var(--text);padding:8px 44px 8px 12px;font:16px/1.5 var(--font)}
+  #q::placeholder{color:var(--dim);opacity:1}
+  #q:focus{outline:none;border-color:var(--gold)}
+  #q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+  #clr{position:absolute;right:2px;top:2px;bottom:2px;width:40px;background:none;border:0;color:var(--dim);font:12px var(--sh-px);cursor:pointer}
+  #clr:hover{color:var(--gold)}
+  #clr:focus-visible{outline:2px solid var(--gold);outline-offset:-4px}
+  #clr[hidden]{display:none}
   .ics{display:inline-flex;align-items:center;gap:6px;min-height:24px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:transparent;
         color:var(--dim);cursor:pointer;padding:0 8px;margin-left:8px;font-family:inherit;vertical-align:middle;position:relative;top:-2px}
   .ics img{display:block;flex:none}
@@ -112,7 +120,6 @@
   #today .big{font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font);font-size:24px}
   #today .go{border-radius:0;font-family:'PX-ZH','PX-JA','DotGothic16','openhuninn','PX-fb-sp','PX-fb',var(--font)}
   #today .dot{border-radius:0}
-  #q{border-radius:0;border-width:2px}
   /* 年表整頁都是最後那支 script 畫的; 慢手機會先畫出空的 main + 搜尋框 + footer, script 跑完再塞進來 → 整片往下跳。
      script 第一次畫好 #tl 之前先藏著 (visibility 不佔位移), 塞好的那一幀一起出來。
      只管第一次: script 一開頭就排好 setTimeout 掛 .tl-ready, 就算之後 render() 出錯 #tl 空掉, 搜尋框、chips 也不會被藏 */
@@ -140,7 +147,10 @@
 <main>
   <div id="today"></div>
   <div id="next"></div>
-  <input id="q" type="search" placeholder="搜尋活動、歌名">
+  <div class="qbox">
+    <input id="q" type="search" placeholder="搜尋活動、歌名" autocomplete="off" aria-label="搜尋活動、歌名">
+    <button type="button" id="clr" aria-label="清除" hidden>×</button>
+  </div>
   <div id="chips"></div>
   <div id="tl"></div>
   <footer>資料來源：nishina247.jp/news。僅收錄日期、標題與連結，內文請見官方網站。</footer>
@@ -330,13 +340,17 @@ document.getElementById('next').addEventListener('click', e => {
   const b = e.target.closest('.ics');
   if (b) icsFor(b.dataset.k, b.dataset.t, b.dataset.u);
 });
-const qEl = document.getElementById('q');
+const qEl = document.getElementById('q'), clr = document.getElementById('clr');
 qEl.value = q;
-qEl.addEventListener('input', () => {
+clr.hidden = !q;
+function search() {
   q = qEl.value;
+  clr.hidden = !q;
   history.replaceState(null, '', q ? `?q=${encodeURIComponent(q)}` : location.pathname + location.hash);
   render();
-});
+}
+qEl.addEventListener('input', search);
+clr.addEventListener('click', () => { qEl.value = ''; search(); qEl.focus(); });
 render();
 renderNext();
 // 頁首跟篩選列都黏在上面: Shift+Tab 往回走時焦點會躲在它們底下, 捲動預留它們的高度 (篩選列手機會折行, 跟著量)
