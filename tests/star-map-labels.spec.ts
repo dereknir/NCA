@@ -41,3 +41,31 @@ for (const width of [360, 390, 1440]) {
     expect(await page.locator('#sky text.cl').count()).toBeGreaterThan(5);
   });
 }
+
+// 搜不到時的提示框以前固定在上緣中間, 手機上蓋住「分かる・言う・別」的右半邊。放大之後名字會動, 也要跟著讓開
+test('搜不到的提示框不壓到星座名', async ({ page }) => {
+  await page.context().route('**/*', (route) => {
+    const u = route.request().url();
+    return u.startsWith('http://127.0.0.1') ? route.continue() : route.abort('blockedbyclient');
+  });
+  await page.goto('/star-map/');
+  await expect(page.locator('#sky text.cl').first()).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  const covered = () => page.evaluate(() => {
+    const a = document.getElementById('nohit')!.getBoundingClientRect(), s = document.getElementById('stage')!.getBoundingClientRect();
+    if (!a.width || a.top < s.top || a.bottom > s.bottom) return ['提示框不在星圖裡'];
+    return [...document.querySelectorAll('#sky text.cl')].filter((t) => getComputedStyle(t).visibility !== 'hidden')
+      .filter((t) => { const r = t.getBoundingClientRect(); return r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top; })
+      .map((t) => t.textContent);
+  });
+  await page.locator('#filter').fill('ぬぬぬ');
+  await expect(page.locator('#nohit')).toBeVisible();
+  expect(await covered()).toEqual([]);
+  const sky = (await page.locator('#sky').boundingBox())!;
+  await page.mouse.move(sky.x + sky.width / 2, sky.y + sky.height / 3);
+  await page.mouse.wheel(0, -240);
+  await page.waitForTimeout(200);
+  expect(await covered()).toEqual([]);
+  await page.locator('#filter').fill('夜');
+  await expect(page.locator('#nohit')).toBeHidden();
+});

@@ -54,8 +54,8 @@
   #sky .ring rect{fill:none;shape-rendering:crispEdges;vector-effect:non-scaling-stroke;pointer-events:none}
   #sky .ring .bk{stroke:#0a0a15;stroke-width:4}
   #sky .ring .fg{stroke:#e8c94a;stroke-width:2}
-  /* 搜不到的時候: 蓋在星圖上緣中間 */
-  #nohit{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;background:var(--panel);border:2px solid var(--line);
+  /* 搜不到的時候: 蓋在星圖上緣, 位置由 placeNohit 找 (不壓到星座名) */
+  #nohit{position:absolute;left:12px;top:12px;z-index:3;background:var(--panel);border:2px solid var(--line);
     padding:4px 12px;color:var(--ink2);white-space:nowrap;pointer-events:none}
   #nohit[hidden]{display:none}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -292,6 +292,22 @@ function placeLabels(t) {
     const x = ((X - m.e) / m.a - t.x) / t.k, y = ((Y - m.f) / m.a - t.y) / t.k;
     return `translate(${x},${y}) scale(${1 / (t.k * m.a)})`;
   });
+  placeNohit();
+}
+// 「沒有符合的句子」: 從上緣往下找第一個不碰到任何星座名的位置, 同一個高度先試中間、再試靠右、靠左
+// (放大、平移後名字會動, 所以跟著標籤一起重算)
+const nohit = document.getElementById('nohit');
+function placeNohit() {
+  if (nohit.hidden) return;
+  const { width: w, height: h } = nohit.getBoundingClientRect(), stage = document.getElementById('sky').getBoundingClientRect(), GAP = 8;
+  const names = clabel.nodes().map(n => n.getBoundingClientRect()).filter(r => r.width);
+  const xs = [(stage.width - w) / 2, stage.width - w - 12, 12].map(Math.round);
+  for (let y = 12; y + h <= stage.height - 12; y += 4) for (const x of xs) {
+    const l = stage.left + x - GAP, t = stage.top + y - GAP;
+    if (names.some(r => r.left < l + w + GAP * 2 && r.right > l && r.top < t + h + GAP * 2 && r.bottom > t)) continue;
+    nohit.style.left = `${x}px`; nohit.style.top = `${y}px`;
+    return;
+  }
 }
 new ResizeObserver(() => placeLabels(view)).observe(svg.node());
 // 左緣自己算 (置中對齊時字寬是奇數會落在半格上)
@@ -506,13 +522,14 @@ document.getElementById('filter').addEventListener('input', e => {
   const first = DATA.points.find(hit);
   if (first && !hit(stop.__data__)) rove(starEl.get(first));
   live.textContent = first ? '' : '沒有符合的句子';
-  document.getElementById('nohit').hidden = !!first;
+  nohit.hidden = !!first;
+  placeNohit();
 });
 
 // 模式切換
 const bC = document.getElementById('m-cluster'), bA = document.getElementById('m-album');
-bC.onclick = () => { mode = 'cluster'; bC.classList.add('on'); bA.classList.remove('on'); paint(); };
-bA.onclick = () => { mode = 'album'; bA.classList.add('on'); bC.classList.remove('on'); paint(); };
+bC.onclick = () => { mode = 'cluster'; bC.classList.add('on'); bA.classList.remove('on'); paint(); placeNohit(); };
+bA.onclick = () => { mode = 'album'; bA.classList.add('on'); bC.classList.remove('on'); paint(); placeNohit(); };
 }
 });
 </script>
