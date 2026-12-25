@@ -111,6 +111,20 @@ test.describe('首頁房間的圖只載用得到的', () => {
     for (const n of ['window-n.webp', 'window-sash-n.webp', 'window-frame-n.webp']) expect(pre).toContain(n);
     expect(pre.some((n) => /^sky\/.+-out\.webp$/.test(n ?? ''))).toBe(true);
   });
+
+  test('開場那扇窗有一層淡淡的玻璃, 看得到後面的房間', async ({}, info) => {
+    test.skip(info.project.name !== 'desktop', '讀檔案, 跑一次就好');
+    for (const f of ['window-sash-d', 'window-sash-n']) {
+      const { data, info: i } = await sharp(`${DIR}/${f}.webp`).raw().toBuffer({ resolveWithObject: true });
+      // 上下兩塊玻璃的範圍 (窗扇的圖上, 480×400 的單位)
+      for (const [x0, y0, x1, y1] of [[170, 154, 239, 198], [170, 200, 239, 245]]) {
+        let lo = 255, hi = 0;
+        for (let y = y0 * 2; y < y1 * 2; y++) for (let x = x0 * 2; x < x1 * 2; x++) { const a = data[(y * i.width + x) * 4 + 3]; lo = Math.min(lo, a); hi = Math.max(hi, a); }
+        expect(lo, `${f}: 整塊都有`).toBeGreaterThan(0);
+        expect(hi / 255, `${f}: 不擋住裡面`).toBeLessThan(.36);
+      }
+    }
+  });
 });
 
 test('直的螢幕: 左右滑的提示進房間後還在, 真的滑過才拿掉', async ({ page }, info) => {
