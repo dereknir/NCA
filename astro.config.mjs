@@ -4,12 +4,13 @@ import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
-import siteUrl, { siteFromEnv } from './src/integrations/site-url.mjs';
+import siteUrl, { siteFromEnv, shareBaseFromEnv } from './src/integrations/site-url.mjs';
 import pageFonts from './src/integrations/page-fonts.mjs';
 import minifyPublicJs from './src/integrations/minify-public-js.mjs';
 
-// 網站的正式網址: 環境變數 SITE_URL, 沒設的話在 Vercel 上建置時用平台給的正式網址 (規則在 site-url.mjs)。
-// sitemap、canonical、og:url、og:image 絕對網址、RSS、robots.txt 的 Sitemap 都跟著它一起打開; 本機沒設就是空的, 這些都不輸出。
+// 網站的正式網址: 環境變數 SITE_URL (規則在 site-url.mjs)。
+// sitemap、canonical、og:url、RSS、robots.txt 的 Sitemap 都跟著它一起打開; 沒設就是空的, 這些都不輸出。
+// 只有分享圖 (og:image、twitter:image) 例外: 沒設 SITE_URL 時, 在 Vercel 上建置就用平台給的正式網址, 不然社群平台抓不到圖。
 const SITE = siteFromEnv(process.env);
 
 // public/ 下不經 Astro 路由的靜態子站, sitemap 掃不到, 手動列 (與 NAVIGATION 對齊)
@@ -85,7 +86,7 @@ export default defineConfig({
       customPages: STATIC_PAGES.map(p => new URL(p, SITE).href),
     })] : []),
     // 靜態子站的 og:image / canonical、robots.txt 的 Sitemap (沒網址時不動)
-    siteUrl({ site: SITE, staticPages: STATIC_PAGES }),
+    siteUrl({ site: SITE, shareBase: shareBaseFromEnv(process.env), staticPages: STATIC_PAGES }),
     // 這幾頁只抓自己用到的粉圓字 (build 時從共用切片切, 資料每天更新也跟得上)。
     // 年度回顧、作品集、關於、日記、主題標籤頁: 粉圓原本 250~670 KB, 切完都剩 ~160 KB。
     // 歌詞頁不用 (已經有每首歌自己的字型); 公演史那幾頁只用到第 0 片, 切了也省不到。

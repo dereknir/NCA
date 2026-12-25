@@ -97,7 +97,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 
 - `main` 部署為正式站;`develop` 是開發分支 (GitHub 預設分支),也有自己的預覽網址。
 - 其他分支不自動部署 (`vercel.json` 的 `git.deploymentEnabled`),在本機用 `npm run build && npm run preview` 檢查;需要在其他裝置看畫面時,推到 `review/<名稱>` 分支才會產生預覽網址。
-- 設定環境變數 `SITE_URL` 後,sitemap、canonical、RSS 與分享圖的絕對網址會一起啟用;未設定時不輸出。
+- 設定環境變數 `SITE_URL` 後,sitemap、canonical、RSS 與分享圖的絕對網址會一起啟用;未設定時前三項不輸出,分享圖在 Vercel 上使用平台提供的正式網址 (`VERCEL_PROJECT_PRODUCTION_URL`),本機則為站內路徑。
 - 安全標頭寫在 `vercel.json`;Content-Security-Policy 目前為 report-only。
 
 ---

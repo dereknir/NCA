@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import { SITE_CONFIG, NAVIGATION, NAV_GROUPS, PLANETS } from '../config';
 import SiteFooter from '../components/SiteFooter.astro';
+import { shareBaseFromEnv } from '../integrations/site-url.mjs';
 
 interface Props {
   title: string;
@@ -46,9 +47,11 @@ const current = navItems
 const mainClass = width === 'legacy' ? 'container mx-auto px-4 py-8 fade-in'
   : `sh-wrap${width === 'read' ? ' sh-wrap--read' : width === 'stage' ? ' sh-wrap--stage' : ''} sh-main fade-in`;
 
-// 不知道正式網址 (本機建置, astro.config.mjs 的 SITE 是空的) 時不輸出 canonical / og:url, og:image 用站內路徑
+// 沒設正式網址 (SITE_URL) 時不輸出 canonical / og:url / sitemap / RSS。
+// 分享圖要完整網址社群平台才抓得到: 沒設 SITE_URL 就用平台建置時給的網址, 也沒有 (本機) 才用站內路徑
 const canonicalURL = Astro.site && new URL(Astro.url.pathname, Astro.site);
-const imageURL = Astro.site ? new URL(image, Astro.site) : image;
+const shareBase = shareBaseFromEnv(process.env);
+const imageURL = shareBase ? new URL(image, shareBase) : image;
 const fullTitle = title === SITE_CONFIG.title ? title : `${title} | ${SITE_CONFIG.title}`;
 ---
 
