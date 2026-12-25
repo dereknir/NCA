@@ -6,7 +6,7 @@
  *   → public/og/timeline.png    時間軸: 每張單曲 / 專輯的封面放在發行那個月, 軸上亮的格子是有官方消息的月份
  *   → public/og/footprint.png   日本地圖, 顏色跟頁面上的地圖同一套: 藍 = 有出演, 金 = 只有單獨公演, 兩種都有的在藍底上加一個金點
  *   → public/og/galaxy.png      太陽和八顆行星, 用頁面自己的著色器畫 (public/galaxy/index.html, 開一個無頭瀏覽器取圖)
- * live/data/ 或 data/apple_tracks.json 更新後重跑。
+ * live/data/、data/apple_tracks.json 更新或新增歌曲後重跑。
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -77,7 +77,7 @@ async function concerts({ rect }) {
 }
 
 // ---------- 年表: 時間軸 ----------
-/** 每張封面第一次出現的發行日 (Apple Music 的發行日對歌曲頁的封面; 同一張封面算一次) */
+/** 每張封面第一次出現的發行日 (同一張封面算一次)。日期照 Apple Music; 那邊還沒有日期、或沒有這首的, 用歌曲頁的 publishDate */
 function releases() {
   const base = s => s.replace(/\s*[([].*$/, '').trim(), dates = {};
   for (const { name, releaseDate: d } of Object.values(json('data/apple_tracks.json').tracks))
@@ -85,8 +85,10 @@ function releases() {
   const covers = {};
   for (const f of readdirSync(path.join(ROOT, 'src/content/translations'))) {
     const src = text(`src/content/translations/${f}`), get = k => src.match(new RegExp(`^${k}:\\s*"?(.*?)"?\\s*$`, 'm'))?.[1];
-    const cover = get('coverImage'), date = dates[base(get('title') ?? '')];
-    if (cover && date && (!covers[cover] || date < covers[cover])) covers[cover] = date;
+    const cover = get('coverImage'), date = dates[base(get('title') ?? '')] ?? get('publishDate');
+    if (!cover) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new Error(`${f}: 找不到發行日, 封面排不上時間軸`);
+    if (!covers[cover] || date < covers[cover]) covers[cover] = date;
   }
   return Object.entries(covers).map(([cover, date]) => ({ cover, date })).sort((a, b) => a.date.localeCompare(b.date));
 }
