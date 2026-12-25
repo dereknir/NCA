@@ -170,6 +170,8 @@
 
 /* ---------- App 畫面 (着うた / ワンセグ清單 / 接続中) ---------- */
 .n2-list, .n2-song { top: 18px; bottom: 20px; padding: 0 0 4px; overflow-y: auto; scrollbar-width: none; }   /* 從狀態列下面開始捲, 標題列才不會鑽到天線底下 */
+.n2-list { --n2-hd: 22px; scroll-padding-top: var(--n2-hd); }   /* 標題列黏在最上面: 往上移選取時, 選到的那列停在它下面 */
+.n2-list .hd { height: var(--n2-hd); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .n2-list::-webkit-scrollbar, .n2-song::-webkit-scrollbar { display: none; }      /* 小螢幕裡不放捲軸, 用方向鍵 / 手指捲 */
 canvas.n2-ti, .n2 canvas.n2-ti { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; image-rendering: pixelated; }
 .n2-list .hd, .n2-song .hd { position: sticky; top: 0; z-index: 2; padding: 3px 8px; background: #142047; color: var(--n2-gold); font: 12px var(--sh-pxja); }

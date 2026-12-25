@@ -68,6 +68,42 @@ test('清單: 上下移動選取; 待受畫面按方向沒有作用也不出錯'
   expect(errors).toEqual([]);
 });
 
+// 選到的那一列: 第幾列、清單捲到哪裡、有沒有被黏在上面的標題列或下緣切到
+const row = (page: Page) => page.locator('.rm-pick .n2-list.on').evaluate((v) => {
+  const s = v.querySelector('.it.sel')!, a = s.getBoundingClientRect(), c = v.getBoundingClientRect();
+  return {
+    title: v.querySelector('.hd')!.textContent, i: [...v.querySelectorAll('.it')].indexOf(s), top: v.scrollTop,
+    whole: a.top >= v.querySelector('.hd')!.getBoundingClientRect().bottom - .5 && a.bottom <= c.bottom + .5,
+  };
+});
+
+test('長的清單: 往下走到底再往上走到頂, 選到的那一列每一步都整列看得到', async ({ page }) => {
+  await pickUp(page);
+  await press(page, 'C');
+  for (const [app, name] of [[1, '着うた'], [2, 'ワンセグ']] as const) {
+    await page.locator('.rm-pick .n2-menu a').nth(app - 1).evaluate((a: HTMLElement) => { if (!a.classList.contains('sel')) a.click(); a.click(); });
+    const items = page.locator('.rm-pick .n2-list.on .it');
+    await expect(items.nth(1)).toBeVisible();
+    if (app === 1) {   // 曲數最多的那張專輯
+      const n = await items.locator('.s').evaluateAll((els) => els.map((e) => +(e.textContent!.match(/(\d+)曲/)?.[1] ?? 0)));
+      await items.nth(n.indexOf(Math.max(...n))).click();
+      await expect(page.locator('.rm-pick .n2-list.on .hd')).not.toHaveText('♪ 着うた');
+    }
+    const n = await items.count(), cut: string[] = [];
+    expect(n, `${name} 的清單不夠長, 測不到捲動`).toBeGreaterThan(9);
+    for (const d of ['D', 'U'] as const) for (let k = 1; k < n; k++) {
+      await press(page, d);
+      const r = await row(page);
+      expect(r.i).toBe(d === 'D' ? k : n - 1 - k);
+      if (!r.whole) cut.push(`${d} 第 ${r.i + 1} 列`);
+    }
+    expect(cut, name).toEqual([]);
+    expect((await row(page)).top).toBe(0);
+    for (let k = 0; k < (app === 1 ? 2 : 1); k++) await page.locator('.rm-pick [data-k="L"]').click();   // 退回 MENU
+    await expect(view(page)).toHaveAttribute('data-v', 'menu');
+  }
+});
+
 test('每個方向的點擊區至少 24×24, 而且那一格正中間點到的是那個方向', async ({ page }) => {
   await pickUp(page);
   const hit = await pad(page).evaluate((el, AT) => {
