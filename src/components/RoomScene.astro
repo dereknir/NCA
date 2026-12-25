@@ -1,14 +1,15 @@
 ---
 /**
- * 首頁的房間: 2005 年我的房間 (/img/room/room*.png, 480×270 的像素畫; Aseprite 原檔不進 repo)。
- * 首頁就只有這間房間, 房間裡的東西就是網站的入口; 座標全部寫原圖像素, 螢幕上的大小交給 /js/room.js 算倍率。
+ * 首頁的房間: 2005 年我的房間 (/img/room/room*.png, 960×540 的像素畫; 原檔不進 repo)。
+ * 首頁就只有這間房間, 房間裡的東西就是網站的入口; 座標全部用 480×270 的單位寫 (一個單位是圖上兩格), 螢幕上的大小交給 /js/room.js 算倍率。
  * 熱區疊的順序有意義: 後面的蓋在前面上面 (月亮、望遠鏡在窗戶上; 桌面資料夾在電腦上; しっぽ在軟木板上)。
  * 名牌只寫點了會去哪, 東西本身是什麼看圖就知道。
  * 房間跟著東京現在的天色: 房間本身分白天 (檯燈關著)、傍晚、晚上, 檯燈開關各一張;
  * 窗外的天空自己一層 (/img/room/sky/, 照東京灣直播抄的天色, 太陽高度一格一套), 從房間的窗、窗外都是透明的玻璃那塊看出去。
  * 凌晨 2:47 那一分鐘是原本那片夜空 (前後一小時慢慢接回去)。
  * 用哪幾張由下面那段 script 在畫面出來之前決定 (網址放進 --rm-room 這些 CSS 變數), 之後 room.js 每隔一陣子再看一次。
- * 海報 (今日の一曲的封面)、月曆 (這個月、今天、下一場)、書櫃上的鬧鐘 (現在幾點) 是 room.js 畫在 canvas 上的。
+ * 海報 (今日の一曲的封面)、月曆 (這個月、今天、下一場)、書櫃上的鬧鐘 (現在幾點) 是 room.js 畫在 canvas 上的,
+ * 一格跟圖的一格一樣大; 圖上那三塊留著乾淨的底。今天的歌沒有封面時貼 /img/room/poster.png。
  * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫 (/img/room/window-*.png, 480×400);
  * 每次打開網站演一次 (sessionStorage), 把窗拉開才進來, 所以房間裡的窗是開著的。
  */
@@ -33,7 +34,7 @@ const SPOTS: Spot[] = [
   { k: 'radio', sub: '花絮', x: 366, y: 146, w: 50, h: 60, href: '/extras/' },
   { k: 'calendar', sub: 'Live 演出', x: 393, y: 14, w: 48, h: 68, href: '/live/' },
   { k: 'corkboard', sub: '巡演 Setlist', x: 385, y: 87, w: 64, h: 43, href: '/setlists/' },
-  { k: 'shippo', sub: '', x: 420, y: 121, w: 32, h: 63, act: 'shippo' },   // 不連去哪, 點了會晃
+  { k: 'shippo', sub: '', x: 420, y: 121, w: 32, h: 66, act: 'shippo' },   // 不連去哪, 點了會晃
 ];
 // 熱區沒有名牌的時候 (しっぽ), 讀螢幕的人還是要知道那是什麼
 const LABEL: Record<string, string> = { shippo: 'しっぽ（會擺動）', phone: 'N247i：拿起手機', crt: '電腦：打開指令列', lamp: '檯燈：開關', loupe: '放大鏡：本週 NCA（統計）' };
@@ -41,7 +42,7 @@ const LABEL: Record<string, string> = { shippo: 'しっぽ（會擺動）', phon
 const SONGS = Object.fromEntries((await getCollection('translations')).map(t => [t.id, t.data.title]));
 
 // 會亮的小東西 (圖上本來就畫了, 這裡只負責閃)。
-// 用蓋的那兩個多蓋一圈: 倍率有小數時 (手機 8/3) 邊界會差一個實體像素, 底下的燈會露一圈邊
+// 用蓋的那兩個多蓋一圈: 倍率有小數時 (手機 8/3) 邊界會差一個實體像素, 底下的燈會露一圈邊。圖上燈的周圍是平的一塊同色
 const PX = [
   { c: 'rm-led-mail', x: 244, y: 182, w: 2, h: 1 },   // 手機轉軸的來信燈
   { c: 'rm-led-hdd', x: 394, y: 257, w: 3, h: 3 },    // 主機的硬碟燈 (395,258)
@@ -130,15 +131,15 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
   <div class="rm-pan">
     <div class="rm-stage">
       <div class="rm-bg" role="img" aria-label="我的房間：書桌上有檯燈、插在充電座上的折疊手機、CRT 電腦和收音機，窗開著"></div>
-      <canvas class="rm-cv rm-poster" width="66" height="66" style={pos({ x: 31, y: 33, w: 66, h: 66 })} aria-hidden="true"></canvas>
-      <canvas class="rm-cv rm-cal" width="44" height="54" style={pos({ x: 395, y: 23, w: 44, h: 54 })} aria-hidden="true"></canvas>
-      <canvas class="rm-cv rm-clock" width="25" height="8" style={pos({ x: 54, y: 121, w: 25, h: 8 })} aria-hidden="true"></canvas>
+      <canvas class="rm-cv rm-poster" width="132" height="132" style={pos({ x: 31, y: 33, w: 66, h: 66 })} aria-hidden="true"></canvas>
+      <canvas class="rm-cv rm-cal" width="88" height="108" style={pos({ x: 395, y: 23, w: 44, h: 54 })} aria-hidden="true"></canvas>
+      <canvas class="rm-cv rm-clock" width="50" height="16" style={pos({ x: 54, y: 121, w: 25, h: 8 })} aria-hidden="true"></canvas>
       <div class="rm-shippo" aria-hidden="true"></div>
       <div class="rm-loupe" aria-hidden="true"></div>
       {PX.map(p => <span class={`rm-px ${p.c}`} style={pos(p)} aria-hidden="true"></span>)}
       <div class="rm-scan" style={pos({ x: 271, y: 135, w: 72, h: 41 })} aria-hidden="true"><i></i></div>
-      <div class="rm-sky" style={pos({ x: 153, y: 18, w: 85, h: 52 })} aria-hidden="true"></div>
-      <div class="rm-sky" style={pos({ x: 240, y: 18, w: 87, h: 52 })} aria-hidden="true"></div>
+      <div class="rm-sky" style={pos({ x: 152, y: 20, w: 87, h: 51 })} aria-hidden="true"></div>
+      <div class="rm-sky" style={pos({ x: 241, y: 20, w: 87, h: 51 })} aria-hidden="true"></div>
       {SPOTS.map(s => s.href
         ? <a class="rm-hs" href={s.href} data-k={s.k} data-sub={s.sub} style={pos(s)} aria-label={LABEL[s.k] || s.sub}></a>
         : <button class="rm-hs" type="button" data-k={s.k} data-act={s.act} data-sub={s.sub} style={pos(s)} aria-label={LABEL[s.k] || s.sub}></button>)}

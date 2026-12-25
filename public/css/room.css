@@ -1,5 +1,6 @@
 /* room.css — 首頁的房間 (行為在 /js/room.js, 圖 /img/room/*.png)
-   class 全部 rm- 開頭。房間原圖 480×270, 所有座標都用原圖像素寫, 乘上 --s (倍率) 才是螢幕上的大小。
+   class 全部 rm- 開頭。房間的圖 960×540, 座標都用 480×270 的單位寫 (一個單位是圖上兩格),
+   乘上 --s (倍率) 才是螢幕上的大小。
    用哪一張圖 (白天 / 傍晚 / 晚上, 檯燈開關, 天空哪一套) 是 RoomScene 開頭那段 script 放進 --rm-room 這些變數的,
    <html> 上也標了 data-rm-set (d / k / n)、data-rm-lamp 跟 data-rm-sky。 */
 
@@ -16,15 +17,15 @@
 /* 畫面比房間寬或高的時候, 牆、地板、天花板一路接到畫面邊: 房間外面那一圈像素拉長 (border-image 畫在外面, 不算進捲動範圍) */
 .rm-bg { border-image: var(--rm-edge, url(/img/room/room-edge.png)) 1 / 100vmax / 100vmax stretch; }
 
-/* 原圖座標 → 螢幕: 每個小元件用 --x --y --w --h 寫原圖上的位置 */
+/* 房間座標 → 螢幕: 每個小元件用 --x --y --w --h 寫在房間裡的位置 (480×270 的單位) */
 .rm-px, .rm-hs, .rm-sky, .rm-scan, .rm-cv { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--y) * var(--s) * 1px);
   width: calc(var(--w, 1) * var(--s) * 1px); height: calc(var(--h, 1) * var(--s) * 1px); }
 .rm-px, .rm-sky, .rm-scan, .rm-cv { pointer-events: none; }
-/* 海報、月曆、鬧鐘: room.js 畫好才顯示, 畫不出來就留原圖 */
+/* 海報、月曆、鬧鐘: room.js 畫好才顯示, 還沒畫好看到的是圖上乾淨的底 */
 .rm-cv { image-rendering: pixelated; }
 .rm-cv:not(.on) { visibility: hidden; }
 
-/* しっぽ: 掛在軟木板的圖釘上 (原圖 439,124), 平常微微晃, 點了或滑過去晃大一點 */
+/* しっぽ: 掛在軟木板的圖釘上 (439,124), 平常微微晃, 點了或滑過去晃大一點 */
 .rm-shippo { transform-origin: 91.46% 45.93%; animation: rm-sway 7s ease-in-out infinite; }
 .rm-shippo.swing { animation: rm-swing 1.8s ease-out; }
 @keyframes rm-sway { 0%, 100% { rotate: 0deg; } 30% { rotate: 1.2deg; } 65% { rotate: -.8deg; } }
@@ -33,8 +34,7 @@
 /* 會亮的小東西: 手機轉軸的來信燈、主機硬碟燈、終端機游標、螢幕掃描線 */
 .rm-led-mail { background: #7ee0b0; animation: rm-mail 1.6s steps(1) infinite; }
 @keyframes rm-mail { 50% { background: #f29b4a; } }
-.rm-led-hdd { background: #2b2249; animation: rm-hdd 2.9s steps(1) infinite; }   /* 蓋在硬碟燈上, 透明的時候燈就亮 */
-:root[data-rm-set="d"] .rm-led-hdd { background: #3b335f; }                         /* 白天的主機亮一階 */
+.rm-led-hdd { background: #1b1a24; animation: rm-hdd 2.9s steps(1) infinite; }   /* 蓋在硬碟燈上, 透明的時候燈就亮; 燈後面的小面板白天夜裡同一個顏色 */
 @keyframes rm-hdd { 0%, 9%, 31%, 58%, 66% { opacity: 0; } 5%, 18%, 44%, 62%, 80% { opacity: 1; } }
 .rm-cursor { background: #07060f; animation: rm-blink 1.06s steps(1) infinite; }
 @keyframes rm-blink { 50% { opacity: 0; } }

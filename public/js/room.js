@@ -1,14 +1,15 @@
 /* room.js — 首頁的房間 (樣式 /css/room.css, 圖 /img/room/*.png, 熱區座標寫在 RoomScene.astro)
  *
- * 房間是 480×270 的像素畫: 依畫面算一個倍率 --s, 對齊螢幕實體像素, 放大後每一格一樣大。
+ * 房間的圖是 960×540 的像素畫, 座標用 480×270 的單位寫 (一個單位兩格)。依畫面算一個倍率 --s (一個單位佔幾 px), 對齊螢幕實體像素;
+ * 一個單位佔到單數個實體像素的時候 (例如 1440×900 的一般螢幕是 3), 兩格分不平均, 會一格寬一格窄。
  * 直的螢幕塞不下就照高度放大、左右滑著看, 一開始停在手機那邊。
  * 熱區: 滑鼠滑過去四個角框起來, 名牌只寫點了會去哪; 觸控直接點就進去。
  * 手機 = 把網頁版 N247i 拿起來 (疊一層, 闔上就放回去); 電腦 = 指令列; しっぽ 點了會晃; 檯燈可以開關。
- * 海報 = 今日の一曲的封面 (跟 N247i 待受同一首), 用房間的色盤重畫; 月曆每天自己翻到今天, 圈下一場;
+ * 海報 = 今日の一曲的封面 (跟 N247i 待受同一首), 用房間的色盤重畫; 月曆是這個月, 今天塗黃, 圈下一場;
  * 書櫃上的鬧鐘是現在幾點 (2:47 / 14:47 會變粉紅)。
  * 天色: 照東京現在的太陽高度換白天 / 傍晚 / 晚上的房間, 窗外的天空 (照東京灣直播抄的) 太陽高度一格換一套;
  * 凌晨 2:47 那一分鐘是原本那片夜空。第一張是 RoomScene 開頭那段 script 決定的, 這裡每 15 秒再看一次。
- * 白天的海報、月曆、鬧鐘跟著房間亮一階, 流星只有晚上才有。
+ * 白天的海報亮一階、月曆換一套顏色, 流星只有晚上才有。
  * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫;
  * 把外面那扇窗往右拉開 (拖、甩、點、Enter), 窗照真的拉窗滑 (跟手、摩擦、撞到窗框), 開到底停一下就直接切到房間裡。鏡頭不動, 沒有特效; Esc 直接進去。
  * 右下角的喇叭: 自己合成的 lo-fi, 隔著玻璃是悶的, 窗拉開一點清楚一點; 外面有風, 偶爾遠遠的平交道跟電車。
@@ -89,7 +90,7 @@
     try { sessionStorage.setItem(want.s === 'd' ? 'rm-lamp-d' : 'rm-lamp-n', on ? 'on' : 'off'); } catch {}
     go(want.s, on, want.k);
   }
-  // 圖以外跟著換的: 檯燈的名牌、讀螢幕用的說明、白天亮一階的海報月曆鬧鐘
+  // 圖以外跟著換的: 檯燈的名牌、讀螢幕用的說明、白天夜裡不一樣的海報跟月曆
   function dress() {
     lampSpot.dataset.sub = lampOn ? '關燈' : '開燈';
     if (cur === lampSpot) showTip(lampSpot);
@@ -105,17 +106,16 @@
   const jst = () => new Date(Date.now() + 9 * 36e5);
   const today = jst().toISOString().slice(0, 10), jstDay = Math.floor((Date.now() + 9 * 36e5) / 864e5);
 
-  // 房間的色盤 (原圖 35 色), 海報重畫只用這些顏色
+  // 海報的色盤 (35 色), 重畫只用這些顏色
   const HEX = ['07060f', '0e0b1d', '161229', '1f1838', '2b2249', '3b335f', '0c1430', '142050', '22377a', '3f63a8', '8fb0e0', 'eef0d6',
     '24140f', '3a2219', '573424', '7a4b30', 'a3673b', 'c98d52', '6e2a2a', 'c4532a', 'f29b4a', 'ffd27a', 'fff3c4', '9d95c9', 'c9c3e6',
     'ece8ff', 'd9507a', '2c5b40', '7ee0b0', 'e8c94a', '5ca8ff', 'cfc2a4', '8f8270', '3e2a45', '5a3a48'];
   const PAL = HEX.map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)));
-  // 白天: 每條色階往亮的那邊走一格, 跟白天那張房間圖同一張表 (沒在表上的顏色不變, 像螢幕、LED 自己會亮)
+  // 白天: 每條色階往亮的那邊走一格 (沒在表上的顏色不變)
   const UP = {};
   for (const ramp of [['07060f', '0e0b1d', '161229', '1f1838', '2b2249', '3b335f', '9d95c9', 'c9c3e6', 'ece8ff'],
     ['24140f', '3a2219', '573424', '7a4b30', 'a3673b', 'c98d52'], ['3e2a45', '5a3a48', '8f8270', 'cfc2a4', 'eef0d6'],
     ['0c1430', '142050', '22377a', '3f63a8', '8fb0e0']]) ramp.forEach((c, i) => { UP['#' + c] = '#' + (ramp[i + 1] || c); });
-  const lit = col => set === 'd' ? UP[col] || col : col;
   const UPI = HEX.map(h => HEX.indexOf((UP['#' + h] || '#' + h).slice(1)));   // 色盤第幾色 → 白天是第幾色
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   let posterIdx = null;   // 海報每一格是色盤的第幾色 (晚上的顏色)
@@ -123,23 +123,28 @@
     const spot = stage.querySelector('[data-k="poster"]');
     spot.href = `/live/full/${song.id}/`; spot.dataset.sub = `${song.title} · 完整 Live`;
     spot.setAttribute('aria-label', `今日の一曲：${song.title} 的完整 Live`);
-    if (!song.cover) return;
-    const img = new Image();
+    hang(song.poster);
+  }
+  // 封面 132×132 (/covers/w132/), 一個像素剛好是海報的一格。沒有封面、載不到 → 貼 /img/room/poster.png (本來就用色盤畫的, 不用再壓暗)
+  const SPARE = '/img/room/poster.png';
+  function hang(src) {
+    const spare = !src, img = new Image();
+    img.onerror = () => { if (!spare) hang(); };
     img.onload = () => {
       const c = stage.querySelector('.rm-poster'), x = c.getContext('2d', { willReadFrequently: true }), N = c.width;
       x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, N, N);
       const p = x.getImageData(0, 0, N, N).data;
       posterIdx = new Uint8Array(N * N);
       for (let i = 0; i < p.length; i += 4) {
-        const k = i / 4, t = (BAYER[(k / N & 3) * 4 + (k % N & 3)] / 16 - .5) * 12;
-        const r = p[i] * .8 + t, g = p[i + 1] * .8 + t, b = p[i + 2] * .88 + t;   // 夜裡的房間: 壓暗一點、偏冷
+        const k = i / 4, t = spare ? 0 : (BAYER[(k / N & 3) * 4 + (k % N & 3)] / 16 - .5) * 12, dim = spare ? 1 : .8;
+        const r = p[i] * dim + t, g = p[i + 1] * dim + t, b = p[i + 2] * (spare ? 1 : .88) + t;   // 夜裡的房間: 壓暗一點、偏冷
         let best = 0, bd = Infinity;
         PAL.forEach((q, n) => { const dr = r - q[0], dg = g - q[1], db = b - q[2], dd = 3 * dr * dr + 4 * dg * dg + 2 * db * db; if (dd < bd) { bd = dd; best = n; } });
         posterIdx[k] = best;
       }
       paintPoster(); c.classList.add('on');
     };
-    img.src = song.cover;
+    img.src = src || SPARE;
   }
   function paintPoster() {
     if (!posterIdx) return;
@@ -149,42 +154,54 @@
     x.putImageData(im, 0, 0);
   }
 
-  // 月曆: 照原圖的排法畫這個月 (5×7 像素字), 今天塗黃、過去的日子變淡、下一場用粉紅筆圈起來
-  const FONT = { 0: '14171921251714', 1: '04120404040414', 2: '14170102040831', 3: '31020402011714', 4: '02061018310202', 5: '31163001011714',
-    6: '06081630171714', 7: '31010204080808', 8: '14171714171714', 9: '14171715010212', A: '14171731171717', B: '30171730171730',
-    C: '14171616161714', D: '30171717171730', E: '31161630161631', F: '31161630161616', G: '14171623171715', J: '07020202021812',
-    L: '16161616161631', M: '17272121171717', N: '17172521191717', O: '14171717171714', P: '30171730161616', R: '30171730201817',
-    S: '15161614010130', T: '31040404040404', U: '17171717171714', V: '17171717171004', Y: '17171004040404' };
-  const DIG = { 0: [7, 5, 5, 5, 7], 1: [1, 1, 1, 1, 1], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1],
-    5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 1, 1], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7] };   // 3×5 的七段數字
+  // 月曆: 畫這個月 (88×108 格)。今天塗黃、過去的日子變淡、下一場用粉紅筆圈起來。
+  // 只畫字和線: 粉紅的月份欄、紙的底色在房間的圖上, 白天夜裡自己會換
+  const INK = {
+    n: { head: '#ece8ff', day: '#5a3a48', sun: '#b8441f', sat: '#36589c', past: '#84765f', line: '#8f8270', dots: '#ab9e85', today: '#e8c94a', ring: '#d9507a' },
+    d: { head: '#ffffff', day: '#75606a', sun: '#d1592e', sat: '#5079bd', past: '#a59a84', line: '#b5a98f', dots: '#cfc7ae', today: '#f0d45c', ring: '#e0557f' },
+  };
+  // 月份的字母 5×7, 放大兩倍, 斜的筆畫中間補一格才不會一階一階的 (big)
+  const FONT = { A: '14171731171717', B: '30171730171730', C: '14171616161714', D: '30171717171730', E: '31161630161631', F: '31161630161616',
+    G: '14171623171715', J: '07020202021812', L: '16161616161631', M: '17272121171717', N: '17172521191717', O: '14171717171714', P: '30171730161616',
+    R: '30171730201817', S: '15161614010130', T: '31040404040404', U: '17171717171714', V: '17171717171004', Y: '17171004040404' };
+  // 日期和年份的數字 4×7、星期的字母 (最寬 5 格), 一個十六進位數字是一列
+  const NUM = ['6999996', '2622227', '691248f', 'e11611e', '26aaf22', 'f8e1196', '68e9996', 'f112244', '6996996', '6997116'];
+  const WEEK = [[4, 7, 8, 6, 1, 14], [5, 17, 27, 21, 17, 17], [5, 31, 4, 4, 4, 4], [5, 17, 17, 21, 27, 17], [5, 31, 4, 4, 4, 4], [4, 15, 8, 14, 8, 8], [4, 7, 8, 6, 1, 14]];
   const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  const RING = [[1, 0], [2, 0], [3, 0], [0, 1], [4, 1], [0, 2], [4, 2], [0, 3], [4, 3], [0, 4], [4, 4], [1, 5], [2, 5], [3, 5], [5, 0], [6, -1]];
   let next = null;   // 下一場
   function drawCal() {
-    const c = stage.querySelector('.rm-cal'), x = c.getContext('2d');
-    const dot = (px, py, col) => { x.fillStyle = lit(col); x.fillRect(px, py, 1, 1); };
-    const box = (px, py, w, h, col) => { x.fillStyle = lit(col); x.fillRect(px, py, w, h); };
-    const text = (str, px, py, col) => [...str].forEach((ch, n) => {
-      const g = FONT[ch];
-      for (let r = 0; r < 7; r++) for (let b = 0; b < 5; b++) if (+g.slice(r * 2, r * 2 + 2) & (16 >> b)) dot(px + n * 6 + b, py + r, col);
-    });
+    const c = stage.querySelector('.rm-cal'), x = c.getContext('2d'), ink = INK[set === 'd' ? 'd' : 'n'];
+    const box = (px, py, w, h, col) => { x.fillStyle = ink[col]; x.fillRect(px, py, w, h); };
+    const bits = (row, w, px, py, col) => { for (let b = 0; b < w; b++) if (row >> (w - 1 - b) & 1) box(px + b, py, 1, 1, col); };
+    const num = (n, px, py, col) => [...String(n)].forEach((ch, i) => [...NUM[ch]].forEach((r, j) => bits(parseInt(r, 16), 4, px + i * 5, py + j, col)));
+    const big = (ch, px, py, col) => {
+      const on = (a, b) => b >= 0 && b < 7 && a >= 0 && a < 5 ? +FONT[ch].slice(b * 2, b * 2 + 2) >> (4 - a) & 1 : 0;
+      for (let b = 0; b < 7; b++) for (let a = 0; a < 5; a++) {
+        const me = on(a, b), u = on(a, b - 1), d = on(a, b + 1), l = on(a - 1, b), r = on(a + 1, b);
+        [[l, u, d, r], [u, r, l, d], [d, l, r, u], [r, d, u, l]].forEach(([p, q, p2, q2], i) => {
+          if (me || (p && q && !p2 && !q2)) box(px + a * 2 + (i & 1), py + b * 2 + (i >> 1), 1, 1, col);
+        });
+      }
+    };
     const d = jst(), y = d.getUTCFullYear(), m = d.getUTCMonth(), t = d.getUTCDate();
     const start = new Date(Date.UTC(y, m, 1)).getUTCDay(), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-    const weeks = Math.ceil((start + days) / 7), rowH = weeks > 5 ? 6 : 7;
-    box(0, 0, 44, 10, '#d9507a'); box(0, 10, 44, 1, '#8f8270'); box(0, 11, 44, 43, '#cfc2a4');
-    // 標題: 月份的英文縮寫, 右邊小字是年 (3×5 的數字, 跟鬧鐘同一套)
-    text(MON[m], 3, 2, '#ece8ff');
-    [...String(y)].forEach((ch, n) => DIG[ch].forEach((row, r) => { for (let b = 0; b < 3; b++) if (row & (4 >> b)) dot(26 + n * 4 + b, 4 + r, '#ece8ff'); }));
-    const tone = col => col === 0 ? '#c4532a' : col === 6 ? '#3f63a8' : '#5a3a48';
-    for (let i = 0; i < 7; i++) box(3 + 6 * i, 13, 3, 1, tone(i));
-    box(1, 15, 42, 1, '#8f8270');
-    for (let r = 1; r < weeks; r++) for (let px = 1; px < 43; px += 2) dot(px, 16 + rowH * r, '#8f8270');
+    const weeks = Math.ceil((start + days) / 7), rowH = weeks > 5 ? 12 : 14, top = 34;
+    x.clearRect(0, 0, c.width, c.height);
+    [...MON[m]].forEach((ch, i) => big(ch, 5 + i * 12, 3, 'head'));
+    num(y, 63, 10, 'head');
+    const tone = i => i === 0 ? 'sun' : i === 6 ? 'sat' : 'day';
+    WEEK.forEach(([w, ...rows], i) => rows.forEach((r, j) => bits(r, w, 6 + 12 * i, 25 + j, tone(i))));
+    box(2, 32, 84, 1, 'line');
+    for (let r = 1; r < weeks; r++) for (let px = 2; px < 86; px += 2) box(px, top - 1 + rowH * r, 1, 1, 'dots');
     const nd = next && +next.date.slice(0, 4) === y && +next.date.slice(5, 7) === m + 1 ? +next.date.slice(8) : 0;
     for (let day = 1; day <= days; day++) {
-      const n = start + day - 1, col = n % 7, cx = 2 + 6 * col, cy = 17 + rowH * Math.floor(n / 7), w = day >= 10 ? 3 : 1;
-      if (day === t) box(cx + 1, cy + 1, 5, 4, '#e8c94a');
-      box(cx + (w === 3 ? 1 : 2), cy + 2, w, 2, day < t ? '#8f8270' : tone(col));
-      if (day === nd) RING.forEach(([a, b]) => dot(cx + a, cy + b, '#d9507a'));
+      const n = start + day - 1, col = n % 7, cx = 2 + 12 * col, cy = top + rowH * Math.floor(n / 7) + (rowH >> 1) - 4;   // 這一欄的左邊、數字的上緣
+      if (day === t) { box(cx + 1, cy - 2, 9, 11, 'today'); box(cx, cy - 1, 11, 9, 'today'); }
+      num(day, cx + (day > 9 ? 1 : 4), cy, day < t ? 'past' : tone(col));
+      if (day === nd) for (let a = 0; a < 420; a += 3) {   // 筆圈: 從左上起筆, 繞完一圈多一點, 尾巴往上甩出去
+        const g = (a - 140) * Math.PI / 180, k = a > 350 ? 1 + (a - 350) / 170 : 1;
+        box(Math.round(cx + 5 + 6 * k * Math.cos(g)), Math.round(cy + 3 + 5.4 * k * Math.sin(g)), 1, 1, 'ring');
+      }
     }
     c.classList.add('on');
   }
@@ -195,19 +212,28 @@
     if (next) cal.dataset.sub = `Live 演出 · 下一場 ${+next.date.slice(5, 7)}/${+next.date.slice(8)}`;
     drawCal();
     const song = d.songs.length ? d.songs[jstDay % d.songs.length] : null;   // N247i 的今日の一曲也是這樣挑
-    if (song) drawPoster(song);
-  }).catch(() => {});
+    if (song) drawPoster(song); else hang();
+  }).catch(() => { if (!posterIdx) hang(); });
 
   /* ---------- 書櫃上的鬧鐘: 黑底綠字, 跟著現在的時間走 ---------- */
+  // 50×16 格, 只畫字 (黑色的面板在房間的圖上)。七段數字 6×10, 跟收音機的 247 同一套: 外緣亮一格, 沒亮的段看得到一點點
   const clock = stage.querySelector('.rm-clock'), cx = clock.getContext('2d');
+  const SEG = [[1, 0, 4, 2], [4, 1, 2, 4], [4, 5, 2, 4], [1, 8, 4, 2], [0, 5, 2, 4], [0, 1, 2, 4], [1, 4, 4, 2]];   // a b c d e f g: x y 寬 高
+  const DIG = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];   // 第幾位是 1 就是第幾段亮
   function tickClock() {
     const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-    const col = mm === '47' && (hh === '02' || hh === '14') ? '#d9507a' : '#7ee0b0';   // にしな = 2:47
-    cx.fillStyle = lit('#07060f'); cx.fillRect(0, 0, 25, 8); cx.fillStyle = col;
+    const [col, rim, off] = mm === '47' && (hh === '02' || hh === '14') ? ['#d9507a', '#f07a9c', '#21101d'] : ['#5fc797', '#8ef0c0', '#0e1c1c'];   // にしな = 2:47
+    cx.clearRect(0, 0, 50, 16);
+    const box = (c, x, y, w, h) => { cx.fillStyle = c; cx.fillRect(x, y, w, h); };
     [...hh, ':', ...mm].forEach((ch, i) => {
-      const x0 = 4 + i * 4 - (i > 2 ? 2 : 0);
-      if (ch === ':') { if (d.getSeconds() % 2 === 0) { cx.fillRect(x0, 2, 1, 1); cx.fillRect(x0, 4, 1, 1); } return; }
-      DIG[ch].forEach((row, r) => { for (let b = 0; b < 3; b++) if (row & (4 >> b)) cx.fillRect(x0 + b, 1 + r, 1, 1); });
+      const x0 = 8 + i * 8 - (i > 2 ? 4 : 0), y0 = 3;
+      if (ch === ':') { if (d.getSeconds() % 2 === 0) { box(rim, x0, y0 + 2, 2, 2); box(rim, x0, y0 + 6, 2, 2); } return; }
+      for (const lit of [0, 1]) SEG.forEach(([x, y, w, h], n) => {
+        if ((DIG[ch] >> n & 1) !== lit) return;
+        box(lit ? col : off, x0 + x, y0 + y, w, h);
+        if (!lit) return;
+        if (x !== 1) box(rim, x0 + (x ? 5 : 0), y0 + y, 1, h); else if (y !== 4) box(rim, x0 + x, y0 + (y ? 9 : 0), w, 1);
+      });
     });
     clock.classList.add('on');
   }
