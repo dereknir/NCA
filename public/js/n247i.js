@@ -211,7 +211,7 @@
     function listMove(d) { if (!list.items.length) return; list.sel = (list.sel + d + list.items.length) % list.items.length; renderList(); }
     // 抓不到的畫面: 一行原因 + 「再試行」, 左鍵「戻る」退回上一層
     function openFail(title, e, back, retry) {
-      openList({ title, msg: e && e.name === 'AbortError' ? '応答がありません (圏外?)' : '読込に失敗しました', back, items: [{ label: '再試行', act: retry }] });
+      openList({ title, msg: e && e.name === 'AbortError' ? '応答がありません（圏外？）' : '読込に失敗しました', back, items: [{ label: '再試行', act: retry }] });
     }
     views.list.addEventListener('click', e => { const it = e.target.closest('.it'); if (!it) return; active = phone; list.sel = +it.dataset.i; renderList(); list.items[list.sel].act(); });
 
@@ -248,7 +248,7 @@
     function renderSong() {
       const d = cur;
       views.song.innerHTML = `<div class="hd">♪ ${esc(d.title)}<i>${esc(d.album)}${d.year ? ' · ' + d.year : ''}</i></div>` + (songMode === 'lyrics'
-        ? (d.lines.length ? d.lines.map(l => `<div class="ln"><span class="ja">${esc(l.ja)}</span>${l.zh ? `<span class="zh">${esc(l.zh)}</span>` : ''}</div>`).join('') : '<p class="none">（純演奏・歌詞なし）</p>')
+        ? (d.lines.length ? d.lines.map(l => `<div class="ln"><span class="ja">${esc(l.ja)}</span>${l.zh ? `<span class="zh">${esc(l.zh)}</span>` : ''}</div>`).join('') : '<p class="none">（インストゥルメンタル）</p>')
         : (d.note.length ? d.note.map(p => `<p>${esc(p)}</p>`).join('') : '<p class="none">（解説はまだありません）</p>'));
       views.song.scrollTop = 0;
       show('song', ['戻る', songMode === 'lyrics' ? '解説' : '歌詞', d.full ? '完整Live' : 'PC']);
@@ -345,9 +345,9 @@
       ringing = false; $('.n2-ring').classList.remove('on');
       store.set('n247i-mail', jstDate()); refreshUnread();
       const live = daysToLive(), md = live && new Date(live.ev.date + 'T00:00:00Z');
-      views.mail.innerHTML = `<div class="hd">From: N247i<br>Sub: 本日の一曲</div>`
+      views.mail.innerHTML = `<div class="hd">From: N247i<br>Sub: 今日の一曲</div>`
         + (song ? `<p>「${esc(song.title)}」<br>ライブ映像を最初から最後までご視聴いただけます。</p>` : '')
-        + (live && live.days > 0 ? `<p><b>次回公演</b><br>${md.getUTCMonth() + 1}/${md.getUTCDate()}(${WD[md.getUTCDay()]}) ${esc(live.ev.venue)}<br>あと ${live.days} 日</p>` : '');
+        + (live && live.days > 0 ? `<p><b>次回のライブ</b><br>${md.getUTCMonth() + 1}/${md.getUTCDate()}(${WD[md.getUTCDay()]}) ${esc(live.ev.venue)}<br>あと ${live.days} 日</p>` : '');
       show('mail');
     }
 
