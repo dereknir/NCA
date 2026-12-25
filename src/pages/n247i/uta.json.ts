@@ -9,7 +9,7 @@ export async function GET() {
   const full = new Set((data.songs as FLSong[]).filter(s => summary(s).complete).map(s => s.id));
   const albums = new Map<string, { album: string; year: number; songs: { id: string; title: string; track: number; full: boolean }[] }>();
   for (const t of await getCollection('translations')) {
-    const name = t.data.album ?? '單曲';
+    const name = t.data.album ?? 'シングル';
     if (!albums.has(name)) albums.set(name, { album: name, year: t.data.albumYear ?? 0, songs: [] });
     albums.get(name)!.songs.push({ id: t.id, title: t.data.title, track: t.data.trackNumber ?? 99, full: full.has(t.id) });
   }

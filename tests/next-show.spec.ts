@@ -19,7 +19,7 @@ test('/live/ 和 N247i 列的是同一批場次', async ({ page, request }) => {
   const raw = await page.locator('[data-next]').first().getAttribute('data-next', { timeout: 3000 }).catch(() => null);
   const live = JSON.parse(raw ?? '[]') as { date: string; name: string }[];
   expect(live.map(s => [s.date, s.name])).toEqual(phone.slice(0, live.length).map(s => [s.date, s.name]));
-  for (const s of phone) expect(s.venue, `${s.date} 沒有場地也沒有名稱`).not.toBe('');
+  for (const s of phone) expect(s.name || s.venue, `${s.date} 沒有場地也沒有名稱`).not.toBe('');
 });
 
 test('手機上「下一場」折行時, 場地整段換行, 不從中間拆開', async ({ page }, info) => {

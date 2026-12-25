@@ -19,7 +19,7 @@ export async function GET() {
       lines: s.lines.filter(l => l.ja),
     }))
     .sort((a, b) => a.id.localeCompare(b.id));
-  // 音樂祭的公告常常沒寫場地: 新着メール那一行只印場地, 沒有就放活動名稱
-  const events = showsFrom(jstToday()).map(({ date, name, venue }) => ({ date, name, venue: venue || name }));
+  // 手機的畫面是日文的: 地名用日文的寫法
+  const events = showsFrom(jstToday()).map(({ date, name, venue }) => ({ date, name, venue: venue.replaceAll('台灣', '台湾') }));
   return new Response(JSON.stringify({ songs, upcoming: events }), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 }

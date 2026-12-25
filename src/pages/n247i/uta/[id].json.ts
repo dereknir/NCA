@@ -32,7 +32,7 @@ export function GET({ props }: { props: { t: any } }) {
   const intro = (t.body ?? '').split(/^## /m).find((s: string) => s.startsWith('歌曲介紹'));
   const fl = (data.songs as FLSong[]).find(s => s.id === t.id);
   return new Response(JSON.stringify({
-    id: t.id, title: t.data.title, artist: t.data.artist, album: t.data.album ?? '單曲', year: t.data.albumYear ?? null,
+    id: t.id, title: t.data.title, artist: t.data.artist, album: t.data.album ?? 'シングル', year: t.data.albumYear ?? null,
     lines: (song?.lyric_lines ?? []).filter((l: any) => l.ja).map((l: any) => ({ ja: l.ja, zh: l.zh ?? '' })),
     note: intro ? plain(intro.replace(/^歌曲介紹\s*/, '')).slice(0, 12) : [],
     full: !!fl && summary(fl).complete,
