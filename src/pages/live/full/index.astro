@@ -44,7 +44,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 
 <style>
   /* 街景要貼到畫面兩邊: 內容的寬度改由裡面這層管 */
-  :global(.sh-main:has(.st-view)) { max-width: none; padding-inline: 0; padding-bottom: 0; container-type: inline-size; }
+  :global(.sh-main:has(.st-view)) { max-width: none; padding-inline: 0; padding-bottom: 0; }
   :global(.sh-main:has(.st-view) ~ .site-footer) { margin-top: 0; }
   .flx-h { margin: 0 0 24px; font: 400 24px/1.25 var(--sh-px); color: #fff; }
   .flx { display: grid; gap: 8px; }

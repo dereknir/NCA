@@ -7,7 +7,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHero from '../../../components/PageHero.astro';
 import FullLivePlayer from '../../../components/FullLivePlayer.astro';
 import LiveStreet from '../../../components/LiveStreet.astro';
-import { houses, PARTIAL_NAME, type House } from '../../../lib/liveStreet';
+import { houses, needText, PARTIAL_NAME, type House } from '../../../lib/liveStreet';
 import { existsSync } from 'node:fs';
 import { SITE_CONFIG } from '../../../config';
 
@@ -22,7 +22,7 @@ const desc = `${live.length} 句裡 ${lit} 句是現場片段，其餘為錄音�
 
 <BaseLayout title={`${song.title} ${PARTIAL_NAME}`} description={desc} image={image} width="stage" jaTitle>
   <PageHero slot="hero" planet="deimos" width="stage" compact title={song.title} titleLang="ja"
-    cmd={`./play --partial "${song.title}"`} desc={desc} chips={[[`差 ${song.need} 則`]]}
+    cmd={`./play --partial "${song.title}"`} desc={desc} chips={[[needText(song.need)]]}
     actions={[{ label: '歌詞翻譯', href: `/translations/${song.id}/` }]} />
   <FullLivePlayer song={song} name={PARTIAL_NAME} listen="partial"><LiveStreet solo={song.id} /></FullLivePlayer>
 </BaseLayout>
@@ -30,6 +30,8 @@ const desc = `${live.length} 句裡 ${lit} 句是現場片段，其餘為錄音�
 <style is:global>
   /* 公寓在歌詞右邊, 片段清單在它下面; 放不下 (或公寓太寬) 就移到播放器下面一整條 */
   .flp-main > .st-solo { grid-column: 1 / -1; min-width: 0; }
+  /* 歌詞自己會往上捲: 不拿它當整頁捲動的定位點, 不然 Safari 在它動的時候會把整頁也推走 */
+  .flp-lyr { overflow-anchor: none; }
   @media (min-width: 1240px) {
     .flp-main:has(> .st-solo:not(.wide)) { grid-template: 'st ly bl' auto 'st ly li' minmax(0, 1fr) / var(--flp-stage) minmax(0, 1fr) auto; column-gap: 36px; row-gap: 16px;
       height: calc(var(--flp-h) + 96px); }

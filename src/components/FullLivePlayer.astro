@@ -807,7 +807,7 @@ const VOL_STEPS = 10;
         showPl(act);
       }
       mark(n);
-      root.dispatchEvent(new CustomEvent('flp:seg', { detail: { seg: n, gap: !!s.gap, fill } }));
+      root.dispatchEvent(new CustomEvent('flp:seg', { detail: { seg: n, gap: !!s.gap, fill, line: s.gap ? s.from : undefined } }));
     }
 
     /** 直接跳到第 n 段 (開始播放 / 手動跳段 / 下一段來不及接上時的退路); user = 在使用者的點擊裡叫的 (這裡面的 playVideo() 瀏覽器不會擋);
