@@ -254,11 +254,13 @@
       show('song', ['戻る', songMode === 'lyrics' ? '解説' : '歌詞', d.full ? '完整Live' : 'PC']);
     }
 
-    /* ワンセグ: 能完整播的歌 → サイクロイド大螢幕 */
+    const FULL = '完整 Live';
+    /* ワンセグ: 可以從頭聽到尾的歌 → サイクロイド大螢幕。右邊是專輯, 未完 Live 的歌改寫這個 */
     function openSegList() {
-      openList({ title: 'ワンセグ ・ 完整 Live', icon: 'live', back: () => show('menu'),
-        items: data.songs.map(sg => ({ label: sg.title, sub: sg.album, act: () => openSeg(sg.id, sg.title) })) });
+      openList({ title: 'ワンセグ ・ Live', icon: 'live', back: () => show('menu'),
+        items: data.songs.map(sg => ({ label: sg.title, sub: sg.kind === FULL ? sg.album : sg.kind, act: () => openSeg(sg) })) });
     }
+    const segOf = (id, title = '') => data.songs.find(x => x.id === id) || { title, page: `/live/full/${encodeURIComponent(id)}/`, kind: FULL, id };   // 清單抓不到的時候當完整 Live 開
 
     /* 跳出去的頁面: 「接続中…」再走; 大型視覺化 (歌詞宇宙 / 索引 / 星圖) 用フルブラウザ */
     function connect(href, pc) {
@@ -285,7 +287,7 @@
     };
     const unread = () => store.get('n247i-mail') !== jstDate();
 
-    /* 待受: 今日の一曲 (每天輪一首能完整播的歌), 歌詞像卡拉 OK 一句一句亮 */
+    /* 待受: 今日の一曲 (每天輪一首可以從頭聽到尾的歌), 歌詞像卡拉 OK 一句一句亮 */
     function buildStandby() {
       const st = views.standby;
       st.innerHTML = `<div class="n2-np-shade"></div><div class="n2-np-date"></div><div class="n2-np-clock"></div><div class="n2-np-msg"></div>
@@ -372,7 +374,7 @@
     function openBook() { views.book.innerHTML = '<div class="bh">電話帳</div><div class="be"><span>にしな</span><span>247</span></div>'; show('book'); }
 
     /* 按鍵 */
-    const fullLive = () => { if (song) openSeg(song.id, song.title); };
+    const fullLive = () => { if (song) openSeg(song); };
     function flash(k) { const b = keys.children[KEYS.indexOf(k)]; if (!b) return; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 120); }
     function press(k) {
       active = phone;
@@ -393,7 +395,7 @@
         if (w === 'L') songBack();
         if (!cur) return;   // 還在読込中
         if (w === 'C') { songMode = songMode === 'lyrics' ? 'note' : 'lyrics'; renderSong(); }
-        if (w === 'R') { if (cur.full) openSeg(cur.id, cur.title); else connect(`/translations/${cur.id}/`, true); }
+        if (w === 'R') { if (cur.full) openSeg(segOf(cur.id, cur.title)); else connect(`/translations/${cur.id}/`, true); }
       }
       else if (view === 'conn') {}
       else if (view === 'menu') {
@@ -475,13 +477,15 @@
 
     loadData().then(d => {
       data = d; song = d.songs.length ? d.songs[jstDay() % d.songs.length] : null;
+      if (song) for (const v of ['standby', 'menu', 'mail']) SOFT[v] = SOFT[v].map(t => t === '完整Live' ? song.kind.replace(' ', '') : t);   // 右鍵開今天這首: 寫它是哪一種
+      if (SOFT[view] && view !== 'song' && view !== 'list') show(view);
       buildStandby(); tick(); refreshUnread();
       const r = route;
       if (r) {
         root.classList.add('is-open'); active = phone;
         const [app, id] = r.split('/');
         if (app === 'uta' && id) openSong(id); else if (app === 'uta') openUta();
-        else if (app === 'seg' && id) { show('standby'); openSeg(id, (d.songs.find(x => x.id === id) || {}).title || ''); }
+        else if (app === 'seg' && id) { show('standby'); openSeg(segOf(id)); }
       }
     });
     const timer = setInterval(() => { if (!root.isConnected) return clearInterval(timer); tick(); }, 10000);
@@ -517,16 +521,16 @@
     return phone;
   }
 
-  /* ワンセグ: 螢幕轉 90 度變成橫的大螢幕 (サイクロイド), 裡面是完整 Live 播放器的精簡版 (/live/full/<id>/?embed=1)
+  /* ワンセグ: 螢幕轉 90 度變成橫的大螢幕 (サイクロイド), 裡面是播放頁的精簡版 (完整 Live 或未完 Live 那一頁加 ?embed=1)
      手機直拿的時候不轉, 直接全螢幕 */
   let tv = null;
-  function openSeg(id, title) {
+  function openSeg({ id, title, page, kind }) {
     closeSeg();
     // <dialog> (showModal): 背後的頁面點不到、Tab 不會跑出去, 關掉時焦點回到按下ワンセグ的那顆鍵
-    tv = document.createElement('dialog'); tv.className = 'n2-tv'; tv.setAttribute('aria-label', 'ワンセグ 完整 Live');
-    tv.innerHTML = `<div class="n2-tv-set"><div class="n2-tv-bar"><span>ワンセグ ・ 完整 Live「${esc(title)}」</span>
+    tv = document.createElement('dialog'); tv.className = 'n2-tv'; tv.setAttribute('aria-label', `ワンセグ ${kind}`);
+    tv.innerHTML = `<div class="n2-tv-set"><div class="n2-tv-bar"><span>ワンセグ ・ ${esc(kind)}「${esc(title)}」</span>
         <button type="button" class="n2-tv-x">◀ 戻る</button></div>
-      <div class="n2-tv-screen"><iframe title="完整 Live「${esc(title)}」" src="/live/full/${encodeURIComponent(id)}/?embed=1" allow="autoplay; encrypted-media"></iframe></div></div>`;
+      <div class="n2-tv-screen"><iframe title="${esc(kind)}「${esc(title)}」" src="${esc(page)}?embed=1" allow="autoplay; encrypted-media"></iframe></div></div>`;
     tv.querySelector('.n2-tv-bar span').prepend(titleIcon('live', '#3b335f'));
     document.body.append(tv);
     tv.tabIndex = -1;

@@ -140,8 +140,8 @@
   };
   function drawPoster(song) {
     const spot = stage.querySelector('[data-k="poster"]');
-    spot.href = `/live/full/${song.id}/`; spot.dataset.sub = `${song.title} · 完整 Live`;
-    spot.setAttribute('aria-label', `今日の一曲：${song.title} 的完整 Live`);
+    spot.href = song.page; spot.dataset.sub = `${song.title} · ${song.kind}`;
+    spot.setAttribute('aria-label', `今日の一曲：${song.title} 的${song.kind}`);
     hang(song.poster);
   }
   function hang(name) { hung = name || SPARE; paintPoster(); }

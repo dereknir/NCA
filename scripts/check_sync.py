@@ -12,7 +12,7 @@ check_sync.py — 驗證「有鏡像副本」的衍生資料檔兩邊一致 (CI 
 (live 三頁是範本 + 資料產生的, 手改產出檔的修正會被排程重產蓋掉), CI 只要跑這一支就都檢查到。
 另外 data/site_charset.txt 要跟頁面重掃出來的一樣 (有裝 fonttools 的話連像素字型子集收齊沒也一起看),
 以及 check_wording.py (公開 repo 不寫站長的工作和私人環境)。
-年度回顧分享圖上印的數字跟現在的資料不同、完整 Live 的歌還沒有首頁牆上的畫, 也會提醒 (只提醒, 不算錯)。
+年度回顧分享圖上印的數字跟現在的資料不同、輪得到今日の一曲的歌還沒有首頁牆上的畫, 也會提醒 (只提醒, 不算錯)。
 
 用法: python scripts/check_sync.py      (exit 0 = 全部一致且資料結構正確)
 """
@@ -162,11 +162,13 @@ def remind_planned_tours() -> None:
 
 
 def remind_posters() -> None:
-    """完整 Live 的歌輪流掛在首頁房間的牆上, 每張封面白天、夜裡各一張像素畫。
+    """完整 Live 的歌和未完 Live 裡可以播的歌輪流掛在首頁房間的牆上, 每張封面白天、夜裡各一張像素畫。
     還沒畫的, 建站時會自動打底 (src/lib/roomPoster.ts), 牆上不會空著, 所以只提醒。"""
     full = json.loads((ROOT / 'src/data/full_live.json').read_text(encoding='utf-8'))['songs']
     # 每一句都有影片唱到的歌 (比 src/lib/fullLive.ts 的 summary() 寬一點, 快要湊齊的也先列)
     done = [s['id'] for s in full if len({a[0] for h in s['shorts'] for a in h['am']} | set(s.get('skip') or [])) >= len(s['lines'])]
+    part = json.loads((ROOT / 'src/data/partial_live.json').read_text(encoding='utf-8'))['songs']
+    done += [sid for sid, x in part.items() if x.get('tl') and sid not in done]
     missing = set()
     for sid in done:
         page = ROOT / 'src/content/translations' / f'{sid}.md'
@@ -177,7 +179,7 @@ def remind_posters() -> None:
     if missing:
         print(f"· 首頁牆上的畫還沒畫: {'、'.join(sorted(missing))} (只提醒, 建站時先自動打底)  → 畫好放進 public/img/room/posters/")
     else:
-        print(f'✓ 每一句都有影片的 {len(done)} 首都有首頁牆上的畫')
+        print(f'✓ 輪得到今日の一曲的 {len(done)} 首都有首頁牆上的畫')
 
 
 def main() -> int:

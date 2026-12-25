@@ -24,6 +24,8 @@ const desc = `${live.length} 句裡 ${lit} 句是現場片段，其餘為錄音�
   <PageHero slot="hero" planet="deimos" width="stage" compact title={song.title} titleLang="ja"
     cmd={`./play --partial "${song.title}"`} desc={desc} chips={[[needText(song.need)]]}
     actions={[{ label: '歌詞翻譯', href: `/translations/${song.id}/` }]} />
+  <!-- ?embed=1: N247i 的ワンセグ用 iframe 開這頁, 只留舞台和歌詞 (跟 /live/full/<id>/ 一樣) -->
+  <script is:inline>if (new URLSearchParams(location.search).has('embed')) { document.documentElement.classList.add('flp-embed'); window.__shellNoKeys = true; }</script>
   <FullLivePlayer song={song} name={PARTIAL_NAME} listen="partial"><LiveStreet solo={song.id} /></FullLivePlayer>
 </BaseLayout>
 
@@ -32,6 +34,7 @@ const desc = `${live.length} 句裡 ${lit} 句是現場片段，其餘為錄音�
   .flp-main > .st-solo { grid-column: 1 / -1; min-width: 0; }
   /* 歌詞自己會往上捲: 不拿它當整頁捲動的定位點, 不然 Safari 在它動的時候會把整頁也推走 */
   .flp-lyr { overflow-anchor: none; }
+  .flp-embed .st-solo { display: none; }
   @media (min-width: 1240px) {
     .flp-main:has(> .st-solo:not(.wide)) { grid-template: 'st ly bl' auto 'st ly li' minmax(0, 1fr) / var(--flp-stage) minmax(0, 1fr) auto; column-gap: 36px; row-gap: 16px;
       height: calc(var(--flp-h) + 96px); }
