@@ -410,6 +410,16 @@ a.sh-card:hover, a.sh-card:focus-visible { border-color: var(--sh-gold); transla
 .sh-back { display: inline-block; padding-block: 6px; margin-block: -6px; }
 .sh-back:hover, .sh-back:focus-visible { color: var(--sh-gold); text-decoration-style: solid; }
 .sh-label { font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink3); margin: 0 0 8px; font-weight: 400; }
+/* 勾選框、單選鈕 (class 放在 <input> 上): 自己畫的 16px 方框, 跟歌詞索引的「顯示中譯」同一種。
+   勾起來是金底上兩段方塊排的勾; 單選選到的是框中間一塊實心 */
+.sh-opt { appearance: none; -webkit-appearance: none; flex: none; position: relative; box-sizing: border-box; width: 16px; height: 16px; margin: 0;
+  background: var(--sh-bg); border: 2px solid var(--sh-ink3); border-radius: 0; cursor: pointer; }
+label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
+.sh-opt[type="checkbox"]:checked { background: var(--sh-gold); }
+.sh-opt[type="checkbox"]:checked::after { content: ''; position: absolute; left: 0; top: 4px; width: 2px; height: 2px; color: #0a0a15;
+  box-shadow: 0 0 currentColor, 2px 2px currentColor, 4px 4px currentColor, 6px 2px currentColor, 8px 0 currentColor, 10px -2px currentColor; }
+.sh-opt[type="radio"]:checked::after { content: ''; position: absolute; inset: 2px; background: var(--sh-gold); }
+.sh-opt:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
 
 /* ---------- 指令列 ----------
    平常縮成左下角一顆提示, 按 / 或點它展開成整條; 打歌名 / 頁名 / 指令 */

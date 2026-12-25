@@ -24,8 +24,8 @@ const { songId, title, artist, cover } = Astro.props;
   data-song={songId} data-title={title} data-artist={artist} data-cover={coverAt(cover, 320) ?? ''}>
   <div class="cp-hd"><span id="cpCardTitle">抄到紙上</span><button type="button" class="x sh-x" data-a="close" aria-label="關閉">esc</button></div>
   <div class="cp-opts">
-    <label><input type="checkbox" data-o="ro"> 拼音</label>
-    {cover && <label><input type="checkbox" data-o="photo" checked> 貼上封面</label>}
+    <label><input class="sh-opt" type="checkbox" data-o="ro"> 拼音</label>
+    {cover && <label><input class="sh-opt" type="checkbox" data-o="photo" checked> 貼上封面</label>}
   </div>
   <div class="cp-paper">
     <canvas width="1080" height="1350" role="img" aria-label="抄好的歌詞"></canvas>
@@ -271,9 +271,8 @@ const { songId, title, artist, cover } = Astro.props;
   .cp-hd { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font: 12px var(--sh-px); color: var(--sh-ink2); border-bottom: 2px solid #1f1838; }
   .cp-hd .x { font: 12px var(--sh-px); color: var(--sh-ink3); background: none; border: 2px solid #3b335f; padding: 2px 6px; cursor: pointer; }
   .cp-hd .x:hover, .cp-hd .x:focus-visible { color: var(--sh-gold); border-color: var(--sh-gold); outline: none; }
-  .cp-opts { display: flex; gap: 16px; padding: 10px 14px 0; font: 12px var(--sh-px); color: var(--sh-ink2); }
-  .cp-opts label { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; cursor: pointer; }
-  .cp-opts input { accent-color: #e8c94a; width: 16px; height: 16px; margin: 0; }
+  .cp-opts { display: flex; gap: 16px; padding: 6px 14px 0; font: 12px var(--sh-px); color: var(--sh-ink2); }
+  .cp-opts label { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
   .cp-paper { position: relative; margin: 12px 14px; }
   .cp-paper canvas { display: block; width: 100%; height: auto; aspect-ratio: 1080 / 1350; border: 2px solid #1f1838; background: #fbfaf6; }
   .cp-wait { position: absolute; inset: 0; display: grid; place-content: center; place-items: center; gap: 12px; margin: 0; font: 12px var(--sh-px); color: #5f5a50; }
