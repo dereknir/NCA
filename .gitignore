@@ -48,3 +48,6 @@ playwright-report/
 
 # 完整 Live 分享圖挑畫面時的暫存 (人臉模型、下載的影片片段)
 og_cache/
+
+# 周邊像素圖的原始檔, 只放在本機
+art/merch
