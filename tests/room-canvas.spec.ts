@@ -34,7 +34,7 @@ test.describe('首頁房間的圖和畫布', () => {
     expect(inside.length).toBe(77);
     for (const f of inside) expect(await size(`sky/${f}`), f).toBe('960×540');
     expect(sky.filter((f) => f.includes('-out')).length, '窗外的天空一套對一套').toBe(inside.length);
-    for (const f of [...sky.filter((x) => x.includes('-out')).map((x) => `sky/${x}`), ...['d', 'k', 'n', 'sash-d', 'sash-n', 'frame-d', 'frame-n'].map((x) => `window-${x}.webp`)]) expect(await size(f), f).toBe('960×800');
+    for (const f of [...sky.filter((x) => x.includes('-out')).map((x) => `sky/${x}`), ...['d', 'h', 'k', 'n', 'sash-d', 'sash-h', 'sash-n', 'frame-d', 'frame-h', 'frame-n'].map((x) => `window-${x}.webp`)]) expect(await size(f), f).toBe('960×800');
   });
 
   test('三塊畫布的格數是座標的兩倍 (圖換成放大兩倍的那套時也跟著兩倍), 都畫了東西', async ({ page }) => {
@@ -112,9 +112,34 @@ test.describe('首頁房間的圖只載用得到的', () => {
     expect(pre.some((n) => /^sky\/.+-out\.webp$/.test(n ?? ''))).toBe(true);
   });
 
+  test('開場的外牆: 太陽在地平線下、天還亮的時候是沒有斜影的那張 (日出、日落前後), 房間裡照舊用白天', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', '只看挑哪幾張, 跑一次就好');
+    const at = (hhmm: string) => new Date(`2026-12-10T${hhmm}:00+09:00`);   // 這天東京 6:37 日出、16:28 日落
+    await page.clock.install({ time: at('16:10') });
+    await page.goto('/');
+    const file = (u: string) => u.match(/room\/(?:x2\/)?(.+)\.webp/)![1];
+    const shown = async () => (await page.locator('html').evaluate((h) => ['out', 'sash', 'frame', 'room'].map((n) => h.style.getPropertyValue(`--rm-${n}`)))).map(file);
+    expect(await shown()).toEqual(['window-d', 'window-sash-d', 'window-frame-d', 'room-d']);
+    await page.clock.fastForward('30:00');   // 開著等到日落之後
+    await expect.poll(shown).toEqual(['window-h', 'window-sash-h', 'window-frame-h', 'room-d']);
+    const pick = async (hhmm: string) => {
+      await page.clock.setFixedTime(at(hhmm));
+      const u = await page.evaluate(() => { const r = (window as any).__room, { s, k } = r.now(); return r.urls(s, false, k); });
+      return [u.out, u.sash, u.frame, u.room].map(file).join(' ');
+    };
+    const dark = 'window-sash-n window-frame-n room-off';
+    expect(await pick('06:05'), '天快亮, 燈還開著').toBe(`window-k ${dark}`);
+    expect(await pick('06:30'), '日出前').toBe('window-h window-sash-h window-frame-h room-d');
+    expect(await pick('06:50'), '日出後').toBe('window-d window-sash-d window-frame-d room-d');
+    expect(await pick('16:15'), '日落前').toBe('window-d window-sash-d window-frame-d room-d');
+    expect(await pick('16:35'), '日落後').toBe('window-h window-sash-h window-frame-h room-d');
+    expect(await pick('17:05'), '天剛黑').toBe(`window-k ${dark}`);
+    expect(await pick('21:00')).toBe(`window-n ${dark}`);
+  });
+
   test('開場那扇窗有一層淡淡的玻璃, 看得到後面的房間', async ({}, info) => {
     test.skip(info.project.name !== 'desktop', '讀檔案, 跑一次就好');
-    for (const f of ['window-sash-d', 'window-sash-n']) {
+    for (const f of ['window-sash-d', 'window-sash-h', 'window-sash-n']) {
       const { data, info: i } = await sharp(`${DIR}/${f}.webp`).raw().toBuffer({ resolveWithObject: true });
       // 上下兩塊玻璃的範圍 (窗扇的圖上, 480×400 的單位)
       for (const [x0, y0, x1, y1] of [[170, 154, 239, 198], [170, 200, 239, 245]]) {
