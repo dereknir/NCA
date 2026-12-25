@@ -46,7 +46,7 @@ const current = navItems
 const mainClass = width === 'legacy' ? 'container mx-auto px-4 py-8 fade-in'
   : `sh-wrap${width === 'read' ? ' sh-wrap--read' : width === 'stage' ? ' sh-wrap--stage' : ''} sh-main fade-in`;
 
-// 網域還沒定 (astro.config.mjs 的 SITE 留空) 時不輸出 canonical / og:url, og:image 用站內路徑
+// 不知道正式網址 (本機建置, astro.config.mjs 的 SITE 是空的) 時不輸出 canonical / og:url, og:image 用站內路徑
 const canonicalURL = Astro.site && new URL(Astro.url.pathname, Astro.site);
 const imageURL = Astro.site ? new URL(image, Astro.site) : image;
 const fullTitle = title === SITE_CONFIG.title ? title : `${title} | ${SITE_CONFIG.title}`;

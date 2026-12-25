@@ -1,10 +1,22 @@
-// 有網域 (SITE_URL) 時, 把 Astro 管不到的地方也補齊; 沒網域時什麼都不做。
+// 網站的正式網址從哪裡來 (siteFromEnv), 以及有網址時把 Astro 管不到的地方也補齊; 沒網址時什麼都不做。
 // - public/ 下的靜態子站 (歌詞宇宙、live 三頁…): og:image 改成完整網址、補 canonical 與 og:url
 //   (社群平台抓分享圖只認完整網址; Astro 頁面的這些由 BaseLayout 處理)
 // - robots.txt 補上 Sitemap: 那一行
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+
+/**
+ * 正式網址: SITE_URL 優先 (買好網域之後設這個); 沒設就用 Vercel 建置時給的 VERCEL_PROJECT_PRODUCTION_URL,
+ * 那是專案的正式網域 (有自訂網域就是自訂網域, 沒有就是 vercel.app 那個), 不含 https://, Preview 建置時給的也是正式站。
+ * 兩個都沒有 (本機) 回傳 undefined, 分享圖維持站內路徑。
+ * @param {Record<string, string | undefined>} env
+ */
+export function siteFromEnv(env) {
+  if (env.SITE_URL) return env.SITE_URL;
+  const host = env.VERCEL_PROJECT_PRODUCTION_URL;
+  return host ? `https://${host}` : undefined;
+}
 
 /** @param {{ site: string | undefined, staticPages: string[] }} opts */
 export default function siteUrl({ site, staticPages }) {
