@@ -19,13 +19,13 @@ const colours = (page: Page, sel: string) => page.locator(sel).evaluate((c: HTML
   new Set(new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer)).size);
 
 test.describe('首頁房間的圖和畫布', () => {
-  test('圖的尺寸: 房間那幾層 960×540, 外圈 962×542, 備用海報 132×132, 天空每一套都有, 窗外 960×800', async ({}, info) => {
+  test('圖的尺寸: 房間那幾層 960×540, 外圈 962×542, 牆上的畫 132×132, 天空每一套都有, 窗外 960×800', async ({}, info) => {
     test.skip(info.project.name !== 'desktop', '讀檔案, 跑一次就好');
     for (const f of ['room', 'room-off', 'room-d', 'room-d-on', 'loupe', 'loupe-off', 'loupe-d', 'shippo', 'shippo-d']) expect(await size(`${f}.webp`), f).toBe('960×540');
     for (const f of ['room-edge', 'room-edge-d']) expect(await size(`${f}.webp`), f).toBe('962×542');
-    expect(await size('poster.webp')).toBe('132×132');
+    for (const f of ['poster-d', 'poster-n', ...readdirSync(`${DIR}/posters`).map((f) => `posters/${f.replace(/\.webp$/, '')}`)]) expect(await size(`${f}.webp`), f).toBe('132×132');
     // x2/: 先放大成兩倍的同一套 (一格不是整數個點的螢幕用), 一張對一張
-    const names = (d: string) => readdirSync(d, { recursive: true }).map(String).filter((f) => f.endsWith('.webp') && !f.startsWith('x2') && f !== 'poster.webp').sort();
+    const names = (d: string) => readdirSync(d, { recursive: true }).map(String).filter((f) => f.endsWith('.webp') && !/^(x2|poster)/.test(f)).sort();
     expect(names(`${DIR}/x2`)).toEqual(names(DIR));
     for (const f of ['room', 'room-d', 'shippo-d', 'sky/a0']) expect(await size(`x2/${f}.webp`), f).toBe('1920×1080');
     for (const f of ['window-d', 'window-sash-n', 'sky/a0-out']) expect(await size(`x2/${f}.webp`), f).toBe('1920×1600');
@@ -61,7 +61,7 @@ test.describe('首頁房間的圖和畫布', () => {
   });
 
   test('封面或資料載不到: 海報改貼備用的那張', async ({ page }) => {
-    await page.route('**/covers/w132/**', (r) => r.abort());
+    await page.route('**/img/room/posters/**', (r) => r.abort());
     await room(page, '21:00');
     const spare = await pixels(page, '.rm-poster');
     expect(await colours(page, '.rm-poster')).toBeGreaterThan(8);
@@ -69,6 +69,27 @@ test.describe('首頁房間的圖和畫布', () => {
     await page.reload();
     await expect(page.locator('.rm-poster')).toHaveClass(/\bon\b/);
     expect(await pixels(page, '.rm-poster')).toBe(spare);
+  });
+
+  test('每一首輪得到的歌, 牆上的畫白天、夜裡各一張, 夜裡那張比較暗, 都不是純黑純白', async ({ request }, info) => {
+    test.skip(info.project.name !== 'desktop', '讀檔案, 跑一次就好');
+    const { songs } = await (await request.get('/n247i.json')).json() as { songs: { id: string; poster: string | null }[] };
+    expect(songs.length).toBeGreaterThan(0);
+    for (const src of new Set(songs.map((s) => s.poster))) {
+      expect(src).toMatch(/^\/img\/room\/posters\/[\w-]+$/);
+      const mean: number[] = [];
+      for (const t of ['d', 'n']) {
+        const r = await request.get(`${src}-${t}.webp`);
+        expect(r.status(), `${src}-${t}`).toBe(200);
+        const img = sharp(await r.body()), { width, height } = await img.metadata(), { channels } = await img.stats();
+        expect(`${width}×${height}`, `${src}-${t}`).toBe('132×132');
+        const v = channels.slice(0, 3);
+        expect(Math.max(...v.map((c) => c.max)), `${src}-${t}: 最亮的是紙, 不是發光的白`).toBeLessThan(t === 'd' ? 248 : 185);
+        expect(Math.min(...v.map((c) => c.min)), `${src}-${t}: 最黑的是墨`).toBeGreaterThan(0);
+        mean.push(v.reduce((a, c) => a + c.mean, 0));
+      }
+      expect(mean[1], `${src}: 夜裡比白天暗`).toBeLessThan(mean[0] * .85);
+    }
   });
 
   test('蓋掉燈和游標用的顏色, 跟圖上那一塊的底一樣 (白天、夜裡)', async ({ page }) => {
@@ -102,6 +123,27 @@ test.describe('首頁房間的圖只載用得到的', () => {
     await expect.poll(() => got.includes('room-d-on'), '另一盞燈的圖有先備著').toBe(true);
     await page.waitForLoadState('networkidle');
     expect(got.filter((n) => n.startsWith('window-') || n.endsWith('-out'))).toEqual([]);
+  });
+
+  test('牆上的畫: 先抓現在天色的那張, 另一張之後才抓; 天黑換一張', async ({ page }) => {
+    const got = images(page), art = () => got.filter((n) => n.startsWith('poster'));
+    await room(page, '12:00');
+    expect(art()[0]).toMatch(/^posters\/.+-d$/);
+    const name = art()[0].slice(0, -2);
+    await page.clock.fastForward(3000);
+    await expect.poll(art, '另一張先備著').toEqual([`${name}-d`, `${name}-n`]);
+    await page.clock.fastForward('09:00:00');
+    await expect(page.locator('html')).toHaveAttribute('data-rm-set', 'n');
+    // 畫布上就是那張圖, 一點對一格
+    await expect.poll(() => page.locator('.rm-poster').evaluate(async (c: HTMLCanvasElement, src) => {
+      const i = new Image(); i.src = src; await i.decode();
+      const o = document.createElement('canvas'); o.width = o.height = 132; const x = o.getContext('2d')!; x.drawImage(i, 0, 0);
+      const a = x.getImageData(0, 0, 132, 132).data, z = c.width / 132, b = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let off = 0;
+      for (let k = 0; k < 132 * 132; k++) { const j = ((Math.floor(k / 132) * z) * c.width + (k % 132) * z) * 4; for (let n = 0; n < 3; n++) if (Math.abs(a[k * 4 + n] - b[j + n]) > 1) off++; }
+      return off;
+    }, `/img/room/${name}-n.webp`), '夜裡那張').toBe(0);
+    expect(new Set(art()).size, '沒有再抓別的').toBe(2);
   });
 
   test('開場: 窗外、窗外的天、窗扇、窗框一起先抓', async ({ page }) => {

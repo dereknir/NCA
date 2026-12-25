@@ -5,11 +5,11 @@
  * 直的螢幕塞不下就照高度放大、左右滑著看, 一開始停在手機那邊。
  * 熱區: 滑鼠滑過去四個角框起來, 名牌只寫點了會去哪; 觸控直接點就進去。
  * 手機 = 把網頁版 N247i 拿起來 (疊一層, 闔上就放回去); 電腦 = 指令列; しっぽ 點了會晃; 檯燈可以開關。
- * 海報 = 今日の一曲的封面 (跟 N247i 待受同一首), 用房間的色盤重畫; 月曆是這個月, 今天塗黃, 圈下一場;
+ * 海報 = 今日の一曲的封面 (跟 N247i 待受同一首), 每張白天、夜裡各畫好一張 (/img/room/posters/); 月曆是這個月, 今天塗黃, 圈下一場;
  * 書櫃上的鬧鐘是現在幾點 (2:47 / 14:47 會變粉紅)。
  * 天色: 照東京現在的太陽高度換白天 / 傍晚 / 晚上的房間 (開場的外牆多一種太陽在地平線下的白天, 沒有斜影), 窗外的天空 (照東京灣直播抄的) 太陽高度一格換一套;
  * 凌晨 2:47 那一分鐘是原本那片夜空。第一張是 RoomScene 開頭那段 script 決定的, 這裡每 15 秒再看一次。
- * 白天的海報亮一階、月曆換一套顏色, 流星只有晚上才有。
+ * 海報跟月曆白天、夜裡各一套顏色, 流星只有晚上才有。
  * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫;
  * 把外面那扇窗往右拉開 (拖、甩、點、Enter), 窗照真的拉窗滑 (跟手、摩擦、撞到窗框), 開到底停一下就直接切到房間裡。鏡頭不動, 沒有特效; Esc 直接進去。
  * 右下角的喇叭: 自己合成的 lo-fi, 隔著玻璃是悶的, 窗拉開一點清楚一點; 外面有風, 偶爾遠遠的平交道跟電車。
@@ -125,55 +125,34 @@
     return x;
   }
 
-  // 海報的色盤 (35 色), 重畫只用這些顏色
-  const HEX = ['07060f', '0e0b1d', '161229', '1f1838', '2b2249', '3b335f', '0c1430', '142050', '22377a', '3f63a8', '8fb0e0', 'eef0d6',
-    '24140f', '3a2219', '573424', '7a4b30', 'a3673b', 'c98d52', '6e2a2a', 'c4532a', 'f29b4a', 'ffd27a', 'fff3c4', '9d95c9', 'c9c3e6',
-    'ece8ff', 'd9507a', '2c5b40', '7ee0b0', 'e8c94a', '5ca8ff', 'cfc2a4', '8f8270', '3e2a45', '5a3a48'];
-  const PAL = HEX.map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)));
-  // 白天: 每條色階往亮的那邊走一格 (沒在表上的顏色不變)
-  const UP = {};
-  for (const ramp of [['07060f', '0e0b1d', '161229', '1f1838', '2b2249', '3b335f', '9d95c9', 'c9c3e6', 'ece8ff'],
-    ['24140f', '3a2219', '573424', '7a4b30', 'a3673b', 'c98d52'], ['3e2a45', '5a3a48', '8f8270', 'cfc2a4', 'eef0d6'],
-    ['0c1430', '142050', '22377a', '3f63a8', '8fb0e0']]) ramp.forEach((c, i) => { UP['#' + c] = '#' + (ramp[i + 1] || c); });
-  const UPI = HEX.map(h => HEX.indexOf((UP['#' + h] || '#' + h).slice(1)));   // 色盤第幾色 → 白天是第幾色
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  let posterIdx = null;   // 海報每一格是色盤的第幾色 (晚上的顏色)
-  const PN = 132, pad = document.createElement('canvas');   // 海報 132×132 格, 先在這張小的上面算好
-  pad.width = pad.height = PN;
-  const px = pad.getContext('2d', { willReadFrequently: true });
+  // 海報: 今日の一曲的封面。每張封面白天、夜裡各畫好一張 (132×132, 一點就是一格), 照現在的天色貼;
+  // 另一張等閒下來先載好, 天亮天黑的時候馬上換。沒有封面、載不到 → 貼備用的 /img/room/poster-{d,n}.webp
+  const PN = 132, SPARE = '/img/room/poster', wall = stage.querySelector('.rm-poster');
+  const art = {};      // 網址 → 載好的圖 (Promise)
+  let hung = null;     // 掛著哪一張 (網址不含 -d.webp / -n.webp)
+  const later = window.requestIdleCallback || (f => setTimeout(f, 1500));
+  const pick = (name, t, pri) => {
+    const src = `${name}-${t}.webp`;
+    return art[src] ||= new Promise((ok, no) => {
+      const i = new Image(); if (pri) i.fetchPriority = pri;
+      i.onload = () => ok(i); i.onerror = () => { delete art[src]; no(); }; i.src = src;
+    });
+  };
   function drawPoster(song) {
     const spot = stage.querySelector('[data-k="poster"]');
     spot.href = `/live/full/${song.id}/`; spot.dataset.sub = `${song.title} · 完整 Live`;
     spot.setAttribute('aria-label', `今日の一曲：${song.title} 的完整 Live`);
     hang(song.poster);
   }
-  // 封面 132×132 (/covers/w132/), 一個像素剛好是海報的一格。沒有封面、載不到 → 貼 /img/room/poster.webp (本來就用色盤畫的, 不用再壓暗)
-  const SPARE = '/img/room/poster.webp';
-  function hang(src) {
-    const spare = !src, img = new Image();
-    img.onerror = () => { if (!spare) hang(); };
-    img.onload = () => {
-      const N = PN;
-      px.imageSmoothingQuality = 'high'; px.drawImage(img, 0, 0, N, N);
-      const p = px.getImageData(0, 0, N, N).data;
-      posterIdx = new Uint8Array(N * N);
-      for (let i = 0; i < p.length; i += 4) {
-        const k = i / 4, t = spare ? 0 : (BAYER[(k / N & 3) * 4 + (k % N & 3)] / 16 - .5) * 12, dim = spare ? 1 : .8;
-        const r = p[i] * dim + t, g = p[i + 1] * dim + t, b = p[i + 2] * (spare ? 1 : .88) + t;   // 夜裡的房間: 壓暗一點、偏冷
-        let best = 0, bd = Infinity;
-        PAL.forEach((q, n) => { const dr = r - q[0], dg = g - q[1], db = b - q[2], dd = 3 * dr * dr + 4 * dg * dg + 2 * db * db; if (dd < bd) { bd = dd; best = n; } });
-        posterIdx[k] = best;
-      }
-      paintPoster(); stage.querySelector('.rm-poster').classList.add('on');
-    };
-    img.src = src || SPARE;
-  }
+  function hang(name) { hung = name || SPARE; paintPoster(); }
   function paintPoster() {
-    if (!posterIdx) return;
-    const im = px.createImageData(PN, PN), p = im.data;
-    posterIdx.forEach((n, k) => { const q = PAL[set === 'd' ? UPI[n] : n]; p[k * 4] = q[0]; p[k * 4 + 1] = q[1]; p[k * 4 + 2] = q[2]; p[k * 4 + 3] = 255; });
-    px.putImageData(im, 0, 0);
-    sheet(stage.querySelector('.rm-poster'), PN, PN).drawImage(pad, 0, 0);
+    const name = hung, t = set === 'd' ? 'd' : 'n';
+    if (!name) return;
+    pick(name, t).then(i => {
+      if (name !== hung || t !== (set === 'd' ? 'd' : 'n')) return;   // 等圖的時候換了別張
+      sheet(wall, PN, PN).drawImage(i, 0, 0); wall.classList.add('on');
+      later(() => pick(name, t === 'd' ? 'n' : 'd', 'low').catch(() => {}));
+    }, () => { if (name === hung && name !== SPARE) hang(); });
   }
 
   // 月曆: 畫這個月 (88×108 格)。今天塗黃、過去的日子變淡、下一場用粉紅筆圈起來。
@@ -234,7 +213,7 @@
     drawCal();
     const song = d.songs.length ? d.songs[jstDay % d.songs.length] : null;   // N247i 的今日の一曲也是這樣挑
     if (song) drawPoster(song); else hang();
-  }).catch(() => { if (!posterIdx) hang(); });
+  }).catch(() => { if (!hung) hang(); });
 
   /* ---------- 書櫃上的鬧鐘: 黑底綠字, 跟著現在的時間走 ---------- */
   // 50×16 格, 只畫字 (黑色的面板在房間的圖上)。七段數字 6×10, 跟收音機的 247 同一套: 外緣亮一格, 沒亮的段看得到一點點

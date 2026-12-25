@@ -7,7 +7,7 @@
  *
  * 圖層跟首頁一樣疊 (src/components/RoomScene.astro、public/css/room.css): 天空 → 房間 (窗玻璃是透明的) → しっぽ → 放大鏡。
  * 用晚上開著檯燈的那一組, 天空是凌晨 2:47。圖 960×540, 裁 800×420, 放大 1.5 倍 (先放大 3 倍再兩格平均成一格, 每一格才一樣寬)。
- * 電腦的終端機上寫「にしな」。首頁上由 room.js 畫的三塊在這裡補: 海報貼 poster.webp; 月曆畫一個月的日期, 標頭留白 (圖是固定的, 不寫月份);
+ * 電腦的終端機上寫「にしな」。首頁上由 room.js 畫的三塊在這裡補: 海報貼 poster-n.webp; 月曆畫一個月的日期, 標頭留白 (圖是固定的, 不寫月份);
  * 書櫃上的鬧鐘是 2:47, 跟天空同一個時間。
  * src/config.ts 的 defaultOGImage 指向這張。
  */
@@ -91,7 +91,7 @@ function clock() {
 // sharp 同一條鏈裡裁切、縮放和合成的順序不照寫的順序, 所以先合成一張再裁、再放大
 const scene = await sharp(base.data, { raw: base.info }).composite([
   { input: blank, left: TERM.left, top: TERM.top }, { input: await name(), left: TERM.left, top: TERM.top },
-  { input: path.join(ROOM, 'poster.webp'), ...POSTER },
+  { input: path.join(ROOM, 'poster-n.webp'), ...POSTER },
   { input: await calendar(), left: CAL.left, top: CAL.top },
   { input: await clock(), left: CLOCK.left, top: CLOCK.top },
 ]).png().toBuffer();
