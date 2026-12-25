@@ -57,24 +57,36 @@
   #stat b{color:var(--hl)}
   #forms{margin-top:4px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   #forms span{border:2px solid var(--line);padding:0 8px;line-height:20px;color:var(--ink2)}
-  /* 關鍵詞那欄照字寬 (前後文貼著它, 一眼看得出接什麼), 前後文各占剩下的一半、放不下的截掉 */
-  table{width:100%;border-collapse:collapse;margin-top:16px}
-  td{padding:6px;border-bottom:2px solid rgb(36 49 84 / .5);vertical-align:top}
-  td.l{width:40%;max-width:0;text-align:right;color:var(--ink2);overflow:hidden;white-space:nowrap;
+  /* 例句: 日文是 16 格的點陣字 16px (站上引用歌詞的那一套), 中譯是 12 格的字放兩倍 24px (粉圓要多載 450KB); 曲名、次數維持 12px。
+     關鍵詞那欄照字寬 (前後文貼著它, 一眼看得出接什麼), 前後文各占剩下的一半、放不下的截掉 */
+  table{width:100%;border-collapse:collapse;margin-top:16px;--ja:16px/24px 'DotGothic16','PX-JA','PX-ZH','DG-fb',var(--sh-pxja,sans-serif)}
+  td{padding:8px 6px;border-bottom:2px solid rgb(36 49 84 / .5);vertical-align:baseline}
+  td.l,td.k,td.r{font:var(--ja)}
+  td.l{width:40%;max-width:0;text-align:right;overflow:hidden;white-space:nowrap;
        text-overflow:ellipsis;direction:rtl}
   td.l bdi{unicode-bidi:plaintext}
-  td.k{text-align:center;color:var(--hl);white-space:nowrap;padding:6px 2px}
-  td.r{width:40%;max-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink2)}
+  td.k{text-align:center;color:var(--hl);white-space:nowrap;padding:8px 2px}
+  td.r{width:40%;max-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   td.s{width:20%;max-width:0;overflow-wrap:anywhere}
   td.s a{color:var(--accent);text-decoration:none}
   td.s a:hover{color:var(--hl)}
   td.s .n{color:var(--dim);margin-left:4px}
-  tr:hover td{background:var(--panel)}
-  tr.zh td{padding-top:0;color:var(--dim)}
+  tbody:hover td{background:var(--panel)}
+  tr.zh td{padding-top:0;font:24px/32px var(--px);color:var(--ink2)}
   tr:has(+tr.zh) td{border-bottom:0}
   .hide-zh tr.zh{display:none}
   .hide-zh tr:has(+tr.zh) td{border-bottom:2px solid rgb(36 49 84 / .5)}
-  @media(max-width:620px){td.l,td.r{width:36%}td.s{width:28%}}
+  /* 手機: 一筆排成三行 (前後文、中譯、曲名), 前後文才放得下跟桌機一樣大的字 */
+  @media(max-width:620px){
+    table,tbody.hit{display:block}
+    tbody.hit{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:baseline;padding:8px 0;border-bottom:2px solid rgb(36 49 84 / .5)}
+    tbody.hit tr:not(.zh),table:not(.hide-zh) tr.zh{display:contents}
+    tbody.hit td{width:auto;max-width:none;border:0!important;padding:0}
+    tbody.hit td.k{padding:0 2px}
+    tr.zh td:first-child{display:none}
+    tr.zh td.z{grid-column:1/-1;order:1}
+    tbody.hit td.s{grid-column:1/-1;order:2}
+  }
   .empty{margin-top:40px;color:var(--ink2);text-align:center}
   footer{margin-top:80px;color:var(--dim);text-align:center}
 </style>
@@ -169,13 +181,13 @@ function render() {
     : '';
 
   $out.innerHTML = `<table class="${$zh.checked ? '' : 'hide-zh'}">` + rows.map(r => `
-    <tr>
+    <tbody class="hit"><tr>
       <td class="l"><bdi>${esc(r.left)}</bdi></td>
       <td class="k">${esc(r.kw)}</td>
       <td class="r">${esc(r.right)}</td>
       <td class="s"><a href="${songUrl(r.L.song)}">${esc(r.L.title)}</a>${r.L.n > 1 ? `<span class="n">×${r.L.n}</span>` : ''}</td>
     </tr>
-    <tr class="zh"><td></td><td colspan="3">${esc(r.L.zh || '')}</td></tr>`).join('') + '</table>';
+    <tr class="zh"><td></td><td class="z" colspan="3">${esc(r.L.zh || '')}</td></tr></tbody>`).join('') + '</table>';
 }
 
 $q.addEventListener('input', render);
