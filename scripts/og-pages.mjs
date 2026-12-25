@@ -205,7 +205,7 @@ async function howItWorks() {
 
 // ---------- 年度回顧 ----------
 // 跟 src/pages/year/<年>.astro 用同一份資料、同一種算法, 圖卡上的數字才會跟頁面一致。
-// 印在圖上的數字另外存進 og-assets/year-numbers.json: 資料變了、圖沒有重畫的時候 tests/year.spec.ts 會失敗
+// 印在圖上的數字另外存進 og-assets/year-numbers.json: 資料變了、圖沒有重畫的時候 check_sync.py 會提醒
 const readJson = rel => JSON.parse(readFileSync(path.join(ROOT, rel), 'utf-8'));
 async function year(Y) {
   const stops = readJson('live/data/tour_stops.json').tours.flatMap(t => t.stops).filter(s => s.date.startsWith(Y));

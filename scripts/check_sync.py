@@ -12,6 +12,7 @@ check_sync.py — 驗證「有鏡像副本」的衍生資料檔兩邊一致 (CI 
 (live 三頁是範本 + 資料產生的, 手改產出檔的修正會被排程重產蓋掉), CI 只要跑這一支就都檢查到。
 另外 data/site_charset.txt 要跟頁面重掃出來的一樣 (有裝 fonttools 的話連像素字型子集收齊沒也一起看),
 以及 check_wording.py (公開 repo 不寫站長的工作和私人環境)。
+年度回顧分享圖上印的數字跟現在的資料不同時也會提醒 (只提醒, 不算錯)。
 
 用法: python scripts/check_sync.py      (exit 0 = 全部一致且資料結構正確)
 """
@@ -120,6 +121,35 @@ def check_charset() -> int:
     return bad
 
 
+def remind_year_cards() -> None:
+    """年度回顧分享圖上印的數字 (og-pages.mjs 畫圖時存下來的) 跟現在的資料算出來的比。
+    只提醒, 不算錯: 演出資料由排程更新、翻譯也會陸續新增, 圖晚一點重畫就好, 不擋其他改動。
+    算法跟 og-pages.mjs 的 year() 一樣。"""
+    printed = ROOT / 'scripts' / 'og-assets' / 'year-numbers.json'
+    if not printed.exists():
+        return
+    load = lambda rel: json.loads((ROOT / rel).read_text(encoding='utf-8'))
+    stops = [s['date'] for t in load('live/data/tour_stops.json')['tours'] for s in t['stops']]
+    fests = [a.get('event_date') or '' for a in load('live/data/nishina_live_events.json')['appearance']]
+    tours = load('src/data/setlists.json')['tours']
+    done = [d.get('translated') or '' for d in load('src/data/translation_dates.json').values()]
+    label = {'stops': '巡演', 'fests': '音樂祭與活動', 'songs': '巡演曲目', 'translated': '翻譯'}
+    for year, card in json.loads(printed.read_text(encoding='utf-8')).items():
+        now = {
+            'stops': sum(d.startswith(year) for d in stops),
+            'fests': sum(d.startswith(year) for d in fests),
+            'songs': len({tr.get('matched_song_id') or f"title:{tr['title']}"
+                          for t in tours if t['date'].startswith(year) for tr in t['tracks']}),
+            'translated': sum(d.startswith(year) for d in done),
+        }
+        diff = '、'.join(f'{label[k]} {card.get(k)} → {v}' for k, v in now.items() if card.get(k) != v)
+        if diff:
+            print(f'· {year} 年度回顧的分享圖數字過期 ({diff}) (只提醒, 不影響)'
+                  f'  → 重畫: node scripts/og-pages.mjs year-{year}')
+        else:
+            print(f'✓ {year} 年度回顧的分享圖數字跟資料一致')
+
+
 def main() -> int:
     bad = 0
     for src, mirror, owner in PAIRS:
@@ -152,6 +182,7 @@ def main() -> int:
 
     sys.path.insert(0, str(ROOT / 'scripts'))
     bad += check_charset()
+    remind_year_cards()
 
     import check_wording   # 公開 repo: 不寫站長的工作和私人環境
     bad += check_wording.main()
