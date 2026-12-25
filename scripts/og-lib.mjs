@@ -9,6 +9,7 @@ import path from 'node:path';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
+import { loadDefaultJapaneseParser } from 'budoux';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const W = 240, H = 126, SCALE = 5;
@@ -21,29 +22,44 @@ export const fonts = [
   { name: 'TC12', data: readFileSync(fontFile('fusion-pixel-12px-proportional-zh_hant.ttf')), weight: 400, style: 'normal' },
   // 放最後: 其他字型缺字時的備援順序不變
   { name: 'JP10', data: readFileSync(fontFile('fusion-pixel-10px-proportional-ja.ttf')), weight: 400, style: 'normal' },
+  { name: 'TC10', data: readFileSync(fontFile('fusion-pixel-10px-proportional-zh_hant.ttf')), weight: 400, style: 'normal' },
 ];
-/** 字串在某字型某大小下的實際寬 (px): satori 畫一次, 找最右邊不透明的像素。排版前用來決定字級 / 截斷 */
+// satori 已經把字轉成路徑, 不用讓 resvg 每次去讀系統字型 (一次要三四百毫秒)
+const NO_FONTS = { font: { loadSystemFonts: false } };
+/** 字串在某字型某大小下的實際寬 (px): satori 畫一次, 找最右邊不透明的像素。排版前用來決定字級 / 斷行 */
 export async function measure(str, size, fam = 'JP12') {
   const MW = 1200, MH = size * 2;
   const svg = await satori(h('div', { width: MW + 'px', height: MH + 'px', fontSize: size + 'px', fontFamily: fam, color: '#fff' }, str),
     { width: MW, height: MH, fonts });
-  const { data, info } = await sharp(Buffer.from(new Resvg(svg).render().asPng())).ensureAlpha().raw()
+  const { data, info } = await sharp(Buffer.from(new Resvg(svg, NO_FONTS).render().asPng())).ensureAlpha().raw()
     .toBuffer({ resolveWithObject: true });
   let right = 0;
   for (let y = 0; y < info.height; y++) for (let x = info.width - 1; x > right; x--)
     if (data[(y * info.width + x) * 4 + 3] >= 128) { right = x; break; }
   return right + 1;
 }
-/** 超過 maxW 就從尾巴砍字補「…」(二分找最長能放下的長度) */
-export async function fit(str, size, fam, maxW) {
-  if (await measure(str, size, fam) <= maxW) return str;
-  const cs = [...str];
-  let lo = 0, hi = cs.length;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (await measure(cs.slice(0, mid).join('').trimEnd() + '…', size, fam) <= maxW) lo = mid; else hi = mid - 1;
+const jaParser = loadDefaultJapaneseParser();
+// 不放在行首的字: 小寫假名、長音、收尾的標點
+const NO_START = /^[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮー々、。，．！？・…～」』）]/u;
+/**
+ * 斷成兩行, 每行都放得進 maxW, 放不進就回傳 null。
+ * 有空格的在空格斷; 沒有空格的日文先找詞組的邊界 (budoux), 找不到合適的才在字中間斷。兩行盡量一樣長, 差不多時短的在上。
+ */
+export async function twoRows(str, size, fam, maxW) {
+  const cs = [...str], spaces = cs.flatMap((c, i) => c === ' ' ? [i] : []);
+  const phrase = new Set();
+  let n = 0;
+  for (const p of jaParser.parse(str)) phrase.add(n += [...p].length);
+  const cuts = spaces.length ? spaces : cs.map((_, i) => i).filter(i => i > 0 && !NO_START.test(cs[i]));
+  let best = null;
+  for (const i of cuts) {
+    const rows = [cs.slice(0, i).join('').trim(), cs.slice(i).join('').trim()];
+    const [a, b] = [await measure(rows[0], size, fam), await measure(rows[1], size, fam)];
+    if (a > maxW || b > maxW) continue;
+    const cost = Math.abs(a - b) + (spaces.length || phrase.has(i) ? 0 : size * 4) + (a > b ? size / 4 : 0);
+    if (!best || cost < best.cost) best = { cost, rows };
   }
-  return cs.slice(0, lo).join('').trimEnd() + '…';
+  return best?.rows ?? null;
 }
 
 export function baseBuffer(seed, frame = P.accent) {
@@ -75,7 +91,7 @@ export async function textLayer(texts) {
   const svg = await satori(
     h('div', { width: W + 'px', height: H + 'px', position: 'relative', fontFamily: 'JP12' }, ...texts),
     { width: W, height: H, fonts });
-  const raw = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
+  const raw = new Resvg(svg, { ...NO_FONTS, fitTo: { mode: 'width', value: W } }).render().asPng();
   const ti = await sharp(Buffer.from(raw)).ensureAlpha().raw().toBuffer();
   for (let i = 3; i < ti.length; i += 4) ti[i] = ti[i] >= 128 ? 255 : 0;   // 字緣二值化, 保持像素感
   return ti;
