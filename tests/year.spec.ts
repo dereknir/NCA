@@ -23,6 +23,17 @@ test('年度回顧 2026: 分享圖卡與數字', async ({ page }) => {
   await expect(page.getByText('模型')).toHaveCount(0);
 });
 
+test('年度回顧 2026: 分享圖卡上印的數字跟頁面一樣', async ({ page }) => {
+  const card = json('scripts/og-assets/year-numbers.json')[Y];   // 畫圖的時候印上去的數字
+  await page.goto(`/year/${Y}/`);
+  const n = async (k: string) => (await page.locator('.yr-card', { has: page.locator('.yr-k', { hasText: k }) }).locator('.yr-n').allTextContents())
+    .map((s) => parseInt(s.replace(/,/g, ''), 10));
+  const songs = new Set(json('src/data/setlists.json').tours.filter((t: any) => t.tracks.length > 0 && t.date.startsWith(Y))
+    .flatMap((t: any) => t.tracks.map((tr: any) => tr.matched_song_id ?? `title:${tr.title}`))).size;
+  const shown = { stops: (await n('巡演'))[0], fests: (await n('音樂祭'))[0], songs, translated: (await n('翻譯完成'))[0] };
+  expect(card, `圖卡過期了, 重畫: node scripts/og-pages.mjs year-${Y}`).toEqual(shown);
+});
+
 test('年度回顧 2026: 巡演逐場列出、音樂祭不漏、完整 Live 只算接得完的、用詞正式', async ({ page }) => {
   await page.goto(`/year/${Y}/`);
   // 巡演表格: 每一場一列, 有日期 / 地區 / 場館
