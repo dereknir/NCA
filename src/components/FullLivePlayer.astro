@@ -232,10 +232,10 @@ const VOL_STEPS = 10;
   @media (max-aspect-ratio: 1/1) {   /* 直的視窗 (手機): 舞台在上, 下面控制列, 歌詞用剩下的高度 */
     .flp-embed .flp { --flp-h: 54vh; padding: 8px 12px 0; }
     .flp-embed .flp-main { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
-    .flp-embed .flp-main > :first-child { justify-self: center; width: min(var(--flp-stage), 100%); }
+    .flp-embed .flp-main > :first-child { display: flex; flex-direction: column; align-items: center; justify-self: center; width: min(var(--flp-stage), 100%); }
     .flp-embed .flp-stage { width: 100% !important; }
     .flp-embed .flp-screen { flex: 1; aspect-ratio: auto; }
-    .flp-embed .flp-ctl { margin: 8px 0 0 !important; }
+    .flp-embed .flp-ctl { width: max-content; min-width: 100%; margin: 8px 0 0 !important; }   /* 畫面矮的時候三顆按鈕比影片寬: 跟影片對中 */
     .flp-embed .flp-lyr { height: calc(100vh - var(--flp-h) - 68px) !important; margin-left: 0; }   /* 68 = 上邊距 8 + 控制列 44 + 兩個間隔 */
     .flp-embed .flp-lyr-in { padding: 14vh 0 !important; }
   }
