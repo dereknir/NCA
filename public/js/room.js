@@ -80,7 +80,10 @@
   let set = html.dataset.rmSet || 'n', lampOn = html.dataset.rmLamp !== 'off', want = { s: set, on: lampOn, k: html.dataset.rmSky || 'a0' };
   // low = 先備著的 (另一盞燈), 不跟眼前要的圖搶頻寬
   const load = (src, pri) => new Promise(ok => { const i = new Image(); if (pri) i.fetchPriority = pri; i.onload = i.onerror = ok; i.src = src; });
-  const ready = (st, on, k, pri) => Promise.all(Object.values(sun.urls(st, on, k)).map(u => load(u, pri)));
+  // 窗外那幾張只有開場看得到, 已經在房間裡就不載
+  const OUTSIDE = ['out', 'outsky', 'sash', 'frame'];
+  const ready = (st, on, k, pri) => Promise.all(Object.entries(sun.urls(st, on, k))
+    .filter(([n]) => html.classList.contains('rm-intro') || !OUTSIDE.includes(n)).map(([, u]) => load(u, pri)));
   function go(st, on, k) {
     if (st === want.s && on === want.on && k === want.k) return;
     const w = want = { s: st, on, k };
@@ -197,7 +200,7 @@
     for (let day = 1; day <= days; day++) {
       const n = start + day - 1, col = n % 7, cx = 2 + 12 * col, cy = top + rowH * Math.floor(n / 7) + (rowH >> 1) - 4;   // 這一欄的左邊、數字的上緣
       if (day === t) { box(cx + 1, cy - 2, 9, 11, 'today'); box(cx, cy - 1, 11, 9, 'today'); }
-      num(day, cx + (day > 9 ? 1 : 4), cy, day < t ? 'past' : tone(col));
+      num(day, cx + (day > 9 ? 1 : 4), cy, day < t ? 'past' : day === nd ? 'day' : tone(col));   // 圈起來的那天用深色: 紅字配粉紅的圈讀不清楚
       if (day === nd) for (let a = 0; a < 420; a += 3) {   // 筆圈: 從左上起筆, 繞完一圈多一點, 尾巴往上甩出去
         const g = (a - 140) * Math.PI / 180, k = a > 350 ? 1 + (a - 350) / 170 : 1;
         box(Math.round(cx + 5 + 6 * k * Math.cos(g)), Math.round(cy + 3 + 5.4 * k * Math.sin(g)), 1, 1, 'ring');
@@ -240,8 +243,13 @@
   setInterval(tickClock, 1000);
   dress();
 
-  /* 直的螢幕一開始提示可以左右滑, 滑過就不用了 */
-  pan.addEventListener('scroll', () => root.querySelector('.rm-swipe')?.remove(), { once: true, passive: true });
+  /* 直的螢幕一開始提示可以左右滑, 滑過就不用了 (一開始停到手機那邊也算一次捲動, 要跟那個位置比) */
+  const from = pan.scrollLeft;
+  const slid = () => {
+    if (Math.abs(pan.scrollLeft - from) < 8) return;
+    root.querySelector('.rm-swipe')?.remove(); pan.removeEventListener('scroll', slid);
+  };
+  pan.addEventListener('scroll', slid, { passive: true });
 
   /* ---------- 拿起手機 ---------- */
   // N247i 的程式跟樣式第一眼用不到: 滑到手機上、或真的拿起來的時候才載

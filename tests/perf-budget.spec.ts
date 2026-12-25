@@ -31,7 +31,7 @@ const budget = (path: string, hard: Limits, target = TARGET_OTHER): Budget => ({
 // 單位 KB。行尾 = 2026-11 現況 (桌機 / 手機取大的): js / font / total / cls
 export const BUDGETS: Record<string, Budget> = {
   // CLS 見下面 HOME_CLS 的說明
-  home: budget('/',                              { js: 28,  font: 50,  total: 300,  cls: 0.05 }), // 23.6 / 298 / 438~516 / 0 → N74 像素字每頁小檔後 32 / 263 → 房間的圖換成 960×540 後 21 / 277 (多的都是圖, 白天那組再多 4)
+  home: budget('/',                              { js: 28,  font: 50,  total: 300,  cls: 0.05 }), // 23.6 / 298 / 438~516 / 0 → N74 像素字每頁小檔後 32 / 263 → 房間和窗外的圖換成兩倍細的 WebP 後 21 / 236 (換之前量到 170, 多的都是圖)
   translations: budget('/translations/',                 { js: 21,  font: 230,  total: 370,  cls: 0.05 }), // 16.3 / 557 / 683 / 0 → N74 像素字每頁小檔後 197 / 329
   // 歌詞頁字型含自己放的 DotGothic16 (N25, 168 KB; 以前從 Google Fonts 載, 外部請求這裡擋掉不算)。
   // 粉圓改成「第 0 片 + 每首歌自己的小檔」(N17) 之後: わをん 1175 → 758、真白 1103 → 755, 上限照 × 1.12 收緊。

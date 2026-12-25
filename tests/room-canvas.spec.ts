@@ -81,3 +81,38 @@ test.describe('首頁房間的圖和畫布', () => {
     }
   });
 });
+
+test.describe('首頁房間的圖只載用得到的', () => {
+  const images = (page: Page) => {
+    const got: string[] = [];
+    page.on('request', (r) => { const m = r.url().match(/\/img\/room\/(.+)\.webp/); if (m) got.push(m[1]); });
+    return got;
+  };
+
+  test('已經在房間裡: 不載窗外那幾張', async ({ page }) => {
+    const got = images(page);
+    await room(page, '12:00');
+    await expect.poll(() => got.includes('room-d-on'), '另一盞燈的圖有先備著').toBe(true);
+    await page.waitForLoadState('networkidle');
+    expect(got.filter((n) => n.startsWith('window-') || n.endsWith('-out'))).toEqual([]);
+  });
+
+  test('開場: 窗外、窗外的天、窗扇、窗框一起先抓', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-10T21:00:00+09:00') });
+    await page.goto('/');
+    const pre = await page.locator('link[rel="preload"][as="image"]').evaluateAll((l) => l.map((e) => (e as HTMLLinkElement).href.split('/img/room/')[1]));
+    for (const n of ['window-n.webp', 'window-sash-n.webp', 'window-frame-n.webp']) expect(pre).toContain(n);
+    expect(pre.some((n) => /^sky\/.+-out\.webp$/.test(n ?? ''))).toBe(true);
+  });
+});
+
+test('直的螢幕: 左右滑的提示進房間後還在, 真的滑過才拿掉', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '橫的螢幕沒有這個提示');
+  await room(page, '12:00');
+  const hint = page.locator('.rm-swipe'), pan = page.locator('.rm-pan');
+  expect(await pan.evaluate((e) => e.scrollLeft), '一開始停在手機那邊').toBeGreaterThan(0);
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  await expect(hint).toHaveCount(1);
+  await pan.evaluate((e) => { e.scrollLeft -= 60; });
+  await expect(hint).toHaveCount(0);
+});
