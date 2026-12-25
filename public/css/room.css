@@ -1,4 +1,4 @@
-/* room.css — 首頁的房間 (行為在 /js/room.js, 圖 /img/room/*.png)
+/* room.css — 首頁的房間 (行為在 /js/room.js, 圖 /img/room/*.webp)
    class 全部 rm- 開頭。房間的圖 960×540, 座標都用 480×270 的單位寫 (一個單位是圖上兩格),
    乘上 --s (倍率) 才是螢幕上的大小。
    用哪一張圖 (白天 / 傍晚 / 晚上, 檯燈開關, 天空哪一套) 是 RoomScene 開頭那段 script 放進 --rm-room 這些變數的,
@@ -10,12 +10,12 @@
 .rm-pan { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
 .rm-pan::-webkit-scrollbar { display: none; }
 .rm-stage { --s: var(--rm-s, 2); position: relative; flex: none; margin: auto; width: calc(480px * var(--s)); height: calc(270px * var(--s)); }
-.rm-bg, .rm-shippo, .rm-loupe { position: absolute; inset: 0; background: var(--rm-room, url(/img/room/room.png)) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
-.rm-bg { background-image: var(--rm-room, url(/img/room/room.png)), var(--rm-sky, url(/img/room/sky/a0.png)); }   /* 窗的玻璃是透明的, 天空疊在後面 */
-.rm-shippo { background-image: var(--rm-shippo, url(/img/room/shippo.png)); }
-.rm-loupe { background-image: var(--rm-loupe, url(/img/room/loupe.png)); pointer-events: none; }   /* 筆筒裡的放大鏡, 點的是上面的熱區 */
+.rm-bg, .rm-shippo, .rm-loupe { position: absolute; inset: 0; background: var(--rm-room, url(/img/room/room.webp)) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.rm-bg { background-image: var(--rm-room, url(/img/room/room.webp)), var(--rm-sky, url(/img/room/sky/a0.webp)); }   /* 窗的玻璃是透明的, 天空疊在後面 */
+.rm-shippo { background-image: var(--rm-shippo, url(/img/room/shippo.webp)); }
+.rm-loupe { background-image: var(--rm-loupe, url(/img/room/loupe.webp)); pointer-events: none; }   /* 筆筒裡的放大鏡, 點的是上面的熱區 */
 /* 畫面比房間寬或高的時候, 牆、地板、天花板一路接到畫面邊: 房間外面那一圈像素拉長 (border-image 畫在外面, 不算進捲動範圍) */
-.rm-bg { border-image: var(--rm-edge, url(/img/room/room-edge.png)) 1 / 100vmax / 100vmax stretch; }
+.rm-bg { border-image: var(--rm-edge, url(/img/room/room-edge.webp)) 1 / 100vmax / 100vmax stretch; }
 
 /* 房間座標 → 螢幕: 每個小元件用 --x --y --w --h 寫在房間裡的位置 (480×270 的單位) */
 .rm-px, .rm-hs, .rm-sky, .rm-scan, .rm-cv { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--y) * var(--s) * 1px);
@@ -83,7 +83,7 @@
 .rm-pick-x:hover { background: #e8c94a; }
 .rm-pick-x:focus-visible { background: #e8c94a; outline: 2px solid #e8c94a; outline-offset: 2px; }
 
-/* 開場: 站在一樓的屋頂上看二樓的窗。窗外的圖 480×400 蓋滿整個畫面, 窗在正中間 (room.js 算倍率 --k) */
+/* 開場: 站在一樓的屋頂上看二樓的窗。窗外的圖 960×800 (座標用 480×400 的單位) 蓋滿整個畫面, 窗在正中間 (room.js 算倍率 --k) */
 .rm-out { display: none; position: absolute; inset: 0; z-index: 20; overflow: hidden; background: #0c1430; }
 .rm-intro .rm-out { display: block; }
 .rm-intro .rm-swipe { display: none; }   /* 進了房間才提示可以滑 */

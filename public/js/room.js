@@ -1,4 +1,4 @@
-/* room.js — 首頁的房間 (樣式 /css/room.css, 圖 /img/room/*.png, 熱區座標寫在 RoomScene.astro)
+/* room.js — 首頁的房間 (樣式 /css/room.css, 圖 /img/room/*.webp, 熱區座標寫在 RoomScene.astro)
  *
  * 房間的圖是 960×540 的像素畫, 座標用 480×270 的單位寫 (一個單位兩格)。依畫面算一個倍率 --s (一個單位佔幾 px), 對齊螢幕實體像素;
  * 一個單位佔到單數個實體像素的時候 (例如 1440×900 的一般螢幕是 3), 兩格分不平均, 會一格寬一格窄。
@@ -125,8 +125,8 @@
     spot.setAttribute('aria-label', `今日の一曲：${song.title} 的完整 Live`);
     hang(song.poster);
   }
-  // 封面 132×132 (/covers/w132/), 一個像素剛好是海報的一格。沒有封面、載不到 → 貼 /img/room/poster.png (本來就用色盤畫的, 不用再壓暗)
-  const SPARE = '/img/room/poster.png';
+  // 封面 132×132 (/covers/w132/), 一個像素剛好是海報的一格。沒有封面、載不到 → 貼 /img/room/poster.webp (本來就用色盤畫的, 不用再壓暗)
+  const SPARE = '/img/room/poster.webp';
   function hang(src) {
     const spare = !src, img = new Image();
     img.onerror = () => { if (!spare) hang(); };

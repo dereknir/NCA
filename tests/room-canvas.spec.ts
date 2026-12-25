@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
+import sharp from 'sharp';
 
 // 首頁房間: 圖是 960×540, 座標用 480×270 的單位寫, 一個單位兩格。
 // 海報、月曆、鬧鐘是 room.js 畫在 canvas 上的, 格子要跟圖一樣大; 圖上那三塊只有乾淨的底, 沒畫出來就是空白的。
 const DIR = 'public/img/room';
-const size = (f: string) => { const b = readFileSync(`${DIR}/${f}`); return `${b.readUInt32BE(16)}×${b.readUInt32BE(20)}`; };   // PNG 的 IHDR
+const size = async (f: string) => { const { width, height } = await sharp(`${DIR}/${f}`).metadata(); return `${width}×${height}`; };
 
 async function room(page: Page, hhmm: string) {
   await page.addInitScript(() => { try { sessionStorage.setItem('rm-intro', '1'); } catch {} });   // 直接在房間裡
@@ -18,15 +19,16 @@ const colours = (page: Page, sel: string) => page.locator(sel).evaluate((c: HTML
   new Set(new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer)).size);
 
 test.describe('首頁房間的圖和畫布', () => {
-  test('圖的尺寸: 房間那幾層 960×540, 外圈 962×542, 備用海報 132×132, 天空每一套都有', async ({}, info) => {
+  test('圖的尺寸: 房間那幾層 960×540, 外圈 962×542, 備用海報 132×132, 天空每一套都有, 窗外 960×800', async ({}, info) => {
     test.skip(info.project.name !== 'desktop', '讀檔案, 跑一次就好');
-    for (const f of ['room', 'room-off', 'room-d', 'room-d-on', 'loupe', 'loupe-off', 'loupe-d', 'shippo', 'shippo-d']) expect(size(`${f}.png`), f).toBe('960×540');
-    for (const f of ['room-edge', 'room-edge-d']) expect(size(`${f}.png`), f).toBe('962×542');
-    expect(size('poster.png')).toBe('132×132');
-    const sky = readdirSync(`${DIR}/sky`).filter((f) => f.endsWith('.png')), inside = sky.filter((f) => !f.includes('-out'));
+    for (const f of ['room', 'room-off', 'room-d', 'room-d-on', 'loupe', 'loupe-off', 'loupe-d', 'shippo', 'shippo-d']) expect(await size(`${f}.webp`), f).toBe('960×540');
+    for (const f of ['room-edge', 'room-edge-d']) expect(await size(`${f}.webp`), f).toBe('962×542');
+    expect(await size('poster.webp')).toBe('132×132');
+    const sky = readdirSync(`${DIR}/sky`).filter((f) => f.endsWith('.webp')), inside = sky.filter((f) => !f.includes('-out'));
     expect(inside.length).toBe(77);
-    for (const f of inside) expect(size(`sky/${f}`), f).toBe('960×540');
+    for (const f of inside) expect(await size(`sky/${f}`), f).toBe('960×540');
     expect(sky.filter((f) => f.includes('-out')).length, '窗外的天空一套對一套').toBe(inside.length);
+    for (const f of [...sky.filter((x) => x.includes('-out')).map((x) => `sky/${x}`), ...['d', 'k', 'n', 'sash-d', 'sash-n', 'frame-d', 'frame-n'].map((x) => `window-${x}.webp`)]) expect(await size(f), f).toBe('960×800');
   });
 
   test('三塊畫布的格數是座標的兩倍, 都畫了東西', async ({ page }) => {

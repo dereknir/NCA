@@ -1,6 +1,6 @@
 ---
 /**
- * 首頁的房間: 2005 年我的房間 (/img/room/room*.png, 960×540 的像素畫; 原檔不進 repo)。
+ * 首頁的房間: 2005 年我的房間 (/img/room/room*.webp, 960×540 的像素畫; 原檔不進 repo)。
  * 首頁就只有這間房間, 房間裡的東西就是網站的入口; 座標全部用 480×270 的單位寫 (一個單位是圖上兩格), 螢幕上的大小交給 /js/room.js 算倍率。
  * 熱區疊的順序有意義: 後面的蓋在前面上面 (月亮、望遠鏡在窗戶上; 桌面資料夾在電腦上; しっぽ在軟木板上)。
  * 名牌只寫點了會去哪, 東西本身是什麼看圖就知道。
@@ -9,8 +9,8 @@
  * 凌晨 2:47 那一分鐘是原本那片夜空 (前後一小時慢慢接回去)。
  * 用哪幾張由下面那段 script 在畫面出來之前決定 (網址放進 --rm-room 這些 CSS 變數), 之後 room.js 每隔一陣子再看一次。
  * 海報 (今日の一曲的封面)、月曆 (這個月、今天、下一場)、書櫃上的鬧鐘 (現在幾點) 是 room.js 畫在 canvas 上的,
- * 一格跟圖的一格一樣大; 圖上那三塊留著乾淨的底。今天的歌沒有封面時貼 /img/room/poster.png。
- * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫 (/img/room/window-*.png, 480×400);
+ * 一格跟圖的一格一樣大; 圖上那三塊留著乾淨的底。今天的歌沒有封面時貼 /img/room/poster.webp。
+ * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫 (/img/room/window-*.webp, 960×800; 座標用 480×400 的單位);
  * 每次打開網站演一次 (sessionStorage), 把窗拉開才進來, 所以房間裡的窗是開著的。
  */
 import { getCollection } from 'astro:content';
@@ -27,7 +27,7 @@ const SPOTS: Spot[] = [
   { k: 'cabinet', sub: '歌詞索引', x: 22, y: 202, w: 86, h: 66, href: '/kwic/' },
   { k: 'drawer', sub: '小物ガチャ', x: 121, y: 223, w: 82, h: 20, href: '/gacha/' },
   { k: 'phone', sub: 'N247i', x: 230, y: 176, w: 24, h: 32, act: 'phone' },
-  { k: 'loupe', sub: '本週 NCA', x: 206, y: 166, w: 24, h: 42, act: 'stats' },   // 筆筒裡的放大鏡 (/img/room/loupe*.png)
+  { k: 'loupe', sub: '本週 NCA', x: 206, y: 166, w: 24, h: 42, act: 'stats' },   // 筆筒裡的放大鏡 (/img/room/loupe*.webp)
   { k: 'crt', sub: '指令列', x: 258, y: 118, w: 98, h: 88, act: 'cli' },
   { k: 'about', sub: '關於本站', x: 325, y: 137, w: 16, h: 16, href: '/about' },
   { k: 'how', sub: '運作方式', x: 325, y: 153, w: 16, h: 16, href: '/about/how-nca-works/' },
@@ -95,7 +95,7 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
         return s !== 'd';
       },
       urls(s, lamp, k) {
-        const lit = s === 'd' ? 'd' : 'n', f = n => `/img/room/${n}.png`;   // 傍晚從窗外看, 房間的燈已經開了
+        const lit = s === 'd' ? 'd' : 'n', f = n => `/img/room/${n}.webp`;   // 傍晚從窗外看, 房間的燈已經開了
         return { room: f(ROOM[s][+lamp]), sky: f('sky/' + k), shippo: f(s === 'd' ? 'shippo-d' : 'shippo'), loupe: f(s === 'd' ? 'loupe-d' : lamp ? 'loupe' : 'loupe-off'),
           edge: f(s === 'd' ? 'room-edge-d' : 'room-edge'),
           out: f('window-' + s), outsky: f(`sky/${k}-out`), sash: f('window-sash-' + lit), frame: f('window-frame-' + lit) };
