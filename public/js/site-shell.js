@@ -301,13 +301,16 @@
     // 觸控裝置: N247i 鈕浮在內文上面。往下捲 (在讀) 的時候退到畫面外, 往上捲再回來; 焦點在它身上、指令列開著的時候不退 (樣式那邊擋)
     if (coarse) {
       const top = () => Math.min(Math.max(0, scrollY), Math.max(0, document.documentElement.scrollHeight - innerHeight));   // 夾住 iOS 的回彈
-      let last = top(), turn = last, shy = false;
-      // 工具頁 (扭蛋機、歌詞索引) 一打開, 左下角可能就是操作區 (扭蛋機的「今天還能抽」那一列): 停在頁首會蓋到字或按鈕的話, 在頁首就不出來
+      let last = top(), turn = last;
+      // 停在頁首會蓋到字或按鈕的話, 在頁首就不出來; 往下捲再往上捲照樣會出現。
+      // 看的是按鈕那一塊底下有什麼: 每 8px 取一點, 小到一個字的連結也不會從兩點中間漏掉
       const covers = () => {
         const r = box.getBoundingClientRect(), rg = document.createRange(), seen = new Set();
+        if (!r.width) return false;   // 這一頁不放按鈕
         const over = q => q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom;
-        for (let a = 0; a <= 4; a++) for (let b = 0; b <= 2; b++)
-          for (const el of document.elementsFromPoint(r.left + 1 + (r.width - 2) * a / 4, r.top + 1 + (r.height - 2) * b / 2)) {
+        const nx = Math.ceil(r.width / 8), ny = Math.ceil(r.height / 8);
+        for (let a = 0; a <= nx; a++) for (let b = 0; b <= ny; b++)
+          for (const el of document.elementsFromPoint(r.left + 1 + (r.width - 2) * a / nx, r.top + 1 + (r.height - 2) * b / ny)) {
             if (seen.has(el) || box.contains(el)) continue;
             seen.add(el);
             if (el.matches('a, button, input, select, summary, label, [role=button]')) return true;
@@ -316,19 +319,26 @@
         return false;
       };
       const rest = () => {
-        if (!box.isConnected || top() >= 8 || !document.querySelector('.sh-hero--tool')) return;
-        shy = covers();
-        if (shy) box.dataset.away = ''; else delete box.dataset.away;
+        // 指令列、手機、說明開著的時候, 按鈕底下的不是這一頁的內容, 先不看
+        if (!box.isConnected || top() >= 8 || box.classList.contains('open') || document.querySelector(':modal')) return;
+        if (covers()) box.dataset.away = ''; else delete box.dataset.away;
       };
       requestAnimationFrame(rest);
       addEventListener('load', rest, { signal });
       addEventListener('resize', rest, { signal });
       document.fonts?.ready.then(rest);
+      document.addEventListener('animationend', e => { if (e.target.classList?.contains('fade-in')) rest(); }, { signal });   // 內容淡入時會往上移 20px, 停下來再看一次
+      // 頁面的高度變了 (資料載好、分頁切換、收合展開), 底下的東西就不一樣了。body 有最小高度, 短的頁面裡面變了它不一定跟著變, 所以每一塊都看;
+      // 按鈕自己這塊也在裡面: 指令列關起來的時候會重看一次
+      const ro = new ResizeObserver(rest);
+      for (const el of [document.body, ...document.body.children]) ro.observe(el);
+      signal.addEventListener('abort', () => ro.disconnect());
       addEventListener('scroll', () => {
         const y = top(), dir = Math.sign(y - last);
         if (dir && dir !== Math.sign(last - turn)) turn = last;   // 換方向: 從這裡重新算捲了多遠
-        if (y - turn > 24 || (y < 8 && shy)) box.dataset.away = '';
-        else if (turn - y > 24 || y < 8) delete box.dataset.away;
+        if (y < 8) rest();
+        else if (y - turn > 24) box.dataset.away = '';
+        else if (turn - y > 24) delete box.dataset.away;
         last = y;
       }, { passive: true, signal });
     }

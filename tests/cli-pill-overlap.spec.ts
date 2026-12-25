@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 // 左下角的指令列提示不能蓋到內文: 留白夠才顯示整顆, 不夠縮成一格「/」, 再不夠就藏起來 (按 / 照樣打開)
 const PAGES = ['/about/how-nca-works/', '/translations/nishina-wawon/'];
@@ -31,3 +31,59 @@ for (const path of PAGES) {
     }
   });
 }
+
+// 手機的 N247i 鈕: 停在頁首會蓋到字或按鈕的話先收著, 往下捲收起來, 往上捲出現
+const under = (page: Page) => page.evaluate(() => {
+  const box = document.querySelector('.sh-cli')!, r = box.getBoundingClientRect(), rg = document.createRange(), hits: string[] = [];
+  const over = (q: DOMRect) => Math.min(q.right, r.right) - Math.max(q.left, r.left) >= 1 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) >= 1;
+  const shown = (el: Element) => !box.contains(el) && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const walk = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.nodeValue!.trim() || !shown(n.parentElement!)) continue;
+    rg.selectNodeContents(n);
+    if ([...rg.getClientRects()].some(over)) hits.push(n.nodeValue!.trim().slice(0, 20));
+  }
+  for (const el of document.querySelectorAll('main :is(a, button, input, select, summary, label)')) if (shown(el) && over(el.getBoundingClientRect())) hits.push(el.tagName);
+  return hits;
+});
+const away = (page: Page) => page.evaluate(() => 'away' in document.querySelector<HTMLElement>('.sh-cli')!.dataset);
+const scrollBy = async (page: Page, dy: number, times: number) => {
+  for (let i = 0; i < times; i++) { await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), dy); await page.waitForTimeout(40); }
+};
+
+for (const [w, h] of [[390, 844], [360, 740]]) {
+  for (const path of ['/translations/', '/translations/nishina-wawon/', '/live/', '/live/full/nishina-plum/', '/setlists/', '/extras/', '/about/', '/gacha/']) {
+    test(`N247i 鈕停在頁首不蓋字和按鈕, 往下捲收、往上捲出現 ${path} ${w}×${h}`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, '桌機是指令列提示');
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(path);
+      await expect(page.locator('.sh-cli-pill')).toBeAttached();
+      await page.evaluate(() => document.fonts.ready);
+      await expect.poll(async () => (await away(page)) || (await under(page)).length === 0).toBe(true);
+      if (await page.evaluate(() => document.documentElement.scrollHeight - innerHeight) < 300) return;   // 扭蛋機幾乎一頁就到底
+      await scrollBy(page, 60, 5);
+      expect(await away(page)).toBe(true);
+      await scrollBy(page, -40, 2);
+      expect(await away(page)).toBe(false);
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await expect.poll(async () => (await away(page)) || (await under(page)).length === 0).toBe(true);
+    });
+  }
+}
+
+test('N247i 鈕: 頁面內容變高、變矮時重新判斷; 選單開關不影響', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '桌機是指令列提示');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/translations/tags/ambient/');
+  await expect(page.locator('.sh-cli-pill')).toBeVisible();
+  await expect.poll(() => away(page)).toBe(false);
+  await page.locator('.sh-burger').click();
+  await page.waitForTimeout(400);
+  await page.locator('.sh-burger').click();
+  await page.waitForTimeout(400);
+  expect(await away(page)).toBe(false);
+  await page.evaluate(() => { const d = document.createElement('div'); d.id = 'filler'; d.innerHTML = '<p>歌詞</p>'.repeat(60); document.querySelector('main')!.append(d); });
+  await expect.poll(() => away(page)).toBe(true);
+  await page.evaluate(() => document.getElementById('filler')!.remove());
+  await expect.poll(() => away(page)).toBe(false);
+});

@@ -39,6 +39,14 @@ function breakRoute(page: Page, url: string | RegExp, mode: Mode) {
 }
 const MSG = { abort: '読込に失敗しました', '500': '読込に失敗しました', hang: '応答がありません', notcss: '読込に失敗しました', notjs: '読込に失敗しました' } as const;
 
+// 左下的 N247i 鈕停在頁首會蓋到內文的時候先收著: 往下捲一段再往上捲, 它就出現
+async function phonePill(page: Page) {
+  const pill = page.locator('.sh-cli-pill');
+  await expect(pill).toBeAttached();
+  for (const top of [120, 240, 180]) { await page.evaluate((t) => scrollTo({ top: t, behavior: 'instant' }), top); await page.waitForTimeout(60); }
+  await expect(page.locator('.sh-cli:not([data-away])')).toHaveCount(1);
+  return pill;
+}
 const phone = (page: Page) => page.locator('.rm-pick .n2');
 const onView = (page: Page) => page.locator('.rm-pick .n2-view.on');
 const softL = (page: Page) => page.locator('.rm-pick [data-k="L"]');
@@ -169,7 +177,7 @@ test('手機: 左下 N247i 鈕 → MENU → 着うた, 歌單抓不到時一樣�
   const errors = watchErrors(page);
   const st = breakRoute(page, UTA, 'abort');
   await page.goto('/translations/');
-  await page.locator('.sh-cli-pill').click();
+  await (await phonePill(page)).click();
   const ov = page.locator('.n2-overlay');
   await expect(ov.locator('.n2-view.on')).toHaveAttribute('data-v', 'menu');
   await ov.locator('.n2-menu a').first().click();   // 第 1 格 (着うた) 一開始就是選著的, 點一下就打開
@@ -189,7 +197,7 @@ test('手機: N247i 的程式卡住 → 8 秒後退回指令列; 之後再按會
   await page.clock.install();
   const st = breakRoute(page, PHONE_JS, 'hang');
   await page.goto('/translations/');
-  const pill = page.locator('.sh-cli-pill');
+  const pill = await phonePill(page);
   await pill.click();
   await expect.poll(() => st.asked).toBe(1);
   await page.clock.runFor(HANG);
@@ -211,7 +219,7 @@ test('手機: N247i 還在載的時候連按兩下左下鈕 → 載好只開一�
   let asked = 0;
   await page.route(PHONE_JS, async (route) => { asked++; await held; await route.continue(); });
   await page.goto('/translations/');
-  const pill = page.locator('.sh-cli-pill');
+  const pill = await phonePill(page);
   await pill.click();
   await expect.poll(() => asked).toBe(1);
   await pill.click();
@@ -230,7 +238,7 @@ for (const mode of ['abort', '500', 'hang'] as Mode[]) {
     if (mode === 'hang') await page.clock.install();
     const st = breakRoute(page, PHONE_CSS, mode);
     await page.goto('/translations/');
-    const pill = page.locator('.sh-cli-pill');
+    const pill = await phonePill(page);
     await pill.click();
     await expect.poll(() => st.asked).toBe(1);
     if (mode === 'hang') await page.clock.runFor(HANG);
@@ -310,7 +318,7 @@ test('手機: N247i 的程式回 200 但是空的 → 退回指令列; 放行後
   const errors = watchErrors(page);
   const st = breakRoute(page, PHONE_JS, 'notjs');
   await page.goto('/translations/');
-  const pill = page.locator('.sh-cli-pill');
+  const pill = await phonePill(page);
   await pill.click();
   await expect.poll(() => st.asked).toBe(1);
   await expect(page.locator('.sh-cli')).toHaveClass(/open/);
@@ -329,7 +337,7 @@ test('手機: N247i 的樣式回 200 但不是樣式 → 不開沒排版的手�
   const errors = watchErrors(page);
   const st = breakRoute(page, PHONE_CSS, 'notcss');
   await page.goto('/translations/');
-  const pill = page.locator('.sh-cli-pill');
+  const pill = await phonePill(page);
   await pill.click();
   await expect.poll(() => st.asked).toBe(1);
   await expect(page.locator('.sh-cli')).toHaveClass(/open/);
