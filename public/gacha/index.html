@@ -79,7 +79,8 @@
   .info h2{font-size:24px;line-height:32px;font-weight:400;letter-spacing:2px}
   .info .song{font-size:12px;color:var(--dim)}
   .info .line{font-size:12px;line-height:20px;border-left:2px solid var(--line);padding:2px 0 2px 10px;text-align:left}
-  .info .line span{display:block}
+  /* 每行差不多長, 最後一行不會只剩一兩個字 */
+  .info .line span{display:block;text-wrap:balance}
   .info .line span+span{color:var(--dim)}
   .info .line .lbl{color:var(--gold)}
   .info .line .lbl+span{color:var(--text)}
