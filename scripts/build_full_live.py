@@ -17,7 +17,10 @@ build_full_live.py — 完整 Live 的素材 → src/data/full_live.json
   data/full_live_vocals.json     人聲分離量到的起音 / 唱完時間 (scripts/full_live_vocals.py), 決定切點用
   data/full_live_timeline.json   照原版時間軸接好的段落 (scripts/experiments/live_timeline/tl_export.py; → songs[].tl):
                                  切點對過拍、補上前奏 / 間奏 / 尾奏。網站的排法跟它算的時候一樣才會採用 (fullLive.ts 的 plan())
+  data/partial_live_timeline.json、data/partial_live_vocals.json
+                                 未完 Live (湊不齊的歌用錄音室版當底) 的接法和切點 (scripts/experiments/partial_live)
 寫:
+  src/data/partial_live.json     { songs: { id: { ref, at, wait, no, vocals, tl } } }: 上面兩個併成一份, 欄位說明見 src/lib/partialLive.ts
   src/data/full_live.json        { songs: [{ id, title, lines, L, shorts }] }
     L       每句大概多長 (秒): 只用 live 量 (同一支 short 相鄰兩句的時間差取中位數),
             錄音室版速度不同不拿來算; 量不到的句子用整首的中位數
@@ -43,6 +46,9 @@ OVERRIDES = ROOT / "data" / "full_live_overrides.json"
 VOCALS = ROOT / "data" / "full_live_vocals.json"
 TIMELINE = ROOT / "data" / "full_live_timeline.json"
 OUT = ROOT / "src" / "data" / "full_live.json"
+PARTIAL_TL = ROOT / "data" / "partial_live_timeline.json"
+PARTIAL_VOCALS = ROOT / "data" / "partial_live_vocals.json"
+PARTIAL_OUT = ROOT / "src" / "data" / "partial_live.json"
 
 
 def clean_title(t: str) -> str:
@@ -59,6 +65,24 @@ def line_lengths(n: int, live: list[dict]) -> list[float]:
             found[l] = statistics.median(ds)
     fallback = statistics.median(found.values()) if found else 4.0
     return [round(found.get(l, fallback), 2) for l in range(n)]
+
+
+def build_partial():
+    """未完 Live: 完整 Live 的素材之外多出來的資料 (錄音室版是哪支、每句的時間、接好的段落)"""
+    if not PARTIAL_TL.exists():
+        return
+    vocals = json.loads(PARTIAL_VOCALS.read_text(encoding="utf-8")) if PARTIAL_VOCALS.exists() else {}
+    out = {}
+    for sid, s in sorted(json.loads(PARTIAL_TL.read_text(encoding="utf-8"))["songs"].items()):
+        x = {k: s[k] for k in ("ref", "at", "wait", "no") if s.get(k)}
+        cut = {v: {k: c[k] for k in ("on", "tail") if c.get(k)} for v, c in vocals.get(sid, {}).items()}
+        if cut:
+            x["vocals"] = cut
+        if s.get("segs"):
+            x["tl"] = {k: s[k] for k in ("base", "segs", "src") if s.get(k)}
+        out[sid] = x
+    PARTIAL_OUT.write_text(json.dumps({"songs": out}, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"✓ {PARTIAL_OUT.relative_to(ROOT)} ({len(out)} 首)")
 
 
 def main():
@@ -151,6 +175,7 @@ def main():
     songs.sort(key=lambda s: s["id"])
     OUT.write_text(json.dumps({"meta": {"songs": len(songs)}, "songs": songs}, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"✓ {OUT.relative_to(ROOT)} ({len(songs)} 首有 live shorts)")
+    build_partial()
 
 
 if __name__ == "__main__":
