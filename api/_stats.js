@@ -88,7 +88,7 @@ const REF = [
   [/facebook|fb\.com|messenger/i, 'Facebook'], [/youtube|youtu\.be/i, 'YouTube'], [/^google$|google\./i, 'Google'],
   [/bing/i, 'Bing'], [/yahoo/i, 'Yahoo'], [/duckduckgo/i, 'DuckDuckGo'], [/ptt\.cc/i, 'PTT'], [/dcard/i, 'Dcard'],
   [/line\.me|^line$/i, 'LINE'], [/discord/i, 'Discord'], [/reddit/i, 'Reddit'], [/bsky|bluesky/i, 'Bluesky'], [/plurk/i, 'Plurk'],
-  [/^(\(none\)|)$/i, '直接打開'],
+  [/^(\(none\)|)$/i, '直接造訪'],
 ];
 export const refName = (s) => { const n = (s.name || '').trim(); for (const [re, v] of REF) if (re.test(n)) return v; return '其他網站'; };
 

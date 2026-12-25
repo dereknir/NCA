@@ -311,7 +311,7 @@
     lyrics: [{ song: 'nishina-plum', n: 80 }, { song: 'nishina-nekoze', n: 41 }, { song: 'nishina-1999', n: 30 }, { song: 'nishina-u-plus', n: 22 }, { song: 'nishina-inaho', n: 15 }],
     rising: { song: 'nishina-yonagi', now: 12, before: 2 },
     countries: [{ name: '台灣', pct: 71 }, { name: '日本', pct: 12 }, { name: '香港', pct: 8 }, { name: '馬來西亞', pct: 4 }, { name: '美國', pct: 3 }, { name: '其他', pct: 2 }],
-    refs: [{ name: 'X', pct: 38 }, { name: 'Threads', pct: 24 }, { name: 'Google', pct: 17 }, { name: '直接打開', pct: 12 }, { name: 'PTT', pct: 5 }, { name: '其他', pct: 4 }] };
+    refs: [{ name: 'X', pct: 38 }, { name: 'Threads', pct: 24 }, { name: 'Google', pct: 17 }, { name: '直接造訪', pct: 12 }, { name: 'PTT', pct: 5 }, { name: '其他', pct: 4 }] };
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function songItem(id, href, value) {
     const li = el('li'), t = el('span', 't'), a = el('a', null, SONG[id] || id);
