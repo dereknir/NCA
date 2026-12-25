@@ -100,8 +100,9 @@
   .fact{background:var(--panel);border:1px solid var(--line);border-radius:10px;
         padding:8px 14px;font-size:12px;color:var(--dim)}
   .fact b{color:var(--gold);font-size:12px;margin-right:2px}
-  .icsb{font-size:12px;border:1px solid var(--line);border-radius:6px;background:transparent;
-        color:var(--dim);cursor:pointer;padding:1px 7px;margin-left:6px;font-family:inherit}
+  .icsb{display:inline-flex;align-items:center;min-height:24px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:transparent;
+        color:var(--dim);cursor:pointer;padding:0 7px;margin-left:6px;font-family:inherit;vertical-align:middle}
+  .icsb img{display:block;flex:none}
   .icsb:hover{border-color:var(--accent);color:var(--accent)}
   /* 手機單欄: 還沒選縣時不放右欄 (選了才展開在地圖下面), 地圖少留一點邊 */
   @media(max-width:760px){#wrap{grid-template-columns:1fr}#map{padding:8px}#side{min-height:0}#side.idle{display:none}}
@@ -162,7 +163,7 @@
   </div>
 </div>
 <main>
-  <div id="mystats" style="display:inline-block">可標記參加過的場次，紀錄只存在這個瀏覽器。</div><button id="mkcard">🎴 生成參戰卡</button>
+  <div id="mystats" style="display:inline-block">可標記參加過的場次，紀錄只存在這個瀏覽器。</div><button id="mkcard">生成參戰卡</button>
   <div id="cardModal"><div id="cardBox" role="dialog" aria-modal="true" aria-label="參戰卡">
     <canvas id="passCv" width="840" height="630"></canvas>
     <div><button id="passDl">下載 PNG</button> <button id="passClose">關閉</button></div>
@@ -443,7 +444,7 @@ const row = (e, pf) => `<div class="ev">
     <div class="body"><div class="d">${esc(dots(e.event_date || e.date_text))}${pfBtn(pf)}</div>
     <a href="${esc(e.news_url)}" target="_blank" rel="noopener">${esc(e.name)}</a>
     ${e.status ? '<span class="cx">中止</span>' : ''}
-    ${(e.event_date || '') > TODAY ? `<button class="icsb" data-k="${e.event_date}" data-t="${esc(e.name)}" data-u="${esc(e.news_url)}">📅</button>` : ''}</div></div>`;
+    ${(e.event_date || '') > TODAY ? `<button class="icsb" data-k="${e.event_date}" data-t="${esc(e.name)}" data-u="${esc(e.news_url)}" aria-label="加入行事曆" title="加入行事曆"><img src="/icons/px/calendar.svg" width="16" height="16" alt=""></button>` : ''}</div></div>`;
 const oneRow = (e, pf) => `<div class="ev">
     <button class="stx${stopStamped(e) ? ' on' : ''}" data-stop="${esc(stopKey(e))}"${visited['oneman:' + e.tn] && !visited[stopKey(e)] ? ' title="已在公演史標記整場"' : ''}>${stopStamped(e) ? '参' : ''}</button>
     <div class="body"><div class="d">${esc(dots(e.date))}${pfBtn(pf)}・${esc(e.venue)}</div>

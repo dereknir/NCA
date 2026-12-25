@@ -72,8 +72,9 @@
   #q{background:var(--panel);border:1px solid var(--line);border-radius:99px;color:var(--text);
         padding:8px 16px;font-size:16px;font-family:inherit;width:min(320px,100%);margin-top:14px}
   #q:focus{outline:none;border-color:var(--accent)}
-  .ics{font-size:12px;border:1px solid var(--line);border-radius:6px;background:transparent;
-        color:var(--dim);cursor:pointer;padding:2px 8px;margin-left:8px;font-family:inherit;vertical-align:1px}
+  .ics{display:inline-flex;align-items:center;gap:6px;min-height:24px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:transparent;
+        color:var(--dim);cursor:pointer;padding:0 8px;margin-left:8px;font-family:inherit;vertical-align:middle;position:relative;top:-2px}
+  .ics img{display:block;flex:none}
   .ics:hover{border-color:var(--accent);color:var(--accent)}
   .sbadge{font-size:12px;border:1px solid var(--c-LIVE);color:var(--c-LIVE);border-radius:4px;
         padding:1px 6px;margin-left:8px;vertical-align:2px;white-space:nowrap}
@@ -243,9 +244,9 @@ function renderNext() {
   const days = Math.ceil((new Date(n._k) - new Date(TODAY)) / 86400000);
   const el = document.getElementById('next');
   el.style.display = 'block';
-  const when = days > 0 ? `還有 <b>${days}</b> 天` : '🔥 <b>就是今天</b>';
+  const when = days > 0 ? `還有 <b>${days}</b> 天` : '<b>就是今天</b>';
   el.innerHTML = `下一場：<b>${esc(n._t.replace(/^【[^】]+】\s*/, '').slice(0, 40))}</b>・${n._k.slice(5).replace('-', '/')}・${when}
-    <button class="ics" data-k="${n._k}" data-t="${esc(n.title)}" data-u="${esc(n.url)}">📅 加入行事曆</button>`;
+    <button class="ics" data-k="${n._k}" data-t="${esc(n.title)}" data-u="${esc(n.url)}"><img src="/icons/px/calendar.svg" width="16" height="16" alt="">加入行事曆</button>`;
 }
 
 function render() {
@@ -283,7 +284,7 @@ function render() {
     const sv = SLOOK[i.url];
     const sbadge = sv ? `<span class="sbadge" title="${esc(sv.name)}">回訪 ${sv.n}/${sv.total}</span>` : '';
     const ics = i._k > TODAY
-      ? `<button class="ics" data-k="${i._k}" data-t="${esc(i.title)}" data-u="${esc(i.url)}">📅</button>` : '';
+      ? `<button class="ics" data-k="${i._k}" data-t="${esc(i.title)}" data-u="${esc(i.url)}" aria-label="加入行事曆" title="加入行事曆"><img src="/icons/px/calendar.svg" width="16" height="16" alt=""></button>` : '';
     el.innerHTML = `<div class="d">${esc(i._d)}</div>
       <div class="t"><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i._t)}</a>${badge}${sbadge}${ics}</div>`;
     yearWrap.appendChild(el);
