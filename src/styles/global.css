@@ -466,7 +466,8 @@ body {
   font-size: 14px;
   letter-spacing: .05em;
 }
-.lyrics-singer { font-size: 12px; }
+/* 誰唱的那一段: 12 格的像素字、直角框 (繼承到的 PX10 放在 12px 筆畫會糊在一起) */
+.lyrics-singer { font: 12px/20px var(--sh-pxja); letter-spacing: 1px; border-radius: 0; }
 
 /* 小字歸位: tailwind text-sm(14px)/text-xs 全壓到 12px 網格點
    (unlayered 蓋 utility layer; 13/14px 在像素網格上會糊) */
