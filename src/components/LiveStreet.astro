@@ -142,7 +142,7 @@ const pic = (n: string) => solo ? { src: img(n) } : { 'data-src': img(n) };     
   .st-solo.playing .st-b img + img { opacity: .42; }        /* 疊在暗窗的那張上面: 只有燈變弱, 牆不變 */
   /* 唱到的那扇窗是播放時才加上去的 */
   .st-on { position: absolute; background-repeat: no-repeat; opacity: 1; transition: opacity .3s; animation: st-on .2s; box-shadow: 0 0 0 1px #f7ecc4; }
-  .st-on.studio { box-shadow: 0 0 0 1px #b6c2e0; }
+  .st-on.studio { box-shadow: 0 0 0 1px #b6c2e0; filter: brightness(.72); }   /* 有些房間本來就是白光: 錄音室版的壓暗一點才分得出來 */
   .st-on.off { opacity: 0; }
   .st-can { cursor: pointer; }
   @keyframes st-on { from { opacity: 0; } }

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { plan, summary, type FLSong } from '../src/lib/fullLive';
-import { liveLines, partialPlan, partialSongs, partialSummary, planOf, playable, type PLExtra, type PLReal, type PLSong } from '../src/lib/partialLive';
+import { liveLines, partialPlan, partialSongs, partialSummary, planOf, playable, usable, type PLExtra, type PLReal, type PLSong } from '../src/lib/partialLive';
 
 // 未完 Live 的資料: 錄音室版當底, 有現場的句子換成現場 shorts (data/partial_live_timeline.json → src/data/partial_live.json)
 const J = (p: string) => JSON.parse(readFileSync(p, 'utf-8'));
@@ -38,7 +38,10 @@ test('完整 Live 的歌走同一個入口, 排法跟原本一樣', () => {
 
 test('可以播的歌: 每一句都有人唱, 接點和音量在範圍內, 總長等於錄音室版有聲音的長度', () => {
   expect(ready.length).toBeGreaterThan(0);
-  for (const s of ready) {
+  // 多審到一支 short 補到錄音室版唱的句子, 算好的接法就過期, 播放改成當場排的 (不算錯); 這裡只列出來, 提醒要重算
+  const stale = ready.filter(s => !usable(s)).map(s => s.id);
+  if (stale.length) console.warn(`接法過期的歌 (播放改用當場排的, 要重跑 partial_live): ${stale.join(', ')}`);
+  for (const s of ready.filter(usable)) {
     const segs = real(s), sum = partialSummary(s);
     expect(segs.length, s.id).toBe(s.tl!.segs.length);
     sungOnce(s, segs);
@@ -56,6 +59,14 @@ test('可以播的歌: 每一句都有人唱, 接點和音量在範圍內, 總�
     if (!OTHER_TEMPO.has(s.id)) expect(Math.abs(sum.duration - (s.ref!.e - s.ref!.s)), s.id).toBeLessThan(2);
     expect(sum.live, s.id).toBe(liveLines(s).filter(Boolean).length);
     expect(s.at!.every((t, i) => !i || t > s.at![i - 1]), `${s.id} 句子時間要遞增`).toBe(true);
+  }
+});
+
+test('當場排的也有音量倍數: 量過的影片照量過的, 新的影片用中間值', () => {
+  for (const s of ready.filter(usable)) {
+    const level = new Map(real(s).map(g => [g.v, g.gain ?? 1])), base = real(s, new Set(), 1);
+    for (const g of base) if (level.has(g.v)) expect(g.gain ?? 1, `${s.id} ${g.v}`).toBe(level.get(g.v));
+    for (const g of base) { expect(g.gain ?? 1, s.id).toBeGreaterThanOrEqual(0.45); expect(g.gain ?? 1, s.id).toBeLessThanOrEqual(1); }
   }
 });
 

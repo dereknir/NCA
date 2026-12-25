@@ -22,6 +22,8 @@ const first = segs0.find(s => !s.gap && !s.studio);
 const coverV = first && !first.gap ? first.v : '';
 // 「YT」連結還沒開播時指向第一段有唱歌的影片 (補的前奏不算)
 const firstSung = segs0.find(s => !s.gap && !s.fill);
+// 還沒開播時舞台左上寫第一段是什麼 (湊不齊的歌可能從錄音室版開始)
+const seg0 = segs0[0], kind0 = seg0 && !seg0.gap && seg0.studio ? seg0.kind : '';
 const ytHref = firstSung && !firstSung.gap ? ytUrl(song, firstSung.v, firstSung.start) : 'https://www.youtube.com/@nishina__official';
 const VOL_STEPS = 10;
 ---
@@ -32,7 +34,7 @@ const VOL_STEPS = 10;
       <!-- 舞台 = 上面一條 OSD (LIVE / CAM / 第幾段) + 影片。YouTube 規定不能在嵌入的播放器上面疊字, 所以 OSD 在影片框外面,
            不壓到 YouTube 自己的標題 / 按鈕。影片名稱不另外寫: Shorts 的播放器自己會顯示 (長片的段落右邊清單有) -->
       <div class="flp-stage" data-stage>
-        <div class="flp-osd"><span class="rec" data-osd-l>LIVE</span><span class="flp-cam" data-osd-c></span><span data-osd-r>— / —</span></div>
+        <div class="flp-osd"><span class:list={[{ rec: !kind0 }]} data-osd-l>{kind0 || 'LIVE'}</span><span class="flp-cam" data-osd-c></span><span data-osd-r>— / —</span></div>
         <div class="flp-screen">
           <div class="flp-cover" data-cover>{coverV && <img src={`https://i.ytimg.com/vi/${coverV}/hqdefault.jpg`} alt="" decoding="async">}</div>
           <div class="flp-pl" data-pl="0" inert><div></div></div>
@@ -284,6 +286,7 @@ const VOL_STEPS = 10;
   const Q = new URLSearchParams(location.search), MOCK = Q.has('mock'), SPEED = MOCK ? +(Q.get('speed') || 1) : 1;
   const COLORS = ['#ff8c69', '#5ca8ff', '#e8c94a', '#46be6e', '#c86ef0', '#60e0d2', '#f064a0', '#ffb347'];
   const FILL_C = '#7d89a8';   // 補的前奏 / 間奏 / 尾奏: 不佔段落顏色 (= --sh-ink3)
+  const LEAD_IN = 1.5;        // 第一句開始前這麼久 (秒) 才亮
   const STUDIO_C = '#b6c2e0'; // 錄音室版唱的段落 (湊不齊的歌才有): 灰的, 跟現場的彩色分得開 (= --sh-ink2)
   const LEAD = 2.5;       // 下一段提早幾秒在背景載入, 載好後停在切入點等
   const XF = 0.12;        // 換段時兩段最多重疊 (交叉淡化) 幾秒 — 只用新段第一句前的換氣, 起音貼著切入點的段不重疊
@@ -1024,7 +1027,9 @@ const VOL_STEPS = 10;
           if (t >= gate - 0.01) { hear(p); gate = null; vol = -1; }
           else if (st === 1 && t < gate - 1 && !gateFix) { gateFix = true; seek(act, gate); }   // 還是從 0 播起了: 拉回切入點一次
         }
-        if (s.fill) setLine(s.from - .5);                  // 補的段落: 沒有歌詞, 停在前後兩句中間
+        // 補的段落: 沒有歌詞, 停在前後兩句中間。湊不齊的歌, 一段的前面可能帶著前奏 / 間奏: 還沒唱到第一句也一樣
+        const early = !!ref && !s.fill && s.cues.length > 0 && t < s.cues[0][1] - LEAD_IN;
+        if (s.fill || early) { setLine(s.from - .5); if (early) root.dispatchEvent(new CustomEvent('flp:line', { detail: -1 })); }
         else {
           let l = s.from;
           for (const [line, ct] of s.cues) if (t >= ct - .1) l = line;

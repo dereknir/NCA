@@ -333,6 +333,25 @@ for (const width of [1440, 1240, 820, 390, 320]) test(`播放頁 ${width} 寬: �
   }
 });
 
+test('播放頁: 一段的前面帶著前奏或間奏, 唱到第一句之前歌詞和窗都不亮; 從錄音室版開始的歌, 播放前舞台就寫錄音室版', async ({ page }) => {
+  const late = canPlay.map(s => ({ s, g: planOf(s).findIndex(g => !g.gap && !!g.studio && !g.fill && g.cues[0][1] - g.start > 6) })).filter(x => x.g >= 0);
+  test.skip(!late.length, '沒有這樣的段落');
+  for (const { s, g } of late) {
+    const seg = planOf(s)[g] as PLReal, first = planOf(s)[0] as PLReal;
+    await open(page, `/live/partial/${s.id}/?mock=1&speed=4`);
+    const label = page.locator('[data-osd-l]');
+    await expect(label, s.id).toHaveText(first.studio ? '錄音室版' : 'LIVE');
+    if (first.studio) await expect(label).not.toHaveClass(/rec/); else await expect(label).toHaveClass(/rec/);
+    await page.locator('[data-start]').click();
+    await page.locator(`.flp-seg[data-i="${g}"]`).click();
+    await expect(page.locator('.st-view')).toHaveClass(/playing/);
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => [document.querySelectorAll('.flp-ln.cur').length, document.querySelectorAll('.st-on:not(.off)').length]), `${s.id} 還沒唱`).toEqual([0, 0]);
+    await expect(page.locator('.st-on:not(.off)'), s.id).toHaveAttribute('data-i', String(seg.from), { timeout: 15000 });
+    await expect(page.locator('.flp-ln.cur')).toHaveAttribute('data-l', String(seg.from));
+  }
+});
+
 test('播放頁: 影片放不出來、空過去的那一句, 窗照樣跟著走 (冷光)', async ({ page }) => {
   test.skip(!song || studioAt < 0, '還沒有能播的歌');
   await open(page, `/live/partial/${song.id}/?mock=1&fail=${segs[studioAt].v}`);

@@ -50,7 +50,7 @@ export const playable = (song: PLSong) => !!song.tl;
 export function partialBase(song: PLSong, bad: Set<string> = new Set(), from = 0): PLSeg[] {
   const live = basePlan({ ...song, tl: undefined, shorts: song.shorts.filter(s => s.live) }, bad, from);
   const { ref, at } = song, n = song.lines.length;
-  if (!ref || !at || bad.has(ref.v)) return live;
+  if (!ref || !at || bad.has(ref.v)) return level(song, live);
   const out: PLSeg[] = [];
   for (const s of live) {
     const prev = out.at(-1);
@@ -64,11 +64,20 @@ export function partialBase(song: PLSong, bad: Set<string> = new Set(), from = 0
     s.end = s.safe = s.to === n - 1 ? ref.e : at[s.to + 1] - 0.05;
     s.cues = Array.from({ length: s.to - s.from + 1 }, (_, d) => [s.from + d, at[s.from + d]]);
   }
-  return out;
+  return level(song, out);
+}
+/** 當場排的也照算好的接法量過的音量; 那裡面沒有的影片用其他現場段落的中間值, 不然換段會忽大忽小 */
+function level({ tl, ref }: PLSong, segs: PLSeg[]): PLSeg[] {
+  const db = new Map((tl?.segs ?? []).map(t => [t.v, t.g ?? 0]));
+  const live = [...db].filter(([v]) => v !== ref?.v).map(([, g]) => g).sort((a, b) => a - b), mid = live[live.length >> 1] ?? 0;
+  return segs.map(s => {
+    const g = s.gap ? 0 : db.get(s.v) ?? mid;
+    return g ? { ...s, gain: +(10 ** (g / 20)).toFixed(3) } as PLReal : s;
+  });
 }
 
 /** 算好的接法現在還能不能用: 每一段的影片都還在、標記還涵蓋那幾句; 沒有新的 shorts 補到錄音室版唱的句子 */
-function usable(song: PLSong): boolean {
+export function usable(song: PLSong): boolean {
   const { tl, ref } = song;
   if (!tl || !ref) return false;
   const known = new Set(tl.known), studio = new Set<number>();
