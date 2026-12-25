@@ -318,4 +318,5 @@ if __name__ == '__main__':
         with lock():
             tl = J(TL, {'songs': {}}); voc = J(VOC, {}); t = tl['songs'][sid]; used = {b[0] for b in q['base']}
             t['base'], t['segs'] = q['base'], q['segs']; t['known'] = sorted(x['v'] for x in fl[sid]['shorts'] if x['live'])
+            t.pop('hold', None); t.update({'hold': True} if AL.SONGS[sid].get('hold') else {})
             voc[sid] = {v: M['cut'][v] for v in sorted(used & set(M['cut']))}; save(VOC, voc); save_tl(tl); rebuild()

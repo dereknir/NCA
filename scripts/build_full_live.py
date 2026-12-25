@@ -78,7 +78,7 @@ def build_partial():
         cut = {v: {k: c[k] for k in ("on", "tail") if c.get(k)} for v, c in vocals.get(sid, {}).items()}
         if cut:
             x["vocals"] = cut
-        if s.get("segs"):
+        if s.get("segs") and not s.get("hold"):   # hold: 接好了但先不開放播, 只顯示進度 (songs.json)
             x["tl"] = {k: s[k] for k in ("base", "segs", "src", "known") if s.get(k)}
         out[sid] = x
     PARTIAL_OUT.write_text(json.dumps({"songs": out}, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -30,7 +30,7 @@ def save_tl(tl):
     """每段一行, 差異才看得懂"""
     out = ['{', f'  "_doc": {json.dumps(DOC, ensure_ascii=False)},', '  "songs": {']; ids = sorted(tl['songs'])
     for k, sid in enumerate(ids):
-        s = tl['songs'][sid]; rows = [f'      "{f}": {D(s[f])}' for f in ('ref', 'at', 'wait', 'no', 'known', 'base', 'src') if s.get(f)]
+        s = tl['songs'][sid]; rows = [f'      "{f}": {D(s[f])}' for f in ('hold', 'ref', 'at', 'wait', 'no', 'known', 'base', 'src') if s.get(f)]
         if s.get('segs'): rows.append('      "segs": [\n' + ',\n'.join('        ' + D(g) for g in s['segs']) + '\n      ]')
         out += [f'    {json.dumps(sid)}: {{', ',\n'.join(rows), '    }' + (',' if k < len(ids) - 1 else '')]
     TL.write_text('\n'.join(out + ['  }', '}']) + '\n', encoding='utf-8')
