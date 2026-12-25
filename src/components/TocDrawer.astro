@@ -248,7 +248,8 @@
 
       function open(modal) {
         if (drawer.open) drawer.close();
-        if (modal) drawer.showModal(); else drawer.show();
+        if (modal) drawer.showModal();
+        else { drawer.inert = true; drawer.show(); drawer.inert = false; }   // show() 會把焦點移到側欄的第一顆按鈕; 開的那一刻先設成 inert, 焦點就留在頁面
         btn.setAttribute('aria-expanded', 'true');
         try { localStorage.setItem('nca-toc-open', '1'); } catch (e) {}
         if (modal) { var cur = list.querySelector('[aria-current="true"]') || list.querySelector('a'); if (cur) cur.focus(); }

@@ -68,6 +68,23 @@ test('#1 寬螢幕記住打開的目錄側欄: 點得到側欄的連結與關閉
   await expect(page).toHaveURL(/#/);
 });
 
+test('寬螢幕還原目錄側欄: 焦點留在頁面, 空白鍵照樣往下捲, 側欄不會關掉', async ({ page, isMobile }) => {
+  test.skip(isMobile, '側欄只在寬螢幕還原');
+  await page.setViewportSize({ width: 1600, height: 800 });
+  await page.addInitScript(() => { try { localStorage.setItem('nca-toc-open', '1'); } catch (e) {} });
+  await page.goto(SONG);
+  const drawer = page.locator('#toc-drawer');
+  await expect(drawer).toHaveAttribute('open', '');
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await page.keyboard.press('Space');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  await expect(drawer).toHaveAttribute('open', '');
+  // 自己按目錄鈕打開的時候, 焦點照舊進到目錄裡
+  await drawer.locator('.toc-close').click();
+  await page.locator('.toc-btn').click();
+  await expect(drawer.locator('.toc-item:focus')).toHaveCount(1);
+});
+
 test('#2 有 shorts 的歌: 只看歌詞 (H) 會把 shorts 架藏起來', async ({ page }) => {
   await page.goto(SONG);
   await expect(page.locator('.lyr-modes')).toBeVisible();
