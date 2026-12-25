@@ -54,9 +54,9 @@ for (const url of ['/about/', '/translations/nishina-wawon/']) {
   });
 }
 
-// 歌詞頁舞台 YouTube 出錯時的「到 YouTube 觀看」紅色膠囊: 白字壓在半透明紅底上, 紅底底下又是半透明黑幕。
-// 以前 rgba(239,68,68,.9) 疊上去只有 4.49:1, 差一點點沒到 4.5; 滑過去的實心 #ef4444 更只有 3.8:1。
-// 所以這裡把每一層半透明背景由下往上一層一層疊起來, 算出真正看到的底色, 不能只看第一個不透明的祖先。
+// 歌詞頁舞台 YouTube 出錯時的「到 YouTube 觀看」按鈕: 底色是這一頁的行星色, 字是深色。
+// 行星色每一組不一樣, 舞台裡也有半透明的底, 所以把每一層半透明背景由下往上一層一層疊起來,
+// 算出真正看到的底色, 不能只看第一個不透明的祖先。
 // pseudo 給 '::after' 之類的: 最上面那層用偽元素自己的底色跟字色, 再往下疊元素本身跟祖先
 async function composited(page: Page, sel: string, pseudo: string | null = null) {
   return page.locator(sel).first().evaluate((el, pseudo) => {
