@@ -1,21 +1,78 @@
 {
-  "nishina-1999": "dc3cf8331af055dc",
-  "nishina-ainikoi": "3d1e149ec241eb00",
-  "nishina-bugs": "5af92b08c355460e",
-  "nishina-centi": "ee768c6a2e1d1a69",
-  "nishina-cranberry-jam": "f31d4b285ba8333e",
-  "nishina-darling": "23a3628dba3d720a",
-  "nishina-haru-ichiban": "0c7b0efcd07343ea",
-  "nishina-heavy-smoke": "92d995bcd06c965e",
-  "nishina-its-a-piece-of-cake": "a09d918986d288ff",
-  "nishina-kedamono-no-friends": "32b6fb2b6f13a9ad",
-  "nishina-mashiro": "bcb59f6824c4d5be",
-  "nishina-plum": "bfca412606e2451a",
-  "nishina-rendezvous": "16af56d912171327",
-  "nishina-seiran-yuuei": "511ddb7b5eefcbe9",
-  "nishina-tokyo-marble": "c5d317f281da1dd4",
-  "nishina-toumei-na-kuro": "c039552aa3d7596a",
-  "nishina-u-plus": "1364d12f23632f2c",
-  "nishina-yakan-hikou": "f87e5b628ae857cb",
-  "nishina-yoru-ni-natte": "96742f5bcbfe01ab"
+  "nishina-1999": {
+    "inputs": "4ba3bd469de81696",
+    "tiles": "8a18976beabe6c1c"
+  },
+  "nishina-ainikoi": {
+    "inputs": "7f32878da7f3cec6",
+    "tiles": "6c397930de0b27a8"
+  },
+  "nishina-bugs": {
+    "inputs": "641c2ecaefa5315c",
+    "tiles": "607f646e1bef8dd5"
+  },
+  "nishina-centi": {
+    "inputs": "39a1496f45ef77b8",
+    "tiles": "7aef7e4a4b37e87d"
+  },
+  "nishina-cranberry-jam": {
+    "inputs": "da103cf36b4a118c",
+    "tiles": "67cbe18c2eb8bd98"
+  },
+  "nishina-darling": {
+    "inputs": "8200a0eb62e29bbc",
+    "tiles": "a48cd33d4da519c6"
+  },
+  "nishina-haru-ichiban": {
+    "inputs": "8c013e2876854974",
+    "tiles": "b30756346b50f665"
+  },
+  "nishina-heavy-smoke": {
+    "inputs": "c352a8778f0e71a4",
+    "tiles": "b32718211ca652d0"
+  },
+  "nishina-its-a-piece-of-cake": {
+    "inputs": "2e82fd9ecca4a91c",
+    "tiles": "0b253bb2e74dfd76"
+  },
+  "nishina-kedamono-no-friends": {
+    "inputs": "45189b12512451eb",
+    "tiles": "bc4efbf7910111fd"
+  },
+  "nishina-mashiro": {
+    "inputs": "cad98dd8ecb6668c",
+    "tiles": "a562e8c15796e5d3"
+  },
+  "nishina-plum": {
+    "inputs": "a55122b1491a0ac4",
+    "tiles": "5b4716cfc8e92e50"
+  },
+  "nishina-rendezvous": {
+    "inputs": "ae9b9ec00f719575",
+    "tiles": "5abd5de7978e9841"
+  },
+  "nishina-seiran-yuuei": {
+    "inputs": "8d68bd977cd6f20a",
+    "tiles": "36f3cf70c6a0137a"
+  },
+  "nishina-tokyo-marble": {
+    "inputs": "4320c5a72d4da5ca",
+    "tiles": "6bc0abd23f0cecc4"
+  },
+  "nishina-toumei-na-kuro": {
+    "inputs": "916c002f56d8ae57",
+    "tiles": "ef4dba9fe6982093"
+  },
+  "nishina-u-plus": {
+    "inputs": "845f1e46e4438245",
+    "tiles": "6c7307825ea7edaf"
+  },
+  "nishina-yakan-hikou": {
+    "inputs": "5e2ebd8b2ab553d7",
+    "tiles": "89239ba2a66fe687"
+  },
+  "nishina-yoru-ni-natte": {
+    "inputs": "01698d4faabf3dcb",
+    "tiles": "32476a5489d610e0"
+  }
 }

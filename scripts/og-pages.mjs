@@ -7,7 +7,8 @@
  *   → public/og/year-<年>.png   年度回顧 (數字跟 /year/<年>/ 同一份資料算)
  *   → public/images/about/how-nca-works.png   運作方式頁: 標題 + 七個步驟的圖示
  *   → public/og/live-full/<id>.jpg  完整 Live: 底片條, 每一格是用到的一段現場畫面 (畫法在 og-live.mjs, 不是像素風)
- *     只重畫完整 Live:  node scripts/og-pages.mjs full   (只畫有變的; full_live.json 重產的那幾支 workflow 會自己跑)
+ *     只重畫完整 Live:  node scripts/og-pages.mjs full   (只畫有變的、畫面齊的; 畫面只在本機, GitHub 上不重畫,
+ *     full_live.json 重產的那幾支 workflow 只提醒哪幾首過期)
  * 新增歌曲、改歌名或第一句歌詞後重跑; 不帶參數就全部重畫。
  * 歌曲頁 (translations/[id].astro) 有圖就用, 沒有就退回封面。
  */

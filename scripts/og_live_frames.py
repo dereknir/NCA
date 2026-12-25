@@ -2,7 +2,7 @@
 """
 og_live_frames.py — 完整 Live 分享圖 (底片條) 每一格要用的畫面: 在那一段影片裡挑「有完整人臉」的一幀
 
-本機跑 (要連 YouTube、要 opencv; CI 不跑這支):
+本機跑 (要連 YouTube、要 opencv; CI 不跑這支, 挑好的畫面也只留在本機, 不進 repo):
     pip install opencv-python-headless
     python scripts/og_live_frames.py            只處理還沒挑過的段落
     python scripts/og_live_frames.py --retry    上次沒找到臉的也再找一次
@@ -10,7 +10,7 @@ og_live_frames.py — 完整 Live 分享圖 (底片條) 每一格要用的畫面
     python scripts/og_live_frames.py --check    不下載, 只列出現有的畫面裡太暗、有黑邊的 (後面是它們的 key)
     python scripts/og_live_frames.py --keys fbO_LaVBwEk_0 …   指定的這幾格重挑, 不管之前挑過沒有
                                                               後面加 @秒數 就用影片那一秒的畫面 (挑出來的不好時自己指定)
-跑完接著:  node scripts/og-pages.mjs full      (畫面有換的那幾張卡會重畫)
+跑完接著:  node scripts/og-pages.mjs full      (畫面有換的那幾張卡會重畫, 再 commit public/og/live-full/ 跟 data/og_live_cards.json)
 
 做法: 每一段用 yt-dlp 只下載那一段 (不是整支影片), 每半秒取一張, 用 YuNet 找人臉;
   臉框跟五個特徵點 (雙眼、鼻尖、兩個嘴角) 都在畫面內、臉寬至少佔畫面 7% 才算「完整人臉」,
@@ -18,9 +18,10 @@ og_live_frames.py — 完整 Live 分享圖 (底片條) 每一格要用的畫面
   橫式影片放進直式 short 會有上下黑邊 (有時印著歌詞): 先把黑邊切掉再找臉、再裁。
   裁好的那一格太暗 (縮成圖卡只剩一塊黑) 的不要, 往下找下一張; 整段都太暗就連前後各 30 秒一起找。
   找不到臉 (MV 插畫、全景遠拍、歌詞字卡) 的改用那一段裡最亮、對比最高的一幀 (index.json 記 src: frame),
-  記 tried, 下次不再重找; 自己指定秒數的記 at, --retry 也不會動它。
+  記 tried, 下次不再重找; 自己指定秒數的記 at, --retry 也不會動它。檔案不見了的都會重挑。
+  連最亮的一幀都沒有 (整段全黑) 的記 src: thumb, 重畫分享圖時改抓影片縮圖。
 
-Writes: data/og_live_frames/<影片 id>_<開始秒數>.jpg、data/og_live_frames/index.json
+Writes: data/og_live_frames/<影片 id>_<開始秒數>.jpg、data/og_live_frames/index.json (gitignored)
 暫存: og_cache/ (gitignored; 模型檔跟下載的影片片段)
 """
 import argparse
@@ -239,12 +240,13 @@ def main():
                 todo.append(s)
             continue
         e = index.get(s["key"], {})
-        if "at" in e:      # 自己指定過秒數的不重找
+        have = (FRAMES / f"{s['key']}.jpg").exists()
+        if have and ("at" in e or e.get("src") == "face"):      # 自己指定過秒數的不重找
             continue
-        if e.get("src") == "face" and (FRAMES / f"{s['key']}.jpg").exists():
+        if e.get("tried") and (have or e.get("src") == "thumb") and not args.retry:
             continue
-        if e.get("tried") and not args.retry:
-            continue
+        if "at" in e:      # 檔案不見了: 照上次指定的秒數再拿一次
+            at[s["key"]] = e["at"]
         todo.append(s)
     print(f"要挑畫面的段落: {len(todo)}", flush=True)
 
@@ -272,7 +274,7 @@ def main():
             tile = brightest(frames, cv2)
             if tile is None:
                 index[s["key"]] = {**index.get(s["key"], {"src": "thumb"}), "tried": True}
-                print(f"[{n}/{len(todo)}] {s['id']} {s['key']}: 沒有可用的畫面, 維持影片縮圖", flush=True)
+                print(f"[{n}/{len(todo)}] {s['id']} {s['key']}: 沒有可用的畫面, 重畫分享圖時用影片縮圖", flush=True)
             else:
                 cv2.imwrite(str(FRAMES / f"{s['key']}.jpg"), tile, [cv2.IMWRITE_JPEG_QUALITY, 88])
                 index[s["key"]] = {"src": "frame", "tried": True}

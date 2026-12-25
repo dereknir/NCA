@@ -5,21 +5,29 @@
  *   node scripts/og-pages.mjs full --force    全部重畫
  *   node scripts/og-pages.mjs full --no-frames  不放影片畫面, 每一格改用封面 (權利人不同意放畫面時用這個)
  *   node scripts/og-live.mjs --segments       印出每一段要用的畫面 (scripts/og_live_frames.py 讀這個)
+ *   node scripts/og-live.mjs --stale          不畫, 只印一行: 哪幾首的圖過期或還沒有 (不用 npm ci, workflow 跑這個)
  *
- * 每一格的畫面: data/og_live_frames/<影片 id>_<那一段開始的秒數>.jpg
- *   - scripts/og_live_frames.py (本機跑, 要 opencv) 在那一段影片裡挑「有完整人臉」的一幀, 以臉為中心裁好;
- *     沒有人臉的 (MV 插畫、遠景) 用那一段最亮的一幀
- *   - 還沒挑過的, 這支先抓 YouTube 的影片縮圖頂著 (index.json 記 src: 'thumb'), 之後本機跑挑圖時會換掉
- * 畫面檔跟著 repo 走, 所以 CI 不用連 YouTube 也畫得出一樣的圖。
- * 哪幾張要重畫看 data/og_live_cards.json 記的輸入雜湊; 不比對 jpg 本身 (不同機器壓出來的位元組不會一樣)。
+ * 每一格的畫面: data/og_live_frames/<影片 id>_<那一段開始的秒數>.jpg, 只放在本機 (gitignored)
+ *   - scripts/og_live_frames.py (要 opencv) 在那一段影片裡挑「有完整人臉」的一幀, 以臉為中心裁好;
+ *     沒有人臉的 (MV 插畫、遠景) 用那一段最亮的一幀; 整段都沒有可用畫面的 (index.json 記 src: 'thumb'),
+ *     這支改抓那支影片的縮圖
+ *   - 畫面不齊的歌不畫, 現有的圖留著不動; 資料夾是空的就一張都不重畫。還沒有圖的歌, 頁面先用歌曲卡
+ * 畫好的圖 (public/og/live-full/) 跟著 repo 走, GitHub 上不重畫。
+ * 哪幾張要重畫看 data/og_live_cards.json, 每首記兩個雜湊: inputs = 版面版本、歌名、用了哪幾段 (沒有畫面檔也算得出來,
+ * --stale 比這個); tiles = 每一格的畫面。不比對 jpg 本身 (不同機器壓出來的位元組不會一樣)。
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import sharp from 'sharp';
-import satori from 'satori';
-import { Resvg } from '@resvg/resvg-js';
+
+// 要畫圖才載入: --stale、--segments 在沒有 node_modules 的地方也能跑
+let sharp, satori, Resvg;
+async function loadDrawing() {
+  sharp ??= (await import('sharp')).default;
+  satori ??= (await import('satori')).default;
+  Resvg ??= (await import('@resvg/resvg-js')).Resvg;
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FRAMES = path.join(ROOT, 'data/og_live_frames');
@@ -73,7 +81,7 @@ const h = (type, style, ...children) => ({ type, props: { style: { display: 'fle
 const img = (buf, style) => ({ type: 'img', props: { src: `data:image/jpeg;base64,${buf.toString('base64')}`, style } });
 const svg = (size, d, attrs, style) => ({ type: 'svg', props: { width: size, height: size, viewBox: '0 0 24 24', style, children: { type: 'path', props: { d, ...attrs } } } });
 
-/** 還沒挑過畫面的那一段: 先用影片縮圖 (直式的 shorts 縮圖; 長影片沒有直式的就拿橫式的) */
+/** 挑過但沒有可用畫面的那一段: 用影片縮圖 (直式的 shorts 縮圖; 長影片沒有直式的就拿橫式的) */
 async function thumbFor(seg) {
   for (const kind of ['oar2', 'hq720']) {
     const r = await fetch(`https://i.ytimg.com/vi/${seg.v}/${kind}.jpg`).catch(() => null);
@@ -111,57 +119,79 @@ async function card(song, tiles, fontData) {
   return sharp(png).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
 }
 
-export async function fullLive({ force = false, noFrames = false } = {}) {
-  mkdirSync(FRAMES, { recursive: true });
-  mkdirSync(OUT, { recursive: true });
-  const index = readJson(INDEX, {}), cards = readJson(CARDS, {});
+const sha = v => createHash('sha256').update(v).digest('hex');
+const short = v => sha(JSON.stringify(v)).slice(0, 16);
+const inputsOf = song => short([DESIGN, song.title, song.segs.map(frameKey)]);
+const REDRAW = 'python scripts/og_live_frames.py, 再 node scripts/og-pages.mjs full';
+
+/** 過期的圖: 還沒畫過的歌、畫的時候用的段落 / 歌名 / 版面跟現在不同的、已經接不完的歌留下來的 */
+export async function staleCards({ cardsFile = CARDS, outDir = OUT } = {}) {
+  const cards = readJson(cardsFile, {}), list = await songs(), ids = new Set(list.map(s => s.id));
+  const jpgs = existsSync(outDir) ? readdirSync(outDir).filter(f => f.endsWith('.jpg')).map(f => f.slice(0, -4)) : [];
+  return {
+    total: list.length,
+    missing: list.filter(s => !jpgs.includes(s.id)).map(s => s.id),
+    outdated: list.filter(s => jpgs.includes(s.id) && cards[s.id]?.inputs !== inputsOf(s)).map(s => s.id),
+    orphan: jpgs.filter(id => !ids.has(id)),
+  };
+}
+export function staleLine({ total, missing, outdated, orphan }) {
+  const parts = [['過期', outdated], ['還沒有', missing], ['多出來的', orphan]].filter(([, l]) => l.length).map(([k, l]) => `${k} ${l.join(', ')}`);
+  return parts.length ? `完整 Live 分享圖要在本機重畫 (${REDRAW}): ${parts.join('; ')}` : `完整 Live 分享圖: ${total} 首都是最新的`;
+}
+
+export async function fullLive({ force = false, noFrames = false, framesDir = FRAMES, cardsFile = CARDS, outDir = OUT } = {}) {
+  mkdirSync(outDir, { recursive: true });
+  const index = readJson(path.join(framesDir, 'index.json'), {}), cards = readJson(cardsFile, {});
   const list = await songs();
-  let fontData = null, drawn = 0;
-  const used = new Set();
+  let fontData = null;
+  const drawn = [], skipped = [];
   for (const song of list) {
-    const md = readFileSync(path.join(ROOT, 'src/content/translations', song.id + '.md'), 'utf-8');
-    const coverPath = fm(md, 'coverImage'), cover = coverPath && path.join(ROOT, 'public', coverPath);
-    const coverTile = () => sharp(cover).resize(CELL.w * 2, CELL.h * 2, { fit: 'cover' }).blur(6).modulate({ brightness: .6 }).jpeg({ quality: 86 }).toBuffer();
-    const tiles = [];
-    let whole = true;   // 每一格都有存好的畫面 (或這次是封面版) 才記雜湊; 縮圖沒抓到的下次再試
-    for (const seg of song.segs) {
-      const key = frameKey(seg), file = path.join(FRAMES, key + '.jpg');
-      used.add(key);
-      if (noFrames) { tiles.push(await coverTile()); continue; }
-      if (!existsSync(file)) {
+    const files = song.segs.map(seg => path.join(framesDir, frameKey(seg) + '.jpg'));
+    if (!noFrames) {
+      for (const [i, seg] of song.segs.entries()) {
+        const e = index[frameKey(seg)];
+        if (existsSync(files[i]) || !(e?.src === 'thumb' && e.tried)) continue;
+        await loadDrawing();
         const t = await thumbFor(seg);
-        if (t) { writeFileSync(file, t); index[key] = { ...index[key], src: 'thumb' }; }
+        if (t) writeFileSync(files[i], t);
       }
-      if (existsSync(file)) tiles.push(readFileSync(file));
-      else { tiles.push(await coverTile()); whole = false; }
+      if (!files.every(f => existsSync(f))) { skipped.push(song.id); continue; }   // 畫面不齊: 現有的圖留著
     }
-    const hash = createHash('sha256').update(JSON.stringify([DESIGN, noFrames, song.title, song.segs.map(frameKey),
-      ...tiles.map(t => createHash('sha256').update(t).digest('hex'))])).digest('hex').slice(0, 16);
-    const out = path.join(OUT, song.id + '.jpg');
-    if (!force && cards[song.id] === hash && existsSync(out)) continue;
+    let tiles;
+    if (noFrames) {
+      await loadDrawing();
+      const md = readFileSync(path.join(ROOT, 'src/content/translations', song.id + '.md'), 'utf-8');
+      const cover = path.join(ROOT, 'public', fm(md, 'coverImage'));
+      const tile = await sharp(cover).resize(CELL.w * 2, CELL.h * 2, { fit: 'cover' }).blur(6).modulate({ brightness: .6 }).jpeg({ quality: 86 }).toBuffer();
+      tiles = files.map(() => tile);
+    } else tiles = files.map(f => readFileSync(f));
+    const entry = { inputs: inputsOf(song), tiles: short([noFrames, ...tiles.map(sha)]) };
+    const out = path.join(outDir, song.id + '.jpg');
+    if (!force && cards[song.id]?.inputs === entry.inputs && cards[song.id].tiles === entry.tiles && existsSync(out)) continue;
+    await loadDrawing();
     fontData ??= await fonts();
     const buf = await card(song, tiles, fontData);
     writeFileSync(out, buf);
-    if (whole) cards[song.id] = hash; else delete cards[song.id];
-    drawn++;
-    console.log(`✓ public/og/live-full/${song.id}.jpg (${(buf.length / 1024).toFixed(0)}KB, ${song.segs.length} 格)`);
+    cards[song.id] = entry;
+    drawn.push(song.id);
+    console.log(`✓ ${path.relative(ROOT, out)} (${(buf.length / 1024).toFixed(0)}KB, ${song.segs.length} 格)`);
   }
-  // 已經接不完的歌、舊的 png、沒有任何一段在用的畫面: 清掉
+  // 已經接不完的歌、舊的 png: 清掉。畫面檔不清 (不在 repo 裡, 刪了找不回來)
   const ids = new Set(list.map(s => s.id));
-  for (const f of readdirSync(OUT)) if (f.endsWith('.png') || !ids.has(f.replace(/\.jpg$/, ''))) { unlinkSync(path.join(OUT, f)); console.log(`- public/og/live-full/${f}`); }
+  for (const f of readdirSync(outDir)) if (f.endsWith('.png') || !ids.has(f.replace(/\.jpg$/, ''))) { unlinkSync(path.join(outDir, f)); console.log(`- ${path.relative(ROOT, path.join(outDir, f))}`); }
   for (const id of Object.keys(cards)) if (!ids.has(id)) delete cards[id];
-  for (const f of readdirSync(FRAMES)) if (f.endsWith('.jpg') && !used.has(f.slice(0, -4))) unlinkSync(path.join(FRAMES, f));
-  for (const k of Object.keys(index)) if (!used.has(k)) delete index[k];
-  writeJson(INDEX, Object.fromEntries(Object.entries(index).sort(([a], [b]) => a.localeCompare(b))));
-  writeJson(CARDS, Object.fromEntries(Object.entries(cards).sort(([a], [b]) => a.localeCompare(b))));
-  const by = src => [...used].filter(k => index[k]?.src === src).length;
-  const todo = [...used].filter(k => index[k]?.src === 'thumb' && !index[k].tried).length;
-  console.log(`完整 Live 分享圖: ${list.length} 首, 這次畫了 ${drawn} 張; ${used.size} 格 = 有人臉 ${by('face')} + 沒有人臉用最亮的一幀 ${by('frame')} + 影片縮圖 ${by('thumb')}`
-    + (todo ? ` (${todo} 格還沒挑過: 本機跑 scripts/og_live_frames.py)` : ''));
+  writeJson(cardsFile, Object.fromEntries(Object.entries(cards).sort(([a], [b]) => a.localeCompare(b))));
+  console.log(`完整 Live 分享圖: ${list.length} 首, 這次畫了 ${drawn.length} 張` + (skipped.length ? `, ${skipped.length} 首的畫面不齊, 沒有重畫` : ''));
+  if (skipped.length) console.log(staleLine(await staleCards({ cardsFile, outDir })));
+  return { drawn, skipped };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes('--segments')) {
+  if (process.argv.includes('--stale')) {
+    const stale = await staleCards(), old = stale.missing.length + stale.outdated.length + stale.orphan.length;
+    console.log((old && process.env.GITHUB_ACTIONS ? '::warning::' : '') + staleLine(stale));   // Actions 的執行摘要會列出 warning
+  } else if (process.argv.includes('--segments')) {
     const index = readJson(INDEX, {});
     const out = (await songs()).flatMap(s => s.segs.map(g => ({ id: s.id, key: frameKey(g), v: g.v, start: g.start, end: g.end, live: g.live, have: index[frameKey(g)]?.src ?? null })));
     process.stdout.write(JSON.stringify(out));

@@ -49,5 +49,7 @@ playwright-report/
 # 完整 Live 分享圖挑畫面時的暫存 (人臉模型、下載的影片片段)
 og_cache/
 
+# 完整 Live 分享圖每一格的畫面 (scripts/og_live_frames.py), 只放在本機
+data/og_live_frames
 # 周邊像素圖的原始檔, 只放在本機
 art/merch
