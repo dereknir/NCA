@@ -63,6 +63,7 @@
   .stx{width:32px;height:32px;flex:none;border:1.5px dashed var(--line);border-radius:7px;
        background:transparent;color:transparent;font-size:12px;cursor:pointer;font-family:inherit;
        transition:transform .15s}
+  .stx.off{visibility:hidden}
   .stx:hover{border-color:#d65555;color:rgba(214,85,85,.55)}
   .stx.on{border:2.5px solid #d65555;border-radius:8px;color:#d65555;font-weight:700;
        transform:rotate(-9deg);box-shadow:inset 0 0 5px rgba(214,85,85,.35);
@@ -190,6 +191,7 @@ if (SERIES) for (const s of SERIES.series)
   for (const e of s.editions) SNAME[e.news_url] = s.series;
 const JAPAN = /*__JAPAN__*/null;   // 真實縣界(dataofjapan/land,公有領域,build 時注入)
 const TOURS = /*__TOURS__*/null;   // 公演巡演站點(官方 news 內文,站長收割)
+const PLANNED = /*__PLANNED__*/null;   // 還沒登記站點的公演 (日期、場地來自售票資料): 只列在即將演出, 地圖和統計等登記後才算
 /* 站上路徑;留空字串 = 停用該互通連結 */
 const ROUTES = { timeline: '/live/timeline/', concerts: '/live/concerts/' };
 
@@ -439,22 +441,34 @@ const PAGE_SIZE = matchMedia('(max-width:760px)').matches ? 6 : 9;
 const dots = d => d.replace(/-/g, '.');
 // pf: 這一筆在哪個縣 (近期場次用; 某個縣自己的清單不用再寫一次)
 const pfBtn = p => p ? `・<button class="pf" data-p="${esc(p)}">${esc(p)}</button>` : '';
+// 還沒定哪一天的 (「2027.2.20–21（擇一）」) 照第一天排, 畫面上寫公告的寫法
+const dayOf = e => e.event_date || (/^(\d{4})\.(\d{1,2})\.(\d{1,2})(?!\d)/.exec(e.date_text || '') || []).slice(1).map(n => n.padStart(2, '0')).join('-');
 const row = (e, pf) => `<div class="ev">
     <button class="stx${visited[e.news_url] ? ' on' : ''}" data-k="${esc(e.news_url)}">${visited[e.news_url] ? '参' : ''}</button>
     <div class="body"><div class="d">${esc(dots(e.event_date || e.date_text))}${pfBtn(pf)}</div>
     <a href="${esc(e.news_url)}" target="_blank" rel="noopener">${esc(e.name)}</a>
     ${e.status ? '<span class="cx">中止</span>' : ''}
-    ${(e.event_date || '') > TODAY ? `<button class="icsb" data-k="${e.event_date}" data-t="${esc(e.name)}" data-u="${esc(e.news_url)}" aria-label="加入行事曆" title="加入行事曆"><img src="/icons/px/calendar.svg" width="16" height="16" alt=""></button>` : ''}</div></div>`;
+    ${dayOf(e) > TODAY ? `<button class="icsb" data-k="${dayOf(e)}" data-t="${esc(e.name)}" data-u="${esc(e.news_url)}" aria-label="加入行事曆" title="加入行事曆"><img src="/icons/px/calendar.svg" width="16" height="16" alt=""></button>` : ''}</div></div>`;
 const oneRow = (e, pf) => `<div class="ev">
     <button class="stx${stopStamped(e) ? ' on' : ''}" data-stop="${esc(stopKey(e))}"${visited['oneman:' + e.tn] && !visited[stopKey(e)] ? ' title="已在公演史標記整場"' : ''}>${stopStamped(e) ? '参' : ''}</button>
     <div class="body"><div class="d">${esc(dots(e.date))}${pfBtn(pf)}・${esc(e.venue)}</div>
     <a href="${ROUTES.concerts ? `${ROUTES.concerts}#c${e.tn}` : esc(e.news_url)}"${ROUTES.concerts ? '' : ' target="_blank" rel="noopener"'}>${esc(e.tour)}</a>
     <a href="${esc(e.news_url)}" target="_blank" rel="noopener" style="color:var(--dim);margin-left:6px">news↗</a></div></div>`;
+// 還沒登記站點的公演: 一個公演一列, 日期寫還沒到的第一站到最後一站
+const planRow = (t, left) => {
+  const [a, b] = [left[0].date, left.at(-1).date], url = t.news_url || left[0].url;
+  return `<div class="ev"><i class="stx off"></i>
+    <div class="body"><div class="d">${dots(a)}${b === a ? '' : ` – ${dots(b.slice(0, 4) === a.slice(0, 4) ? b.slice(5) : b)}`}${left.map(s => s.pref).filter((p, i, ps) => p && ps.indexOf(p) === i).map(p => '・' + esc(p)).join('')}</div>
+    <a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.name)}</a>
+    ${a > TODAY ? `<button class="icsb" data-k="${a}" data-t="${esc(t.name)}" data-u="${esc(url)}" aria-label="加入行事曆" title="加入行事曆"><img src="/icons/px/calendar.svg" width="16" height="16" alt=""></button>` : ''}</div></div>`;
+};
 /* 還沒選縣時右欄放近期場次: 還沒到的 (近的在前) + 最近結束的幾場。手機單欄不放 (CSS 的 #side.idle) */
 function renderRecent() {
   const all = [
-    ...(layers.app ? DATA.appearance.filter(e => e.event_date).map(e => ({ k: e.event_date, pf: locate(e), html: p => row(e, p) })) : []),
+    ...(layers.app ? DATA.appearance.filter(dayOf).map(e => ({ k: dayOf(e), pf: locate(e), html: p => row(e, p) })) : []),
     ...(layers.one ? Object.entries(byPrefOne).flatMap(([p, a]) => a.map(e => ({ k: e.date, pf: p, html: q => oneRow(e, q) }))) : []),
+    ...(layers.one ? PLANNED.map(t => ({ t, left: t.stops.filter(s => s.date >= TODAY) })).filter(x => x.left.length)
+      .map(x => ({ k: x.left[0].date, html: () => planRow(x.t, x.left) })) : []),
   ].sort((a, b) => a.k.localeCompare(b.k));
   const next = all.filter(x => x.k >= TODAY);
   // 連兩個小標一起剛好一頁, 不用翻頁 (還沒到的很多時至少留 3 場結束的)

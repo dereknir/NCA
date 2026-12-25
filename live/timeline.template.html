@@ -151,6 +151,7 @@ const DATA = /*__DATA__*/null;
 const SERIES = /*__SERIES__*/null;
 const EVENTS = /*__EVENTS__*/null;   // 公演/出演事件(今日のにしな用)
 const TOURS = /*__TOURS__*/null;     // 巡演站點(公演徽章連結+参戦濾鏡用)
+const PLANNED = /*__PLANNED__*/null;   // 還沒登記站點的公演, 演出日來自售票資料
 /* 站上路徑;留空 = 停用互通 */
 const ROUTES = { concerts: '/live/concerts/', footprint: '/live/footprint/' };
 const TOURMAP = {};
@@ -184,7 +185,7 @@ const key = d => {
 const TODAY = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 /* 演出的消息: 左上的日期用演出日, 不用消息發佈日 (發佈日常常早幾個月, 排序、倒數、行事曆都會錯)。
-   演出日的來源依序: 出演資料 (EVENTS) → 巡演各站 (TOURS, 第一站到最後一站) → 官方標題結尾的日期。
+   演出日的來源依序: 出演資料 (EVENTS) → 巡演各站 (TOURS, 還沒登記的看售票資料 PLANNED; 第一站到最後一站) → 官方標題結尾的日期。
    標題結尾那段日期 (「- 2026.12.27」「@ 12.28」「- 2026.3.29 - 6.20」) 畫面上拿掉, 同一個日期不出現兩次;
    後面接著場地的 (「- 2022.5.4 @さいたまスーパーアリーナ」) 場地留著。搜尋照舊比對完整的原標題。 */
 const pad2 = n => String(n).padStart(2, '0');
@@ -209,9 +210,9 @@ function titleDate(i) {
 }
 const dot = k => k.replace(/-/g, '.');
 const span = (a, b) => !b || b === a ? dot(a) : `${dot(a)} – ${dot(b.slice(0, 4) === a.slice(0, 4) ? b.slice(5) : b)}`;
-const EVMAP = {}, STOPS = {};
+const EVMAP = {}, STOPS = {};   // STOPS: 消息網址 → 各站的日期 (照順序)
 EVENTS.appearance.forEach(e => { if (e.news_url) EVMAP[e.news_url] = e; });
-TOURS.tours.forEach(t => { const d = t.stops.map(s => s.date).sort(); if (d.length) STOPS[t.news_url] = [d[0], d[d.length - 1]]; });
+[...TOURS.tours, ...PLANNED].forEach(t => { if (t.news_url && t.stops.length) STOPS[t.news_url] = [...(STOPS[t.news_url] || []), ...t.stops.map(s => s.date)].sort(); });
 DATA.forEach(i => {
   i._k = key(i.date);
   i._d = /^20\d{2}-\d{2}-\d{2}$/.test(i._k) ? dot(i._k) : i.date;
@@ -219,7 +220,7 @@ DATA.forEach(i => {
   if (i.class !== 'LIVE') return;
   const td = titleDate(i), ev = EVMAP[i.url], st = STOPS[i.url];
   if (td) i._t = td.text;
-  const start = ev?.event_date || st?.[0] || td?.start, end = ev?.event_date ? null : st?.[1] || td?.end;
+  const start = ev?.event_date || st?.[0] || td?.start, end = ev?.event_date ? null : st?.at(-1) || td?.end;
   if (start) { i._k = start; i._d = span(start, end); }
 });
 DATA.sort((a, b) => b._k.localeCompare(a._k));   // 新到舊
@@ -238,15 +239,20 @@ function icsFor(dateISO, title, url) {
 }
 function renderNext() {
   // >= : 「今天開演」的場次要顯示成就是今天, 不是跳到下一場
-  const fut = [...DATA].filter(i => i._k >= TODAY && i.class === 'LIVE').sort((a, b) => a._k.localeCompare(b._k));
+  // 巡演看還沒到的那一站 (不是只看第一站); 售票資料裡有、官方消息還沒有的場次也算
+  const next = ds => ds.filter(d => d >= TODAY).sort()[0];
+  const fut = [
+    ...DATA.filter(i => i.class === 'LIVE').map(i => ({ k: next(STOPS[i.url] || [i._k]), name: i._t, title: i.title, url: i.url })),
+    ...PLANNED.filter(t => !t.news_url).map(t => ({ k: next(t.stops.map(s => s.date)), name: t.name, title: t.name, url: t.stops[0].url })),
+  ].filter(x => x.k).sort((a, b) => a.k.localeCompare(b.k));
   if (!fut.length) return;
   const n = fut[0];
-  const days = Math.ceil((new Date(n._k) - new Date(TODAY)) / 86400000);
+  const days = Math.ceil((new Date(n.k) - new Date(TODAY)) / 86400000);
   const el = document.getElementById('next');
   el.style.display = 'block';
   const when = days > 0 ? `還有 <b>${days}</b> 天` : '<b>就是今天</b>';
-  el.innerHTML = `下一場：<b>${esc(n._t.replace(/^【[^】]+】\s*/, '').slice(0, 40))}</b>・${n._k.slice(5).replace('-', '/')}・${when}
-    <button class="ics" data-k="${n._k}" data-t="${esc(n.title)}" data-u="${esc(n.url)}"><img src="/icons/px/calendar.svg" width="16" height="16" alt="">加入行事曆</button>`;
+  el.innerHTML = `下一場：<b>${esc(n.name.replace(/^【[^】]+】\s*/, '').replace(/\s*※.*$/, '').slice(0, 40))}</b>・${n.k.slice(5).replace('-', '/')}・${when}
+    <button class="ics" data-k="${n.k}" data-t="${esc(n.title)}" data-u="${esc(n.url)}"><img src="/icons/px/calendar.svg" width="16" height="16" alt="">加入行事曆</button>`;
 }
 
 function render() {

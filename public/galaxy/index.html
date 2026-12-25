@@ -382,24 +382,28 @@ const BODIES = [
     palette:[[178,168,255],[104,92,220],[66,58,170],[40,34,116],[24,20,80],[205,198,255]] },
 ];
 /* ---------- 彗星 = 接近中的現場 ----------
-   /live/events.json 裡今天 (日本時間) 以後的場次, 載入後由 setComets 填進來。 */
+   /live/events.json 裡今天 (日本時間) 以後的場次, 載入後由 setComets 填進來。還沒定哪一天的 d 是第一天, t 是公告的寫法。 */
 const COMETS = [];
+const jstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 演出都在日本, 日期照日本時間
 function setComets(list) {
-  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const today = jstToday();
   COMETS.length = 0;
   list.filter(e => e.d >= today).sort((p, q) => p.d < q.d ? -1 : 1).slice(0, 6).forEach((e, i) => {
     const days = Math.round((Date.parse(e.d) - Date.parse(today)) / 86400000);
     const r = rng(e.n.length * 131 + i * 977);
-    COMETS.push({ name: e.n, date: e.d, venue: e.s || '', days,
+    COMETS.push({ name: e.n, date: e.d, when: e.t || e.d.replace(/-/g, '.'), venue: e.s || '', days,
       url: '/live/timeline/?q=' + encodeURIComponent(e.n),
       o: .14 + Math.min(1.08, days / 55) * .92,          // 距日(軌道係數)
       a: (r() - .5) * 2.1,                                // 進入方位
       wy: (r() - .5) * 90 });                             // 操縦席高度
   });
+  // 手機: 太遠的都貼在最底下, 一顆一顆往上錯開 (最近的在最上面), 不然疊在一起點不到
+  const far = COMETS.filter(c => c.o >= 1);
+  far.forEach((c, i) => { c.lift = (far.length - 1 - i) * 26; });
 }
 function cometPosMap(c) {
   if (vertical) {   // 手機: 行星排在中間一直行, 彗星走左邊的空帶
-    return [34 + (Math.sin(c.a * 3) + 1) * 14, ZTOP + Math.min(1, c.o) * (ZBOT - ZTOP)];
+    return [34 + (Math.sin(c.a * 3) + 1) * 14, ZTOP + Math.min(1, c.o) * (ZBOT - ZTOP) - (c.lift || 0)];
   }
   return [SUNX + Math.cos(c.a) * c.o * ORBMAX,
           SUNY + Math.sin(c.a) * c.o * ORBMAX * .6];
@@ -1360,7 +1364,7 @@ function renderCockpit(t) {
 }
 function openCometCard(c) {
   document.getElementById('ccN').textContent = '☄ ' + c.name;
-  document.getElementById('ccV').textContent = c.date.replace(/-/g, '.') + (c.venue ? '・' + c.venue : '');
+  document.getElementById('ccV').textContent = c.when + (c.venue ? '・' + c.venue : '');
   document.getElementById('ccD').textContent = c.days === 0 ? '本日' : 'あと ' + c.days + ' 日';
   const u = document.getElementById('ccUrl');
   if (c.url) { u.href = c.url; u.style.display = ''; } else u.style.display = 'none';
@@ -1515,12 +1519,10 @@ fetch('/live/events.json')
   .then(list => {
     if (!list || !list.length) return;
     setComets(list);
-    const now = new Date();
-    const md = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-    const yr = now.getFullYear();
-    const pool = list.filter(e => e.d.slice(5) === md && +e.d.slice(0, 4) < yr);
+    const today = jstToday(), md = today.slice(5), yr = +today.slice(0, 4);
+    const pool = list.filter(e => !e.t && e.d.slice(5) === md && +e.d.slice(0, 4) < yr);
     if (!pool.length) return;
-    const doy = Math.floor((now - new Date(yr, 0, 0)) / 86400000);
+    const doy = Math.round((Date.parse(today) - Date.UTC(yr, 0, 0)) / 86400000);
     const e = pool[doy % pool.length];
     FLARE_TEXT = { years: yr - +e.d.slice(0, 4), name: e.n, sub: e.s || '' };
     placeFlare();

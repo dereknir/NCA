@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 inject.py — live 三頁重建腳本(資料更新後跑這支)
-用法: python3 inject.py   (data/ 內五份 JSON → ../public/live/{timeline,concerts,footprint}/index.html)
+用法: python3 inject.py   (data/ 內五份 JSON + upcoming.json → ../public/live/{timeline,concerts,footprint}/index.html)
       python3 inject.py --check   不寫檔, 只檢查三頁「範本那部分」跟 repo 裡的產出一樣 (check_sync.py 會跑)
       → 手改 public/live/ 產出檔、沒改範本的修正, 下次排程重產就會被蓋掉, 這裡先擋。
         注入的資料不比: 照 DATA-REFRESH-POLICY 只改 data/*.json 就 push、讓排程重產是正常流程, 不能因此紅。
@@ -62,15 +62,64 @@ _no_series = [a['name'] for a in _ev['appearance'] if a.get('news_url') not in _
 if _no_series:
     print(f'· nishina_appearance_series.json 少了 {len(_no_series)} 場出演: ' + '、'.join(_no_series))
 
+# 還沒登記進 tour_stops.json 的公演: 官方公告先只有標題 (「ホールツアー2027 ※タイトルは後日発表」), 演出日要看售票資料
+# (upcoming.json, 每日抓)。規則跟 src/lib/nextShow.ts 一樣: 已經登記的日子不重複列; 售票名稱是售票階段
+# (「◆オフィシャル2次先行」) 的, 算同一年、演出日之前最近一則個人公演公告的場次; 其他的照售票名稱。
+# 結果 [{name, news_url, stops: [{date, pref, venue, url}]}]; 之後站點登記進 tour_stops.json, 同一天的就自動不列。
+ISO = re.compile(r'\d{4}-\d{2}-\d{2}')
+
+
+def first_day(text):
+    """公告的日期寫法 (「2027.2.20–21（擇一）」) → 第一天的 YYYY-MM-DD; 沒寫到哪一天的 → None"""
+    m = re.match(r'(\d{4})\.(\d{1,2})\.(\d{1,2})(?!\d)', text or '')
+    return m and f'{m[1]}-{int(m[2]):02d}-{int(m[3]):02d}'
+
+
+def is_sale_stage(name):
+    return re.match('[◆◇■□●○★☆▼▽]', name) or re.search('(先行|一般発売|一般販売|抽選|受付)$', name.strip())
+
+
+def clean_title(title):
+    s = re.sub(r'\s*※.*$', '', re.sub(r'^(【[^】]*】\s*)+', '', title))
+    return re.sub(r'\s*[-–—]\s*\d{4}[.\d\s\-–—()A-Za-z]*$', '', s).strip()
+
+
+def planned_shows():
+    known = {st['date'] for t in json.loads(tours)['tours'] for st in t['stops']}
+    known |= {a.get('event_date') or first_day(a.get('date_text')) for a in _ev['appearance']}
+    oneman = sorted(((first_day(n['date']) or '', n) for n in json.loads(news) if n.get('live_type') == 'ONEMAN'),
+                    key=lambda x: x[0], reverse=True)
+    out = {}
+    for e in json.load(open(HERE / 'upcoming.json', encoding='utf-8'))['events']:
+        if not ISO.fullmatch(e.get('date') or '') or e['date'] in known:
+            continue
+        name, url = e['name'], None
+        if is_sale_stage(name):
+            hit = next((n for d, n in oneman if d <= e['date']
+                        and (re.search(r'20\d{2}', clean_title(n['title'])) or [e['date'][:4]])[0] == e['date'][:4]), None)
+            if not hit:
+                continue
+            name, url = clean_title(hit['title']), hit['url']
+        t = out.setdefault((name, url), {'name': name, 'news_url': url, 'stops': []})
+        t['stops'].append({'date': e['date'], 'pref': e.get('pref') or '',
+                           'venue': (e.get('venue') or '').replace('\xa0', ' '), 'url': e.get('url') or ''})
+    for t in out.values():
+        t['stops'].sort(key=lambda s: s['date'])
+    return sorted(out.values(), key=lambda t: t['stops'][0]['date'])
+
+
+PLANNED = planned_shows()
+planned = json.dumps(PLANNED, ensure_ascii=False)
+
 JOBS = [
   ('timeline.template.html', 'timeline',
    [('/*__DATA__*/null', news), ('/*__SERIES__*/null', series),
-    ('/*__EVENTS__*/null', events), ('/*__TOURS__*/null', tours)]),
+    ('/*__EVENTS__*/null', events), ('/*__TOURS__*/null', tours), ('/*__PLANNED__*/null', planned)]),
   ('concerts.template.html', 'concerts',
    [('/*__DATA__*/null', events), ('/*__SETLISTS__*/null', setlists)]),
   ('footprint.template.html', 'footprint',
    [('/*__DATA__*/null', events), ('/*__SERIES__*/null', series),
-    ('/*__JAPAN__*/null', japan), ('/*__TOURS__*/null', tours)]),
+    ('/*__JAPAN__*/null', japan), ('/*__TOURS__*/null', tours), ('/*__PLANNED__*/null', planned)]),
 ]
 for tpl, page, blobs in JOBS:
     html = open(HERE / tpl, encoding='utf-8').read()
@@ -86,14 +135,17 @@ for tpl, page, blobs in JOBS:
     print(f'✓ {out.relative_to(HERE.parent)}({len(html)//1024}KB)')
 
 # galaxy 的太陽閃焰「N 年前的今天」吃這份輕量池 (fetch /live/events.json 前端計算;
-# 沒命中的日子閃焰隱藏)。欄位: d=日期 n=名稱 s=副標(場地)
+# 沒命中的日子閃焰隱藏), 彗星吃同一份 (今天以後的場次)。欄位: d=日期 n=名稱 s=副標(場地)
+# t=公告的日期寫法, 只有還沒定哪一天的才有 (d 取第一天; 不算進「N 年前的今天」)
 ev_obj = json.load(open(D / 'nishina_live_events.json', encoding='utf-8'))
 tours_obj = json.load(open(D / 'tour_stops.json', encoding='utf-8'))
 pool = []
 for a in ev_obj['appearance']:
     if a.get('event_date'):
         pool.append({'d': a['event_date'], 'n': a['name'], 's': a.get('venue') or ''})
-for t in tours_obj['tours']:
+    elif first_day(a.get('date_text')):
+        pool.append({'d': first_day(a['date_text']), 'n': a['name'], 's': a.get('venue') or '', 't': a['date_text']})
+for t in tours_obj['tours'] + PLANNED:
     for st in t['stops']:
         pool.append({'d': st['date'], 'n': t['name'], 's': f"{st['venue']}（{st['pref']}）"})
 pool.sort(key=lambda x: x['d'])
