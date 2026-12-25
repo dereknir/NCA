@@ -13,11 +13,7 @@
 ---
 
 <button id="toc-btn" class="toc-btn" type="button" aria-label="開啟目錄" aria-expanded="false" aria-controls="toc-drawer">
-  <svg class="toc-btn-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-    <line x1="4" y1="6" x2="20" y2="6"/>
-    <line x1="4" y1="12" x2="20" y2="12"/>
-    <line x1="4" y1="18" x2="20" y2="18"/>
-  </svg>
+  <svg class="toc-btn-icon" viewBox="0 0 7 7" width="14" height="14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M0 0h7v1H0zM0 3h7v1H0zM0 6h7v1H0z"/></svg>
   <span class="toc-btn-label">目錄</span>
 </button>
 
@@ -25,10 +21,7 @@
   <div class="toc-header">
     <h2 class="toc-heading">目錄</h2>
     <button class="toc-close" type="button" aria-label="關閉目錄">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-        <line x1="6" y1="6" x2="18" y2="18"/>
-        <line x1="6" y1="18" x2="18" y2="6"/>
-      </svg>
+      <svg viewBox="0 0 7 7" width="14" height="14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M0 0h1v1H0zM6 0h1v1H6zM1 1h1v1H1zM5 1h1v1H5zM2 2h1v1H2zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM4 4h1v1H4zM1 5h1v1H1zM5 5h1v1H5zM0 6h1v1H0zM6 6h1v1H6z"/></svg>
     </button>
   </div>
   <nav class="toc-scroll" aria-label="章節">
@@ -52,33 +45,32 @@
   .h-toast.on { opacity: 1; translate: -50% 0; }
   @media (prefers-reduced-motion: reduce) { .h-toast { transition: none; } }
 
-  /* ── 目錄鈕 (左上角) ── */
+  /* ── 目錄鈕 (左上角): 跟左下角的指令列提示同一種方框 ── */
   .toc-btn {
     position: fixed;
-    top: 5rem;
-    left: 1rem;
+    top: 80px;
+    left: 16px;
     z-index: 30;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    background: rgba(31, 41, 55, 0.9);
-    backdrop-filter: blur(8px);
-    color: rgb(243 244 246);
-    border: 1px solid rgb(55 65 81);
-    border-radius: 999px;
-    padding: 6px 14px 6px 10px;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
     font: 12px var(--sh-px);
+    color: var(--sh-ink2);
+    background: rgb(10 10 21 / .88);
+    backdrop-filter: blur(8px);
+    border: 2px solid var(--sh-line);
+    filter: drop-shadow(3px 3px 0 rgb(0 0 0 / .5));
     cursor: pointer;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
   }
   .toc-btn:hover { border-color: var(--sh-gold); }
   .toc-btn:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
   .toc-btn-icon { flex-shrink: 0; }
-  .toc-btn-label { font-weight: 500; }
   /* 抽屜開著的時候藏起來 (避免跟抽屜疊在一起) */
   html:has(.toc-drawer[open]) .toc-btn { opacity: 0; pointer-events: none; }
 
-  /* ── 抽屜 (<dialog>) ── */
+  /* ── 抽屜 (<dialog>): 底色、框、標題列跟站上其他對話框一樣 ── */
   .toc-drawer {
     position: fixed;
     inset: 0 auto 0 0;
@@ -90,10 +82,10 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-right: 1px solid rgb(55 65 81);
-    background: rgb(17 24 39);
-    color: rgb(243 244 246);
-    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+    border-right: 2px solid #3b335f;
+    background: #0b0b16;
+    color: var(--sh-ink);
+    box-shadow: 6px 0 0 rgb(0 0 0 / .5);
     flex-direction: column;
     overscroll-behavior: contain;
     translate: -100% 0;
@@ -105,7 +97,7 @@
   @starting-style { .toc-drawer[open] { translate: -100% 0; } }
   .toc-drawer::backdrop { background: rgb(0 0 0 / 0); overflow: hidden; overscroll-behavior: contain;
     transition: background .22s, overlay .22s allow-discrete, display .22s allow-discrete; }
-  .toc-drawer[open]::backdrop { background: rgb(0 0 0 / .4); }
+  .toc-drawer[open]::backdrop { background: rgb(7 6 15 / .78); }
   @starting-style { .toc-drawer[open]::backdrop { background: rgb(0 0 0 / 0); } }
   @media (prefers-reduced-motion: reduce) { .toc-drawer, .toc-drawer::backdrop { transition: none; } }
 
@@ -113,52 +105,34 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid rgb(55 65 81);
+    padding: 10px 14px;
+    border-bottom: 2px solid #1f1838;
     flex-shrink: 0;
   }
-  .toc-heading { font: 400 12px var(--sh-px); color: rgb(243 244 246); margin: 0; letter-spacing: 0.02em; }
-  .toc-close {
-    background: transparent;
-    border: 0;
-    color: rgb(156 163 175);
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 6px;
-    line-height: 0;
-  }
-  .toc-close:hover { background: rgb(55 65 81); color: rgb(243 244 246); }
-  .toc-close:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
+  .toc-heading { font: 400 12px var(--sh-px); color: var(--sh-ink2); margin: 0; }
+  .toc-close { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--sh-ink3); background: none; border: 2px solid #3b335f; cursor: pointer; }
+  .toc-close:hover, .toc-close:focus-visible { color: var(--sh-gold); border-color: var(--sh-gold); outline: none; }
 
-  .toc-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem 0; }
+  .toc-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 0; }
   .toc-list { list-style: none; margin: 0; padding: 0; }
 
-  .toc-item {
-    display: block;
-    color: rgb(156 163 175);
-    padding: 8px 1.25rem;
-    font: 12px/1.6 var(--sh-px);
-    text-decoration: none;
-    border-left: 2px solid transparent;
-  }
-  .toc-item:hover { background: rgb(31 41 55); color: rgb(243 244 246); }
+  /* 項目: 滑過、目前這一節的樣子跟頁首選單一樣 */
+  .toc-item { display: block; padding: 8px 14px 8px 12px; font: 12px/20px var(--sh-px); color: var(--sh-ink2); text-decoration: none; border-left: 2px solid transparent; }
+  .toc-item:hover { background: rgb(var(--sh-accent) / .14); color: #fff; }
   .toc-item:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
-  .toc-item[aria-current="true"] { color: rgb(248 113 113); border-left-color: rgb(239 68 68); background: rgba(239, 68, 68, 0.08); font-weight: 500; }
-  .toc-item-l3 { padding-left: 2.5rem; }
-  .toc-item-num { display: inline-block; color: rgb(156 163 175); margin-right: 0.4rem; font-variant-numeric: tabular-nums; }
-  .toc-item[aria-current="true"] .toc-item-num { color: rgb(248 113 113); }
+  .toc-item[aria-current="true"] { color: #fff; border-left-color: rgb(var(--sh-accent)); background: rgb(var(--sh-accent) / .14); }
+  .toc-item-l3 { padding-left: 32px; }
+  .toc-item-num { display: inline-block; color: var(--sh-ink3); margin-right: 6px; }
+  .toc-item[aria-current="true"] .toc-item-num { color: rgb(var(--sh-accent)); }
 
   /* 窄螢幕 (頁首收成「選單」那顆的時候): 目錄鈕收進頁首, 排在「選單」左邊, 樣子跟它一樣;
      浮在左上角會在捲動時蓋到標題、歌詞。位置由下面那段 script 對齊「選單」鈕 */
   @media (max-width: 860px) {
     .toc-btn {
       top: var(--toc-top, 12px); left: auto; right: var(--toc-right, 72px); z-index: 51;
-      gap: 6px; padding: 6px 10px; border: 2px solid var(--sh-line); border-radius: 0;
-      background: none; backdrop-filter: none; box-shadow: none; color: var(--sh-ink);
-      font: 12px var(--sh-px);
+      gap: 6px; height: auto; padding: 6px 10px;
+      background: none; backdrop-filter: none; filter: none; color: var(--sh-ink);
     }
-    .toc-btn-icon { width: 14px; height: 14px; }
-    .toc-btn-label { font-weight: 400; }
   }
 </style>
 
