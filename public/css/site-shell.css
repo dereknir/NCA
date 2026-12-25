@@ -390,6 +390,8 @@ body:has(.sh-hero--compact) .sh-main { padding-top: 12px; }   /* 壓矮的標題
 @media (max-width: 640px) {
   .sh-tbl a { grid-template-columns: 28px 40px 1fr 56px; gap: 10px; }
   .sh-tbl .c-a { display: none; }
+  /* 長歌名折成兩行, 不切成「…」; 日文盡量在詞的邊界折 */
+  .sh-tbl .c-t { font-size: 20px; line-height: 24px; white-space: normal; text-wrap: balance; word-break: auto-phrase; line-break: strict; }
 }
 
 /* ---------- 內頁共用的小零件: 卡片 / 標籤 / 圖 / 連結 / 返回 ----------

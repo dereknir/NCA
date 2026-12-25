@@ -266,5 +266,6 @@ const albumCount = tabs.filter(t => t.year > 0).length;
     .tr-alb .meta { grid-column: 2; grid-row: 2; align-self: start; }
     .tr-alb .big { grid-row: 1 / span 2; }
     .tr-trk { grid-column: 1 / -1; columns: 1; }
+    .tr-trk .tt { white-space: normal; text-wrap: balance; word-break: auto-phrase; line-break: strict; }   /* 長歌名折行, 不切成「…」 */
   }
 </style>
