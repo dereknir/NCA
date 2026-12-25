@@ -27,6 +27,8 @@
         transition:opacity .25s;opacity:.75;text-shadow:0 0 6px rgba(7,7,15,.9)}
   .plabel .p{font-size:12px;line-height:14px;color:var(--text)}
   .plabel.full{opacity:1}
+  .plabel.off{opacity:0}
+  .plabel.off.full{opacity:1;background:rgba(7,7,15,.88);box-shadow:0 0 0 4px rgba(7,7,15,.88)}   /* 收起來的時候指著行星還是看得到, 墊深色底 */
   .plabel .v{font-family:var(--font10);color:var(--gold);font-size:10px;line-height:12px;margin-top:2px;letter-spacing:.15em}
   /* 手機直排: 名牌放行星右邊 */
   .plabel.side{transform:translate(0,-50%);text-align:left}
@@ -445,9 +447,11 @@ function drawComets(t) {
     space.style.cursor = 'pointer';
   } else if (MODE === 'map') space.style.cursor = '';
 }
+/* 起始角度: 桌機第一個畫面八個名牌都離開太陽、彼此也不疊 (1024 到 1920 寬都量過) */
+const START = { mercury: 5.98, venus: 6.18, earth: 6.06, mars: .27, jupiter: 4.98, saturn: 6.24, uranus: 5.75, neptune: .40 };
 const rand0 = rng(20210625);
-BODIES.forEach((b, i) => {
-  b.angle = (i / 8) * 6.283 + (rand0() - .5) * .7;   // 均布+微擾
+BODIES.forEach(b => {
+  b.angle = START[b.id] || 0;
   b.phase = rand0();
 });
 
@@ -600,7 +604,7 @@ function orbitPos(b) {
 }
 function drawSpace(t) {
   sctx.imageSmoothingEnabled = false;   // 像素星雲要硬邊
-  sctx.drawImage(nebula, (mx-.5)*-10, (my-.5)*-8, VW+20, VH+16);
+  sctx.drawImage(nebula, (mx-.5)*-10 - 10, (my-.5)*-8 - 8, VW+20, VH+16);   // 四邊各多 10 / 8px: 跟著滑鼠移的時候邊緣不會露出沒重畫的一條
   // 太陽照亮附近太空
   const glow = sctx.createRadialGradient(SUNX, SUNY, 20, SUNX, SUNY, Math.max(VW, VH) * .38);
   glow.addColorStop(0, 'rgba(238,178,60,0.13)');
@@ -1453,6 +1457,37 @@ function placeBodies() {
       + (explored[b.id] ? '<div class="v">▲ 探索済</div>' : '');
     if (b._lh !== h) { b._lh = h; b.lbl.innerHTML = h; }
   }
+  hideLabels();
+}
+/* 桌機: 名牌壓到太陽或別的行星、跟別的名牌疊在一起、或行星轉到太陽後面時, 先把名牌收起來, 離開再出現。
+   位置多看 0.25 秒之後 (淡出要的時間), 轉到的時候已經收好; 收起來的要接下來 1.7 秒都沒有東西擋才放出來,
+   收和放的距離差 10px、收了至少停 0.6 秒, 才不會閃一下又不見。 */
+function hideLabels() {
+  const now = performance.now(), shown = [];
+  const boxAt = (b, a) => {
+    const keep = b.angle;
+    b.angle = a;
+    const [x, y, depth] = orbitPos(b);
+    b.angle = keep;
+    const half = b.base * b.scale * (1 + depth * .22) / 2, w = (b._lw = b._lw || b.lbl.offsetWidth) / 2, top = y + half + 6;
+    return { x, y, depth, r: half * 1.08, l: x - w, t: top, rt: x + w, b: top + b.lbl.offsetHeight };
+  };
+  const toDisc = (k, x, y) => Math.hypot(Math.max(k.l - x, 0, x - k.rt), Math.max(k.t - y, 0, y - k.b));
+  const apart = (k, q) => Math.max(k.l - q.rt, q.l - k.rt, k.t - q.b, q.t - k.b);
+  const planets = vertical ? [] : BODIES.filter(b => b.orbit).map(b => ({ b, at: (b._off ? [0, 250, 700, 1200, 1700] : [0, 250]).map(ms => boxAt(b, b.angle + (b._w || 0) * ms)) }));
+  for (const { b, at } of planets) {
+    let gap = Infinity;
+    for (const k of at) {
+      gap = Math.min(gap, toDisc(k, SUNX, SUNY) - 112);                                       // 112 = 太陽畫出來的半徑 (含大部分的焰)
+      if (k.depth < 0) gap = Math.min(gap, Math.hypot(k.x - SUNX, k.y - SUNY) - 100);
+      for (const o of planets) if (o.b !== b) gap = Math.min(gap, toDisc(k, o.at[0].x, o.at[0].y) - o.at[0].r);
+      for (const q of shown) gap = Math.min(gap, apart(k, q));
+    }
+    if (gap < 0) b._offAt = now;
+    b._off = gap < 0 || (!!b._off && (gap < 10 || now - b._offAt < 600));
+    if (!b._off) shown.push(at[0]);
+  }
+  for (const b of BODIES) b.lbl.classList.toggle('off', !vertical && !!b._off);
 }
 let lastPaint = 0;
 function frame(t) {
@@ -1468,6 +1503,7 @@ function frame(t) {
         const k = (rr * .78) / (Math.hypot(px2, py2) || 1);
         w *= Math.min(3.5, Math.max(.5, k * k));   // 近日俯衝,遠日漂移(夾限防瞬移)
       }
+      b._w = w;
       b.angle += w * (window.__dt || 16);
       b.phase = ((b.phase + (b.spin || 0) * (window.__dt || 16)) % 1 + 1) % 1;
     }
@@ -1534,7 +1570,7 @@ setMode(MODE);
 placeBodies();
 ship.x = SUNX + 120; ship.y = SUNY;
 addEventListener('resize', () => { layout(); placeFlare(); });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); placeFlare(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { for (const b of BODIES) b._lw = 0; layout(); placeFlare(); });
 BODIES[0].el.addEventListener('mouseenter', () => flareShow(0));
 BODIES[0].el.addEventListener('mouseleave', () => flareShow(2500));
 // 從行星的頁面按上一頁回來 (瀏覽器直接還原離開時的畫面): 把著陸畫面收掉

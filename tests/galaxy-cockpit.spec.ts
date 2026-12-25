@@ -64,3 +64,41 @@ for (const [w, h] of [[390, 844], [360, 740]]) {
     expect(radarBottom).toBeLessThanOrEqual(con.t);
   });
 }
+
+// 桌機: 一打開八個名牌都讀得到 (以前「年表」壓在太陽正中央, 歌詞宇宙被地球擋住); 之後轉到太陽上的名牌先收起來, 不會疊在亮黃色上
+for (const [w, h] of [[1440, 900], [1366, 768], [1024, 768]]) {
+  test(`銀河 ${w}×${h}: 第一個畫面八個名牌都讀得到, 轉一圈也沒有壓在太陽上的`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', '桌機的排法');
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/galaxy/');
+    await page.evaluate(() => document.fonts.ready);
+    const out = await page.evaluate(`(() => {
+      const planets = BODIES.filter(b => b.orbit), bad = [];
+      const rects = () => planets.map(b => {
+        const w = b.lbl.offsetWidth / 2, h = b.lbl.offsetHeight, x = parseFloat(b.lbl.style.left), t = parseFloat(b.lbl.style.top);
+        return { n: b.page, off: b.lbl.classList.contains('off'), l: x - w, r: x + w, t, b: t + h, x: parseFloat(b.el.style.left), y: parseFloat(b.el.style.top), R: parseFloat(b.el.style.width) / 2 };
+      });
+      const disc = (k, x, y) => Math.hypot(Math.max(k.l - x, 0, x - k.r), Math.max(k.t - y, 0, y - k.b));
+      const covered = (k, all) => disc(k, SUNX, SUNY) < 100 || all.some(o => o !== k && (disc(k, o.x, o.y) < o.R - 2
+        || (!o.off && Math.max(k.l - o.r, o.l - k.r, k.t - o.b, o.t - k.b) < 0)));
+      // rAF 停掉, 自己一格一格走 (30fps): 60 秒的公轉一次算完
+      window.requestAnimationFrame = () => 0;
+      let now = performance.now();
+      performance.now = () => now;
+      window.__dt = 33;
+      drawSpace = drawShip = paintBody = () => {};
+      planets.forEach(b => { b.angle = START[b.id]; b._off = false; });
+      placeBodies();
+      const first = rects();
+      for (const k of first) if (k.off || covered(k, first)) bad.push('第一個畫面: ' + k.n);
+      for (let i = 0; i < 1800; i++) {
+        now += 33;
+        frame(now);
+        const all = rects();
+        for (const k of all) if (!k.off && covered(k, all)) bad.push((i * .033).toFixed(1) + 's: ' + k.n);
+      }
+      return bad;
+    })()`);
+    expect(out).toEqual([]);
+  });
+}
