@@ -38,7 +38,7 @@ const fullSongs = (fullLive.songs as FLSong[]).filter(s => summary(s).complete);
     {next && (
       <div class="sh-row">
         <a class="sh-chip" href={next.url} target="_blank" rel="noopener noreferrer" data-next={JSON.stringify(shows)}>
-          <b>▶ 下一場 <span data-days>{next.date.slice(5).replace('-', '/')}</span></b><span data-what>{[next.name, next.venue].filter(Boolean).join('・')}</span>
+          <b>▶ 下一場 <span data-days>{next.date.slice(5).replace('-', '/')}</span></b><span data-what>{next.name}{next.name && next.venue ? '・' : ''}</span><span class="next-venue" data-where>{next.venue}</span>
         </a>
       </div>
     )}
@@ -84,6 +84,7 @@ const fullSongs = (fullLive.songs as FLSong[]).filter(s => summary(s).complete);
   </div>
 
   <style>
+    .next-venue { display: inline-block; }   /* 下一場的場地: 放不下就整段換到下一行, 不從中間拆開 */
     /* 入口卡: 框、底色、硬影、滑過去的樣子都用全站的 .sh-card */
     .hub-card { position: relative; padding: 20px; }
     .hub-ic { display: block; margin-bottom: 12px; color: var(--sh-ink); --pxi-accent: rgb(var(--sh-accent)); }

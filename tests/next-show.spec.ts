@@ -22,6 +22,25 @@ test('/live/ 和 N247i 列的是同一批場次', async ({ page, request }) => {
   for (const s of phone) expect(s.venue, `${s.date} 沒有場地也沒有名稱`).not.toBe('');
 });
 
+test('手機上「下一場」折行時, 場地整段換行, 不從中間拆開', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '桌機放得下一行');
+  await page.goto('/live/', { waitUntil: 'load' });
+  const chip = page.locator('[data-next]').first();
+  test.skip(!(await chip.count()), '目前沒有下一場');
+  // 填固定的文字: 390 寬剛好放不下場地的最後一個字, 不受售票資料更新影響
+  const lines = await chip.evaluate((a) => {
+    a.querySelector('[data-days]')!.textContent = '51 天後';
+    a.querySelector('[data-what]')!.textContent = '浮現祭 EMERGE FEST 2027・';
+    const where = a.querySelector('[data-where]')!;
+    where.textContent = '台灣・台中';
+    const r = document.createRange();
+    r.selectNodeContents(where);
+    const tops = [...r.getClientRects()].map((q) => Math.round(q.top));
+    return { where: new Set(tops).size, wrapped: tops[0] > a.querySelector('[data-what]')!.getBoundingClientRect().bottom - 4 };
+  });
+  expect(lines).toEqual({ where: 1, wrapped: true });
+});
+
 test('日期範圍的場次排得進「下一場」, 不會被跳過', async ({ page }) => {
   const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   const { appearance } = JSON.parse(readFileSync('live/data/nishina_live_events.json', 'utf-8')) as { appearance: { name: string; event_date: string | null; date_text: string }[] };

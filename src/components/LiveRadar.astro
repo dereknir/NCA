@@ -548,7 +548,8 @@ const palette = PLANETS.mars.palette;
       if (!next) { a.closest('.sh-row')?.remove(); continue; }
       const days = Math.round((Date.parse(next.date) - Date.parse(jst)) / 864e5);
       a.querySelector('[data-days]')!.textContent = days === 0 ? '今天' : `${days} 天後`;
-      a.querySelector('[data-what]')!.textContent = [next.name, next.venue].filter(Boolean).join('・');
+      a.querySelector('[data-what]')!.textContent = next.name + (next.name && next.venue ? '・' : '');
+      a.querySelector('[data-where]')!.textContent = next.venue;
       if (next.url) a.href = next.url; else a.removeAttribute('href');
     }
   }
