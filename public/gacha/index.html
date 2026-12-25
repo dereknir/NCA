@@ -123,7 +123,8 @@
   #backup{font-size:12px;border-top:2px solid var(--line);padding-top:10px}
   #backup summary{color:var(--dim)}
   #backup p{margin:8px 0;line-height:20px;color:var(--dim)}
-  #backup textarea{display:block;width:100%;height:64px;resize:none;background:var(--bg);color:var(--text);border:2px solid var(--line);font:12px/16px var(--font);padding:6px;word-break:break-all}
+  /* 剛好三行 (3 × 20px 加框)。上下不留內距: 捲得動的文字會畫進內距裡, 第四行就露出半截 */
+  #backup textarea{display:block;width:100%;height:64px;resize:none;background:var(--bg);color:var(--text);border:2px solid var(--line);font:12px/20px var(--font);padding:0 6px;word-break:break-all}
   #backup textarea:focus-visible,summary:focus-visible,#app a:focus-visible,dialog a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   #backup .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
   #backupMsg{color:var(--gold)}

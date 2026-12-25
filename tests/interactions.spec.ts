@@ -187,6 +187,21 @@ test('扭蛋: 抽到的和收藏冊點開的, 轉一下之後停在正面', asyn
   expect(item.at(-1)).toBe(0);
 });
 
+test('扭蛋: 備份碼的框剛好整數行, 最後一行不會被切掉一半', async ({ page }) => {
+  await page.goto('/gacha/');
+  await expect(page.locator('#stock')).toHaveText('3');
+  await page.locator('#backup summary').click();
+  const box = page.locator('#backupCode');
+  await box.fill('NCA1.' + 'x'.repeat(400));
+  const lines = await box.evaluate((t: HTMLTextAreaElement) => {
+    const lh = parseFloat(getComputedStyle(t).lineHeight);
+    return { shown: t.clientHeight / lh, all: t.scrollHeight / lh };
+  });
+  expect(lines.shown).toBe(3);
+  expect(lines.all).toBeGreaterThan(3);
+  expect(lines.all % 1).toBe(0);
+});
+
 /* ---------- 足跡篩選 ---------- */
 // 公演 / 出演兩個圖層: 關掉一個, 地圖上的縣、每縣的數字、右邊清單、下面的「N縣」要一起變
 async function mapState(page: Page) {
