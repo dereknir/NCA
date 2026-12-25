@@ -272,11 +272,13 @@
     document.documentElement.style.overflow = 'hidden';
 
     const phone = N247i.mount(host);
-    // 畫面放不下掀開的手機時縮按鍵, 螢幕不縮 (phone.fit)。「放下」在右上角: 畫面窄到它會碰到手機, 手機就排在它下面
+    // 畫面放不下掀開的手機時縮按鍵, 螢幕不縮 (phone.fit)。「放下」在右上角: 畫面窄到它會碰到手機, 手機就排在它下面;
+    // 那樣高度不夠的話, 「放下」改成直的、擺在手機右邊的空位, 上面的高度讓給手機
     const fitPhone = () => {
-      const b = put.getBoundingClientRect(), under = (innerWidth + host.offsetWidth) / 2 + 8 > b.left ? Math.ceil(b.bottom) + 6 : 0;
-      wrap.style.paddingTop = under ? under + 'px' : '';
-      phone.fit(innerHeight - (under || 8) - 8, innerWidth - 24);
+      put.classList.remove('side');
+      const b = put.getBoundingClientRect(), edge = (innerWidth + host.offsetWidth) / 2, under = edge + 8 > b.left ? Math.ceil(b.bottom) + 6 : 0;
+      const fit = top => { wrap.style.paddingTop = top ? top + 'px' : ''; return phone.fit(innerHeight - (top || 8) - 8, innerWidth - 24, top ? 0 : 8); };
+      if (!fit(under) && under && innerWidth - edge >= 46) { put.classList.add('side'); fit(0); }
     };
     let done = false;
     const close = () => {

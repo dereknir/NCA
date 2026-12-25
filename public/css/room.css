@@ -79,6 +79,7 @@
 .rm-pick::backdrop { background: transparent; }
 .rm-pick-x { position: absolute; top: 14px; right: 14px; font: 12px var(--sh-px, monospace); color: #3b335f; background: #ece8ff;
   border: 3px solid #3b335f; box-shadow: inset -3px -3px 0 #9d95c9, 3px 3px 0 rgb(0 0 0 / .45); padding: 6px 12px; cursor: pointer; }
+.rm-pick-x.side { right: 8px; width: 34px; padding: 6px 8px; line-height: 14px; }   /* 手機右邊的空位 (最窄 46px), 字直排 */
 .rm-pick-x:hover { background: #e8c94a; }
 .rm-pick-x:focus-visible { background: #e8c94a; outline: 2px solid #e8c94a; outline-offset: 2px; }
 

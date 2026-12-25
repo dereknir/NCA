@@ -145,7 +145,7 @@
 .n2-pad [data-d="R"] { clip-path: polygon(100% 0, 100% 100%, 50% 50%); }
 .n2-pad [data-d="D"] { clip-path: polygon(100% 100%, 0 100%, 50% 50%); }
 .n2-pad [data-d="L"] { clip-path: polygon(0 100%, 0 0, 50% 50%); }
-.n2-pad [data-k="C"] { inset: 28px; border-radius: 50%; z-index: 1; }
+.n2-pad [data-k="C"] { inset: 28px; border-radius: 12px; z-index: 1; }   /* 圓角只切到 12px: 裡面還放得下 24×24 */
 .n2-pad [data-k="C"]:focus-visible { outline: 2px solid var(--n2-gold); outline-offset: 1px; }
 .n2-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--n2-kg) 8px; }
 .n2-keys button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--n2-kh); padding: 0;
@@ -154,18 +154,32 @@
 .n2-keys button small { display: block; font-size: 12px; color: #6c63a0; }
 .n2-keys button.n247 small { color: #d9507a; }     /* 2 4 7 的假名是「に し な」, 換個顏色就是提示 */
 .n2-keys button:active, .n2-keys button.hit { box-shadow: inset 4px 4px 0 var(--n2-body2); background: var(--n2-gold); }
-/* 畫面矮的時候 (fit() 加的): 型號字收起來、邊距縮小; 再矮, 假名排到數字旁邊 */
+/* 畫面矮的時候 (fit() 加的): 型號字收起來、邊距縮小; 再矮, 按鍵跟著縮, 假名排到數字旁邊 */
 .n2-tight .n2-brand { display: none; }
 .n2-tight .n2-bot { padding: 8px 14px; }
 .n2-tight .n2-dpad { margin-bottom: 6px; }
 .n2-squat .n2-keys button { flex-direction: row; gap: 6px; }
 .n2-squat .n2-keys button small:empty { display: none; }
+/* 還放不下 (iPhone SE 的 Safari): 外殼的邊、轉軸、方向鍵小一號, 上下兩列數字鍵共用一條框 (薄型機的整片按鍵)。螢幕和字的大小不變。
+   方向鍵 72px: 環寬 24px, 中間 24px; 四個方向的按鈕往外多 2px, 每一塊都還有 24×24 */
+.n2-mini .n2-top { padding: 12px 14px 4px; }
+.n2-mini .n2-top::before { top: 4px; }
+.n2-mini .n2-hinge { height: 12px; }
+.n2-mini .n2-bot { padding: 4px 14px; }
+.n2-mini .n2-dpad { grid-template-columns: 1fr 72px 1fr; margin-bottom: 4px; }
+.n2-mini .n2-pad { width: 72px; height: 72px; }
+.n2-mini .n2-pad [data-d] { inset: -2px; }
+.n2-mini .n2-pad [data-k="C"] { inset: 24px; border-radius: 0; }
+.n2-mini .n2-keys { row-gap: 0; padding-top: 4px; }
+.n2-mini .n2-keys button { margin-top: -4px; }
+.n2-mini .n2-keys button:focus-visible { position: relative; z-index: 1; }
+.n2 .n2-mini canvas.n2-strap { top: 338px; }
 
 /* 手機上的導航: 疊在整頁上 */
 /* 是 <dialog>: 先把瀏覽器預設的框、邊距、最大尺寸拿掉, 整個畫面都是它 (暗底畫在自己身上, ::backdrop 透明) */
 .n2-overlay, .n2-tv { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; outline: none; }
 .n2-overlay::backdrop, .n2-tv::backdrop { background: transparent; }
-.n2-overlay { position: fixed; inset: 0; z-index: 80; place-items: center; background: rgb(5 5 12 / .78); overflow: auto; padding: 16px 0; }
+.n2-overlay { position: fixed; inset: 0; z-index: 80; place-items: center; background: rgb(5 5 12 / .78); overflow: auto; padding: 4px 0; }
 .n2-overlay[open] { display: grid; }
 
 /* ---------- App 畫面 (着うた / ワンセグ清單 / 接続中) ---------- */

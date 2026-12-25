@@ -57,12 +57,12 @@
     me:    ['..###...', '.#####..', '.#####..', '..###...', '........', '.#####..', '#######.', '#######.'],
   };
 
-  /* 方向鍵: 圓環包著中間的決定鍵 (當年 N 系列的排法), 22×22 格、一格 4px, 跟外殼的輪廓同一個格子。
+  /* 方向鍵: 圓環包著中間的決定鍵 (當年 N 系列的排法), 22×22 格、一格 4px, 跟外殼的輪廓同一個格子 (畫面很矮時用 18×18 格的小一號)。
      環的上下左右各是一個方向, 上面刻小三角; 按著的那一塊跟數字鍵一樣變金色 */
-  const PAD = 22, DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+  const PAD_L = 22, PAD_S = 18, DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
   function drawPad(c, down, focus) {
-    const g = c.getContext('2d'), m = PAD / 2, d2 = (x, y) => (x + .5 - m) ** 2 + (y + .5 - m) ** 2;
-    const ring = (x, y) => x >= 0 && y >= 0 && x < PAD && y < PAD && d2(x, y) <= (m - .25) ** 2, btn = (x, y) => d2(x, y) <= 3.9 ** 2;
+    const PAD = c.width, g = c.getContext('2d'), m = PAD / 2, d2 = (x, y) => (x + .5 - m) ** 2 + (y + .5 - m) ** 2;
+    const ring = (x, y) => x >= 0 && y >= 0 && x < PAD && y < PAD && d2(x, y) <= (m - .25) ** 2, btn = (x, y) => d2(x, y) <= (PAD === PAD_L ? 4 : 3) ** 2;
     const edge = (f, x, y) => !(f(x - 1, y) && f(x + 1, y) && f(x, y - 1) && f(x, y + 1));
     const side = (x, y) => { const dx = x + .5 - m, dy = y + .5 - m; return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'L' : 'R') : (dy < 0 ? 'U' : 'D'); };
     g.clearRect(0, 0, PAD, PAD);
@@ -419,10 +419,11 @@
       nav(d);
     }
     // 圓環: 按下去那一塊變色; 按著不放會連續 (0.4 秒後每 0.12 秒一下), 跟實體鍵一樣
-    const padEl = $('.n2-pad'), padCv = canvas(PAD, PAD);
+    const padEl = $('.n2-pad'), padCv = canvas(PAD_L, PAD_L);
     padEl.prepend(padCv);
     let padDown = null, padFocus = null, padT = 0;
     const paintPad = () => drawPad(padCv, padDown, padFocus);
+    const sizePad = n => { if (padCv.width !== n) { padCv.width = padCv.height = n; paintPad(); } };
     const release = () => { clearTimeout(padT); clearInterval(padT); if (padDown) { padDown = null; paintPad(); } };
     padEl.querySelectorAll('button').forEach(b => {
       const d = b.dataset.d || 'C';
@@ -486,28 +487,31 @@
     const timer = setInterval(() => { if (!root.isConnected) return clearInterval(timer); tick(); }, 10000);
     show(overlay ? 'menu' : 'standby');
     phone.open = open;
-    // 畫面放不下整支的時候: 螢幕維持原本大小 (像素字才不會糊), 先收型號字和邊距, 再縮按鍵的間距和高度 (矮到一個程度假名排到數字旁邊)。
+    // 畫面放不下整支的時候: 螢幕維持原本大小 (像素字才不會糊), 先收型號字和邊距, 再縮按鍵的間距和高度 (假名排到數字旁邊);
+    // 還不夠 (iPhone SE 的 Safari 只剩 553px) 就換小一號的方向鍵和更窄的邊 (n2-mini), 最矮 538px。
     // 連這樣都放不下 (很矮的橫向畫面) 才整支縮小。最後把位置對到整數像素。
+    // spare: 按鍵縮到底還是超出時, 上下留白還能讓出來的高度。回傳: 不用縮排就放得下
     const openEl = $('.n2-open');   // 縮排用的 class 掛在這層 (root 的 class 有人在看: 開闔)
-    phone.fit = (availH, availW) => {
-      openEl.classList.remove('n2-tight', 'n2-squat');
+    phone.fit = (availH, availW, spare = 0) => {
+      openEl.classList.remove('n2-tight', 'n2-squat', 'n2-mini');
       for (const k of ['--n2-kh', '--n2-kg', 'zoom', 'translate']) root.style.removeProperty(k);
-      if (!phone.isOpen()) return;
-      let over = root.offsetHeight - availH;
-      if (over > 0) {
-        openEl.classList.add('n2-tight');
-        over = root.offsetHeight - availH;
-        if (over > 0) {
-          root.style.setProperty('--n2-kg', '4px'); over -= 12;
-          const kh = Math.max(24, 44 - 2 * Math.ceil(Math.max(0, over) / 8));
-          root.style.setProperty('--n2-kh', kh + 'px');
-          openEl.classList.toggle('n2-squat', kh < 36);
-        }
-      }
-      const z = Math.min(1, availH / root.offsetHeight, availW / root.offsetWidth);
+      if (!phone.isOpen()) return true;
+      const over = () => root.offsetHeight - availH, whole = over() <= 0;
+      const keyH = min => {   // 四列按鍵平分超出的高度, 最矮 min
+        root.style.removeProperty('--n2-kh');
+        const kh = Math.max(min, 44 - 2 * Math.ceil(Math.max(0, over()) / 8));
+        root.style.setProperty('--n2-kh', kh + 'px');
+        openEl.classList.toggle('n2-squat', kh < 44);
+      };
+      if (over() > 0) openEl.classList.add('n2-tight');
+      if (over() > 0) { root.style.setProperty('--n2-kg', '4px'); keyH(24); }
+      if (over() > spare) { openEl.classList.add('n2-mini'); keyH(28); }   // 上下兩列共用 4px 的框, 28px 裡有 24px 點得到
+      sizePad(openEl.classList.contains('n2-mini') ? PAD_S : PAD_L);
+      const z = Math.min(1, (availH + spare) / root.offsetHeight, availW / root.offsetWidth);
       if (z < 1) root.style.zoom = z.toFixed(3);
       const r = root.getBoundingClientRect();
       root.style.translate = `${Math.round(r.left) - r.left}px ${Math.round(r.top) - r.top}px`;
+      return whole;
     };
     return phone;
   }
@@ -578,7 +582,7 @@
       phone.open();
       wrap.focus();   // 焦點放在這層上, 方向鍵、數字鍵直接給手機
       // 手機螢幕放不下整支就縮按鍵 (phone.fit), 鍵盤不會被切掉
-      const fit = () => phone.fit(innerHeight - 24, innerWidth - 24);
+      const fit = () => phone.fit(innerHeight - 16, innerWidth - 24, 8);
       fit(); addEventListener('resize', fit);
       const off = close; close = () => { removeEventListener('resize', fit); off(); };
       return phone;
