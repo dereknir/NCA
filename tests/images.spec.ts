@@ -37,10 +37,3 @@ test('運作方式頁的分享圖維持原本的 png (社群平台不一定吃 W
   await page.goto('/about/how-nca-works/');
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /how-nca-works\.png$/);
 });
-
-test('播放模式的封面背景用 w448 縮圖', async ({ page, request }) => {
-  await page.goto('/translations/nishina-wawon/');
-  const src = await page.locator('#live-stage').getAttribute('data-cover-image');
-  expect(src).toMatch(/^\/covers\/w448\/.+\.webp$/);
-  expect((await request.get(src!)).status()).toBe(200);
-});

@@ -76,7 +76,7 @@ async function composited(page: Page, sel: string, pseudo: string | null = null)
   }, pseudo);
 }
 
-test('歌詞頁 YouTube 錯誤框: 紅色膠囊白字對比 ≥ 4.5 (平常 + 滑過)', async ({ page }) => {
+test('歌詞頁 YouTube 錯誤框: 「到 YouTube 觀看」的字對比 ≥ 4.5 (平常 + 滑過)', async ({ page }) => {
   // iframe_api 直接斷線 → 舞台出錯誤框; 其他外站回空的
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, r =>
     r.request().url().startsWith('https://www.youtube.com/iframe_api') ? r.abort('failed') : r.fulfill({ status: 404, body: '' }));
@@ -94,9 +94,8 @@ test('歌詞頁 YouTube 錯誤框: 紅色膠囊白字對比 ≥ 4.5 (平常 + �
   expect(ratio(hover.fg, hover.bg), `滑過 ${hover.fg} on ${hover.bg.map(Math.round)}`).toBeGreaterThanOrEqual(4.5);
 });
 
-// 舞台其他用同一個紅的地方: 以前都是 239,68,68, 白字壓上去都沒到 4.5
-// (選中分頁 .9 透明約 4.48、「回到目前句」.95 約 4.10、縮圖 ▶ 實心 3.76)。
-// 分頁、縮圖都有 transition, 要等動畫跑完再量, 不然量到的是半路的顏色。
+// 舞台其他有底色的地方: 選中的分頁、「回到目前句」、縮圖的 ▶。
+// 舞台打開時整個淡入, 要等動畫跑完再量, 不然量到的是半路的顏色。
 async function openStageQuiet(page: Page) {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, r => r.fulfill({ status: 404, body: '' }));
   await page.goto('/translations/nishina-1999/', { waitUntil: 'load' });
@@ -112,7 +111,7 @@ const settled = (page: Page, sel: string) =>
 const aa = (c: { fg: number[]; bg: number[] }, what: string) =>
   expect(ratio(c.fg, c.bg), `${what} ${c.fg} on ${c.bg.map(Math.round)}`).toBeGreaterThanOrEqual(4.5);
 
-test('舞台選中的分頁: 白字對比 ≥ 4.5 (平常 + 滑過)', async ({ page }) => {
+test('舞台選中的分頁: 字對比 ≥ 4.5 (平常 + 滑過)', async ({ page }) => {
   await openStageQuiet(page);
   await settled(page, '.stage-tab.active');
   aa(await composited(page, '.stage-tab.active'), '選中分頁');
@@ -121,7 +120,7 @@ test('舞台選中的分頁: 白字對比 ≥ 4.5 (平常 + 滑過)', async ({ p
   aa(await composited(page, '.stage-tab.active'), '選中分頁滑過');
 });
 
-test('舞台「回到目前句」按鈕: 白字對比 ≥ 4.5', async ({ page }) => {
+test('舞台「回到目前句」按鈕: 字對比 ≥ 4.5', async ({ page }) => {
   await openStageQuiet(page);
   const btn = page.locator('.stage-followback');
   // 在歌詞欄自己滾一下 = 不跟了, 按鈕才會出來
@@ -132,7 +131,7 @@ test('舞台「回到目前句」按鈕: 白字對比 ≥ 4.5', async ({ page })
   aa(await composited(page, '.stage-followback'), '回到目前句滑過');
 });
 
-test('舞台縮圖正在播的 ▶ 角標: 白字對比 ≥ 4.5', async ({ page }) => {
+test('舞台縮圖正在播的 ▶ 角標: 對比 ≥ 4.5', async ({ page }) => {
   await openStageQuiet(page);
   await expect(page.locator('.stage-thumb.playing')).toHaveCount(1);
   aa(await composited(page, '.stage-thumb.playing', '::after'), '▶ 角標');

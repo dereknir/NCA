@@ -120,8 +120,6 @@ const fullTitle = title === SITE_CONFIG.title ? title : `${title} | ${SITE_CONFI
     }],
   })} />}
 
-  <!-- Noto Sans JP 不再每頁一進來就跟 Google 要: 只有歌詞頁的 Live 舞台歌詞用得到, 改成打開舞台時才載 (LiveStage.astro loadStageFont) -->
-
   <!-- 舊 theme 設定清理 (dark-only, 不再讀取) -->
   <script is:inline>
     try { localStorage.removeItem('theme'); } catch (e) {}

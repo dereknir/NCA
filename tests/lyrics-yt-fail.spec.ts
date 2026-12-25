@@ -161,7 +161,7 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     expect(await page.evaluate(() => !!document.querySelector('dialog[open]'))).toBe(false);
   });
 
-  test('手機橫放 (844×390 / 740×360 / 667×375 / 568×320, 加上瀏覽器扣掉網址列的高度): 「到 YouTube 觀看」「再試一次」每個字都在藥丸裡, 「YouTube」不斷成兩行, 按得到', async ({ page }) => {
+  test('手機橫放 (844×390 / 740×360 / 667×375 / 568×320, 加上瀏覽器扣掉網址列的高度): 「到 YouTube 觀看」「再試一次」每個字都在按鈕裡, 「YouTube」不斷成兩行, 按得到', async ({ page }) => {
     test.skip(test.info().project.name !== 'mobile', '只有手機會窄到 80px');
     await stub(page, 'abort');
     await openStage(page);
@@ -173,7 +173,7 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
       await page.waitForTimeout(100);
       for (const sel of ['.stage-error-link', '.stage-error-retry']) {
         await expect(page.locator(sel), `${w}x${h} ${sel}`).toBeVisible();
-        // 藥丸的內容區 (扣掉框線) vs 裡面每個字畫出來的每一段 (用 Range 的 getClientRects: 溢出的字 scrollWidth 有時量不到;
+        // 按鈕的內容區 (扣掉框線) vs 裡面每個字畫出來的每一段 (用 Range 的 getClientRects: 溢出的字 scrollWidth 有時量不到;
         // 字被折成兩段時 getBoundingClientRect 會把兩段併成一塊, 看不出來, 所以一段一段量, 也數段數)
         const m = await page.locator(sel).evaluate((a) => {
           const cs = getComputedStyle(a), r = a.getBoundingClientRect();
@@ -194,17 +194,17 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
         for (const x of m.words) {
           if (x.w === 'YouTube') expect(x.parts.length, `${w}x${h} 「YouTube」被折成兩段`).toBe(1);
           for (const q of x.parts) {
-            const why = `${w}x${h} ${sel} 「${x.w}」凸出藥丸 (內容區 ${(m.box.r - m.box.l).toFixed(1)}×${(m.box.b - m.box.t).toFixed(1)}px, 字 ${(q.r - q.l).toFixed(1)}px)`;
+            const why = `${w}x${h} ${sel} 「${x.w}」凸出按鈕 (內容區 ${(m.box.r - m.box.l).toFixed(1)}×${(m.box.b - m.box.t).toFixed(1)}px, 字 ${(q.r - q.l).toFixed(1)}px)`;
             expect(q.l, why).toBeGreaterThanOrEqual(m.box.l - 0.5);
             expect(q.r, why).toBeLessThanOrEqual(m.box.r + 0.5);
             expect(q.t, why).toBeGreaterThanOrEqual(m.box.t - 0.5);
             expect(q.b, why).toBeLessThanOrEqual(m.box.b + 0.5);
           }
         }
-        expect(Math.min(m.pill.w, m.pill.h), `${w}x${h} ${sel} 藥丸太小按不到`).toBeGreaterThanOrEqual(24);
+        expect(Math.min(m.pill.w, m.pill.h), `${w}x${h} ${sel} 按鈕太小按不到`).toBeGreaterThanOrEqual(24);
         const frame = (await err(page).boundingBox())!, b = (await page.locator(sel).boundingBox())!;
-        expect(b.x, `${w}x${h} ${sel} 藥丸凸出框`).toBeGreaterThanOrEqual(frame.x);
-        expect(b.x + b.width, `${w}x${h} ${sel} 藥丸凸出框`).toBeLessThanOrEqual(frame.x + frame.width);
+        expect(b.x, `${w}x${h} ${sel} 按鈕凸出框`).toBeGreaterThanOrEqual(frame.x);
+        expect(b.x + b.width, `${w}x${h} ${sel} 按鈕凸出框`).toBeLessThanOrEqual(frame.x + frame.width);
       }
       // 上面那句「連不上 YouTube，…」裡的 YouTube 也不能斷成兩行
       const msgParts = await page.locator('.stage-error-msg').evaluate((p) => {
@@ -216,7 +216,7 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     }
   });
 
-  test('最矮的手機橫放 (568×320 / 740×304 / 844×340 / 740×340 / 667×331): 錯誤框不疊到 LIVE / MV tabs, 兩顆藥丸不用捲就看得到', async ({ page }) => {
+  test('最矮的手機橫放 (568×320 / 740×304 / 844×340 / 740×340 / 667×331): 錯誤框不疊到 LIVE / MV tabs, 兩顆按鈕不用捲就看得到', async ({ page }) => {
     test.skip(test.info().project.name !== 'mobile', '只有手機會這麼矮');
     await stub(page, 'abort');
     await openStage(page);
@@ -248,7 +248,7 @@ test.describe('舞台 (點短片): YouTube 播放器載不到', () => {
     for (const [w, h] of [[568, 320], [740, 304], [844, 340], [740, 340], [667, 331]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(100);
-      // 兩顆藥丸真的點得到 (沒被別的東西蓋住)
+      // 兩顆按鈕真的點得到 (沒被別的東西蓋住)
       await retry(page).click({ trial: true, timeout: 3000 });
       await page.locator('.stage-error-link').click({ trial: true, timeout: 3000 });
       // 縮圖也還點得到
