@@ -634,7 +634,8 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
   /* 上一首 / 下一首 */
   .tr-adj { padding: 14px 16px; min-width: 0; }
   .tr-adj .sh-label { display: block; margin-bottom: 6px; }
-  .tr-adj .t { display: block; font: 20px/1.4 'PX10-JA', var(--sh-px10); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr-adj .t { display: block; font: 20px/1.4 'PX10-JA', var(--sh-px10); overflow-wrap: anywhere; }
+  @media (max-width: 640px) { .tr-adj .t { font: 16px/1.5 'DotGothic16', 'PX-JA', 'PX-ZH', 'DG-fb', var(--sh-pxja); } }
   a.tr-adj:hover .t { color: var(--sh-gold); }
   /* 從搜尋 / 抄歌詞的連結跳過來的那一句 (一段): 左邊一條金線 + 淡金底 (不閃不動), 幾句連成一整塊 */
   .lyrics-line.is-hit { margin-inline: -14px; padding-inline: 14px; box-shadow: inset 3px 0 0 var(--sh-gold); background: rgb(232 201 74 / .08); outline: none; }
