@@ -91,6 +91,11 @@
     const closeGrps = except => hd.querySelectorAll('.sh-grp.open').forEach(g => { if (g !== except) setGrp(g, false); });
     const setNav = open => { nav.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); };
     burger?.addEventListener('click', () => setNav(!nav.classList.contains('open')));
+    // 選單先收起來, 焦點放回按鈕上: 手機關掉的時候會回到這裡
+    addPhoneItem(nav, () => {
+      (burger.offsetParent ? burger : nav.querySelector('.sh-grp.open > button'))?.focus({ preventScroll: true });
+      setNav(false); closeGrps();
+    });
     hd.querySelectorAll('.sh-grp > button').forEach(b => b.addEventListener('click', () => {
       if (nav.classList.contains('open')) return;   // 手機選單攤開的時候每組都是展開的, 組名只是標題
       const g = b.parentElement;
@@ -276,6 +281,23 @@
     }));
   }
 
+  // 手機還在載的時候 (最多等 8 秒) 再按不要再排一次: 不然載好時一次開出兩支疊在一起
+  let phoneBusy = false;
+  function openPhone(orElse) {
+    if (phoneBusy) return;
+    phoneBusy = true;
+    loadPhone().then(() => window.N247i.overlay()).catch(orElse).finally(() => { phoneBusy = false; });
+  }
+  // 觸控裝置的選單: 「遊樂」最後多一行 N247i (左下的按鈕往下捲時會收起來, 從這裡隨時打得開)
+  function addPhoneItem(nav, before) {
+    const menu = matchMedia('(pointer: coarse)').matches && nav.querySelector('a[href="/gacha/"]')?.parentElement;
+    if (!menu) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sh-n2'; b.textContent = 'N247i';
+    b.addEventListener('click', () => { before(); openPhone(() => window.__shellCli?.open()); });
+    menu.append(b);
+  }
+
   /* ---------- 指令列 ---------- */
   function buildCli(idx) {
     if (document.querySelector('.sh-cli')) return;
@@ -400,14 +422,7 @@
       if (restore && back?.isConnected) back.focus({ preventScroll: true });
       back = null;
     }
-    // 手機還在載的時候 (最多等 8 秒) 再按不要再排一次: 不然載好時一次開出兩支疊在一起
-    let phoneBusy = false;
-    const tap = () => {
-      if (!coarse) return open();
-      if (phoneBusy) return;
-      phoneBusy = true;
-      loadPhone().then(() => window.N247i.overlay()).catch(() => open()).finally(() => { phoneBusy = false; });
-    };
+    const tap = () => coarse ? openPhone(() => open()) : open();
     pill.addEventListener('click', tap);
     box.querySelector('.esc').addEventListener('click', () => close());
     input.addEventListener('input', () => { sel = 0; render(); });
