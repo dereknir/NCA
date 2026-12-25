@@ -159,7 +159,7 @@ const componentId = `shelf-${Math.random().toString(36).slice(2, 9)}`;
   .shelf-card-title {
     margin: 8px 8px 0; color: var(--sh-ink2); font-family: var(--sh-pxja);
     display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;   /* 現有最長的標題是四行 */
-    min-height: 40px;   /* 至少兩行高: 切換分類時, 整排的高度不會跟著一行的標題縮起來 */
+    min-height: 40px;
   }
   .shelf-card-meta { margin: auto 8px 8px; color: var(--sh-ink3); }   /* 同一排的卡一樣高, 觀看數都靠在卡的底部對齊 */
   .shelf-card-title:last-child { margin-bottom: 8px; }
@@ -203,6 +203,10 @@ const componentId = `shelf-${Math.random().toString(36).slice(2, 9)}`;
       chip.addEventListener('click', () => {
         chips.forEach(c => { c.classList.toggle('active', c === chip); c.setAttribute('aria-pressed', String(c === chip)); });
         const filter = chip.dataset.filter;
+        // 篩選時維持「全部」的高度: 標題長短不同, 不固定的話整排會變矮, 下面的內容跟著跳
+        row.style.minHeight = '';
+        cards.forEach(card => { card.dataset.hidden = 'false'; });
+        if (filter !== 'all') row.style.minHeight = `${row.offsetHeight}px`;
         cards.forEach(card => {
           const vt = card.dataset.versionType || 'other';
           card.dataset.hidden = (filter === 'all' || filter === vt) ? 'false' : 'true';
