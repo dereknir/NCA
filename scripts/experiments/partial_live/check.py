@@ -2,7 +2,8 @@
 
 一次聽不出來 (前面有空檔時辨識會亂猜) 就換成帶伴奏的、換長一點短一點的範圍再聽, 取最像的一次。
 
-    python check.py [歌…]     → final/<歌>.words.json; 前面有 ? 的 = 接點那份比對照差很多
+    python check.py [--sung] [歌…]     → final/<歌>.words.json; 前面有 ? 的 = 接點那份比對照差很多
+    --sung: 只抽查切在有人在唱的地方、或 arrange.py 有記問題的接點 (掉字只會發生在這些地方)
 """
 import json, sys
 from functools import lru_cache
@@ -18,7 +19,7 @@ import align as AL
 from cuts import J, TL
 from render import plans
 WIN = 6.5; SR = 16000
-TRY = [('人聲', 6.5, 6.5), ('混音', 6.5, 6.5), ('人聲', 4.0, 7.0)]
+TRY = [('人聲', 6.5, 6.5), ('混音', 6.5, 6.5), ('人聲', 1.5, 9.0)]
 
 @lru_cache(8)
 def sound(v, kind):
@@ -42,21 +43,22 @@ if __name__ == '__main__':
         s, _ = W.transcribe(np.concatenate([y, np.zeros(SR // 2, np.float32)]), language='ja', beam_size=3, condition_on_previous_text=False, temperature=0.0, max_new_tokens=110)
         return ' '.join(x.text.strip() for x in s)
     rom = lambda t: ''.join(V.roman(t))                # 比的是歌詞有幾成照順序出現在聽到的字裡
-    only = sys.argv[1:]; T = J(TL, {})['songs']
+    sung = '--sung' in sys.argv; only = [x for x in sys.argv[1:] if x != '--sung']; T = J(TL, {})['songs']
     for p in plans():
         x = p['id'][8:]
         if only and x not in only: continue
         t = T[p['id']]; segs = p['segs']; ref = t['ref']['v']; at = t['at']; L = json.loads((HERE / 'lines' / f"{p['id']}.json").read_text(encoding='utf-8'))['lines']; fin = J(HERE / 'final' / f"{p['id']}.json", {}); res = []
         for r in fin['joins']:
+            if sung and max(r['sing_at']) < 0.6 and str(r['i']) not in fin['flags']: continue
             i, tau = r['i'], r['tau']; a, b = tau - WIN, tau + WIN
             ks = [k for k in range(len(at)) if at[k] >= a - 0.3 and L[k]['off'] <= b + 0.3]; ks = sorted(set(ks) | {k for k in (r['after'], r['before']) if k is not None})
             want = [p['lines'][k]['ja'] for k in ks]; e = {'i': i, 'tau': tau, 'lines': [k + 1 for k in ks]}
             q = rom(' '.join(want)); m = lambda z: round(LCSseq.similarity(q, rom(z)) / max(1, len(q)), 2); best = {}
             for kind, x0, x1 in TRY:
                 for who, y in (('got', lambda: around(segs, i, kind, x0, x1)), ('studio', lambda: piece(ref, tau - x0, tau + x1, kind))):
-                    if who in best and best[who][0] >= 0.85: continue
+                    if best.get(who, (0,))[0] >= 0.85 or best.get('got', (0,))[0] >= 0.85: continue       # 接點那份聽得清楚就不用對照
                     h = hear(y()); best[who] = max(best.get(who, (0.0, '')), (m(h), h))
                 if best['got'][0] >= 0.85 or best['got'][0] >= best['studio'][0] >= 0.6: break
-            (e['sim'], h), (e['sim_studio'], h0) = best['got'], best['studio']; e.update(want=' / '.join(want), got=h, studio=h0); res.append(e)
-            print(f"{'?' if e['sim'] < e['sim_studio'] - 0.12 else ' '} {x} {i} @{tau:.1f} 接點 {e['sim']:.2f} 錄音室版 {e['sim_studio']:.2f} | 歌詞 {e['want']} | 聽到 {h} | 錄音室版聽到 {h0}", flush=True)
+            (e['sim'], h), (e['sim_studio'], h0) = best['got'], best.get('studio', (None, '')); e.update(want=' / '.join(want), got=h, studio=h0); res.append(e)
+            print(f"{'?' if e['sim'] < (e['sim_studio'] or 0) - 0.12 else ' '} {x} {i} @{tau:.1f} 接點 {e['sim']:.2f} 錄音室版 {e['sim_studio']} | 歌詞 {e['want']} | 聽到 {h} | 錄音室版聽到 {h0}", flush=True)
         (HERE / 'final' / f"{p['id']}.words.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
