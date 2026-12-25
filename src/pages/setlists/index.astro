@@ -57,8 +57,8 @@ function formatViews(n: number): string {
   <div>
     <p class="sh-label mb-8">
       資料源：
-      <a href="https://nishina.lnk.to/live_setlist" target="_blank" rel="noopener noreferrer" class="sh-link">nishina.lnk.to/live_setlist</a>
-      · 更新於 {meta.generated?.slice(0, 10) ?? '—'}
+      <a href="https://nishina.lnk.to/live_setlist" target="_blank" rel="noopener noreferrer" class="sh-link">nishina.lnk.to/live_setlist</a>&nbsp;·
+      <span class="whitespace-nowrap">更新於 {meta.generated?.slice(0, 10) ?? '—'}</span>
     </p>
 
     <div class="grid gap-8">
@@ -150,7 +150,7 @@ function formatViews(n: number): string {
   .sl-recap { padding: 16px 20px 20px; border-top: 1px dashed var(--sh-line); }
   .sl-short { overflow: hidden; }
   .sl-views { position: absolute; right: 4px; bottom: 4px; font: 12px var(--sh-px); color: #fff; background: rgb(5 5 12 / .75); padding: 1px 5px; }
-  .sl-short-t { padding: 6px 8px; font: 12px/1.6 var(--sh-px); color: var(--sh-ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sl-short-t { margin: 6px 8px; font: 12px/1.6 var(--sh-px); color: var(--sh-ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }   /* 留白用 margin: 寫成 padding 的話, 第三行的上緣會從下面的留白露出來 */
   @media (max-width: 640px) {
     .sl-hd { gap: 14px; padding: 14px; }
     .sl-cover { width: 80px; height: 80px; }
