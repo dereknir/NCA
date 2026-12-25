@@ -257,7 +257,7 @@ const albumCount = tabs.filter(t => t.year > 0).length;
   .tr-trk a:hover { background: rgb(var(--sh-accent) / .08); }
   .tr-trk a:hover .tt { color: var(--sh-gold); }
   .tr-trk .n { font: 12px var(--sh-px); color: var(--sh-ink3); }
-  .tr-trk .tt { font: 20px/1.4 'PX10-JA', var(--sh-px10); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr-trk .tt { font: 20px/1.4 'PX10-JA', var(--sh-px10); text-wrap: balance; word-break: auto-phrase; line-break: strict; overflow-wrap: anywhere; }   /* 長歌名折行, 不切成「…」 */
   @media (max-width: 640px) {
     .tr-alb { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
     .tr-alb .big { width: 96px; height: 96px; }
@@ -266,6 +266,5 @@ const albumCount = tabs.filter(t => t.year > 0).length;
     .tr-alb .meta { grid-column: 2; grid-row: 2; align-self: start; }
     .tr-alb .big { grid-row: 1 / span 2; }
     .tr-trk { grid-column: 1 / -1; columns: 1; }
-    .tr-trk .tt { white-space: normal; text-wrap: balance; word-break: auto-phrase; line-break: strict; }   /* 長歌名折行, 不切成「…」 */
   }
 </style>

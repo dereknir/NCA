@@ -216,3 +216,14 @@ test.describe('#11 手機點擊區至少 24px', () => {
     await expect(page.locator('[data-ll-pop]')).toBeVisible();
   });
 });
+
+test('唱片櫃: 平板寬度的長歌名折行, 不切成「…」', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '自己設寬度, 跑一次就好');
+  await page.addInitScript(() => localStorage.setItem('tr-view', 'shelf'));
+  await page.goto('/translations/');
+  for (const width of [768, 820, 900, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const cut = await page.locator('.tr-trk .tt').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis').map((e) => e.textContent));
+    expect(cut, `${width} 寬`).toEqual([]);
+  }
+});
