@@ -104,6 +104,40 @@ test('長的清單: 往下走到底再往上走到頂, 選到的那一列每一�
   }
 });
 
+test('「戻る」和 Esc 回到清單: 停在離開前的那一列, 捲動位置也一樣; 新打開的清單從第一列開始', async ({ page }) => {
+  await pickUp(page);
+  await press(page, 'C');
+  await press(page, 'C');
+  const back = page.locator('.rm-pick [data-k="L"]');
+  await expect(page.locator('.rm-pick .n2-list.on .s').first()).toContainText('曲');
+  // 專輯 → 第一張裡歌數夠多的, 走到第 k 首
+  const songs = await page.locator('.rm-pick .n2-list.on .s').evaluateAll((els) => els.map((e) => +e.textContent!.match(/(\d+)曲/)![1]));
+  const album = songs.findIndex((n, i) => i > 0 && n > 9), k = 9;
+  expect(album, '找不到夠長的專輯').toBeGreaterThan(0);
+  for (let i = 0; i < album; i++) await press(page, 'D');
+  const atAlbum = await row(page);
+  await press(page, 'C');
+  await expect(page.locator('.rm-pick .n2-list.on .it')).toHaveCount(songs[album]);
+  expect(await row(page)).toMatchObject({ i: 0, top: 0 });
+  for (let i = 0; i < k; i++) await press(page, 'D');
+  const atSong = await row(page);
+  expect(atSong.top).toBeGreaterThan(0);
+  for (const leave of [() => back.click(), () => page.keyboard.press('Escape')]) {
+    await press(page, 'C');
+    await expect(page.locator('.rm-pick .n2-song.on .hd i')).toBeVisible();
+    await leave();
+    await expect(view(page)).toHaveAttribute('data-v', 'list');
+    await expect(page.locator('.rm-pick .n2-list.on .it')).toHaveCount(songs[album]);
+    expect(await row(page)).toEqual(atSong);
+  }
+  await back.click();
+  await expect(page.locator('.rm-pick .n2-list.on .it')).toHaveCount(songs.length);
+  expect(await row(page)).toEqual(atAlbum);
+  await back.click();
+  await expect(view(page)).toHaveAttribute('data-v', 'menu');
+  expect(await selected(page)).toBe(0);
+});
+
 test('每個方向的點擊區至少 24×24, 而且那一格正中間點到的是那個方向', async ({ page }) => {
   await pickUp(page);
   const hit = await pad(page).evaluate((el, AT) => {

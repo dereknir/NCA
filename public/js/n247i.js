@@ -198,11 +198,14 @@
 
     /* ---------- App: 清單 (着うた的專輯 / 歌, ワンセグ的歌) ---------- */
     let list = null;     // { title, icon, msg, items: [{ label, sub, act }], sel, back }   icon: 標題前的像素圖示 (ICONS 的名字); msg: 項目上面的一行字 (読込中… / 失敗的原因)
-    function openList(l) { list = { sel: 0, ...l }; renderList(); show('list'); return list; }
-    function renderList() {
+    // at: 從下一層退回來的時候, 離開前選的那一列、捲到哪裡 (spot() 記的); 沒有就從第一列開始。要先 show() 才捲得動 (藏著的時候沒有高度)
+    function openList(l, at) { list = { sel: at ? at.sel : 0, ...l }; show('list'); renderList(at ? at.top : 0); return list; }
+    const spot = () => ({ sel: list.sel, top: views.list.scrollTop });
+    function renderList(top) {
       views.list.innerHTML = `<div class="hd">${esc(list.title)}</div>` + (list.msg ? `<p class="none">${esc(list.msg)}</p>` : '') + list.items.map((it, i) =>
         `<div class="it${i === list.sel ? ' sel' : ''}" data-i="${i}"><span class="n">${i < 9 ? i + 1 : ''}</span><span class="l">${esc(it.label)}</span>${it.sub ? `<span class="s">${esc(it.sub)}</span>` : ''}</div>`).join('');
       if (list.icon) views.list.querySelector('.hd').prepend(titleIcon(list.icon, '#e8c94a'));
+      if (top != null) views.list.scrollTop = top;
       views.list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
     }
     function listMove(d) { if (!list.items.length) return; list.sel = (list.sel + d + list.items.length) % list.items.length; renderList(); }
@@ -215,21 +218,22 @@
     /* 着うた: 專輯資料夾 → 歌 → 歌詞 / 解説 (資料: /n247i/uta.json, /n247i/uta/<id>.json) */
     let utaP = null;
     const loadUta = () => utaP || (utaP = getJson('/n247i/uta.json').catch(e => { utaP = null; throw e; }));   // 失敗的不留著, 再試行才會真的再抓
-    function openUta(albumIdx) {
-      const back = albumIdx == null ? () => show('menu') : () => openUta();
+    // at: 這一層要回到哪一列; up: 上一層 (專輯) 離開時在哪一列, 按「戻る」帶回去
+    function openUta(albumIdx, at, up) {
+      const back = albumIdx == null ? () => show('menu') : () => openUta(null, up);
       const waiting = openList({ title: '♪ 着うた', msg: '読込中…', items: [], back });
       loadUta().then(u => {
         if (list !== waiting || view !== 'list') return;   // 等的時候已經按走了, 晚到的不搶畫面
         if (albumIdx == null) {
           openList({ title: '♪ 着うた', back,
-            items: u.albums.map((a, i) => ({ label: a.album, sub: `${a.year ? a.year + ' · ' : ''}${a.songs.length}曲`, act: () => openUta(i) })) });
+            items: u.albums.map((a, i) => ({ label: a.album, sub: `${a.year ? a.year + ' · ' : ''}${a.songs.length}曲`, act: () => openUta(i, null, spot()) })) }, at);
           setRoute('uta');
         } else {
           const a = u.albums[albumIdx];
           openList({ title: `♪ ${a.album}`, back,
-            items: a.songs.map(sg => ({ label: sg.title, sub: sg.full ? '完整Live' : '', act: () => openSong(sg.id, () => openUta(albumIdx)) })) });
+            items: a.songs.map(sg => ({ label: sg.title, sub: sg.full ? '完整Live' : '', act: () => { const here = spot(); openSong(sg.id, () => openUta(albumIdx, here, up)); } })) }, at);
         }
-      }, e => { if (list === waiting && view === 'list') openFail('♪ 着うた', e, back, () => openUta(albumIdx)); });
+      }, e => { if (list === waiting && view === 'list') openFail('♪ 着うた', e, back, () => openUta(albumIdx, at, up)); });
     }
     let cur = null, songMode = 'lyrics', songBack = null, songReq = 0;
     function openSong(id, back) {
