@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { firstDay } from '../src/lib/showDate';
+
+// 「下一場」: /live/、N247i 待受、房間的月曆讀同一份清單 (src/lib/nextShow.ts)
+
+test('只公告日期範圍的場次: 取第一天; 沒寫到哪一天的不算', () => {
+  expect(firstDay('2027.2.20–21（擇一）')).toBe('2027-02-20');
+  expect(firstDay('2026.12.30')).toBe('2026-12-30');
+  expect(firstDay('2027.2')).toBeNull();
+  expect(firstDay('2027年 日程未定')).toBeNull();
+  expect(firstDay(null)).toBeNull();
+});
+
+test('/live/ 和 N247i 列的是同一批場次', async ({ page, request }) => {
+  const phone = (await (await request.get('/n247i.json')).json()).upcoming as { date: string; name: string; venue: string }[];
+  expect(phone.map(s => s.date)).toEqual([...phone.map(s => s.date)].sort());
+  await page.goto('/live/', { waitUntil: 'domcontentloaded' });
+  const raw = await page.locator('[data-next]').first().getAttribute('data-next', { timeout: 3000 }).catch(() => null);
+  const live = JSON.parse(raw ?? '[]') as { date: string; name: string }[];
+  expect(live.map(s => [s.date, s.name])).toEqual(phone.slice(0, live.length).map(s => [s.date, s.name]));
+  for (const s of phone) expect(s.venue, `${s.date} 沒有場地也沒有名稱`).not.toBe('');
+});
+
+test('日期範圍的場次排得進「下一場」, 不會被跳過', async ({ page }) => {
+  const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  const { appearance } = JSON.parse(readFileSync('live/data/nishina_live_events.json', 'utf-8')) as { appearance: { name: string; event_date: string | null; date_text: string }[] };
+  const ev = appearance.find(e => !e.event_date && (firstDay(e.date_text) ?? '') > today);
+  test.skip(!ev, '目前沒有只公告日期範圍的場次');
+  await page.clock.setFixedTime(new Date(Date.parse(`${firstDay(ev!.date_text)}T12:00:00+09:00`) - 864e5));
+  await page.goto('/live/', { waitUntil: 'load' });
+  await expect(page.locator('[data-days]')).toHaveText('1 天後');
+  await expect(page.locator('[data-what]')).toContainText(ev!.name);
+});
