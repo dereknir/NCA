@@ -5,7 +5,7 @@ publishDate: 2026-11-27
 coverImage: "/images/about/how-nca-works.png"
 coverOnPage: false
 githubUrl: "https://github.com/dereknir/NCA"
-techStack: ["Astro", "TypeScript", "Python", "yt-dlp", "ASR", "GitHub Actions", "Vercel", "Playwright"]
+techStack: ["Astro", "TypeScript", "Python", "ASR", "GitHub Actions", "Vercel", "Playwright"]
 featured: true
 ---
 import PipelineLayout from '../components/PipelineLayout.astro';
@@ -23,7 +23,7 @@ NCA 的歌詞頁會嵌入にしな官方頻道的演唱會 shorts, 並依影片�
 
 <h2 id="step-1">1. 取得影片</h2>
 
-GitHub Actions 每日排程以 yt-dlp 掃描官方頻道, 新增的 shorts 寫入 `data/nishina_shorts.json`, 同時依 hashtag 初步分類、加入標注佇列, 並寄出當日的新增摘要。各 workflow 只 commit 明確列出的衍生檔, 也不推送會觸發自身的路徑, 避免 workflow 之間互相觸發。
+GitHub Actions 每日排程掃描官方頻道, 新增的 shorts 寫入 `data/nishina_shorts.json`, 同時依 hashtag 初步分類、加入標注佇列, 並寄出當日的新增摘要。各 workflow 只 commit 明確列出的衍生檔, 也不推送會觸發自身的路徑, 避免 workflow 之間互相觸發。
 
 <h2 id="step-2">2. 語音辨識</h2>
 
