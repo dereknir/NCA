@@ -1,7 +1,7 @@
 /**
  * og-live.mjs — 完整 Live 的分享圖 (1200×630 JPEG): 一條底片, 每一格是這首歌實際用到的一段現場畫面
  *
- *   node scripts/og-pages.mjs full            有變的才重畫 (段落、畫面、歌名、版面版本任一個變了)
+ *   node scripts/og-pages.mjs full            有變的才重畫 (用了哪幾段、畫面、歌名、版面版本任一個變了)
  *   node scripts/og-pages.mjs full --force    全部重畫
  *   node scripts/og-pages.mjs full --no-frames  不放影片畫面, 每一格改用封面 (權利人不同意放畫面時用這個)
  *   node scripts/og-live.mjs --segments       印出每一段要用的畫面 (scripts/og_live_frames.py 讀這個)
@@ -28,7 +28,7 @@ const CARDS = path.join(ROOT, 'data/og_live_cards.json');
 const OUT = path.join(ROOT, 'public/og/live-full');
 const FONT_DIR = path.join(ROOT, 'fonts_src');
 // 版面改了就加一, 全部的卡會重畫
-const DESIGN = 1;
+const DESIGN = 2;
 // 一格的寬高比 (跟 og_live_frames.py 的 ASPECT 同一個數字), 存檔尺寸是顯示的 2 倍
 export const CELL = { w: 212, h: 250 };
 const GAP = 10, STRIP_W = 1104;
@@ -55,7 +55,6 @@ async function fonts() {
 const readJson = (f, d) => existsSync(f) ? JSON.parse(readFileSync(f, 'utf-8')) : d;
 const writeJson = (f, v) => writeFileSync(f, JSON.stringify(v, null, 2) + '\n');
 const fm = (src, key) => src.match(new RegExp(`^${key}:\\s*"?(.*?)"?\\s*$`, 'm'))?.[1];
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 export const frameKey = seg => `${seg.v}_${Math.floor(seg.start)}`;
 
 /** 接得完的歌, 每首列出它的段落 (跟 /live/full/<id>/ 用同一個 plan()) */
@@ -66,7 +65,7 @@ export async function songs() {
     .filter(s => summary(s).complete)
     .map(s => {
       const segs = plan(s).filter(g => !g.gap).map(g => ({ v: g.v, start: g.start, end: g.end, live: !!g.live }));
-      return { id: s.id, title: s.title, segs, total: segs.reduce((n, g) => n + (g.end - g.start), 0) };
+      return { id: s.id, title: s.title, segs };
     });
 }
 
@@ -98,18 +97,16 @@ async function card(song, tiles, fontData) {
   const node = h('div', { width: '1200px', height: '630px', flexDirection: 'column', background: '#0b0b12', color: '#fff', fontFamily: 'Gothic' },
     h('div', { flexDirection: 'column', padding: '40px 48px 0' },
       h('div', { fontSize: '26px', fontWeight: 500, color: '#e8c94a', letterSpacing: '2px' }, 'にしな ・ FULL LIVE'),
-      h('div', { fontSize: [...song.title].length > 12 ? '62px' : '80px', fontWeight: 700, lineHeight: 1.15, marginTop: '4px', whiteSpace: 'nowrap' }, song.title)),
+      // 歌名那一塊高度固定: 長歌名用小一級的字, 底下的底片條位置不變
+      h('div', { height: '92px', alignItems: 'center', marginTop: '4px', fontSize: [...song.title].length > 12 ? '62px' : '80px', fontWeight: 700, lineHeight: 1.15, whiteSpace: 'nowrap' }, song.title)),
     h('div', { flexDirection: 'column', background: '#1b1b26', padding: '12px 0', marginTop: '18px' },
       holes(true), h('div', { padding: '0 48px', justifyContent: 'center' }, ...frames), holes(false)),
-    // 左: 播放鍵 + 總長度; 右: 幾段就幾根短條 › 一根長條 (好幾段收成一首)
-    h('div', { padding: '18px 48px 0', alignItems: 'center', justifyContent: 'space-between' },
-      h('div', { alignItems: 'center' },
-        h('div', { width: '52px', height: '52px', borderRadius: '26px', background: '#e8c94a', alignItems: 'center', justifyContent: 'center' }, svg(34, 'M8 5v14l11-7z', { fill: '#0b0b12' })),
-        h('div', { fontSize: '44px', fontWeight: 700, marginLeft: '16px', letterSpacing: '1px' }, mmss(song.total))),
-      h('div', { alignItems: 'center' },
-        ...Array.from({ length: n }, () => h('div', { width: '10px', height: '34px', borderRadius: '3px', background: '#8b98b8', marginRight: '7px' }, '')),
-        svg(34, 'M9 5l7 7-7 7', { stroke: '#e8c94a', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, { margin: '0 8px 0 4px' }),
-        h('div', { width: '150px', height: '34px', borderRadius: '6px', background: '#e8c94a' }, ''))));
+    // 播放鍵, 幾段就幾根短條 › 一條長線 (好幾段收成一首); 長線一路接到底片的右緣
+    h('div', { padding: '18px 48px 0', alignItems: 'center' },
+      h('div', { width: '52px', height: '52px', marginRight: '24px', borderRadius: '26px', background: '#e8c94a', alignItems: 'center', justifyContent: 'center' }, svg(34, 'M8 5v14l11-7z', { fill: '#0b0b12' })),
+      ...Array.from({ length: n }, () => h('div', { width: '10px', height: '34px', borderRadius: '3px', background: '#8b98b8', marginRight: '7px' }, '')),
+      svg(34, 'M9 5l7 7-7 7', { stroke: '#e8c94a', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, { margin: '0 8px 0 4px' }),
+      h('div', { flexGrow: 1, height: '12px', borderRadius: '6px', background: '#e8c94a' }, '')));
   const png = new Resvg(await satori(node, { width: 1200, height: 630, fonts: fontData }), { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
   return sharp(png).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
 }
@@ -138,7 +135,7 @@ export async function fullLive({ force = false, noFrames = false } = {}) {
       if (existsSync(file)) tiles.push(readFileSync(file));
       else { tiles.push(await coverTile()); whole = false; }
     }
-    const hash = createHash('sha256').update(JSON.stringify([DESIGN, noFrames, song.title, song.segs.map(s => [frameKey(s), Math.round(s.end - s.start)]),
+    const hash = createHash('sha256').update(JSON.stringify([DESIGN, noFrames, song.title, song.segs.map(frameKey),
       ...tiles.map(t => createHash('sha256').update(t).digest('hex'))])).digest('hex').slice(0, 16);
     const out = path.join(OUT, song.id + '.jpg');
     if (!force && cards[song.id] === hash && existsSync(out)) continue;
