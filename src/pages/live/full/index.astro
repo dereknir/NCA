@@ -1,7 +1,7 @@
 ---
 /**
  * /live/full/ — 完整 Live 列表: 目前能從第一句聽到最後一句的歌
- * (還差幾句的進度不公開, 只在審片工具裡給自己看)
+ * 下半部是還湊不齊的歌 (LiveStreet): 一首一棟公寓, 有現場的句子亮燈
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHero from '../../../components/PageHero.astro';
@@ -9,6 +9,8 @@ import { getCollection } from 'astro:content';
 import data from '../../../data/full_live.json';
 import { summary, type FLSong } from '../../../lib/fullLive';
 import { coverAt } from '../../../lib/covers';
+import LiveStreet from '../../../components/LiveStreet.astro';
+import { PARTIAL_NAME } from '../../../lib/liveStreet';
 
 const covers = Object.fromEntries((await getCollection('translations')).map(t => [t.id, t.data]));
 const songs = (data.songs as FLSong[])
@@ -22,6 +24,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
   <PageHero slot="hero" planet="deimos" title="完整 Live" cmd="ls --full"
     desc="把不同場次的演唱會 shorts 照歌詞一句一句接起來，從第一句聽到最後一句。"
     chips={[[String(songs.length), '首可以完整聽完']]} />
+  <div class="sh-wrap flx-wrap">
   <div class="flx">
     {songs.map(({ song, sum, meta }) => (
       <a class="flx-it" href={`/live/full/${song.id}/`}>
@@ -34,9 +37,16 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
     ))}
   </div>
   <p class="flx-note">影片皆取自にしな官方 YouTube 頻道；短片未收錄的段落，以同頻道的現場影片、MV 或 Official Audio 補足。</p>
+  <h2 class="flx-h">{PARTIAL_NAME}</h2>
+  </div>
+  <LiveStreet />
 </BaseLayout>
 
 <style>
+  /* 街景要貼到畫面兩邊: 內容的寬度改由裡面這層管 */
+  :global(.sh-main:has(.st-view)) { max-width: none; padding-inline: 0; padding-bottom: 0; container-type: inline-size; }
+  :global(.sh-main:has(.st-view) ~ .site-footer) { margin-top: 0; }
+  .flx-h { margin: 0 0 24px; font: 400 24px/1.25 var(--sh-px); color: #fff; }
   .flx { display: grid; gap: 8px; }
   .flx-it { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto 24px; align-items: center; gap: 20px; padding: 12px 16px;
     background: rgb(15 15 29 / .7); border: 2px solid var(--sh-line); color: var(--sh-ink); text-decoration: none; font: 12px var(--sh-px); }

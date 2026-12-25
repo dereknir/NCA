@@ -1,0 +1,264 @@
+---
+/**
+ * LiveStreet — 夜裡的一條街: 還湊不成完整 Live 的歌, 一首一棟公寓, 一句歌詞一扇窗 (資料見 src/lib/liveStreet.ts)
+ *
+ * 橫的一整條, 差得少的在左邊; 窄的畫面左右滑, 滑鼠可以按住拖 (拖多少動多少, 放手靠摩擦滑一小段停下)。
+ * 窗: 指到 / 點到出現那一句; 亮著的可以點去聽 (能播的歌去播放頁那一句, 其他去歌詞頁那一句)。整棟是一個連結。
+ * 公寓、電線桿、路面都是圖 (public/img/street/), 亮的窗是另一張全亮的圖用 clip-path 露出來; 電線依桿子的位置畫。
+ * solo = 播放頁上只放那一棟: 正在唱的那扇窗跟著播放器亮 (FullLivePlayer 的 flp:line / flp:seg / flp:end),
+ *        有現場的是房間的燈, 錄音室版唱的那句是窗裡淡淡的冷光 (<id>-st 那張圖); 點亮著的窗從那一句開始播 (flp:goto)。
+ */
+import { BLOCKS, houses, litPath, type House } from '../lib/liveStreet';
+
+interface Props { solo?: string }
+const { solo } = Astro.props;
+const list = houses().filter(h => !solo || h.song.id === solo);
+
+const FOOT = 3;                                             // 公寓踩進人行道多少
+const TOP = solo ? Math.max(150, (BLOCKS[solo]?.h ?? 0) + 24 - FOOT) : 500;   // 天空加公寓多高 (整條街: 最高的一棟上面還留一截天空; 只有一棟: 至少比電線桿高)
+const ROAD = solo ? 32 : 140, H = TOP + ROAD;
+
+// 一塊地: 公寓 + 右邊的空隙。空隙隔一段放一支電線桿, 其他放路邊的東西
+const PROPS: Record<string, [number, number]> = { vending: [36, 26], tree: [40, 62], wall: [44, 32], trash: [30, 15], mirror: [20, 44], post: [12, 18], bikes: [54, 16] };
+const order = ['vending', 'tree', 'bikes', 'wall', 'post', 'trash', 'mirror'];
+type Item = { src: string; x: number; w: number; h: number };
+const lots: { h: House; x: number; w: number }[] = [], items: Item[] = [], poles: number[] = [];
+let x = 0, k = 0;
+const pole = (at: number) => { items.push({ src: poles.length % 2 ? 'pole-b' : 'pole-a', x: at - 32, w: 64, h: 134 }); poles.push(at); };
+pole(-26);
+for (const h of list) {
+  const w = BLOCKS[h.song.id].w;
+  lots.push({ h, x, w });
+  x += w;
+  if (solo) pole(x + 26);
+  else if (x + 22 - poles[poles.length - 1] > 250) { pole(x + 22); x += 40; }
+  else { const n = order[k++ % order.length], [pw, ph] = PROPS[n]; items.push({ src: `p-${n}`, x: x + 7, w: pw, h: ph }); x += pw + 14; }
+}
+if (!solo && poles[poles.length - 1] < x - 60) { pole(x + 12); x += 30; }
+const W = x;
+
+// 兩頭空著的地方也有電線桿, 一路排到畫面外
+const SPAN = 330, OUT = 4, end = poles[poles.length - 1];
+for (let i = 1; i <= OUT; i++) { pole(poles[0] - i * SPAN); pole(end + i * SPAN); }
+// 電線: 每一跨垂一點 (跨距越長垂越多), 上面的橫擔三條
+const ends = poles.toSorted((a, b) => a - b);
+const wire = (dx: number, dy: number, sag: number) => {
+  let d = '';
+  ends.forEach((p, i) => {
+    const y = TOP - 134 + FOOT + dy, px = p + dx;
+    if (!i) { d += `M${px} ${y}`; return; }
+    const gap = p - ends[i - 1];
+    d += `Q${px - gap / 2} ${Math.round(y + 2 * sag * (gap / 300) ** 2)} ${px} ${y}`;
+  });
+  return d;
+};
+const wires = [[-18.5, 1.5, 15], [-10.5, 1.5, 11], [18.5, 1.5, 7]].map(([a, b, c]) => wire(a, b, c)).join('');
+const lines = Object.fromEntries(list.map(h => [h.song.id, h.song.lines.map(l => [l.ja, l.zh])]));
+const img = (n: string) => `/img/street/${n}.webp`;
+const file = (id: string) => id.replace(/^nishina-/, '');
+const Lot = solo ? 'div' : 'a';
+---
+
+<div class:list={['st-view', solo && 'st-solo', solo && W > 380 && 'wide']} data-street={solo ? 'solo' : ''} style={`--w:${W}px;--h:${H}px;--top:${TOP}px`}>
+  <div class="st-scene">
+    <div class="st-far" aria-hidden="true"></div>
+    <div class="st-road" aria-hidden="true"></div>
+    <div class="st-in">
+      <div aria-hidden="true">{poles.map(p => <img class="st-pool" src={img('pool')} alt="" width="132" height="40" style={`left:${p - 73}px`} decoding="async" />)}</div>
+      <ul>
+        {lots.map(({ h, x, w }) => {
+          const b = BLOCKS[h.song.id], n = file(h.song.id);
+          return (
+            <li style={`left:${x}px;width:${w}px`}>
+              <Lot class="st-lot" href={solo ? undefined : h.href} role={solo ? 'img' : undefined} aria-label={h.label} data-id={h.song.id} data-lit={h.live.map(v => v ? 1 : 0).join('')} draggable="false">
+                <span class="st-b" style={`width:${b.w}px;height:${b.h}px`} data-cells={JSON.stringify(b.cells)}>
+                  <img src={img(n)} alt="" width={b.w} height={b.h} loading="lazy" decoding="async" draggable="false" />
+                  <img src={img(`${n}-lit`)} alt="" width={b.w} height={b.h} loading="lazy" decoding="async" draggable="false" style={`clip-path:path('${litPath(b.cells, h.live)}')`} />
+                </span>
+                {!solo && <span class="st-plate"><b lang="ja">{h.song.title}</b><i>差 {h.song.need} 則{h.playable && <em>▶</em>}</i></span>}
+              </Lot>
+            </li>
+          );
+        })}
+      </ul>
+      <div aria-hidden="true">
+        {items.map(i => <img class="st-item" src={img(i.src)} alt="" width={i.w} height={i.h} style={`left:${i.x}px`} loading="lazy" decoding="async" draggable="false" />)}
+        <svg class="st-wire" width={W} height={TOP} viewBox={`0 0 ${W} ${TOP}`} shape-rendering="crispEdges"><path d={wires} /></svg>
+      </div>
+      <span class="st-cur" hidden></span>
+      <a class="st-tip" tabindex="-1" hidden><span lang="ja"></span><span></span></a>
+    </div>
+  </div>
+</div>
+<script type="application/json" data-street-lines set:html={JSON.stringify(lines).replace(/</g, '\\u003c')} />
+
+<style>
+  .st-view { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; position: relative; background: #0a0a15; }
+  .st-scene { --pad: max(40px, calc((100cqw - var(--sh-w, 1024px)) / 2 + 30px)); position: relative; width: calc(var(--w) + 2 * var(--pad)); min-width: 100%; height: var(--h); overflow: clip;
+    background: #0a0a15 url(/img/street/sky.webp) repeat-x; user-select: none; -webkit-user-select: none; }
+  .st-scene, .st-scene * { image-rendering: pixelated; }
+  .st-far { position: absolute; inset: calc(var(--top) - 166px) 0 auto; height: 168px; background: url(/img/street/far.webp) 0 0 repeat-x; }
+  .st-road { position: absolute; inset: var(--top) 0 0; background: url(/img/street/road.webp) 0 0 repeat-x; }
+  .st-in { position: absolute; inset: 0 auto 0 var(--pad); width: var(--w); }
+  .st-in ul { list-style: none; margin: 0; padding: 0; }
+  .st-in li { position: absolute; top: 0; bottom: 0; }
+  .st-in img { display: block; max-width: none; }
+  .st-lot { position: absolute; inset: 0; display: block; color: var(--sh-ink); text-decoration: none; outline: 0; }
+  .st-b { position: absolute; left: 0; bottom: calc(var(--h) - var(--top) - 3px); }
+  .st-b img { position: absolute; inset: 0; }
+  .st-item { position: absolute; bottom: calc(var(--h) - var(--top) - 3px); pointer-events: none; }
+  .st-pool { position: absolute; top: calc(var(--top) - 1px); }
+  .st-wire { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: none; stroke: #0d0b17; stroke-width: 1px; }
+  /* 門牌在公寓正下方; 公寓比畫面寬、只看得到一邊時, 跟著留在畫面裡 */
+  .st-plate { position: sticky; left: 16px; right: 16px; margin: calc(var(--top) + 30px) auto 0; display: grid; justify-items: center; gap: 6px; width: max-content; max-width: 100%; text-align: center; }
+  .st-plate b { font: 400 24px/1.25 var(--sh-pxja); text-wrap: balance; word-break: auto-phrase; }
+  .st-plate i { font: normal 12px/18px var(--sh-px); color: var(--sh-ink2); }
+  .st-plate em { font-style: normal; color: rgb(var(--sh-accent)); margin-left: 8px; }
+  /* 指到 / 點到的那扇窗, 和它的那一句 */
+  .st-cur { position: absolute; z-index: 2; box-shadow: 0 0 0 1px #0d0b17, 0 0 0 2px #f7ecc4; pointer-events: none; }
+  .st-tip { position: absolute; z-index: 3; left: 0; top: 0; width: max-content; max-width: min(460px, calc(100cqw - 24px)); padding: 8px 12px; text-align: center; text-decoration: none; pointer-events: none;
+    background: rgb(10 10 21 / .94); border: 2px solid var(--sh-line); color: var(--sh-ink); user-select: none; -webkit-user-select: none; }
+  .st-tip.on { border-color: rgb(var(--sh-accent)); }
+  .st-tip.tap { pointer-events: auto; }
+  .st-cur[hidden], .st-tip[hidden] { display: none; }
+  .st-tip span { display: block; font: 12px/1.6 var(--sh-px); color: var(--sh-ink2); }
+  .st-tip span[lang] { font: 24px/1.35 var(--sh-pxja); color: var(--sh-ink); text-wrap: balance; }
+  .st-tip.on span[lang]::after { content: ' ▶'; font: 12px var(--sh-px); color: rgb(var(--sh-accent)); vertical-align: 5px; }
+  .st-lot:focus-visible .st-plate { outline: 2px solid var(--sh-gold); outline-offset: 6px; }
+  a.st-lot:hover .st-plate b, .st-lot:focus-visible .st-plate b { color: rgb(var(--sh-accent)); }
+  .st-view.drag, .st-view.drag a { cursor: grabbing; }
+
+  /* 播放頁的那一棟: 天空只露出靠近地平線的一段, 畫面比它寬就擺中間 */
+  .st-solo { border: 2px solid var(--sh-line); }
+  .st-solo .st-scene { --pad: max(10px, calc((100% - var(--w)) / 2)); background-position: 0 calc(var(--top) - 500px); }
+  .st-solo .st-b img + img { transition: opacity .4s; }
+  .st-solo.playing .st-b img + img { opacity: .42; }        /* 疊在暗窗的那張上面: 只有燈變弱, 牆不變 */
+  /* 唱到的那扇窗是播放時才加上去的 */
+  :global(.st-on) { position: absolute; background-repeat: no-repeat; opacity: 1; transition: opacity .3s; animation: st-on .2s; box-shadow: 0 0 0 1px #f7ecc4; }
+  :global(.st-on.studio) { box-shadow: 0 0 0 1px #b6c2e0; }
+  :global(.st-on.off) { opacity: 0; }
+  .st-can { cursor: pointer; }
+  @keyframes -global-st-on { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { :global(.st-on) { animation: none; transition: none; } .st-solo .st-b img + img { transition: none; } }
+</style>
+
+<script>
+  type Cell = [number, number, number, number];
+  document.querySelectorAll<HTMLElement>('[data-street]').forEach(view => {
+    const box = view.querySelector<HTMLElement>('.st-in')!, cur = view.querySelector<HTMLElement>('.st-cur')!, tip = view.querySelector<HTMLAnchorElement>('.st-tip')!;
+    const [ja, zh] = tip.children as unknown as HTMLElement[];
+    const lines: Record<string, [string, string][]> = JSON.parse(document.querySelector('[data-street-lines]')!.textContent!);
+    const cells = new WeakMap<HTMLElement, Cell[]>();
+    let at: { a: HTMLElement; i: number; on: boolean } | null = null;
+    const solo = view.dataset.street === 'solo', player = solo ? document.querySelector<HTMLElement>('[data-flp]') : null;
+
+    const cellsOf = (b: HTMLElement) => { if (!cells.has(b)) cells.set(b, JSON.parse(b.dataset.cells!)); return cells.get(b)!; };
+
+    /** 畫面上這一點是哪一棟的第幾扇窗 */
+    const find = (x: number, y: number) => {
+      const b = (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>('.st-b');
+      if (!b) return null;
+      const r = b.getBoundingClientRect(), px = x - r.left, py = y - r.top;
+      const i = cellsOf(b).findIndex(([cx, cy, w, h]) => px >= cx - 1 && px < cx + w + 1 && py >= cy - 2 && py < cy + h + 2);
+      const a = b.closest<HTMLElement>('.st-lot')!;
+      return i < 0 ? null : { a, i, on: a.dataset.lit![i] === '1' };
+    };
+    const hide = () => { at = null; cur.hidden = tip.hidden = true; view.classList.remove('st-can'); };
+    const show = (p: NonNullable<typeof at>, tap: boolean) => {
+      if (at && at.a === p.a && at.i === p.i) return;
+      at = p;
+      const li = p.a.closest('li')!, b = p.a.querySelector<HTMLElement>('.st-b')!, [x, y, w, h] = cellsOf(b)[p.i];
+      const left = li.offsetLeft + b.offsetLeft + x, top = b.offsetTop + y, t = lines[p.a.dataset.id!][p.i];
+      ja.textContent = t[0]; zh.textContent = t[1]; zh.hidden = !t[1];
+      tip.classList.toggle('on', p.on); tip.classList.toggle('tap', tap && p.on);
+      if (p.on && !solo) tip.href = to(p); else tip.removeAttribute('href');
+      view.classList.toggle('st-can', solo && p.on);
+      Object.assign(cur.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` });
+      cur.hidden = tip.hidden = false;
+      // 卡片放在窗的上面, 上面放不下就放下面; 左右不超出看得到的範圍
+      const tw = tip.offsetWidth, th = tip.offsetHeight, from = view.scrollLeft - box.offsetLeft + 12;
+      const tx = Math.max(from, Math.min(from + view.clientWidth - 24 - tw, left + w / 2 - tw / 2)), ty = top - th - 8 >= 4 ? top - th - 8 : top + h + 8;
+      tip.style.transform = `translate(${Math.round(tx)}px, ${Math.round(ty)}px)`;
+    };
+    /** 亮著的窗點下去: 能播的歌到播放頁那一句, 其他到歌詞頁那一句 */
+    const to = (p: NonNullable<typeof at>) => `${p.a.getAttribute('href')}#L${p.i + 1}`;
+    const listen = (p: NonNullable<typeof at>) => { if (solo) player?.dispatchEvent(new CustomEvent('flp:goto', { detail: p.i })); else location.href = to(p); };
+
+    // 滑鼠: 指到就出現, 點亮著的窗去聽; 按住拖著走, 放手之後靠摩擦停下來
+    let drag: { x: number; left: number; moved: boolean; v: number; t: number; px: number } | null = null, raf = 0, dragged = false;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    view.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      if (drag) {
+        const d = e.clientX - drag.x;
+        if (!drag.moved && Math.abs(d) > 4) { drag.moved = true; view.setPointerCapture(e.pointerId); view.classList.add('drag'); hide(); }
+        if (drag.moved) {
+          view.scrollLeft = drag.left - d;
+          const dt = e.timeStamp - drag.t;
+          if (dt > 0) { drag.v = drag.v * .6 + (e.clientX - drag.px) / dt * .4; drag.t = e.timeStamp; drag.px = e.clientX; }
+          return;
+        }
+      }
+      const p = find(e.clientX, e.clientY);
+      if (p) show(p, false); else hide();
+    });
+    view.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hide(); });
+    view.addEventListener('pointerdown', e => {
+      cancelAnimationFrame(raf); dragged = false;
+      if (e.pointerType !== 'touch' && e.button === 0) drag = { x: e.clientX, left: view.scrollLeft, moved: false, v: 0, t: e.timeStamp, px: e.clientX };
+    });
+    const up = (e: PointerEvent) => {
+      if (!drag) return;
+      const d = drag; drag = null; view.classList.remove('drag');
+      if (!d.moved) return;
+      dragged = true;
+      let v = e.timeStamp - d.t > 60 || still.matches ? 0 : d.v, last = performance.now();
+      const slide = (now: number) => {                        // 動摩擦: 速度等量減少, 不是越來越慢地飄
+        const dt = Math.min(40, now - last); last = now;
+        const s = Math.sign(v); v -= s * .0026 * dt;
+        if (Math.sign(v) !== s || !s) return;
+        view.scrollLeft -= v * dt; raf = requestAnimationFrame(slide);
+      };
+      raf = requestAnimationFrame(slide);
+    };
+    view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+    view.addEventListener('dragstart', e => e.preventDefault());
+
+    view.addEventListener('click', e => {
+      if (dragged) { dragged = false; e.preventDefault(); return; }
+      const t = e.target as HTMLElement, tap = (e as PointerEvent).pointerType === 'touch';
+      if (t.closest('.st-tip')) { if (solo && at?.on) { listen(at); hide(); } return; }
+      if (!t.closest('.st-lot')) return hide();
+      if (!e.detail || e.ctrlKey || e.metaKey || e.shiftKey) return;      // 鍵盤 Enter、開新分頁: 照一般連結
+      const p = find(e.clientX, e.clientY);
+      if (!p) return;                                        // 牆、門牌: 整棟的連結
+      if (tap && !(at && at.a === p.a && at.i === p.i)) { e.preventDefault(); show(p, true); return; }      // 手指: 第一下看是哪一句
+      if (p.on) { e.preventDefault(); listen(p); if (tap) hide(); }
+      else if (tap) e.preventDefault();
+    });
+    // 鍵盤走到哪一棟, 那一棟就捲到中間
+    view.addEventListener('focusin', e => { const a = e.target as HTMLElement; if (a.matches('.st-lot:focus-visible')) a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+    view.addEventListener('scroll', () => { if (at && !drag) hide(); }, { passive: true });
+    addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+
+    // 播放頁: 唱到哪一句, 那扇窗就亮起來
+    if (!solo) return;
+    const b = view.querySelector<HTMLElement>('.st-b')!, lit = b.parentElement!.dataset.lit!, src = b.querySelector('img')!.src;
+    let now = -1, on: HTMLElement | null = null;
+    const sing = (i: number) => {
+      if (i === now) return;
+      now = i;
+      if (on) { const old = on; on = null; old.classList.add('off'); setTimeout(() => old.remove(), still.matches ? 0 : 320); }
+      if (i < 0) return;
+      const [x, y, w, h] = cellsOf(b)[i];
+      on = document.createElement('span'); on.className = `st-on${lit[i] === '1' ? '' : ' studio'}`; on.dataset.i = String(i);
+      Object.assign(on.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, background: `url(${src.replace('.webp', lit[i] === '1' ? '-lit.webp' : '-st.webp')}) ${-x}px ${-y}px` });
+      b.append(on);
+      if (view.scrollWidth > view.clientWidth + 1 && !drag)        // 公寓比畫面寬: 跟著唱到的窗走
+        view.scrollTo({ left: box.offsetLeft + x + w / 2 - view.clientWidth / 2, behavior: still.matches ? 'auto' : 'smooth' });
+    };
+    player?.addEventListener('flp:line', e => { view.classList.add('playing'); sing((e as CustomEvent<number>).detail); });
+    player?.addEventListener('flp:seg', e => { view.classList.add('playing'); if ((e as CustomEvent<{ fill?: string; gap?: boolean }>).detail.fill) sing(-1); });
+    player?.addEventListener('flp:end', () => { view.classList.remove('playing'); sing(-1); });
+  });
+</script>

@@ -1,0 +1,41 @@
+---
+/**
+ * /live/partial/<歌曲 id>/ — 還湊不齊的歌的播放頁: 有現場的句子播現場, 其他由錄音室版唱 (有算好接法的歌才會產生)
+ * 播放器跟完整 Live 同一支; 多一棟公寓, 唱到哪一句哪一扇窗就亮
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageHero from '../../../components/PageHero.astro';
+import FullLivePlayer from '../../../components/FullLivePlayer.astro';
+import LiveStreet from '../../../components/LiveStreet.astro';
+import { houses, PARTIAL_NAME, type House } from '../../../lib/liveStreet';
+import { existsSync } from 'node:fs';
+import { SITE_CONFIG } from '../../../config';
+
+export function getStaticPaths() {
+  return houses().filter(h => h.playable).map(house => ({ params: { id: house.song.id }, props: { house } }));
+}
+
+const { house: { song, live, lit } } = Astro.props as { house: House };
+const image = existsSync(`public/og/song/${song.id}.png`) ? `/og/song/${song.id}.png` : SITE_CONFIG.defaultOGImage;
+const desc = `${live.length} 句裡 ${lit} 句是現場片段，其餘為錄音室版，逐句對照歌詞與中文翻譯。`;
+---
+
+<BaseLayout title={`${song.title} ${PARTIAL_NAME}`} description={desc} image={image} width="stage" jaTitle>
+  <PageHero slot="hero" planet="deimos" width="stage" compact title={song.title} titleLang="ja"
+    cmd={`./play --partial "${song.title}"`} desc={desc} chips={[[`差 ${song.need} 則`]]}
+    actions={[{ label: '歌詞翻譯', href: `/translations/${song.id}/` }]} />
+  <FullLivePlayer song={song} name={PARTIAL_NAME} listen="partial"><LiveStreet solo={song.id} /></FullLivePlayer>
+</BaseLayout>
+
+<style is:global>
+  /* 公寓在歌詞右邊, 片段清單在它下面; 放不下 (或公寓太寬) 就移到播放器下面一整條 */
+  .flp-main > .st-solo { grid-column: 1 / -1; min-width: 0; }
+  @media (min-width: 1240px) {
+    .flp-main:has(> .st-solo:not(.wide)) { grid-template: 'st ly bl' auto 'st ly li' minmax(0, 1fr) / var(--flp-stage) minmax(0, 1fr) auto; column-gap: 36px; row-gap: 16px;
+      height: calc(var(--flp-h) + 96px); }
+    .flp-main:has(> .st-solo:not(.wide)) > :nth-child(1) { grid-area: st; }
+    .flp-main:has(> .st-solo:not(.wide)) > .flp-lyr { grid-area: ly; }
+    .flp-main:has(> .st-solo:not(.wide)) > .flp-list { grid-area: li; height: 100%; min-height: 120px; width: 0; min-width: 100%; }
+    .flp-main > .st-solo:not(.wide) { grid-area: bl; width: max(280px, calc(var(--w) + 24px)); }
+  }
+</style>
