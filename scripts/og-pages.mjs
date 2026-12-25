@@ -2,7 +2,7 @@
  * og-pages.mjs — 每首歌 + 靜態頁的 OG 分享圖 (1200×630 像素風, 畫法見 og-lib.mjs)
  *
  * 用法 (repo root):  node scripts/og-pages.mjs [歌曲 id …] [year-<年> …] [靜態頁名稱 (gacha …) …]
- *   → public/og/song/<id>.png   左上封面馬賽克 + 歌名 + 專輯 + 第一句歌詞 (日 / 中)
+ *   → public/og/song/<id>.png   左上封面馬賽克 + 歌手 + 歌名 + 專輯 + 第一句歌詞 (日 / 中)
  *   → public/og/<page>.png      歌詞宇宙 / 星圖 / ガチャ / 索引, 右側畫該頁的像素行星 (ガチャ是扭蛋機台, scripts/og-assets/)
  *   → public/og/year-<年>.png   年度回顧 (數字跟 /year/<年>/ 同一份資料算)
  *   → public/images/about/how-nca-works.png   運作方式頁: 標題 + 七個步驟的圖示
@@ -31,11 +31,26 @@ const seedOf = s => [...s].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0, 2
 // ---------- 歌曲 ----------
 const fm = (src, key) => src.match(new RegExp(`^${key}:\\s*"?(.*?)"?\\s*$`, 'm'))?.[1];
 const LYRIC_W = 212;   // 歌詞那兩行的寬
+const INK = { 10: [3, 9], 12: [3, 11], 20: [6, 18], 24: [6, 22] };   // 字級 → [字框上緣到筆畫的空白, 筆畫的高] (漢字、假名)
+// 客演的歌 (album: "feat.") 沒有專輯可寫, 歌手那行改寫完整的掛名「主要歌手 feat. にしな」: 主要歌手是 tags 裡 feat 後面那一個,
+// 客演的人照 Apple Music 的曲名 (EDEN 是 にしな & 唾奇)。tags 裡沒有 feat 的 (翻唱) 就只寫歌手
+const FEAT = 'feat.';
+const guests = {};
+for (const { name } of Object.values(JSON.parse(readFileSync(path.join(ROOT, 'data/apple_tracks.json'), 'utf-8')).tracks)) {
+  const m = name.match(/^(.+?)\s*[([]?feat\. ([^)\]]+)/);
+  if (m) guests[m[1].replace(/\s*[([].*$/, '').trim()] = m[2].trim();
+}
+function creditOf(src, title, artist) {
+  const tags = [...(src.match(/^tags:\s*\[(.*)\]/m)?.[1] ?? '').matchAll(/"([^"]+)"/g)].map(m => m[1]);
+  const main = tags[tags.indexOf('feat') + 1];
+  return tags.includes('feat') && main ? `${main} feat. ${guests[title] ?? artist}` : artist;
+}
 const plain = s => s.replace(/<rt>.*?<\/rt>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim();
 
 async function song(id) {
   const src = readFileSync(path.join(ROOT, 'src/content/translations', id + '.md'), 'utf-8');
-  const title = fm(src, 'title'), artist = fm(src, 'artist') ?? '', album = fm(src, 'album');
+  const title = fm(src, 'title'), feat = fm(src, 'album') === FEAT, album = feat ? null : fm(src, 'album');
+  const artist = feat ? creditOf(src, title, fm(src, 'artist') ?? '') : fm(src, 'artist') ?? '';
   const coverPath = fm(src, 'coverImage');
   const cover = coverPath && existsSync(path.join(ROOT, 'public', coverPath)) ? coverPath : null;
   const instrumental = fm(src, 'instrumental') === 'true';
@@ -55,18 +70,25 @@ async function song(id) {
   }
   const x0 = cover ? 88 : 14, tw = 226 - x0;
   // 文字底下的星星清掉, 不然貼在字旁邊像多出來的標點
-  rect(x0 - 8, 8, tw + 12, 72, P.bg);
+  rect(x0 - 8, 8, tw + 12, 73, P.bg);
   rect(8, 81, 222, 38, P.bg);
-  // 歌名一律不截斷: 24px 一行 → 20px 一行 → 20px 兩行。兩行的時候歌手和專輯往外讓一點, 整塊還是跟封面一樣高
+  // 歌名一律不截斷: 24px 一行 → 20px 一行 → 20px 兩行。兩行的時候歌手和專輯也縮成同一套 10px 的字, 每一行之間才留得出跟單行一樣的空
   const title24 = await measure(title, 24) <= tw;
   const rows = title24 || await measure(title, 20, 'JP10') <= tw ? [title] : await twoRows(title, 20, 'JP10', tw);
   if (!rows) throw new Error(`${id}: 歌名 20px 兩行放不下: ${title}`);
-  const two = rows.length > 1;
-  const texts = [
-    t(artist, x0, two ? 9 : 12, 12, 'JP12', P.dim),
-    ...rows.map((r, i) => title24 ? t(r, x0, 28, 24, 'JP12', P.gold) : t(r, x0, two ? 20 + i * 20 : 31, 20, 'JP10', P.gold)),
-    ...album ? [t(album, x0, two ? 65 : 60, 12, 'JP12', P.light)] : [],
-  ];
+  const two = rows.length > 1, GAP = two ? 5 : 6;
+  const sub = two || await measure(artist, 12) > tw ? [10, 'JP10'] : [12, 'JP12'];   // 太長的掛名也用 10px
+  if (await measure(artist, ...sub) > tw) throw new Error(`${id}: 歌手一行放不下: ${artist}`);
+  const lines = [[artist, ...sub, P.dim], ...rows.map(r => [r, ...title24 ? [24, 'JP12'] : [20, 'JP10'], P.gold]), ...album ? [[album, ...sub, P.light]] : []];
+  // 一行一行往下排: 照字實際的高度算 (字框上面有空白), 歌名的兩行之間少一格, 整塊對齊封面的中線
+  const gapAt = i => i === 0 ? 0 : lines[i][3] === P.gold && lines[i - 1][3] === P.gold ? GAP - 1 : GAP;
+  const COVER_MID = 46;
+  let ty = Math.round(COVER_MID - lines.reduce((a, l, i) => a + INK[l[1]][1] + gapAt(i), 0) / 2);
+  const texts = lines.map(([str, size, fam, c], i) => {
+    const top = ty + gapAt(i);
+    ty = top + INK[size][1];
+    return t(str, x0, top - INK[size][0], size, fam, c);
+  });
   if (ja && !instrumental) {
     // 第一句歌詞: 12px 放不下就 10px, 還放不下 10px 兩行
     const lyric = async (str, lang) => {
@@ -75,9 +97,10 @@ async function song(id) {
       if (!small) throw new Error(`${id}: 歌詞 10px 兩行放不下: ${str}`);
       return { rows: small, size: 10, fam: lang + '10' };
     };
-    const parts = [[await lyric(ja, 'JP'), P.text], ...zh ? [[await lyric(zh, 'TC'), P.dim]] : []];
+    // 譯文跟原文一樣的 (整句英文) 只印一次, 放在歌詞那一區的中間
+    const parts = [[await lyric(ja, 'JP'), P.text], ...zh && zh !== ja ? [[await lyric(zh, 'TC'), P.dim]] : []];
     const tight = parts.some(([p]) => p.rows.length > 1);
-    let y = tight ? 82 : 86;
+    let y = tight ? 82 : parts.length > 1 ? 86 : 94;
     for (const [p, color] of parts) {
       for (const r of p.rows) { texts.push(t(r, 14, y, p.size, p.fam, color)); y += p.size; }
       y += tight ? 2 : 4;
@@ -91,7 +114,7 @@ async function song(id) {
   await assertLayout(id, texts, x0);
   save(`song/${id}.png`, await compose(buf, texts));
 }
-// 每段字實際的筆畫都要在自己的範圍裡 (封面右邊、封面下面、不碰到框), 彼此不重疊
+// 每段字實際的筆畫都要在自己的範圍裡 (封面右邊、封面下面、不碰到框), 彼此不重疊; 封面旁邊那幾行之間至少空 3 格
 async function assertLayout(id, texts, x0) {
   const boxes = [];
   for (const node of texts) {
@@ -102,8 +125,9 @@ async function assertLayout(id, texts, x0) {
     }
     const left = b.y < 80 ? x0 : 14;
     if (b.x < left || b.r > 228 || b.y < 8 || b.b > 118) throw new Error(`${id}: 字超出範圍 ${JSON.stringify(b)}`);
-    const hit = boxes.find(o => o.x <= b.r && b.x <= o.r && o.y <= b.b && b.y <= o.b);
-    if (hit) throw new Error(`${id}: 字疊在一起 ${JSON.stringify([hit, b])}`);
+    const air = o => o.y < 80 && b.y < 80 ? 3 : 0;
+    const hit = boxes.find(o => o.x <= b.r && b.x <= o.r && o.y <= b.b + air(o) && b.y <= o.b + air(o));
+    if (hit) throw new Error(`${id}: 字疊在一起或太擠 ${JSON.stringify([hit, b])}`);
     boxes.push(b);
   }
 }
