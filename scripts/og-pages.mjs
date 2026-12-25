@@ -5,6 +5,7 @@
  *   → public/og/song/<id>.png   左上封面馬賽克 + 歌名 + 專輯 + 第一句歌詞 (日 / 中)
  *   → public/og/<page>.png      歌詞宇宙 / 星圖 / ガチャ / 索引, 右側畫該頁的像素行星 (ガチャ是扭蛋機台, scripts/og-assets/)
  *   → public/og/year-<年>.png   年度回顧 (數字跟 /year/<年>/ 同一份資料算)
+ *   → public/images/about/how-nca-works.png   運作方式頁: 標題 + 七個步驟的圖示
  *   → public/og/live-full/<id>.jpg  完整 Live: 底片條, 每一格是用到的一段現場畫面 (畫法在 og-live.mjs, 不是像素風)
  *     只重畫完整 Live:  node scripts/og-pages.mjs full   (只畫有變的; full_live.json 重產的那幾支 workflow 會自己跑)
  * 新增歌曲、改歌名或第一句歌詞後重跑; 不帶參數就全部重畫。
@@ -15,13 +16,15 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { ROOT, W, H, P, baseBuffer, t, compose, textLayer, measure, twoRows, drawOrb } from './og-lib.mjs';
 import { fullLive } from './og-live.mjs';
+import { STEP_ICONS, drawIcon } from './og-icons.mjs';
 
 const nav = JSON.parse(readFileSync(path.join(ROOT, 'src/data/site-nav.json'), 'utf-8'));
 const outDir = path.join(ROOT, 'public/og');
 mkdirSync(path.join(outDir, 'song'), { recursive: true });
 const save = (rel, buf) => {
-  writeFileSync(path.join(outDir, rel), buf);
-  console.log(`✓ public/og/${rel} (${(buf.length / 1024).toFixed(0)}KB)`);
+  const file = path.join(outDir, rel);
+  writeFileSync(file, buf);
+  console.log(`✓ ${path.relative(ROOT, file)} (${(buf.length / 1024).toFixed(0)}KB)`);
 };
 const seedOf = s => [...s].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0, 20210625);
 
@@ -152,6 +155,30 @@ async function drawArt(px, rect, { file, x: ox, y: oy }, texts) {
   }
 }
 
+// ---------- 運作方式 ----------
+// 標題 + 七個步驟的圖示 (四個一排、三個一排, 前一步接一個箭頭到下一步)
+async function howItWorks() {
+  const { buf, rect } = baseBuffer(seedOf('how-nca-works'), nav.planets.belt.palette[1]);
+  rect(8, 8, 224, 111, P.bg);
+  const title = fm(readFileSync(path.join(ROOT, 'src/docs/how-nca-works.mdx'), 'utf-8'), 'title');
+  const colors = { '#': P.text, '+': P.dim, '*': P.gold };
+  const PITCH = 58, SIZE = 32, ROWS = [STEP_ICONS.slice(0, 4), STEP_ICONS.slice(4)];
+  ROWS.forEach((icons, r) => {
+    const x0 = (W - ((icons.length - 1) * PITCH + SIZE)) / 2 + r * 9, y = 44 + r * 38;   // 第二排前面多一個箭頭, 往右讓一半
+    icons.forEach((icon, i) => {
+      const x = x0 + i * PITCH;
+      drawIcon(rect, icon, x, y, 2, colors);
+      if (r || i) {   // 箭頭: 一格一格的方塊, 跟頁面上流程圖的箭頭同一種畫法
+        const ax = x - 19, ay = y + 14;
+        rect(ax, ay, 2, 2, P.dim); rect(ax + 4, ay, 2, 2, P.dim);
+        [3, 2, 1].forEach((n, k) => rect(ax + 8 + k * 2, ay + 1 - n * 2 + 1, 2, n * 4 - 2, P.dim));
+      }
+    });
+  });
+  const tw = await measure(title, 20, 'TC10');
+  save('../images/about/how-nca-works.png', await compose(buf, [t(title, Math.round((W - tw) / 2), 9, 20, 'TC10', P.gold)]));
+}
+
 // ---------- 年度回顧 ----------
 // 跟 src/pages/year/<年>.astro 用同一份資料、同一種算法, 圖卡上的數字才會跟頁面一致
 const readJson = rel => JSON.parse(readFileSync(path.join(ROOT, rel), 'utf-8'));
@@ -181,14 +208,15 @@ const YEARS = ['2026'];
 const args = process.argv.slice(2);
 if (args[0] === 'full') { await fullLive({ force: args.includes('--force'), noFrames: args.includes('--no-frames') }); process.exit(0); }
 // year-2026 這種參數只重畫那一年的圖卡, 靜態頁名稱 (gacha …) 只重畫那一頁
-const isYear = a => /^year-\d{4}$/.test(a), isPage = a => Object.hasOwn(PAGES, a);
+const HOW = 'how-nca-works';
+const isYear = a => /^year-\d{4}$/.test(a), isPage = a => Object.hasOwn(PAGES, a) || a === HOW;
 for (const a of args.filter(isYear)) await year(a.slice(5));
-for (const a of args.filter(isPage)) await page(a);
+for (const a of args.filter(isPage)) await (a === HOW ? howItWorks() : page(a));
 const only = args.filter(a => !isYear(a) && !isPage(a));
 if (args.length && !only.length) process.exit(0);
 const ids = only.length ? only : readdirSync(path.join(ROOT, 'src/content/translations'))
   .filter(f => /\.mdx?$/.test(f)).map(f => f.replace(/\.mdx?$/, ''));
 for (const id of ids) await song(id);
-if (!only.length) for (const name of Object.keys(PAGES)) await page(name);
+if (!only.length) { for (const name of Object.keys(PAGES)) await page(name); await howItWorks(); }
 if (!only.length) for (const Y of YEARS) await year(Y);
 if (!only.length) await fullLive();
