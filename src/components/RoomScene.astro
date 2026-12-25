@@ -25,12 +25,12 @@ const SPOTS: Spot[] = [
   { k: 'shelf', sub: '日文歌翻譯', x: 22, y: 128, w: 86, h: 74, href: '/translations' },
   { k: 'cabinet', sub: '歌詞索引', x: 22, y: 202, w: 86, h: 66, href: '/kwic/' },
   { k: 'drawer', sub: '小物ガチャ', x: 121, y: 223, w: 82, h: 20, href: '/gacha/' },
-  { k: 'phone', sub: 'N247i', x: 210, y: 150, w: 42, h: 58, act: 'phone' },
+  { k: 'phone', sub: 'N247i', x: 230, y: 176, w: 24, h: 32, act: 'phone' },
+  { k: 'loupe', sub: '本週 NCA', x: 206, y: 166, w: 24, h: 42, act: 'stats' },   // 筆筒裡的放大鏡 (/img/room/loupe*.png)
   { k: 'crt', sub: '指令列', x: 258, y: 118, w: 98, h: 88, act: 'cli' },
   { k: 'about', sub: '關於本站', x: 325, y: 137, w: 16, h: 16, href: '/about' },
   { k: 'how', sub: '運作方式', x: 325, y: 153, w: 16, h: 16, href: '/about/how-nca-works/' },
   { k: 'radio', sub: '花絮', x: 366, y: 146, w: 50, h: 60, href: '/extras/' },
-  { k: 'loupe', sub: '本週 NCA', x: 369, y: 188, w: 22, h: 21, act: 'stats' },   // 靠在收音機前的放大鏡 (/img/room/loupe*.png), 蓋在收音機上面
   { k: 'calendar', sub: 'Live 演出', x: 393, y: 14, w: 48, h: 68, href: '/live/' },
   { k: 'corkboard', sub: '巡演 Setlist', x: 385, y: 87, w: 64, h: 43, href: '/setlists/' },
   { k: 'shippo', sub: '', x: 420, y: 121, w: 32, h: 63, act: 'shippo' },   // 不連去哪, 點了會晃
@@ -43,7 +43,7 @@ const SONGS = Object.fromEntries((await getCollection('translations')).map(t => 
 // 會亮的小東西 (圖上本來就畫了, 這裡只負責閃)。
 // 用蓋的那兩個多蓋一圈: 倍率有小數時 (手機 8/3) 邊界會差一個實體像素, 底下的燈會露一圈邊
 const PX = [
-  { c: 'rm-led-mail', x: 236, y: 159, w: 2, h: 1 },   // 手機轉軸的來信燈
+  { c: 'rm-led-mail', x: 244, y: 182, w: 2, h: 1 },   // 手機轉軸的來信燈
   { c: 'rm-led-hdd', x: 394, y: 257, w: 3, h: 3 },    // 主機的硬碟燈 (395,258)
   { c: 'rm-cursor', x: 282, y: 162, w: 5, h: 6 },     // 終端機游標 (283,163 3×4)
 ];
@@ -95,7 +95,7 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
       },
       urls(s, lamp, k) {
         const lit = s === 'd' ? 'd' : 'n', f = n => `/img/room/${n}.png`;   // 傍晚從窗外看, 房間的燈已經開了
-        return { room: f(ROOM[s][+lamp]), sky: f('sky/' + k), shippo: f(s === 'd' ? 'shippo-d' : 'shippo'), loupe: f(s === 'd' ? 'loupe-d' : 'loupe'),
+        return { room: f(ROOM[s][+lamp]), sky: f('sky/' + k), shippo: f(s === 'd' ? 'shippo-d' : 'shippo'), loupe: f(s === 'd' ? 'loupe-d' : lamp ? 'loupe' : 'loupe-off'),
           edge: f(s === 'd' ? 'room-edge-d' : 'room-edge'),
           out: f('window-' + s), outsky: f(`sky/${k}-out`), sash: f('window-sash-' + lit), frame: f('window-frame-' + lit) };
       },

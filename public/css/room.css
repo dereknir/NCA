@@ -12,7 +12,7 @@
 .rm-bg, .rm-shippo, .rm-loupe { position: absolute; inset: 0; background: var(--rm-room, url(/img/room/room.png)) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
 .rm-bg { background-image: var(--rm-room, url(/img/room/room.png)), var(--rm-sky, url(/img/room/sky/a0.png)); }   /* 窗的玻璃是透明的, 天空疊在後面 */
 .rm-shippo { background-image: var(--rm-shippo, url(/img/room/shippo.png)); }
-.rm-loupe { background-image: var(--rm-loupe, url(/img/room/loupe.png)); pointer-events: none; }   /* 收音機前的放大鏡, 點的是上面的熱區 */
+.rm-loupe { background-image: var(--rm-loupe, url(/img/room/loupe.png)); pointer-events: none; }   /* 筆筒裡的放大鏡, 點的是上面的熱區 */
 /* 畫面比房間寬或高的時候, 牆、地板、天花板一路接到畫面邊: 房間外面那一圈像素拉長 (border-image 畫在外面, 不算進捲動範圍) */
 .rm-bg { border-image: var(--rm-edge, url(/img/room/room-edge.png)) 1 / 100vmax / 100vmax stretch; }
 

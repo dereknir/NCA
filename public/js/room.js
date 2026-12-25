@@ -19,7 +19,7 @@
   const pan = root.querySelector('.rm-pan'), stage = root.querySelector('.rm-stage'), tip = root.querySelector('.rm-tip');
   const shippo = stage.querySelector('.rm-shippo'), html = document.documentElement, sun = window.__room;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const W = 480, H = 270, PHONE_X = 230;
+  const W = 480, H = 270, PHONE_X = 242;
   const v = (el, k) => +el.style.getPropertyValue('--' + k);
 
   /* ---------- 倍率 ---------- */
