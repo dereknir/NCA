@@ -47,7 +47,7 @@ const under = (page: Page) => page.evaluate(() => {
   return hits;
 });
 const away = (page: Page) => page.evaluate(() => 'away' in document.querySelector<HTMLElement>('.sh-cli')!.dataset);
-const scrollBy = async (page: Page, dy: number, times: number) => {
+const scrollSteps = async (page: Page, dy: number, times: number) => {
   for (let i = 0; i < times; i++) { await page.evaluate((d) => scrollBy({ top: d, behavior: 'instant' }), dy); await page.waitForTimeout(40); }
 };
 
@@ -61,9 +61,9 @@ for (const [w, h] of [[390, 844], [360, 740]]) {
       await page.evaluate(() => document.fonts.ready);
       await expect.poll(async () => (await away(page)) || (await under(page)).length === 0).toBe(true);
       if (await page.evaluate(() => document.documentElement.scrollHeight - innerHeight) < 300) return;   // 扭蛋機幾乎一頁就到底
-      await scrollBy(page, 60, 5);
+      await scrollSteps(page, 60, 5);
       expect(await away(page)).toBe(true);
-      await scrollBy(page, -40, 2);
+      await scrollSteps(page, -40, 2);
       expect(await away(page)).toBe(false);
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
       await expect.poll(async () => (await away(page)) || (await under(page)).length === 0).toBe(true);
