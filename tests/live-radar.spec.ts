@@ -135,8 +135,13 @@ async function walk(page: Page, n: number) {
   await page.keyboard.press('Escape');
   return at;
 }
-// 附近 (8 格內) 沒有別的點: 滑鼠移上去一定是選到它
-const alone = (at: { cx: number; cy: number }[], i: number) => at.every((p, j) => j === i || Math.hypot(p.cx - at[i].cx, p.cy - at[i].cy) > 8);
+// 符合條件的點裡, 周圍最空的那一個。雷達選的是離滑鼠最近的點, 所以最近的鄰居隔 3 格以上, 滑鼠移上去就一定選到它
+// (不用固定的大間距: 場次一直增加, 點會越來越密)
+function mostAlone(at: { cx: number; cy: number }[], ok: (i: number) => boolean) {
+  const gap = (i: number) => Math.min(...at.map((p, j) => (j === i ? Infinity : Math.hypot(p.cx - at[i].cx, p.cy - at[i].cy))));
+  const best = at.map((_, i) => i).filter(ok).sort((a, b) => gap(b) - gap(a))[0] ?? -1;
+  return best >= 0 && gap(best) >= 3 ? best : -1;
+}
 
 test('每個點的資訊卡: 連結照規則, 外部連結開新分頁', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '規則跟版面無關, 跑一次就好');
@@ -173,7 +178,7 @@ test('桌機: 滑鼠點一個點就去主要的連結, 卡上的第二個連結�
   await expect(tip).toBeHidden();
 
   // 1. 主要連結是外部的 (出演 → 官方公告 / 未來 → 售票頁): 開新分頁, 這一頁不動
-  const ext = blips.findIndex((b, i) => !expectedLinks(b, today)[0][1].startsWith('/') && alone(at, i));
+  const ext = mostAlone(at, (i) => !expectedLinks(blips[i], today)[0][1].startsWith('/'));
   expect(ext, '找不到附近沒有別的點的出演').toBeGreaterThanOrEqual(0);
   await page.mouse.move(at[ext].x, at[ext].y);
   await expect(tip).toBeVisible();
@@ -184,7 +189,7 @@ test('桌機: 滑鼠點一個點就去主要的連結, 卡上的第二個連結�
   expect(new URL(page.url()).pathname).toBe('/live/');
 
   // 2. 巡演的站: 滑鼠從點移到卡上的第二個連結 (官方公告), 卡不會收掉, 按得到
-  const tour = blips.findIndex((b, i) => b.d < today && b.s && b.o && alone(at, i));
+  const tour = mostAlone(at, (i) => blips[i].d < today && !!blips[i].s && !!blips[i].o);
   expect(tour, '找不到附近沒有別的點的巡演站').toBeGreaterThanOrEqual(0);
   await page.mouse.move(at[tour].x + 60, at[tour].y + 60);
   await page.mouse.move(at[tour].x, at[tour].y, { steps: 4 });
