@@ -1,7 +1,8 @@
 {
  "meta": {
   "source": "官方 news 內文(站長收割)+setlist頁期間",
-  "total_stops": 71
+  "total_stops": 71,
+  "planned": "官方已公告、還沒開始的巡演。只用在即將演出、年表日期和下一場，不算進巡演次數與站數；第一站演完後整筆搬進 tours"
  },
  "tours": [
   {
@@ -436,6 +437,36 @@
      "date": "2026-06-20",
      "pref": "熊本",
      "venue": "熊本 B.9 V1"
+    }
+   ]
+  }
+ ],
+ "planned": [
+  {
+   "id": "2141",
+   "name": "ホールツアー2027",
+   "period": "2027.6.20 - 7.31",
+   "news_url": "https://nishina247.jp/news/2141/",
+   "stops": [
+    {
+     "date": "2027-06-20",
+     "pref": "愛知",
+     "venue": "Niterra日本特殊陶業市民会館 ビレッジホール"
+    },
+    {
+     "date": "2027-07-04",
+     "pref": "東京",
+     "venue": "SGC HALL ARIAKE"
+    },
+    {
+     "date": "2027-07-30",
+     "pref": "大阪",
+     "venue": "NHK大阪ホール"
+    },
+    {
+     "date": "2027-07-31",
+     "pref": "福岡",
+     "venue": "福岡国際会議場 メインホール"
     }
    ]
   }

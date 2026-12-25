@@ -20,6 +20,7 @@ import filecmp
 import json
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -150,6 +151,15 @@ def remind_year_cards() -> None:
             print(f'✓ {year} 年度回顧的分享圖數字跟資料一致')
 
 
+def remind_planned_tours() -> None:
+    """tour_stops.json 的 planned 是還沒開始的巡演, 不算進巡演次數與站數。第一站演完要搬進 tours, 忘了搬就提醒。"""
+    today = datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d')
+    planned = json.loads((ROOT / 'live/data/tour_stops.json').read_text(encoding='utf-8')).get('planned', [])
+    for t in planned:
+        if min(s['date'] for s in t['stops']) < today:
+            print(f"· {t['name']} 已經開始, 還登記在 tour_stops.json 的 planned (只提醒, 不影響)  → 整筆搬進 tours, 更新 total_stops")
+
+
 def main() -> int:
     bad = 0
     for src, mirror, owner in PAIRS:
@@ -183,6 +193,7 @@ def main() -> int:
     sys.path.insert(0, str(ROOT / 'scripts'))
     bad += check_charset()
     remind_year_cards()
+    remind_planned_tours()
 
     import check_wording   # 公開 repo: 不寫站長的工作和私人環境
     bad += check_wording.main()

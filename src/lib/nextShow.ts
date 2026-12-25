@@ -37,7 +37,7 @@ function tourNameFor(date: string): string {
 
 export function allShows(): Show[] {
   const byDate = new Map<string, Show>();
-  for (const t of tours.tours) for (const st of t.stops) {
+  for (const t of [...tours.tours, ...tours.planned]) for (const st of t.stops) {
     if (ISO.test(st.date)) byDate.set(st.date, { date: st.date, name: t.name, venue: st.venue ?? '', url: web(t.news_url) });
   }
   for (const ev of events.appearance as Array<{ name: string; event_date?: string | null; date_text?: string | null; venue?: string | null; news_url?: string | null }>) {

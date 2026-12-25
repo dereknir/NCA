@@ -22,6 +22,20 @@ test('/live/ 和 N247i 列的是同一批場次', async ({ page, request }) => {
   for (const s of phone) expect(s.name || s.venue, `${s.date} 沒有場地也沒有名稱`).not.toBe('');
 });
 
+test('已公告的巡演: 每一站都排得進「下一場」和事件池, 不靠售票頁還有沒有賣', async ({ request }) => {
+  const { tours, planned, meta } = JSON.parse(readFileSync('live/data/tour_stops.json', 'utf-8')) as
+    { meta: { total_stops: number }; tours: { stops: unknown[] }[]; planned: { name: string; news_url: string; stops: { date: string; venue: string }[] }[] };
+  // 還沒開始的不算進站數
+  expect(meta.total_stops).toBe(tours.reduce((n, t) => n + t.stops.length, 0));
+  const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  const phone = (await (await request.get('/n247i.json')).json()).upcoming as { date: string; name: string; venue: string }[];
+  const pool = (await (await request.get('/live/events.json')).json()) as { d: string; n: string }[];
+  for (const t of planned) for (const s of t.stops) {
+    expect(pool.filter(e => e.d === s.date && e.n === t.name), `${t.name} ${s.date} 在事件池裡剛好一筆`).toHaveLength(1);
+    if (s.date >= today) expect(phone.find(p => p.date === s.date), `${t.name} ${s.date}`).toMatchObject({ name: t.name, venue: s.venue });
+  }
+});
+
 test('手機上「下一場」折行時, 場地整段換行, 不從中間拆開', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', '桌機放得下一行');
   await page.goto('/live/', { waitUntil: 'load' });

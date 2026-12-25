@@ -161,7 +161,7 @@ const DATA = /*__DATA__*/null;
 const SERIES = /*__SERIES__*/null;
 const EVENTS = /*__EVENTS__*/null;   // 公演/出演事件(今日のにしな用)
 const TOURS = /*__TOURS__*/null;     // 巡演站點(公演徽章連結+参戦濾鏡用)
-const PLANNED = /*__PLANNED__*/null;   // 還沒登記站點的公演, 演出日來自售票資料
+const PLANNED = /*__PLANNED__*/null;   // 還沒開始的公演 (官方公告登記的站點, 或售票資料)
 /* 站上路徑;留空 = 停用互通 */
 const ROUTES = { concerts: '/live/concerts/', footprint: '/live/footprint/' };
 const TOURMAP = {};
@@ -195,7 +195,7 @@ const key = d => {
 const TODAY = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 /* 演出的消息: 左上的日期用演出日, 不用消息發佈日 (發佈日常常早幾個月, 排序、倒數、行事曆都會錯)。
-   演出日的來源依序: 出演資料 (EVENTS) → 巡演各站 (TOURS, 還沒登記的看售票資料 PLANNED; 第一站到最後一站) → 官方標題結尾的日期。
+   演出日的來源依序: 出演資料 (EVENTS) → 巡演各站 (TOURS, 還沒開始的看 PLANNED; 第一站到最後一站) → 官方標題結尾的日期。
    標題結尾那段日期 (「- 2026.12.27」「@ 12.28」「- 2026.3.29 - 6.20」) 畫面上拿掉, 同一個日期不出現兩次;
    後面接著場地的 (「- 2022.5.4 @さいたまスーパーアリーナ」) 場地留著。搜尋照舊比對完整的原標題。 */
 const pad2 = n => String(n).padStart(2, '0');

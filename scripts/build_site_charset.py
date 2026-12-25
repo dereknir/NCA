@@ -92,7 +92,8 @@ def collect(scheduled: bool = True) -> str:
             sched |= set(s["series"])
     tours = ROOT / "live" / "data" / "tour_stops.json"
     if tours.exists():
-        for t in _json.loads(tours.read_text(encoding="utf-8"))["tours"]:
+        stops_data = _json.loads(tours.read_text(encoding="utf-8"))
+        for t in stops_data["tours"] + stops_data.get("planned", []):
             sched |= set(t["name"])
             for st in t["stops"]:
                 sched |= set(st["venue"] + st["pref"])

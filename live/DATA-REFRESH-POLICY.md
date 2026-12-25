@@ -12,7 +12,7 @@
 |---|------|--------|------|------|-------------|
 | 1 | eplus 藝人頁(現售場次) | ✅ 允許 | `watch-eplus.py` 自動(2026-08-11 改吃頁內 JSON-LD Event, 舊文字 regex 已不符現行 markup) | **每日 1 次**(併入 scrape-shorts 日報) | `upcoming.json`;新場次寫進日報信 |
 | 2 | 官方 news **RSS feed** `/news/feed/` | ✅ 允許(2026-08-11 重驗: robots 僅禁 /wp-admin/, 且官方在 robots 廣播 sitemap/RSS — 原「禁自動」判斷過時) | `scripts/news_sentinel.py` 自動:抓 feed → 標題【カテゴリ】自動分類 → append news JSON | **每日 1 次**(併入 scrape-shorts 日報) | 年表層全自動;LIVE 類在日報標「events/tours 待補」 |
-| 3 | 官方 news 個別文章(巡演日程/場地) | ✅(同上) | **仍人工**:結構化欄位(場地/縣/站點)常在內文甚至圖片, 機器硬解析會安靜地污染地圖/公演史 — 看內文人工解析入庫 | **事件驅動**:#2 日報出現 LIVE 類時 | `nishina_live_events.json` / `tour_stops.json` 更新 → rebuild-live 自動重建 |
+| 3 | 官方 news 個別文章(巡演日程/場地) | ✅(同上) | **仍人工**:結構化欄位(場地/縣/站點)常在內文甚至圖片, 機器硬解析會安靜地污染地圖/公演史 — 看內文人工解析入庫 | **事件驅動**:#2 日報出現 LIVE 類時 | `nishina_live_events.json` / `tour_stops.json` 更新(還沒開始的巡演登記在 `planned`, 第一站演完後搬進 `tours`, 才算進次數與站數)→ rebuild-live 自動重建 |
 | 4 | lnk.to live_setlist(各場歌單) | ✅ 允許 | 人工書籤(headless 實測拿空殼,不值得對抗) | **事件驅動**:新巡演的 setlist 上架後(約年 1-2 次) | `setlists.json` 更新 |
 | 5 | 日本縣界 topojson | — | 靜態 | **永不** | 已內嵌 |
 | 6 | (SHORTS 管線) | — | 另案,不在本文件 | — | — |

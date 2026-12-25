@@ -193,7 +193,7 @@ if (SERIES) for (const s of SERIES.series)
   for (const e of s.editions) SNAME[e.news_url] = s.series;
 const JAPAN = /*__JAPAN__*/null;   // 真實縣界(dataofjapan/land,公有領域,build 時注入)
 const TOURS = /*__TOURS__*/null;   // 公演巡演站點(官方 news 內文,站長收割)
-const PLANNED = /*__PLANNED__*/null;   // 還沒登記站點的公演 (日期、場地來自售票資料): 只列在即將演出, 地圖和統計等登記後才算
+const PLANNED = /*__PLANNED__*/null;   // 還沒開始的公演 (官方公告登記的站點, 或售票資料): 只列在即將演出, 地圖和統計等演完搬進 TOURS 才算
 /* 站上路徑;留空字串 = 停用該互通連結 */
 const ROUTES = { timeline: '/live/timeline/', concerts: '/live/concerts/' };
 
@@ -456,7 +456,7 @@ const oneRow = (e, pf) => `<div class="ev">
     <div class="body"><div class="d">${esc(dots(e.date))}${pfBtn(pf)}・${esc(e.venue)}</div>
     <a href="${ROUTES.concerts ? `${ROUTES.concerts}#c${e.tn}` : esc(e.news_url)}"${ROUTES.concerts ? '' : ' target="_blank" rel="noopener"'}>${esc(e.tour)}</a>
     <a href="${esc(e.news_url)}" target="_blank" rel="noopener" style="color:var(--dim);margin-left:6px">news↗</a></div></div>`;
-// 還沒登記站點的公演: 一個公演一列, 日期寫還沒到的第一站到最後一站
+// 還沒開始的公演: 一個公演一列, 日期寫還沒到的第一站到最後一站
 const planRow = (t, left) => {
   const [a, b] = [left[0].date, left.at(-1).date], url = t.news_url || left[0].url;
   return `<div class="ev"><i class="stx off"></i>

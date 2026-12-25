@@ -17,7 +17,7 @@
  *   鍵盤: Tab 到雷達上, ← → 照日期一場一場看 (Home / End 跳頭尾), Enter 去主要的連結, Tab 可以走到資訊卡的連結,
  *         + − 縮放, 0 還原; 選到的那場讀螢幕會念出來。
  *
- * 資料: tour_stops (巡演各站, 有縣名) + nishina_live_events.appearance (出演, 縣名用 footprint 的 GEO 規則推)
+ * 資料: tour_stops (巡演各站和已公告的巡演, 有縣名) + nishina_live_events.appearance (出演, 縣名用 footprint 的 GEO 規則推)
  *       + live/upcoming.json (e+ 每日抓的未來場次; 跟已經有的場次同一天同一縣就併成同一個點)。
  *       日期換算在瀏覽器做, 所以「今天」永遠是真的今天。
  */
@@ -55,7 +55,7 @@ const web = (u?: string | null) => (u && /^https:\/\//.test(u) ? u : undefined);
 // t = e+ 售票頁, o = 官方公告, s = 本站公演史的那一張卡
 type Blip = { d: string; n: string; v: string; p: string; a: number; t?: string; o?: string; s?: string };
 const blips: Blip[] = [];
-for (const t of tours.tours) {
+for (const t of [...tours.tours, ...tours.planned]) {
   const s = siteOf(t.id), o = web(t.news_url);
   for (const st of t.stops) {
     const a = bearing(st.pref);

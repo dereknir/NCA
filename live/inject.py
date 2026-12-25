@@ -62,10 +62,12 @@ _no_series = [a['name'] for a in _ev['appearance'] if a.get('news_url') not in _
 if _no_series:
     print(f'· nishina_appearance_series.json 少了 {len(_no_series)} 場出演: ' + '、'.join(_no_series))
 
-# 還沒登記進 tour_stops.json 的公演: 官方公告先只有標題 (「ホールツアー2027 ※タイトルは後日発表」), 演出日要看售票資料
-# (upcoming.json, 每日抓)。規則跟 src/lib/nextShow.ts 一樣: 已經登記的日子不重複列; 售票名稱是售票階段
-# (「◆オフィシャル2次先行」) 的, 算同一年、演出日之前最近一則個人公演公告的場次; 其他的照售票名稱。
-# 結果 [{name, news_url, stops: [{date, pref, venue, url}]}]; 之後站點登記進 tour_stops.json, 同一天的就自動不列。
+# 還沒開始的公演, 兩個來源:
+#   1. tour_stops.json 的 planned: 照官方公告登記的站點, 售票頁撤下場次也還在; 同一天有售票資料的補上售票頁。
+#   2. 公告先只有標題、站點還沒登記的: 演出日看售票資料 (upcoming.json, 每日抓)。規則跟 src/lib/nextShow.ts 一樣:
+#      已經登記的日子不重複列; 售票名稱是售票階段 (「◆オフィシャル2次先行」) 的, 算同一年、演出日之前最近一則
+#      個人公演公告的場次; 其他的照售票名稱。
+# 結果 [{name, news_url, stops: [{date, pref, venue, url}]}]
 ISO = re.compile(r'\d{4}-\d{2}-\d{2}')
 
 
@@ -89,9 +91,15 @@ def planned_shows():
     known |= {a.get('event_date') or first_day(a.get('date_text')) for a in _ev['appearance']}
     oneman = sorted(((first_day(n['date']) or '', n) for n in json.loads(news) if n.get('live_type') == 'ONEMAN'),
                     key=lambda x: x[0], reverse=True)
+    selling = [e for e in json.load(open(HERE / 'upcoming.json', encoding='utf-8'))['events'] if ISO.fullmatch(e.get('date') or '')]
+    ticket = {e['date']: e.get('url') or '' for e in selling}
     out = {}
-    for e in json.load(open(HERE / 'upcoming.json', encoding='utf-8'))['events']:
-        if not ISO.fullmatch(e.get('date') or '') or e['date'] in known:
+    for t in json.loads(tours).get('planned', []):
+        out[(t['name'], t['news_url'])] = {'name': t['name'], 'news_url': t['news_url'],
+                                           'stops': [{**s, 'url': ticket.get(s['date'], '')} for s in t['stops']]}
+        known |= {s['date'] for s in t['stops']}
+    for e in selling:
+        if e['date'] in known:
             continue
         name, url = e['name'], None
         if is_sale_stage(name):
