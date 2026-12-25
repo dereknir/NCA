@@ -3,6 +3,8 @@
   1. 跟錄音室版同一份錄音的片段 (MV 剪的 shorts, chroma 互相關 >= 0.95): 位移是定值, 它的 anchors 直接給出每句在錄音室版的時間
   2. 其他片段: chroma 的 subsequence DTW 留幾個候選位置, 用「同一句的時間要一致、句子時間要遞增」選
   3. 精確對位: 40 個頻帶的 onset 跟錄音室版做正規化互相關, 每 2 秒一點 (4 秒窗); 對不到的用 8 秒窗、再不行就試速度比例
+  4. 精確點沒蓋到的地方 (grow): 從旁邊的精確點照歌的速度推過去, 用 8 秒窗再量一次, 量到的跟推的差 40 ms 以內就補一點 —
+     不補的話那裡只剩粗對位, 影片一開頭的位置會偏到 0.3 秒
 輸出的格式跟 ../live_timeline/studio-map.json 的一首一樣, tmap.py 可以直接讀。
 
     python align.py [歌…]     要本機的音檔快取 (~/nca-audio-cache) 和 ffmpeg
@@ -13,8 +15,9 @@ import numpy as np
 import librosa
 HERE = Path(__file__).parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / 'scripts'))
+sys.path.insert(0, str(ROOT / 'scripts')); sys.path.insert(0, str(ROOT / 'scripts/experiments/live_timeline'))
 import peer_anchors as pa
+import tmap
 CACHE = Path.home() / 'nca-audio-cache'
 OUT = HERE / 'map'; OUT.mkdir(exist_ok=True)
 FPS = pa.FPS
@@ -130,6 +133,42 @@ def fine(v, path, ref, a=1.0):
     for x in sorted(res): seen.setdefault(x[0], x)
     return clean(list(seen.values())), npts, score
 
+def slope_of(clips): return tmap.song_slope({v: c for v, c in clips.items() if c['live'] and not c.get('hand')})
+def timeline(c, slope):
+    """→ (影片秒, 錄音室版秒, 精確點的時間): 手排的照手排的, 其他用 tmap"""
+    if not c.get('hand'): return tmap.build(c, slope)
+    p = np.array(c['path'], float); return p[:, 0], p[:, 1], np.array([x[0] for x in c['fine']])
+def by_hand(out, s, hand):
+    """自由速度的段落機器連不起來, 位置一段一段看過直接寫在 songs.json: 換掉機器對的, 標記也換算成錄音室版的時間"""
+    for v, q in hand.items():
+        c = out['clips'][v]; x, y = np.array(q, float).T; c.update(path=pack(x, y), fine=[[t, 0.0, 1.0] for t, _ in q], cost=0.1, hand=True)
+        for i, t in next(sh['am'] for sh in s['shorts'] if sh['v'] == v):
+            if out['lineT'][i] is None and t > 0.05: out['lineT'][i] = round(float(np.interp(t, x, y)), 2)
+def grow(out):
+    """精確點沒蓋到的地方補點 (直接改 out['clips'])→ 補了幾點"""
+    live = {v: c for v, c in out['clips'].items() if c['live']}; slope = slope_of(live); Fr = flux_of(out['ref']); k = int(0.3 * FR); add = 0
+    for v, c in live.items():
+        t, s = tmap.anchors(c); Fq = flux_of(v); dur = Fq.shape[1] / FR; n = int(8 * FR); p = np.array(c['path'], float)
+        if len(t) < 2 or dur < 8.2 or c.get('hand'): continue
+        a = float(np.polyfit(t, s, 1)[0]) if t[-1] - t[0] >= 10 else (c.get('aslope') or slope)
+        if not c.get('aslope'): a = min(max(a, slope - 0.01), slope + 0.01)
+        T = list(zip(t, s)); todo = [x for x in np.arange(4.05, dur - 4.05, 2.0) if min(abs(x - y) for y in t) > 1.5] + [x for x in (4.05, dur - 4.05) if min(abs(x - y) for y in t) > 0.3]; n2 = int(round(n * a))
+        while todo:
+            x = min(todo, key=lambda x: min(abs(x - y) for y, _ in T)); todo.remove(x); ia = min(max(0, int(round((x - 4) * FR))), Fq.shape[1] - n); x = (ia + n / 2) / FR
+            y, z = min(T, key=lambda q: abs(q[0] - x)); want = z + a * (x - y); b = int(round(want * FR - n2 / 2)) - k
+            if abs(x - y) > 8 or b < 0 or b + n2 + 2 * k > Fr.shape[1]: continue
+            lg, pk, sec = ncc(stretch(Fq[:, ia:ia + n], n2), Fr[:, b:b + n2 + 2 * k]); got = (b + k + n2 / 2) / FR + lg
+            if abs(got - want) > 0.04 or pk < 0.06 or pk < sec * 1.15: continue
+            T.append((x, got)); c['fine'].append([round(x, 2), round(got - float(np.interp(x, p[:, 0], p[:, 1])), 4), round(float(pk), 3)]); add += 1
+        c['fine'].sort()
+    return add
+
+def shift(ref, s0, s1, d0, K=0.8):
+    """錄音室版 [s0, s1] 這段跟大約 d0 秒之後的那段到底差幾秒 → (秒, 相關)"""
+    X = flux_of(ref); a, b = int(max(0, s0) * FR), int(s1 * FR); k = int(K * FR); c = a + int(round(d0 * FR)) - k
+    if c < 0 or c + (b - a) + 2 * k > X.shape[1]: return d0, 0.0
+    lg, pk, sec = ncc(X[:, a:b], X[:, c:c + (b - a) + 2 * k]); return (round(d0 * FR) / FR + lg, pk) if pk >= 0.15 and pk > sec * 1.15 else (d0, pk)
+
 def song(sid, s):
     ref = SONGS[sid]['ref']; n = len(s['lines'])
     R = pa.feat(CACHE / 'ref' / f'{ref}.m4a'); dur = R.shape[1] / FPS
@@ -137,9 +176,9 @@ def song(sid, s):
     for sh in s['shorts']:
         p = CACHE / f"{sh['v']}.m4a"
         if sh.get('am') and not sh.get('long'):
-            if p.exists(): feats[sh['v']] = pa.feat(p)
+            if p.exists(): feats[sh['v']] = np.roll(pa.feat(p), SONGS[sid].get('key', 0) if sh['live'] else 0, 0)     # key = 現場比錄音室版高幾個半音 (取負)
             else: print('  缺音檔', sh['v'])
-    clips = {}; trust = [[] for _ in range(n)]; ex = 0
+    clips = {}; ex = 0; exact = {}
     for sh in s['shorts']:
         v = sh['v']
         if v not in feats: continue
@@ -149,14 +188,29 @@ def song(sid, s):
         if lg: off += float(np.median([x[1] for x in lg]))
         qd = feats[v].shape[1] / FPS; ex += 1
         clips[v] = {'path': [[0, round(off, 3)], [round(qd, 2), round(off + qd, 3)]], 'cost': 0.0, 'slope': 1.0, 'exact': True, 'live': False, 'type': sh['type'], 'dur': sh['dur']}
-        for i, t in sh['am']:
-            if t > 0.05: trust[i].append(t + off)
+        exact[v] = {i: t + off for i, t in sh['am'] if t > 0.05}
+    # 歌詞重複的段落, 標的可能是另一次 (聲音在第二次副歌、標成第一次): 整支跟大家對不起來的不拿來定句子的時間
+    wrong = set()
+    while True:
+        trust = [[x[i] for v, x in exact.items() if v not in wrong and i in x] for i in range(n)]; lt = mono(trust)
+        off_ = {v: float(np.median([abs(t - lt[i]) if lt[i] is not None else 0 for i, t in x.items()])) for v, x in exact.items() if v not in wrong and x}
+        b = max(off_, key=off_.get, default=None)
+        if b is None or off_[b] <= 2.0: break
+        wrong.add(b)
+    trust = [[x[i] for v, x in exact.items() if v not in wrong and i in x] for i in range(n)]
     cands = {}
     for sh in s['shorts']:
         v = sh['v']
         if v in clips or v not in feats: continue
         cs = candidates(feats[v], R)
         if cs: cands[v] = (sh, cs)
+    # 上一輪 line_times.py 量過的時間: 當成一票, 沒有別的來源的句子才靠它定位置
+    prev = HERE / 'lines' / f'{sid}.json'; guess = set()
+    if prev.exists():
+        P = json.loads(prev.read_text(encoding='utf-8'))
+        if P['ref'] == ref:
+            for i in P['wait']:
+                if P['lines'][i] and not trust[i]: trust[i].append(P['lines'][i]['on']); guess.add(i)
     choice = {v: 0 for v in cands}
     def votes(v, j):
         sh, cs = cands[v]; c = cs[j]
@@ -177,7 +231,7 @@ def song(sid, s):
                 if best is None or sc < best[0]: best = (sc, j)
             if best and best[1] != choice[v]: choice[v] = best[1]; ch += 1
         if rnd and not ch: break
-    bad = []
+    bad = []; got = {i: [] for i in guess}
     for v, (sh, cs) in cands.items():
         c = cs[choice[v]]; extra = {}
         errs = [abs(t - lineT[i]) for i, t in votes(v, choice[v]).items() if lineT[i] is not None]
@@ -188,7 +242,13 @@ def song(sid, s):
             if r and r['cost'] <= c['cost'] + 0.05:
                 e2 = float(np.median([abs(float(np.interp(t, r['ct'], r['st'])) - lineT[i]) for i, t in sh['am'] if t > 0.05 and lineT[i] is not None]))
                 if e2 < err: extra = {'forced': True, 'audio_best': round(c['cost'], 3)}; c = r; err = e2
-            if err > 2.0: bad.append((v, round(err, 1)))
+            if err > 2.0:                              # 聲音在另一次副歌: 位置平移到標的那一次再用 (歌詞一樣; 兩次差幾秒用錄音室版自己跟自己對拍量)
+                bad.append((v, round(err, 1))); ts = [float(np.interp(t, c['ct'], c['st'])) for _, t in sh['am']]; d0 = float(np.median([lineT[i] - x for (i, _), x in zip(sh['am'], ts) if lineT[i] is not None]))
+                delta, sim = shift(ref, min(ts), max(ts) + 4, d0); c = {**c, 'st': c['st'] + delta}; extra = {'shift': round(delta, 2), 'shift_corr': round(sim, 2)}
+                err = float(np.median([abs(lineT[i] - x - delta) for (i, _), x in zip(sh['am'], ts) if lineT[i] is not None]))
+        if err is not None and err <= 2.0 and c['cost'] < 0.17:
+            for i, t in sh['am']:
+                if i in got and t > 0.05: got[i].append(float(np.interp(t, c['ct'], c['st'])))
         path = pack(c['ct'], c['st'])
         f, npts, sc = fine(v, path, ref); asl = None
         if npts >= 3 and len(f) < npts * 0.5:          # 現場速度跟錄音室版不一樣: 拉伸成錄音室版的時間尺度再對
@@ -199,12 +259,14 @@ def song(sid, s):
             if len(best[0][0]) > len(f) + 1: f = best[0][0]; asl = round(best[1], 4)
         clips[v] = {'path': path, 'cost': round(c['cost'], 3), 'slope': round(c['slope'], 4), 'live': sh['live'], 'type': sh['type'], 'dur': sh['dur'],
                     'err': None if err is None else round(err, 2), 'fine': f, 'npts': npts, **({'aslope': asl} if asl else {}), **extra}
+    for i in guess: lineT[i] = float(np.median(got[i])) if got[i] else None      # 只有機器量過、沒有 shorts 標記換算得到的, 還是算沒有
     out = {'ref': ref, 'dur': round(dur, 2), 'lineT': [None if x is None else round(x, 2) for x in lineT],
-           'exact_lines': [i for i in range(n) if trust[i]], 'clips': clips}
-    (OUT / f'{sid}.json').write_text(json.dumps(out, ensure_ascii=False), encoding='utf-8')
+           'exact_lines': sorted({i for v, x in exact.items() if v not in wrong for i in x}), 'other_repeat': sorted(wrong), 'clips': clips}
+    by_hand(out, s, SONGS[sid].get('hand', {})); more = grow(out)
+    (OUT / f'{sid}.json').write_text(json.dumps(out, ensure_ascii=False, default=float), encoding='utf-8')
     lv = [c for c in clips.values() if c['live']]
     print(sid[8:].ljust(24), f'同錄音 {ex} 現場 {len(lv)} 粗對位中位數 {np.median([c["cost"] for c in lv]):.3f} 有精確點 {sum(1 for c in lv if len(c["fine"]) >= 2)}/{len(lv)}',
-          f'點 {sum(len(c["fine"]) for c in lv)}/{sum(c["npts"] for c in lv)} 速度比例 {sorted({c["aslope"] for c in lv if c.get("aslope")})} 沒時間的句 {[i + 1 for i in range(n) if lineT[i] is None]} 位置不合 {bad}', flush=True)
+          f'點 {sum(len(c["fine"]) for c in lv)}/{sum(c["npts"] for c in lv)} (後來補的 {more}) 速度比例 {sorted({c["aslope"] for c in lv if c.get("aslope")})} 沒時間的句 {[i + 1 for i in range(n) if out['lineT'][i] is None]} 位置不合 {bad} 標成另一次的 {sorted(wrong)}', flush=True)
 
 if __name__ == '__main__':
     fl = {s['id']: s for s in json.load(open(ROOT / 'src/data/full_live.json', encoding='utf-8'))['songs']}

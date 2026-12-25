@@ -3,10 +3,11 @@
   "nishina-weekly": {"ref": "HlxuR3X_p0Y", "title": "にしな – weekly【Official Video】", "dur": 160.0},
   "nishina-slow-motion": {"ref": "fI3NGB4Be8Y", "title": "にしな - スローモーション【Official Video】", "dur": 228.5},
   "nishina-wawon": {"ref": "x-lRZbmRxB8", "title": "にしな - わをん【Official Video】", "dur": 270.3},
-  "nishina-one-room": {"ref": "oMS1G6dVazE", "title": "one room", "dur": 335.5},
+  "nishina-one-room": {"ref": "oMS1G6dVazE", "title": "one room", "dur": 335.5,
+    "hand": {"aFuL7dS2Ryw": [[0, 28.0], [4, 32.0], [5, 33.07], [9, 37.07], [12, 39.34], [16, 43.34], [18, 45.73], [20.5, 48.23], [22, 50.2], [25.75, 53.95]]}},
   "nishina-debbie": {"ref": "zyIY4T2QcrU", "title": "にしな - debbie【Official Video】", "dur": 230.7},
-  "nishina-momo": {"ref": "s4d4ZHse1TM", "title": "momo", "dur": 257.0},
+  "nishina-momo": {"ref": "s4d4ZHse1TM", "title": "momo", "dur": 257.0, "key": -1},
   "nishina-nekoze": {"ref": "jtGevUcYDPQ", "title": "にしな - ねこぜ【Official Video】", "dur": 205.3},
   "nishina-sugar-spot": {"ref": "vYa8j9fb43g", "title": "にしな - シュガースポット【Official Video】", "dur": 230.8},
-  "nishina-dress-code": {"ref": "505abBMU9Xk", "title": "にしな – ドレスコード【Official Video】", "dur": 298.5}
+  "nishina-dress-code": {"ref": "03yLRupalrQ", "title": "dress code", "dur": 241.1}
 }

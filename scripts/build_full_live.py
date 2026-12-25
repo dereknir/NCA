@@ -79,7 +79,7 @@ def build_partial():
         if cut:
             x["vocals"] = cut
         if s.get("segs"):
-            x["tl"] = {k: s[k] for k in ("base", "segs", "src") if s.get(k)}
+            x["tl"] = {k: s[k] for k in ("base", "segs", "src", "known") if s.get(k)}
         out[sid] = x
     PARTIAL_OUT.write_text(json.dumps({"songs": out}, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"✓ {PARTIAL_OUT.relative_to(ROOT)} ({len(out)} 首)")

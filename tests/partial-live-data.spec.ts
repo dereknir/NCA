@@ -1,0 +1,76 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { plan, summary, type FLSong } from '../src/lib/fullLive';
+import { liveLines, partialPlan, partialSongs, partialSummary, planOf, playable, type PLExtra, type PLReal, type PLSong } from '../src/lib/partialLive';
+
+// 未完 Live 的資料: 錄音室版當底, 有現場的句子換成現場 shorts (data/partial_live_timeline.json → src/data/partial_live.json)
+const J = (p: string) => JSON.parse(readFileSync(p, 'utf-8'));
+const full = J('src/data/full_live.json').songs as FLSong[];
+const songs = partialSongs(full, J('src/data/partial_live.json').songs as Record<string, PLExtra>);
+const ready = songs.filter(playable);
+const OTHER_TEMPO = new Set(['nishina-momo']);           // 現場的速度跟錄音室版差兩成: 拍子和總長本來就對不齊
+const real = (s: PLSong, bad?: Set<string>, from?: number) => partialPlan(s, bad, from).map(g => { expect(g.gap, `${s.id} 有空的句子`).toBeFalsy(); return g as PLReal; });
+/** 每一句照順序剛好唱一次 */
+function sungOnce(s: PLSong, segs: PLReal[], from = 0) {
+  let next = from;
+  for (const g of segs) {
+    if (g.fill) { expect(g.cues, s.id).toEqual([]); continue; }
+    expect(g.from, s.id).toBe(next);
+    expect(g.cues.map(c => c[0]), s.id).toEqual(Array.from({ length: g.to - g.from + 1 }, (_, d) => g.from + d));
+    next = g.to + 1;
+  }
+  expect(next, s.id).toBe(s.lines.length);
+}
+
+test('未完的歌跟完整 Live 不重複, 每一首都算得出還差幾則', () => {
+  const done = full.filter(s => summary(s).complete).map(s => s.id);
+  expect(songs.map(s => s.id).filter(id => done.includes(id))).toEqual([]);
+  expect(songs.length + done.length).toBe(full.length);
+  for (const s of songs) {
+    expect(s.need, s.id).toBeGreaterThan(0);
+    expect(liveLines(s), s.id).toHaveLength(s.lines.length);
+  }
+});
+
+test('完整 Live 的歌走同一個入口, 排法跟原本一樣', () => {
+  for (const s of full.filter(s => summary(s).complete)) expect(planOf(s), s.id).toEqual(plan(s));
+});
+
+test('可以播的歌: 每一句都有人唱, 接點和音量在範圍內, 總長等於錄音室版有聲音的長度', () => {
+  expect(ready.length).toBeGreaterThan(0);
+  for (const s of ready) {
+    const segs = real(s), sum = partialSummary(s);
+    expect(segs.length, s.id).toBe(s.tl!.segs.length);
+    sungOnce(s, segs);
+    for (const g of segs) {
+      const at = `${s.id} ${g.v} ${g.start}`;
+      expect(!!g.studio, at).toBe(g.v === s.ref!.v);
+      expect(g.end - g.start, `${at} 太短, 下一段來不及預載`).toBeGreaterThan(2.5);
+      expect(g.end, at).toBeLessThanOrEqual(g.studio ? s.ref!.dur : s.shorts.find(x => x.v === g.v)!.dur! + 0.05);
+      expect(g.pause ?? 0, at).toBeLessThanOrEqual(OTHER_TEMPO.has(s.id) ? 1 : 0.6);
+      expect(g.xf ?? 0, at).toBeLessThanOrEqual(0.5);
+      expect(g.gain ?? 1, at).toBeGreaterThanOrEqual(0.45);
+      expect(g.gain ?? 1, at).toBeLessThanOrEqual(1);
+      for (const [l, t] of g.cues) { expect(t, `${at} 第 ${l + 1} 句`).toBeGreaterThan(g.start - 0.3); expect(t, `${at} 第 ${l + 1} 句`).toBeLessThan(g.end); }
+    }
+    if (!OTHER_TEMPO.has(s.id)) expect(Math.abs(sum.duration - (s.ref!.e - s.ref!.s)), s.id).toBeLessThan(2);
+    expect(sum.live, s.id).toBe(liveLines(s).filter(Boolean).length);
+    expect(s.at!.every((t, i) => !i || t > s.at![i - 1]), `${s.id} 句子時間要遞增`).toBe(true);
+  }
+});
+
+test('影片播不了、從中間重排、標了新的 shorts: 當場重排, 沒有現場的句子還是錄音室版唱', () => {
+  for (const s of ready) {
+    const live = s.tl!.base.find(b => b[0] !== s.ref!.v)!;
+    const lost = real(s, new Set([live[0]]));
+    expect(lost.some(g => g.v === live[0]), s.id).toBe(false);
+    sungOnce(s, lost);
+    sungOnce(s, real(s, new Set(), 3), 3);
+    const hole = s.tl!.base.find(b => b[0] === s.ref!.v);
+    if (!hole) continue;
+    const am = Array.from({ length: hole[2] - hole[1] + 1 }, (_, d): [number, number] => [hole[1] + d, 1 + d * 3]);
+    const more = real({ ...s, shorts: [...s.shorts, { v: 'new', title: 'new', views: 0, dur: 60, live: true, type: 'live', am, end: 50 }] });
+    expect(more.some(g => g.v === 'new'), s.id).toBe(true);
+    sungOnce(s, more);
+  }
+});

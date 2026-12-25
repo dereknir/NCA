@@ -1,10 +1,10 @@
 /**
  * 未完 Live — 還湊不齊的歌: 錄音室版當底, 有現場的句子換成現場 shorts。
  *
- * 排段、切點、時間軸都沿用完整 Live (fullLive.ts):
- *   有現場的句子一定用現場, 選哪一支照 basePlan (只給它現場的 shorts); 沒有的句子整段用錄音室版。
- *   MV 等其他版本不拿來補句子 — 底已經是錄音室版。
- *   接點照錄音室版的時間軸對拍 (scripts/experiments/partial_live → data/partial_live_timeline.json)。
+ * 有現場的句子用現場, 沒有的句子整段用錄音室版; MV 等其他版本不拿來補句子 — 底已經是錄音室版。
+ * 平常播的是算好的接法 (tl: scripts/experiments/partial_live → data/partial_live_timeline.json): 接點照錄音室版的時間軸對過拍,
+ *   同一句有好幾支可以選時挑接得最順的。用不了的時候 (影片播不了、從中間重排、標了新的 shorts 補到本來沒有現場的句子)
+ *   當場排一份 (partialBase): 選影片照 fullLive.ts 的 basePlan, 只給它現場的 shorts, 沒對過拍。
  * 素材 = src/data/full_live.json 的歌 + src/data/partial_live.json 多出來的部分 (兩個都是 scripts/build_full_live.py 產生)。
  * 哪些歌算「未完」由 partialSongs() 當場判斷: 完整 Live 收得進去的 (summary().complete) 就不在這裡,
  * 所以補到夠的 shorts 之後會自己換過去, 不用另外搬。
@@ -13,8 +13,9 @@ import { basePlan, plan, summary, KIND, type FLReal, type FLSeg, type FLShort, t
 
 /** 錄音室版: v = 播的那支影片, dur = 影片長度, s / e = 有聲音的範圍 (前後的靜音不播) */
 export interface PLRef { v: string; title: string; dur: number; s: number; e: number }
-/** 跟 FLTimeline 一樣, 多一個 g = 這段要調小幾 dB (≤ 0; 沒有 = 0)。base 裡錄音室版唱的句子也各佔一項, 影片是 ref.v */
-export interface PLTimeline extends Omit<FLTimeline, 'segs'> { segs: (FLTimeline['segs'][number] & { g?: number })[] }
+/** 跟 FLTimeline 一樣, base 裡錄音室版唱的句子也各佔一項 (影片是 ref.v); 多的: c = 這段每一句在影片第幾秒開始唱,
+ *  g = 這段要調小幾 dB (≤ 0; 沒有 = 0), known = 算的時候有哪些現場 shorts (之後多出來的如果補到沒有現場的句子, 這份就過期了) */
+export interface PLTimeline extends Omit<FLTimeline, 'segs'> { segs: (FLTimeline['segs'][number] & { c?: number[]; g?: number })[]; known: string[] }
 /** partial_live.json 一首歌多出來的資料 */
 export interface PLExtra {
   ref: PLRef;
@@ -31,7 +32,7 @@ export type PLReal = FLReal & { studio?: true; gain?: number };
 
 /** 還沒進完整 Live 的歌, 併上 partial_live.json 的資料。有 tl 的可以播 (playable) */
 export function partialSongs(songs: FLSong[], extra: Record<string, PLExtra>): PLSong[] {
-  return songs.filter(s => !summary(s).complete).map(s => {
+  return songs.filter(s => !summary(s).complete).map(({ tl: _full, ...s }): PLSong => {      // 完整 Live 的接法 (tl) 是另一種, 不帶過來
     const x = extra[s.id], need = shortsNeeded(s);
     if (!x) return { ...s, need };
     const shorts = s.shorts.map(sh => {
@@ -66,25 +67,33 @@ export function partialBase(song: PLSong, bad: Set<string> = new Set(), from = 0
   return out;
 }
 
-/** 實際要播的排法: tl 跟現在的 partialBase 對得上就用它 (接點對過拍), 不然就是 partialBase — 規則同 fullLive.ts 的 plan() */
+/** 算好的接法現在還能不能用: 每一段的影片都還在、標記還涵蓋那幾句; 沒有新的 shorts 補到錄音室版唱的句子 */
+function usable(song: PLSong): boolean {
+  const { tl, ref } = song;
+  if (!tl || !ref) return false;
+  const known = new Set(tl.known), studio = new Set<number>();
+  for (const [v, a, b] of tl.base) {
+    if (v === ref.v) { for (let l = a; l <= b; l++) studio.add(l); continue; }
+    const has = new Set(song.shorts.find(s => s.v === v && s.live)?.am.map(x => x[0]));
+    for (let l = a; l <= b; l++) if (!has.has(l)) return false;
+  }
+  return tl.base.at(-1)?.[2] === song.lines.length - 1
+    && !song.shorts.some(s => s.live && !known.has(s.v) && s.am.some(x => studio.has(x[0])));
+}
+
+/** 實際要播的排法: 算好的 (tl, 接點對過拍) 能用就用它, 不然就是 partialBase */
 export function partialPlan(song: PLSong, bad: Set<string> = new Set(), from = 0): PLSeg[] {
-  const base = partialBase(song, bad, from), { tl, ref } = song;
-  if (!tl || !ref || from !== 0 || base.some(s => s.gap)) return base;
-  const real = base as PLReal[];
-  if (real.length !== tl.base.length || real.some((s, i) => s.v !== tl.base[i][0] || s.from !== tl.base[i][1] || s.to !== tl.base[i][2])
-    || tl.segs.some(t => bad.has(t.v))) return base;
+  const { tl, ref } = song;
+  if (!tl || !ref || from !== 0 || !usable(song) || tl.segs.some(t => bad.has(t.v))) return partialBase(song, bad, from);
   let next = 0;                                              // 下一個還沒唱的句子 (補的段落掛在它前面)
   return tl.segs.map((t): PLReal => {
-    const cut = { start: t.s, end: t.e, safe: t.e, sung: undefined, ...(t.x != null ? { xf: t.x } : {}), ...(t.p ? { pause: t.p } : {}),
-      ...(t.g ? { gain: +(10 ** (t.g / 20)).toFixed(3) } : {}), ...(t.v === ref.v ? { studio: true as const } : {}) };
-    if (t.b) {
-      const a = real[t.b[0]], z = real[t.b[1]];
-      next = z.to + 1;
-      return { ...a, to: z.to, cues: real.slice(t.b[0], t.b[1] + 1).flatMap(s => s.cues), ...cut };
-    }
-    const sh = song.shorts.find(x => x.v === t.v);
-    return { v: t.v, title: sh?.title ?? ref.title, views: sh?.views ?? 0, live: !!sh?.live, kind: KIND[sh?.type ?? 'audio'] || '其他版本',
-      from: next, to: next - 1, cues: [], fill: t.f ?? 'inter', ...cut };
+    const sh = song.shorts.find(x => x.v === t.v), studio = t.v === ref.v;
+    const [from, to] = t.b ? [tl.base[t.b[0]][1], tl.base[t.b[1]][2]] : [next, next - 1];
+    if (t.b) next = to + 1;
+    return { v: t.v, title: sh?.title ?? ref.title, views: sh?.views ?? 0, live: !studio, kind: KIND[studio ? 'audio' : sh?.type ?? 'other'] || '其他版本', from, to,
+      start: t.s, end: t.e, safe: t.e, cues: (t.c ?? []).map((s, i): [number, number] => [from + i, s]),
+      ...(t.b ? {} : { fill: t.f ?? 'inter' }), ...(t.x != null ? { xf: t.x } : {}), ...(t.p ? { pause: t.p } : {}),
+      ...(t.g ? { gain: +(10 ** (t.g / 20)).toFixed(3) } : {}), ...(studio ? { studio: true as const } : {}) };
   });
 }
 
@@ -95,7 +104,7 @@ export const planOf = (song: FLSong | PLSong, bad?: Set<string>, from?: number):
 /** 每一句: true = 有現場, false = 沒有 (可以播的歌由錄音室版唱) */
 export function liveLines(song: PLSong): boolean[] {
   const a = new Array<boolean>(song.lines.length).fill(false);
-  for (const s of partialBase(song)) if (!s.gap && s.live) a.fill(true, s.from, s.to + 1);
+  for (const s of partialPlan(song)) if (!s.gap && s.live && !s.fill) a.fill(true, s.from, s.to + 1);
   return a;
 }
 
