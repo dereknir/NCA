@@ -23,8 +23,11 @@ async function clickKnob(page: Page) {
   await page.locator('#machine').click({ position: { x: (64.5 / 160) * box.width, y: (108.5 / 148) * box.height } });
 }
 
+// 載完之後機台下只剩次數, 「載入中…」不見。資料還沒到的時候點旋鈕不會動
+const loaded = (page: Page) => expect(page.locator('#hint')).toBeEmpty();
+
 async function expectCanDraw(page: Page) {
-  await expect(page.locator('#hint')).toBeEmpty();           // 載完之後機台下只剩次數
+  await loaded(page);
   await expect(page.locator('#retry')).toBeHidden();
   await expect(page.locator('#bookCount')).toHaveText(/^0 \/ \d+$/);
   await clickKnob(page);
@@ -205,6 +208,7 @@ test('每天 3 次: 用完了點旋鈕抽不出來; 幾天沒來一次補齊, �
   const errors = watchPageErrors(page);
   await seed(page, { v: 1, own: {}, coins: 0, stock: 0, day: today() });
   await page.goto(PAGE);
+  await loaded(page);
   await expect(page.locator('#stock')).toHaveText('0');
   await clickKnob(page);
   await expect(page.locator('#hero')).toBeHidden();
@@ -225,6 +229,7 @@ test('抽到重複給一片撥片; 全部集滿時撥片按鈕關著 (沒有歌�
   const { objects: all } = await objects(page);
   await seed(page, { v: 1, own: Object.fromEntries(all.map((o) => [o.id, 1])), coins: 0, stock: 3, day: today() });
   await page.goto(PAGE);
+  await loaded(page);
   await clickKnob(page);
   await expect(page.locator('#hero')).toBeVisible();
   await expect(page.locator('#heroInfo .tag')).toHaveText(/^重複/);
