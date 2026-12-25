@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 
 const nav = JSON.parse(readFileSync('src/data/site-nav.json', 'utf8')) as { groups: { items: { name: string; href: string }[] }[] };
 
-// 選過操縦席的人 (localStorage 記著) 一進來就是操縦席模式。
-// 之前 renderCockpit 在宣告雷達位置 (RX) 之前就拿它畫彗星青點 → TDZ 錯, rAF 迴圈斷掉, 切回星図天體也不動了。
-test('銀河: 一進來就是操縦席也不丟錯, 切回星図天體照常公轉', async ({ page, context }) => {
+// 選過駕駛座的人 (localStorage 記著) 一進來就是駕駛座模式。
+// 之前 renderCockpit 在宣告雷達位置 (RX) 之前就拿它畫彗星青點 → TDZ 錯, rAF 迴圈斷掉, 切回星圖天體也不動了。
+test('銀河: 一進來就是駕駛座也不丟錯, 切回星圖天體照常公轉', async ({ page, context }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await context.route('**/*', (r) => (r.request().url().startsWith('http://127.0.0.1') ? r.continue() : r.abort('blockedbyclient')));
@@ -37,7 +37,7 @@ test('銀河: 行星名牌跟選單的頁名一致', async ({ page }) => {
 });
 
 for (const [w, h] of [[390, 844], [360, 740]]) {
-  test(`銀河 ${w}×${h}: 標題不壓太陽、名牌不出畫面, 操縦席的儀表排成一列`, async ({ page }) => {
+  test(`銀河 ${w}×${h}: 標題不壓太陽、名牌不出畫面, 駕駛座的儀表排成一列`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto('/galaxy/');
     await page.waitForFunction(() => document.querySelectorAll('.plabel.side').length === 8);

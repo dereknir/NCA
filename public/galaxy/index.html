@@ -74,7 +74,7 @@
     background:rgba(16,24,44,.85);border:2px solid #243154;padding:8px 6px;
     backdrop-filter:blur(2px);min-width:172px}
   body[data-mode="cockpit"] #destList{display:block}
-  /* 手機的操縦席: 儀表貼著底邊排成一列 (不顯示距離), 右下的探索數跟它重複、收起來; 目的地清單放不下 */
+  /* 手機的駕駛座: 儀表貼著底邊排成一列 (不顯示距離), 右下的探索數跟它重複、收起來; 目的地清單放不下 */
   @media(max-width:700px){
     body[data-mode="cockpit"] #destList,body[data-mode="cockpit"] #hud{display:none}
     #console{left:12px;right:12px;bottom:12px;transform:none;justify-content:space-between;gap:8px;padding:8px 12px}
@@ -117,8 +117,8 @@
   <a href="/" style="display:inline-block;margin-top:4px;padding:6px 0;color:var(--dim);font-size:12px;letter-spacing:.08em;text-decoration:none">← Derek's Site</a></div>
 <div id="flare"></div>
 <div id="hud"></div>
-<button id="modeBtn">操縦席へ</button>
-<div id="console"><span id="cTarget"><span class="lbl">針路：</span>自由巡航</span>
+<button id="modeBtn">駕駛座</button>
+<div id="console"><span id="cTarget"><span class="lbl">航向：</span>自由巡航</span>
   <span><span class="lbl">速度：</span><b id="cSpd">0.4</b></span>
   <span><span class="lbl">探索：</span><b id="cExp">0</b>/8</span></div>
 <div id="destList"></div>
@@ -402,7 +402,7 @@ function setComets(list) {
       url: '/live/timeline/?q=' + encodeURIComponent(e.n),
       o: .14 + Math.min(1.08, days / 55) * .92,          // 距日(軌道係數)
       a: (r() - .5) * 2.1,                                // 進入方位
-      wy: (r() - .5) * 90 });                             // 操縦席高度
+      wy: (r() - .5) * 90 });                             // 駕駛座高度
   });
   // 手機: 太遠的都貼在最底下, 一顆一顆往上錯開 (最近的在最上面), 不然疊在一起點不到
   const far = COMETS.filter(c => c.o >= 1);
@@ -448,7 +448,7 @@ function drawComets(t) {
     sctx.fillStyle = '#4dd0c4';
     sctx.fillText('☄ ' + hover.name, hover._mx + (hover._mx > VW - 220 ? -12 : 12), hover._my - 6);
     sctx.fillStyle = '#e8c94a';
-    sctx.fillText('あと ' + hover.days + ' 日', hover._mx + (hover._mx > VW - 220 ? -12 : 12), hover._my + 10);
+    sctx.fillText(hover.days + ' 天後', hover._mx + (hover._mx > VW - 220 ? -12 : 12), hover._my + 10);
     space.style.cursor = 'pointer';
   } else if (MODE === 'map') space.style.cursor = '';
 }
@@ -467,16 +467,16 @@ const saveExp = () => { try { localStorage.setItem('nishina-galaxy-explored', JS
 function updateHud() {
   const n = Object.keys(explored).length;
   document.getElementById('hud').innerHTML =
-    '探索 <b>' + n + '</b> / 8 行星' + (n === 8 ? '<br><b>✦ 全宇宙制覇</b>' : '');
+    '探索 <b>' + n + '</b> / 8 行星' + (n === 8 ? '<br><b>✦ 全宇宙探索完成</b>' : '');
 }
 
-/* ---------- 模式:map(星図) / cockpit(操縦席) ---------- */
+/* ---------- 模式:map(星圖) / cockpit(駕駛座) ---------- */
 let MODE = 'map';
 try { if (localStorage.getItem('nishina-galaxy-mode') === 'cockpit' && !reduced) MODE = 'cockpit'; } catch (e) {}
 function setMode(m) {
   MODE = m;
   document.body.dataset.mode = m;
-  document.getElementById('modeBtn').textContent = m === 'map' ? '操縦席へ' : '星図へ';
+  document.getElementById('modeBtn').textContent = m === 'map' ? '駕駛座' : '星圖';
   try { localStorage.setItem('nishina-galaxy-mode', m); } catch (e) {}
   measureKeep();
 }
@@ -488,7 +488,7 @@ const sctx = space.getContext('2d');
 const fx = document.getElementById('fx');
 const fctx = fx.getContext('2d');
 let VW, VH, SUNX, SUNY, ORBMAX, vertical;
-let SUNK = 1, PK = 1, PGAP = 0, ZTOP = 0, ZBOT = 0, KEEP = [];   // 手機直排的縮放與範圍; KEEP = 操縦席標籤要避開的區塊
+let SUNK = 1, PK = 1, PGAP = 0, ZTOP = 0, ZBOT = 0, KEEP = [];   // 手機直排的縮放與範圍; KEEP = 駕駛座標籤要避開的區塊
 let mx = .5, my = .5;
 const STARS = [];
 {
@@ -921,7 +921,7 @@ function landingSeq(b, wx, wy) {
       g.fillStyle = rgba(pal[2], .35);
       g.fillRect(0, 0, VW, VH);
       g.restore();
-      caption('軌道離脱', '高度降下中');
+      caption('軌道を離れて', '高度降下中');
     } else if (t < P2) {
       const k = ease((t - P1) / (P2 - P1));
       const sj = shake(t, (1 - k * .6) * 6);
@@ -1069,7 +1069,7 @@ function landingSeq(b, wx, wy) {
   requestAnimationFrame(step);
 }
 
-/* ---------- 操縦席:偽3D第一人稱 ---------- */
+/* ---------- 駕駛座:偽3D第一人稱 ---------- */
 const WORLD_R = 900;                                    // 軌道世界尺度
 const cam = { x: 0, y: 90, z: -1350, yaw: 0, pitch: .06, roll: 0, spd: .4, target: null };
 const NDUST = [];
@@ -1208,7 +1208,7 @@ function renderCockpit(t) {
     sctx.fillStyle = cam.target === b ? '#e8c94a' : 'rgba(139,152,184,.85)';
     sctx.fillText(b.page, lx, ly);
   }
-  // 彗星(操縦席):投影 + 尾流 + 雷達青點
+  // 彗星(駕駛座):投影 + 尾流 + 雷達青點
   for (const c of COMETS) {
     const cwx = Math.cos(c.a) * c.o * WORLD_R, cwz = Math.sin(c.a) * c.o * WORLD_R;
     const p = roll(project(cwx - cam.x, c.wy - cam.y, cwz - cam.z));
@@ -1231,7 +1231,7 @@ function renderCockpit(t) {
         used.push(cl);
         sctx.textAlign = 'center';
         sctx.fillStyle = 'rgba(77,208,196,.9)';
-        sctx.fillText('☄ D-' + c.days, p[0], p[1] + sz / 2 + 13);
+        sctx.fillText('☄ ' + c.days + ' 天後', p[0], p[1] + sz / 2 + 13);
       }
     }
     // 雷達
@@ -1291,7 +1291,7 @@ function renderCockpit(t) {
   vg.addColorStop(1, 'rgba(4,6,14,.55)');
   sctx.fillStyle = vg;
   sctx.fillRect(0, 0, VW, VH);
-  // 雷達 v2(左下):掃描線+餘暉,光點可點擊設定針路
+  // 雷達 v2(左下):掃描線+餘暉,光點可點擊設定航向
   RBLIPS = [];
   sctx.fillStyle = 'rgba(12,18,34,.88)';
   sctx.beginPath(); sctx.arc(RX, RY, RR, 0, 6.283); sctx.fill();
@@ -1365,16 +1365,16 @@ function renderCockpit(t) {
   }
   // 儀表
   document.getElementById('cTarget').innerHTML = cam.target
-    ? '<span class="lbl">針路：</span><b>' + cam.target.page + '</b>'
+    ? '<span class="lbl">航向：</span><b>' + cam.target.page + '</b>'
       + (cam._dist ? '<span class="dist"> <span class="lbl">距離</span> ' + (cam._dist|0) + '</span>' : '')
-    : '<span class="lbl">針路：</span>自由巡航';
+    : '<span class="lbl">航向：</span>自由巡航';
   document.getElementById('cSpd').textContent = cam.spd.toFixed(1);
   document.getElementById('cExp').textContent = Object.keys(explored).length;
 }
 function openCometCard(c) {
   document.getElementById('ccN').textContent = '☄ ' + c.name;
   document.getElementById('ccV').textContent = c.when + (c.venue ? '・' + c.venue : '');
-  document.getElementById('ccD').textContent = c.days === 0 ? '本日' : 'あと ' + c.days + ' 日';
+  document.getElementById('ccD').textContent = c.days === 0 ? '今天' : c.days + ' 天後';
   const u = document.getElementById('ccUrl');
   if (c.url) { u.href = c.url; u.style.display = ''; } else u.style.display = 'none';
   document.getElementById('ccIcs').onclick = () => {
@@ -1393,7 +1393,7 @@ function setTarget(b) {
   cam.target = b;
   explored[b.id] = Date.now();
   saveExp(); updateHud();
-  showToast('針路設定 → ' + b.page);
+  showToast('航向設定 → ' + b.page);
 }
 let RBLIPS = [];
 space.addEventListener('click', e => {
@@ -1459,7 +1459,7 @@ function placeBodies() {
     b.lbl.style.top = Math.round(side ? y : y + half + 6) + 'px';
     b.lbl.style.zIndex = 6;   // 名牌在所有行星上面, 兩顆靠近時字不會被蓋住
     const h = b.id === 'sun' ? '' : '<div class="p">' + b.page + '</div>'
-      + (explored[b.id] ? '<div class="v">▲ 探索済</div>' : '');
+      + (explored[b.id] ? '<div class="v">▲ 已探索</div>' : '');
     if (b._lh !== h) { b._lh = h; b.lbl.innerHTML = h; }
   }
   hideLabels();
