@@ -75,6 +75,15 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
     const ROOM = { d: ['room-d', 'room-d-on'], k: ['room-off', 'room'], n: ['room-off', 'room'] };
     const room = window.__room = {
       speed,
+      // 圖上一格在螢幕上不是整數個點 (例如 1440 寬的螢幕是 1.5 點) → 直接放大會一格寬一格窄。
+      // 這時改用先放大成兩倍的那套圖 (x2/), 讓瀏覽器平均縮小, 每一格一樣寬; 一格 3 點以上看不出來, 照原本的。
+      // in = 房間, out = 窗外 (兩邊倍率不一樣)
+      soft: { in: false, out: false },
+      grid(a, b) {
+        const uneven = c => c < 3 && Math.abs(c - Math.round(c)) > .01, i = uneven(a), o = uneven(b), was = room.soft;
+        room.soft = { in: i, out: o };
+        return i !== was.in || o !== was.out;
+      },
       // 現在的樣子: s = 房間 (白天 d / 傍晚 k / 晚上 n), k = 天空是哪一套 (照東京灣直播抄的天色, 太陽高度一格一套)
       now() {
         // 房間跟著窗外的天有多亮換, 不是照日出日落: 量過每一套天色圖在窗玻璃裡的平均亮度 (0–1), 白天 0.7–0.9、夜裡 0.2。
@@ -95,25 +104,29 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
         return s !== 'd';
       },
       urls(s, lamp, k) {
-        const lit = s === 'd' ? 'd' : 'n', f = n => `/img/room/${n}.webp`;   // 傍晚從窗外看, 房間的燈已經開了
+        const lit = s === 'd' ? 'd' : 'n';   // 傍晚從窗外看, 房間的燈已經開了
+        const at = x2 => n => `/img/room/${x2 ? 'x2/' : ''}${n}.webp`, f = at(room.soft.in), g = at(room.soft.out);
         return { room: f(ROOM[s][+lamp]), sky: f('sky/' + k), shippo: f(s === 'd' ? 'shippo-d' : 'shippo'), loupe: f(s === 'd' ? 'loupe-d' : lamp ? 'loupe' : 'loupe-off'),
           edge: f(s === 'd' ? 'room-edge-d' : 'room-edge'),
-          out: f('window-' + s), outsky: f(`sky/${k}-out`), sash: f('window-sash-' + lit), frame: f('window-frame-' + lit) };
+          out: g('window-' + s), outsky: g(`sky/${k}-out`), sash: g('window-sash-' + lit), frame: g('window-frame-' + lit) };
       },
       paint(s, lamp, k) {
         h.dataset.rmSet = s; h.dataset.rmLamp = lamp ? 'on' : 'off'; h.dataset.rmSky = k;
+        h.classList.toggle('rm-soft', room.soft.in); h.classList.toggle('rm-out-soft', room.soft.out);
         for (const [n, u] of Object.entries(room.urls(s, lamp, k))) h.style.setProperty('--rm-' + n, `url(${u})`);
       },
     };
-    const { s, k } = room.now();
-    room.paint(s, room.lamp(s), k);
     // 倍率先在這裡算 (跟 room.js 的 fit() 同一套), 不然機器一忙, 房間會先用 room.css 預設的 2 倍畫出來、room.js 到了才放大 → 整間跳一下 (CLS)。
     // .rm 是滿版 100svh, 所以用畫面大小估; 估不準 room.js 的 fit() 會再校正。
     {
       const dpr = devicePixelRatio || 1, cw = h.clientWidth, ch = Math.max(320, innerHeight);
       const f = cw < ch ? ch / 270 : Math.min(cw / 480, ch / 270);
-      h.style.setProperty('--rm-s', String(Math.max(1, Math.floor(f * dpr)) / dpr));
+      const u = Math.max(1, Math.floor(f * dpr));   // 一個單位 (圖上兩格) 是螢幕上幾個點
+      h.style.setProperty('--rm-s', String(u / dpr));
+      room.grid(u / 2, Math.max(cw / 480, ch / 400) * dpr / 2);
     }
+    const { s, k } = room.now();
+    room.paint(s, room.lamp(s), k);
     try { if (!sessionStorage.getItem('rm-intro') && !q.has('n2')) h.classList.add('rm-intro'); } catch (e) {}
     // 第一眼看到的那幾張先抓 (CSS 背景圖要等樣式算完瀏覽器才知道要載, 這裡先講):
     // 開場是窗外 + 窗外的天 + 窗扇和窗框, 不然是房間 + 天空

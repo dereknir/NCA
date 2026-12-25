@@ -24,6 +24,12 @@ test.describe('首頁房間的圖和畫布', () => {
     for (const f of ['room', 'room-off', 'room-d', 'room-d-on', 'loupe', 'loupe-off', 'loupe-d', 'shippo', 'shippo-d']) expect(await size(`${f}.webp`), f).toBe('960×540');
     for (const f of ['room-edge', 'room-edge-d']) expect(await size(`${f}.webp`), f).toBe('962×542');
     expect(await size('poster.webp')).toBe('132×132');
+    // x2/: 先放大成兩倍的同一套 (一格不是整數個點的螢幕用), 一張對一張
+    const names = (d: string) => readdirSync(d, { recursive: true }).map(String).filter((f) => f.endsWith('.webp') && !f.startsWith('x2') && f !== 'poster.webp').sort();
+    expect(names(`${DIR}/x2`)).toEqual(names(DIR));
+    for (const f of ['room', 'room-d', 'shippo-d', 'sky/a0']) expect(await size(`x2/${f}.webp`), f).toBe('1920×1080');
+    for (const f of ['window-d', 'window-sash-n', 'sky/a0-out']) expect(await size(`x2/${f}.webp`), f).toBe('1920×1600');
+    expect(await size('x2/room-edge.webp'), '外圈那一格不加厚').toBe('1922×1082');
     const sky = readdirSync(`${DIR}/sky`).filter((f) => f.endsWith('.webp')), inside = sky.filter((f) => !f.includes('-out'));
     expect(inside.length).toBe(77);
     for (const f of inside) expect(await size(`sky/${f}`), f).toBe('960×540');
@@ -31,12 +37,13 @@ test.describe('首頁房間的圖和畫布', () => {
     for (const f of [...sky.filter((x) => x.includes('-out')).map((x) => `sky/${x}`), ...['d', 'k', 'n', 'sash-d', 'sash-n', 'frame-d', 'frame-n'].map((x) => `window-${x}.webp`)]) expect(await size(f), f).toBe('960×800');
   });
 
-  test('三塊畫布的格數是座標的兩倍, 都畫了東西', async ({ page }) => {
+  test('三塊畫布的格數是座標的兩倍 (圖換成放大兩倍的那套時也跟著兩倍), 都畫了東西', async ({ page }) => {
     await room(page, '21:00');
-    const got = await page.locator('.rm-cv').evaluateAll((cs) => cs.map((c) => {
+    const q = await page.locator('html').evaluate((h) => h.classList.contains('rm-soft') ? 2 : 1);
+    const got = await page.locator('.rm-cv').evaluateAll((cs, q) => cs.map((c) => {
       const v = (k: string) => +(c as HTMLElement).style.getPropertyValue(k), e = c as HTMLCanvasElement;
-      return { name: c.className.match(/rm-(poster|cal|clock)/)![1], w: e.width, h: e.height, uw: v('--w'), uh: v('--h') };
-    }));
+      return { name: c.className.match(/rm-(poster|cal|clock)/)![1], w: e.width / q, h: e.height / q, uw: v('--w'), uh: v('--h') };
+    }), q);
     expect(got).toEqual([{ name: 'poster', w: 132, h: 132, uw: 66, uh: 66 }, { name: 'cal', w: 88, h: 108, uw: 44, uh: 54 }, { name: 'clock', w: 50, h: 16, uw: 25, uh: 8 }]);
     for (const c of ['.rm-poster', '.rm-cal', '.rm-clock']) expect(await colours(page, c), c).toBeGreaterThan(3);
   });
@@ -71,9 +78,9 @@ test.describe('首頁房間的圖和畫布', () => {
         const src = getComputedStyle(document.documentElement).getPropertyValue('--rm-room').match(/url\("?([^")]+)/)![1];
         const img = new Image(); img.src = src; await img.decode();
         const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-        const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+        const x = c.getContext('2d')!, u = img.width / 480; x.drawImage(img, 0, 0);
         return ['.rm-led-hdd', '.rm-cursor'].map((sel) => {
-          const e = document.querySelector<HTMLElement>(sel)!, p = x.getImageData(+e.style.getPropertyValue('--x') * 2, +e.style.getPropertyValue('--y') * 2, 1, 1).data;
+          const e = document.querySelector<HTMLElement>(sel)!, p = x.getImageData(+e.style.getPropertyValue('--x') * u, +e.style.getPropertyValue('--y') * u, 1, 1).data;
           return [sel, getComputedStyle(e).backgroundColor, `rgb(${p[0]}, ${p[1]}, ${p[2]})`];
         });
       });
@@ -85,7 +92,7 @@ test.describe('首頁房間的圖和畫布', () => {
 test.describe('首頁房間的圖只載用得到的', () => {
   const images = (page: Page) => {
     const got: string[] = [];
-    page.on('request', (r) => { const m = r.url().match(/\/img\/room\/(.+)\.webp/); if (m) got.push(m[1]); });
+    page.on('request', (r) => { const m = r.url().match(/\/img\/room\/(?:x2\/)?(.+)\.webp/); if (m) got.push(m[1]); });
     return got;
   };
 
@@ -100,7 +107,7 @@ test.describe('首頁房間的圖只載用得到的', () => {
   test('開場: 窗外、窗外的天、窗扇、窗框一起先抓', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-12-10T21:00:00+09:00') });
     await page.goto('/');
-    const pre = await page.locator('link[rel="preload"][as="image"]').evaluateAll((l) => l.map((e) => (e as HTMLLinkElement).href.split('/img/room/')[1]));
+    const pre = await page.locator('link[rel="preload"][as="image"]').evaluateAll((l) => l.map((e) => (e as HTMLLinkElement).href.split('/img/room/')[1].replace('x2/', '')));
     for (const n of ['window-n.webp', 'window-sash-n.webp', 'window-frame-n.webp']) expect(pre).toContain(n);
     expect(pre.some((n) => /^sky\/.+-out\.webp$/.test(n ?? ''))).toBe(true);
   });
@@ -115,4 +122,38 @@ test('直的螢幕: 左右滑的提示進房間後還在, 真的滑過才拿掉'
   await expect(hint).toHaveCount(1);
   await pan.evaluate((e) => { e.scrollLeft -= 60; });
   await expect(hint).toHaveCount(0);
+});
+
+test('一格不是整數個點的螢幕用先放大兩倍的圖, 視窗大小變了跟著換', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '自己設螢幕大小, 跑一次就好');
+  await room(page, '12:00');   // 1440×900: 一格 1.5 點
+  const look = () => page.evaluate(() => {
+    const h = document.documentElement, bg = getComputedStyle(document.querySelector('.rm-bg')!);
+    return { x2: h.style.getPropertyValue('--rm-room').includes('/x2/'), render: bg.imageRendering, poster: document.querySelector<HTMLCanvasElement>('.rm-poster')!.width };
+  });
+  const soft = { x2: true, render: 'auto', poster: 264 }, sharp = { x2: false, render: 'pixelated', poster: 132 };
+  expect(await look()).toEqual(soft);
+  await page.setViewportSize({ width: 1920, height: 1136 });   // 一格 2 點
+  await expect.poll(look).toEqual(sharp);
+  for (const c of ['.rm-poster', '.rm-cal', '.rm-clock']) expect(await colours(page, c), `${c} 換大小之後有重畫`).toBeGreaterThan(3);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(look).toEqual(soft);
+});
+
+test('一格不是整數個點時, 每一格畫出來一樣寬', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '自己設螢幕大小, 跑一次就好');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await room(page, '12:00');
+  // 地板那一塊 (沒有會動的東西): 螢幕上的 3×3 點 = 圖上的 2×2 格, 照面積平均
+  const at = { x: 330, y: 780, w: 300, h: 60 }, top = (900 - 810) / 2;
+  const shot = await sharp(await page.screenshot({ clip: { x: at.x, y: at.y, width: at.w, height: at.h } })).removeAlpha().raw().toBuffer();
+  const src = await sharp(`${DIR}/room-d.webp`).removeAlpha().extract({ left: at.x / 1.5, top: (at.y - top) / 1.5, width: at.w / 1.5, height: at.h / 1.5 }).raw().toBuffer();
+  const W = at.w / 1.5, part = [[[0, 1]], [[0, .5], [1, .5]], [[1, 1]]];   // 三點裡的第幾點 = 哪幾格各佔多少
+  let sum = 0;
+  for (let y = 0; y < at.h; y++) for (let x = 0; x < at.w; x++) for (let c = 0; c < 3; c++) {
+    let want = 0;
+    for (const [j, wy] of part[y % 3]) for (const [i, wx] of part[x % 3]) want += wy * wx * src[((Math.floor(y / 3) * 2 + j) * W + Math.floor(x / 3) * 2 + i) * 3 + c];
+    sum += Math.abs(want - shot[(y * at.w + x) * 3 + c]);
+  }
+  expect(sum / shot.length, '跟平均縮小的差 (0–255)').toBeLessThan(2);
 });

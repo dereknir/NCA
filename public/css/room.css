@@ -17,6 +17,9 @@
 /* 畫面比房間寬或高的時候, 牆、地板、天花板一路接到畫面邊: 房間外面那一圈像素拉長 (border-image 畫在外面, 不算進捲動範圍) */
 .rm-bg { border-image: var(--rm-edge, url(/img/room/room-edge.webp)) 1 / 100vmax / 100vmax stretch; }
 
+/* 一格不是整數個點的倍率: 圖已經換成先放大兩倍的 (RoomScene 的 soft), 這裡讓瀏覽器平均縮小, 每一格一樣寬 */
+.rm-soft :is(.rm-bg, .rm-shippo, .rm-loupe, .rm-cv), .rm-out-soft .rm-ol { image-rendering: auto; }
+
 /* 房間座標 → 螢幕: 每個小元件用 --x --y --w --h 寫在房間裡的位置 (480×270 的單位) */
 .rm-px, .rm-hs, .rm-sky, .rm-scan, .rm-cv { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--y) * var(--s) * 1px);
   width: calc(var(--w, 1) * var(--s) * 1px); height: calc(var(--h, 1) * var(--s) * 1px); }

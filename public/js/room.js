@@ -84,11 +84,19 @@
   const OUTSIDE = ['out', 'outsky', 'sash', 'frame'];
   const ready = (st, on, k, pri) => Promise.all(Object.entries(sun.urls(st, on, k))
     .filter(([n]) => html.classList.contains('rm-intro') || !OUTSIDE.includes(n)).map(([, u]) => load(u, pri)));
-  function go(st, on, k) {
-    if (st === want.s && on === want.on && k === want.k) return;
-    const w = want = { s: st, on, k };
-    ready(st, on, k).then(() => { if (want === w) { sun.paint(st, on, k); set = st; lampOn = on; dress(); } });
+  function change(w) {
+    want = w;
+    ready(w.s, w.on, w.k).then(() => { if (want === w) { sun.paint(w.s, w.on, w.k); set = w.s; lampOn = w.on; dress(); } });
   }
+  function go(st, on, k) {
+    if (st !== want.s || on !== want.on || k !== want.k) change({ s: st, on, k });
+  }
+  // 視窗變大變小、拖到另一台螢幕: 一格變成整數個點、或變得不是整數, 就換另一套圖
+  function regrid() {
+    const dpr = devicePixelRatio || 1;
+    if (sun.grid(s * dpr / 2, Math.max(pan.clientWidth / 480, pan.clientHeight / 400) * dpr / 2)) change({ ...want });
+  }
+  addEventListener('resize', regrid);   // 排在 fit 後面, s 已經是新的
   function setLamp(on) {
     try { sessionStorage.setItem(want.s === 'd' ? 'rm-lamp-d' : 'rm-lamp-n', on ? 'on' : 'off'); } catch {}
     go(want.s, on, want.k);
@@ -109,6 +117,14 @@
   const jst = () => new Date(Date.now() + 9 * 36e5);
   const today = jst().toISOString().slice(0, 10), jstDay = Math.floor((Date.now() + 9 * 36e5) / 864e5);
 
+  // 三塊畫布都用格子的座標畫; 房間換成先放大兩倍的圖時, 畫布也放大兩倍 (改大小會清空, 所以每次都整張重畫)
+  function sheet(c, w, h) {
+    const q = sun.soft.in ? 2 : 1, x = c.getContext('2d');
+    if (c.width !== w * q) { c.width = w * q; c.height = h * q; }
+    x.setTransform(q, 0, 0, q, 0, 0); x.imageSmoothingEnabled = false; x.clearRect(0, 0, w, h);
+    return x;
+  }
+
   // 海報的色盤 (35 色), 重畫只用這些顏色
   const HEX = ['07060f', '0e0b1d', '161229', '1f1838', '2b2249', '3b335f', '0c1430', '142050', '22377a', '3f63a8', '8fb0e0', 'eef0d6',
     '24140f', '3a2219', '573424', '7a4b30', 'a3673b', 'c98d52', '6e2a2a', 'c4532a', 'f29b4a', 'ffd27a', 'fff3c4', '9d95c9', 'c9c3e6',
@@ -122,6 +138,9 @@
   const UPI = HEX.map(h => HEX.indexOf((UP['#' + h] || '#' + h).slice(1)));   // 色盤第幾色 → 白天是第幾色
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   let posterIdx = null;   // 海報每一格是色盤的第幾色 (晚上的顏色)
+  const PN = 132, pad = document.createElement('canvas');   // 海報 132×132 格, 先在這張小的上面算好
+  pad.width = pad.height = PN;
+  const px = pad.getContext('2d', { willReadFrequently: true });
   function drawPoster(song) {
     const spot = stage.querySelector('[data-k="poster"]');
     spot.href = `/live/full/${song.id}/`; spot.dataset.sub = `${song.title} · 完整 Live`;
@@ -134,9 +153,9 @@
     const spare = !src, img = new Image();
     img.onerror = () => { if (!spare) hang(); };
     img.onload = () => {
-      const c = stage.querySelector('.rm-poster'), x = c.getContext('2d', { willReadFrequently: true }), N = c.width;
-      x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, N, N);
-      const p = x.getImageData(0, 0, N, N).data;
+      const N = PN;
+      px.imageSmoothingQuality = 'high'; px.drawImage(img, 0, 0, N, N);
+      const p = px.getImageData(0, 0, N, N).data;
       posterIdx = new Uint8Array(N * N);
       for (let i = 0; i < p.length; i += 4) {
         const k = i / 4, t = spare ? 0 : (BAYER[(k / N & 3) * 4 + (k % N & 3)] / 16 - .5) * 12, dim = spare ? 1 : .8;
@@ -145,16 +164,16 @@
         PAL.forEach((q, n) => { const dr = r - q[0], dg = g - q[1], db = b - q[2], dd = 3 * dr * dr + 4 * dg * dg + 2 * db * db; if (dd < bd) { bd = dd; best = n; } });
         posterIdx[k] = best;
       }
-      paintPoster(); c.classList.add('on');
+      paintPoster(); stage.querySelector('.rm-poster').classList.add('on');
     };
     img.src = src || SPARE;
   }
   function paintPoster() {
     if (!posterIdx) return;
-    const c = stage.querySelector('.rm-poster'), x = c.getContext('2d', { willReadFrequently: true }), N = c.width;
-    const im = x.createImageData(N, N), p = im.data;
+    const im = px.createImageData(PN, PN), p = im.data;
     posterIdx.forEach((n, k) => { const q = PAL[set === 'd' ? UPI[n] : n]; p[k * 4] = q[0]; p[k * 4 + 1] = q[1]; p[k * 4 + 2] = q[2]; p[k * 4 + 3] = 255; });
-    x.putImageData(im, 0, 0);
+    px.putImageData(im, 0, 0);
+    sheet(stage.querySelector('.rm-poster'), PN, PN).drawImage(pad, 0, 0);
   }
 
   // 月曆: 畫這個月 (88×108 格)。今天塗黃、過去的日子變淡、下一場用粉紅筆圈起來。
@@ -173,7 +192,7 @@
   const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   let next = null;   // 下一場
   function drawCal() {
-    const c = stage.querySelector('.rm-cal'), x = c.getContext('2d'), ink = INK[set === 'd' ? 'd' : 'n'];
+    const c = stage.querySelector('.rm-cal'), x = sheet(c, 88, 108), ink = INK[set === 'd' ? 'd' : 'n'];
     const box = (px, py, w, h, col) => { x.fillStyle = ink[col]; x.fillRect(px, py, w, h); };
     const bits = (row, w, px, py, col) => { for (let b = 0; b < w; b++) if (row >> (w - 1 - b) & 1) box(px + b, py, 1, 1, col); };
     const num = (n, px, py, col) => [...String(n)].forEach((ch, i) => [...NUM[ch]].forEach((r, j) => bits(parseInt(r, 16), 4, px + i * 5, py + j, col)));
@@ -189,7 +208,6 @@
     const d = jst(), y = d.getUTCFullYear(), m = d.getUTCMonth(), t = d.getUTCDate();
     const start = new Date(Date.UTC(y, m, 1)).getUTCDay(), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
     const weeks = Math.ceil((start + days) / 7), rowH = weeks > 5 ? 12 : 14, top = 34;
-    x.clearRect(0, 0, c.width, c.height);
     [...MON[m]].forEach((ch, i) => big(ch, 5 + i * 12, 3, 'head'));
     num(y, 63, 10, 'head');
     const tone = i => i === 0 ? 'sun' : i === 6 ? 'sat' : 'day';
@@ -220,13 +238,13 @@
 
   /* ---------- 書櫃上的鬧鐘: 黑底綠字, 跟著現在的時間走 ---------- */
   // 50×16 格, 只畫字 (黑色的面板在房間的圖上)。七段數字 6×10, 跟收音機的 247 同一套: 外緣亮一格, 沒亮的段看得到一點點
-  const clock = stage.querySelector('.rm-clock'), cx = clock.getContext('2d');
+  const clock = stage.querySelector('.rm-clock');
   const SEG = [[1, 0, 4, 2], [4, 1, 2, 4], [4, 5, 2, 4], [1, 8, 4, 2], [0, 5, 2, 4], [0, 1, 2, 4], [1, 4, 4, 2]];   // a b c d e f g: x y 寬 高
   const DIG = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];   // 第幾位是 1 就是第幾段亮
   function tickClock() {
     const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
     const [col, rim, off] = mm === '47' && (hh === '02' || hh === '14') ? ['#d9507a', '#f07a9c', '#21101d'] : ['#5fc797', '#8ef0c0', '#0e1c1c'];   // にしな = 2:47
-    cx.clearRect(0, 0, 50, 16);
+    const cx = sheet(clock, 50, 16);
     const box = (c, x, y, w, h) => { cx.fillStyle = c; cx.fillRect(x, y, w, h); };
     [...hh, ':', ...mm].forEach((ch, i) => {
       const x0 = 8 + i * 8 - (i > 2 ? 4 : 0), y0 = 3;
@@ -242,6 +260,7 @@
   }
   setInterval(tickClock, 1000);
   dress();
+  regrid();   // 開頭那段 script 是用畫面大小估的, 這裡用量到的再對一次
 
   /* 直的螢幕一開始提示可以左右滑, 滑過就不用了 (一開始停到手機那邊也算一次捲動, 要跟那個位置比) */
   const from = pan.scrollLeft;
