@@ -618,6 +618,10 @@ $('backupLoad').onclick = () => {
 };
 $('backupCode').addEventListener('input', () => { armed = false; });
 
+// 這一頁的高度會變 (結果出現 / 收起、收藏冊展開、備份打開)。左下的浮動鈕停在頁首時會不會蓋到字, 站殼只在 resize 時重看,
+// 所以高度一變就補一個 resize
+new ResizeObserver(() => dispatchEvent(new Event('resize'))).observe($('app'));
+
 /* ---------- 啟動 ---------- */
 function fetchJson(url, ms) {
   const c = new AbortController(); let late = false;
