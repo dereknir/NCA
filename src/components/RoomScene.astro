@@ -159,11 +159,11 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
   <script type="application/json" id="rm-songs" set:html={JSON.stringify(SONGS)}></script>
 
   <!-- 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫, 看得到窗下書桌上螢幕、手機、檯燈的背面。
-       把外面那扇窗往右拉開才進來 (窗左邊的引手疊一塊黃銅框; 點窗旁邊的牆也算推一把) -->
+       把外面那扇窗往右拉開才進來 (點窗旁邊的牆也算推一把) -->
   <div class="rm-out">
     <div class="rm-out-stage">
       <i class="rm-ol rm-ol-base" role="img" aria-label="二樓的窗開著一條縫，窗下是書桌"></i>
-      <i class="rm-ol rm-ol-sash" aria-hidden="true"><i class="rm-op rm-pull" style={pos({ x: 167, y: 191, w: 2, h: 15 })}></i></i>
+      <i class="rm-ol rm-ol-sash" aria-hidden="true"></i>
       <i class="rm-ol rm-ol-frame" aria-hidden="true"></i>
       <i class="rm-op rm-near" style={pos({ x: 0, y: 128, w: 410, h: 154 })} aria-hidden="true"></i>
       <button class="rm-op rm-grab" type="button" style={pos({ x: 162, y: 147, w: 157, h: 108 })} aria-label="把窗拉開，進房間"></button>
