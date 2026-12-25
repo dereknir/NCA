@@ -47,10 +47,10 @@
   @media(max-width:480px){.row,.alb-head{grid-template-columns:72px repeat(var(--nalb),minmax(0,1fr)) 32px;gap:4px}}
   .refs{display:none;padding:4px 16px 16px;border-left:2px solid var(--line);margin:0 0 8px 12px}
   .refs.open{display:block}
-  /* 例句: 日文是 16 格的點陣字 16px (站上引用歌詞的那一套), 中譯是 12 格的字放兩倍 24px (粉圓點開一列就要多載 209KB); 曲名維持 12px */
+  /* 例句: 日文是 16 格的點陣字 16px (站上引用歌詞的那一套), 中譯是粉圓 16px (跟歌詞頁一樣, 字型由 page-fonts.mjs 切成這頁的小檔); 曲名維持 12px */
   .refline{margin-top:16px;font:16px/24px 'DotGothic16',var(--px)}
   .refline .ja{font:16px/24px 'DotGothic16','PX-JA','PX-ZH','DG-fb',var(--sh-pxja,sans-serif)}
-  .refline .zh{font:24px/32px var(--px);color:var(--ink2)}
+  .refline .zh{font:16px/24px var(--sh-read);color:var(--ink2)}
   .refline a{font:12px var(--px);color:var(--accent);text-decoration:none;white-space:nowrap}
   .refline a:hover{color:var(--gold)}
   .bars .brow{display:flex;align-items:center;gap:12px;margin-top:12px}

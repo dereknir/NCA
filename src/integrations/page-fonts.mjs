@@ -58,6 +58,11 @@ function toRange(cps) {
   return out.join(', ');
 }
 
+/** 頁面資料裡某個欄位的字 (例 zh): 內容整個是 JS 從內嵌資料畫的頁, HTML 裡只有這份資料, 而且只有那個欄位用粉圓 */
+function fieldText(/** @type {string} */ html, /** @type {string} */ field) {
+  return [...html.matchAll(new RegExp(`"${field}":\\s*("(?:[^"\\\\]|\\\\.)*")`, 'g'))].map(m => JSON.parse(m[1])).join('');
+}
+
 /** 畫面上看得到的字: 標籤之間的文字 + CSS 的 content: '…' (script 內容、屬性不算) */
 function pageText(/** @type {string} */ html) {
   const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('');
@@ -286,12 +291,13 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
 }
 
 /**
- * @param {{ pages: string[], pixelSkip?: string[], pixelData?: string[] }} opts
+ * @param {{ pages: string[], pageField?: Record<string, string>, pixelSkip?: string[], pixelData?: string[] }} opts
  *   pages = dist 底下的資料夾 (例 'year'), 底下每個 index.html 都切粉圓小檔
+ *   pageField = 只有內嵌資料的一個欄位用粉圓的資料夾 → 欄位名 (例 { kwic: 'zh' } 歌詞索引的中譯)
  *   pixelSkip = 不切像素字小檔的資料夾
  *   pixelData = 內容是 JS 抓資料畫的資料夾: 頁面 script 裡的字、script 抓的站內 json / js 的字也收進小檔
  */
-export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
+export default function pageFonts({ pages, pageField = {}, pixelSkip = [], pixelData = [] }) {
   return {
     name: 'page-fonts',
     hooks: {
@@ -335,7 +341,7 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
         // 每頁每片要切的字先算好、全部丟給快取 (N98: 快取沒有的 worker 同時切), 再照原本的順序一頁一頁等結果、寫檔
         /** @type {{ file: string, html: string, jobs: { src: Buffer, mine: number[], buf: Promise<Buffer> }[] }[]} */
         const plan = [];
-        for (const sub of pages) {
+        for (const sub of [...pages, ...Object.keys(pageField)]) {
           let files = [];
           try {
             files = (await readdir(join(root, sub), { recursive: true })).map(slash)
@@ -343,7 +349,7 @@ export default function pageFonts({ pages, pixelSkip = [], pixelData = [] }) {
           } catch { continue; }
           for (const file of files) try {
             const html = await readFile(file, 'utf-8');
-            const cps = new Set([...pageText(html)].map(c => c.codePointAt(0)));
+            const cps = new Set([...(pageField[sub] ? fieldText(html, pageField[sub]) : pageText(html))].map(c => c.codePointAt(0)));
             const jobs = [];
             for (const s of slices) {
               if (s === head) continue;

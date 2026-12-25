@@ -57,7 +57,7 @@
   #stat b{color:var(--hl)}
   #forms{margin-top:4px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   #forms span{border:2px solid var(--line);padding:0 8px;line-height:20px;color:var(--ink2)}
-  /* 例句: 日文是 16 格的點陣字 16px (站上引用歌詞的那一套), 中譯是 12 格的字放兩倍 24px (粉圓要多載 450KB); 曲名、次數維持 12px。
+  /* 例句: 日文是 16 格的點陣字 16px (站上引用歌詞的那一套), 中譯是粉圓 16px (跟歌詞頁一樣, 字型由 page-fonts.mjs 切成這頁的小檔); 曲名、次數維持 12px。
      關鍵詞那欄照字寬 (前後文貼著它, 一眼看得出接什麼), 前後文各占剩下的一半、放不下的截掉 */
   table{width:100%;border-collapse:collapse;margin-top:16px;--ja:16px/24px 'DotGothic16','PX-JA','PX-ZH','DG-fb',var(--sh-pxja,sans-serif)}
   td{padding:8px 6px;border-bottom:2px solid rgb(36 49 84 / .5);vertical-align:baseline}
@@ -72,7 +72,7 @@
   td.s a:hover{color:var(--hl)}
   td.s .n{color:var(--dim);margin-left:4px}
   tbody:hover td{background:var(--panel)}
-  tr.zh td{padding-top:0;font:24px/32px var(--px);color:var(--ink2)}
+  tr.zh td{padding-top:0;font:16px/24px var(--sh-read);color:var(--ink2)}
   tr:has(+tr.zh) td{border-bottom:0}
   .hide-zh tr.zh{display:none}
   .hide-zh tr:has(+tr.zh) td{border-bottom:2px solid rgb(36 49 84 / .5)}

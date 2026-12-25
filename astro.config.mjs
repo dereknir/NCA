@@ -95,6 +95,7 @@ export default defineConfig({
     // 扭蛋的小物名、歌詞行在 objects.json 裡 (follow 會跟著 script 裡的路徑收)。
     pageFonts({
       pages: ['year', 'about', 'translations/tags'],
+      pageField: { kwic: 'zh', 'lyric-universe': 'zh' },
       pixelData: ['live/timeline', 'live/concerts', 'live/footprint', 'gacha'],
     }),
     // public/js/ 的外殼 JS 送出去前壓過 (原始檔註解照寫)。要排在 pageFonts 後面: 它從 dist 的 site-shell.js 收字
