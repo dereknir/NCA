@@ -71,7 +71,7 @@
   function headerHTML(idx, cur) {
     const groups = idx.groups.map((g, gi) => `<div class="sh-grp${cur && cur.group === g.name ? ' on' : ''}">
       <button type="button" aria-expanded="false" aria-controls="sh-menu-${gi}">${esc(g.name)}</button><div class="sh-menu" id="sh-menu-${gi}">${g.items.map(it =>
-        `<a href="${it.href}"${cur && cur.href === it.href ? ' class="cur" aria-current="page"' : ''}><kbd>[${it.key}]</kbd>${esc(it.name)}<span>${esc((idx.planets[it.planet] || {}).ja || '')}</span></a>`).join('')}</div></div>`).join('');
+        `<a href="${it.href}"${cur && cur.href === it.href ? ' class="cur" aria-current="page"' : ''}><kbd>[${it.key}]</kbd>${esc(it.name)}${(idx.planets[it.planet] || {}).icon || ''}</a>`).join('')}</div></div>`).join('');
     return `<div class="sh-wrap">${LOGO}<span class="sh-dock"></span>
       <button class="sh-burger" type="button" aria-expanded="false" aria-controls="sh-nav">選單</button><nav class="sh-nav" id="sh-nav" aria-label="全站">${groups}</nav></div><div class="sh-prog"></div>`;
   }

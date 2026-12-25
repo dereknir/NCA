@@ -5,6 +5,7 @@
  */
 import { getCollection } from 'astro:content';
 import { NAV_GROUPS, PLANETS } from '../config';
+import { planetIcon } from '../lib/planetIcon';
 
 export async function GET() {
   const songs = (await getCollection('translations'))
@@ -20,7 +21,9 @@ export async function GET() {
     }))
     .sort((a, b) => b.year - a.year || a.album.localeCompare(b.album) || a.track - b.track);
 
-  return new Response(JSON.stringify({ groups: NAV_GROUPS, planets: PLANETS, songs }), {
+  // icon = 選單右邊的小行星
+  const planets = Object.fromEntries(Object.entries(PLANETS).map(([id, p]) => [id, { ...p, icon: planetIcon(id, p) }]));
+  return new Response(JSON.stringify({ groups: NAV_GROUPS, planets, songs }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
   });
 }

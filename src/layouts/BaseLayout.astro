@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import { SITE_CONFIG, NAVIGATION, NAV_GROUPS, PLANETS } from '../config';
+import { planetIcon } from '../lib/planetIcon';
 import SiteFooter from '../components/SiteFooter.astro';
 import { shareBaseFromEnv } from '../integrations/site-url.mjs';
 
@@ -144,7 +145,7 @@ const fullTitle = title === SITE_CONFIG.title ? title : `${title} | ${SITE_CONFI
               {g.items.map(it => (
                 <a href={it.href} class={current?.href === it.href ? 'cur' : undefined}
                    aria-current={current?.href === it.href ? 'page' : undefined}>
-                  <kbd>[{it.key}]</kbd>{it.name}<span>{PLANETS[it.planet]?.ja}</span>
+                  <kbd>[{it.key}]</kbd>{it.name}{PLANETS[it.planet] && <Fragment set:html={planetIcon(it.planet, PLANETS[it.planet])} />}
                 </a>
               ))}
             </div>
