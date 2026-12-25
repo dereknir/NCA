@@ -6,10 +6,10 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0a15">
 <title>にしな小物ガチャ</title>
-<meta name="description" content="每天轉三次扭蛋，收集にしな歌裡和 MV 裡的小東西。">
+<meta name="description" content="每天轉三次扭蛋，收集にしな歌曲與 MV 中的小物。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="にしな 小物ガチャ">
-<meta property="og:description" content="每天轉三次扭蛋，收集にしな歌裡和 MV 裡的小東西。">
+<meta property="og:description" content="每天轉三次扭蛋，收集にしな歌曲與 MV 中的小物。">
 <meta property="og:image" content="/og/gacha.png">
 <meta property="og:site_name" content="Derek's Site">
 <meta name="twitter:card" content="summary_large_image">
@@ -172,7 +172,7 @@
     <div class="sh-hero-text">
       <div class="sh-prompt"><span class="u">derek@nishina</span>:<span class="pa">~/jupiter/gacha</span> $ <span class="cmd">./gacha --spin</span></div>
       <h1 class="sh-title" id="sh-title">小物ガチャ</h1>
-      <div class="sh-row"><span class="sh-chip" id="objCount">185 個小物</span></div>
+      <div class="sh-row"><span class="sh-chip" id="objCount" style="visibility:hidden">個小物</span></div>
     </div>
   </div>
 </div>
@@ -648,7 +648,8 @@ async function boot() {
     d.songs = d.songs.filter(s => BY_SONG.has(s.id));
     if (!d.objects.length) throw { bad: true };
     DATA = d;
-    $('objCount').textContent = `${d.objects.length} 個小物`;   // 小物會陸續增加, 數字照資料
+    $('objCount').textContent = `${d.objects.length} 個小物`;   // 小物會陸續增加, 數字照資料; 載好之前先占著那一行的高度, 不顯示
+    $('objCount').style.visibility = '';
   } catch (err) {
     const e = err instanceof Error ? { bad: true, cause: err } : err;   // 內容格式不對 (欄位缺、型別錯) 也算資料不完整
     $('hint').textContent = `${e.art ? '圖片' : '資料'}載入失敗（${e.late ? '沒有回應' : e.status ? e.status : e.bad ? '資料不完整' : '網路問題'}）。`;

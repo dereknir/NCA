@@ -45,6 +45,22 @@ async function objects(page: Page): Promise<{ songs: { id: string; title: string
 
 /* ---------- 載入失敗 ---------- */
 
+test('標題列的小物數量: 資料載好之前不顯示, 載好之後是資料裡的數量, 出現時版面不動', async ({ page }) => {
+  let release = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  await page.route(DATA, async (r) => { await gate; await r.continue(); });
+  await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#hint')).toHaveText('載入中…');
+  const chip = page.locator('#objCount'), top = () => page.locator('#app').evaluate((e) => e.getBoundingClientRect().top + scrollY);
+  await expect(chip).toBeHidden();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await top();
+  release();
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveText(`${(await objects(page)).objects.length} 個小物`);
+  expect(await top()).toBe(before);
+});
+
 test('正常情況: 載完能抽, 沒有「再試一次」; 抽一次扣一次, 收進收藏冊', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto(PAGE);
