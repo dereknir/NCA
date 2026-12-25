@@ -1,5 +1,5 @@
 /**
- * og-lib.mjs — OG 分享圖共用畫法 (og-default.mjs / og-pages.mjs 共用)
+ * og-lib.mjs — OG 分享圖共用畫法 (og-default.mjs / og-pages.mjs / og-events.mjs 共用)
  * 基底 240×126, 最後 nearest 放大 ×5 = 1200×630; 字用 fusion-pixel 12px (ガチャ標題用 10px ×2), 字緣二值化保持像素感。
  * 字型讀 fonts_src/ (gitignored) — 先跑 scripts/build_pixel_fonts.py 會自動下載。
  */
@@ -22,6 +22,7 @@ export const fonts = [
   { name: 'TC12', data: readFileSync(fontFile('fusion-pixel-12px-proportional-zh_hant.ttf')), weight: 400, style: 'normal' },
   // 放最後: 其他字型缺字時的備援順序不變
   { name: 'JP10', data: readFileSync(fontFile('fusion-pixel-10px-proportional-ja.ttf')), weight: 400, style: 'normal' },
+  { name: 'JP8', data: readFileSync(fontFile('fusion-pixel-8px-proportional-ja.ttf')), weight: 400, style: 'normal' },
   { name: 'TC10', data: readFileSync(fontFile('fusion-pixel-10px-proportional-zh_hant.ttf')), weight: 400, style: 'normal' },
 ];
 // satori 已經把字轉成路徑, 不用讓 resvg 每次去讀系統字型 (一次要三四百毫秒)

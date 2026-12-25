@@ -1,5 +1,5 @@
 /**
- * og-pages.mjs — 每首歌 + 靜態頁的 OG 分享圖 (1200×630 像素風, 畫法跟 og-default 同一套, 見 og-lib.mjs)
+ * og-pages.mjs — 每首歌 + 靜態頁的 OG 分享圖 (1200×630 像素風, 畫法見 og-lib.mjs)
  *
  * 用法 (repo root):  node scripts/og-pages.mjs [歌曲 id …] [year-<年> …] [靜態頁名稱 (gacha …) …]
  *   → public/og/song/<id>.png   左上封面馬賽克 + 歌名 + 專輯 + 第一句歌詞 (日 / 中)

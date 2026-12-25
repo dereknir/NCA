@@ -1,46 +1,43 @@
 /**
- * og-default.mjs — 全站預設 OG 分享圖 (像素風, 1200×630 = 基底 240×126 ×5)
+ * og-default.mjs — 首頁和沒有自己圖卡的頁面用的 OG 分享圖: 首頁那間像素房間 (1200×630)
  *
  * 用法 (repo root):  node scripts/og-default.mjs   → public/og/default.png
- * 風格與 live/og-gen.mjs 的三張同一套 (星空底 + accent 框 + fusion-pixel 12px 字)。
- * 共用畫法 (星空底 / 字型 / 合成) 在 og-lib.mjs。
- * src/config.ts 的 defaultOGImage 指向這張; 沒有自訂封面的頁面 (首頁/日記/列表頁…) 都用它。
+ *   --room <資料夾>  圖從別的資料夾讀 (預設 public/img/room), 房間的圖改版前先看效果用
+ * public/img/room/ 的圖有改就重跑。
+ *
+ * 圖層跟首頁一樣疊 (src/components/RoomScene.astro、public/css/room.css): 天空 → 房間 (窗玻璃是透明的) → しっぽ → 放大鏡。
+ * 用晚上開著檯燈的那一組, 天空是凌晨 2:47。原圖 480×270 裁 400×210, 每格放大 3 倍。
+ * 電腦的終端機上寫「にしな」。月曆的標頭留白: 圖是固定的, 不寫月份。
+ * src/config.ts 的 defaultOGImage 指向這張。
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT, W, H, SCALE, P, baseBuffer, t, h, compose } from './og-lib.mjs';
+import sharp from 'sharp';
+import { ROOT, W, H, P, t, textLayer } from './og-lib.mjs';
 
-// 右側一顆小行星 (地球色系, 呼應 /translations 的「地球」hero)
-function drawPlanet(px, rect) {
-  const cx = 202, cy = 36, r = 18;       // 右上角: 下面三行字會一路寫到右緣
-  let s = 20260625;
-  const rnd = () => { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; };
-  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
-    const d2 = x * x + y * y;
-    if (d2 > r * r) continue;
-    const shade = (x + r) / (2 * r);                 // 左暗右亮
-    const land = rnd() < 0.35;
-    const c = land ? [58 + 40 * shade, 140 + 50 * shade, 90 + 30 * shade]
-                   : [36 + 30 * shade, 80 + 60 * shade, 190 + 50 * shade];
-    px(cx + x, cy + y, c.map(v => v | 0));
-  }
-  // 外緣一圈 accent 光暈
-  for (let a = 0; a < 360; a += 3) {
-    const x = cx + Math.round((r + 2) * Math.cos(a * Math.PI / 180));
-    const y = cy + Math.round((r + 2) * Math.sin(a * Math.PI / 180));
-    px(x, y, P.deep);
-  }
-}
+const flag = process.argv.indexOf('--room');
+const ROOM = flag > 0 ? path.resolve(process.argv[flag + 1]) : path.join(ROOT, 'public/img/room');
+const LAYERS = ['sky/a0', 'room', 'shippo', 'loupe'].map(n => path.join(ROOM, `${n}.png`));
+const CROP = { left: 18, top: 8, width: 400, height: 210 }, SCALE = 3;
+const TERM = { left: 275, top: 142, width: 46, height: 19 };         // 終端機裡放字的地方 (游標那一行不動)
+const CAL_HEAD = { left: 395, top: 23, width: 44, height: 10 };      // 月曆標頭的字 (room.js 畫月曆的那塊畫布最上面 10 格)
 
-const { buf, px, rect } = baseBuffer(20210625);
-drawPlanet(px, rect);
-const out = await compose(buf, [
-    t("DEREK'S SITE", 14, 12, 12, 'JP12', P.dim),
-    t('にしな', 14, 30, 24, 'JP12', P.gold),
-    t('歌詞翻譯・歌詞宇宙・Live 記錄', 14, 62, 12, 'TC12', P.text),
-    t('LYRICS・SETLISTS・SHORTS・GACHA', 14, 80, 12, 'JP12', P.light),
-  ]);
-const outDir = path.join(ROOT, 'public/og');
-mkdirSync(outDir, { recursive: true });
-writeFileSync(path.join(outDir, 'default.png'), out);
-console.log(`✓ public/og/default.png (${(out.length / 1024).toFixed(0)}KB, ${W * SCALE}×${H * SCALE})`);
+const fill = ({ left, top, width, height }, [r, g, b]) => ({ left, top,
+  input: { create: { width, height, channels: 3, background: { r, g, b } } } });
+const base = await sharp(LAYERS[0]).composite(LAYERS.slice(1).map(input => ({ input }))).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+const { width: BW, height: BH } = base.info;
+if (BW !== 480 || BH !== 270) throw new Error(`房間的圖應該是 480×270, 讀到 ${BW}×${BH}`);
+const at = (x, y) => [...base.data.subarray((y * BW + x) * 3, (y * BW + x) * 3 + 3)];
+const name = await sharp(await textLayer([t('にしな', 6, 1, 12, 'JP12', P.gold)]), { raw: { width: W, height: H, channels: 4 } })
+  .extract({ left: 0, top: 0, width: TERM.width, height: TERM.height }).png().toBuffer();
+
+// sharp 同一條鏈裡裁切、縮放和合成的順序不照寫的順序, 所以先合成一張再裁、再放大
+const scene = await sharp(base.data, { raw: base.info }).composite([
+  fill(TERM, at(TERM.left + 1, TERM.top + 1)), { input: name, left: TERM.left, top: TERM.top },
+  fill(CAL_HEAD, at(CAL_HEAD.left + 1, CAL_HEAD.top + 1)),
+]).png().toBuffer();
+const crop = await sharp(scene).extract(CROP).png().toBuffer();
+const out = await sharp(crop).resize(CROP.width * SCALE, CROP.height * SCALE, { kernel: 'nearest' }).png({ compressionLevel: 9 }).toBuffer();
+mkdirSync(path.join(ROOT, 'public/og'), { recursive: true });
+writeFileSync(path.join(ROOT, 'public/og/default.png'), out);
+console.log(`✓ public/og/default.png (${(out.length / 1024).toFixed(0)}KB, 圖從 ${path.relative(ROOT, ROOM)})`);
