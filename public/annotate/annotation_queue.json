@@ -1,11 +1,293 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1458,
+    "totalInQueue": 1459,
     "songCount": 43,
     "unmatchedCount": 847
   },
   "queue": {
+    "nishina-darling": [
+      {
+        "videoId": "NtVf4T6Bi2U",
+        "title": "恋を優しく吹き消す夜 #にしな #nishina #ダーリン #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/NtVf4T6Bi2U/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 28,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "vhLfBJvDgFc",
+        "title": "恋を優しく吹き消す夜 #にしな #nishina #ダーリン #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/vhLfBJvDgFc/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 28,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "MuaYVPznNO8",
+        "title": "どうして隣にいるのに ずっと遠いの #にしな #nishina #ダーリン # #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/MuaYVPznNO8/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 4,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "1rtwKF5PdpI",
+        "title": "さよなら私の愛しい人 #にしな #nishina #ダーリン #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/1rtwKF5PdpI/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 26,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "uH_MtCmfOGo",
+        "title": "触れたら壊れてしまいそうな夜の隙間 #にしな #nishina #ダーリン #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/uH_MtCmfOGo/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 21,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "d3WQrNhhAlQ",
+        "title": "泣いちゃう所が好きよ #にしな #nishina #ダーリン #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/d3WQrNhhAlQ/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 11,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "voLD-6wAZI4",
+        "title": "どうして隣にいるのにずっと遠いの #にしな #nishina #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/voLD-6wAZI4/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 4,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "GmwXOz6aHrk",
+        "title": "さよならは私が言ってあげる #にしな #nishina  #ライブ #live #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/GmwXOz6aHrk/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 12,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "Mp1GdbJ9FWo",
+        "title": "さよなら私の愛しい人 #にしな #nishina #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/Mp1GdbJ9FWo/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 26,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "_q08q1c7ngw",
+        "title": "恋を静かに吹き消す夜 #にしな #nishina #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/_q08q1c7ngw/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 14,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "B_2asYs4DHM",
+        "title": "わかってるのに #nishina #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/B_2asYs4DHM/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 8,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "nxZoVMwQ9mg",
+        "title": "さよならは私が言ってあげる #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/nxZoVMwQ9mg/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 12,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "8Tf88JP9Tk8",
+        "title": "触れたら壊れてしまいそうな夜の隙間 #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/8Tf88JP9Tk8/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 21,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "hWP91UjFFH0",
+        "title": "背中合わせで伝わる呼吸 #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/hWP91UjFFH0/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 9,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "hN7gyHCy_yY",
+        "title": "覗けば愛しい思い出ばかりで苦しくなる #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/hN7gyHCy_yY/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 22,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "qB-3I3Pj0K0",
+        "title": "恋を静かに吹き消す夜 #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/qB-3I3Pj0K0/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 14,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "Wl3HDiLVPxY",
+        "title": "ねぇダーリン #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/Wl3HDiLVPxY/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 0,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "rge-eORXkXo",
+        "title": "さよならは私が言ってあげる #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/rge-eORXkXo/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 12,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "bkl-uS2e5sM",
+        "title": "恋を優しく吹き消す夜 #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/bkl-uS2e5sM/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 28,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "GG59BpYAJes",
+        "title": "覗けば愛しい思い出ばかりで苦しくなる #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/GG59BpYAJes/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 22,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "H1zkrQ8c-z4",
+        "title": "恋を優しく吹き消す夜 #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/H1zkrQ8c-z4/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 28,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "ds6TmwiwcRs",
+        "title": "どうして隣にいるのにずっと遠いの #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/ds6TmwiwcRs/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 4,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "7Q7xCxXooMM",
+        "title": "恋を優しく吹き消す夜 #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/7Q7xCxXooMM/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 28,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "AU4SYzRkV3U",
+        "title": "さよならは私が言ってあげる #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/AU4SYzRkV3U/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 12,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "my5a_X0SSEo",
+        "title": "触れたら壊れてしまいそうな夜の隙間 #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/my5a_X0SSEo/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 21,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "XFaES5Bwl3c",
+        "title": "触れたら壊れてしまいそうな夜の隙間 #にしな #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/XFaES5Bwl3c/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 21,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "AX3BoL7yXqM",
+        "title": "2人は幸せだったわ #にしな  #ダーリン #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/AX3BoL7yXqM/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 25,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "Ap_0LcWWTKs",
+        "title": "さよなら私の愛しい人 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/Ap_0LcWWTKs/hqdefault.jpg",
+        "songId": "nishina-darling",
+        "lineHint": 26,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      }
+    ],
     "nishina-seiran-yuuei": [
       {
         "videoId": "-dFIasUKvng",
@@ -4002,278 +4284,6 @@
         "lineHint": 25,
         "matchScore": 100.0,
         "matchMethod": "hashtag"
-      }
-    ],
-    "nishina-darling": [
-      {
-        "videoId": "vhLfBJvDgFc",
-        "title": "恋を優しく吹き消す夜 #にしな #nishina #ダーリン #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/vhLfBJvDgFc/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 28,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "MuaYVPznNO8",
-        "title": "どうして隣にいるのに ずっと遠いの #にしな #nishina #ダーリン # #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/MuaYVPznNO8/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 4,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "1rtwKF5PdpI",
-        "title": "さよなら私の愛しい人 #にしな #nishina #ダーリン #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/1rtwKF5PdpI/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 26,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "uH_MtCmfOGo",
-        "title": "触れたら壊れてしまいそうな夜の隙間 #にしな #nishina #ダーリン #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/uH_MtCmfOGo/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 21,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "d3WQrNhhAlQ",
-        "title": "泣いちゃう所が好きよ #にしな #nishina #ダーリン #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/d3WQrNhhAlQ/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 11,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "voLD-6wAZI4",
-        "title": "どうして隣にいるのにずっと遠いの #にしな #nishina #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/voLD-6wAZI4/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 4,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "GmwXOz6aHrk",
-        "title": "さよならは私が言ってあげる #にしな #nishina  #ライブ #live #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/GmwXOz6aHrk/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 12,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "Mp1GdbJ9FWo",
-        "title": "さよなら私の愛しい人 #にしな #nishina #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/Mp1GdbJ9FWo/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 26,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "_q08q1c7ngw",
-        "title": "恋を静かに吹き消す夜 #にしな #nishina #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/_q08q1c7ngw/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 14,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "B_2asYs4DHM",
-        "title": "わかってるのに #nishina #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/B_2asYs4DHM/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 8,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "nxZoVMwQ9mg",
-        "title": "さよならは私が言ってあげる #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/nxZoVMwQ9mg/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 12,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "8Tf88JP9Tk8",
-        "title": "触れたら壊れてしまいそうな夜の隙間 #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/8Tf88JP9Tk8/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 21,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "hWP91UjFFH0",
-        "title": "背中合わせで伝わる呼吸 #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/hWP91UjFFH0/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 9,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "hN7gyHCy_yY",
-        "title": "覗けば愛しい思い出ばかりで苦しくなる #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/hN7gyHCy_yY/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 22,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "qB-3I3Pj0K0",
-        "title": "恋を静かに吹き消す夜 #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/qB-3I3Pj0K0/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 14,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "Wl3HDiLVPxY",
-        "title": "ねぇダーリン #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/Wl3HDiLVPxY/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 0,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "rge-eORXkXo",
-        "title": "さよならは私が言ってあげる #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/rge-eORXkXo/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 12,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "bkl-uS2e5sM",
-        "title": "恋を優しく吹き消す夜 #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/bkl-uS2e5sM/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 28,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "GG59BpYAJes",
-        "title": "覗けば愛しい思い出ばかりで苦しくなる #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/GG59BpYAJes/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 22,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "H1zkrQ8c-z4",
-        "title": "恋を優しく吹き消す夜 #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/H1zkrQ8c-z4/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 28,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "ds6TmwiwcRs",
-        "title": "どうして隣にいるのにずっと遠いの #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/ds6TmwiwcRs/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 4,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "7Q7xCxXooMM",
-        "title": "恋を優しく吹き消す夜 #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/7Q7xCxXooMM/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 28,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "AU4SYzRkV3U",
-        "title": "さよならは私が言ってあげる #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/AU4SYzRkV3U/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 12,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "my5a_X0SSEo",
-        "title": "触れたら壊れてしまいそうな夜の隙間 #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/my5a_X0SSEo/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 21,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "XFaES5Bwl3c",
-        "title": "触れたら壊れてしまいそうな夜の隙間 #にしな #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/XFaES5Bwl3c/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 21,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "AX3BoL7yXqM",
-        "title": "2人は幸せだったわ #にしな  #ダーリン #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/AX3BoL7yXqM/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 25,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "Ap_0LcWWTKs",
-        "title": "さよなら私の愛しい人 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/Ap_0LcWWTKs/hqdefault.jpg",
-        "songId": "nishina-darling",
-        "lineHint": 26,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
       }
     ],
     "nishina-twinkle-little-star": [
