@@ -57,7 +57,7 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
 
 <BaseLayout title={`${YEAR} 年度回顧`} description={`にしな ${YEAR} 年: 巡演 ${stops.length} 場、音樂祭與活動 ${fests.length} 場。本站 ${YEAR} 年: 翻譯 ${translatedThisYear} 首, 已審核 shorts ${fmt(st.reviewed)} 支。`} width="wide" image={`/og/year-${YEAR}.png`}>
   <PageHero slot="hero" planet="neptune" title={`${YEAR} 年度回顧`} cmd={`cat ${YEAR}.log`}
-    desc={`にしな ${YEAR} 年的巡演、音樂祭與演出曲目, 以及本站 ${YEAR} 年的翻譯與審核紀錄。數據於網站建置時由站內資料計算。`}
+    desc={`にしな ${YEAR} 年的巡演、音樂祭與演出曲目，以及本站 ${YEAR} 年的翻譯與審核紀錄。`}
     chips={[[String(stops.length + fests.length), '場演出'], [String(translatedThisYear), '首翻譯']]} />
 
   <h2 class="yr-sec">にしな {YEAR}</h2>
@@ -98,7 +98,6 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
         <ol class="yr-setlist">{t.tracks.map(tr => (
           <li><span lang="ja">{name(sid(tr))}</span>{debutSet.has(sid(tr)) && <em>巡演首演</em>}</li>
         ))}</ol>
-        {debut.length > 0 && <p class="yr-note">「巡演首演」: 首次列入巡演曲目 (與 {YEAR} 年以前有曲目資料的 {before.length} 次巡演比較)。</p>}
       </section>
     ))}
   </div>
@@ -188,7 +187,6 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
   .yr-tour + .yr-tour { margin-top: 18px; }
   /* 標題區下面直接接第一段, 不要空一大塊 */
   :global(body:has([data-masonry]) .sh-main) { padding-top: 8px; }
-  .yr-note { font: .8rem/1.7 var(--sh-read); color: var(--sh-ink3); margin: 10px 0 0; }
   .yr-table { width: 100%; border-collapse: collapse; margin-top: 10px; font: .9rem/1.6 var(--sh-read); color: var(--sh-ink); }
   .yr-table th { font: 12px var(--sh-px); letter-spacing: .06em; color: var(--sh-ink3); text-align: left; padding: 4px 8px 6px 0; border-bottom: 1px solid var(--sh-line); }
   .yr-table td { padding: 5px 8px 5px 0; border-bottom: 1px solid rgb(255 255 255 / .05); vertical-align: top; }

@@ -28,7 +28,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
 ---
 
 <figure class="wv-head" data-ll-head data-lyr-other>
-  <figcaption><span>現場熱度</span><span class="hint">一句一根・越高 = 越多支現場短片唱到・點一下看那句的現場</span></figcaption>
+  <figcaption><span>現場熱度</span><span class="hint">越高＝越多支現場</span></figcaption>
   <div class="wv" role="group" aria-label="整首歌每一句的現場熱度 (左右鍵換句)" style="--half: 26px"><Fragment set:html={waveHTML(heat, 26, 'button')} /></div>
   <div class="wv-pick" data-ll-pick aria-hidden="true" hidden><b></b><span lang="ja"></span></div>
   <div class="wv-key" aria-hidden="true"><span><i class="k1"></i>現場</span>{otherLabel && <span><i class="k2"></i>{otherLabel}</span>}<span class="me">▲ 讀到這裡</span></div>
