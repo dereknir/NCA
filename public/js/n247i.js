@@ -260,9 +260,9 @@
         items: data.songs.map(sg => ({ label: sg.title, sub: sg.album, act: () => openSeg(sg.id, sg.title) })) });
     }
 
-    /* 跳出去的頁面: 「接続中…」再走; 大型視覺化 (歌詞宇宙 / 索引 / 星圖) 用 PCサイトビューアー */
+    /* 跳出去的頁面: 「接続中…」再走; 大型視覺化 (歌詞宇宙 / 索引 / 星圖) 用フルブラウザ */
     function connect(href, pc) {
-      views.conn.innerHTML = `<div>${pc ? 'PCサイトビューアー' : 'iモード'}</div><b>接続中…</b><i><u></u></i>`;
+      views.conn.innerHTML = `<div>${pc ? 'フルブラウザ' : 'iモード'}</div><b>接続中…</b><i><u></u></i>`;
       show('conn');
       setTimeout(() => { location.href = href; }, 520);
     }
@@ -347,12 +347,12 @@
       const live = daysToLive(), md = live && new Date(live.ev.date + 'T00:00:00Z');
       views.mail.innerHTML = `<div class="hd">From: N247i<br>Sub: 今日の一曲</div>`
         + (song ? `<p>「${esc(song.title)}」<br>ライブ映像を最初から最後までご視聴いただけます。</p>` : '')
-        + (live && live.days > 0 ? `<p><b>次回のライブ</b><br>${md.getUTCMonth() + 1}/${md.getUTCDate()}(${WD[md.getUTCDay()]}) ${esc(live.ev.venue)}<br>あと ${live.days} 日</p>` : '');
+        + (live && live.days > 0 ? `<p><b>次回のライブ</b><br>${md.getUTCMonth() + 1}/${md.getUTCDate()}(${WD[md.getUTCDay()]}) ${[live.ev.name, live.ev.venue].filter((x, i, a) => x && a.indexOf(x) === i).map(esc).join('<br>')}<br>あと ${live.days} 日</p>` : '');
       show('mail');
     }
 
     /* 撥號: 待受直接按數字就開始撥 (跟真的ガラケー一樣), 決定鍵発信; 247 = にしな, 其他號碼是「現在使われておりません」 */
-    function renderDial() { views.dial.innerHTML = `<div class="dl">発信番号</div><div class="num">${esc(number) || '&nbsp;'}</div>`; }
+    function renderDial() { views.dial.innerHTML = `<div class="dl">電話番号</div><div class="num">${esc(number) || '&nbsp;'}</div>`; }
     function typeDigit(k) { if (view !== 'dial') { number = ''; show('dial'); } number = (number + k).slice(0, 16); renderDial(); }
     function clearDigit() { number = number.slice(0, -1); if (number) renderDial(); else show('standby'); }
     function placeCall() {
@@ -494,7 +494,7 @@
     const openEl = $('.n2-open');   // 縮排用的 class 掛在這層 (root 的 class 有人在看: 開闔)
     phone.fit = (availH, availW, spare = 0) => {
       openEl.classList.remove('n2-tight', 'n2-squat', 'n2-mini');
-      for (const k of ['--n2-kh', '--n2-kg', 'zoom', 'translate']) root.style.removeProperty(k);
+      for (const k of ['--n2-kh', '--n2-kg', 'zoom', 'left', 'top']) root.style.removeProperty(k);
       if (!phone.isOpen()) return true;
       const over = () => root.offsetHeight - availH, whole = over() <= 0;
       const keyH = min => {   // 四列按鍵平分超出的高度, 最矮 min
@@ -509,8 +509,9 @@
       sizePad(openEl.classList.contains('n2-mini') ? PAD_S : PAD_L);
       const z = Math.min(1, (availH + spare) / root.offsetHeight, availW / root.offsetWidth);
       if (z < 1) root.style.zoom = z.toFixed(3);
-      const r = root.getBoundingClientRect();
-      root.style.translate = `${Math.round(r.left) - r.left}px ${Math.round(r.top) - r.top}px`;
+      // 用 left / top, 不用 translate: Safari 在 translate 是 0.5px 的時候, 外殼 (border-image) 的接縫會露出細線
+      const r = root.getBoundingClientRect(), q = z < 1 ? +z.toFixed(3) : 1;
+      root.style.left = `${(Math.round(r.left) - r.left) / q}px`; root.style.top = `${(Math.round(r.top) - r.top) / q}px`;
       return whole;
     };
     return phone;

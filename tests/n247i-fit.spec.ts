@@ -39,10 +39,13 @@ for (const [width, height] of [[375, 629], [375, 553], [360, 640], [1280, 593]] 
       return {
         lcd: [lcd.width, lcd.height], top: n.top, below: innerHeight - n.bottom,
         apart: x.left >= n.right || x.right <= n.left || x.bottom <= n.top, put: [x.width, x.height, innerWidth - x.right, x.top],
+        at: [n.left % 1, n.top % 1], translate: getComputedStyle(document.querySelector('.rm-pick .n2')!).translate,
         keys: best.size, least: Math.min(...best.values()),
       };
     });
     expect(m.lcd).toEqual([232, 310]);
+    expect(m.at, '手機沒有對到整數像素').toEqual([0, 0]);
+    expect(m.translate, '用 translate 對齊的話, Safari 的外殼會露出細線').toBe('none');
     expect(m.top).toBeGreaterThanOrEqual(0);
     expect(m.below).toBeGreaterThanOrEqual(0);
     expect(m.apart, '「放下」蓋到手機').toBe(true);
