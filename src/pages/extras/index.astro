@@ -179,13 +179,13 @@ function formatViews(n: number): string {
     .ex-card:hover .yt-link, .yt-link:focus-visible { opacity: 1; }
     .yt-link:hover, .yt-link:focus-visible { background: #e2603a; outline: none; }
     @media (hover: none) { .yt-link { opacity: 1; } }
-    /* 場次名、歌名放不下就折行, 不切成「…」。同一排的卡一樣高, 歌名都靠在卡的底部對齊 */
+    /* 場次名、歌名、影片標題放不下就折行, 不切成「…」。同一排的卡一樣高, 歌名都靠在卡的底部對齊 */
     .ex-t { flex: 1; display: flex; flex-direction: column; padding: 8px 10px; }
     .ex-n { flex: 1; display: flex; flex-direction: column; }
-    .ex-t :is(.a, .b) { font: 12px/20px var(--sh-px); overflow-wrap: anywhere; }
+    .ex-t :is(.a, .b, .c) { font: 12px/20px var(--sh-px); overflow-wrap: anywhere; }
     .ex-t .a { color: var(--sh-ink); }
     .ex-t .b { color: var(--sh-ink3); margin-top: auto; }
-    .ex-t .c { font: 12px/1.6 var(--sh-px); color: var(--sh-ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .ex-t .c { color: var(--sh-ink2); }
     /* 就地播放時, 蓋掉縮圖/播放鈕/角標 (iframe 已定位在 .thumb-wrap 內填滿) */
     .thumb-wrap.playing .thumb-img,
     .thumb-wrap.playing .play-ov,
