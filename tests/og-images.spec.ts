@@ -24,3 +24,8 @@ test('每首歌的頁面都用自己的分享圖卡', () => {
   const ids = readdirSync('src/content/translations').filter((f) => /\.mdx?$/.test(f)).map((f) => f.replace(/\.mdx?$/, ''));
   for (const id of ids) expect(ogOf(`translations/${id}/index.html`), id).toMatch(new RegExp(`/og/song/${id}\\.png$`));
 });
+
+test('public/ 下的獨立頁面都有自己的分享圖', () => {
+  for (const p of ['galaxy', 'kwic', 'lyric-universe', 'star-map']) expect(ogOf(`${p}/index.html`), p).toMatch(new RegExp(`/og/${p}\\.png$`));
+  for (const p of ['timeline', 'concerts', 'footprint']) expect(ogOf(`live/${p}/index.html`), p).toMatch(new RegExp(`/og/${p}\\.png$`));
+});

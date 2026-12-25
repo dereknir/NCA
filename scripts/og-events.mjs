@@ -1,14 +1,16 @@
 /**
- * og-events.mjs — 公演史、年表、出演足跡三頁的 OG 分享圖 (1200×630 像素風, 畫法見 og-lib.mjs)
+ * og-events.mjs — 公演史、年表、出演足跡、宇宙四頁的 OG 分享圖 (1200×630 像素風, 畫法見 og-lib.mjs)
  *
- * 用法 (repo root):  node scripts/og-events.mjs [concerts] [timeline] [footprint]   不帶參數就三張都畫
+ * 用法 (repo root):  node scripts/og-events.mjs [concerts] [timeline] [footprint] [galaxy]   不帶參數就四張都畫
  *   → public/og/concerts.png    最近三場巡演的票根 (名稱、期間從 tour_stops.json 來)
  *   → public/og/timeline.png    時間軸: 每張單曲 / 專輯的封面放在發行那個月, 軸上亮的格子是有官方消息的月份
  *   → public/og/footprint.png   日本地圖, 顏色跟頁面上的地圖同一套: 藍 = 有出演, 金 = 只有單獨公演, 兩種都有的在藍底上加一個金點
+ *   → public/og/galaxy.png      太陽和八顆行星, 用頁面自己的著色器畫 (public/galaxy/index.html, 開一個無頭瀏覽器取圖)
  * live/data/ 或 data/apple_tracks.json 更新後重跑。
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { Resvg } from '@resvg/resvg-js';
 import { ROOT, W, H, P, baseBuffer, t, compose, measure, twoRows } from './og-lib.mjs';
@@ -180,6 +182,53 @@ async function footprint({ px, rect }) {
   ];
 }
 
-const CARDS = { concerts: ['mars', concerts], timeline: ['mercury', timeline], footprint: ['mars', footprint] };
+// ---------- 宇宙: 太陽在左下角, 行星照離太陽的順序排在軌道上 ----------
+/** 頁面上的天體畫成 n×n 格, light = 光從哪裡來 (0–1, 左上是 0,0); 回傳每一顆的 RGBA */
+async function bodies(list) {
+  const { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(path.join(ROOT, 'public/galaxy/index.html')).href);
+    return await page.evaluate(`((list) => {
+      if (!GLP) throw new Error('這個瀏覽器沒有 WebGL, 畫不出行星');
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 128;
+      const c = cv.getContext('2d', { willReadFrequently: true });
+      return list.map(({ id, n, light }) => {
+        c.clearRect(0, 0, 128, 128);
+        c.drawImage(GLP.render({ ...BODIES.find(b => b.id === id), glPixels: n }, 4000, light), 0, 0);
+        const d = c.getImageData(0, 0, 128, 128).data, at = k => Math.floor((k + .5) * 128 / n);
+        return Array.from({ length: n * n }, (_, i) => { const k = (at(Math.floor(i / n)) * 128 + at(i % n)) * 4; return [d[k], d[k + 1], d[k + 2], d[k + 3]]; });
+      });
+    })(${JSON.stringify(list)})`);
+  } finally { await browser.close(); }
+}
+async function galaxy({ px, rect }) {
+  const SX = 26, SY = 104, FLAT = .62;
+  // n = 直徑 (格), r = 軌道半徑, a = 在軌道上的角度 (度, 0 是正右方, 負的往上)
+  const planets = [
+    { id: 'mercury', n: 10, r: 62, a: -8 }, { id: 'venus', n: 14, r: 80, a: -50 }, { id: 'earth', n: 16, r: 100, a: 4 }, { id: 'mars', n: 13, r: 120, a: -38 },
+    { id: 'jupiter', n: 32, r: 146, a: -12 }, { id: 'saturn', n: 44, r: 170, a: -44 }, { id: 'uranus', n: 16, r: 190, a: 2 }, { id: 'neptune', n: 15, r: 208, a: -34 },
+  ].map(b => ({ ...b, x: Math.round(SX + Math.cos(b.a * Math.PI / 180) * b.r), y: Math.round(SY + Math.sin(b.a * Math.PI / 180) * b.r * FLAT) }));
+  for (const { r } of planets) for (let k = 0; k < r * 7; k++) {
+    const a = k / (r * 7) * Math.PI * 2, x = Math.round(SX + Math.cos(a) * r), y = Math.round(SY + Math.sin(a) * r * FLAT);
+    if (x < 5 || y < 5 || x > W - 6 || y > H - 7 || (y < 54 && (x < 72 || (x < 88 && k % 3)))) continue;   // 標題那一塊不畫, 旁邊漸漸淡掉
+    px(x, y, [26, 32, 56]);
+  }
+  rect(8, 8, 62, 44, P.bg);   // 標題底下不留星星
+  const list = [{ id: 'sun', n: 116, x: SX, y: SY, light: [.5, .5] }, ...planets.map(b => {
+    const m = Math.hypot(SX - b.x, SY - b.y);
+    return { ...b, light: [.5 + (SX - b.x) / m * .42, .5 + (SY - b.y) / m * .42] };
+  })];
+  const art = await bodies(list.map(({ id, n, light }) => ({ id, n, light })));
+  for (const [i, { n, x, y }] of list.entries()) for (const [k, [r, g, b, a]] of art[i].entries()) {
+    const cx = x - Math.floor(n / 2) + k % n, cy = y - Math.floor(n / 2) + Math.floor(k / n);
+    if (a >= 128 && cx > 3 && cy > 3 && cx < W - 4 && cy < H - 5) px(cx, cy, [r, g, b]);   // 不畫到框上
+  }
+  return [t('にしなの', 14, 10, 12, 'JP12', P.dim), t('宇宙', 14, 22, 24, 'JP12', P.gold)];
+}
+
+const CARDS = { concerts: ['mars', concerts], timeline: ['mercury', timeline], footprint: ['mars', footprint], galaxy: ['sun', galaxy] };
 const only = process.argv.slice(2);
 for (const [name, [planet, draw]] of Object.entries(CARDS)) if (!only.length || only.includes(name)) await render(name, planet, draw);
