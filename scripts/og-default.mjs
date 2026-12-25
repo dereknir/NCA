@@ -7,7 +7,8 @@
  *
  * 圖層跟首頁一樣疊 (src/components/RoomScene.astro、public/css/room.css): 天空 → 房間 (窗玻璃是透明的) → しっぽ → 放大鏡。
  * 用晚上開著檯燈的那一組, 天空是凌晨 2:47。圖 960×540, 裁 800×420, 放大 1.5 倍 (先放大 3 倍再兩格平均成一格, 每一格才一樣寬)。
- * 電腦的終端機上寫「にしな」。首頁上由 room.js 畫的兩塊在這裡補: 海報貼 poster.webp; 月曆畫一個月的日期, 標頭留白 (圖是固定的, 不寫月份)。
+ * 電腦的終端機上寫「にしな」。首頁上由 room.js 畫的三塊在這裡補: 海報貼 poster.webp; 月曆畫一個月的日期, 標頭留白 (圖是固定的, 不寫月份);
+ * 書櫃上的鬧鐘是 2:47, 跟天空同一個時間。
  * src/config.ts 的 defaultOGImage 指向這張。
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -23,6 +24,7 @@ const CROP = { left: 36, top: 16, width: 800, height: 420 };
 const TERM = { left: 550, top: 284, width: 92, height: 38 };         // 終端機裡放字的地方 (游標那一行不動)
 const POSTER = { left: 62, top: 66 };                                // 132×132
 const CAL = { left: 790, top: 46, width: 88, height: 108 };
+const CLOCK = { left: 108, top: 242, width: 50, height: 16 };
 
 const base = await sharp(LAYERS[0]).composite(LAYERS.slice(1).map(input => ({ input }))).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 const { width: BW, height: BH } = base.info;
@@ -67,11 +69,31 @@ async function calendar() {
   return png(out, CAL.width, CAL.height);
 }
 
+/** 鬧鐘: 筆畫和顏色跟 room.js 的 tickClock() 在 2:47 的時候一樣 */
+function clock() {
+  const SEG = [[1, 0, 4, 2], [4, 1, 2, 4], [4, 5, 2, 4], [1, 8, 4, 2], [0, 5, 2, 4], [0, 1, 2, 4], [1, 4, 4, 2]];   // a b c d e f g: x y 寬 高
+  const DIG = { 0: 63, 2: 91, 4: 102, 7: 7 }, COL = [217, 80, 122], RIM = [240, 122, 156], OFF = [33, 16, 29];
+  const out = Buffer.alloc(CLOCK.width * CLOCK.height * 4);
+  const box = (c, x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) out.set([...c, 255], (j * CLOCK.width + i) * 4); };
+  [...'02:47'].forEach((ch, i) => {
+    const x0 = 8 + i * 8 - (i > 2 ? 4 : 0), y0 = 3;
+    if (ch === ':') { box(RIM, x0, y0 + 2, 2, 2); box(RIM, x0, y0 + 6, 2, 2); return; }
+    for (const lit of [0, 1]) SEG.forEach(([x, y, w, h], n) => {
+      if ((DIG[ch] >> n & 1) !== lit) return;
+      box(lit ? COL : OFF, x0 + x, y0 + y, w, h);
+      if (!lit) return;
+      if (x !== 1) box(RIM, x0 + (x ? 5 : 0), y0 + y, 1, h); else if (y !== 4) box(RIM, x0 + x, y0 + (y ? 9 : 0), w, 1);
+    });
+  });
+  return png(out, CLOCK.width, CLOCK.height);
+}
+
 // sharp 同一條鏈裡裁切、縮放和合成的順序不照寫的順序, 所以先合成一張再裁、再放大
 const scene = await sharp(base.data, { raw: base.info }).composite([
   { input: blank, left: TERM.left, top: TERM.top }, { input: await name(), left: TERM.left, top: TERM.top },
   { input: path.join(ROOM, 'poster.webp'), ...POSTER },
   { input: await calendar(), left: CAL.left, top: CAL.top },
+  { input: await clock(), left: CLOCK.left, top: CLOCK.top },
 ]).png().toBuffer();
 const crop = await sharp(scene).extract(CROP).png().toBuffer();
 const X3 = CROP.width * 3, OW = X3 / 2, OH = CROP.height * 3 / 2;
