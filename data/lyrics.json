@@ -652,8 +652,12 @@
       "album_year": "2022",
       "track_number": "1",
       "publish_date": "2022-07-27",
-      "lyricist": null,
-      "composer": null,
+      "lyricist": [
+        "にしな"
+      ],
+      "composer": [
+        "にしな"
+      ],
       "arranger": null,
       "tags": [
         "J-POP",
@@ -4127,8 +4131,12 @@
       "album_year": "2021",
       "track_number": "8",
       "publish_date": "2021-03-31",
-      "lyricist": null,
-      "composer": null,
+      "lyricist": [
+        "にしな"
+      ],
+      "composer": [
+        "にしな"
+      ],
       "arranger": null,
       "tags": [
         "J-POP",
@@ -8076,8 +8084,12 @@
       "album_year": "2021",
       "track_number": "2",
       "publish_date": "2020-10-07",
-      "lyricist": null,
-      "composer": null,
+      "lyricist": [
+        "にしな"
+      ],
+      "composer": [
+        "にしな"
+      ],
       "arranger": null,
       "tags": [
         "J-POP",
@@ -10396,8 +10408,13 @@
       "album_year": "2022",
       "track_number": "4",
       "publish_date": "2021-08-11",
-      "lyricist": null,
-      "composer": null,
+      "lyricist": [
+        "にしな"
+      ],
+      "composer": [
+        "にしな",
+        "パソコン音楽クラブ"
+      ],
       "arranger": null,
       "tags": [
         "J-POP",
@@ -11833,8 +11850,12 @@
       "album_year": "2022",
       "track_number": "5",
       "publish_date": "2021-06-23",
-      "lyricist": null,
-      "composer": null,
+      "lyricist": [
+        "にしな"
+      ],
+      "composer": [
+        "にしな"
+      ],
       "arranger": null,
       "tags": [
         "J-POP",

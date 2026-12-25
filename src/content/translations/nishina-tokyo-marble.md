@@ -1,6 +1,8 @@
 ---
 title: "東京マーブル"
 artist: "にしな"
+lyricist: ["にしな"]
+composer: ["にしな", "パソコン音楽クラブ"]
 album: "1999"
 albumYear: 2022
 trackNumber: 4

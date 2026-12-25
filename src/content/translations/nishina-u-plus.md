@@ -1,6 +1,8 @@
 ---
 title: "U+"
 artist: "にしな"
+lyricist: ["にしな"]
+composer: ["にしな"]
 album: "1999"
 albumYear: 2022
 trackNumber: 5

@@ -1,6 +1,8 @@
 ---
 title: "ランデブー"
 artist: "にしな"
+lyricist: ["にしな"]
+composer: ["にしな"]
 album: "odds and ends"
 albumYear: 2021
 trackNumber: 2
