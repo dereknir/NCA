@@ -484,6 +484,11 @@ if (!shorts || shorts.length === 0) return null;
     .stage-title { font-size: 12px; line-height: 20px; }
     .stage-strip { max-width: 100%; }
   }
+  /* 手機橫放: 上下排時影片欄就把高度用完了, 歌詞欄只剩 0。改成左右排 (影片欄 = 五顆縮圖寬), 歌詞用整個高度 */
+  @media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+    .stage-body { flex-direction: row; gap: 16px; }
+    .stage-video-col { flex: 0 1 302px; min-width: 0; }
+  }
 
   /* ==== 聲波 (src/lib/lineHeat.ts 產生): 這裡跟歌詞頁的「這句的現場」(LineLive.astro) 共用 ==== */
   .wv { display: flex; align-items: center; gap: 3px; height: calc(var(--half, 10px) * 2 + 2px); }

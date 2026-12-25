@@ -227,3 +227,21 @@ test('唱片櫃: 平板寬度的長歌名折行, 不切成「…」', async ({ p
     expect(cut, `${width} 寬`).toEqual([]);
   }
 });
+
+test('舞台: 手機橫放時影片在左、歌詞在右, 歌詞欄有高度', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '手機的版面');
+  await page.route(/youtube|ytimg/, (r) => r.abort());
+  await page.goto('/translations/nishina-plum/');
+  const id = await page.locator('#live-stage').evaluate((e) => { const s = JSON.parse((e as HTMLElement).dataset.shorts!)[0]; return s.id ?? s.videoId; });
+  for (const [width, height] of [[844, 390], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/translations/nishina-plum/#live=${id}`);
+    await page.reload();
+    await expect(page.locator('#live-stage')).toHaveAttribute('open', '');
+    const video = (await page.locator('.stage-video-col').boundingBox())!, lyrics = (await page.locator('.stage-lyrics').boundingBox())!;
+    expect(lyrics.height, `${width}×${height}`).toBeGreaterThan(200);
+    expect(lyrics.width, `${width}×${height}`).toBeGreaterThan(300);
+    expect(lyrics.x).toBeGreaterThanOrEqual(video.x + video.width);
+    expect(lyrics.y + lyrics.height).toBeLessThanOrEqual(height);
+  }
+});
