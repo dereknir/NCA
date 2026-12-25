@@ -171,6 +171,12 @@ test('扭蛋: 抽到的和收藏冊點開的, 轉一下之後停在正面', asyn
     await expect.poll(async () => { const was = n; n = (await cells(id)).length; return n > 0 && n === was; }, { intervals: [500] }).toBe(true);
     return cells(id);
   };
+  // 只看正面的小物 (still) 不會轉, 這裡讓每一件都能轉, 抽到哪件都一樣
+  await page.route('**/gacha/objects.json', async (r) => {
+    const res = await r.fetch(), d = await res.json();
+    for (const o of d.objects) delete o.still;
+    await r.fulfill({ response: res, json: d });
+  });
   await page.goto('/gacha/');
   await expect(page.locator('#stock')).toHaveText('3');
   await clickKnob(page);
