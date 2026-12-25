@@ -152,6 +152,41 @@ test('扭蛋: 點旋鈕抽一個小物, 下面的歌連結打得開、是同一�
   expect(errors).toEqual([]);
 });
 
+// 轉盤一出來會自己轉一下再停: 要停在正面 (第 0 格), 停在側面的話窗簾、燕子只剩一條線。
+// 轉盤圖一格 128px, 畫的時候從哪一格取圖就是現在的角度
+test('扭蛋: 抽到的和收藏冊點開的, 轉一下之後停在正面', async ({ page }) => {
+  await page.addInitScript(() => {
+    const cells: Record<string, number[]> = {};
+    (window as unknown as { __cells: typeof cells }).__cells = cells;
+    const draw = CanvasRenderingContext2D.prototype.drawImage as (...a: unknown[]) => void;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+      if (/Spin$/.test(this.canvas.id)) (cells[this.canvas.id] ??= []).push((a[1] as number) / 128);
+      draw.apply(this, a);
+    } as typeof CanvasRenderingContext2D.prototype.drawImage;
+  });
+  const cells = (id: string) => page.evaluate((k) => (window as unknown as { __cells: Record<string, number[]> }).__cells[k] ?? [], id);
+  // 停下來 = 半秒內沒有再畫
+  const settled = async (id: string) => {
+    let n = -1;
+    await expect.poll(async () => { const was = n; n = (await cells(id)).length; return n > 0 && n === was; }, { intervals: [500] }).toBe(true);
+    return cells(id);
+  };
+  await page.goto('/gacha/');
+  await expect(page.locator('#stock')).toHaveText('3');
+  await clickKnob(page);
+  await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
+  const hero = await settled('heroSpin');
+  expect(new Set(hero).size, '沒有轉').toBeGreaterThan(5);
+  expect(hero.at(-1)).toBe(0);
+
+  await page.locator('#heroOk').click();
+  await page.locator('#book .th.own').click();
+  await expect(page.locator('#itemDlg')).toBeVisible();
+  const item = await settled('itemSpin');
+  expect(new Set(item).size, '沒有轉').toBeGreaterThan(5);
+  expect(item.at(-1)).toBe(0);
+});
+
 /* ---------- 足跡篩選 ---------- */
 // 公演 / 出演兩個圖層: 關掉一個, 地圖上的縣、每縣的數字、右邊清單、下面的「N縣」要一起變
 async function mapState(page: Page) {

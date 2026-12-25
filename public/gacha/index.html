@@ -355,6 +355,9 @@ async function choreography(isNew, color) {
 }
 
 /* ---------- 轉盤: 照拖的距離轉 (1:1), 放手後靠軸承摩擦慢慢停 ---------- */
+// 角速度 w 每秒少掉 GRIP + DRAG·w (軸承的固定摩擦 + 跟轉速有關的阻力)。coast(w) = 從 w 滑到停, 一共轉過多少
+const GRIP = 1.4, DRAG = 0.8;
+const coast = w => w / DRAG - GRIP / DRAG ** 2 * Math.log(1 + DRAG * w / GRIP);
 const spinning = new Set();
 class Spinner {
   constructor(canvas) {
@@ -365,14 +368,16 @@ class Spinner {
     canvas.addEventListener('pointerup', () => this.up());
     canvas.addEventListener('pointercancel', () => this.up());
   }
+  // push: 一出來先輕推一下, 看得出是立體的。起點先往回退剛好會滑過的角度, 停下來正好是正面 (第 0 格)
   load(id, push) {
-    this.theta = 0; this.omega = 0; this.img = null;
+    if (reduced) push = 0;
+    this.theta = -coast(push); this.omega = 0; this.img = null;
     this.ctx.clearRect(0, 0, 256, 256);
     const img = new Image();
     img.onload = () => {
       if (this.pending !== img) return;
       this.img = img; this.draw();
-      if (push && !reduced) { this.omega = push; spinning.add(this); }   // 一出來先輕推一下, 看得出是立體的
+      if (push) { this.omega = push; spinning.add(this); }
     };
     this.pending = img; img.src = `/gacha/obj/${id}.png`;
   }
@@ -393,9 +398,10 @@ class Spinner {
   }
   step(dt) {
     if (this.dragging || this.omega === 0) { if (!this.dragging) spinning.delete(this); return; }
-    this.theta += this.omega * dt;
-    const brake = (1.4 + 0.8 * Math.abs(this.omega)) * dt;     // 軸承的固定摩擦 + 跟轉速有關的阻力
-    this.omega = Math.abs(this.omega) <= brake ? 0 : this.omega - Math.sign(this.omega) * brake;
+    const w = Math.abs(this.omega), dir = Math.sign(this.omega);
+    const next = Math.max(0, (w + GRIP / DRAG) * Math.exp(-DRAG * dt) - GRIP / DRAG);
+    this.theta += dir * (coast(w) - coast(next));   // 用算式算, 畫面更新得快或慢都停在同一個角度
+    this.omega = dir * next;
     this.draw();
   }
   draw() {
