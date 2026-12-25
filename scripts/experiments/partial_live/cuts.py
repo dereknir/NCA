@@ -17,6 +17,7 @@ OUT = HERE / 'cuts'; OUT.mkdir(exist_ok=True)
 VOC = ROOT / 'data' / 'partial_live_vocals.json'
 TL = ROOT / 'data' / 'partial_live_timeline.json'
 SONGS = json.loads((HERE / 'songs.json').read_text(encoding='utf-8'))
+READY = [k for k, s in SONGS.items() if not s.get('align')]      # align = 還差太多, 先只對位
 HEAD, TAIL = 0.15, 0.20            # 少掉的頭 / 尾超過幾秒才算沒拍全
 DOC = '未完 Live 的接法 (scripts/experiments/partial_live 產生, 不要手改)。欄位說明見 src/lib/partialLive.ts 的 PLExtra / PLTimeline。'
 
@@ -42,7 +43,7 @@ def rebuild(): subprocess.run([sys.executable, str(ROOT / 'scripts' / 'build_ful
 def measured(sid): return J(OUT / f'{sid}.json', {'cut': {}, 'no': {}})
 
 def main():
-    ids = [f'nishina-{x}' for x in sys.argv[1:]] or list(SONGS)
+    ids = [f'nishina-{x}' for x in sys.argv[1:]] or READY
     fl = {s['id']: s for s in J(ROOT / 'src/data/full_live.json', {})['songs']}; lyr = V.AA.load_songs()
     for sid in ids:
         song = fl[sid]; LI = J(HERE / 'lines' / f'{sid}.json', None); L = LI['lines']; m = J(HERE / 'map' / f'{sid}.json', None); M = measured(sid); M['no'] = {}; notes = []

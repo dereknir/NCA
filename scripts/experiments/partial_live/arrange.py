@@ -21,7 +21,7 @@ import full_live_vocals as V
 import peer_anchors as pa
 import align as AL
 import loudness as LD
-from cuts import J, lock, save, save_tl, rebuild, measured, TL, VOC, SONGS
+from cuts import J, lock, save, save_tl, rebuild, measured, TL, VOC, READY
 OUT = HERE / 'final'; OUT.mkdir(exist_ok=True)
 F = V.FPS
 MINF = 2.6            # 補的間奏至少這麼長
@@ -76,6 +76,10 @@ class Src:
         if t < 0.6 and len(q) == 40 and q.mean() < 0.35:                # 影片一開頭只有一點點聲音 (上一句的尾巴): 往後找真的開始唱的地方
             k = next((j for j in range(i, i + 100) if self.on[j:j + 25].mean() > 0.8), None)
             if k is not None: return k / F
+        w = float(self.T(self.L[l]['on']))
+        if a < 0.6 and t < w - 0.25:                                    # 影片從上一句的尾音開始: 照錄音室版的位置, 附近有換氣就從換氣之後算
+            k = [j for j in range(max(3, int((w - 0.15) * F)), int((w + 0.15) * F)) if self.on[j:j + 8].all() and not self.on[j - 3:j].any()]
+            if k: return min(k, key=lambda j: abs(j / F - w)) / F
         return t
     def offset(self, l):
         """第 l 句唱完 (影片秒): 從錄音室版的句尾位置找最近的換氣, 不超過下一句起音"""
@@ -83,7 +87,7 @@ class Src:
         if l in self._o: return self._o[l]
         t = float(self.T(self.L[l]['off']))
         if t <= 0 or t >= self.dur + 2: self._o[l] = t; return t                # 整句都不在這支影片裡
-        nx = self.onset(l + 1) if l + 1 in self.am else self.dur; a = self.onset(l); N = len(self.on) - 1
+        nx = self.onset(l + 1) if l + 1 in self.am else min(self.dur, float(self.T(self.L[l + 1]['on']))) if l + 1 < len(self.L) else self.dur; a = self.onset(l); N = len(self.on) - 1
         k = min(N, int(max(a + 0.3, 0.0, min(t, nx - 0.02, self.dur)) * F)); lim = min(N, int(min(nx, self.dur, t + 2.5) * F)); q = 0
         if self.on[k]:
             while k < lim:
@@ -247,7 +251,8 @@ class Song:
             if E[i + 1].get('gap'): ta = A.hi; tb, ib = self.place(B, tau + E[i + 1]['gap']); hole = E[i + 1]['gap'] + min(0.0, tb); tb = max(0.0, tb)
             else: tb, ib = self.place(B, tau)
             pr = pair(A, ta, B, tb)
-            if pr and pr[1] >= 0.5 and pr[1] > pr[2] * 1.5 and not hole: tb += pr[0]; ib['by_pair'] = round(pr[0] * 1000)      # 同一場錄音: 直接對拍最準
+            local = pr and (A.studio or B.studio) and pr[1] >= 0.15 and pr[1] > pr[2] * 1.5 and abs(pr[0]) <= 0.07           # 跟錄音室版接: 切點旁邊這幾秒對到的
+            if not hole and pr and (local or (pr[1] >= 0.5 and pr[1] > pr[2] * 1.5)): tb += pr[0]; ib['by_pair'] = round(pr[0] * 1000)      # 同一場錄音: 直接對拍最準
             if not hole:
                 hi = A.hi if not A.studio else A.dur
                 if ta > hi: hole += max(0.0, ta - hi); ta = hi                    # 影片不夠長: 後一段早一點進來
@@ -284,6 +289,7 @@ class Song:
         for r in rep:
             z = []
             if not (r['A']['beat'] and r['B']['beat']): z.append('沒對到拍')
+            if r.get('pair_corr', 0) >= 0.12 and r['pair_corr'] > r['pair_second'] * 1.5 and abs(r['pair_ms']) > 60: z.append(f"兩支直接對拍差 {abs(r['pair_ms'])} 毫秒")
             if r['hole'] >= 0.05: z.append(f"空 {r['hole']:.2f} 秒")
             if not r['same']:
                 if r['tail_cut'] >= 0.1: z.append(f"前一句的尾音少 {r['tail_cut']:.2f} 秒")
@@ -305,7 +311,7 @@ def show(q):
         print(f"  {r['i']:2d} @{r['tau']:7.2f} {'第 %d 句後' % (r['after'] + 1) if r['after'] is not None else '補段後':8s} {f('A')} → {f('B')}{' 同一場' if r['same'] else ''} | 切點人聲 {r['sing_at']} 留 {r['rest_a']}/{r['lead_b']} xf {r['xf']} | 直接對拍 {r.get('pair_ms')}ms ({r.get('pair_corr')}/{r.get('pair_second')}) {'、'.join(q['flags'].get(str(r['i']), []))}", flush=True)
 
 if __name__ == '__main__':
-    ids = [f'nishina-{x}' for x in sys.argv[1:]] or list(SONGS)
+    ids = [f'nishina-{x}' for x in sys.argv[1:]] or READY
     fl = {s['id']: s for s in J(ROOT / 'src/data/full_live.json', {})['songs']}
     for sid in ids:
         AL._fx.clear(); LD.kw.cache_clear(); M = measured(sid); q = Song(sid, fl[sid], J(TL, {'songs': {}})['songs'][sid]['ref'], M).build(); show(q)

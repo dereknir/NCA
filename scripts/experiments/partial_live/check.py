@@ -18,7 +18,7 @@ import align as AL
 from cuts import J, TL
 from render import plans
 WIN = 6.5; SR = 16000
-TRY = [('人聲', 6.5, 6.5), ('混音', 6.5, 6.5), ('人聲', 4.0, 7.0), ('混音', 8.0, 8.0)]
+TRY = [('人聲', 6.5, 6.5), ('混音', 6.5, 6.5), ('人聲', 4.0, 7.0)]
 
 @lru_cache(8)
 def sound(v, kind):
@@ -36,12 +36,12 @@ def around(segs, i, kind, before, after):
     return np.concatenate(out).astype(np.float32)
 
 if __name__ == '__main__':
-    from rapidfuzz import fuzz
+    from rapidfuzz.distance import LCSseq
     W = WhisperModel('large-v3', device='cpu', compute_type='int8', cpu_threads=8)
     def hear(y):
-        s, _ = W.transcribe(np.concatenate([y, np.zeros(SR // 2, np.float32)]), language='ja', beam_size=5, condition_on_previous_text=False, temperature=0.0)
+        s, _ = W.transcribe(np.concatenate([y, np.zeros(SR // 2, np.float32)]), language='ja', beam_size=3, condition_on_previous_text=False, temperature=0.0, max_new_tokens=110)
         return ' '.join(x.text.strip() for x in s)
-    rom = lambda t: ''.join(V.roman(t))
+    rom = lambda t: ''.join(V.roman(t))                # 比的是歌詞有幾成照順序出現在聽到的字裡
     only = sys.argv[1:]; T = J(TL, {})['songs']
     for p in plans():
         x = p['id'][8:]
@@ -51,7 +51,7 @@ if __name__ == '__main__':
             i, tau = r['i'], r['tau']; a, b = tau - WIN, tau + WIN
             ks = [k for k in range(len(at)) if at[k] >= a - 0.3 and L[k]['off'] <= b + 0.3]; ks = sorted(set(ks) | {k for k in (r['after'], r['before']) if k is not None})
             want = [p['lines'][k]['ja'] for k in ks]; e = {'i': i, 'tau': tau, 'lines': [k + 1 for k in ks]}
-            q = rom(' '.join(want)); m = lambda z: round(fuzz.partial_ratio(q, rom(z)) / 100, 2) if rom(z) else 0.0; best = {}
+            q = rom(' '.join(want)); m = lambda z: round(LCSseq.similarity(q, rom(z)) / max(1, len(q)), 2); best = {}
             for kind, x0, x1 in TRY:
                 for who, y in (('got', lambda: around(segs, i, kind, x0, x1)), ('studio', lambda: piece(ref, tau - x0, tau + x1, kind))):
                     if who in best and best[who][0] >= 0.85: continue
