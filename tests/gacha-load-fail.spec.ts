@@ -404,3 +404,28 @@ test('收藏冊: 歌名連到歌詞頁的那一句 (#L), 打開就是同一句; 
   await expect(page.locator(`#L${withLine.l} .ja`)).toHaveText(withLine.ja!);
   expect(errors).toEqual([]);
 });
+
+test('收藏冊: 只看正面的小物 (still) 拖了不轉, 其他的照拖的距離轉', async ({ page }) => {
+  const { objects: all } = await objects(page) as { objects: (Obj & { still?: boolean })[] };
+  const still = all.find((o) => o.still), other = all.find((o) => !o.still)!;
+  test.skip(!still, '目前沒有只看正面的小物');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seed(page, { v: 1, own: { [still!.id]: 1, [other.id]: 1 }, coins: 0, stock: 3, day: today() });
+  await page.goto(PAGE);
+  const cv = page.locator('#itemSpin');
+  const shot = () => cv.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const drag = async () => {
+    const b = (await cv.boundingBox())!, y = b.y + b.height / 2;
+    await page.mouse.move(b.x + b.width * .3, y); await page.mouse.down();
+    await page.mouse.move(b.x + b.width * .6, y, { steps: 4 }); await page.mouse.up();
+  };
+  for (const o of [other, still!, other]) {
+    await page.locator(`#book .th.own[aria-label="${o.name}"]`).first().click();
+    await expect(cv).toHaveAttribute('aria-label', o.still ? o.name : `${o.name} 的 360 度轉盤`);
+    await expect.poll(() => cv.evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, 256, 256).data.some((v) => v > 0))).toBe(true);
+    const front = await shot();
+    await drag();
+    expect(await shot() === front, o.name).toBe(!!o.still);
+    await page.keyboard.press('Escape');
+  }
+});

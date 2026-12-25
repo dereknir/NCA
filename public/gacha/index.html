@@ -66,6 +66,7 @@
   .spin{box-sizing:content-box;width:256px;height:256px;cursor:grab;touch-action:pan-y;
         background:var(--card);border:2px solid var(--card-edge);box-shadow:4px 4px 0 rgba(0,0,0,.45)}
   .spin:active{cursor:grabbing}
+  .spin.still{cursor:default}
   .tag{font-size:12px;letter-spacing:1px;min-height:16px;text-align:center}
   .tag.new{color:var(--gold)}
   .tag.coin{display:flex;align-items:center;justify-content:center;gap:6px;line-height:24px}
@@ -370,8 +371,12 @@ class Spinner {
     canvas.addEventListener('pointercancel', () => this.up());
   }
   // push: 一出來先輕推一下, 看得出是立體的。起點先往回退剛好會滑過的角度, 停下來正好是正面 (第 0 格)
-  load(id, push) {
-    if (reduced) push = 0;
+  // still: 只給看正面的小物 (objects.json 的 still), 不推也不能拖
+  load(o, push) {
+    this.still = !!o.still;
+    this.canvas.classList.toggle('still', this.still);
+    this.canvas.setAttribute('aria-label', this.still ? o.name : `${o.name} 的 360 度轉盤`);
+    if (reduced || this.still) push = 0;
     this.theta = -coast(push); this.omega = 0; this.img = null;
     this.ctx.clearRect(0, 0, 256, 256);
     const img = new Image();
@@ -380,10 +385,10 @@ class Spinner {
       this.img = img; this.draw();
       if (push) { this.omega = push; spinning.add(this); }
     };
-    this.pending = img; img.src = `/gacha/obj/${id}.png`;
+    this.pending = img; img.src = `/gacha/obj/${o.id}.png`;
   }
   radiusPx() { return RADIUS * this.canvas.clientWidth / S; }
-  down(e) { this.dragging = true; this.omega = 0; this.lastX = e.clientX; this.samples = [{ x: e.clientX, t: performance.now() }]; this.canvas.setPointerCapture(e.pointerId); }
+  down(e) { if (this.still) return; this.dragging = true; this.omega = 0; this.lastX = e.clientX; this.samples = [{ x: e.clientX, t: performance.now() }]; this.canvas.setPointerCapture(e.pointerId); }
   move(e) {
     if (!this.dragging) return;
     const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.theta += dx / this.radiusPx();
@@ -471,8 +476,7 @@ async function drawOne(choice = null) {
   const tag = r.completed ? { new: true, text: `〈${s.title}〉已收齊` }
             : r.dup ? { coin: true } : { new: true, text: 'NEW' };
   fillInfo($('heroInfo'), r.o, tag);
-  $('heroSpin').setAttribute('aria-label', `${r.o.name} 的 360 度轉盤`);
-  heroSpin.load(r.o.id, 3.2);
+  heroSpin.load(r.o, 3.2);
   $('hero').classList.add('show');
   // 面板長高之後整塊捲進畫面 (已經看得到就不動), 「收進收藏冊」不會落在畫面外
   $('stagePanel').scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
@@ -585,8 +589,7 @@ function renderBook(freshId) {
 }
 function openItem(o) {
   fillInfo($('itemInfo'), o, null);
-  $('itemSpin').setAttribute('aria-label', `${o.name} 的 360 度轉盤`);
-  itemSpin.load(o.id, 2.4);
+  itemSpin.load(o, 2.4);
   $('itemDlg').showModal();
 }
 for (const d of document.querySelectorAll('dialog')) {

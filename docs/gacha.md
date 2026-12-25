@@ -28,5 +28,6 @@ python3 scripts/build_site_charset.py && python3 scripts/build_pixel_fonts.py   
 
 - 扭蛋機、旋鈕、扭蛋、開蛋是 `art/gacha/*.aseprite` 匯出的 `public/gacha/art/*.png`，場景 160×148，版面數字在 `public/gacha/machine.js`，改圖要一起改。
 - 撥片 `art/gacha/coins.aseprite` → `public/gacha/art/coin-pick-{64,24}.png` (另一版 247 硬幣 `coin-247-*` 也在，換只要改 index.html 的圖檔名)。
+- 側面還沒重畫好的小物列在 `build_objects.py` 的 `FRONT_ONLY`，`objects.json` 會帶 `still`，頁面上只看正面、不能轉。
 - 轉盤照拖的距離轉，放手後靠摩擦慢慢停 (跟 `~/nca-gacha-objects/turntable/index.html` 同一套)。
 - 字走全站像素字，頁面自己的小檔在 build 時從 index.html + objects.json + machine.js 收字切出來。

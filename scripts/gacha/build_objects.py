@@ -36,6 +36,7 @@ if UPTO: del ARGS[ARGS.index('--upto'):ARGS.index('--upto') + 2]
 SRC = Path(ARGS[0]).expanduser() if ARGS else Path.home() / 'nca-gacha-objects'
 OUT = ROOT / 'public' / 'gacha'
 COLS = 16
+FRONT_ONLY = {'hot-milk-02'}     # 側面還沒重畫好的小物: 網站上只看正面, 不能轉 (重畫好就從這裡拿掉)
 
 
 def secs(t):
@@ -110,6 +111,7 @@ def main():
         vid = (s.get('mv') or {}).get('vid')
         if p['src'] == 'MV' and vid and p.get('times'):
             o['mv'] = f"https://www.youtube.com/watch?v={vid}&t={secs(p['times'][0])}s"
+        if it['id'] in FRONT_ONLY: o['still'] = True
         objs.append(o)
         if sid not in songs:
             songs[sid] = {'id': sid, 'title': s['title'], 'full': sid in full}
