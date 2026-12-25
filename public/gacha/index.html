@@ -202,7 +202,7 @@
     <div id="book"></div>
     <details id="backup">
       <summary>備份</summary>
-      <p>收集紀錄只存在這個瀏覽器，更換裝置或清除網站資料前請先複製備份碼。</p>
+      <p>收集紀錄只存在這個瀏覽器<span id="backupExpiry" hidden>，超過七天未開啟本站會自動清除</span>。更換裝置或清除網站資料前請先複製備份碼。</p>
       <div class="row"><button id="backupCopy" class="btn" type="button">複製備份碼</button><span id="backupMsg" aria-live="polite"></span></div>
       <textarea id="backupCode" aria-label="備份碼" placeholder="貼上之前複製的備份碼"></textarea>
       <div class="row"><button id="backupLoad" class="btn" type="button">以備份碼還原</button></div>
@@ -603,6 +603,9 @@ function decode(code) {
   DATA.objects.forEach((x, i) => { const n = parseInt(j.o[i] || '0', 36); if (n > 0) own[x.id] = n; });
   return { v: 1, own, coins: Math.max(0, j.c), stock: Math.max(0, Math.min(BANK, j.s)), day: j.d };
 }
+// WebKit (Safari, 以及 iPhone 上所有的瀏覽器) 會清掉七天沒互動的網站存的資料, 加到主畫面開的不會 (webkit.org/tracking-prevention)。
+// 會被清掉的人才看得到這半句
+$('backupExpiry').hidden = !('GestureEvent' in window) || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 $('backupCopy').onclick = async () => {
   const code = encode(); $('backupCode').value = code;
   try { await navigator.clipboard.writeText(code); $('backupMsg').textContent = '已複製'; }
