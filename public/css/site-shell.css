@@ -211,7 +211,7 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
 .sh-menu :is(a, .sh-n2) { display: flex; align-items: baseline; gap: 8px; padding: 9px 10px; font-size: 12px; letter-spacing: 1px; }
 .sh-menu .sh-n2 { width: 100%; border: 0; background: none; font-family: var(--sh-px); line-height: inherit; color: var(--sh-ink); text-align: left; cursor: pointer; }
 .sh-menu kbd { font: inherit; color: var(--sh-ink3); letter-spacing: 0; }
-.sh-menu a span { margin-left: auto; color: var(--sh-ink3); }
+.sh-menu a .sh-pl { flex: none; align-self: center; margin: -2px 0 -2px auto; }   /* 那一頁的行星 (src/lib/planetIcon.ts) */
 .sh-menu :is(a, .sh-n2):hover, .sh-menu a.cur { background: rgb(var(--sh-accent) / .14); color: #fff; }
 .sh-menu a:hover kbd, .sh-menu a.cur kbd { color: rgb(var(--sh-accent)); }
 .sh-burger { display: none; margin-left: auto; background: none; border: 2px solid var(--sh-line); color: var(--sh-ink);
