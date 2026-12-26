@@ -832,6 +832,11 @@ const VOL_STEPS = 10;
       pre = null; showPl(-1); nosig.classList.remove('on');
     }
 
+    /** 舞台左上寫這一段是什麼: 現場 = LIVE (前面有紅點), 其他寫版本 */
+    function osdKind(s: Seg) {
+      osdL.textContent = s.gap ? 'NO SIGNAL' : s.live ? 'LIVE' : s.kind;
+      osdL.classList.toggle('rec', !s.gap && s.live);
+    }
     /** 畫面 / 狀態切到第 n 段 (聲音由呼叫的地方負責; 歌詞停在 lyrT 那一秒, 先設好) */
     function show(n: number) {
       const s = segs[n];
@@ -845,8 +850,7 @@ const VOL_STEPS = 10;
       osdR.textContent = fill ? `— / ${total}` : `${no[n]} / ${total}`;
       if (s.gap) ytA.setAttribute('aria-disabled', 'true');
       else { ytA.removeAttribute('aria-disabled'); ytA.href = ytUrl(song, s.v, s.start); }
-      osdL.textContent = s.gap ? 'NO SIGNAL' : s.live ? 'LIVE' : s.kind;
-      osdL.classList.toggle('rec', !s.gap && s.live);
+      osdKind(s);
       stage.classList.toggle('alt', !s.gap && !s.live);
       if (s.gap) {
         showPl(-1);
@@ -1257,9 +1261,9 @@ const VOL_STEPS = 10;
     });
 
     build(planOf(song, bad));
-    // 網址帶 #L12: 按播放從第 12 句開始, 歌詞先停在那一句
+    // 網址帶 #L12: 按播放從第 12 句開始, 歌詞先停在那一句, 舞台左上寫那一段是什麼
     const hash = /^#L(\d+)$/.exec(location.hash), from = hash && lineAt(+hash[1] - 1);
-    if (from) [want, wantAt] = from;
+    if (from) { [want, wantAt] = from; osdKind(segs[want]); }
     osdR.textContent = `— / ${total}`;
     setLine(from ? +hash![1] - 1 : -1);
   }

@@ -326,3 +326,24 @@ test('flp:seg 的 live: 取自現場影片的段落是 true, 其他是 false, �
     expect(r.said.length > 0, `${what}: 有沒有說唱到第幾句`).toBe(sung);
   }
 });
+
+test('網址帶 #L, 還沒按播放: 舞台左上寫的是會從哪一段開始的那一段', async ({ page }) => {
+  // 完整 Live、留席各找兩句: 一句現場、一句不是, 都不在第一段 (跟第一段不一樣的優先, 才分得出來寫的是哪一段)
+  const name = (g?: (typeof plans)[number]['segs'][number]) => !g || g.gap || g.live ? 'LIVE' : g.kind;
+  const osd = page.locator('[data-osd-l]');
+  for (const ref of [false, true]) for (const live of [true, false]) {
+    const list = spots.filter(x => x.ref === ref && x.g.live === live && x.n > 0), of = (x: Spot) => plans.find(p => p.path === x.path)!.segs[0];
+    const x = list.find(x => name(of(x)) !== name(x.g)) ?? list[0];
+    if (!x) continue;
+    await open(page, `${x.path}?mock=1#L${x.l + 1}`);
+    const check = async (when: string) => {
+      await expect(osd, `${x.path} 第 ${x.l + 1} 句 ${when}`).toHaveText(name(x.g));
+      if (live) await expect(osd).toHaveClass(/\brec\b/); else await expect(osd).not.toHaveClass(/\brec\b/);
+    };
+    await check('還沒播');
+    expect(await page.evaluate(() => (window as any).__flpMock.state().k), '還沒播').toBe(-1);
+    await page.locator('[data-start]').click();
+    await check('播了');
+    expect((await rec(page)).seg.map(s => s.seg)).toEqual([x.n]);
+  }
+});
