@@ -1138,7 +1138,8 @@ const VOL_STEPS = 10;
           return go(k + 1);
         }
       }
-      q('[data-now]').textContent = fmt(durs.slice(0, k).reduce((a, b) => a + b, 0) + Math.min(into, durs[k]));
+      const clock = q('[data-now]'), played = fmt(durs.slice(0, k).reduce((a, b) => a + b, 0) + Math.min(into, durs[k]));
+      if (clock.textContent !== played) clock.textContent = played;      // 一秒才變一次; 每一拍都重寫的話, 每一拍都要重算樣式
       const seg = root.querySelectorAll<HTMLElement>('.flp-seg')[k];
       seg.querySelector<HTMLElement>('.fill')!.style.width = Math.min(100, into / durs[k] * 100) + '%';
       q('[data-head]').style.left = (seg.offsetLeft + seg.offsetWidth * Math.min(1, into / durs[k])) + 'px';
