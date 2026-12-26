@@ -1,12 +1,12 @@
 /**
- * 完整 Live、留席的清單頁在瀏覽器裡做的事。標記、樣式和各種尺寸 (--k --fold --bend --half) 在 components/HallList.astro, 位置怎麼算在 hallListSeats.ts。
+ * 完整 Live、留席的清單頁在瀏覽器裡做的事。標記、樣式和各種尺寸 (--k --fold) 在 components/HallList.astro, 位置怎麼算在 hallListSeats.ts。
  *
  *   座位   一首歌一張畫布, 從共用的圖一格一格貼上去: 先人、再椅子 (人站在椅子前面, 從後面看是椅子擋住人)。捲到附近才載圖、才畫
  *   歌詞   滑過去、點一下、或用鍵盤走到一個座位, 浮出那一句
  *   換邊   完整 Live 和留席在同一頁互換: 只換座位, 舞台不動, 網址跟著換
  */
 import art from '../data/hall_list_art.json';
-import { fold, PITCH, places, sag, seatAt, unpack, type Lay, type Mark, type Place, type Row } from './hallListSeats';
+import { fold, PITCH, places, seatAt, unpack, type Lay, type Mark, type Place, type Row } from './hallListSeats';
 import { BREAK, write } from './hallWrap';
 
 type Song = HTMLAnchorElement;
@@ -17,7 +17,7 @@ interface Layout extends Lay { below: boolean; left: number }
 /** 指到的座位 */
 interface Hot { a: Song; i: number }
 
-const UP = 66, LOW = 4;                                    // 畫布比第一排的腳底高多少 (舉起來的手, 加上兩端彎上去的)、最後一排的腳底往下多少
+const UP = 58, LOW = 4;                                    // 畫布比第一排的腳底高多少 (舉起來的手)、最後一排的腳底往下多少
 const TALL = { l: 58, o: 35, n: 25 };                      // 指到的那一格多高: 舉起來的手、抬頭、椅背
 const HEAD = { l: 48, o: 35, n: 25 };                      // 手機的記號點在多高的地方: 頭頂 (手舉得比頭高, 但是在旁邊)
 const POSE = { l: ['', '-up'], o: ['-sit', '-look'] };     // 站著、坐著的圖: 平常的、指到的
@@ -40,7 +40,7 @@ export function hallList(root: HTMLElement) {
   const measure = (): Layout => {
     const css = getComputedStyle(side.el), v = (k: string) => parseFloat(css.getPropertyValue(k)), below = v('--below') === 1;
     const edge = side.songs.length ? parseFloat(getComputedStyle(side.songs[0]).paddingLeft) : 0;
-    return { k: v('--k'), fold: v('--fold'), bend: v('--bend'), half: v('--half'), feet: UP, below, left: below ? 12 : edge + v('--col') };
+    return { k: v('--k'), fold: v('--fold'), feet: UP, below, left: below ? 12 : edge + v('--col') };
   };
   let lay = measure();
   /** 畫布一半的寬: 最寬的一排加上兩端的燈 */
@@ -95,7 +95,7 @@ export function hallList(root: HTMLElement) {
   function paint(a: Song) {
     const st = state(a), rows = fold(st.length, lay.k), seats = places(st.length, lay), hot = cur?.a === a ? cur.i : -1;
     const mark = st[hot], on = !!mark && mark !== 'n' && !!got.get(strip(a, POSE[mark][1]));
-    const key = [lay.k, lay.fold, lay.bend, hot, on].join();
+    const key = [lay.k, lay.fold, hot, on].join();
     if (drawn.get(a) === key) return;
     drawn.set(a, key);
     const cv = canvas(a), g = cv.getContext('2d')!, H = halfOf(rows), W = H * 2, h = deep(rows);
@@ -139,9 +139,9 @@ export function hallList(root: HTMLElement) {
   /** 每一排兩端的側板和足元燈 */
   function ends(g: CanvasRenderingContext2D, im: HTMLImageElement, H: number, rows: Row[]) {
     rows.forEach((f, r) => {
-      for (const [k, x, seat] of [['left', f.x, f.x], ['right', f.x + f.n * PITCH, f.x + (f.n - 1) * PITCH]] as const) {
+      for (const [k, x] of [['left', f.x], ['right', f.x + f.n * PITCH]] as const) {
         const [sx, sy, w, h, ax, feet] = art.small[k];
-        g.drawImage(im, sx, sy, w, h, H + x - ax, UP + r * lay.fold - sag(seat + PITCH / 2, lay) - feet, w, h);
+        g.drawImage(im, sx, sy, w, h, H + x - ax, UP + r * lay.fold - feet, w, h);
       }
     });
   }
@@ -238,22 +238,16 @@ export function hallList(root: HTMLElement) {
     at ??= [e.clientX, e.clientY];
     return Math.abs(e.clientX - at[0]) >= 2 || Math.abs(e.clientY - at[1]) >= 2;
   }
-  /** 畫面上的這一點是哪一首的第幾個。照每個座位自己那一格算, 不看連結的框: 排是彎的, 中間的腳會伸進下一首的框裡 */
-  function hit(x: number, y: number): Hot | null {
-    const { songs } = side;
-    let lo = 0, hi = songs.length - 1;
-    while (lo < hi) { const m = lo + hi + 1 >> 1; if (songs[m].getBoundingClientRect().top - 20 <= y) lo = m; else hi = m - 1; }
-    for (const a of [songs[lo], songs[lo - 1]]) {
-      if (!a) continue;
-      const c = box(a), i = seatAt(x - c.x, y - c.top, state(a).length, lay);
-      if (i >= 0) return { a, i };
-    }
-    return null;
+  const songAt = (t: EventTarget | null) => t instanceof Element ? t.closest<Song>('.hl-a') : null;
+  /** 畫面上的這一點是這一首的第幾個座位 */
+  function hit(a: Song | null, x: number, y: number): Hot | null {
+    if (!a) return null;
+    const c = box(a), i = seatAt(x - c.x, y - c.top, state(a).length, lay);
+    return i < 0 ? null : { a, i };
   }
-  const songAt = (e: Event) => e.target instanceof Element ? e.target.closest<Song>('.hl-a') : null;
   /** 手指比座位寬: 點在那一排旁邊或兩排中間, 算最近的那一個 */
   function beside(e: MouseEvent): Hot | null {
-    const a = songAt(e);
+    const a = songAt(e.target);
     if (!a) return null;
     const c = box(a), rows = fold(state(a).length, lay.k), r = Math.min(rows.length - 1, Math.floor((e.clientY - c.top - UP + 50) / lay.fold));
     if (r < 0 || !lay.below && e.clientX < a.getBoundingClientRect().left + lay.left) return null;
@@ -262,7 +256,7 @@ export function hallList(root: HTMLElement) {
   }
   /** 滑鼠停在誰身上就浮出誰的那一句。上面蓋著別的東西 (選單、搜尋) 就不算 */
   function aim() {
-    const q = at && root.contains(document.elementFromPoint(...at)) ? hit(...at) : null;
+    const q = at && hit(songAt(document.elementFromPoint(...at)), ...at);
     if (q) show(q.a, q.i); else off();
   }
   for (const t of ['pointerenter', 'pointerdown', 'focusin']) root.addEventListener(t, () => load(), { once: true });      // 歌詞先載, 指到的時候才不用等
@@ -276,25 +270,17 @@ export function hallList(root: HTMLElement) {
   }, { passive: true });
   addEventListener('pagehide', () => { at = null; });      // 從別頁回來的時候, 滑鼠不一定還在這裡
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && !root.contains(e.target as Node)) off(); });
-  root.addEventListener('click', e => {
-    if (!e.clientX && !e.clientY) return;                  // 鍵盤按的, 照連結走
-    const touch = by === 'touch', q = hit(e.clientX, e.clientY) ?? (touch ? beside(e) : null), a = songAt(e);
-    if (!q) { if (touch && !a) off(); return; }            // 點歌名: 照連結走
-    if (touch && !(cur?.a === q.a && cur.i === q.i)) {     // 觸控: 第一下浮出那一句, 同一個座位再點一下才進去
-      e.preventDefault();
-      show(q.a, q.i);
-    } else if (a !== q.a) {
-      e.preventDefault();
-      if (e.metaKey || e.ctrlKey || e.shiftKey) open(q.a.href); else location.href = q.a.href;
-    }
-  });
-  root.addEventListener('auxclick', e => {                 // 中鍵也一樣: 亮的是哪一首就開哪一首
-    const q = e.button === 1 ? hit(e.clientX, e.clientY) : null;
-    if (q && q.a !== songAt(e)) { e.preventDefault(); open(q.a.href); }
+  root.addEventListener('click', e => {                    // 滑鼠和鍵盤 (沒有座標) 照連結走
+    if (by !== 'touch' || !e.clientX && !e.clientY) return;
+    const a = songAt(e.target), q = hit(a, e.clientX, e.clientY) ?? beside(e);
+    if (!q) { if (!a) off(); return; }                     // 點歌名: 照連結走
+    if (cur?.a === q.a && cur.i === q.i) return;           // 第一下浮出那一句, 同一個座位再點一下才進去
+    e.preventDefault();
+    show(q.a, q.i);
   });
   root.addEventListener('keydown', e => {                  // Tab 一首一首走; 停在一首上的時候, 左右鍵一句一句看, Esc 收起來
     if (e.key === 'Escape') return off();
-    const a = songAt(e), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    const a = songAt(e.target), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!a || !d || e.altKey || e.metaKey || e.ctrlKey) return;
     e.preventDefault();
     by = 'keys';
@@ -319,7 +305,7 @@ export function hallList(root: HTMLElement) {
     off();
     const old = lay;
     lay = measure();
-    if ((['k', 'fold', 'bend', 'half'] as const).some(k => old[k] !== lay[k])) near.forEach(draw);      // 不在附近的, 捲到的時候再畫
+    if (old.k !== lay.k || old.fold !== lay.fold) near.forEach(draw);      // 不在附近的, 捲到的時候再畫
   }).observe(root);
 
   // ---------- 完整 Live 和留席互換 ----------

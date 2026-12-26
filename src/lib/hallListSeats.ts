@@ -31,9 +31,8 @@ export function pack(seats: Seat[]): string {
 /** "2n1l" → ['n', 'n', 'l'] */
 export const unpack = (packed: string): Mark[] => [...packed.matchAll(/(\d+)([lon])/g)].flatMap(([, n, s]) => new Array<Mark>(+n).fill(s as Mark));
 
-/** 一種版面: k = 一排最多幾個座位, fold = 折成幾排時一排的間隔, feet = 第一排中間那個座位的腳底離這一首的上緣多遠,
- *  bend = 排的兩端往舞台彎上去幾格, half = 離中線多遠的地方彎到最高 */
-export interface Lay { k: number; fold: number; feet: number; bend: number; half: number }
+/** 一種版面: k = 一排最多幾個座位, fold = 折成幾排時一排的間隔, feet = 第一排的腳底離畫布的上緣多遠 */
+export interface Lay { k: number; fold: number; feet: number }
 /** 折出來的一排: a = 從第幾個座位開始, n = 幾個, x = 第一個座位的左緣 */
 export interface Row { a: number; n: number; x: number }
 /** 一個座位: i = 第幾句, r = 第幾排, x = 左緣, y = 腳底 */
@@ -53,14 +52,9 @@ export function fold(n: number, k: number): Row[] {
   });
 }
 
-/** 排是彎的: 中間最低, 離中線 x 的地方高幾格 */
-export const sag = (x: number, lay: Pick<Lay, 'bend' | 'half'>) => Math.round(lay.bend * Math.min(1, (x / lay.half) ** 2));
-
 /** 每個座位在哪裡 */
-export const places = (n: number, lay: Lay): Place[] => fold(n, lay.k).flatMap((row, r) => Array.from({ length: row.n }, (_, j) => {
-  const x = row.x + j * PITCH;
-  return { i: row.a + j, r, x, y: lay.feet + r * lay.fold - sag(x + PITCH / 2, lay) };
-}));
+export const places = (n: number, lay: Lay): Place[] => fold(n, lay.k).flatMap((row, r) =>
+  Array.from({ length: row.n }, (_, j) => ({ i: row.a + j, r, x: row.x + j * PITCH, y: lay.feet + r * lay.fold })));
 
 /** 指到第幾個座位 (-1 = 沒有)。一格 13 寬, 從頭頂 (tall) 到椅腳; 前後兩排重疊的地方算後面那一排 (離我們近, 畫在上面) */
 export function seatAt(dx: number, dy: number, n: number, lay: Lay, tall = 44): number {
@@ -68,7 +62,7 @@ export function seatAt(dx: number, dy: number, n: number, lay: Lay, tall = 44): 
   for (let r = rows.length - 1; r >= 0; r--) {
     const j = Math.floor((dx - rows[r].x) / PITCH);
     if (j < 0 || j >= rows[r].n) continue;
-    const y = lay.feet + r * lay.fold - sag(rows[r].x + (j + .5) * PITCH, lay);
+    const y = lay.feet + r * lay.fold;
     if (dy >= y - tall && dy < y + 3) return rows[r].a + j;
   }
   return -1;

@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { hallRows, needText, PARTIAL_NAME, type HallRow } from '../src/lib/liveHall';
-import { blocks, fold, pack, PITCH, places, sag, seatAt, unpack, type Lay } from '../src/lib/hallListSeats';
+import { blocks, fold, pack, PITCH, places, seatAt, unpack, type Lay } from '../src/lib/hallListSeats';
 import { BREAK, wrap } from '../src/lib/hallWrap';
 import { phrase } from '../src/lib/phrase';
 import { isMoved } from './moved';
@@ -90,10 +90,10 @@ test.describe('座位怎麼排', () => {
     for (const r of [...hall.full, ...hall.partial]) expect(unpack(pack(r.seats)).join(''), r.song.id).toBe(r.seats.map(s => s[0]).join(''));
   });
 
-  test('折排: 每一排都對中線、不超過寬度、前後排錯開半個座位, 兩端比中間高', () => {
+  test('折排: 每一排都對中線、不超過寬度、前後排錯開半個座位', () => {
     const bad: string[] = [];
     for (const k of [23, 26, 27, 34, 38, 46, 49, 55, 64, 74]) for (let n = 1; n <= 120; n++) {
-      const rows = fold(n, k), lay: Lay = { k, fold: 46, feet: 66, bend: 8, half: 481 }, seats = places(n, lay), at = `${n} 個座位, 一排 ${k} 個: `;
+      const rows = fold(n, k), lay: Lay = { k, fold: 46, feet: 58 }, seats = places(n, lay), at = `${n} 個座位, 一排 ${k} 個: `;
       if (rows.length !== Math.ceil(n / k) || rows.some(r => r.n > k)) bad.push(at + '排數不對');
       if (seats.map(s => s.i).join() !== Array.from({ length: n }, (_, i) => i).join()) bad.push(at + '有座位不見或重複');
       rows.forEach((r, i) => {
@@ -105,7 +105,6 @@ test.describe('座位怎麼排', () => {
       for (const s of seats) if (seatAt(s.x + PITCH / 2, s.y - 12, n, lay) !== s.i) bad.push(`${at}第 ${s.i + 1} 個指不到`);
     }
     expect(bad).toEqual([]);
-    expect([0, 481, -481, 900].map(x => sag(x, { bend: 8, half: 481 }))).toEqual([0, 8, 8, 8]);
   });
 
   test('折行: 字不變, 每一行放得下, 不折在詞的中間', () => {
@@ -258,7 +257,7 @@ test('橫走道、最後面的控台和後牆: 捲到了圖就在, 關掉 JavaSc
 /** 這個寬度的版面 (跟 hallList.ts 一樣從樣式讀) */
 const layout = (page: Page) => page.evaluate((): Lay => {
   const css = getComputedStyle(document.querySelector('.hl-s:not([hidden])')!), v = (k: string) => parseFloat(css.getPropertyValue(k));
-  return { k: v('--k'), fold: v('--fold'), bend: v('--bend'), half: v('--half'), feet: 66 };
+  return { k: v('--k'), fold: v('--fold'), feet: 58 };
 });
 /** 捲到第 i 首, 等它的座位畫好 (還沒畫的畫布是 0×0, 座位的位置還算不出來) */
 async function rowAt(page: Page, i: number) {
@@ -372,22 +371,35 @@ test('誰擋在誰前面: 椅子擋住人, 後一排的人擋住前一排的椅�
   }
 });
 
-test('折成幾排的歌: 上面幾排的台階線不穿過歌名', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', '手機的歌名在座位上面');
-  await page.setViewportSize({ width: 820, height: 768 });
+for (const [w, scale] of [[1638, 1.5625], [1440, 1], [820, 1.25], [535, 1.5625], [390, 3]]) test(`歌和歌之間的線 (${w} 寬、放大 ${scale} 倍): 筆直的一條, 從最左到最右沒有斷; 折成幾排的歌也只有最下面一條`, async ({ browser, baseURL }, info) => {
+  test.skip(info.project.name !== 'desktop', '寬度和倍數是寫死的, 跑一次就好');
+  const ctx = await browser.newContext({ baseURL, viewport: { width: w, height: 768 }, deviceScaleFactor: scale }), page = await ctx.newPage(), bad: string[] = [];
+  await page.route(outside, r => r.abort('blockedbyclient'));
   for (const s of SEATED) {
     await open(page, s.path);
-    const { k } = await layout(page), i = s.rows.findIndex(r => r.seats.length > k);
-    if (i < 0) continue;
-    const a = await rowAt(page, i), box = (await a.boundingBox())!, name = (await a.locator('b').boundingBox())!, height = Math.round(box.height);
-    await page.mouse.move(2, 2);
-    const shot = async (y: number, height: number) => sharp(await page.screenshot({ clip: { x: 0, y: Math.round(box.y) + y, width: Math.round(name.x + name.width), height } })).removeAlpha().raw().toBuffer();
-    const look = async () => [await shot(0, height - 4), await shot(height - 4, 8)], on = await look();
-    await page.addStyleTag({ content: `.hl-a[data-id="${s.rows[i].song.id}"]::before { display: none }` });
-    const off = await look();
-    expect(off[0].equals(on[0]), `${s.rows[i].song.id}: 歌名旁邊有線`).toBe(true);
-    expect(off[1].equals(on[1]), `${s.rows[i].song.id}: 最後一排的線在歌名底下`).toBe(false);
+    await page.addStyleTag({ content: '.hl-a { color: transparent !important } .hl-a > *, .hl-a::after, .sh-cli { visibility: hidden !important }' });      // 留下線和地板
+    const { rows, view, stage } = await page.evaluate(() => ({
+      rows: [...document.querySelectorAll<HTMLElement>('.hl-s:not([hidden]) :is(.hl-a, .hl-x)')].map(e => { const q = e.getBoundingClientRect(); return { id: e.dataset.id, top: q.top + scrollY, bottom: q.bottom + scrollY }; }),
+      view: document.documentElement.clientWidth, stage: document.querySelector('.hl-stage')!.getBoundingClientRect().bottom + scrollY,
+    }));
+    const { data, info: { width, height } } = await sharp(await page.screenshot({ fullPage: true, scale: 'device' })).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const at = (x: number, y: number) => data[y * width + x], right = Math.round(view * scale);
+    for (const { id = '橫走道', top, bottom } of rows) {
+      // 每一欄: 底下那條線附近, 比線後面的地板亮很多的是哪幾列。整條線合起來不能超過一條線的粗細
+      const y = Math.round(bottom * scale), near = Array.from({ length: 11 }, (_, i) => y - 6 + i).filter(v => v < height), line = new Set<number>();
+      let gap = 0;
+      for (let x = 1; x < right; x++) {
+        const floor = at(x, near.at(-1)!), peak = Math.max(...near.map(v => at(x, v)));
+        if (peak - floor < 25) gap++;
+        else for (const v of near) if (at(x, v) > floor + (peak - floor) * .6) line.add(v);
+      }
+      if (gap || line.size > Math.ceil(scale)) bad.push(`${id}: 線在第 ${[...line].sort((a, b) => a - b)} 列, ${gap} 欄沒有線`);
+      // 上一條線到這一條線的中間, 沒有哪一列突然變亮
+      if (id !== '橫走道') for (const x of [.1, .5, .9].map(v => Math.round(right * v))) for (let v = Math.round(Math.max(top, stage + 4) * scale) + 3; v < y - 6; v++) if (at(x, v) - at(x, v - 1) > 8) { bad.push(`${id}: 第 ${v} 列多了一條線`); break; }
+    }
   }
+  expect(bad).toEqual([]);
+  await ctx.close();
 });
 
 test('還沒有圖的歌: 前面少一首, 坐的還是同一排人; 每一首從不同的人開始', async ({ page }) => {
@@ -862,25 +874,22 @@ test('觸控: 句子打開、畫面自己捲了之後, 點過的位置補來一�
   await expect(tip(page)).toBeHidden();
 });
 
-test('滑鼠: 點座位進到那一首; 排是彎的, 伸進隔壁框裡的腳也算自己那一首', async ({ page }, info) => {
+test('滑鼠: 座位從頭到腳都算自己那一首, 點下去進到那一首; 中鍵照連結走', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '手機是觸控');
-  const r = FULL.rows[0], n = r.seats.length;
+  const i = Math.min(1, FULL.rows.length - 1), r = FULL.rows[i], n = r.seats.length;
   await open(page, FULL.path);
-  const { x, y } = await seat(page, 0, n >> 1, n);
-  await page.mouse.move(x, y + 18);                        // 正中間那個人的腳: 已經在下一首的框裡
-  await expect(songs(page).first()).toHaveClass(/\bon\b/);
-  await expect(songs(page).nth(1)).not.toHaveClass(/\bon\b/);
-  // 開新分頁、新視窗的按法: 開的也是這一首, 這一頁不動
-  await page.evaluate(() => { window.open = url => { document.body.dataset.opened = String(url); return null; }; });
-  for (const key of ['ControlOrMeta', 'Shift', '中鍵']) {
-    if (key !== '中鍵') await page.keyboard.down(key);
-    await page.mouse.click(x, y + 18, { button: key === '中鍵' ? 'middle' : 'left' });
-    if (key !== '中鍵') await page.keyboard.up(key);
-    await expect(page.locator('body'), key).toHaveAttribute('data-opened', new RegExp(`${r.href}$`));
-    await page.evaluate(() => { delete document.body.dataset.opened; });
-    await expect(page).toHaveURL(new RegExp(`${FULL.path}$`));
+  const { x, y } = await seat(page, i, n >> 1, n);
+  for (const [part, dy] of [['頭', -24], ['胸口', 0], ['腳', 18]] as const) {
+    await page.mouse.move(x, y + dy);
+    await expect(page.locator('.hl-a.on'), part).toHaveCount(1);
+    await expect(songs(page).nth(i), part).toHaveClass(/\bon\b/);
   }
-  await page.mouse.click(x, y + 18);
+  // 中鍵只看按到哪一首、有沒有攔下來。分頁開不開是瀏覽器的事 (下面開新分頁那一項也是)
+  await page.evaluate(() => addEventListener('auxclick', e => { document.body.dataset.kept = e.defaultPrevented ? '' : (e.target as Element).closest('a')?.getAttribute('href') ?? ''; }));
+  await page.mouse.click(x, y, { button: 'middle' });
+  await expect(page.locator('body')).toHaveAttribute('data-kept', r.href);
+  await expect(page).toHaveURL(new RegExp(`${FULL.path}$`));
+  await page.mouse.click(x, y);
   await expect(page).toHaveURL(new RegExp(`${r.href}$`));
 });
 
@@ -902,7 +911,7 @@ async function lit(page: Page, i: number) {
   }
   return n;
 }
-test('指到歌名: 那一階的線會亮, 走道前面的最後一排也一樣長', async ({ page }, info) => {
+test('指到歌名: 底下的線從最左亮到最右, 走道前面的最後一排也一樣', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '手機沒有指到');
   for (const s of SEATED) {
     await open(page, s.path);
