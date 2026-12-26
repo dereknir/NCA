@@ -91,6 +91,32 @@ test('播放: 前奏沒有哪一句亮著, 播完自己接到第 1 段, 一路�
   await expect.poll(async () => (await state(page)).k).toBe(n);
 });
 
+// 現場影片從前奏或間奏開始放的段落 (最長的前面有 19 秒音樂): 歌詞要等快唱到第一句才亮, 一換段就亮會早十幾秒
+const opening = songs.flatMap(s => (plan(s) as FLReal[]).map((g, i) => ({ id: s.id, g, i, lead: g.fill ? 0 : g.cues[0][1] - g.start })))
+  .filter(x => x.lead > 6).sort((a, b) => a.lead - b.lead);
+for (const [name, x] of [['整首的第一段', opening.find(x => x.i === 0)], ['中間的段落', opening.find(x => x.i > 0)]] as const) test(`一段的前面帶著前奏或間奏, 快唱到第一句才亮: ${name}`, async ({ page }) => {
+  test.skip(!x, '沒有這樣的段落');
+  const { id, g, i, lead } = x!, cue = g.cues[0][1], cur = page.locator('.flp-ln.cur');
+  // 每換一句記一次, 連同那時候聽到的影片播到第幾秒
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    const w = window as any; w.__lit = [];
+    document.querySelector('[data-flp]')!.addEventListener('flp:line', e => {
+      const l = (e as CustomEvent).detail; if (w.__lit.at(-1)?.l === l) return;
+      w.__lit.push({ l, t: w.__flpMock.probe().filter((p: any) => p.on && p.vol > 0).sort((a: any, b: any) => b.vol - a.vol)[0]?.t });
+    });
+  }));
+  const lit = () => page.evaluate(() => (window as any).__lit as { l: number; t: number }[]);
+  await open(page, '?mock=1&speed=4', id);
+  await page.locator('[data-start]').click();
+  await page.evaluate(i => { (window as any).__lit = []; document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.click(); }, i);
+  await expect.poll(async () => (await lit())[0]?.l, '還沒唱').toBe(-1);
+  await expect(cur, '還沒唱').toHaveCount(0);
+  await expect(cur).toHaveAttribute('data-l', String(g.from), { timeout: lead * 250 + 8000 });
+  const at = (await lit()).find(e => e.l === g.from)!.t;
+  expect(at, '太早亮').toBeGreaterThan(cue - 1.5 - .3);
+  expect(at, '太晚亮').toBeLessThan(cue + 1);
+});
+
 // 影片實際比資料短 (片尾播不到排定的結束點): 接點要跟著往前挪, 拍子才不會往前跳。
 // 真的 YouTube 上 139 個接點有 49 個是這樣 (中位數少 0.15 秒, 最多 0.64 秒)。&short= 讓每支影片都再短這麼多。
 // 這裡照播放器的規則 (clip() / splice()) 算每個接點該怎麼補, 再用假播放器真的播一次, 量聽到的對不對。
