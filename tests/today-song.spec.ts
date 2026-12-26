@@ -72,6 +72,27 @@ for (const kind of [FULL, PARTIAL_NAME]) {
   });
 }
 
+test('資料在 新着メール 響的時候才到: 三顆鍵還是開信的字, 按下去是今天這首的信', async ({ page }) => {
+  const data = await load(page), song = data.songs[0];
+  let send = () => {};
+  const late = new Promise<void>((ok) => { send = ok; });
+  await page.route('**/n247i.json', async (r) => { await late; await r.fulfill({ json: { ...data, songs: [song] } }); });
+  await page.addInitScript(() => { try { localStorage.removeItem('n247i-mail'); } catch { /* */ } });       // 今天的信還沒看過
+  await page.goto('/');
+  await page.locator('[data-k="phone"]').click({ force: true });
+  const ring = page.locator('.rm-pick .n2-ring'), soft = page.locator('.rm-pick .n2-soft span');
+  await expect(ring).toHaveClass(/on/, { timeout: 10_000 });
+  await expect(soft).toHaveText(['', '開く', '']);
+  send();
+  await expect(page.locator('.rm-pick .n2-np-card')).toBeAttached();       // 資料到了, 待受才畫得出來
+  await expect(ring).toHaveClass(/on/);
+  await expect(soft).toHaveText(['', '開く', '']);
+  await page.locator('.rm-pick [data-k="R"]').click();      // 平常是打開今天這首; 響的時候照樣是開信
+  await expect(page.locator('.rm-pick .n2-view.on')).toHaveAttribute('data-v', 'mail');
+  await expect(page.locator('.rm-pick .n2-view.on')).toContainText(`「${song.title}」`);
+  await expect(soft).toHaveText(['戻る', '', song.kind.replace(' ', '')]);
+});
+
 test('ワンセグ的清單: 每一首都在, 完整 Live 的右邊寫專輯, 留席的寫留席', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-k="phone"]').click({ force: true });

@@ -189,6 +189,7 @@
       mail: ['戻る', '', '完整Live'], call: ['', '終話', ''], dial: ['電話帳', '発信', 'クリア'], book: ['戻る', '発信', ''],
       list: ['戻る', '選択', ''], song: ['戻る', '解説', 'PC'], conn: ['', '', ''],
     };
+    const RING = ['', '開く', ''];   // 新着メール 響的時候三顆鍵都是開信, 螢幕上只寫中間那顆
     function show(v, soft) {
       view = v;
       Object.entries(views).forEach(([k, e]) => e.classList.toggle('on', k === v));
@@ -340,7 +341,7 @@
     function incoming() {
       if (!phone.isOpen() || !unread() || ringing || view !== 'standby') return;
       ringing = true; $('.n2-ring').classList.add('on');
-      ['', '開く', ''].forEach((t, i) => { softEls[i].textContent = t; });   // 響的時候三顆鍵都是開信, 螢幕上只寫中間那顆
+      RING.forEach((t, i) => { softEls[i].textContent = t; });
       top.classList.remove('n2-shake'); void top.offsetWidth; top.classList.add('n2-shake');
     }
     function openMail() {
@@ -478,7 +479,7 @@
     loadData().then(d => {
       data = d; song = d.songs.length ? d.songs[jstDay() % d.songs.length] : null;
       if (song) for (const v of ['standby', 'menu', 'mail']) SOFT[v] = SOFT[v].map(t => t === '完整Live' ? song.kind.replace(' ', '') : t);   // 右鍵開今天這首: 寫它是哪一種
-      if (SOFT[view] && view !== 'song' && view !== 'list') show(view);
+      if (SOFT[view] && view !== 'song' && view !== 'list') show(view, ringing && RING);   // 正在響的時候資料才到: 三顆鍵還是開信的字
       buildStandby(); tick(); refreshUnread();
       const r = route;
       if (r) {
