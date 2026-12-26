@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 // 小物ガチャ: 資料 (objects.json)、機台的圖 (art/*.png) 抓不到或卡住時講人話 + 「再試一次」; 像素字型抓不到照常能抽。
 // 另外是規則本身: 每天 3 次存到 9、重複給撥片、撥片指定歌 / ？？？、備份碼搬家。
@@ -42,7 +44,7 @@ const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getIt
 // 開頁前先放好存檔 (只放一次, reload 不會蓋掉)
 const seed = (page: Page, s: object) => page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [KEY, JSON.stringify(s)]);
 type Obj = { id: string; song: string; name: string };
-async function objects(page: Page): Promise<{ songs: { id: string; title: string }[]; objects: Obj[] }> {
+async function objects(page: Page): Promise<{ ver: string; songs: { id: string; title: string }[]; objects: Obj[] }> {
   return (await page.request.get('/gacha/objects.json')).json();
 }
 
@@ -428,4 +430,19 @@ test('收藏冊: 只看正面的小物 (still) 拖了不轉, 其他的照拖的�
     expect(await shot() === front, o.name).toBe(!!o.still);
     await page.keyboard.press('Escape');
   }
+});
+
+test('小物的圖換了, 來過的人也看得到新的: 圖片網址帶著版本, 版本跟圖檔對得上; 資料每次都問伺服器', async ({ page }) => {
+  const { ver, objects: all } = await objects(page);
+  const files = ['atlas', ...all.map((o) => o.id)].map((n) => readFileSync(`public/gacha/obj/${n}.png`));
+  expect(ver, '圖換過之後要重跑 scripts/gacha/build_objects.py').toBe(createHash('sha256').update(Buffer.concat(files)).digest('hex').slice(0, 8));
+
+  const urls = new Set<string>();
+  page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/gacha/obj/')) urls.add(u.pathname + u.search); });
+  const data = page.waitForRequest(DATA);
+  await seed(page, { v: 1, own: { [all[0].id]: 1 }, coins: 0, stock: 3, day: today() });
+  await page.goto(PAGE);
+  expect((await (await data).allHeaders())['cache-control']).toBe('max-age=0');     // fetch 的 cache: 'no-cache'
+  await page.locator('#book .th.own').click();
+  await expect.poll(() => [...urls]).toEqual([`/gacha/obj/atlas.png?v=${ver}`, `/gacha/obj/${all[0].id}.png?v=${ver}`]);
 });

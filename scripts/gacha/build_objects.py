@@ -25,7 +25,7 @@
 
 小物的 id 固定不變 (存檔和備份碼靠它), 新增的往後加。
 """
-import html, json, re, shutil, sys
+import hashlib, html, json, re, shutil, sys
 from pathlib import Path
 from PIL import Image
 
@@ -123,8 +123,10 @@ def main():
         im = Image.open(SRC / f"turntable/src/{it['id']}.png").convert('RGBA')
         atlas.paste(im, ((k % COLS) * 96, (k // COLS) * 96))
     atlas.save(OUT / 'obj/atlas.png', optimize=True)
+    # 圖的版本: 頁面的圖片網址都帶著它, 任何一張圖換了網址就換 (理由見 index.html 的 objImg)
+    ver = hashlib.sha256(b''.join((OUT / f'obj/{n}.png').read_bytes() for n in ['atlas', *(o['id'] for o in objs)])).hexdigest()[:8]
 
-    (OUT / 'objects.json').write_text(json.dumps({'cols': COLS, 'songs': list(songs.values()), 'objects': objs},
+    (OUT / 'objects.json').write_text(json.dumps({'cols': COLS, 'ver': ver, 'songs': list(songs.values()), 'objects': objs},
                                                  ensure_ascii=False, separators=(',', ':')) + '\n')
     print(f'{len(objs)} objects, {len(songs)} songs: lyric line {sum("ja" in o for o in objs)}, '
           f'MV scene {sum("scene" in o for o in objs)}, song title {sum("title" in o for o in objs)}')

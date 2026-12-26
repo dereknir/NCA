@@ -240,7 +240,10 @@ const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SAVE_KEY = 'nishina-gacha-objects', PER_DAY = 3, BANK = 9;
 const N = 48, S = 128, RADIUS = 40;          // 轉盤: 48 格、每格 128px; 拖的距離換算角度用的半徑 (格)
-const ATLAS = '/gacha/obj/atlas.png', TH = 48;   // 收藏冊縮圖: 96px 原圖剛好縮一半
+const TH = 48;   // 收藏冊縮圖: 96px 原圖剛好縮一半
+// 小物的圖 (每件的轉盤、收藏冊縮圖 atlas) 網址帶著版本 (objects.json 的 ver), 任何一張圖換了網址就換: WebKit (Safari)
+// 在同一個分頁裡重新整理、逛回來, 會直接沿用記憶體裡的舊圖, 收藏冊的小圖和點開的轉盤會一新一舊
+const objImg = name => `/gacha/obj/${name}.png?v=${DATA.ver}`;
 
 let DATA = null;
 const BY_SONG = new Map(), SONG = new Map();
@@ -385,7 +388,7 @@ class Spinner {
       this.img = img; this.draw();
       if (push) { this.omega = push; spinning.add(this); }
     };
-    this.pending = img; img.src = `/gacha/obj/${o.id}.png`;
+    this.pending = img; img.src = objImg(o.id);
   }
   radiusPx() { return RADIUS * this.canvas.clientWidth / S; }
   down(e) { if (this.still) return; this.dragging = true; this.omega = 0; this.lastX = e.clientX; this.samples = [{ x: e.clientX, t: performance.now() }]; this.canvas.setPointerCapture(e.pointerId); }
@@ -551,7 +554,7 @@ narrow.addEventListener('change', () => { placeBackup(); if (DATA) renderBook();
 function thumb(o) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'th';
   const k = o.at, cols = DATA.cols, im = document.createElement('i');
-  im.style.cssText = `--img:url(${ATLAS});--bw:${cols * TH}px;--bx:${-(k % cols) * TH}px;--by:${-Math.floor(k / cols) * TH}px`;
+  im.style.cssText = `--img:url(${objImg('atlas')});--bw:${cols * TH}px;--bx:${-(k % cols) * TH}px;--by:${-Math.floor(k / cols) * TH}px`;
   b.appendChild(im);
   if (owned(o.id)) {
     b.classList.add('own'); b.setAttribute('aria-label', o.name);
@@ -635,7 +638,8 @@ $('backupCode').addEventListener('input', () => { armed = false; });
 function fetchJson(url, ms) {
   const c = new AbortController(); let late = false;
   const timer = setTimeout(() => { late = true; c.abort(); }, ms);
-  return fetch(url, { signal: c.signal }).then(r => { if (!r.ok) throw { status: r.status }; return r.json(); })
+  // no-cache: 每次都問伺服器有沒有新的 (按上一頁回來時, 瀏覽器預設直接用上次存的)
+  return fetch(url, { signal: c.signal, cache: 'no-cache' }).then(r => { if (!r.ok) throw { status: r.status }; return r.json(); })
     .catch(e => { throw { late, status: e && e.status, bad: e instanceof SyntaxError, cause: e }; }).finally(() => clearTimeout(timer));
 }
 let booting = false;
