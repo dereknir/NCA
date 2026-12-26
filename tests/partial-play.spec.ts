@@ -140,22 +140,33 @@ test('錄音室版放不出來: 沒有現場的句子空過去, 事件帶著是�
   }
 });
 
-test('flp:goto 從那一句開始: 段落中間的句子從它起音前一點點開始, 沒有的句子不理', async ({ page }) => {
+test('flp:goto 從那一句開始: 段落中間的句子從它起音前一點點開始, 暫停中也直接播, 沒有的句子不理', async ({ page }) => {
   test.skip(!song, '還沒有能播的歌');
   await open(page, url(song!));
   await goto(page, song!.lines.length + 5);
   await goto(page, -1);
   await expect(page.locator('[data-start]')).toBeVisible();
   expect((await state(page)).k).toBe(-1);
-  for (const [l, i] of [[segs[liveAt].from + 1, liveAt], [segs[studioAt].from, studioAt], [segs[liveAt].to, liveAt]]) {
-    const g = segs[i], from = l === g.from ? g.start : g.cues.find(c => c[0] === l)![1];     // 段落的第一句 = 從段落開頭
+  const play = page.locator('[data-play]'), live = segs[liveAt], studio = segs[studioAt], mid = [live.from + 1, liveAt];
+  // 整首的第一句要聽完前奏才唱到: 時間照前奏的長度多留, 暫停中的那次跳到那一段的最後一句 (不用再等)
+  const lead = (studio.cues[0][1] - studio.start) * 1000;
+  test.setTimeout(30_000 + lead * 2);
+  for (const [n, [l, i]] of [mid, [studio.from, studioAt], [live.to, liveAt], mid, [studio.from || studio.to, studioAt]].entries()) {
+    const paused = n > 2, what = `第 ${l + 1} 句${paused ? ' (暫停中)' : ''}`;             // 後兩次先按暫停: 同一段的句子、別段的句子
+    if (paused) {
+      await play.click();
+      expect((await state(page)).paused, what).toBe(true);
+    }
+    const g = segs[i], cue = g.cues.find(c => c[0] === l)![1];
+    const from = l > g.from ? cue : l > 0 && cue - g.start > 3 ? cue - 1.5 : g.start;       // 段落的第一句 = 從段落開頭, 前面帶的音樂太長就只留 1.5 秒
     await goto(page, l);
-    await expect.poll(async () => (await state(page)).k).toBe(i);
-    await expect.poll(async () => (await probe(page)).find(p => p.on && p.vol > 0)?.v).toBe(g.v);
+    await expect.poll(async () => (await state(page)).k, what).toBe(i);
+    await expect.poll(async () => (await probe(page)).find(p => p.on && p.vol > 0)?.v, what).toBe(g.v);
     const t = (await probe(page)).find(p => p.on && p.vol > 0)!.t;
-    expect(t, `第 ${l + 1} 句`).toBeGreaterThan(from - .5); expect(t, `第 ${l + 1} 句`).toBeLessThan(from + 4);
+    expect(t, what).toBeGreaterThan(from - .5); expect(t, what).toBeLessThan(from + 4);
+    await expect(play, what).toHaveText('⏸ 暫停');
     // 直接亮在那一句, 不先閃到前一句 (段落前面帶著音樂的先是 -1)
-    await expect.poll(async () => (await events(page)).line.find(x => x.l >= 0)?.l, { timeout: 30_000 }).toBe(l);
+    await expect.poll(async () => (await events(page)).line.find(x => x.l >= 0)?.l, { timeout: 30_000 + lead }).toBe(l);
   }
 });
 

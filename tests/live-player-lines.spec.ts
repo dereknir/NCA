@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { summary, type FLSong } from '../src/lib/fullLive';
 import { partialSongs, planOf, playable, type PLReal } from '../src/lib/partialLive';
 
-// 完整 Live 和留席的播放器: 標的是不是正在唱的那一句、每一段是不是現場。
+// 完整 Live 和留席的播放器: 指定一句之後從哪裡開始播、標的是不是正在唱的那一句、每一段是不是現場。
 // 用假播放器 (?mock=1)。真的播放器開播時回報的時間會退回來一點 (&rewind=), 標示不能跟著先跳到別句再跳回來。
 // 頁面的時間停住, 由測試往前撥 (run): 機器忙不忙, 換句的時間都一樣。
 // 要測的句子當場照資料挑, 不寫死: 短片越審越多, 排法會變
@@ -17,7 +17,7 @@ const songs = [...all.filter(s => summary(s).complete).map(s => ({ dir: 'full', 
 const plans = songs.map(({ dir, s }) => ({ path: `/live/${dir}/${s.id}/`, ref: dir === 'partial', segs: planOf(s) }));
 
 // 播放器的規則: 一段的第一句, 湊不齊的歌在唱之前 1.5 秒亮 (之前是 -1), 完整 Live 從段落開頭就亮; 其他句子在唱之前 0.1 秒亮
-const ONSET = .1, LEAD_IN = 1.5;
+const ONSET = .1, LEAD_IN = 1.5, LONG_LEAD = 3;
 const LOAD = .4;            // 假播放器載入多久 (秒)
 /** 一句: 在哪一頁的第 n 段 (g)、影片第幾秒開始唱 (cue)、它前面帶多久音樂 (lead)、同一段的下一句幾時唱 (next) */
 interface Spot { path: string; ref: boolean; n: number; g: PLReal; l: number; cue: number; lead: number; next: number }
@@ -25,7 +25,7 @@ const spots: Spot[] = plans.flatMap(({ path, ref, segs }) => segs.flatMap((g, n)
   ({ path, ref, n, g: g as PLReal, l, cue, lead: cue - g.start, next: g.cues[i + 1]?.[1] ?? Infinity }))));
 const isFirst = (x: Spot) => x.l === x.g.from;
 /** 從這一句開始聽 (flp:goto) 要從影片的第幾秒播 */
-const startOf = (x: Spot) => isFirst(x) ? x.g.start : Math.max(x.g.start, x.cue - ONSET);
+const startOf = (x: Spot) => !isFirst(x) ? Math.max(x.g.start, x.cue - ONSET) : x.l > 0 && x.lead > LONG_LEAD ? x.cue - LEAD_IN : x.g.start;
 /** 這一段從第 from 秒播下去, 依序亮哪幾句、各在第幾秒亮 */
 function order({ g, ref }: Pick<Spot, 'g' | 'ref'>, from: number) {
   const a = g.cues.map(([l, c], i) => ({ l, t: i ? c - ONSET : ref ? c - LEAD_IN : -Infinity })), i = a.findLastIndex(x => x.t <= from + 1e-6);
@@ -33,7 +33,7 @@ function order({ g, ref }: Pick<Spot, 'g' | 'ref'>, from: number) {
 }
 
 type Lit = { l: number; t: number | null };
-type Rec = { lit: Lit[]; said: Lit[]; seg: { seg: number; gap: boolean; live: boolean; fill?: string; line?: number }[] };
+type Rec = { lit: Lit[]; said: Lit[]; seg: { seg: number; gap: boolean; live: boolean; fill?: string; line?: number }[]; from?: { v: string; t: number } };
 const ready = new WeakSet<Page>();
 /** 開一頁, 時間停在那裡 */
 async function open(page: Page, path: string) {
@@ -42,7 +42,8 @@ async function open(page: Page, path: string) {
     ready.add(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/*', r => /^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.request().url()) ? r.continue() : r.abort('blockedbyclient'));
-    // 歌詞欄亮的句子 (lit) 和事件說的句子 (said), 有變就記; l = 第幾句 (-1 = 沒有哪一句), t = 那一刻影片真的播到第幾秒
+    // 歌詞欄亮的句子 (lit) 和事件說的句子 (said), 有變就記; l = 第幾句 (-1 = 沒有哪一句), t = 那一刻影片真的播到第幾秒。
+    // from = 換到這一段時, 叫播放器放哪一支、從第幾秒開始
     await page.addInitScript(() => {
       const w = window as any;
       w.Worker = undefined;                                  // 另外打拍子的那顆不歸這裡的時間管: 拿掉, 改由頁面自己的計時器打
@@ -55,7 +56,10 @@ async function open(page: Page, path: string) {
         const root = document.querySelector('[data-flp]')!;
         new MutationObserver(() => put(w.__rec.lit, w.__cur())).observe(root.querySelector('[data-lyr-in]')!, { subtree: true, attributeFilter: ['class'] });
         root.addEventListener('flp:line', e => put(w.__rec.said, (e as CustomEvent).detail));
-        root.addEventListener('flp:seg', e => w.__rec.seg.push((e as CustomEvent).detail));
+        root.addEventListener('flp:seg', e => {
+          const m = w.__flpMock, p = m?.probe()[m.state().act];
+          w.__rec.seg.push((e as CustomEvent).detail); w.__rec.from = p && { v: p.v, t: p.t };
+        });
       });
     });
     await page.clock.install();
@@ -91,8 +95,9 @@ const STEADY: [string, Spot | undefined][] = [
   ['下一句來得最快的', pick(x => !isFirst(x))],
   ['現場段落中間的句子', pick(x => !isFirst(x) && x.g.live && x.next - x.cue > 1.5)],
   ['錄音室版段落中間的句子', pick(x => !isFirst(x) && !!x.g.studio && x.next - x.cue > 1.5)],
-  ['完整 Live 段落的第一句', pick(x => isFirst(x) && !x.ref)],
-  ['留席段落的第一句, 前面帶一小段音樂', pick(x => isFirst(x) && x.ref && x.lead > 2)],
+  ['完整 Live 段落的第一句', pick(x => isFirst(x) && !x.ref && x.lead <= LONG_LEAD)],
+  ['留席段落的第一句, 前面帶一小段音樂', pick(x => isFirst(x) && x.ref && x.lead > 2 && x.lead <= LONG_LEAD)],
+  ['段落的第一句, 前面帶的音樂很長', pick(x => isFirst(x) && x.l > 0 && x.lead > LONG_LEAD)],
 ];
 
 for (const back of [0, .1, .3, .6]) test(`跳到某一句: 開播時回報的時間${back ? `退回 ${back} 秒` : '很準'}, 標示直接停在那一句, 之後照時間往下`, async ({ page }) => {
@@ -219,7 +224,7 @@ const REPORTS: Record<string, string> = {
 const fakeApi = (report: string) => `window.YT = { Player: function (el, o) {
   const f = document.createElement('iframe'); el.replaceWith(f); let at = 0, t0 = 0;
   const now = () => { const ms = performance.now() - t0; return t0 ? ${report} : []; };
-  this.loadVideoById = a => { at = a.startSeconds || 0; t0 = performance.now(); };
+  this.loadVideoById = a => { (window.__loads ??= []).push(a); at = a.startSeconds || 0; t0 = performance.now(); };
   this.playVideo = this.pauseVideo = this.seekTo = this.mute = this.unMute = this.setVolume = this.destroy = () => {};
   this.getPlayerState = () => now()[0]; this.getCurrentTime = () => now()[1]; this.getDuration = () => 6000; this.getIframe = () => f;
   setTimeout(() => o.events.onReady({ target: this }), 50);
@@ -250,6 +255,57 @@ for (const [name, report] of Object.entries(REPORTS)) test(`播放器開播時${
   await go(page, y.l);
   await run(page, 3);
   check(await rec(page), y, `再跳到第 ${y.l + 1} 句`);
+});
+
+const long = spots.filter(x => isFirst(x) && x.l > 0 && x.lead > LONG_LEAD);
+test('flp:goto 到前面帶著長音樂的句子: 從唱之前 1.5 秒開始, 不從段落開頭等', async ({ page }) => {
+  test.skip(!long.length, '沒有這樣的句子');
+  for (const x of long) {
+    const what = `${x.path} 第 ${x.l + 1} 句`;
+    await open(page, `${x.path}?mock=1&embed=1`);
+    expect(await go(page, x.l), `${what}: 一按就亮`).toBe(x.l);
+    expect((await rec(page)).from, `${what}: ${x.cue} 秒唱`).toEqual({ v: x.g.v, t: expect.closeTo(x.cue - LEAD_IN, 2) });
+    await run(page, LOAD + .5);
+    expect(seen((await rec(page)).said), what).toEqual([x.l]);
+  }
+});
+
+test('播放器還沒載就指定前面帶著長音樂的句子: 載好之後一樣從唱之前 1.5 秒開始', async ({ page }) => {
+  test.skip(!long.length, '沒有這樣的句子');
+  const r = await cold(page, long[0], '[1, at + ms / 1000]', .5);
+  expect(await page.evaluate(() => (window as any).__loads)).toEqual([{ videoId: long[0].g.v, startSeconds: expect.closeTo(long[0].cue - LEAD_IN, 2) }]);
+  expect(seen(r.said)).toEqual([long[0].l]);
+});
+
+test('其他從段落開頭播的照舊: 點歌詞 (段落中間的句子也是)、清單、時間軸、鍵盤、#L; 前面音樂不長的句子和整首的第一句也是', async ({ page }) => {
+  const from = async (x: Spot, how: string) => expect((await rec(page)).from, `${x.path} 第 ${x.l + 1} 句 ${how}`).toEqual({ v: x.g.v, t: expect.closeTo(x.g.start, 2) });
+  for (const ref of [false, true]) {
+    const mid = spots.find(x => x.ref === ref && !isFirst(x) && x.lead > 2);       // 離段落開頭夠遠, 分得出從哪裡播
+    if (mid) {
+      await open(page, `${mid.path}?mock=1`);
+      expect(await go(page, `.flp-ln[data-l="${mid.l}"]`), `${mid.path} 點第 ${mid.l + 1} 句`).toBe(order(mid, mid.g.start)[0].l);
+      await from(mid, '點歌詞');
+    }
+    const x = long.find(x => x.ref === ref);
+    if (!x) continue;
+    await open(page, `${x.path}?mock=1`);
+    for (const at of [`.flp-ln[data-l="${x.l}"]`, `.flp-it[data-i="${x.n}"]`, `.flp-seg[data-i="${x.n}"]`]) { await go(page, at); await from(x, at); }
+    await go(page, '.flp-it');
+    await page.locator(`.flp-it[data-i="${x.n}"]`).focus();
+    await page.keyboard.press('Enter');
+    await from(x, '清單上按 Enter');
+    await open(page, `${x.path}?mock=1#L${x.l + 1}`);
+    await page.locator('[data-start]').click();
+    await from(x, '#L');
+  }
+  // 剛好不到 3 秒的, 和整首的第一句 (前奏在同一段裡)
+  const near = spots.filter(x => isFirst(x) && x.l > 0 && x.lead <= LONG_LEAD).sort((a, b) => b.lead - a.lead)[0];
+  for (const x of [near, ...spots.filter(x => x.l === 0 && x.lead > LONG_LEAD)]) {
+    if (!x) continue;
+    await open(page, `${x.path}?mock=1`);
+    await go(page, x.l);
+    await from(x, 'flp:goto');
+  }
 });
 
 // 每一種段落各一個: 唱歌的 / 補的前奏、間奏、尾奏 × 現場 / 不是現場
