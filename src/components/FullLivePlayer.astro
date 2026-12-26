@@ -8,7 +8,8 @@
  * 慢網路整頁要 20 秒。按之前舞台上是第一段的縮圖 (i.ytimg.com, CSP 本來就放行; 抓不到就是底下的 CSS 格子)。
  * ?mock=1 換成假播放器 (自動測試用, 參數見 mockPlayer)。
  * 湊不齊的歌 (partialLive.ts, /live/partial/<id>/) 也用這一支: 沒有現場的句子由錄音室版唱, 清單 / 歌詞 / 格子上那幾段是灰的。
- * 放在裡面的東西 (slot) 跟舞台、歌詞、清單排在同一個格線裡。
+ * 播放頁的音樂廳是外面的一層 (HallStage.astro), 從這幾個地方放進來: slot 跟舞台、歌詞、清單排在同一個格線裡;
+ * back / front 在格線的前面、後面; note 在時間軸上面那一行的左邊。其他屬性 (class、style、data-*) 照樣放在最外層。
  * 對外的事件都在 [data-flp] 這個元素上, 段落和句子從 0 起算:
  *   flp:seg  換到某一段 { seg, gap, live, fill, line }: gap = 沒有影片可以播 (line = 空著的那一句), live = 這一段取自現場影片
  *            (MV、錄音室版和 gap 是 false), fill = 補的前奏 / 間奏 / 尾奏
@@ -24,8 +25,8 @@ import { ytUrl, type FLSong } from '../lib/fullLive';
 import { planOf, type PLSong } from '../lib/partialLive';
 
 /** name = 這一種播放叫什麼 (給報讀器); listen = 收聽統計的名稱開頭 */
-interface Props { song: FLSong | PLSong; name?: string; listen?: string }
-const { song, name = '完整 Live', listen = 'listen' } = Astro.props;
+interface Props { song: FLSong | PLSong; name?: string; listen?: string; class?: string; [attr: string]: unknown }
+const { song, name = '完整 Live', listen = 'listen', class: cls, ...rest } = Astro.props;
 // 封面: 第一段有人拍到的那支 short 的縮圖 (跟右邊清單用同一張, 不多抓一種尺寸)
 const segs0 = planOf(song);
 const first = segs0.find(s => !s.gap && !s.studio);
@@ -38,9 +39,10 @@ const ytHref = firstSung && !firstSung.gap ? ytUrl(song, firstSung.v, firstSung.
 const VOL_STEPS = 10;
 ---
 
-<div class="flp" data-flp data-song={JSON.stringify(song)} data-name={name} data-listen={listen}>
+<div class:list={['flp', cls]} data-flp data-song={JSON.stringify(song)} data-name={name} data-listen={listen} {...rest}>
+  <slot name="back" />
   <div class="flp-main">
-    <div>
+    <div class="flp-cell">
       <!-- 舞台 = 上面一條 OSD (LIVE / CAM / 第幾段) + 影片。YouTube 規定不能在嵌入的播放器上面疊字, 所以 OSD 在影片框外面,
            不壓到 YouTube 自己的標題 / 按鈕。影片名稱不另外寫: Shorts 的播放器自己會顯示 (長片的段落右邊清單有) -->
       <div class="flp-stage" data-stage>
@@ -80,7 +82,8 @@ const VOL_STEPS = 10;
     <div class="flp-list" data-list role="group" aria-label="這首歌的片段"></div>
     <slot />
   </div>
-  <div class="flp-track-h"><span><b data-now>0:00</b> / <span data-all>0:00</span></span></div>
+  <slot name="front" />
+  <div class="flp-track-h"><slot name="note" /><span><b data-now>0:00</b> / <span data-all>0:00</span></span></div>
   <div class="flp-track" data-track></div>
 </div>
 
@@ -180,7 +183,7 @@ const VOL_STEPS = 10;
   .flp-ln.skip { cursor: default; opacity: .45; }
   .flp-ln.skip .ja::after { content: ' ── 沒有 short 拍到，跳過'; font: 12px var(--sh-px); color: var(--sh-ink3); }
   /* 換段記號: 色條上一個發光的方塊 (剪接點), 往右一條淡出的虛線 — 鏡頭換了, 不用文字講。
-     影片名稱寬版右邊清單有, 這裡只給螢幕閱讀器; 清單看不到的版面 (≤1180px / ?embed=1) 才在虛線前顯示一行小字 */
+     影片名稱寬版右邊清單有, 這裡只給螢幕閱讀器; 清單看不到的版面 (≤1023px / ?embed=1) 才在虛線前顯示一行小字 */
   .flp-seam { position: relative; height: 26px; margin-top: 6px; }
   .flp-seam::before { content: ''; position: absolute; left: -2px; top: 9px; width: 8px; height: 8px; background: var(--c); box-shadow: 0 0 10px var(--c); }
   .flp-seam::after { content: ''; position: absolute; left: 16px; right: 35%; top: 12px; height: 2px; opacity: .55;
@@ -257,7 +260,7 @@ const VOL_STEPS = 10;
     .flp-embed .flp-lyr-in { padding: 14vh 0 !important; }
   }
 
-  @media (max-width: 1180px) {
+  @media (max-width: 1023px) {
     .flp-main { grid-template-columns: var(--flp-stage) minmax(0, 1fr); }
     .flp-list { display: none; }
     /* 右邊清單藏起來了: 換段記號旁顯示這段的影片名稱 */

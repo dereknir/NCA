@@ -212,7 +212,7 @@ test('播放器還沒載就指定從哪一句開始 (#L 或 flp:goto): 載好之
 
   await page.goto('about:blank');
   await open(page, path);
-  await page.locator('h1').click();                        // 這一頁點過東西了, 播放器好了就直接播, 不用再按一次
+  await page.locator('.flp-osd').click();                  // 這一頁點過東西了, 播放器好了就直接播, 不用再按一次
   await goto(page, l);
   await expect.poll(first, 'flp:goto').toEqual(want);
   await expect.poll(async () => (await events(page)).line[0]?.l).toBe(l);

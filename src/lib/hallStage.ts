@@ -1,0 +1,358 @@
+/**
+ * 播放頁的廳 (HallStage.astro) — 聽播放器的事件, 決定幕、燈、觀眾現在是什麼樣子。播放器不知道有廳: 這裡壞了照樣能聽。
+ *
+ * 樣子都是當場算的 (按了播放之後第幾秒、唱到第幾句、正在播的那一段是不是現場), 不靠上一刻留下來的東西:
+ * 暫停、跳段、縮放視窗、切走分頁再回來, 重算一次就是對的。
+ *   燈: 正在播現場, 舞台的燈就亮; MV 和錄音室版, 舞台的燈全關, 只剩影片的光
+ *   幕: 完整 Live 在第一段現場出聲的那一刻落下, 之後一直開著; 留席從頭到尾掛著, 播現場的時候樂手的影子映在幕上
+ *   人: 一句一個。第一段現場出聲以後站起來, 唱到的那一句舉手; 那一句不是現場的一直坐著, 唱到就抬頭; 沒有現場的是空椅
+ */
+import { feetOf, heightOf, leftsOf, perRow, ROW, rowsOf, SEAT } from './hallSeats';
+import { Curtain, DROP_TIME, noise } from './hallCurtain';
+import type { Seat } from './liveHall';
+
+/** 建站時算好放在 data-hall 的: complete 完整 Live 或留席; mixed 有沒有不是現場的段落; 每一句的座位、坐誰、多高、不是現場的話是什麼、在哪幾個字前面可以換行 */
+export interface HallData { complete: boolean; mixed: boolean; seats: Seat[]; cast: number[]; tall: number[]; kinds: string[]; breaks: number[][] }
+/** 沒有任何版本可以播的句子 */
+export const NO_CUT = '還沒有人拍到';
+
+/** pre 客席的燈還亮著 / dim 客席暗了, 在等影片出聲 / studio 只有影片的光 / live 舞台的燈亮 */
+type Light = 'pre' | 'dim' | 'studio' | 'live';
+/** 人和椅子身上的光: live 舞台直接照過來, veil 隔著幕; tv (影片照的) 和 hot (舉起來的手) 疊在別的上面 */
+type Tone = 'pre' | 'dim' | 'veil' | 'live' | 'tv' | 'hot';
+interface Spot { r: number; x: number; y: number; who: number; side: number; seed: number; up: number }
+interface Person extends Spot { state: Seat; tall: number; glow: number; on: number; off: number; aim: number; pose: string; button: HTMLButtonElement }
+
+const ART = '/img/hall/play/';
+const [CW, CH, CHAIR, AISLE, FLAT, TREAD, LIP] = [36, 112, 48, 52, 84, 80, 22];   // 一個人的格子、椅子的高、走道的寬、第一階前面的平地、一階最多幾列、階緣在腳底上面幾格
+const [SITTING, RAISED] = [64, 104];                       // 坐著的人、舉到頂的手離腳底多高
+const OFF = .15, GO = .45, FADE = .3;                      // 按下去 .15 秒客席開始暗, 最早 .45 秒開燈放幕; 一次換燈 .3 秒, 分五格
+const RISE = ['r1', 'r2', 'r3'], ARM = ['up1', 'up2', 'hand'], STAND = ['sit', ...RISE, 'stand', ...ARM], SHOW = [...STAND, 'hands', 'clap1', 'clap2'];
+/** 每一張人的圖, 一種人由左到右是哪幾個姿勢 */
+const POSES: Record<Tone, string[]> = { pre: ['sit'], dim: STAND, veil: SHOW, live: SHOW, tv: ['sit', 'look', 'nod', 'stand'], hot: ARM };
+
+export function mountHall(root: HTMLElement) {
+  const D: HallData = JSON.parse(root.dataset.hall!), lines: { ja: string; zh?: string }[] = JSON.parse(root.dataset.song!).lines, n = D.seats.length;
+  const $ = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!;
+  const back = $('.hl-bg'), open = $('.hl-open'), crowd = $<HTMLCanvasElement>('.hl-crowd'), title = $('.hl-title'), box = $('.hl-seats'), stage = $('[data-stage]'), track = $('[data-track]'), start = $('[data-start]');
+  const still = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 760px)'), small = matchMedia('(max-width: 440px)');      // narrow 由上往下排, 舞台 440 寬; small 看不到舞台兩邊的牆
+
+  /* ---------- 歌詞換行 ---------- */
+  /** 一句歌詞, 換行的位置中間包成一塊一塊 (.nb), 塊裡面不換行。負的位置只有比 360 窄的手機能換: 包在裡面再拆一層 */
+  function phrases(i: number): (Node | string)[] {
+    const { ja } = lines[i], at = D.breaks[i]; if (!at.length) return [ja];
+    const split = (from: number, to: number, sign: 1 | -1): (Node | string)[] => {
+      const cuts = at.map(x => x * sign).filter(x => x > from && x < to); if (sign < 0 && !cuts.length) return [ja.slice(from, to)];
+      return [from, ...cuts].flatMap((a, k) => {
+        const b = cuts[k] ?? to, end = ja[b - 1] === ' ' ? b - 1 : b, block = document.createElement('span');
+        block.className = 'nb'; block.append(...(sign > 0 ? split(a, end, -1) : [ja.slice(a, end)]));
+        return [...(k ? [document.createElement('wbr')] : []), block, ...(end < b ? [' '] : [])];
+      });
+    };
+    return split(0, ja.length, 1);
+  }
+  const words = $('[data-lyr-in]'), wrap = () => words.querySelectorAll<HTMLElement>('.flp-ln').forEach(e => e.querySelector('.ja')?.replaceChildren(...phrases(+e.dataset.l!)));
+  wrap(); new MutationObserver(wrap).observe(words, { childList: true });      // 影片放不出來的時候播放器會把歌詞重排一次, 要再放一次
+
+  /* ---------- 圖 ---------- */
+  const art: Record<string, HTMLImageElement | HTMLCanvasElement> = {}, asked: Record<string, Promise<void>> = {}, settled = new Set<string>();
+  /** 抓圖。抓不到的也算到了: 那一層不畫, 其他照常 */
+  const load = (names: string[]) => Promise.all(names.map(f => asked[f] ??= (async () => {
+    const im = new Image(); im.src = `${ART}${f}.webp`; try { await im.decode(); art[f] = im; } catch (e) {}
+    settled.add(f); drawn = around = ''; touch();
+  })()));
+  /** 這種燈要用到的圖 */
+  const needs = (l: Light): string[] => l === 'pre' ? [] : l === 'dim' ? (D.mixed ? ['people-dim', 'seats-play'] : ['people-pre', 'seats-pre'])
+    : l === 'studio' ? ['people-dim', 'people-tv', 'seats-play'] : ['people-' + tone('live'), 'people-hot', 'seats-play', narrow.matches && !small.matches ? 'mid-lit' : 'lit', ...(D.complete ? ['live', 'off', 'rig'] : ['shadow']).map(sized)];
+  /** 舞台的圖, 手機有另一張 */
+  const sized = (f: string) => narrow.matches ? f + '-sp' : f;
+  const tone = (l: Light): Tone => l === 'live' ? (D.complete ? 'live' : 'veil') : l === 'pre' ? 'pre' : 'dim';
+  /** 椅子和地板在哪一張圖、從第幾列開始 (地板 164 列, 下面是椅子)。隔著幕和影片照的只有椅子, 地板跟舞台亮的時候共用 */
+  const FLOOR: Partial<Record<Tone, [string, number]>> = { pre: ['seats-pre', 0], dim: ['seats-play', 0], live: ['seats-play', 212], veil: ['seats-play', 212] };
+  const ROWS: Partial<Record<Tone, [string, number]>> = { pre: ['seats-pre', 164], dim: ['seats-play', 164], live: ['seats-play', 376], veil: ['seats-play', 424], tv: ['seats-play', 472] };
+  /** 整首都是現場的歌, 客席暗下來只有開頭等影片的那幾秒: 不另外抓一套, 把開演前的圖壓暗 */
+  function dusk() {
+    const tint = (from: string, to: string, areas: [number, number, number, number, string][]) => {
+      const im = art[from], c = document.createElement('canvas'), g = c.getContext('2d')!; if (!im) return; c.width = im.width; c.height = im.height; g.drawImage(im, 0, 0);
+      g.globalCompositeOperation = 'multiply'; for (const [x, y, w, h, color] of areas) { g.fillStyle = color; g.fillRect(x, y, w, h); }
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); art[to] = c;
+    };
+    tint('people-pre', 'people-dim', [[0, 0, 9999, 9999, '#444e64']]); tint('seats-pre', 'seats-dim', [[0, 0, 2560, 164, '#a1aaae'], [0, 164, 1100, 48, '#4a586e'], [1100, 164, 52, 48, '#a4a8b6']]); FLOOR.dim = ['seats-dim', 0]; ROWS.dim = ['seats-dim', 164];
+  }
+
+  /* ---------- 現在怎麼樣 ---------- */
+  // t 按了播放之後第幾秒 (-1 還沒按); line 唱到第幾句 (-1 沒有); on 最後出聲的那一段是不是現場 (null 還沒有聲音); tLive 第一段現場幾秒出聲; sung 唱過歌詞了沒; end 幾秒唱完
+  const S = { t: -1, line: -1, on: null as 'live' | 'studio' | null, tLive: -1, sung: false, end: -1 }, L = { from: 'pre' as Light, to: 'pre' as Light, since: -99 };
+  let t0 = -1, singing = -1, point = -1;                   // singing 上一次畫的時候唱到誰; point 指到的那個座位
+  const clock = () => t0 < 0 ? -1 : (performance.now() - t0) / 1000;
+  /** 燈一格一格變, 不做平滑的漸層 */
+  const step = (u: number) => still.matches || u >= 1 ? 1 : u <= 0 ? 0 : Math.ceil(u * 5) / 5;
+  /** 照現在的狀況換燈、放幕。要用的圖還沒到就停在現在的樣子, 燈一暗人才不會不見 */
+  function advance() {
+    const t = S.t = clock(), want: Light = t < OFF ? 'pre' : S.end >= 0 ? 'live' : t < GO || !S.on ? 'dim' : S.on;
+    if (want !== L.to) {
+      if (!needs(want).every(f => settled.has(f))) return void load(needs(want));
+      if (want === 'dim' && !D.mixed) dusk(); if (step((t - L.since) / FADE) >= .5) L.from = L.to; L.to = want; L.since = t; root.dataset.light = want;
+    }
+    if (L.to === 'live' && S.on === 'live' && S.tLive < 0 && S.end < 0) { S.tLive = t; reach(); if (!tip.hidden) showTip(point); }      // 大家要站起來了: 按鈕跟著變高, 浮著的那一句往上讓
+  }
+  const touch = () => { advance(); wake(); };
+
+  /* ---------- 座位 ---------- */
+  let W = 0, H = 0, rows: number[] = [], feet: number[] = [], aisles = [0, 0], wings: Spot[] = [];
+  const people: Person[] = D.seats.map((state, i) => {
+    const button = document.createElement('button'), say = document.createElement('span'), ja = document.createElement('span'), kind = D.kinds[i];
+    say.className = 'flp-sr'; ja.lang = 'ja'; ja.textContent = lines[i].ja; say.append(`第 ${i + 1} 句 `, ja, kind && `（${kind}）`);
+    button.type = 'button'; button.dataset.i = String(i); button.dataset.seat = state; button.tabIndex = i ? -1 : 0; button.append(say); if (kind === NO_CUT) button.setAttribute('aria-disabled', 'true');
+    return { r: 0, x: 0, y: 0, who: D.cast[i], side: 1, seed: i * 5 % 7, up: 0, state, tall: state === 'none' ? CHAIR : state === 'other' ? SITTING : D.tall[i], glow: 0, on: -99, off: -99, aim: -99, pose: 'sit', button };
+  });
+  box.append(...people.map(s => s.button));
+  // 站起來的先後: 幾個人先站, 旁邊的人跟著
+  const eager = people.map((_, i) => i).filter(i => people[i].state === 'live').sort((a, b) => noise(a * 7.3 + .5, 1.5, 31) - noise(b * 7.3 + .5, 1.5, 31)).slice(0, Math.max(3, Math.round(n / 9)));
+  people.forEach((s, i) => { s.up = Math.min(...eager.map(f => Math.abs(f - i) * .11 + noise(f * 3.1, .5, 5) * .5)) + noise(i * 5.7 + .5, 2.5, 37) * .28; });
+
+  /** 現在多高: 第一段現場出聲以前大家都坐著, 空椅是椅背的高 */
+  const tallNow = (s: Person) => S.tLive < 0 ? Math.min(s.tall, SITTING) : s.tall;
+  /** 看不見的按鈕跟看得到的人一樣高: 做得比人高, 就會蓋住前一排的椅背, 指到的變成後面那個人 */
+  function reach() {
+    for (const s of people) {
+      const h = tallNow(s);
+      s.button.style.top = `${s.y - h}px`; s.button.style.height = `${h}px`;
+    }
+  }
+  /** 照現在的寬度排座位; 走道外面的人只有輪廓, 不是句子, 讓觀眾席橫跨整個視窗 */
+  function seatAll() {
+    const phone = narrow.matches; rows = rowsOf(n, perRow(W, phone), phone); feet = feetOf(rows, phone); H = heightOf(rows, phone); root.style.setProperty('--seats', H + 'px');
+    const lefts = leftsOf(rows, W); let i = 0;
+    rows.forEach((c, r) => { for (let k = 0; k < c; k++) {
+      const s = people[i++], x = lefts[r] + k * SEAT, mid = x + 12 - W / 2;
+      // glow: 影片的光照到多少, 前排、越靠近影片越亮
+      Object.assign(s, { r, x, y: feet[r], side: mid < -170 ? 0 : mid > 170 ? 2 : 1, glow: phone ? 0 : Math.round(Math.max(0, 1 - Math.abs(mid) / 430) * [.34, .20, .12, .08][Math.min(r, 3)] * 15) / 15 });
+      s.button.style.left = `${x - 1}px`;
+    } });
+    reach();
+    const l = Math.min(...lefts) - 4, right = Math.max(...lefts.map((x, r) => x + rows[r] * SEAT)) + 2; aisles = [l - AISLE, right]; wings = [];
+    if (!phone) rows.forEach((_, r) => { for (const d of [-1, 1]) for (let k = 0, last = -1; ; k++) {
+      const x = d < 0 ? l - AISLE - 4 - (k + 1) * SEAT - r % 2 * 13 : right + AISLE + 4 + k * SEAT + r % 2 * 13; if (x < -SEAT || x > W) break;
+      let who = Math.floor(noise(k * 3.7 + r * 11.3 + .5, d * 5.1 + .5, 71) * 28) % 28; if (who === last) who = (who + 5) % 28; last = who;
+      wings.push({ r, x, y: feet[r], who, side: d < 0 ? 0 : 2, seed: (k * 3 + r) % 7, up: .15 + 1.7 * noise(k / 3.1 + r * 4.3, d * 2 + .5, 53) + .35 * noise(k * 5.7, r + .5, 59) });
+    } });
+    crowd.width = shade.width = W; crowd.height = shade.height = H; drawn = around = '';
+  }
+
+  /* ---------- 觀眾席: 地板、走道、人、椅子畫在同一張 canvas ---------- */
+  type Ctx = CanvasRenderingContext2D;
+  const shade = document.createElement('canvas'), g = crowd.getContext('2d')!, sg = shade.getContext('2d')!; let drawn = '', around = '';      // shade 走道外面的人; drawn、around 上一次畫的是什麼樣子
+  /** 一個人。圖是轉過來存的 (橫的是由上往下), 畫的時候轉回來。sway: 換重心, 椅背以上的身體挪 1 格, 腳不動 */
+  function man(c: Ctx, light: Tone, pose: string, s: Spot, sway = 0) {
+    const im = art['people-' + light] ?? (light === 'tv' || light === 'hot' ? null : art['people-pre']); if (!im) return;
+    const P = POSES[light], k = P.indexOf(pose), u = im.width > CH ? (s.side * P.length + (k >= 0 ? k : P.indexOf(pose === 'look' || pose === 'nod' ? 'sit' : 'stand'))) * CH : 0, v = s.who * CW, cut = sway ? CH - 46 : 0;
+    if (cut) { c.setTransform(0, 1, 1, 0, s.x - 6 + sway, s.y - CH); c.drawImage(im, u, v, cut, CW, 0, 0, cut, CW); }
+    c.setTransform(0, 1, 1, 0, s.x - 6, s.y - CH); c.drawImage(im, u + cut, v, CH - cut, CW, cut, 0, CH - cut, CW); c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  /** 從放椅子的那一列拿一塊: 椅子 (七種深淺, 三邊, 有沒有留席的布) 在前面, 1092 是一排兩頭的側板, 1100 是走道 */
+  const piece = (c: Ctx, light: Tone, x: number, w: number, h: number, dx: number, dy: number) => { const at = ROWS[light], im = at && art[at[0]]; if (im) c.drawImage(im, x, at[1], w, h, dx, dy, w, h); };
+  const chair = (c: Ctx, light: Tone, s: Spot, empty = false) => piece(c, light, ((s.side + (empty ? 3 : 0)) * 7 + s.seed) * SEAT, SEAT, CHAIR, s.x, s.y - CHAIR);
+  const side = (c: Ctx, light: Tone, x: number, y: number, right: boolean) => piece(c, light, right ? 1096 : 1092, 4, CHAIR, x, y - CHAIR);
+  function ground(light: Tone) {
+    const at = FLOOR[light], im = at && art[at[0]]; if (!im) return; const sx = (im.width - W) >> 1, top = feet[0] - LIP;
+    g.drawImage(im, sx, at[1], W, top, 0, 0, W, top); for (const y of feet) g.drawImage(im, sx, at[1] + FLAT, W, TREAD, 0, y - LIP, W, TREAD);
+    feet.forEach((y, r) => { const p = (feet[r + 1] ?? y + ROW) - y; for (const j of [0, 1]) for (const x of aisles) g.drawImage(im, 1100, at[1] + 164, AISLE, 40, x, y - LIP + Math.round(j * p / 2), AISLE, 40); });
+  }
+  /** a、b 兩種光疊在一起, b 佔 k; tv 影片的光有多少; lit 照亮哪一張空椅; sway 每個人的重心 */
+  function paint(a: Tone, b: Tone, k: number, tv: number, sway: number[], lit: number) {
+    const both = (f: (l: Tone) => void) => { if (k < 1) f(a); if (k > 0) { g.globalAlpha = k; f(b); } g.globalAlpha = 1; }, play = art['seats-play'], pre = art['seats-pre'];
+    g.globalAlpha = 1; g.clearRect(0, 0, W, H); both(ground); g.globalCompositeOperation = 'lighter';
+    if (play && tv) { g.globalAlpha = tv; g.drawImage(play, 1200, 472, 960, 84, Math.round(W / 2 - 480), 0, 960, 84); g.globalAlpha = 1; }
+    if (pre) for (const y of feet) for (const x of aisles) { g.drawImage(pre, 1190, 164, 38, 11, x, y - 11, 38, 11); g.drawImage(pre, 1152, 164, 38, 11, x + AISLE - 38, y - 11, 38, 11); }      // 走道兩邊的足元燈
+    g.globalCompositeOperation = 'source-over'; if (wings.length) g.drawImage(shade, 0, 0);
+    let i0 = 0; rows.forEach((c, r) => {
+      const R = people.slice(i0, i0 + c), y = feet[r], end = R[c - 1].x + SEAT, me = people[S.line];
+      both(l => R.forEach((s, j) => { if (s.state !== 'none') man(g, l, s.pose, s, sway[i0 + j]); }));
+      if (tv) R.forEach((s, j) => { if (s.state !== 'none' && s.glow && (s.pose === 'sit' || s.pose === 'stand')) { g.globalAlpha = s.glow * tv; man(g, 'tv', s.pose, s, sway[i0 + j]); } });
+      for (const s of R) {                                 // 正在唱的那一個: 現場是舞台的光掃過來, 不是現場的是影片的光照到
+        if (s.state === 'none' || (s !== me && s !== people[point])) continue; g.globalAlpha = s === me ? 1 : .5;
+        if (s.pose === 'look' || s.pose === 'nod') man(g, 'tv', s.pose, s); else if (ARM.includes(s.pose) && (s !== me || (b !== 'dim' && k === 1))) man(g, 'hot', s.pose, s);
+      }
+      g.globalAlpha = 1; both(l => R.forEach(s => chair(g, l, s, s.state === 'none')));
+      if (tv) for (const s of R) if (s.glow) { g.globalAlpha = s.glow * tv; chair(g, 'tv', s, s.state === 'none'); }
+      if (R.includes(me) && (me.pose === 'look' || me.pose === 'nod')) { g.globalAlpha = .4; chair(g, 'tv', me); }
+      g.globalAlpha = 1; both(l => { side(g, l, R[0].x - 4, y, false); side(g, l, end - 2, y, true); });
+      for (const [i, alpha] of [[lit, 1], [point === lit ? -1 : point, .6]]) { const s = people[i]; if (play && s?.r === r && s.state === 'none') { g.globalAlpha = alpha; g.drawImage(play, 1160, 424, 34, CHAIR, s.x - 4, y - CHAIR, 34, CHAIR); } }
+      g.globalAlpha = 1; g.fillStyle = '#e8d9a8'; for (const x of [R[0].x - 5, end + 2]) g.fillRect(x, y - 8, 2, 2); i0 += c;
+    });
+  }
+  /** 走道外面的人: 用同一套圖畫好再整個壓暗, 越靠邊越暗 */
+  function paintWings(light: Tone, P: string[]) {
+    sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, W, H);
+    rows.forEach((_, r) => { const R = wings.map((s, k) => ({ s, k })).filter(q => q.s.r === r); R.forEach(q => man(sg, light, P[q.k], q.s)); R.forEach(q => chair(sg, light, q.s));
+      for (const left of [true, false]) { const s = R.find(q => (q.s.side === 0) === left)?.s; if (s) side(sg, light, left ? s.x + SEAT - 2 : s.x - 4, s.y, left); } });      // 靠走道的那一個旁邊有側板
+    const d = light === 'pre' ? .70 : .80, f = sg.createLinearGradient(0, 0, W, 0), dark = (v: number) => `rgb(6 6 14 / ${v})`;
+    f.addColorStop(0, dark(d + .12)); f.addColorStop(Math.max(0, aisles[0] / W), dark(d)); f.addColorStop(Math.min(1, (aisles[1] + AISLE) / W), dark(d)); f.addColorStop(1, dark(d + .12));
+    sg.globalCompositeOperation = 'source-atop'; sg.fillStyle = f; sg.fillRect(0, 0, W, H);
+  }
+
+  /** 站起來幾秒了 (−1 還沒) */
+  const risen = (s: Spot) => S.tLive < 0 ? -1 : still.matches ? 9 : S.t - S.tLive - .35 - s.up;
+  const rising = (u: number) => u < 0 ? 'sit' : u < .20 ? 'r1' : u < .40 ? 'r2' : 'r3';
+  /** 唱完的 6 秒: 大家拍手, 有些人兩手舉著 */
+  const cheering = () => S.end >= 0 && S.t - S.end < 6;
+  function poseOf(s: Person, i: number): string {
+    const { t } = S, calm = still.matches, aimed = i === point, u = risen(s);
+    if (s.state === 'none') return ''; if (s.state === 'other' && i === S.line) return calm || (t - s.on) % 1.7 < 1.1 ? 'look' : 'nod';      // 坐著唱到的: 抬頭, 跟著點頭
+    if (s.state === 'other' || u < 0) return aimed ? 'look' : 'sit'; if (u < .56) return rising(u);
+    if (S.end >= 0) return !cheering() ? 'stand' : calm ? 'clap1' : noise(i * 9.1 + .5, 3.5, 73) < .22 ? 'hands' : (t * 4.4 + s.seed * .37) % 1 < .5 ? 'clap1' : 'clap2';
+    if (i === S.line || aimed) { const v = calm ? 9 : t - (i === S.line ? s.on : s.aim); return v < .10 ? 'up1' : v < .25 ? 'up2' : 'hand'; }
+    const v = calm ? 9 : t - s.off; return v < .20 ? 'hand' : v < .37 ? 'up2' : v < .55 ? 'up1' : 'stand';      // 放下比舉起來慢, 而且晚一點才放
+  }
+  /** 站久了換重心: 一次 1 格, 各自錯開。每 0.25 秒才換一次, 不然幾乎每一格都有人在動, 整片要一直重畫 */
+  const swayOf = (s: Person, i: number) => {
+    if (still.matches || S.t < 0 || (s.pose !== 'stand' && s.pose !== 'hands')) return 0;
+    const u = (Math.floor(S.t * 4) / 4 / (6 + 5 * noise(i * 3.3 + .5, .5, 61)) + noise(i * 7.9 + .5, 1.5, 67)) % 1; return u < .17 ? 1 : u > .5 && u < .63 ? -1 : 0;
+  };
+
+  /* ---------- 幕 ---------- */
+  let cloth: Curtain | null = null, hung = '', projected = '';
+  /** 手機: 歌名投在影片上面那一塊幕上。字排在哪裡照瀏覽器排好的, 一個一個描到幕上, 描好才把原本的字藏起來 */
+  function project(on: boolean) {
+    const key = on ? `${cloth!.w} ${cloth!.h}` : ''; if (key === projected) return; projected = key; hung = ''; root.toggleAttribute('data-projected', on); if (!on) return cloth!.project();
+    const o = open.getBoundingClientRect(), box = title.getBoundingClientRect(), r = document.createRange(), marks: [string, number, number, string][] = []; let top = Infinity, low = 0;
+    const walk = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    for (let q = walk.nextNode() as Text | null; q; q = walk.nextNode() as Text | null) { const { font } = getComputedStyle(q.parentElement!); for (let i = 0; i < q.length; i++) {
+      r.setStart(q, i); r.setEnd(q, i + 1); const b = r.getBoundingClientRect(); if (!b.width) continue;
+      const y = Math.round(b.top - o.top); marks.push([q.data[i], Math.round(b.left - o.left), y + b.height / 2 + .5, font]); top = Math.min(top, y); low = Math.max(low, y + b.height);
+    } }
+    cloth!.project(c => { c.textBaseline = 'middle'; for (const [ch, x, y, font] of marks) { c.font = font; c.fillText(ch, x, y); } }, [Math.round(box.left - o.left) - 6, Math.round(top - 14), Math.round(box.right - o.left) + 6, Math.round(low + 14)]);
+  }
+  /** 現在的幕。k = 這次換燈換到幾成 */
+  function drape(k: number) {
+    const falling = D.complete && S.tLive >= 0, u = S.t - S.tLive, gone = falling && (still.matches || u > DROP_TIME);
+    // 歌名: 開演前一直在, 按了播放以後留到唱第一句、第一段現場或播完
+    const name = !falling && (S.t < OFF || (S.on !== 'live' && S.line < 0 && !S.sung && S.end < 0)); root.toggleAttribute('data-title', name);
+    const state = gone ? 'open' : falling ? 'falling' : 'closed'; if (root.dataset.curtain !== state) root.dataset.curtain = state; if (gone) { cloth = null; return; }
+    const { width, height } = open.getBoundingClientRect(), w = Math.round(width), h = Math.round(height);
+    if (cloth?.w !== w || cloth.h !== h) { cloth = new Curtain($<HTMLCanvasElement>('.hl-cloth'), w, h); hung = projected = ''; }
+    if (falling) return cloth.drop(u);
+    const words = name && narrow.matches && fonts, shadow = art[sized('shadow')] as HTMLImageElement | undefined; project(words);
+    if (shadow && shaded !== cloth) { shaded = cloth; cloth.backlight(shadow); hung = ''; }
+    const light = { front: S.t < OFF ? 1 : L.to === 'live' ? .22 : name ? .36 : .26, back: D.complete ? 0 : L.to === 'live' ? k : L.from === 'live' ? 1 - k : 0, title: words ? .93 : 0 }, key = JSON.stringify(light);
+    if (key !== hung) { hung = key; cloth.light(light); }
+  }
+  let shaded: Curtain | null = null, fonts = false;          // shaded 哪一塊幕已經有影子; fonts 歌名的字型到了沒
+  // 等畫面上用到的那幾份到齊就好。用 fonts.load() 的話, 同一個名字的全站大檔 (113 KB) 也會一起抓
+  title.getBoundingClientRect(); document.fonts.ready.then(() => { fonts = true; touch(); });
+
+  /* ---------- 畫 ---------- */
+  function render() {
+    advance(); const { t } = S; if (!W) return;
+    if (S.line !== singing) { for (const [i, key] of [[singing, 'off'], [S.line, 'on']] as const) if (people[i]) people[i][key] = t; people[singing]?.button.removeAttribute('aria-current'); people[S.line]?.button.setAttribute('aria-current', 'true'); singing = S.line; }
+    const k = step((t - L.since) / FADE); drape(k);
+    people.forEach((s, i) => { s.pose = poseOf(s, i); }); const sway = people.map(swayOf), a = tone(L.from), b = tone(L.to), mix = a === b ? 1 : k, tv = (L.to === 'studio' ? k : 0) + (L.from === 'studio' ? 1 - k : 0), lit = people[S.line]?.state === 'none' && t >= GO ? S.line : -1;
+    const P = wings.map((s, i) => { const u = risen(s); return u < .56 ? rising(u) : cheering() && !still.matches && noise(i * 9.1 + .5, 4.5, 79) < .22 ? 'hands' : 'stand'; }), most = mix >= .5 ? b : a;
+    const outer = most + P, key = [a, b, mix, tv, lit, S.line, point, people.map(s => s.pose), sway, outer].join('|'); if (key === drawn) return;
+    if (outer !== around) { around = outer; if (wings.length) paintWings(most, P); } drawn = key; paint(a, b, mix, tv, sway, lit);
+  }
+
+  /* 有東西要動才畫: 燈在換、幕在落的時候每一格都畫, 其他一秒 20 次; 7 秒沒有新的事 (暫停了) 就停。分頁不在畫面上、廳捲出畫面也停, 回來再補畫 */
+  let raf = 0, nap = 0, until = 0, seen = true;
+  function wake() { until = performance.now() + 7000; if (!raf && !nap && seen && !document.hidden) raf = requestAnimationFrame(frame); }
+  function frame() {
+    raf = 0; render(); if (t0 < 0 || !seen || document.hidden || performance.now() > until) return;
+    if (S.t - L.since < FADE || root.dataset.curtain === 'falling') raf = requestAnimationFrame(frame); else nap = window.setTimeout(() => { nap = 0; raf = requestAnimationFrame(frame); }, 40);
+  }
+  new IntersectionObserver(es => { seen = es.at(-1)!.isIntersecting; if (seen) wake(); }).observe(back); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+
+  /* ---------- 指到座位: 浮出那一句 ---------- */
+  const tip = document.createElement('div'); tip.className = 'hl-tip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true'); box.append(tip);
+  let touched = false, armed = -1;                         // touched 上一次是不是用手指點的; armed 手指點過一下的那個座位
+  /** 指到的那一個有反應: 站著的舉手, 坐著的抬頭, 空椅的布亮起來 */
+  function aim(i: number) {
+    if (i === point) return; const was = people[point], t = clock(); if (was && point !== S.line) was.off = t - (t - was.aim < .25 ? .37 : .20);      // 還沒舉到頂就移開的直接放下
+    point = i; if (people[i]) { people[i].aim = t; load(['people-tv', 'seats-play']); } wake();
+  }
+  function showTip(i: number) {
+    const s = people[i], { ja, zh } = lines[i], kind = D.kinds[i], line = document.createElement('div'), more = document.createElement('span'), tag = document.createElement('em'); aim(i);
+    line.lang = 'ja'; line.append(...phrases(i)); tag.textContent = kind; if (kind) more.append(tag); if (zh && zh !== ja) more.append(zh); tip.replaceChildren(line, ...(more.hasChildNodes() ? [more] : []));
+    tip.hidden = false; tip.dataset.seat = s.state; tip.style.cssText = 'left:0;top:0';
+    const w = tip.offsetWidth, h = tip.offsetHeight, head = s.y - (s.state === 'live' && S.tLive >= 0 ? RAISED : tallNow(s));      // 站著的被指到會舉手: 從手算起
+    const x = Math.round(Math.max(12, Math.min(W - 12 - w, s.x + 12 - w / 2))), y = tipTop(s, head, h);
+    tip.style.cssText = `left:${x}px;top:${y}px;--x:${s.x + 10 - x}px;--h:${Math.max(0, head - 2 - y - h)}px`;
+  }
+  /** 浮出來的框放多高: 在頭上面, 用一條線連到那個人。
+   *  電腦上不蓋住控制列: 第一排緊貼著控制列, 一律移到舞台前緣上面 (樂手那裡, 碰不到影片); 其他排頭上放不下的也是。
+   *  頁面往下捲, 上面的位置被頁首蓋住了, 就放在腳下 */
+  function tipTop(s: Person, head: number, h: number) {
+    let y = head - 8 - h;
+    if (!narrow.matches) {
+      const under = Math.max(y, -2);                         // 控制列的下緣在 -6
+      y = s.r > 0 && under + h < head ? under : -54 - h;
+    }
+    const hidden = box.getBoundingClientRect().top + y < (document.querySelector('.sh-hd')?.getBoundingClientRect().bottom ?? 0);
+    return hidden ? s.y + 8 : y;
+  }
+  const hideTip = () => { tip.hidden = true; armed = -1; aim(-1); };
+  const seatAt = (e: Event) => { const b = (e.target as Element).closest?.<HTMLElement>('.hl-seats > button'); return b ? +b.dataset.i! : -1; };
+  box.addEventListener('pointerover', e => { const i = seatAt(e); if (e.pointerType !== 'touch' && i >= 0) showTip(i); });
+  box.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hideTip(); });
+  addEventListener('pointerdown', e => { touched = e.pointerType === 'touch'; if (seatAt(e) < 0 && !tip.hidden) hideTip(); });
+  box.addEventListener('focusin', e => { const i = seatAt(e); if (!touched && i >= 0) showTip(i); }); box.addEventListener('focusout', () => { if (!touched) hideTip(); });
+  box.addEventListener('click', e => {
+    const i = seatAt(e); if (i < 0) return; if (touched && armed !== i) { armed = i; return showTip(i); }                 // 手機: 第一下看是哪一句, 第二下才播
+    root.dispatchEvent(new CustomEvent('flp:goto', { detail: i })); hideTip();
+  });
+  /* 鍵盤: 整個觀眾席只佔一個 Tab 的位置, 進來以後用方向鍵換座位 (左右是前後句, 上下是前後排), Enter 從那一句播 */
+  addEventListener('keydown', () => { touched = false; }, true);
+  box.addEventListener('keydown', e => {
+    const i = seatAt(e), s = people[i]; if (!s) return; if (e.key === 'Escape') return hideTip();
+    // 前後排差半個座位, 斜的兩個一樣近: 往下挑左邊、往上挑右邊, 往下再往上才會回到原本那個
+    const gap = (q: Person) => Math.abs(q.x - s.x), near = (r: number) => people.reduce((m, q, j) => q.r === r && (m < 0 || gap(q) < gap(people[m]) + (r < s.r ? 1 : 0)) ? j : m, -1);
+    const to = e.key === 'ArrowLeft' ? i - 1 : e.key === 'ArrowRight' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key === 'ArrowUp' ? near(s.r - 1) : e.key === 'ArrowDown' ? near(s.r + 1) : null;
+    if (to === null) return; e.preventDefault(); if (people[to]) { s.button.tabIndex = -1; people[to].button.tabIndex = 0; people[to].button.focus(); }
+  });
+
+  /* ---------- 播放器 ---------- */
+  /** 第一次按播放: 之後要用的圖開始抓; 頁面往下捲, 舞台的上緣貼齊頁首, 多出來的位置給觀眾席。
+   *  視窗太矮、控制列還沒露出來就再多捲一點, 最多捲到螢幕離頁首 12。頁首放不下歌名的寬度, 歌名只在指令列上: 控制列看得到就不捲。手機不捲 */
+  let begun = false;
+  function begin() {
+    if (begun) return; begun = true; load(needs('dim')); load(needs('live')).then(() => { root.setAttribute('data-on', ''); if (D.complete && !still.matches) cloth?.ready(); }); if (D.mixed) load(needs('studio')); if (narrow.matches) return;
+    const at = (e: Element) => e.getBoundingClientRect(), head = at(document.querySelector('.sh-hd') ?? document.createElement('i')).height, named = document.querySelector('.sh-dock')?.getClientRects().length;
+    const y = Math.max(named ? Math.min(at(box).bottom - innerHeight, at(back).top - head) : 0, Math.min(at($('.flp-ctl')).bottom + 8 - innerHeight, at(stage).top - head - 12)); if (y > 1) scrollBy({ top: y, behavior: still.matches ? 'instant' : 'smooth' });
+  }
+  new MutationObserver(begin).observe(start, { attributes: true, attributeFilter: ['aria-busy', 'hidden'] });
+  // 換到某一段不等於出聲了: 網路慢的時候影片會轉圈好幾秒。時間軸上那條線真的往右走 (連兩次), 燈和幕才跟著換
+  let next: 'live' | 'studio' | null = null, x = NaN, moved = 0;
+  root.addEventListener('flp:seg', e => {
+    const { gap, live, fill, line } = (e as CustomEvent<{ gap: boolean; live: boolean; fill?: string; line?: number }>).detail;
+    begin(); if (t0 < 0) t0 = performance.now(); if (S.end >= 0) { S.end = -1; S.on = 'live'; } x = NaN; moved = 0; next = live ? 'live' : 'studio';
+    if (fill) S.line = -1; else if (gap) { S.line = line!; S.sung = true; S.on = next; next = null; } touch();            // 沒有任何版本的那一段不會另外報句子
+  });
+  root.addEventListener('flp:line', e => { const l = (e as CustomEvent<number>).detail; if (l === S.line) return; S.line = l; if (l >= 0) S.sung = true; wake(); });
+  root.addEventListener('flp:end', () => { S.line = -1; next = null; S.end = clock(); touch(); });
+  new MutationObserver(() => {
+    const at = parseFloat(track.querySelector<HTMLElement>('.flp-head')?.style.left ?? ''); if (at > x) { moved++; wake(); } else if (at < x) moved = 0; x = at;
+    if (next && moved > 1) { S.on = next; next = null; touch(); }
+  }).observe(track, { subtree: true, attributes: true, attributeFilter: ['style'] });
+
+  /* ---------- 版面 ---------- */
+  // 清單上面、下面還有的那一邊淡出
+  const list = $('[data-list]'), edges = () => { list.classList.toggle('up', list.scrollTop > 3); list.classList.toggle('down', list.scrollTop + list.clientHeight < list.scrollHeight - 3); };
+  list.addEventListener('scroll', edges, { passive: true }); new ResizeObserver(edges).observe(list);
+  // 手機左下角的 N247i 鈕: 底下是影片的時候先滑開 (跟往下捲的時候同一個動作), 捲過去再回來。那顆鈕要等搜尋的索引到了才會出現
+  function keepClear() {
+    const pill = document.querySelector('.sh-cli'); if (!pill) return false; let eye: IntersectionObserver | undefined;
+    const look = () => {
+      eye?.disconnect(); const b = pill.getBoundingClientRect(); if (!b.width) return;
+      eye = new IntersectionObserver(es => document.documentElement.classList.toggle('hl-under', es.at(-1)!.isIntersecting), { rootMargin: `${-Math.round(b.top)}px ${Math.round(b.right) - innerWidth}px ${Math.round(b.bottom) - innerHeight}px ${-Math.round(b.left)}px` }); eye.observe(stage);
+    };
+    addEventListener('resize', look); look(); return true;
+  }
+  if (!keepClear()) { const mo = new MutationObserver(() => { if (keepClear()) mo.disconnect(); }); mo.observe(document.body, { childList: true }); }
+  let queued = 0, was = '';
+  const fit = () => {
+    queued = 0; const w = back.clientWidth, key = `${w} ${narrow.matches} ${small.matches} ${open.clientHeight}`; if (w < 200 || key === was) return; was = key;      // 視窗縮到看不見的時候不重排
+    if (begun) load(needs('live')); W = w; hideTip(); seatAll(); render();
+  };
+  new ResizeObserver(() => { queued ||= requestAnimationFrame(fit); }).observe(back);
+  load(['people-pre', 'seats-pre']); fit();
+}

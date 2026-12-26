@@ -8,6 +8,7 @@
  * 用法: <PageHero slot="hero" planet="earth" title="日文歌翻譯" desc="…" chips={[['51/51', '已翻譯']]} />
  * variant: page (預設) / tool (收成一條, 工具頁) / song (封面 + 資訊, 背景是封面馬賽克)
  * compact: 內容才是主角的頁 (完整 Live 播放) 標題區壓矮, 一打開就看得到內容; 其他頁保留大的星空跟行星
+ * line: 再收成一行, 只剩提示列、資訊和動作, 沒有行星 (播放頁: 歌名在舞台上, 樣式在 HallStage.astro)。標題和說明還在, 給讀螢幕的人。
  * 標題區的寬度每一頁都跟頁首一樣 (樣式固定), width 只有播放器頁的 stage 有作用 (頁首跟著變寬)。
  * orb={false} 不畫行星, 改用 slot="aside" 放自己的東西 (Live 頁的雷達)。
  */
@@ -30,12 +31,13 @@ interface Props {
   coverTransition?: string;            // 跟列表頁縮圖同名, 換頁時封面接續
   orb?: boolean;
   compact?: boolean;
+  line?: boolean;
   tags?: string[];                       // 一格一格的標籤 (例如作品的技術棧), 排在資訊那行下面
 }
 
 const {
   planet, title, titleLang, desc, cmd = 'cat README', chips = [], actions = [], tags = [],
-  variant = 'page', width = 'wide', cover, coverAlt = '', coverTransition, orb = true, compact = false,
+  variant = 'page', width = 'wide', cover, coverAlt = '', coverTransition, compact = false, line = false, orb = !line,
 } = Astro.props;
 const p = PLANETS[planet];
 const navPath = NAV_GROUPS.flatMap(g => g.items).find(it => it.planet === planet)?.path;
@@ -55,7 +57,7 @@ const acts = actions.toSorted((a, b) => Number(!!b.primary) - Number(!!a.primary
 ---
 
 <section
-  class={`sh-hero sh-hero--${variant}${compact ? ' sh-hero--compact' : ''}`}
+  class={`sh-hero sh-hero--${variant}${compact ? ' sh-hero--compact' : ''}${line ? ' sh-hero--line' : ''}`}
   aria-labelledby={isSong ? 'songTitle' : 'sh-title'}
   data-sh-hero
   data-planet={planet}

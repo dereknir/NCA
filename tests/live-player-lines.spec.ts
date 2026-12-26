@@ -233,7 +233,7 @@ const fakeApi = (report: string) => `window.YT = { Player: function (el, o) {
 async function cold(page: Page, x: Spot, report: string, s: number) {
   await open(page, x.path);
   await page.route('https://www.youtube.com/iframe_api*', r => r.fulfill({ contentType: 'text/javascript', body: fakeApi(report) }));
-  await page.locator('h1').click();                        // 這一頁點過東西了, 播放器載好就直接播, 不用再按一次
+  await page.locator('.flp-osd').click();                  // 這一頁點過東西了, 播放器載好就直接播, 不用再按一次
   await go(page, x.l);
   await expect.poll(() => page.evaluate(() => !!(window as any).YT?.Player)).toBe(true);
   await run(page, s);
