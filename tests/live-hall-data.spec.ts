@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { basePlan, summary, type FLSong } from '../src/lib/fullLive';
+import { basePlan, KIND, summary, type FLSong } from '../src/lib/fullLive';
 import { liveLines, partialSongs, planOf, playable, usable, type PLExtra, type PLSong } from '../src/lib/partialLive';
 import { hallRows, needText, type HallRow, type Seat } from '../src/lib/liveHall';
 
-// 座位表 (src/lib/liveHall.ts): 一首歌一排, 一句一個座位, 分成完整 Live 和留席兩區。
+// 座位表 (src/lib/liveHall.ts): 一首歌一排, 一句一個座位, 分成完整 Live 和留席兩邊。
 // 短片越審越多, 空椅會變少、歌會搬到完整 Live: 這裡不寫死哪一首、幾句, 數字都跟另一條路算出來的比;
-// 規則本身 (空椅寫哪一句、怎麼排) 另外用假歌驗, 不靠今天的資料
+// 規則本身 (哪些句子站著、坐著、空著, 怎麼排) 另外用假歌驗, 不靠今天的資料
 const J = (p: string) => JSON.parse(readFileSync(p, 'utf-8'));
 const songs = J('src/data/full_live.json').songs as FLSong[];
 const extra = J('src/data/partial_live.json').songs as Record<string, PLExtra>;
@@ -53,15 +53,15 @@ test('完整 Live 和留席不重複, 合起來不漏; 沒列的歌一句現場�
   expect(left.filter(s => complete.includes(s.id))).toEqual([]);
 });
 
-test('順序: 完整 Live 跟清單頁一樣; 留席差得少的在前, 一樣多就看現場的比例', () => {
+test('順序: 兩邊都照句數由少到多, 一樣多照 id; 清單頁照這個順序', () => {
+  for (const list of [hall.full, hall.partial]) list.slice(1).forEach((r, i) => {
+    const p = list[i], at = `${p.song.id} → ${r.song.id}`;
+    expect(r.seats.length, at).toBeGreaterThanOrEqual(p.seats.length);
+    if (r.seats.length === p.seats.length) expect(r.song.id > p.song.id, at).toBe(true);
+  });
   const html = readFileSync('dist/live/full/index.html', 'utf-8');
   const shown = [...new Set([...html.matchAll(/href="\/live\/full\/([^"/]+)\/"/g)].map(m => m[1]))];
-  expect(ids(hall.full)).toEqual(shown);
-  hall.partial.slice(1).forEach((r, i) => {
-    const p = hall.partial[i], at = `${p.song.id} → ${r.song.id}`;
-    expect(r.need, at).toBeGreaterThanOrEqual(p.need);
-    if (r.need === p.need) expect(count(r, 'live') / r.seats.length, at).toBeLessThanOrEqual(count(p, 'live') / p.seats.length);
-  });
+  expect(shown).toEqual(ids(hall.full));
 });
 
 test('連結: 完整 Live 和能播的留席連到播放頁, 其他連到歌詞頁, 每一頁都在', () => {
@@ -77,17 +77,15 @@ test('連結: 完整 Live 和能播的留席連到播放頁, 其他連到歌詞�
   }
 });
 
-test('空椅: 連在一起的算一段, 段落不重疊、不漏, 寫的是那一段裡的句子', () => {
+test('坐著的那幾句知道播的是哪一種影片, 其他句沒有', () => {
   for (const r of rows) {
-    const inside = r.empty.flatMap(e => Array.from({ length: e.to - e.from + 1 }, (_, d) => e.from + d));
-    expect(inside, r.song.id).toEqual(r.seats.flatMap((s, l) => s === 'none' ? [l] : []));
-    r.empty.slice(1).forEach((e, i) => expect(e.from, `${r.song.id} 兩段應該併成一段`).toBeGreaterThan(r.empty[i].to + 1));
-    for (const e of r.empty) {
-      const more = e.text.endsWith('…'), text = more ? e.text.slice(0, -1) : e.text;
-      const at = r.song.lines.findIndex((l, i) => i >= e.from && i <= e.to && l.ja === text);
-      expect(at, `${r.song.id} ${e.text}`).toBeGreaterThanOrEqual(e.from);
-      expect(more, `${r.song.id} ${e.text} 後面還有句子才加「…」`).toBe(at < e.to);
-    }
+    expect(r.kinds, r.song.id).toHaveLength(r.seats.length);
+    r.seats.forEach((seat, l) => {
+      const at = `${r.song.id} 第 ${l + 1} 句`;
+      if (seat !== 'other') return expect(r.kinds[l], at).toBeUndefined();
+      const g = planOf(r.song).find(g => !g.gap && l >= g.from && l <= g.to), v = g && !g.gap ? g.v : '';
+      expect(r.kinds[l], at).toBe(KIND[r.song.shorts.find(s => s.v === v)!.type] ?? '其他版本');
+    });
   }
 });
 
@@ -111,42 +109,35 @@ function fake(id: string, ja: string[], live: [number, number][], other: [number
   return { id, title: id, lines: ja.map(t => ({ ja: t, zh: '' })), L: ja.map(() => 4), shorts: [...live.map(short(true)), ...other.map(short(false))] };
 }
 const words = (n: number) => Array.from({ length: n }, (_, i) => `第${i + 1}句`);
-const texts = (r?: HallRow) => r?.empty.map(e => [e.from, e.to, e.text]);
+/** 座位寫成一串字: l 站著、o 坐著、n 空椅 */
+const state = (r?: HallRow) => r?.seats.map(s => s[0]).join('');
 
-test('規則: 空椅寫第一句, 後面還有才加「…」; 有 MV 沒有現場的句子在留席也是空椅', () => {
+test('規則: 有 MV 沒有現場的句子, 在留席也是空椅', () => {
   const { full, partial } = hallRows([fake('a', words(10), [[0, 1], [3, 5]], [[6, 7]])], {});
   expect(full).toEqual([]);
-  expect(partial[0].seats.map(s => s[0]).join('')).toBe('llnlllnnnn');
-  expect(texts(partial[0])).toEqual([[2, 2, '第3句'], [6, 9, '第7句…']]);
+  expect(state(partial[0])).toBe('llnlllnnnn');
   expect(partial[0].href).toBe('/translations/a/');
 });
 
 test('規則: 補到短片空椅就變少, 每一句都有了就搬到完整 Live', () => {
   const before = fake('a', words(10), [[0, 1], [3, 5]]), after = fake('a', words(10), [[0, 1], [3, 5], [6, 9]]);
-  expect(texts(hallRows([before], {}).partial[0])).toEqual([[2, 2, '第3句'], [6, 9, '第7句…']]);
-  expect(texts(hallRows([after], {}).partial[0])).toEqual([[2, 2, '第3句']]);
+  expect(state(hallRows([before], {}).partial[0])).toBe('llnlllnnnn');
+  expect(state(hallRows([after], {}).partial[0])).toBe('llnlllllll');
   const done = hallRows([fake('a', words(10), [[0, 1], [3, 9]], [[2, 2]])], {});
   expect(done.partial).toEqual([]);
-  expect(done.full[0].seats.map(s => s[0]).join('')).toBe('llolllllll');
-  expect(done.full[0]).toMatchObject({ complete: true, playable: true, need: 0, href: '/live/full/a/', empty: [] });
+  expect(state(done.full[0])).toBe('llolllllll');
+  expect(done.full[0].kinds.map(k => k ?? '-').join('')).toBe('--MV-------');
+  expect(done.full[0]).toMatchObject({ complete: true, playable: true, need: 0, href: '/live/full/a/' });
   expect(done.full[0].label).toBe('a，10 句都有影片，9 句是現場');
 });
 
-test('規則: 一首裡指定要寫的句子, 在空椅裡才用; 補到短片之後照一般的寫法', () => {
-  const id = 'nishina-glory', line = '素知らぬ顔して花は揺れ', ja = words(12); ja[5] = line;
-  expect(texts(hallRows([fake(id, ja, [[0, 1], [9, 9]])], {}).partial[0])).toEqual([[2, 8, `${line}…`], [10, 11, '第11句…']]);
-  expect(texts(hallRows([fake(id, ja, [[0, 1], [6, 9]])], {}).partial[0])).toEqual([[2, 5, line], [10, 11, '第11句…']]);
-  expect(texts(hallRows([fake(id, ja, [[0, 1], [5, 9]])], {}).partial[0])).toEqual([[2, 4, '第3句…'], [10, 11, '第11句…']]);
-  expect(texts(hallRows([fake('b', ja, [[0, 1], [9, 9]])], {}).partial[0])![0]).toEqual([2, 8, '第3句…']);
-});
-
-test('規則: 差得少的在前, 一樣多就看現場的比例, 一句現場都沒有的不列', () => {
-  const list = [fake('far', words(24), [[0, 1]]), fake('mv', words(8), [], [[0, 7]]), fake('low', words(10), [[0, 5]]), fake('high', words(10), [[0, 7]])];
-  const { full, partial } = hallRows(list, {});
+test('規則: 句數少的在前, 一樣多照 id, 跟還差幾則無關; 一句現場都沒有的不列', () => {
+  const { full, partial } = hallRows([fake('long', words(24), [[0, 22]]), fake('mv', words(8), [], [[0, 7]]), fake('b', words(10), [[0, 8]]), fake('a', words(10), [[0, 1]])], {});
   expect(full).toEqual([]);
-  expect(ids(partial)).toEqual(['high', 'low', 'far']);
-  expect(partial[0].need).toBe(partial[1].need);
-  expect(partial[2].need).toBeGreaterThan(partial[1].need);
+  expect(ids(partial)).toEqual(['a', 'b', 'long']);
+  expect(partial[0].need).toBeGreaterThan(partial[2].need);
+  const done = hallRows([fake('long', words(12), [[0, 11]]), fake('b', words(10), [[0, 9]]), fake('a', words(10), [[0, 9]])], {});
+  expect([ids(done.full), done.partial]).toEqual([['a', 'b', 'long'], []]);
 });
 
 test('多審一支短片 (真的資料加一支): 那首搬到完整 Live, 其他歌不受影響', () => {
@@ -154,7 +145,7 @@ test('多審一支短片 (真的資料加一支): 那首搬到完整 Live, 其�
     const am = r.song.lines.map((_, l): [number, number] => [l, 1 + l * 4]), end = 1 + am.length * 4;
     const more = songs.map(s => s.id === r.song.id ? { ...s, shorts: [...s.shorts, { v: 'new', title: '', views: 0, dur: end + 5, live: true, type: 'live', am, end }] } : s);
     const next = hallRows(more, extra), moved = next.full.find(x => x.song.id === r.song.id);
-    expect(moved?.empty, r.song.id).toEqual([]);
+    expect(moved?.seats.includes('none'), r.song.id).toBe(false);
     expect(ids(next.partial), r.song.id).toEqual(ids(hall.partial).filter(id => id !== r.song.id));
     expect(ids(next.full).filter(id => id !== r.song.id), r.song.id).toEqual(ids(hall.full));
   }
@@ -162,7 +153,9 @@ test('多審一支短片 (真的資料加一支): 那首搬到完整 Live, 其�
 
 test('接法過期的歌 (補到錄音室版唱的句子) 照樣能播, 座位照當場排的', () => {
   for (const r of hall.partial.filter(r => r.playable)) {
-    const s = songs.find(x => x.id === r.song.id)!, a = r.seats.indexOf('none'), b = r.empty[0].to;
+    const s = songs.find(x => x.id === r.song.id)!, a = r.seats.indexOf('none');
+    let b = a;
+    while (r.seats[b + 1] === 'none') b++;                   // 第一段連著的空椅
     const am = Array.from({ length: b - a + 1 }, (_, d): [number, number] => [a + d, 1 + d * 4]), end = 1 + am.length * 4;
     const next = hallRows([{ ...s, shorts: [...s.shorts, { v: 'new', title: '', views: 0, dur: end + 5, live: true, type: 'live', am, end }] }], extra);
     const row = [...next.full, ...next.partial][0];

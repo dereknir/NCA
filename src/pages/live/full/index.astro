@@ -6,15 +6,12 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHero from '../../../components/PageHero.astro';
 import { getCollection } from 'astro:content';
-import data from '../../../data/full_live.json';
-import { summary, type FLSong } from '../../../lib/fullLive';
+import { summary } from '../../../lib/fullLive';
+import { hallRows } from '../../../lib/liveHall';
 import { coverAt } from '../../../lib/covers';
 
 const covers = Object.fromEntries((await getCollection('translations')).map(t => [t.id, t.data]));
-const songs = (data.songs as FLSong[])
-  .map(song => ({ song, sum: summary(song), meta: covers[song.id] }))
-  .filter(x => x.sum.complete)
-  .sort((a, b) => b.sum.liveShorts - a.sum.liveShorts);
+const songs = hallRows().full.map(({ song }) => ({ song, sum: summary(song), meta: covers[song.id] }));
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 ---
 
