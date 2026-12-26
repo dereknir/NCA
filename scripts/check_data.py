@@ -11,6 +11,7 @@ check_data.py — 主要資料檔的結構檢查 (不加任何依賴, CI 經由 
   data/nishina_shorts.json      shorts id 是 YouTube id、不重複
   src/data/setlists.json        meta 的巡演數 / 曲數對得上、曲序連續、對到的歌 id 存在 (date 只檢查是字串)
   src/data/full_live.json       歌 id 存在、有歌詞行
+  src/data/partial_live.json    歌 id 存在、at (每句在錄音室版第幾秒開始唱) 一句一個
   src/data/shorts_by_song.json  歌 id 存在、videoId 合法
   annotation/shorts_anchors.json  status 合法、songId 存在 (或 __ 開頭的花絮分類)、
                                   時間點 ≥0 且指到存在的歌詞行
@@ -109,7 +110,8 @@ def check_setlists(r: Report, songs: dict[str, int]):
             r.check(m is None or m in songs, f'{f}: {name} 第 {x.get("index")} 首對到不存在的歌: {m}')
 
 
-def check_full_live(r: Report, songs: dict[str, int]):
+def check_full_live(r: Report, songs: dict[str, int]) -> dict[str, int]:
+    """回傳 {歌 id: 句數}, 給留席的檢查用"""
     f = 'src/data/full_live.json'
     d = load(f)
     seen: set[str] = set()
@@ -120,6 +122,17 @@ def check_full_live(r: Report, songs: dict[str, int]):
         r.check(isinstance(s.get('lines'), list) and len(s['lines']) > 0, f'{f}: {sid} 沒有歌詞行')
         r.check(isinstance(s.get('shorts'), list), f'{f}: {sid} 沒有 shorts 陣列')
         seen.add(sid)
+    return {s['id']: len(s['lines']) for s in d.get('songs', []) if s.get('id') and isinstance(s.get('lines'), list)}
+
+
+def check_partial_live(r: Report, lines: dict[str, int]):
+    """留席的錄音室版照 at 一句一句對歌詞: 多一句、少一句, 後面整首都會對錯"""
+    f = 'src/data/partial_live.json'
+    for sid, x in load(f).get('songs', {}).items():
+        if not r.check(sid in lines, f'{f}: full_live.json 沒有這首歌: {sid}'):
+            continue
+        at = x.get('at')
+        r.check(isinstance(at, list) and len(at) == lines[sid], f'{f}: {sid} 的 at 有 {len(at) if isinstance(at, list) else 0} 個, 歌詞有 {lines[sid]} 句')
 
 
 def check_shorts_by_song(r: Report, songs: dict[str, int]):
@@ -196,7 +209,8 @@ def main() -> int:
     songs = check_lyrics(r)
     shorts = check_shorts(r)
     check_setlists(r, songs)
-    check_full_live(r, songs)
+    lines = check_full_live(r, songs)
+    check_partial_live(r, lines)
     check_shorts_by_song(r, songs)
     check_anchors(r, songs)
     themes = check_song_tags(r)
