@@ -1,0 +1,253 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { summary, type FLSong } from '../src/lib/fullLive';
+import { partialSongs, planOf, playable, type PLReal } from '../src/lib/partialLive';
+
+// 完整 Live 和留席的播放器: 標的是不是正在唱的那一句。
+// 用假播放器 (?mock=1)。真的播放器開播時回報的時間會退回來一點 (&rewind=), 標示不能跟著先跳到別句再跳回來。
+// 頁面的時間停住, 由測試往前撥 (run): 機器忙不忙, 換句的時間都一樣。
+// 要測的句子當場照資料挑, 不寫死: 短片越審越多, 排法會變
+test.skip(({ isMobile }) => !!isMobile, '跟版面無關, 桌機測一次');
+test.describe.configure({ timeout: 90_000 });
+
+const J = (f: string) => JSON.parse(readFileSync(f, 'utf-8'));
+const all = J('src/data/full_live.json').songs as FLSong[];
+const songs = [...all.filter(s => summary(s).complete).map(s => ({ dir: 'full', s })),
+  ...partialSongs(all, J('src/data/partial_live.json').songs).filter(playable).map(s => ({ dir: 'partial', s }))];
+const plans = songs.map(({ dir, s }) => ({ path: `/live/${dir}/${s.id}/`, ref: dir === 'partial', segs: planOf(s) }));
+
+// 播放器的規則: 一段的第一句, 湊不齊的歌在唱之前 1.5 秒亮 (之前是 -1), 完整 Live 從段落開頭就亮; 其他句子在唱之前 0.1 秒亮
+const ONSET = .1, LEAD_IN = 1.5;
+const LOAD = .4;            // 假播放器載入多久 (秒)
+/** 一句: 在哪一頁的第 n 段 (g)、影片第幾秒開始唱 (cue)、它前面帶多久音樂 (lead)、同一段的下一句幾時唱 (next) */
+interface Spot { path: string; ref: boolean; n: number; g: PLReal; l: number; cue: number; lead: number; next: number }
+const spots: Spot[] = plans.flatMap(({ path, ref, segs }) => segs.flatMap((g, n) => g.gap || g.fill ? [] : g.cues.map(([l, cue], i) =>
+  ({ path, ref, n, g: g as PLReal, l, cue, lead: cue - g.start, next: g.cues[i + 1]?.[1] ?? Infinity }))));
+const isFirst = (x: Spot) => x.l === x.g.from;
+/** 從這一句開始聽 (flp:goto) 要從影片的第幾秒播 */
+const startOf = (x: Spot) => isFirst(x) ? x.g.start : Math.max(x.g.start, x.cue - ONSET);
+/** 這一段從第 from 秒播下去, 依序亮哪幾句、各在第幾秒亮 */
+function order({ g, ref }: Pick<Spot, 'g' | 'ref'>, from: number) {
+  const a = g.cues.map(([l, c], i) => ({ l, t: i ? c - ONSET : ref ? c - LEAD_IN : -Infinity })), i = a.findLastIndex(x => x.t <= from + 1e-6);
+  return [{ l: i < 0 ? -1 : a[i].l, t: from }, ...a.slice(i + 1)];
+}
+
+type Lit = { l: number; t: number | null };
+type Rec = { lit: Lit[]; said: Lit[]; seg: { seg: number }[] };
+const ready = new WeakSet<Page>();
+/** 開一頁, 時間停在那裡 */
+async function open(page: Page, path: string) {
+  if (ready.has(page)) await page.goto('about:blank');
+  else {
+    ready.add(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/*', r => /^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.request().url()) ? r.continue() : r.abort('blockedbyclient'));
+    // 歌詞欄亮的句子 (lit) 和事件說的句子 (said), 有變就記; l = 第幾句 (-1 = 沒有哪一句), t = 那一刻影片真的播到第幾秒
+    await page.addInitScript(() => {
+      const w = window as any;
+      w.Worker = undefined;                                  // 另外打拍子的那顆不歸這裡的時間管: 拿掉, 改由頁面自己的計時器打
+      // 畫面上那支播到哪 (還沒開始 = null)
+      w.__at = () => { const m = w.__flpMock, s = m?.state(), p = m?.probe()[s.act]; return s && s.k >= 0 && p.on ? p.t : null; };
+      const put = (a: Lit[], l: number) => { if (a.at(-1)?.l !== l) a.push({ l, t: w.__at() }); };
+      w.__rec = { lit: [], said: [], seg: [] };
+      w.__cur = () => +(document.querySelector<HTMLElement>('.flp-ln.cur')?.dataset.l ?? -1);
+      document.addEventListener('DOMContentLoaded', () => {
+        const root = document.querySelector('[data-flp]')!;
+        new MutationObserver(() => put(w.__rec.lit, w.__cur())).observe(root.querySelector('[data-lyr-in]')!, { subtree: true, attributeFilter: ['class'] });
+        root.addEventListener('flp:line', e => put(w.__rec.said, (e as CustomEvent).detail));
+        root.addEventListener('flp:seg', e => w.__rec.seg.push((e as CustomEvent).detail));
+      });
+    });
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 3600_000);
+  }
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+}
+/** 往前走幾秒 */
+const run = (page: Page, s: number) => page.clock.runFor(Math.round(s * 1000));
+/** 從第幾句開始 (flp:goto), 或按一個地方; 之前記的清掉。回傳按下去當下亮著哪一句 (播放器還沒回報任何東西) */
+const go = (page: Page, to: number | string) => page.evaluate(to => {
+  const w = window as any; w.__rec = { lit: [], said: [], seg: [] };
+  if (typeof to === 'number') document.querySelector('[data-flp]')!.dispatchEvent(new CustomEvent('flp:goto', { detail: to }));
+  else document.querySelector<HTMLElement>(to)!.click();
+  w.__rec.lit.unshift({ l: w.__cur(), t: null });
+  return w.__cur() as number;
+}, to);
+const rec = (page: Page) => page.evaluate(() => (window as any).__rec) as Promise<Rec>;
+const seen = (a: Lit[]) => a.map(x => x.l);
+/** 亮的順序就是 want 的順序 (至少走到第 n 個, 沒有往回、沒有多的), 每次換句都準時: 照影片真的播到的地方算, 差不到 off 秒 (沒寫就是 0.1) */
+function inOrder(got: Lit[], want: { l: number; t: number; off?: number }[], n: number, what: string) {
+  expect(seen(got), `${what} 的順序`).toEqual(want.slice(0, Math.max(n, got.length)).map(x => x.l));
+  got.slice(1).forEach((x, i) => {
+    const { t, off = .1 } = want[i + 1];
+    expect(Math.abs(x.t! - t), `${what}: 第 ${x.l + 1} 句在 ${x.t} 秒亮, 應該是 ${t.toFixed(2)} 秒`).toBeLessThan(off);
+  });
+}
+
+// 跳過去之後要盯著看的句子: 每一種各一句, 看到標示換一次為止, 換得快的優先。開頭 1 秒內的不挑 (前面沒有東西可以退)
+const wait = (x: Spot) => (order(x, startOf(x))[1]?.t ?? Infinity) - startOf(x);
+const pick = (ok: (x: Spot) => boolean) => spots.filter(x => Number.isFinite(wait(x)) && startOf(x) > 1 && ok(x)).sort((a, b) => wait(a) - wait(b))[0] as Spot | undefined;
+const STEADY: [string, Spot | undefined][] = [
+  ['下一句來得最快的', pick(x => !isFirst(x))],
+  ['現場段落中間的句子', pick(x => !isFirst(x) && x.g.live && x.next - x.cue > 1.5)],
+  ['錄音室版段落中間的句子', pick(x => !isFirst(x) && !!x.g.studio && x.next - x.cue > 1.5)],
+  ['完整 Live 段落的第一句', pick(x => isFirst(x) && !x.ref)],
+  ['留席段落的第一句, 前面帶一小段音樂', pick(x => isFirst(x) && x.ref && x.lead > 2)],
+];
+
+for (const back of [0, .1, .3, .6]) test(`跳到某一句: 開播時回報的時間${back ? `退回 ${back} 秒` : '很準'}, 標示直接停在那一句, 之後照時間往下`, async ({ page }) => {
+  for (const [name, x] of STEADY) {
+    if (!x) continue;
+    const want = order(x, startOf(x)), what = `${name} (${x.path} 第 ${x.l + 1} 句)`;
+    await open(page, `${x.path}?mock=1&embed=1&rewind=${back}`);
+    expect(await go(page, x.l), `${what}: 一按就亮`).toBe(want[0].l);
+    await run(page, LOAD + back + wait(x) + .3);
+    const r = await rec(page);
+    inOrder(r.lit, want, 2, `${what} 歌詞`); inOrder(r.said, want, 2, `${what} 事件`);
+  }
+});
+
+// 從一段的倒數第三句一路播到下一段的第三句, 中間自己接過去 (最快播完的那一處)。
+// 上一支播到的秒數比新的一段還後面的才挑: 接過去時還照著上一支的時間, 就會先亮到後面的句子
+const across = plans.flatMap(({ path, segs }) => spots.filter(x => x.path === path && !isFirst(x) && x.g.to - x.l === 2).flatMap(x => {
+  const nx = segs[x.n + 1], y = nx && !nx.gap && !nx.fill && nx.cues.length > 3 ? spots.find(y => y.path === path && y.n === x.n + 1) : undefined;
+  return y && x.g.end > y.g.cues[1][1] ? [{ x, y, len: x.g.end - x.cue + y.g.cues[2][1] - y.g.start }] : [];
+})).sort((a, b) => a.len - b.len);
+for (const [how, at] of [['兩段接在一起', across.find(a => !a.y.g.pause)], ['兩段中間空一小拍', across.find(a => a.y.g.pause)]] as const) test(`平常播下去 (${how}): 回報的時間每次都退一點點, 標示照順序一句一句往下, 自己接到下一段也一樣`, async ({ page }) => {
+  test.skip(!at, '沒有這樣的接點');
+  const { x, y, len } = at!, [join, ...rest] = order(y, y.g.start);
+  // 接過去的那一句: 新的一段先出聲才換過去, 事件再晚一拍, 本來就差 0.1 秒左右
+  const want = [...order(x, startOf(x)), { ...join, off: .15 }, ...rest];
+  await open(page, `${x.path}?mock=1&embed=1&rewind=.3`);
+  await go(page, x.l);
+  await run(page, LOAD + len + 1);
+  const r = await rec(page), n = want.findIndex(w => w.l === y.g.cues[2][0]) + 1;
+  expect(r.seg.map(s => s.seg)).toEqual([x.n, y.n]);
+  inOrder(r.lit, want, n, '歌詞'); inOrder(r.said, want, n, '事件');
+});
+
+// 還沒穩定的時候又做別的事: 同一頁裡兩段都有中間的句子可以跳
+const pair = (() => {
+  for (const { path } of plans) {
+    const mid = spots.filter(x => x.path === path && !isFirst(x) && x.cue > 2 && x.next - x.cue > 2 && x.next - x.cue < 5);
+    const a = mid[0], b = mid.find(x => x.n !== a.n);
+    if (b) return { path, a, b };
+  }
+})();
+// 按下去之後過了幾秒: 什麼都還沒回報、只回報了 0、回報了要求的秒數、剛開播 (時間還沒退回來)、剛退回來
+const MOMENTS = [.01, .06, .3, LOAD + .08, LOAD + .3];
+
+test('標示還沒穩定的時候又跳到別句、點時間軸、清單、歌詞: 馬上亮新的, 之前那一句不會再冒出來', async ({ page }) => {
+  test.skip(!pair, '沒有這樣的歌');
+  const { path, a, b } = pair!, first = order(a, a.g.start);
+  await open(page, `${path}?mock=1&rewind=.6`);
+  for (const at of MOMENTS) {
+    const what = `按下去 ${at} 秒之後`;
+    expect(await go(page, a.l), what).toBe(a.l);
+    await run(page, at);
+    expect(await go(page, b.l), `${what}再跳一次`).toBe(b.l);
+    await run(page, LOAD + 1.2);
+    expect(seen((await rec(page)).lit), `${what}再跳一次`).toEqual([b.l]);
+    // 時間軸 / 清單 / 歌詞都是從段落開頭播
+    const to = ['.flp-seg', '.flp-it', '.flp-ln'][MOMENTS.indexOf(at) % 3];
+    await go(page, b.l);
+    await run(page, at);
+    expect(await go(page, `${to}[data-${to === '.flp-ln' ? 'n' : 'i'}="${a.n}"]`), `${what}點 ${to}`).toBe(first[0].l);
+    await run(page, LOAD + 1.2);
+    inOrder((await rec(page)).lit, first, 1, `${what}點 ${to}`);
+  }
+});
+
+test('標示還沒穩定的時候暫停再播: 停在同一句, 繼續之後下一句照時間亮', async ({ page }) => {
+  test.skip(!pair, '沒有這樣的歌');
+  const { path, a } = pair!, want = order(a, startOf(a)), play = page.locator('[data-play]');
+  for (const at of MOMENTS) {
+    const what = `按下去 ${at} 秒之後暫停`;
+    await open(page, `${path}?mock=1&rewind=.6`);
+    await go(page, a.l);
+    await run(page, at);
+    await play.click();
+    await expect(play, what).toHaveText('▶ 繼續');
+    await run(page, 1);
+    expect(seen((await rec(page)).lit), what).toEqual([a.l]);
+    await play.click();
+    await run(page, LOAD + .6 + wait(a) + .5);
+    const r = await rec(page);
+    inOrder(r.lit, want, 2, what); inOrder(r.said, want, 2, `${what}, 事件`);
+  }
+});
+
+/** 現在標的那一句 = 影片真的播到的那一句。回傳 [標的, 播到第幾秒] */
+async function onTime(page: Page, x: Spot) {
+  const [cur, t] = await page.evaluate(() => [(window as any).__cur(), (window as any).__at()] as [number, number]);
+  expect([order(x, t - .1)[0].l, order(x, t + .1)[0].l], `真的播到 ${t} 秒`).toContain(cur);
+  return [cur, t];
+}
+
+test('剛開播頁面就卡住兩秒多: 一恢復就標到真的播到的那一句', async ({ page }) => {
+  const x = spots.find(x => !isFirst(x) && x.cue > 2 && x.next - x.cue > 1 && x.next - x.cue < 2);
+  test.skip(!x, '沒有這樣的句子');
+  await open(page, `${x!.path}?mock=1&embed=1`);
+  await go(page, x!.l);
+  await run(page, LOAD + .001);
+  await page.clock.fastForward(2400);                       // 時間一下子過去, 到期的計時器只各跑一次
+  await run(page, .05);
+  const [cur] = await onTime(page, x!);
+  expect(cur).toBeGreaterThan(x!.l);
+});
+
+// 影片沒有從要求的地方開始 (從影片開頭播, 或差了好幾秒): 真的播到哪就標到哪, 不會一直停在要去的那一句
+for (const [q, how] of [['&from0', '從影片開頭播'], ['&rewind=6', '早了 6 秒']]) test(`影片沒有從要求的地方開始 (${how}): 標示會跟到真的播到的地方`, async ({ page }) => {
+  const x = spots.find(x => x.l - x.g.from >= 3 && x.cue - x.g.start > 10);
+  test.skip(!x, '沒有夠長的段落');
+  await open(page, `${x!.path}?mock=1&embed=1${q}`);
+  expect(await go(page, x!.l)).toBe(x!.l);
+  await run(page, LOAD + 2);
+  const [cur, t] = await onTime(page, x!);
+  expect(t).toBeLessThan(x!.cue - 3);
+  expect(cur).toBeLessThan(x!.l);
+});
+
+// 真的播放器要按了才載 (?mock=1 走不到那條路): 用假的 iframe_api, 照開播時可能回報的順序演。
+// ms = 載入之後幾毫秒, at = 要求的秒數; 回 [狀態, 時間], [] = 還讀不到。沒有新的回報時, 它自己最多往前估 1 秒
+const REPORTS: Record<string, string> = {
+  '先回報 0, 再回報要求的秒數, 開播之後退回來': 'ms < 40 ? [] : ms < 180 ? [3, 0] : ms < 450 ? [-1, at] : ms < 900 ? [1, at + (ms - 450) / 1000] : [1, at - .3 + (ms - 900) / 1000]',
+  '先回報這支播放器上一次播到哪裡': 'ms < 40 ? [] : ms < 1200 ? [1, at + 60 + Math.min(1, ms / 1000)] : ms < 1350 ? [-1, 0] : [1, at + (ms - 1350) / 1000]',
+  '回報播放中了, 時間還停在 0': 'ms < 40 ? [] : ms < 900 ? [1, 0] : [1, at + (ms - 900) / 1000]',
+  '緩衝的時候先回報 0, 再回報前面的地方': 'ms < 40 ? [] : ms < 180 ? [3, 0] : ms < 700 ? [3, at - 4] : [1, at + (ms - 700) / 1000]',
+};
+const fakeApi = (report: string) => `window.YT = { Player: function (el, o) {
+  const f = document.createElement('iframe'); el.replaceWith(f); let at = 0, t0 = 0;
+  const now = () => { const ms = performance.now() - t0; return t0 ? ${report} : []; };
+  this.loadVideoById = a => { at = a.startSeconds || 0; t0 = performance.now(); };
+  this.playVideo = this.pauseVideo = this.seekTo = this.mute = this.unMute = this.setVolume = this.destroy = () => {};
+  this.getPlayerState = () => now()[0]; this.getCurrentTime = () => now()[1]; this.getDuration = () => 6000; this.getIframe = () => f;
+  setTimeout(() => o.events.onReady({ target: this }), 50);
+} }; window.onYouTubeIframeAPIReady?.();`;
+/** 開頁 (播放器照 report 回報), 還沒載播放器就指定從第 l 句開始, 然後走幾秒 */
+async function cold(page: Page, x: Spot, report: string, s: number) {
+  await open(page, x.path);
+  await page.route('https://www.youtube.com/iframe_api*', r => r.fulfill({ contentType: 'text/javascript', body: fakeApi(report) }));
+  await page.locator('h1').click();                        // 這一頁點過東西了, 播放器載好就直接播, 不用再按一次
+  await go(page, x.l);
+  await expect.poll(() => page.evaluate(() => !!(window as any).YT?.Player)).toBe(true);
+  await run(page, s);
+  return rec(page);
+}
+// 同一頁跳兩次, 不同段的優先
+const twice = plans.map(({ path }) => {
+  const a = spots.filter(x => x.path === path && !isFirst(x) && x.cue > 6 && x.next - x.cue > 2.6 && Number.isFinite(x.next));
+  return [a[0], a.findLast(x => x.n !== a[0].n) ?? a[1]];
+}).find(a => a[1]);
+for (const [name, report] of Object.entries(REPORTS)) test(`播放器開播時${name}: 標示一直停在指定的那一句, 不會跳到別段`, async ({ page }) => {
+  test.skip(!twice, '沒有這樣的句子');
+  const [x, y] = twice!, check = (r: Rec, { n, l }: Spot, what: string) => {
+    expect(r.seg.map(s => s.seg), `${what}: 段落`).toEqual([n]);
+    expect(seen(r.lit).filter((l, i) => i || l >= 0), `${what}: 歌詞`).toEqual([l]);      // 播放器載好之前歌詞還沒有亮
+    expect(seen(r.said), `${what}: 事件`).toEqual([l]);
+  };
+  check(await cold(page, x, report, 3), x, `${x.path} 第 ${x.l + 1} 句`);
+  await go(page, y.l);
+  await run(page, 3);
+  check(await rec(page), y, `再跳到第 ${y.l + 1} 句`);
+});

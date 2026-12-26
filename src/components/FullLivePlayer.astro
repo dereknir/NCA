@@ -11,7 +11,9 @@
  * 放在裡面的東西 (slot) 跟舞台、歌詞、清單排在同一個格線裡。
  * 對外的事件都在 [data-flp] 這個元素上, 段落和句子從 0 起算:
  *   flp:seg  換到某一段 { seg, gap, fill, line }: gap = 沒有影片可以播 (line = 空著的那一句), fill = 補的前奏 / 間奏 / 尾奏
- *   flp:line 唱到第幾句 (播放中每一拍都發); -1 = 這一段還沒唱到第一句 (湊不齊的歌才有)。gap 和 fill 的段落不發
+ *   flp:line 唱到第幾句 (播放中每一拍都發); -1 = 這一段還沒唱到第一句 (湊不齊的歌才有)。gap 和 fill 的段落不發。
+ *            跳到某一句, 影片還在緩衝就開始發, 直接是那一句 (它前面還有音樂的先是 -1); 同一段裡只往後換,
+ *            播放器回報的時間忽前忽後的那一點點已經濾掉
  *   flp:cut  一段播到切點 { seg, at, end }
  *   flp:end  整首播完
  *   收 flp:goto (第幾句): 從那一句開始播; 網址帶 #L12 (第 12 句, 這裡從 1 起算) 是按播放時從那一句開始
@@ -293,6 +295,8 @@ const VOL_STEPS = 10;
   const COLORS = ['#ff8c69', '#5ca8ff', '#e8c94a', '#46be6e', '#c86ef0', '#60e0d2', '#f064a0', '#ffb347'];
   const FILL_C = '#7d89a8';   // 補的前奏 / 間奏 / 尾奏: 不佔段落顏色 (= --sh-ink3)
   const LEAD_IN = 1.5;        // 第一句開始前這麼久 (秒) 才亮
+  const ONSET = 0.1;          // 其他句子在起音前這麼久 (秒) 亮; 從那一句開始聽也是從這裡播
+  const BACK = 1.2;           // 播放器回報的時間倒退這麼多 (秒) 以內都是它估得太快, 歌詞不跟著往回跳 (見 follow())
   const STUDIO_C = '#b6c2e0'; // 錄音室版唱的段落 (湊不齊的歌才有): 灰的, 跟現場的彩色分得開 (= --sh-ink2)
   const LEAD = 2.5;       // 下一段提早幾秒在背景載入, 載好後停在切入點等
   const XF = 0.12;        // 換段時兩段最多重疊 (交叉淡化) 幾秒 — 只用新段第一句前的換氣, 起音貼著切入點的段不重疊
@@ -310,12 +314,15 @@ const VOL_STEPS = 10;
 
   /* ---------- 自動測試用的假播放器 (?mock=1) ----------
    * 照真的 YouTube IFrame API 的行為做, 不然測不出問題:
-   *   load* 一呼叫, getCurrentTime() / getPlayerState() 先變 undefined (widget 清空快取), 0.4 秒後才開播; 剛載入時下的暫停壓不住
+   *   load* 一呼叫, getCurrentTime() / getPlayerState() 先變 undefined (widget 清空快取), 接著回報佔位的 0 (長度也是 0),
+   *   影片資訊到了才回報 startSeconds, 0.4 秒後才開播; 剛載入時下的暫停壓不住
    *   從暫停 playVideo(): 聲音 10 ms 就出來, 但 0.27 秒後才回報 1 (Chrome 等第一個 timeupdate), 這段 getCurrentTime() 停住
    *   unMute() 會把音量拉到至少 5
    * &speed=N 快轉 / &fail=<videoId> 載入 0.3 秒後 onError / &fastresume 恢復播放馬上回報 1 (Firefox) / &load=<ms> 載入多久
    * &short=<秒> 影片實際比資料的 dur 短 / &loopend 片尾自己跳回開頭 (嵌入的 Shorts, 不報 ENDED) / &nodur getDuration() 讀不到
    * &stuck=<videoId> 載入後一直停在 -1、也不報錯
+   * &rewind=<秒> 開播時先回報要求的秒數、下一次回報才退回真的播到的地方 (少這麼多秒); 之後時間也都估得快一點, 每次回報退一點點
+   * &from0 不理 startSeconds, 一律從影片開頭播
    * &ios 音量鎖住 + 同時只准一支有聲音 (iPhone) / &block 沒在點擊裡碰過的播放器不准有聲播放 (Safari)
    * window.__flpMock.probe() 讀得到每支「真正」播到哪、實際音量多少 */
   type Mock = Player & { probe(): { v: string; t: number; on: boolean; vol: number } };
@@ -325,7 +332,8 @@ const VOL_STEPS = 10;
                       ev: { error(p: Player): void; blocked(p: Player): void }): Mock {
     const now = () => performance.now(), wait = (f: () => void, ms: number) => window.setTimeout(f, ms / SPEED);
     let vid = '', pos = 0, at = 0, on = false, vol = 100, muted = false, unlocked = false, loading = 0, reports: number[] = [];
-    let info: { st?: number; ct?: number; at?: number } = {};
+    let info: { st?: number; ct?: number; at?: number } = {}, known = false;      // known = 影片資訊到了沒 (之前的時間和長度都是 0)
+    const REWIND = +(Q.get('rewind') || 0), EST = REWIND ? 1.2 : 1;               // EST = 兩次回報中間的時間往前估多快
     el.style.cssText = 'width:100%;height:100%;background:#111 center/cover';
     el.tabIndex = -1;                                     // 點得到、拿得到焦點 (= 使用者點進 YouTube 播放器)
     const len = () => durOf(vid) - +(Q.get('short') || 0), LOOP = Q.has('loopend');
@@ -347,15 +355,18 @@ const VOL_STEPS = 10;
     const api: Mock = {
       loadVideoById({ videoId, startSeconds }) {
         touch(); hush(); clearTimeout(loading);
-        vid = videoId; pos = startSeconds || 0; on = false; info = {};
+        vid = videoId; pos = startSeconds || 0; on = false; info = {}; known = false;
         el.style.backgroundImage = `url(https://i.ytimg.com/vi/${vid}/hqdefault.jpg)`;
-        tell(-1, 30);
+        const ms = +(Q.get('load') || 400);
+        reports.push(wait(() => { info = { st: -1, ct: 0, at: now() }; }, Math.min(30, ms / 4)), wait(() => { known = true; }, Math.min(150, ms / 2)));
+        tell(-1, Math.min(150, ms / 2));
         if (Q.get('stuck') === videoId) { loading = -1; return; }   // 一直卡在 -1, 也不報錯
         loading = wait(() => {
           loading = 0;
           if (!muted && locked()) return ev.blocked(api);
-          on = true; at = now(); info = { st: 1, ct: pos, at: now() }; solo();
-        }, +(Q.get('load') || 400));
+          if (Q.has('from0')) pos = 0;
+          on = true; at = now(); info = { st: 1, ct: pos, at: now() }; pos = Math.max(0, pos - REWIND); solo();
+        }, ms);
         if (Q.get('fail') === videoId) wait(() => ev.error(api), 300);
       },
       playVideo() {
@@ -367,9 +378,9 @@ const VOL_STEPS = 10;
       },
       pauseVideo() { touch(); if (on) halt(); },
       seekTo(s) { touch(); pos = s; at = now() + (on ? 10 / SPEED : 0); tell(on ? 1 : info.st == null || info.st === -1 ? -1 : 2, 10); },
-      getCurrentTime: () => info.ct == null ? undefined : info.ct + (info.st === 1 ? Math.min(1, (now() - info.at!) / 1000 * SPEED) : 0),
+      getCurrentTime: () => info.ct == null ? undefined : info.ct + (info.st === 1 ? Math.min(1, (now() - info.at!) / 1000 * SPEED * EST) : 0),
       getPlayerState: () => info.st,
-      getDuration: () => vid && !Q.has('nodur') ? len() : undefined,
+      getDuration: () => vid && !Q.has('nodur') ? (known ? len() : 0) : undefined,
       mute() { touch(); muted = true; },
       unMute() {
         touch(); muted = false; vol = Math.max(5, vol);
@@ -432,6 +443,8 @@ const VOL_STEPS = 10;
     let curLim = Infinity;                                 // 這段已經開始淡出時, 對準的淡完時間 (上一拍算的; 還沒在淡 = Infinity)
     let paused = false, lost = false, tapped = false, gate: number | null = null, gateFix = false, seen = { t: NaN, at: 0 };
     let gapT0 = 0, gapAt = 0, durs: number[] = [], curLine = -2, vol = -1;
+    // lyrT = 歌詞走到這支影片的第幾秒 (見 follow()); aim = 剛叫它從 lyrT 開始, 還沒播到那裡; aimT = 這之後它回報播放中的時間, 最早是第幾秒
+    let lyrT = 0, aim = false, aimT = Infinity;
     let players: Player[] = [], isReady = MOCK;
     // 使用者調的音量 (0〜VOL_STEPS 格) / 靜音: 程式裡的音量 (vol、淡入淡出) 都照 0〜100 算, 真的設給播放器時才乘上它。
     // iPhone 不能用 JS 調音量, 只剩靜音 (音量格藏起來); 靜音用 mute(), 所以兩種都靜得下來
@@ -775,6 +788,30 @@ const VOL_STEPS = 10;
       });
     }
 
+    /** 這一段播到第 t 秒是哪一句; 沒有歌詞可以亮的時候 (補的段落, 或是湊不齊的歌還在前奏 / 間奏) 停在前後兩句中間 */
+    function lineOf(s: RealSeg, t: number): number {
+      if (s.fill || (ref && s.cues.length && t < s.cues[0][1] - LEAD_IN)) return s.from - .5;
+      let l = s.from;
+      for (const [line, ct] of s.cues) if (t >= ct - ONSET) l = line;
+      return l;
+    }
+    /** 播放器回報現在是第 t 秒 (狀態 st): 歌詞跟著走。不能直接照它標, 會先亮前一句再跳回來:
+     *  叫它從某一秒開始之後, 它會先回報 0; 開播的時候先回報要求的秒數、自己往前估, 聲音沒跟上就退回來 (估的最多 1 秒);
+     *  平常播每 0.25 秒回報一次, 也常常退個幾十毫秒。
+     *  → 還沒播到要去的地方就先停在要去的那一句, 播起來之後只往前走; 退超過 BACK 秒才是真的到了別的地方 */
+    function follow(t: number, st: number | undefined) {
+      if (aim) {
+        if (st !== 1) return;
+        aimT = Math.min(aimT, t);
+        // 從叫它去那裡到現在, 最遠只會播到 most。不在這中間的 = 它上一次播到哪, 或是影片沒有照要求的秒數開始;
+        // 後面這種往前播了 1.5 秒就不等了, 播到哪標到哪
+        const most = lyrT + (performance.now() - movedAt[act]) / 1000 * SPEED + BACK;
+        if ((t < lyrT - BACK || t > most) && t - aimT < 1.5) return;
+        aim = false;
+      }
+      lyrT = t < lyrT - BACK ? t : Math.max(lyrT, t);
+    }
+
     /* ---------- 播放流程 ----------
      * 換段 (像現場切鏡頭, 聲音不能斷):
      *   1. 這段結束前 LEAD 秒, 下一段在另一個播放器背景靜音載入; 播起來就暫停、倒回切入點等 (parked)
@@ -792,7 +829,7 @@ const VOL_STEPS = 10;
       pre = null; showPl(-1); nosig.classList.remove('on');
     }
 
-    /** 畫面 / 狀態切到第 n 段 (聲音由呼叫的地方負責) */
+    /** 畫面 / 狀態切到第 n 段 (聲音由呼叫的地方負責; 歌詞停在 lyrT 那一秒, 先設好) */
     function show(n: number) {
       const s = segs[n];
       k = n; seen = { t: NaN, at: performance.now() }; tapped = false; curLim = Infinity;
@@ -815,6 +852,7 @@ const VOL_STEPS = 10;
         nosig.classList.remove('on');
         showPl(act);
       }
+      curLine = s.gap ? s.from : lineOf(s, lyrT);          // 不等播放器回報, 馬上亮要去的那一句
       mark(n);
       root.dispatchEvent(new CustomEvent('flp:seg', { detail: { seg: n, gap: !!s.gap, fill, line: s.gap ? s.from : undefined } }));
     }
@@ -835,6 +873,7 @@ const VOL_STEPS = 10;
       const stuck = usePre && !pre!.fired && !pre!.parked && !!pre!.blocked;   // 預載時就被擋、到現在都沒播起來
       const nextAct = usePre ? pre!.p : (prevAct + 1) % 2, p = players[nextAct];
       lastT[nextAct] = NaN;
+      aim = !usePre || !(pre!.fired || pre!.parked); aimT = Infinity;         // 停在切入點等的那支不用等: 一按就從那裡播
       if (!usePre) {
         kick[nextAct] = null;
         splice(n, 0);                                      // 不是接著上一段進來的 (手動跳段 / 預載沒用上): 從排定的切入點開始
@@ -853,7 +892,7 @@ const VOL_STEPS = 10;
         setVol(p, vol = 0); p.playVideo(); gate = s.start; gateFix = false; kick[nextAct] = null;
       }
       if (nextAct !== prevAct) { players[prevAct].pauseVideo(); kick[prevAct] = null; }
-      act = nextAct; pre = null;
+      act = nextAct; pre = null; lyrT = at ?? s.start;
       show(n);
       // 計時器自己切過來的: 不用等看門狗 12 秒, 它不會自己動, 馬上請使用者點一下 (點擊裡的播放會解鎖)。
       // 使用者自己點過來的 (下一段 / 時間軸 / 清單 / 歌詞 / 切點前暫停再繼續) 不用: 上面那個 playVideo() 就在他的點擊裡, 會播; 真的還是不動有看門狗
@@ -864,7 +903,7 @@ const VOL_STEPS = 10;
     function commit() {
       const n = pre!.n, np = pre!.p, ns = segs[n] as RealSeg, pre0vol = pre!.vol ?? 0;
       out = { p: act, end: pre!.oe ?? clip(act, segs[k] as RealSeg).end, v: vol < 0 ? 100 : vol, x: ns.xf != null ? Math.max(0.03, ns.xf) : XF };
-      act = np; pre = null;
+      act = np; pre = null; lyrT = ns.start; aim = false;
       setVol(players[np], vol = Math.max(pre0vol, level(fadeIn(ns, (pos(np) ?? ns.start) + ahead))));
       fadeOut();                                           // 上一段這一拍也要照斜線降, 不要停一拍
       show(n);
@@ -1005,8 +1044,11 @@ const VOL_STEPS = 10;
         if (into >= s.len - LEAD) preroll(k + 1);
         if (into >= s.len) return go(k + 1);
       } else {
-        const p = players[act], t = pos(act), st = p.getPlayerState();
+        const p = players[act], st = p.getPlayerState();
+        let t = pos(act);
         if (t == null || !Number.isFinite(t)) return;     // 剛 loadVideoById: widget 先把狀態清空, iframe 回報前讀不到時間
+        follow(t, st);
+        if (aim) t = Math.min(t, lyrT);                   // 還沒播到要去的地方: 回報的可能是它上一次播到哪, 照著算會以為這段已經播完
         // 影片自己跳回開頭 (嵌入的 Shorts 片尾會循環, 不報 ENDED): 當成播完。只看播放中的時間, 剛 load / seek 完的不算
         // (Firefox 會先讀到上一支的舊時間, 再掉回真的位置)
         const lt = lastT[act];
@@ -1033,15 +1075,9 @@ const VOL_STEPS = 10;
           if (t >= gate - 0.01) { hear(p); gate = null; vol = -1; }
           else if (st === 1 && t < gate - 1 && !gateFix) { gateFix = true; seek(act, gate); }   // 還是從 0 播起了: 拉回切入點一次
         }
-        // 補的段落: 沒有歌詞, 停在前後兩句中間。湊不齊的歌, 一段的前面可能帶著前奏 / 間奏: 還沒唱到第一句也一樣
-        const early = !!ref && !s.fill && s.cues.length > 0 && t < s.cues[0][1] - LEAD_IN;
-        if (s.fill || early) { setLine(s.from - .5); if (early) root.dispatchEvent(new CustomEvent('flp:line', { detail: -1 })); }
-        else {
-          let l = s.from;
-          for (const [line, ct] of s.cues) if (t >= ct - .1) l = line;
-          setLine(l);
-          root.dispatchEvent(new CustomEvent('flp:line', { detail: l }));
-        }
+        const l = lineOf(s, lyrT);
+        setLine(l);
+        if (!s.fill) root.dispatchEvent(new CustomEvent('flp:line', { detail: l < s.from ? -1 : l }));
         const c = clip(act, s);                            // 切點用影片實際長度封頂
         if (t >= c.end - LEAD) preroll(k + 1, s.end - c.end);
         const nx = segs[k + 1], mine = !!pre && pre.n === k + 1 && !!nx && !nx.gap;
@@ -1140,12 +1176,12 @@ const VOL_STEPS = 10;
       go(n, true, at);
       unlock(act);
     }
-    /** 第 l 句在哪一段、從影片的第幾秒開始聽: 段落的第一句 = 段落開頭; 其他 = 那一句亮起的時間 (起音前 0.1 秒), 再早會先閃到前一句 */
+    /** 第 l 句在哪一段、從影片的第幾秒開始聽: 段落的第一句 = 段落開頭; 其他 = 那一句亮起的時間, 再早會先閃到前一句 */
     function lineAt(l: number): [number, number | undefined] | null {
       const n = segs.findIndex(s => !s.gap && !s.fill && s.from <= l && l <= s.to), s = segs[n];
       if (!s || s.gap) return null;
       const cue = s.cues.find(c => c[0] === l);
-      return [n, l === s.from || !cue ? undefined : Math.max(s.start, cue[1] - .1)];
+      return [n, l === s.from || !cue ? undefined : Math.max(s.start, cue[1] - ONSET)];
     }
     root.addEventListener('flp:goto', e => { const a = lineAt((e as CustomEvent<number>).detail); if (a) jump(...a); });
     startBtn.addEventListener('click', () => startBtn.dataset.resume ? setPaused(false) : jump(want ?? 0, wantAt));
