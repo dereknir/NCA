@@ -146,11 +146,13 @@
     const c = document.createElement('canvas');
     bg.append(c);
     // 寬固定 320 格, 高照 hero 比例算 — 手機 hero 又窄又高, 固定 120 會把星星拉成直線
-    const W = c.width = 320, H = c.height = Math.max(60, Math.round(W * (bg.clientHeight || 120) / (bg.clientWidth || W)));
+    // 收成一行的 (播放頁) 又寬又矮, 照同一個算法星星會被壓成一條橫線: 改成一格 2 px
+    const bw = bg.clientWidth || 320, bh = bg.clientHeight || 120, line = bg.closest('.sh-hero--line') && bh / bw < .18;
+    const W = c.width = line ? Math.round(bw / 2) : 320, H = c.height = line ? Math.round(bh / 2) : Math.max(60, Math.round(W * bh / bw));
     const g = c.getContext('2d');
     let s = (seed * 9301 | 0) % 2147483646 + 1;
     const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-    const st = Array.from({ length: Math.round(90 * H / 120) }, () => ({ x: r() * W | 0, y: r() * H | 0, p: r() * 6.28, b: r() < .15 }));
+    const st = Array.from({ length: line ? 32 : Math.round(90 * H / 120) }, () => ({ x: r() * W | 0, y: r() * H | 0, p: r() * 6.28, b: r() < .15 }));
     const draw = t => {
       g.clearRect(0, 0, W, H);
       for (const p of st) {

@@ -602,6 +602,18 @@ for (const [width, height] of [[1638, 768], [1440, 900], [1280, 740], [1366, 657
   }
 });
 
+// 頁首收成一行以後又寬又矮: 星空的格子要是方的, 不然星星會被壓成一條一條的橫線
+test('頁首那一行的星星是方的', async ({ page, isMobile }) => {
+  for (const [width, height] of isMobile ? [[320, 568], [390, 844], [430, 932], [600, 900]] : [[820, 1180], [1024, 768], [1638, 768], [2560, 1440]]) {
+    await page.setViewportSize({ width, height });
+    await open(page, all[0], { still: true });
+    const sky = page.locator('.sh-hero-bg canvas');
+    await expect(sky).toHaveCount(1);
+    const wide = await sky.evaluate((c: HTMLCanvasElement) => { const b = c.getBoundingClientRect(); return (b.width / c.width) / (b.height / c.height); });
+    expect(Math.abs(wide - 1), `${width} 寬: 一格的寬是高的 ${wide.toFixed(2)} 倍`).toBeLessThan(.15);
+  }
+});
+
 // 按了播放, 右邊那一面的歌名收起來; 指令列捲上去的話要由頁首接著寫, 頁首放不下歌名的寬度就不捲
 for (const [width, height] of [[1638, 768], [2560, 1440], [820, 1180]]) test(`按播放之後還看得到歌名 (${width}×${height})`, async ({ page, isMobile }) => {
   test.skip(!!isMobile, '電腦的大小');
