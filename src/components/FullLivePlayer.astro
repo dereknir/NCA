@@ -193,7 +193,7 @@ const VOL_STEPS = 10;
   .flp-fill:hover { opacity: 1; }
   .flp-kind { font-style: normal; color: #0a0a15; background: var(--sh-ink2); padding: 0 6px; letter-spacing: .04em; }
 
-  .flp-list { height: var(--flp-h); overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-left: 2px; }
+  .flp-list { position: relative; height: var(--flp-h); overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-left: 2px; }
   .flp-it { display: grid; grid-template-columns: 54px 1fr; gap: 10px; padding: 8px; border: 2px solid transparent; background: rgb(15 15 29 / .7);
     cursor: pointer; text-align: left; color: var(--sh-ink2); font: 12px/1.5 var(--sh-px); position: relative; }
   .flp-it::before { content: ''; position: absolute; left: -2px; top: -2px; bottom: -2px; width: 4px; background: var(--c); }
@@ -217,7 +217,7 @@ const VOL_STEPS = 10;
   .flp-track { position: relative; display: flex; gap: 3px; height: 48px; }
   /* 最窄 24px: 手機上短的段落 (MC、轉場) 也點得到; 320 寬塞 11 段時讓一點, 不擠出軌道 */
   /* 最窄的格子: 手機上有唱歌的每一格至少 24px (--n 格; 補的 --f 格各留 3px + 間隔), 再窄的螢幕就平均分 */
-  .flp-seg { position: relative; flex: var(--w) 1 0; min-width: min(24px, calc((100vw - 32px - (var(--n, 11) + var(--f, 0) - 1) * 3px - var(--f, 0) * 3px) / var(--n, 11))); background: #111 center / cover no-repeat; cursor: pointer; overflow: hidden; border: 0; padding: 0; }
+  .flp-seg { position: relative; flex: var(--w) 1 0; min-width: min(24px, calc((100% - (var(--n, 11) + var(--f, 0) - 1) * 3px - var(--f, 0) * 3px) / var(--n, 11))); background: #111 center / cover no-repeat; cursor: pointer; overflow: hidden; border: 0; padding: 0; }
   .flp-seg.is-fill { min-width: 3px; background: #141a2c; }   /* 補的段落: 沒有縮圖的素色格 */
   .flp-seg.is-fill::after { opacity: .7; }
   .flp-seg::after { content: attr(data-n); position: absolute; left: 6px; top: 4px; font: 12px var(--sh-px); color: #fff; text-shadow: 1px 1px 0 #000; }
@@ -306,6 +306,7 @@ const VOL_STEPS = 10;
   const HOLD = 1.2;       // 時間到了下一段還沒準備好: 目前這段最多再多播幾秒等它 (只在 seg.safe 以內, 不會播到下一句)
   const FADE = 0.12;      // 段落淡入 / 淡出幾秒 (切點都在換氣處, 只修掉喀一聲)
   const FADE_END = 2;     // 整首最後一段最多淡出幾秒 (只淡人聲唱完後的尾巴, 見 seg.sung)
+  const STILL = matchMedia('(prefers-reduced-motion: reduce)');
   const hex2rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const esc = (s: string) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -771,7 +772,9 @@ const VOL_STEPS = 10;
     function mark(n: number) {
       root.querySelectorAll('.flp-seg').forEach((e, i) => { e.classList.toggle('cur', i === n); e.classList.toggle('done', i < n); });
       root.querySelectorAll('.flp-it').forEach((e, i) => { e.classList.toggle('cur', i === n); e.classList.toggle('done', i < n); });
-      root.querySelector('.flp-it.cur')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      // 播到的那一段停在清單中間。只捲清單自己: 用 scrollIntoView 的話, 往下捲著看別的地方的時候, 每換一段整頁都會被捲回來
+      const it = root.querySelector<HTMLElement>('.flp-it.cur');
+      if (it) list.scrollTo({ top: it.offsetTop - (list.clientHeight - it.offsetHeight) / 2, behavior: STILL.matches ? 'instant' : 'smooth' });
       const l = curLine; curLine = -2; setLine(l);
     }
 
@@ -1163,6 +1166,9 @@ const VOL_STEPS = 10;
       rate = want; tw?.postMessage(rate); beat();
     }
     beat();
+
+    // 歌詞那一欄的高度變了 (視窗大小變了、上面的東西收起來了): 唱到的那句重新停在中間
+    new ResizeObserver(() => { const l = curLine; curLine = -2; setLine(l); }).observe(lyr);
 
     // 流量統計: 有開播、沒暫停、YouTube 回報播放中、分頁看得到, 才算聽了一秒; 聽滿第 n 分鐘記一筆 listen-<歌>-<n>
     // (湊不齊的歌開頭是 partial, 不混進完整 Live 的收聽時間)。
