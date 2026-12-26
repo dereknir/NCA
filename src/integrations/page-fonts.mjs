@@ -291,13 +291,39 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
 }
 
 /**
- * @param {{ pages: string[], pageField?: Record<string, string>, pixelSkip?: string[], pixelData?: string[] }} opts
- *   pages = dist 底下的資料夾 (例 'year'), 底下每個 index.html 都切粉圓小檔
+ * 滑過去才浮出來的字 (清單頁的歌詞): 字在另外抓的 json 裡, 頁面上沒有。收進那頁的小檔的話一開頁就多抓一百 KB, 不收的話為了一句歌詞要抓兩個全站大檔 (226 KB)。
+ * 所以另外切一份、宣告成自己的 family 名 (樣式裡排在 PX-JA / PX-ZH 前面), 真的畫到才會抓。切不成就沒有這個宣告, 照舊用大檔。
+ * @typedef {{ pages: string[], data: string[], faces: { family: string, from: string, text: (json: any) => string }[] }} Later
+ * @param {string} root dist @param {Later[]} list @param {any} logger @param {ReturnType<typeof createSubsetCache>} cache
+ */
+async function laterFonts(root, list, logger, cache) {
+  for (const { pages, data, faces } of list) try {
+    const json = await Promise.all(data.map(async f => JSON.parse(await readFile(join(root, f), 'utf-8'))));
+    const css = [];
+    for (const { family, from, text } of faces) {
+      const src = await readFile(join('public', /** @type {{ url: string }} */ (PX_FACES.find(f => f.family === from)).url)), cps = await coverage(src);
+      const mine = [...new Set([...json.map(text).join('')].map(c => /** @type {number} */ (c.codePointAt(0))))].filter(c => cps.has(c));
+      const buf = await cache.get(src, mine), name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
+      await writeFile(join(root, 'fonts', 'pixel', 'page', name), buf);
+      css.push(`@font-face { font-family: '${family}'; src: url('/fonts/pixel/page/${name}') format('woff2'); font-display: swap; }`);
+      logger.info(`${pages.join('、')}: ${family} ${mine.length} 字 ${Math.round(buf.length / 1024)}KB, 畫到才抓`);
+    }
+    for (const dir of pages) {
+      const file = join(root, dir, 'index.html');
+      await writeFile(file, (await readFile(file, 'utf-8')).replace('</head>', `<style data-page-px-later>${css.join('')}</style></head>`));
+    }
+  } catch (e) { logger.warn(`${pages.join('、')}: 浮出來的字切不成小檔, 照舊用全站大檔 (${e})`); }
+}
+
+/**
+ * @param {{ pages: string[], pageField?: Record<string, string>, pixelSkip?: string[], pixelData?: string[], pixelLater?: Later[] }} opts
+ *   pages = dist 底下的資料夾 (例 'year'), 底下每個 index.html 都切粉圓小檔; 只要切一頁的寫到檔名 (例 'live/full/index.html')
  *   pageField = 只有內嵌資料的一個欄位用粉圓的資料夾 → 欄位名 (例 { kwic: 'zh' } 歌詞索引的中譯)
  *   pixelSkip = 不切像素字小檔的資料夾
  *   pixelData = 內容是 JS 抓資料畫的資料夾: 頁面 script 裡的字、script 抓的站內 json / js 的字也收進小檔
+ *   pixelLater = 滑過去才浮出來的字: 哪幾頁 (資料夾)、字在哪幾個 json、從哪一個像素字切、叫什麼名字
  */
-export default function pageFonts({ pages, pageField = {}, pixelSkip = [], pixelData = [] }) {
+export default function pageFonts({ pages, pageField = {}, pixelSkip = [], pixelData = [], pixelLater = [] }) {
   return {
     name: 'page-fonts',
     hooks: {
@@ -342,8 +368,8 @@ export default function pageFonts({ pages, pageField = {}, pixelSkip = [], pixel
         /** @type {{ file: string, html: string, jobs: { src: Buffer, mine: number[], buf: Promise<Buffer> }[] }[]} */
         const plan = [];
         for (const sub of [...pages, ...Object.keys(pageField)]) {
-          let files = [];
-          try {
+          let files = sub.endsWith('.html') ? [join(root, sub)] : [];
+          if (!files.length) try {
             files = (await readdir(join(root, sub), { recursive: true })).map(slash)
               .filter(f => f === 'index.html' || f.endsWith('/index.html')).map(f => join(root, sub, f));
           } catch { continue; }
@@ -386,5 +412,6 @@ export default function pageFonts({ pages, pageField = {}, pixelSkip = [], pixel
           logger.warn(`${file.slice(root.length)}: 切粉圓小檔失敗, 這頁照舊用共用切片 (${e})`);
         }
         await pixelPages(root, pixelSkip, pixelData, logger, cache);
+        await laterFonts(root, pixelLater, logger, cache);
   }
 }
