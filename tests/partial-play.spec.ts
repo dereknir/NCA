@@ -35,6 +35,10 @@ type Ev = { seg: { seg: number; gap: boolean; live: boolean; fill?: string; line
 const events = (page: Page) => page.evaluate(() => (window as any).__ev) as Promise<Ev>;
 const state = (page: Page) => page.evaluate(() => (window as any).__flpMock.state() as { k: number; paused: boolean });
 const probe = (page: Page) => page.evaluate(() => (window as any).__flpMock.probe() as { v: string; t: number; on: boolean; vol: number }[]);
+/** 現在聽得到的影片和音量 */
+const heard = async (page: Page) => (await probe(page)).filter(p => p.on && p.vol > 0).map(p => [p.v, p.vol]);
+/** 音量乘上量好的倍數之後, 假播放器會記成多少 (現場和錄音室版差很多, 不乘的話換段會忽大忽小) */
+const volOf = (g: PLReal) => Math.round(100 * (g.gain ?? 1)) / 100;
 /** 從第 l 句開始播; 之前記的句子清掉 (同一個動作裡清, 中間不會又記到上一段的) */
 const goto = (page: Page, l: number) => page.evaluate(l => {
   (window as any).__ev.line = [];
@@ -88,8 +92,7 @@ test('現場和錄音室版: 舞台寫的、清單的標籤、換段的事件、
     await expect(osd(page)).toHaveText(g.studio ? STUDIO : 'LIVE');
     expect((await events(page)).seg.at(-1)).toEqual({ seg: i, gap: false, live: g.live });
     await expect(cur(page)).toHaveAttribute('data-l', String(g.from), { timeout: 30_000 });
-    // 音量乘上量好的倍數 (現場和錄音室版差很多, 不乘的話換段會忽大忽小)
-    await expect.poll(async () => (await probe(page)).filter(p => p.on && p.vol > 0).map(p => [p.v, p.vol])).toEqual([[g.v, Math.round(100 * (g.gain ?? 1)) / 100]]);
+    await expect.poll(() => heard(page)).toEqual([[g.v, volOf(g)]]);
   }
 });
 
@@ -215,16 +218,22 @@ test('播放器還沒載就指定從哪一句開始 (#L 或 flp:goto): 載好之
   await expect.poll(async () => (await events(page)).line[0]?.l).toBe(l);
 });
 
-test('從頭快轉播完: 段落照順序、每一句都亮過、現場和錄音室版沒有弄反, 播完發 flp:end', async ({ page, isMobile }) => {
+test('從頭快轉播完: 段落照順序、每一句都亮過、現場和錄音室版沒有弄反, 每一段都照自己的音量倍數, 播完發 flp:end', async ({ page, isMobile }) => {
   test.skip(!song || !!isMobile, '桌機測一次');
   test.setTimeout(partialSummary(song!).duration / 8 * 1000 + 45_000);
   await open(page, url(song!, '&speed=8'));
+  // 每一段最大聲的時候多大聲 (一段一段自己接過去的, 不是按的)
+  await page.evaluate(() => {
+    const w = window as any, vol: Record<number, number> = w.__vol = {};
+    setInterval(() => { const s = w.__flpMock.state(), p = w.__flpMock.probe()[s.act]; if (s.k >= 0 && p.on) vol[s.k] = Math.max(vol[s.k] ?? 0, p.vol); }, 4);
+  });
   await page.locator('[data-start]').click();
   await page.waitForFunction(() => (window as any).__ev.end > 0, null, { timeout: partialSummary(song!).duration / 8 * 1000 + 30_000 });
   const ev = await events(page), lit = liveLines(song!), sung = ev.line.filter(x => x.l >= 0);
   expect(ev.seg.map(x => x.seg)).toEqual(segs.map((_, i) => i));
   expect(ev.seg.map(x => x.fill ?? '')).toEqual(segs.map(g => g.fill ?? ''));
   expect(ev.seg.map(x => x.live), '現場的段落 (補的也算)').toEqual(segs.map(g => g.live));
+  expect(await page.evaluate(() => Object.values((window as any).__vol)), '每一段的音量').toEqual(segs.map(volOf));
   expect(ev.end).toBe(1);
   const seen = sung.map(x => x.l), miss = lit.map((_, i) => i).filter(i => !seen.includes(i));
   expect(seen, '句子要照順序').toEqual([...seen].sort((a, b) => a - b));
@@ -233,6 +242,63 @@ test('從頭快轉播完: 段落照順序、每一句都亮過、現場和錄音
   await expect(cur(page)).toHaveCount(0);
   await expect(page.locator('[data-start]')).toContainText('再聽一次');
   expect((await state(page)).k).toBe(-1);
+});
+
+// 自己接到下一段: 這段播完前 2.5 秒, 下一段在背景先載好、停在切入點等。a = 前一段, b = 下一段; 前一段最後一句短的優先 (等得少)
+const seams = canPlay.flatMap(s => plan(s).flatMap((b, n, all) => {
+  const a = all[n - 1];
+  return n && !a.fill && !b.fill && a.v !== b.v ? [{ s, n, a, b, tail: a.end - a.cues.at(-1)![1] }] : [];
+})).filter(x => x.tail > 2.5).sort((x, y) => x.tail - y.tail);
+/** 停在切入點等的是第幾段 (還沒好 = -1) */
+const parked = (page: Page, n: number, timeout: number) => page.waitForFunction(n => { const p = (window as any).__flpMock.state().pre; return !!p && p.n === n && p.parked; }, n, { timeout });
+
+test('下一段已經載好在等的時候, 指定從它中間的某一句開始: 從那一句播, 不是從它停著的地方', async ({ page, isMobile }) => {
+  const x = seams.find(({ b }) => b.cues.length > 1 && b.cues[1][1] - b.start > 2);
+  test.skip(!x || !!isMobile, '沒有這樣的接點, 或跟版面無關 (桌機測一次)');
+  const { s, n, a, b, tail } = x!, [l, cue] = b.cues[1];
+  await open(page, url(s));
+  await goto(page, a.to);
+  await parked(page, n, tail * 1000 + 15_000);
+  await goto(page, l);
+  await expect.poll(async () => (await state(page)).k).toBe(n);
+  await expect.poll(() => heard(page)).toEqual([[b.v, volOf(b)]]);
+  const t = (await probe(page)).find(p => p.on)!.t;
+  expect(t, `第 ${l + 1} 句在 ${cue} 秒, 段落從 ${b.start} 秒`).toBeGreaterThan(cue - .2); expect(t).toBeLessThan(cue + 2);
+  expect((await events(page)).line[0].l).toBe(l);
+  expect((await events(page)).seg.at(-1)).toEqual({ seg: n, gap: false, live: b.live });
+});
+
+test('先載好的下一段放不出來: 換下一個能唱的接手 (沒有別的現場就是錄音室版), 照它的音量倍數, 中間不斷也不跳句', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '跟版面無關, 桌機測一次');
+  // 沒有別的現場 → 錄音室版; 還有別的現場 → 那一支
+  const cases = seams.filter(x => x.b.live).map(x => ({ ...x, next: planOf(x.s, new Set([x.b.v]), x.a.to + 1)[0] as PLReal }));
+  const list = [cases.find(x => x.next.studio), cases.find(x => x.next.live)].filter(x => !!x);
+  test.skip(!list.length, '沒有這樣的接點');
+  test.setTimeout(30_000 + list.reduce((a, x) => a + x!.tail * 1000 + 15_000, 0));
+  for (const x of list) {
+    const { s, n, a, b, next, tail } = x!, what = `${s.id} 第 ${n} 段`;
+    await open(page, url(s, `&fail=${b.v}`));
+    await page.evaluate(() => {
+      // 開始出聲之後, 最久安靜了幾毫秒。兩次看之間最多算 50: 電腦忙的時候整頁會停住一下, 停住的時間不是安靜
+      const w = window as any; let at = 0, quiet = -1; w.__quiet = 0;         // quiet = 到現在安靜了多久 (-1 = 還沒出過聲)
+      setInterval(() => {
+        const now = performance.now(), on = w.__flpMock.probe().some((p: any) => p.on && p.vol > 0);
+        if (on) quiet = 0; else if (quiet >= 0) w.__quiet = Math.max(w.__quiet, quiet += Math.min(50, now - at));
+        at = now;
+      }, 4);
+    });
+    await goto(page, a.to);
+    await expect.poll(async () => (await state(page)).k, { timeout: tail * 1000 + 15_000, message: what }).toBe(n);
+    await expect.poll(() => heard(page), { message: what }).toEqual([[next.v, volOf(next)]]);
+    await expect(osd(page), what).toHaveText(next.studio ? STUDIO : 'LIVE');
+    const ev = await events(page);
+    expect(ev.seg.at(-1), what).toEqual({ seg: n, gap: false, live: next.live });
+    expect(ev.line.map(x => x.l).filter(l => l >= 0).slice(0, 2), what).toEqual([a.to, next.from]);
+    expect(await page.evaluate(() => (window as any).__quiet), `${what}: 中間安靜了幾毫秒`).toBeLessThan(100);
+    // 清單和格子也換掉了, 不會再播到那一支
+    expect(await page.locator('.flp-seg').evaluateAll((els, n) => els.slice(n).map(e => (e as HTMLElement).dataset.v), n), what).not.toContain(b.v);
+    await expect(page.locator('.flp-seg.gap'), what).toHaveCount(0);
+  }
 });
 
 test('手機ワンセグ用的 ?embed=1: 只留舞台和歌詞, 單鍵跳頁關掉', async ({ page }) => {
