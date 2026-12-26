@@ -589,7 +589,7 @@
 
   /* ---------- 流量統計 (GoatCounter) ----------
      GC_CODE 是 goatcounter.com 的站台代號, 空著 = 完全不追蹤 (不載入任何東西)。
-     填了之後: 每一頁自動記一次瀏覽 (翻譯頁圈內 ClientRouter 換頁也算); 其他地方用 window.ncaTrack('事件名') 記事件。
+     填了之後: 每一頁自動記一次瀏覽 (翻譯頁圈內 ClientRouter 換頁也算, 自己換網址的頁用 window.ncaView()); 其他地方用 window.ncaTrack('事件名') 記事件。
      事件名不能用 / 開頭, 也不能帶數值。GoatCounter 同一個人同一個名字 8 小時內只算一次, 要計量就把單位放進名字
      (完整 Live 聽滿第 n 分鐘送 listen-<歌>-<n>, 各分鐘人數加起來就是總分鐘數)。統計面板讀的是 /api/stats (api/stats.js)。
      GoatCounter 不存 IP、不用 cookie; 本機 (localhost)、開了「不要追蹤」的瀏覽器一律不送。count.js 還沒載完前的事件先排隊。 */
@@ -603,6 +603,8 @@
     if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: String(name).replace(/^\/+/, ''), title: String(name), event: true });
     else gcQueue.push(name);
   };
+  // 不重新載入就換了網址的 (翻譯頁圈內換頁、完整 Live 和留席互換) 自己記一次瀏覽。count.js 還沒載完就不用: 它載好的時候會記當時的網址
+  window.ncaView = () => { if (!gcOff && window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: location.pathname }); };
   if (!gcOff && !window.__gcLoaded) {
     window.__gcLoaded = true;
     const s = document.createElement('script');
@@ -613,7 +615,7 @@
     let first = true;
     document.addEventListener('astro:page-load', () => {          // 第一次 count.js 自己會記; 之後的軟換頁補記
       if (first) { first = false; return; }
-      if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: location.pathname });
+      window.ncaView();
     });
   }
 

@@ -24,6 +24,8 @@ interface Props {
   immersive?: boolean;
   /** 標題是日文的頁 (歌曲頁、完整 Live): 日文像素字也先抓, 不然標題先用備用字型畫、字型到了再換, 整塊會跳一下 */
   jaTitle?: boolean;
+  /** 不要預抓的網址: 點了不會換頁的連結 (完整 Live 和留席在同一頁互換) */
+  noPrefetch?: string[];
 }
 
 const {
@@ -35,7 +37,8 @@ const {
   viewTransitions = false,
   width = 'legacy',
   immersive = false,
-  jaTitle = false
+  jaTitle = false,
+  noPrefetch = []
 } = Astro.props;
 
 // 目前頁面屬於哪個選單項 (路徑前綴最長者); site-shell.js 對靜態頁用同一套規則
@@ -116,10 +119,12 @@ const fullTitle = title === SITE_CONFIG.title ? title : `${title} | ${SITE_CONFI
       後台、標注工具、資料檔不抓 */}
   {!viewTransitions && <script is:inline type="speculationrules" set:html={JSON.stringify({
     prefetch: [{
-      where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/admin/*', '/annotate/*', '/*.xml', '/*.json'] } }] },
+      where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/admin/*', '/annotate/*', '/*.xml', '/*.json', ...noPrefetch] } }] },
       eagerness: 'moderate',
     }],
   })} />}
+
+  <slot name="head" />
 
   <!-- 舊 theme 設定清理 (dark-only, 不再讀取) -->
   <script is:inline>
