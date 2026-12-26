@@ -31,7 +31,7 @@ async function open(page: Page, path: string) {
   });
   await page.goto(path);
 }
-type Ev = { seg: { seg: number; gap: boolean; fill?: string; line?: number }[]; line: { l: number; t: number | null; osd: string }[]; end: number };
+type Ev = { seg: { seg: number; gap: boolean; live: boolean; fill?: string; line?: number }[]; line: { l: number; t: number | null; osd: string }[]; end: number };
 const events = (page: Page) => page.evaluate(() => (window as any).__ev) as Promise<Ev>;
 const state = (page: Page) => page.evaluate(() => (window as any).__flpMock.state() as { k: number; paused: boolean });
 const probe = (page: Page) => page.evaluate(() => (window as any).__flpMock.probe() as { v: string; t: number; on: boolean; vol: number }[]);
@@ -86,7 +86,7 @@ test('現場和錄音室版: 舞台寫的、清單的標籤、換段的事件、
     const g = segs[i];
     await page.locator(`.flp-seg[data-i="${i}"]`).click();
     await expect(osd(page)).toHaveText(g.studio ? STUDIO : 'LIVE');
-    expect((await events(page)).seg.at(-1)).toEqual({ seg: i, gap: false });
+    expect((await events(page)).seg.at(-1)).toEqual({ seg: i, gap: false, live: g.live });
     await expect(cur(page)).toHaveAttribute('data-l', String(g.from), { timeout: 30_000 });
     // 音量乘上量好的倍數 (現場和錄音室版差很多, 不乘的話換段會忽大忽小)
     await expect.poll(async () => (await probe(page)).filter(p => p.on && p.vol > 0).map(p => [p.v, p.vol])).toEqual([[g.v, Math.round(100 * (g.gain ?? 1)) / 100]]);
@@ -134,7 +134,7 @@ test('錄音室版放不出來: 沒有現場的句子空過去, 事件帶著是�
     const i = +(await g.getAttribute('data-i'))!, l = +(await page.locator(`.flp-ln.gap[data-n="${i}"]`).first().getAttribute('data-l'))!;
     await g.click();
     await expect(osd(page)).toHaveText('NO SIGNAL');
-    expect((await events(page)).seg.findLast(x => x.seg === i)).toEqual({ seg: i, gap: true, line: l });
+    expect((await events(page)).seg.findLast(x => x.seg === i)).toEqual({ seg: i, gap: true, live: false, line: l });
     await expect(cur(page)).toHaveAttribute('data-l', String(l));
     expect(liveLines(song!)[l], `第 ${l + 1} 句有現場, 不應該空著`).toBe(false);
   }
@@ -167,7 +167,7 @@ test('網址帶 #L 就從那一句開始: 歌詞先停在那一句, 按播放才
   expect((await state(page)).k).toBe(-1);
   await page.locator('[data-start]').click();
   await expect.poll(async () => (await events(page)).line[0]?.l).toBe(l);
-  expect((await events(page)).seg).toEqual([{ seg: liveAt, gap: false }]);
+  expect((await events(page)).seg).toEqual([{ seg: liveAt, gap: false, live: true }]);
   await page.goto('about:blank');
   await open(page, url(song!) + `#L${song!.lines.length + 1}`);
   await expect(cur(page)).toHaveCount(0);
@@ -213,6 +213,7 @@ test('從頭快轉播完: 段落照順序、每一句都亮過、現場和錄音
   const ev = await events(page), lit = liveLines(song!), sung = ev.line.filter(x => x.l >= 0);
   expect(ev.seg.map(x => x.seg)).toEqual(segs.map((_, i) => i));
   expect(ev.seg.map(x => x.fill ?? '')).toEqual(segs.map(g => g.fill ?? ''));
+  expect(ev.seg.map(x => x.live), '現場的段落 (補的也算)').toEqual(segs.map(g => g.live));
   expect(ev.end).toBe(1);
   const seen = sung.map(x => x.l), miss = lit.map((_, i) => i).filter(i => !seen.includes(i));
   expect(seen, '句子要照順序').toEqual([...seen].sort((a, b) => a - b));

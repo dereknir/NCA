@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { summary, type FLSong } from '../src/lib/fullLive';
 import { partialSongs, planOf, playable, type PLReal } from '../src/lib/partialLive';
 
-// 完整 Live 和留席的播放器: 標的是不是正在唱的那一句。
+// 完整 Live 和留席的播放器: 標的是不是正在唱的那一句、每一段是不是現場。
 // 用假播放器 (?mock=1)。真的播放器開播時回報的時間會退回來一點 (&rewind=), 標示不能跟著先跳到別句再跳回來。
 // 頁面的時間停住, 由測試往前撥 (run): 機器忙不忙, 換句的時間都一樣。
 // 要測的句子當場照資料挑, 不寫死: 短片越審越多, 排法會變
@@ -33,7 +33,7 @@ function order({ g, ref }: Pick<Spot, 'g' | 'ref'>, from: number) {
 }
 
 type Lit = { l: number; t: number | null };
-type Rec = { lit: Lit[]; said: Lit[]; seg: { seg: number }[] };
+type Rec = { lit: Lit[]; said: Lit[]; seg: { seg: number; gap: boolean; live: boolean; fill?: string; line?: number }[] };
 const ready = new WeakSet<Page>();
 /** 開一頁, 時間停在那裡 */
 async function open(page: Page, path: string) {
@@ -250,4 +250,23 @@ for (const [name, report] of Object.entries(REPORTS)) test(`播放器開播時${
   await go(page, y.l);
   await run(page, 3);
   check(await rec(page), y, `再跳到第 ${y.l + 1} 句`);
+});
+
+// 每一種段落各一個: 唱歌的 / 補的前奏、間奏、尾奏 × 現場 / 不是現場
+const kinds = new Map<string, { path: string; i: number; live: boolean; sung: boolean }>();
+for (const { path, ref, segs } of plans) segs.forEach((g, i) => {
+  const live = !g.gap && g.live, key = `${ref ? '留席' : '完整 Live'} ${g.gap ? '空著' : g.fill ?? '唱歌'} ${live ? '現場' : '不是現場'}`;
+  if (!kinds.has(key)) kinds.set(key, { path, i, live, sung: !g.gap && !g.fill });
+});
+test('flp:seg 的 live: 取自現場影片的段落是 true, 其他是 false, 補的前奏、間奏、尾奏也一樣 (沒有在唱的段落不發 flp:line)', async ({ page }) => {
+  expect(new Set([...kinds.values()].map(x => x.live)).size, '現場和不是現場的都要有').toBe(2);
+  for (const [key, { path, i, live, sung }] of kinds) {
+    const what = `${key} (${path} 第 ${i} 段)`;
+    await open(page, `${path}?mock=1`);
+    await go(page, `.flp-seg[data-i="${i}"]`);
+    await run(page, LOAD + .1);
+    const r = await rec(page);
+    expect(r.seg.map(x => [x.seg, x.live]), what).toEqual([[i, live]]);
+    expect(r.said.length > 0, `${what}: 有沒有說唱到第幾句`).toBe(sung);
+  }
 });

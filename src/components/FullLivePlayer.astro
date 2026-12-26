@@ -10,7 +10,8 @@
  * 湊不齊的歌 (partialLive.ts, /live/partial/<id>/) 也用這一支: 沒有現場的句子由錄音室版唱, 清單 / 歌詞 / 格子上那幾段是灰的。
  * 放在裡面的東西 (slot) 跟舞台、歌詞、清單排在同一個格線裡。
  * 對外的事件都在 [data-flp] 這個元素上, 段落和句子從 0 起算:
- *   flp:seg  換到某一段 { seg, gap, fill, line }: gap = 沒有影片可以播 (line = 空著的那一句), fill = 補的前奏 / 間奏 / 尾奏
+ *   flp:seg  換到某一段 { seg, gap, live, fill, line }: gap = 沒有影片可以播 (line = 空著的那一句), live = 這一段取自現場影片
+ *            (MV、錄音室版和 gap 是 false), fill = 補的前奏 / 間奏 / 尾奏
  *   flp:line 唱到第幾句 (播放中每一拍都發); -1 = 這一段還沒唱到第一句 (湊不齊的歌才有)。gap 和 fill 的段落不發。
  *            跳到某一句, 影片還在緩衝就開始發, 直接是那一句 (它前面還有音樂的先是 -1); 同一段裡只往後換,
  *            播放器回報的時間忽前忽後的那一點點已經濾掉
@@ -854,7 +855,7 @@ const VOL_STEPS = 10;
       }
       curLine = s.gap ? s.from : lineOf(s, lyrT);          // 不等播放器回報, 馬上亮要去的那一句
       mark(n);
-      root.dispatchEvent(new CustomEvent('flp:seg', { detail: { seg: n, gap: !!s.gap, fill, line: s.gap ? s.from : undefined } }));
+      root.dispatchEvent(new CustomEvent('flp:seg', { detail: { seg: n, gap: !!s.gap, live: !s.gap && s.live, fill, line: s.gap ? s.from : undefined } }));
     }
 
     /** 直接跳到第 n 段 (開始播放 / 手動跳段 / 下一段來不及接上時的退路); user = 在使用者的點擊裡叫的 (這裡面的 playVideo() 瀏覽器不會擋);
