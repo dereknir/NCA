@@ -96,25 +96,25 @@ const opening = songs.flatMap(s => (plan(s) as FLReal[]).map((g, i) => ({ id: s.
   .filter(x => x.lead > 6).sort((a, b) => a.lead - b.lead);
 for (const [name, x] of [['整首的第一段', opening.find(x => x.i === 0)], ['中間的段落', opening.find(x => x.i > 0)]] as const) test(`一段的前面帶著前奏或間奏, 快唱到第一句才亮: ${name}`, async ({ page }) => {
   test.skip(!x, '沒有這樣的段落');
-  const { id, g, i, lead } = x!, cue = g.cues[0][1], cur = page.locator('.flp-ln.cur');
-  // 每換一句記一次, 連同那時候聽到的影片播到第幾秒
+  const { id, g, i, lead } = x!, cue = g.cues[0][1];
+  // 每換一句記一次: 那時候聽到的影片播到第幾秒、歌詞上亮著的是哪一句 (有的句子只亮不到一秒, 事後再看會錯過)
   await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
     const w = window as any; w.__lit = [];
     document.querySelector('[data-flp]')!.addEventListener('flp:line', e => {
       const l = (e as CustomEvent).detail; if (w.__lit.at(-1)?.l === l) return;
-      w.__lit.push({ l, t: w.__flpMock.probe().filter((p: any) => p.on && p.vol > 0).sort((a: any, b: any) => b.vol - a.vol)[0]?.t });
+      w.__lit.push({ l, t: w.__flpMock.probe().filter((p: any) => p.on && p.vol > 0).sort((a: any, b: any) => b.vol - a.vol)[0]?.t, cur: document.querySelector<HTMLElement>('.flp-ln.cur')?.dataset.l });
     });
   }));
-  const lit = () => page.evaluate(() => (window as any).__lit as { l: number; t: number }[]);
+  const lit = () => page.evaluate(() => (window as any).__lit as { l: number; t: number; cur?: string }[]);
   await open(page, '?mock=1&speed=4', id);
   await page.locator('[data-start]').click();
   await page.evaluate(i => { (window as any).__lit = []; document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.click(); }, i);
-  await expect.poll(async () => (await lit())[0]?.l, '還沒唱').toBe(-1);
-  await expect(cur, '還沒唱').toHaveCount(0);
-  await expect(cur).toHaveAttribute('data-l', String(g.from), { timeout: lead * 250 + 8000 });
-  const at = (await lit()).find(e => e.l === g.from)!.t;
-  expect(at, '太早亮').toBeGreaterThan(cue - 1.5 - .3);
-  expect(at, '太晚亮').toBeLessThan(cue + 1);
+  await expect.poll(async () => (await lit()).length, { timeout: lead * 250 + 8000 }).toBeGreaterThan(1);
+  const [music, first] = await lit();
+  expect([music.l, music.cur], '還沒唱').toEqual([-1, undefined]);
+  expect([first.l, first.cur]).toEqual([g.from, String(g.from)]);
+  expect(first.t, '太早亮').toBeGreaterThan(cue - 1.5 - .3);
+  expect(first.t, '太晚亮').toBeLessThan(cue + 1);
 });
 
 // 影片實際比資料短 (片尾播不到排定的結束點): 接點要跟著往前挪, 拍子才不會往前跳。
