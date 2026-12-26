@@ -1,11 +1,263 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1459,
+    "totalInQueue": 1460,
     "songCount": 43,
     "unmatchedCount": 847
   },
   "queue": {
+    "nishina-mashiro": [
+      {
+        "videoId": "5rrb2uYdk4g",
+        "title": "君はずるいボーイ #にしな #nishina #真白 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/5rrb2uYdk4g/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 5,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "TiUwlgHDh9A",
+        "title": "最後に優しくしないでよ #にしな #nishina #真白 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/TiUwlgHDh9A/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 6,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "kWjoc7PlsNM",
+        "title": "そっと口づけて赤く食べ残した罠 #にしな #nishina #真白 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/kWjoc7PlsNM/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 22,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "I0ecRLER5F4",
+        "title": "別に誰でも良かったのよ #にしな #nishina #真白 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/I0ecRLER5F4/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 19,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "IBYCPwVGEvY",
+        "title": "会いたくなってしまうよ #にしな #nishina #真白 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/IBYCPwVGEvY/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 4,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "D9ZI8ibMr18",
+        "title": "言えない忘れたい溶けない夜と #にしな #nishina #真白 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/D9ZI8ibMr18/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 7,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "ng-nBoPt7oY",
+        "title": "片っぽ引っ張って優しく解いたリボン # #にしな #nishina #真白 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/ng-nBoPt7oY/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 9,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "BL9Qyc9isQQ",
+        "title": "曖昧に笑う悪いひと # #にしな #nishina #真白 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/BL9Qyc9isQQ/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 14,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "zWHTvzqu72E",
+        "title": "君はずるいボーイ #にしな #nishina #真白 #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/zWHTvzqu72E/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 5,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "t9PlQT5hJ24",
+        "title": "バイバイ朝が連れ去った #にしな #nishina #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/t9PlQT5hJ24/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 16,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "7EAFiV0CT_Q",
+        "title": "返してよ私のはじめてを #にしな #nishina #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/7EAFiV0CT_Q/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 12,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "fbdQoCxVIfw",
+        "title": "君はずるいボーイ #nishina #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/fbdQoCxVIfw/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 5,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "5bZ37BN_7Ek",
+        "title": "いけない忘れたい溶けない夜と #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/5bZ37BN_7Ek/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 20,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "7aUoTFVqgrk",
+        "title": "体温に縋りついた #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/7aUoTFVqgrk/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 17,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "9_n18zubxsQ",
+        "title": "会いたくなってしまうよ #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/9_n18zubxsQ/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 4,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "9hj9l4uYhg8",
+        "title": "言えない忘れたい溶けない夜と #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/9hj9l4uYhg8/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 7,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "TqSVOzIECeg",
+        "title": "最後に優しくしないでよ #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/TqSVOzIECeg/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 6,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "o47baTlgFuc",
+        "title": "片っぽ引っ張って優しく解いたリボン #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/o47baTlgFuc/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 9,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "qQTqWtnvZnI",
+        "title": "曖昧に笑う悪いひと #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/qQTqWtnvZnI/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 14,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "S_7xGKPb728",
+        "title": "会いたくなってしまうよ #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/S_7xGKPb728/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 4,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "Mt1KtNaVUEs",
+        "title": "別に誰でも良かったのよ #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/Mt1KtNaVUEs/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 19,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "vJXyX0IB-dE",
+        "title": "バイバイ手放した純情 #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/vJXyX0IB-dE/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 0,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "s2voQdf06H8",
+        "title": "バイバイ手放した純情 #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/s2voQdf06H8/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 0,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "NTgjBUTWMZk",
+        "title": "曖昧に笑う悪いひと #にしな #真白 #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/NTgjBUTWMZk/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 14,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "N0iEvnwQsfM",
+        "title": "君はずるいボーイ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/N0iEvnwQsfM/hqdefault.jpg",
+        "songId": "nishina-mashiro",
+        "lineHint": 5,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      }
+    ],
     "nishina-darling": [
       {
         "videoId": "NtVf4T6Bi2U",
@@ -3204,248 +3456,6 @@
         "lineHint": 10,
         "matchScore": 100.0,
         "matchMethod": "hashtag"
-      }
-    ],
-    "nishina-mashiro": [
-      {
-        "videoId": "TiUwlgHDh9A",
-        "title": "最後に優しくしないでよ #にしな #nishina #真白 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/TiUwlgHDh9A/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 6,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "kWjoc7PlsNM",
-        "title": "そっと口づけて赤く食べ残した罠 #にしな #nishina #真白 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/kWjoc7PlsNM/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 22,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "I0ecRLER5F4",
-        "title": "別に誰でも良かったのよ #にしな #nishina #真白 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/I0ecRLER5F4/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 19,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "IBYCPwVGEvY",
-        "title": "会いたくなってしまうよ #にしな #nishina #真白 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/IBYCPwVGEvY/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 4,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "D9ZI8ibMr18",
-        "title": "言えない忘れたい溶けない夜と #にしな #nishina #真白 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/D9ZI8ibMr18/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 7,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "ng-nBoPt7oY",
-        "title": "片っぽ引っ張って優しく解いたリボン # #にしな #nishina #真白 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/ng-nBoPt7oY/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 9,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "BL9Qyc9isQQ",
-        "title": "曖昧に笑う悪いひと # #にしな #nishina #真白 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/BL9Qyc9isQQ/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 14,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "zWHTvzqu72E",
-        "title": "君はずるいボーイ #にしな #nishina #真白 #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/zWHTvzqu72E/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 5,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "t9PlQT5hJ24",
-        "title": "バイバイ朝が連れ去った #にしな #nishina #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/t9PlQT5hJ24/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 16,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "7EAFiV0CT_Q",
-        "title": "返してよ私のはじめてを #にしな #nishina #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/7EAFiV0CT_Q/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 12,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "fbdQoCxVIfw",
-        "title": "君はずるいボーイ #nishina #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/fbdQoCxVIfw/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 5,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "5bZ37BN_7Ek",
-        "title": "いけない忘れたい溶けない夜と #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/5bZ37BN_7Ek/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 20,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "7aUoTFVqgrk",
-        "title": "体温に縋りついた #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/7aUoTFVqgrk/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 17,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "9_n18zubxsQ",
-        "title": "会いたくなってしまうよ #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/9_n18zubxsQ/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 4,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "9hj9l4uYhg8",
-        "title": "言えない忘れたい溶けない夜と #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/9hj9l4uYhg8/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 7,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "TqSVOzIECeg",
-        "title": "最後に優しくしないでよ #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/TqSVOzIECeg/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 6,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "o47baTlgFuc",
-        "title": "片っぽ引っ張って優しく解いたリボン #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/o47baTlgFuc/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 9,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "qQTqWtnvZnI",
-        "title": "曖昧に笑う悪いひと #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/qQTqWtnvZnI/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 14,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "S_7xGKPb728",
-        "title": "会いたくなってしまうよ #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/S_7xGKPb728/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 4,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "Mt1KtNaVUEs",
-        "title": "別に誰でも良かったのよ #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/Mt1KtNaVUEs/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 19,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "vJXyX0IB-dE",
-        "title": "バイバイ手放した純情 #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/vJXyX0IB-dE/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 0,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "s2voQdf06H8",
-        "title": "バイバイ手放した純情 #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/s2voQdf06H8/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 0,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "NTgjBUTWMZk",
-        "title": "曖昧に笑う悪いひと #にしな #真白 #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/NTgjBUTWMZk/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 14,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "N0iEvnwQsfM",
-        "title": "君はずるいボーイ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/N0iEvnwQsfM/hqdefault.jpg",
-        "songId": "nishina-mashiro",
-        "lineHint": 5,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
       }
     ],
     "nishina-in-your-eyes": [
