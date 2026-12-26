@@ -1,4 +1,5 @@
 // @ts-check
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
@@ -16,6 +17,13 @@ const SITE = siteFromEnv(process.env);
 // public/ 下不經 Astro 路由的靜態子站, sitemap 掃不到, 手動列 (與 NAVIGATION 對齊)
 const STATIC_PAGES = ['/lyric-universe/', '/kwic/', '/star-map/', '/live/timeline/', '/live/concerts/',
   '/live/footprint/', '/gacha/', '/galaxy/'];
+
+// 只負責轉到別的網址的頁 (歌湊齊之後, 留席的舊網址: src/pages/live/partial/[moved].astro)
+/** @param {string} page */
+function isMoved(page) {
+  const file = new URL(`./dist${new URL(page).pathname}index.html`, import.meta.url);
+  return existsSync(file) && readFileSync(file, 'utf-8').includes('http-equiv="refresh"');
+}
 
 // 中文的粗體: markdown 規定 `**` 前面是字、後面緊接標點 (例「是**「啟程」**。」) 時不算粗體開頭,
 // 中文這樣寫很常見, 結果畫面上出現星號, 甚至跟下一組粗體配錯對。
@@ -81,8 +89,8 @@ export default defineConfig({
     mdx(),
     // sitemap-index.xml + sitemap-0.xml (要有網址才產得出來)
     ...(SITE ? [sitemap({
-      // 內部工具不進 sitemap (robots.txt 也 Disallow)
-      filter: (page) => !page.includes('/admin'),
+      // 內部工具 (robots.txt 也 Disallow)、轉址用的頁不進 sitemap
+      filter: (page) => !page.includes('/admin') && !isMoved(page),
       customPages: STATIC_PAGES.map(p => new URL(p, SITE).href),
     })] : []),
     // 靜態子站的 og:image / canonical、robots.txt 的 Sitemap (沒網址時不動)

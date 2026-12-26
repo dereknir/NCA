@@ -1,0 +1,32 @@
+---
+/**
+ * /live/partial/<歌曲 id>/ — 已經湊齊的歌: 轉到 /live/full/<id>/
+ * 歌補齊之後會從留席搬到完整 Live, 之前傳出去的留席網址照樣打得開。哪些歌照資料當場算, 跟 [id].astro 剛好互補, 不會撞在一起
+ */
+import { hallRows } from '../../../lib/liveHall';
+import { SITE_CONFIG } from '../../../config';
+
+export function getStaticPaths() {
+  return hallRows().full.map(r => ({ params: { moved: r.song.id }, props: { song: r.song.title, to: r.href } }));
+}
+
+const { song, to } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <title>{`${song} 完整 Live | ${SITE_CONFIG.title}`}</title>
+  <!-- 網址後面的 ?embed=1、#L12 一起帶過去, 這一頁也不留在上一頁的紀錄裡; 沒有 JavaScript 就照下面那一行轉 -->
+  <script is:inline define:vars={{ to }}>location.replace(to + location.search + location.hash);</script>
+  <meta http-equiv="refresh" content={`0;url=${to}`}>
+  {Astro.site && <link rel="canonical" href={new URL(to, Astro.site)}>}
+</head>
+<body style="background:#0a0a15">
+  <a href={to} lang="ja" style="color:#fff">{song}</a>
+</body>
+</html>

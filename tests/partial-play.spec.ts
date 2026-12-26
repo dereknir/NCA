@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { summary, type FLSong } from '../src/lib/fullLive';
 import { liveLines, partialSongs, partialSummary, planOf, playable, type PLReal, type PLSong } from '../src/lib/partialLive';
 import { needText, PARTIAL_NAME } from '../src/lib/liveHall';
+import { isMoved } from './moved';
 
 // 留席的播放頁 /live/partial/<id>/: 有現場的句子播現場, 其他由錄音室版唱。這裡用假播放器 (?mock=1) 看播放器本身和它發的事件。
 // 要用哪一首當場照資料挑, 不寫死: 短片越審越多, 歌會搬到完整 Live
@@ -53,7 +54,8 @@ const segs = song ? plan(song) : [];
 const studioAt = segs.findIndex(g => g.studio && !g.fill), liveAt = segs.findIndex(g => g.live && !g.fill && g.to > g.from);
 
 test('只有算好接法的歌才有頁面; 標題、說明、還差幾則、分享圖都照資料', () => {
-  const dir = 'dist/live/partial', pages = existsSync(dir) ? readdirSync(dir).sort() : [];
+  const dir = 'dist/live/partial', dirs = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort() : [];
+  const pages = dirs.filter(id => !isMoved(`${dir}/${id}/index.html`));
   expect(pages).toEqual(canPlay.map(s => s.id).sort());
   for (const s of all.filter(s => summary(s).complete)) expect(pages, `${s.id} 已經有完整 Live`).not.toContain(s.id);
   const text = (s: string) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

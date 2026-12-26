@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readdirSync, existsSync } from 'node:fs';
+import { isMoved } from './moved';
 
 // 每一頁: 狀態碼對、沒有 console error / 未捕捉的例外、沒有橫向捲動、主要區塊有出現。
 // 外部請求 (YouTube、GitHub API、Google Fonts…) 一律在這裡擋掉, 回空的假回應,
@@ -20,6 +21,7 @@ function sample(route: string): string[] {
     // /translations/tags/ 是標籤頁, 不是一首歌 (上面 STATIC_PAGES 已經有)
     .filter((d) => d.isDirectory() && d.name !== 'tags' && existsSync(`${dir}${d.name}/index.html`))
     .map((d) => d.name)
+    .filter((id) => !isMoved(`${dir}${id}/index.html`))
     .sort();
   const picked = process.env.E2E_ALL ? ids : [...new Set([ids[0], ids[Math.floor(ids.length / 2)], ids[ids.length - 1]])];
   return picked.filter(Boolean).map((id) => `${route}${id}/`);

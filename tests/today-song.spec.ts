@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { existsSync, readdirSync } from 'node:fs';
 import { PARTIAL_NAME } from '../src/lib/liveHall';
 import { todaySongs } from '../src/lib/todaySongs';
+import { isMoved } from './moved';
 
 // 今日の一曲: 牆上的畫、N247i 的待受和ワンセグ用同一份 (/n247i.json)。完整 Live 的歌之外, 留席裡可以播的歌也輪得到,
 // 連結、名牌、按鍵上的字、信裡寫的要跟著換成那一種。留席的歌會一首一首湊齊搬走, 哪一種沒有歌就跳過那一種
@@ -29,7 +30,7 @@ test('輪得到的歌: 不重複, 跟播放頁一首對一頁, 每一頁都打�
   expect(songs.map((s) => [s.id, s.page, s.kind])).toEqual(todaySongs().map((s) => [s.song.id, s.page, s.kind]));
   expect(new Set(songs.map((s) => s.id)).size).toBe(songs.length);
   const pages = ['full', 'partial'].flatMap((k) => existsSync(`dist/live/${k}`)
-    ? readdirSync(`dist/live/${k}`, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `/live/${k}/${d.name}/`) : []);
+    ? readdirSync(`dist/live/${k}`, { withFileTypes: true }).filter((d) => d.isDirectory() && !isMoved(`dist/live/${k}/${d.name}/index.html`)).map((d) => `/live/${k}/${d.name}/`) : []);
   expect(songs.map((s) => s.page).sort()).toEqual(pages.sort());
   for (const s of songs) {
     expect(s.page, s.id).toBe(`/live/${s.kind === FULL ? 'full' : 'partial'}/${s.id}/`);
