@@ -4,13 +4,12 @@
  */
 import path from 'node:path';
 import { getCollection } from 'astro:content';
-import data from '../../../../data/full_live.json';
-import { summary, type FLSong } from '../../../../lib/fullLive';
+import { todaySongs } from '../../../../lib/todaySongs';
 import { posterAt, posterBase, isPainted } from '../../../../lib/roomPoster';
 
 export async function getStaticPaths() {
   const meta = Object.fromEntries((await getCollection('translations')).map(t => [t.id, t.data]));
-  const covers = new Set((data.songs as FLSong[]).filter(s => summary(s).complete).map(s => meta[s.id]?.coverImage).filter(c => !!c && !isPainted(c)) as string[]);
+  const covers = new Set(todaySongs().map(({ song }) => meta[song.id]?.coverImage).filter(c => !!c && !isPainted(c)) as string[]);
   return [...covers].flatMap(cover => (['d', 'n'] as const).map(t => ({
     params: { file: `${path.basename(posterAt(cover)!)}-${t}.webp` }, props: { cover, t },
   })));
