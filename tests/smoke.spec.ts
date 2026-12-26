@@ -24,7 +24,7 @@ function sample(route: string): string[] {
   const picked = process.env.E2E_ALL ? ids : [...new Set([ids[0], ids[Math.floor(ids.length / 2)], ids[ids.length - 1]])];
   return picked.filter(Boolean).map((id) => `${route}${id}/`);
 }
-const DYNAMIC_PAGES = ['/translations/', '/live/full/'].flatMap(sample);
+const DYNAMIC_PAGES = ['/translations/', '/live/full/', '/live/partial/'].flatMap(sample);
 
 // 主要區塊預設是 h1 + main; 版面特殊的頁面另外指定
 //   /galaxy/   全畫面 canvas, 子元素都是 fixed, main 本身高度 0

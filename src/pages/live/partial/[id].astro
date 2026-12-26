@@ -1,0 +1,29 @@
+---
+/**
+ * /live/partial/<歌曲 id>/ — 留席的播放頁: 有現場的句子播現場, 其他由錄音室版唱 (有算好接法的歌才會產生)
+ * 播放器和版面跟 /live/full/<id>/ 同一套, 沒有票根
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageHero from '../../../components/PageHero.astro';
+import FullLivePlayer from '../../../components/FullLivePlayer.astro';
+import { hallRows, needText, PARTIAL_NAME, type HallRow } from '../../../lib/liveHall';
+import { existsSync } from 'node:fs';
+import { SITE_CONFIG } from '../../../config';
+
+export function getStaticPaths() {
+  return hallRows().partial.filter(r => r.playable).map(row => ({ params: { id: row.song.id }, props: { row } }));
+}
+
+const { song, seats, need } = (Astro.props as { row: HallRow }).row;
+const image = existsSync(`public/og/song/${song.id}.png`) ? `/og/song/${song.id}.png` : SITE_CONFIG.defaultOGImage;
+const desc = `${seats.length} 句裡 ${seats.filter(s => s === 'live').length} 句是現場片段，其餘為錄音室版，逐句對照歌詞與中文翻譯。`;
+---
+
+<BaseLayout title={`${song.title} ${PARTIAL_NAME}`} description={desc} image={image} width="stage" jaTitle>
+  <PageHero slot="hero" planet="deimos" width="stage" compact title={song.title} titleLang="ja"
+    cmd={`./play --partial "${song.title}"`} desc={desc} chips={[[needText(need)]]}
+    actions={[{ label: '歌詞翻譯', href: `/translations/${song.id}/` }]} />
+  <!-- ?embed=1: N247i 的ワンセグ用 iframe 開這頁, 只留舞台和歌詞 (跟 /live/full/<id>/ 一樣) -->
+  <script is:inline>if (new URLSearchParams(location.search).has('embed')) { document.documentElement.classList.add('flp-embed'); window.__shellNoKeys = true; }</script>
+  <FullLivePlayer song={song} name={PARTIAL_NAME} listen="partial" />
+</BaseLayout>
