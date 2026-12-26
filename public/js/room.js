@@ -7,9 +7,9 @@
  * 手機 = 把網頁版 N247i 拿起來 (疊一層, 闔上就放回去); 電腦 = 指令列; しっぽ 點了會晃; 檯燈可以開關。
  * 海報 = 今日の一曲的封面 (跟 N247i 待受同一首), 每張白天、夜裡各畫好一張 (/img/room/posters/); 月曆是這個月, 今天塗黃, 圈下一場;
  * 書櫃上的鬧鐘是現在幾點 (2:47 / 14:47 會變粉紅)。
- * 天色: 照東京現在的太陽高度換白天 / 傍晚 / 晚上的房間 (開場的外牆多一種太陽在地平線下的白天, 沒有斜影), 窗外的天空 (照東京灣直播抄的) 太陽高度一格換一套;
+ * 天色: 照東京現在的太陽高度換白天 / 薄明 / 傍晚 / 晚上的房間和開場的外牆, 窗外的天空 (照東京灣直播抄的) 太陽高度一格換一套;
  * 凌晨 2:47 那一分鐘是原本那片夜空。第一張是 RoomScene 開頭那段 script 決定的, 這裡每 15 秒再看一次。
- * 海報跟月曆白天、夜裡各一套顏色, 流星只有晚上才有。
+ * 海報跟月曆白天、夜裡各一套顏色, 薄明和傍晚是白天那套壓上那時候的光。流星只有晚上才有。
  * 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫;
  * 把外面那扇窗往右拉開 (拖、甩、點、Enter), 窗照真的拉窗滑 (跟手、摩擦、撞到窗框), 開到底停一下就直接切到房間裡。鏡頭不動, 沒有特效; Esc 直接進去。
  * 右下角的喇叭: 自己合成的 lo-fi, 隔著玻璃是悶的, 窗拉開一點清楚一點; 外面有風, 偶爾遠遠的平交道跟電車。
@@ -76,7 +76,9 @@
 
   /* ---------- 天色、檯燈: 換之前先把那一套圖載好, 換的時候才不會閃一下 ---------- */
   const bg = stage.querySelector('.rm-bg'), lampSpot = stage.querySelector('[data-k="lamp"]');
-  const WHEN = { d: ['白天', '藍天和城市'], k: ['傍晚', '傍晚的天和月亮'], n: ['夜裡', '月亮和城市'] };
+  // 薄明、傍晚早上也有一次 (天空那套 r 開頭的是早上), 說法不一樣
+  const WHEN = { d: ['白天', '藍天和城市'], h: ['日落後', '還亮著的天和城市'], k: ['傍晚', '傍晚的天和月亮'], n: ['夜裡', '月亮和城市'] };
+  const DAWN = { h: ['日出前', '已經亮了的天和城市'], k: ['清晨', '快要亮的天和月亮'] };
   let set = html.dataset.rmSet || 'n', lampOn = html.dataset.rmLamp !== 'off', want = { s: set, on: lampOn, k: html.dataset.rmSky || 'a0' };
   // low = 先備著的 (另一盞燈), 不跟眼前要的圖搶頻寬
   const load = (src, pri) => new Promise(ok => { const i = new Image(); if (pri) i.fetchPriority = pri; i.onload = i.onerror = ok; i.src = src; });
@@ -86,7 +88,7 @@
     .filter(([n]) => html.classList.contains('rm-intro') || !OUTSIDE.includes(n)).map(([, u]) => load(u, pri)));
   function change(w) {
     want = w;
-    ready(w.s, w.on, w.k).then(() => { if (want === w) { sun.paint(w.s, w.on, w.k); set = w.s; lampOn = w.on; dress(); } });
+    Promise.all([ready(w.s, w.on, w.k), hung && pick(hung, tone(w.s)).catch(() => {})]).then(() => { if (want === w) { sun.paint(w.s, w.on, w.k); set = w.s; lampOn = w.on; dress(); } });
   }
   function go(st, on, k) {
     if (st !== want.s || on !== want.on || k !== want.k) change({ s: st, on, k });
@@ -98,14 +100,14 @@
   }
   addEventListener('resize', regrid);   // 排在 fit 後面, s 已經是新的
   function setLamp(on) {
-    try { sessionStorage.setItem(want.s === 'd' ? 'rm-lamp-d' : 'rm-lamp-n', on ? 'on' : 'off'); } catch {}
+    try { sessionStorage.setItem(sun.lampKey(want.s), on ? 'on' : 'off'); } catch {}
     go(want.s, on, want.k);
   }
   // 圖以外跟著換的: 檯燈的名牌、讀螢幕用的說明、白天夜裡不一樣的海報跟月曆
   function dress() {
     lampSpot.dataset.sub = lampOn ? '關燈' : '開燈';
     if (cur === lampSpot) showTip(lampSpot);
-    const [when, out] = WHEN[set];
+    const [when, out] = want.k[0] === 'r' && DAWN[set] || WHEN[set];
     bg.setAttribute('aria-label', `${when}的房間：書桌上有${lampOn ? '亮著的' : ''}檯燈、插在充電座上的折疊手機、CRT 電腦和收音機，窗開著，外面是${out}`);
     paintPoster(); drawCal(); tickClock();
     ready(set, !lampOn, want.k, 'low');   // 另一盞燈的圖先載好, 開關的時候馬上換
@@ -125,16 +127,19 @@
     return x;
   }
 
-  // 海報: 今日の一曲的封面。每張封面白天、夜裡各畫好一張 (132×132, 一點就是一格), 照現在的天色貼;
-  // 另一張等閒下來先載好, 天亮天黑的時候馬上換。沒有封面、載不到 → 貼備用的 /img/room/poster-{d,n}.webp
+  // 薄明、傍晚的光: 海報和月曆用白天的顏色乘上這個。數字是房間的圖上月曆那張紙的顏色除以白天的, 換了 room-h / room-k 要跟著改
+  const LIGHT = { h: [199, 198, 211], k: [165, 164, 181] };
+  const tone = st => st === 'n' ? 'n' : 'd';   // 用白天還是夜裡那一套
+
+  // 海報: 今日の一曲的封面。每張封面白天、夜裡各畫好一張 (132×132, 一點就是一格), 照現在的天色貼,
+  // 換天色之前跟房間的圖一起載好 (change)。沒有封面、載不到 → 貼備用的 /img/room/poster-{d,n}.webp
   const PN = 132, SPARE = '/img/room/poster', wall = stage.querySelector('.rm-poster');
   const art = {};      // 網址 → 載好的圖 (Promise)
   let hung = null;     // 掛著哪一張 (網址不含 -d.webp / -n.webp)
-  const later = window.requestIdleCallback || (f => setTimeout(f, 1500));
-  const pick = (name, t, pri) => {
+  const pick = (name, t) => {
     const src = `${name}-${t}.webp`;
     return art[src] ||= new Promise((ok, no) => {
-      const i = new Image(); if (pri) i.fetchPriority = pri;
+      const i = new Image();
       i.onload = () => ok(i); i.onerror = () => { delete art[src]; no(); }; i.src = src;
     });
   };
@@ -146,21 +151,24 @@
   }
   function hang(name) { hung = name || SPARE; paintPoster(); }
   function paintPoster() {
-    const name = hung, t = set === 'd' ? 'd' : 'n';
+    const name = hung, t = tone(set);
     if (!name) return;
     pick(name, t).then(i => {
-      if (name !== hung || t !== (set === 'd' ? 'd' : 'n')) return;   // 等圖的時候換了別張
-      sheet(wall, PN, PN).drawImage(i, 0, 0); wall.classList.add('on');
-      later(() => pick(name, t === 'd' ? 'n' : 'd', 'low').catch(() => {}));
+      if (name !== hung || t !== tone(set)) return;   // 等圖的時候換了別張
+      const x = sheet(wall, PN, PN); x.drawImage(i, 0, 0);
+      if (LIGHT[set]) { x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgb(${LIGHT[set]})`; x.fillRect(0, 0, PN, PN); x.globalCompositeOperation = 'source-over'; }
+      wall.classList.add('on');
     }, () => { if (name === hung && name !== SPARE) hang(); });
   }
 
   // 月曆: 畫這個月 (88×108 格)。今天塗黃、過去的日子變淡、下一場用粉紅筆圈起來。
-  // 只畫字和線: 粉紅的月份欄、紙的底色在房間的圖上, 白天夜裡自己會換
+  // 只畫字和線: 粉紅的月份欄、紙的底色在房間的圖上, 跟著房間換
   const INK = {
     n: { head: '#ece8ff', day: '#5a3a48', sun: '#b8441f', sat: '#36589c', past: '#84765f', line: '#8f8270', dots: '#ab9e85', today: '#e8c94a', ring: '#d9507a' },
     d: { head: '#ffffff', day: '#75606a', sun: '#d1592e', sat: '#5079bd', past: '#a59a84', line: '#b5a98f', dots: '#cfc7ae', today: '#f0d45c', ring: '#e0557f' },
   };
+  for (const [st, by] of Object.entries(LIGHT))
+    INK[st] = Object.fromEntries(Object.entries(INK.d).map(([k, hex]) => [k, `rgb(${by.map((v, i) => Math.round(parseInt(hex.slice(i * 2 + 1, i * 2 + 3), 16) * v / 255))})`]));
   // 月份的字母 5×7, 放大兩倍, 斜的筆畫中間補一格才不會一階一階的 (big)
   const FONT = { A: '14171731171717', B: '30171730171730', C: '14171616161714', D: '30171717171730', E: '31161630161631', F: '31161630161616',
     G: '14171623171715', J: '07020202021812', L: '16161616161631', M: '17272121171717', N: '17172521191717', O: '14171717171714', P: '30171730161616',
@@ -171,7 +179,7 @@
   const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   let next = null;   // 下一場
   function drawCal() {
-    const c = stage.querySelector('.rm-cal'), x = sheet(c, 88, 108), ink = INK[set === 'd' ? 'd' : 'n'];
+    const c = stage.querySelector('.rm-cal'), x = sheet(c, 88, 108), ink = INK[set];
     const box = (px, py, w, h, col) => { x.fillStyle = ink[col]; x.fillRect(px, py, w, h); };
     const bits = (row, w, px, py, col) => { for (let b = 0; b < w; b++) if (row >> (w - 1 - b) & 1) box(px + b, py, 1, 1, col); };
     const num = (n, px, py, col) => [...String(n)].forEach((ch, i) => [...NUM[ch]].forEach((r, j) => bits(parseInt(r, 16), 4, px + i * 5, py + j, col)));
