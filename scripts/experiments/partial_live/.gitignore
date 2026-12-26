@@ -1,0 +1,6 @@
+# 中間產物 (照 README 的順序重跑就有)
+map/
+lines/
+final/
+cuts/
+__pycache__/
