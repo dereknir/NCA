@@ -25,7 +25,7 @@
 
 小物的 id 固定不變 (存檔和備份碼靠它), 新增的往後加。
 """
-import hashlib, html, json, re, shutil, sys
+import hashlib, html, json, re, shutil, struct, sys, zlib
 from pathlib import Path
 from PIL import Image
 
@@ -36,7 +36,7 @@ if UPTO: del ARGS[ARGS.index('--upto'):ARGS.index('--upto') + 2]
 SRC = Path(ARGS[0]).expanduser() if ARGS else Path.home() / 'nca-gacha-objects'
 OUT = ROOT / 'public' / 'gacha'
 COLS = 16
-FRONT_ONLY = {'hot-milk-02'}     # 側面還沒重畫好的小物: 網站上只看正面, 不能轉 (重畫好就從這裡拿掉)
+FRONT_ONLY = set()     # 側面還沒重畫好的小物的 id: 網站上只看正面, 不能轉 (重畫好就從這裡拿掉)
 
 
 def secs(t):
@@ -64,6 +64,25 @@ def find_line(lines, i, ja):
     key = re.sub(r'\s', '', seg)
     hits = [j for j, l in enumerate(lines) if re.sub(r'\s', '', l['ja']) == key]
     return min(hits, key=lambda j: abs(j - i)) if hits else None
+
+
+def put(src, dst):
+    """複製轉盤圖。網站上那張像素完全一樣、只是壓法不同的就不換 (重算過但沒改的小物, 檔案不會跟著變)"""
+    if dst.exists() and dst.read_bytes() != src.read_bytes():
+        a, b = (Image.open(p).convert('RGBA') for p in (src, dst))
+        if a.size == b.size and a.tobytes() == b.tobytes(): return
+    shutil.copyfile(src, dst)
+
+
+def save_flat(im, path):
+    """存成每一列都不濾波的 PNG。Pillow 會替 RGBA 的每一列挑濾波, 大片平塗的像素圖這樣反而比較大
+    (收藏冊那張 255 KB → 171 KB), 像素一個都沒變"""
+    w, h = im.size; raw = im.tobytes(); n = w * 4
+    z = zlib.compressobj(9, zlib.DEFLATED, 15, 9)
+    data = z.compress(b''.join(b'\0' + raw[y * n:(y + 1) * n] for y in range(h))) + z.flush()
+    chunk = lambda kind, d: struct.pack('>I', len(d)) + kind + d + struct.pack('>I', zlib.crc32(kind + d))
+    head = struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)      # 8 bit RGBA
+    path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', head) + chunk(b'IDAT', data) + chunk(b'IEND', b''))
 
 
 def main():
@@ -115,14 +134,14 @@ def main():
         objs.append(o)
         if sid not in songs:
             songs[sid] = {'id': sid, 'title': s['title'], 'full': sid in full}
-        shutil.copyfile(SRC / f"turntable/out/{it['id']}.png", OUT / f"obj/{it['id']}.png")
+        put(SRC / f"turntable/out/{it['id']}.png", OUT / f"obj/{it['id']}.png")
 
     rows = (len(items) + COLS - 1) // COLS
     atlas = Image.new('RGBA', (COLS * 96, rows * 96))
     for k, it in enumerate(items):
         im = Image.open(SRC / f"turntable/src/{it['id']}.png").convert('RGBA')
         atlas.paste(im, ((k % COLS) * 96, (k // COLS) * 96))
-    atlas.save(OUT / 'obj/atlas.png', optimize=True)
+    save_flat(atlas, OUT / 'obj/atlas.png')
     # 圖的版本: 頁面的圖片網址都帶著它, 任何一張圖換了網址就換 (理由見 index.html 的 objImg)
     ver = hashlib.sha256(b''.join((OUT / f'obj/{n}.png').read_bytes() for n in ['atlas', *(o['id'] for o in objs)])).hexdigest()[:8]
 

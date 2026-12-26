@@ -408,11 +408,13 @@ test('收藏冊: 歌名連到歌詞頁的那一句 (#L), 打開就是同一句; 
 });
 
 test('收藏冊: 只看正面的小物 (still) 拖了不轉, 其他的照拖的距離轉', async ({ page }) => {
-  const { objects: all } = await objects(page) as { objects: (Obj & { still?: boolean })[] };
-  const still = all.find((o) => o.still), other = all.find((o) => !o.still)!;
-  test.skip(!still, '目前沒有只看正面的小物');
+  // 資料裡不一定有只看正面的小物: 攔下來自己標一件, 兩種都驗得到
+  const data = await objects(page) as { objects: (Obj & { still?: boolean })[] };
+  const [other, still] = data.objects;
+  delete other.still; still.still = true;
+  await page.route(DATA, (r) => r.fulfill({ json: data }));
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await seed(page, { v: 1, own: { [still!.id]: 1, [other.id]: 1 }, coins: 0, stock: 3, day: today() });
+  await seed(page, { v: 1, own: { [still.id]: 1, [other.id]: 1 }, coins: 0, stock: 3, day: today() });
   await page.goto(PAGE);
   const cv = page.locator('#itemSpin');
   const shot = () => cv.evaluate((c: HTMLCanvasElement) => c.toDataURL());
@@ -421,7 +423,7 @@ test('收藏冊: 只看正面的小物 (still) 拖了不轉, 其他的照拖的�
     await page.mouse.move(b.x + b.width * .3, y); await page.mouse.down();
     await page.mouse.move(b.x + b.width * .6, y, { steps: 4 }); await page.mouse.up();
   };
-  for (const o of [other, still!, other]) {
+  for (const o of [other, still, other]) {
     await page.locator(`#book .th.own[aria-label="${o.name}"]`).first().click();
     await expect(cv).toHaveAttribute('aria-label', o.still ? o.name : `${o.name} 的 360 度轉盤`);
     await expect.poll(() => cv.evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, 256, 256).data.some((v) => v > 0))).toBe(true);
