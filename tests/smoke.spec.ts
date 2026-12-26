@@ -8,7 +8,7 @@ import { isMoved } from './moved';
 
 const STATIC_PAGES = [
   '/', '/about/', '/about/how-nca-works/', '/translations/', '/translations/tags/', '/extras/', '/setlists/',
-  '/live/', '/live/full/', '/live/timeline/', '/live/concerts/', '/live/footprint/',
+  '/live/', '/live/full/', '/live/partial/', '/live/timeline/', '/live/concerts/', '/live/footprint/',
   '/lyric-universe/', '/kwic/', '/star-map/', '/gacha/', '/galaxy/',
   '/annotate/', '/admin/', '/year/2026/',
 ];

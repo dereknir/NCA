@@ -112,6 +112,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 | `/translations/tags/` | 主題標籤總覽與各主題歌單 | 翻譯檔 frontmatter 的 `tags` |
 | `/live/` → `timeline` `concerts` `footprint` | 年表 / 公演史 / 出演足跡 | `live/inject.py` + `live/data/*.json` |
 | `/live/full/` | 完整 Live | `src/data/full_live.json` (`scripts/build_full_live.py`) |
+| `/live/partial/` | 留席: 現場短片還沒有湊齊的歌,缺的句子以錄音室版補上 | `src/data/partial_live.json` (`scripts/build_full_live.py`) |
 | `/setlists/` | 歷年巡演曲目 | `scripts/scrape_setlists.py` |
 | `/lyric-universe/` | 歌詞宇宙: 意象 / 色彩 / 詞彙統計 | `scripts/analyze_lyrics.py` |
 | `/kwic/` | 歌詞索引 (KWIC,依 lemma 倒排) | `scripts/build_kwic.py` |

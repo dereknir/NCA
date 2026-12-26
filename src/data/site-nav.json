@@ -8,7 +8,8 @@
     ] },
     { "name": "演出", "items": [
       { "name": "Live 演出", "href": "/live/", "key": "L", "planet": "mars", "path": "~/mars/live" },
-      { "name": "完整 Live", "href": "/live/full/", "key": "F", "planet": "deimos", "path": "~/mars/deimos/full-live" },
+      { "name": "完整 Live", "href": "/live/full/", "key": "F", "planet": "deimos", "path": "~/mars/deimos/full-live",
+        "also": [{ "name": "留席", "href": "/live/partial/" }] },
       { "name": "巡演 Setlist", "href": "/setlists/", "key": "S", "planet": "saturn", "path": "~/saturn/setlists" },
       { "name": "花絮", "href": "/extras/", "key": "X", "planet": "phobos", "path": "~/mars/phobos/extras" }
     ] },

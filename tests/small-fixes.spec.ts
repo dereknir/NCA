@@ -92,7 +92,7 @@ test('#8 歌詞列表: 選了專輯點進一首歌, 按上一頁回來篩選還�
   await expect(page.locator(`[data-song-tabs] button[data-tab="${name}"]`)).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('#9 指令列: 打 / 指令不重複, /live/full 打得開', async ({ page }) => {
+test('#9 指令列: 打 / 指令不重複, /live/full 打得開, 選單上沒有另外列的留席也找得到', async ({ page }) => {
   await page.goto('/about/');
   await page.waitForFunction(() => !!(window as any).__shellCli);
   await page.keyboard.press('/');
@@ -109,6 +109,16 @@ test('#9 指令列: 打 / 指令不重複, /live/full 打得開', async ({ page 
   await expect(page.locator('#sh-cli-out a').first()).toContainText('/live/full');
   await input.press('Enter');
   await expect(page).toHaveURL(/\/live\/full\/$/);
+
+  for (const word of ['/live/partial', '留席']) {
+    await page.goto('/about/');
+    await page.waitForFunction(() => !!(window as any).__shellCli);
+    await page.keyboard.press('/');
+    await input.fill(word);
+    await expect(page.locator('#sh-cli-out a').first()).toHaveAttribute('href', '/live/partial/');
+    await input.press('Enter');
+    await expect(page).toHaveURL(/\/live\/partial\/$/);
+  }
 });
 
 test('#10 /star-map/ 頁首 logo、選單跟其他靜態頁同一個位置', async ({ page }) => {

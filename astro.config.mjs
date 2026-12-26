@@ -97,14 +97,21 @@ export default defineConfig({
     siteUrl({ site: SITE, shareBase: shareBaseFromEnv(process.env), staticPages: STATIC_PAGES }),
     // 這幾頁只抓自己用到的粉圓字 (build 時從共用切片切, 資料每天更新也跟得上)。
     // 年度回顧、作品集、關於、日記、主題標籤頁: 粉圓原本 250~670 KB, 切完都剩 ~160 KB。
+    // 完整 Live、留席的清單頁只切那兩頁本身: 粉圓只有頁首那一句說明, 其中五個字各在一片共用切片裡 (170 KB → 9 KB)。
     // 歌詞頁不用 (已經有每首歌自己的字型); 公演史那幾頁只用到第 0 片, 切了也省不到。
     // 像素字 (N74) 則是用到 site-shell.css 的每一頁都切 (全站一個大檔 94~169 KB → 每頁幾 KB)。
     // 年表 / 公演清單 / 足跡的內容是 JS 畫的 (資料在頁面 script 裡): 那些字也要餵進小檔, 不然小檔 + 大檔都抓。
     // 扭蛋的小物名、歌詞行在 objects.json 裡 (follow 會跟著 script 裡的路徑收)。
     pageFonts({
-      pages: ['year', 'about', 'translations/tags'],
+      pages: ['year', 'about', 'translations/tags', 'live/full/index.html', 'live/partial/index.html'],
       pageField: { kwic: 'zh', 'lyric-universe': 'zh' },
       pixelData: ['live/timeline', 'live/concerts', 'live/footprint', 'gacha'],
+      // 完整 Live、留席: 歌詞指到座位才浮出來 (一句 = [日文, 中文, 哪一種影片])
+      pixelLater: [{
+        pages: ['live/full', 'live/partial'], data: ['live/full/words.json', 'live/partial/words.json'],
+        faces: [{ family: 'HL-JA', from: 'PX-JA', text: d => Object.values(d).flat().map(l => l[0]).join('') },
+          { family: 'HL-ZH', from: 'PX-ZH', text: d => Object.values(d).flat().map(l => l.slice(1).join('')).join('') }],
+      }],
     }),
     // public/js/ 的外殼 JS 送出去前壓過 (原始檔註解照寫)。要排在 pageFonts 後面: 它從 dist 的 site-shell.js 收字
     minifyPublicJs(),

@@ -1,0 +1,257 @@
+---
+/**
+ * HallList — 完整 Live (/live/full/) 和留席 (/live/partial/) 的清單頁: 同一間音樂廳、同一個舞台, 換的只有座位。
+ *
+ * 一首歌一排, 一句歌詞一個座位: 有現場的站著, 有官方影片但不是現場的坐著, 還沒有的是空椅。大約每 10 首隔一條橫走道。
+ * 兩頁都從這裡產生, 兩邊的座位都在 HTML 裡, 不是這一頁的那一邊加 hidden (藏著的不會載圖); 上面兩個按鈕是普通的連結, 沒有 JavaScript 就換頁。
+ * 一首歌是一個連結: 封面、歌名、小字、一張畫布。座位怎麼畫、指到浮出哪一句、換邊在 src/lib/hallList.ts, 位置怎麼算在 src/lib/hallListSeats.ts。
+ * 圖在 public/img/hall/list/: 每首歌的人都畫成全員到齊, 空椅由網頁照資料換上去, 所以多審一支短片不用重畫; 還沒畫過的新歌用共用的一組人。
+ */
+import { existsSync } from 'node:fs';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from './PageHero.astro';
+import { coverAt } from '../lib/covers';
+import { hallRows, needText, PARTIAL_NAME, type HallRow } from '../lib/liveHall';
+import { blocks, pack } from '../lib/hallListSeats';
+import { BREAK } from '../lib/hallWrap';
+import { phrase } from '../lib/phrase';
+
+interface Props { side: 'full' | 'partial' }
+
+const IMG = '/img/hall/list/';
+const rows = hallRows(), meta = Object.fromEntries((await getCollection('translations')).map(t => [t.id, t.data]));
+const SIDES = [
+  { id: 'full', name: '完整 Live', href: '/live/full/', cmd: 'ls --full', rows: rows.full,
+    desc: '把不同場次的演唱會 shorts 照歌詞一句一句接起來，從第一句聽到最後一句。' },
+  { id: 'partial', name: PARTIAL_NAME, href: '/live/partial/', cmd: 'ls --partial', rows: rows.partial,
+    desc: '現場短片還沒有湊齊的歌，部分以錄音室版補上缺的句子。' },
+].map(s => ({ ...s, here: s.id === Astro.props.side }));
+const me = SIDES.find(s => s.here)!;
+
+/** 歌名放不下一行的時候從哪裡折, 照詞折。沒列的新歌跟歌詞用同一套切, 左欄最窄的時候一行放得下 9 個字 */
+const FOLD = ['ケダモノの|フレンズ', 'クランベリー|ジャムをかけて', '透明な黒と|鉄分のある赤', 'スロー|モーション', 'シュガー|スポット', 'あれが恋|だったのかな', '音になって|いくよ'];
+const folded = new Map(FOLD.map(t => [t.replace('|', ''), t.split('|')]));
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** 清單上的一首歌 */
+function song(r: HallRow) {
+  const { id, title } = r.song, album = meta[id]?.album ?? '', time = `${r.segs} 段・${mmss(r.duration)}`;
+  return {
+    href: r.href, id, seats: pack(r.seats), n: r.seats.length, play: r.playable, title: folded.get(title) ?? phrase(title, 'ja', 9).split(BREAK),
+    cover: coverAt(meta[id]?.coverImage, 80),
+    drawn: existsSync(`public${IMG}seats/${id}.webp`),
+    small: [album, r.complete ? time : needText(r.need)].filter(Boolean).join('・'),
+    label: [r.label, album && `專輯「${album}」`, r.complete && time, !r.playable && '歌詞頁'].filter(Boolean).join('，'),
+  };
+}
+/** 分成幾塊 */
+const cut = (list: HallRow[]) => { let at = 0; return blocks(list.length).map(n => list.slice(at, at += n).map(song)); };
+/** 舞台是第一眼看到的東西: 不等樣式表排好才發現, 一開頁就抓這個寬度要的那一張 (跟下面樣式的寬度一樣) */
+const STAGES = [['stage', '(min-width: 1260px)'], ['stage-n', '(min-width: 1024px) and (max-width: 1259px)'], ['stage-t', '(min-width: 760px) and (max-width: 1023px)'],
+  ['stage-s', '(min-width: 360px) and (max-width: 759px)'], ['stage-x', '(max-width: 359px)']];
+---
+
+<BaseLayout title={me.name} description={me.desc} width="stage" noPrefetch={SIDES.map(s => s.href)}>
+  <Fragment slot="head">{STAGES.map(([name, media]) => <link rel="preload" as="image" type="image/webp" href={`${IMG}${name}.webp`} media={media} fetchpriority="high">)}</Fragment>
+  <PageHero slot="hero" planet="deimos" title={me.name} cmd={me.cmd} width="stage">
+    <div class="hl-desc">{SIDES.map(s => <p class:list={['sh-desc', { off: !s.here }]}>{s.desc}</p>)}</div>
+  </PageHero>
+  <div class="hl" data-art={IMG}>
+    <div class="hl-stage"></div>
+    <nav class="hl-tabs" aria-label="清單">
+      {SIDES.map(s => <a href={s.href} data-cmd={s.cmd} aria-current={s.here ? 'page' : undefined}><span class="t">{s.name}</span><small>{s.rows.length} 首</small></a>)}
+    </nav>
+    <div class="hl-sides">
+      {SIDES.map(s => (
+        <section class="hl-s" aria-label={s.name} hidden={!s.here}>
+          {s.id === 'partial' && <p class="hl-say">空著的位子，是還沒有現場短片的句子</p>}
+          {cut(s.rows).map((block, i) => <>
+            {i > 0 && <div class="hl-x"></div>}
+            <div class="hl-f">
+              {block.map(a => (
+                <a class="hl-a" href={a.href} aria-label={a.label} data-id={a.id} data-s={a.seats} data-play={a.play ? '' : undefined} data-any={a.drawn ? undefined : ''} style={`--n:${a.n}`}>
+                  {a.cover ? <img src={a.cover} alt="" width="48" height="48" loading="lazy" decoding="async" /> : <i></i>}
+                  <b lang="ja">{a.title.map((t, k) => <>{k > 0 && <wbr />}{t}</>)}</b>{a.small}<canvas width="0" height="0" aria-hidden="true"></canvas>
+                </a>
+              ))}
+            </div>
+          </>)}
+        </section>
+      ))}
+    </div>
+    <div class="hl-r"></div>
+    <p class="hl-note">影片皆取自にしな官方 YouTube 頻道；短片未收錄的段落，以同頻道的現場影片、MV 或 Official Audio 補足。</p>
+    <div class="hl-tip" aria-hidden="true" hidden><span lang="ja"></span><em></em><span></span></div>
+    <p class="sr-only" role="status" data-say></p>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  /* 1 格 = 1 CSS px, 圖都不縮放。所有東西對著同一條中線 --ax: 座位區 (左欄右邊到內容右緣) 的正中間, 1440 寬時是 941。頁首、標題、左欄不受影響。
+     座位和地板的邊線都從 .hl-a 的下緣往上算, 歌名折成幾行都不會跑掉。 */
+  .sh-main:has(.hl) { max-width: none; padding: 0; animation: none; }      /* 不用進場時往上滑的那一下: 像素圖會停在半格上, 回上一頁時捲動的位置也會差幾格 */
+  .sh-main:has(.hl) ~ .site-footer { margin-top: 0; }
+
+  /* 頁首那句說明: 放得下就一行, 放不下就折得差不多長。兩邊的說明疊在同一格, 頁首在兩邊才會一樣高 (換邊的時候舞台不動) */
+  .hl-desc { display: grid; }
+  .hl-desc > .sh-desc { grid-area: 1 / 1; max-width: none; word-break: keep-all; text-wrap: balance; line-height: round(1.7em, 1px); }      /* 行高取整數: 手機的 27.2 會讓底下的廳落在半格上 */
+  .hl-desc > .off { visibility: hidden; }
+  /* 視窗不高的時候頁首收短, 第一個畫面才看得到三排觀眾: 標題的位置不動, 霧和行星跟著頁首縮, 最下面 22 px 淡掉, 行星的光暈才不會在舞台上緣切出一條線 */
+  @media (min-width: 761px) and (max-height: 854px) {
+    body:has(.hl) .sh-hero { min-height: max(238px, round(down, 100vh - 530px, 1px)); mask: linear-gradient(#000 calc(100% - 22px), #0000); }
+    body:has(.hl) .sh-hero-inner { padding-bottom: 22px; }
+  }
+  /* 左下角的搜尋提示不蓋到封面和歌名: 左邊的留白放得下整條 (256 寬) 才整條, 放得下一格 (36) 就縮成一格, 再窄就收起來。按 / 都照樣打開。
+     只有這一頁的左欄貼著邊, 別頁的門檻不動 */
+  @media (pointer: fine) and (max-width: 1855px) {
+    body:has(.hl) .sh-cli-pill:not(.sh-cli-pill--phone) { width: 36px; padding: 0; justify-content: center; }
+    body:has(.hl) .sh-cli-pill:not(.sh-cli-pill--phone) > span:not(.k) { display: none; }
+    body:has(.hl) .sh-cli-pill:not(.sh-cli-pill--phone) .k { display: inline; font-size: 12px; color: var(--sh-ink2); }
+  }
+  @media (pointer: fine) and (max-width: 1407px) { body:has(.hl) .sh-cli:not(.open):has(.sh-cli-pill:not(.sh-cli-pill--phone)) { display: none; } }
+
+  .hl { container-type: inline-size; position: relative; overflow: clip; background: #0a0a15; color: var(--sh-ink); overflow-anchor: none; }
+  .hl > * {
+    --k: 74;                /* 一排最多幾個座位 */
+    --col: 380px;           /* 左欄多寬 */
+    --pitch: 54px;          /* 只有一排的歌多高 */
+    --fold: 46px;           /* 折成幾排時一排的間隔 */
+    --aisle: 92px;          /* 橫走道 */
+    --bend: 8;              /* 排的兩端比中間高幾格 */
+    --half: 481;            /* 離中線多遠的地方彎到最高 */
+    --below: 0;             /* 1 = 浮出的那一句放在座位下面 (手機) */
+    --edge: max(24px, round(down, (100cqw - 1280px) / 2, 1px));
+    --left: calc(var(--edge) + var(--col));
+    --ax: round(down, var(--left) + min(481px, (100cqw - 12px - var(--left)) / 2), 1px);
+    --stage: url(/img/hall/list/stage.webp); --sw: 1720px; --sh: 314px; --front: 346px;      /* 舞台的圖、寬、高 (到舞台正面的下緣), 正面的一半多寬 */
+    --aw: 2000px;           /* 地板那幾張圖多寬, 中線在正中間 */
+    --bgx: calc(var(--ax) - var(--aw) / 2);
+  }
+  .hl-stage, .hl-stage::before, .hl-a::before, .hl-x::before, .hl-r::before { background-repeat: no-repeat; image-rendering: pixelated; }
+  .hl-stage { height: var(--sh); background-image: var(--stage); background-position: calc(var(--ax) - var(--sw) / 2) 0; }
+  .hl-stage::before { content: ''; position: absolute; inset: var(--sh) 0 0; background-image: url(/img/hall/list/floor.webp); background-position: var(--bgx) 0; }      /* 地板 */
+  /* 舞台正面底下的暗: 落在地板上, 在第一排的人後面。這兩塊都不寫 z-index, 照先後疊: 地板、暗的、人 */
+  .hl-stage::after { content: ''; position: absolute; top: var(--sh); left: calc(var(--ax) - var(--front)); width: calc(var(--front) * 2); height: 4px;
+    background: linear-gradient(rgb(10 10 21 / .62) 2px, rgb(10 10 21 / .34) 2px); }
+
+  /* ---- 完整 Live / 留席: 站上的頁籤 (.sh-tabs) 那一種, 沒有上下兩條線。放在舞台左邊空的地方、第一首歌的正上方 ---- */
+  .hl-tabs { position: absolute; left: var(--edge); top: calc(var(--sh) - 128px); display: flex; gap: 0 28px; font: 12px/16px var(--sh-px); }
+  .hl-tabs a { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 4px 0 4px 14px; color: var(--sh-ink3); text-decoration: none; }
+  .hl-tabs .t { font: 24px/32px var(--sh-pxja); letter-spacing: 1px; }
+  .hl-tabs small { font-size: 12px; letter-spacing: 1px; }
+  .hl-tabs a:hover .t { color: var(--sh-ink); }
+  .hl-tabs a[aria-current] .t { color: #fff; }
+  .hl-tabs a[aria-current] small { color: rgb(var(--sh-accent)); }
+  .hl-tabs a[aria-current]::before { content: '>'; content: '>' / ''; position: absolute; left: 0; top: 14px; color: rgb(var(--sh-accent)); }
+  .hl-tabs a:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
+  .hl-say { position: absolute; left: var(--edge); top: calc(var(--sh) - 56px); margin: 0; font: 12px/16px var(--sh-px); color: #9aa0bd; white-space: nowrap; }
+
+  /* 換邊: 兩邊疊在同一格, 跟站上換頁同一種淡出淡入, 換完那一邊再收起來 */
+  .hl-sides { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .hl-s { grid-area: 1 / 1; }
+  .hl-s[hidden] { display: none; }
+  .hl-s.out { pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hl-s.in { animation: sh-vt-in 160ms steps(4) both; }
+    .hl-s.out { animation: sh-vt-out 160ms steps(4) both; }
+  }
+
+  /* ---- 一首歌 ---- */
+  .hl-f:first-of-type { margin-top: -28px; }      /* 第一排的頭疊在舞台正面的前面 */
+  .hl-a { --r: round(up, var(--n) / var(--k), 1); display: grid; grid-template: auto 16px 1fr / 48px 1fr; column-gap: 12px; align-content: start; box-sizing: border-box; position: relative;
+    min-height: calc(var(--pitch) + var(--fold) * (var(--r) - 1)); margin-bottom: var(--open, 0); padding: 1px 0 0 var(--edge);
+    font: 12px/16px var(--sh-px); color: #9aa0bd; text-decoration: none; white-space: nowrap; outline: 0; scroll-margin: 150px 0 90px; }
+  .hl-a img, .hl-a i { grid-area: 1 / 1 / 4 / 2; align-self: start; width: 48px; height: 48px; max-width: none; background: #111; position: relative; }
+  .hl-a b { padding-top: 2px; font: 400 24px/26px var(--sh-pxja); color: var(--sh-ink); position: relative;
+    max-width: calc(var(--col) - 64px); white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-break: strict; }      /* 左欄放不下就折行, 不會寫到座位上 */
+  /* 一階的地板邊線。折成幾排的歌: 歌名底下只留最後一排的線; 上面幾排的從座位旁邊才開始, 不會穿過歌名 */
+  .hl-a::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(2px - var(--fold)); height: calc(var(--fold) * var(--r));
+    background-image: url(/img/hall/list/step-lit.webp), url(/img/hall/list/step.webp); background-position: var(--bgx) 0; background-repeat: repeat-y; background-size: 0 0, auto; pointer-events: none;
+    mask: linear-gradient(#000 0 0) 0 100% / 100% var(--fold) no-repeat,
+      linear-gradient(90deg, #0002 6px, #0004 0 14px, #0007 0 24px, #000a 0 36px, #000d 0 48px, #000 0) calc(var(--ax) - var(--n) / var(--r) * 6.5px - 76px) 0 / 100cqw 100% no-repeat; }
+  .hl-x ~ .hl-f .hl-a::before { opacity: .75; }      /* 走道後面離舞台遠, 邊線淡一點 */
+  .hl-a[data-play]::after { content: '\25B6'; content: '\25B6' / ''; position: absolute; grid-row: 2; top: 1px; left: calc(var(--left) - 59px); color: rgb(var(--sh-accent)); }      /* 對著小字那一行 */
+  .hl:has(.hl-a.on) { cursor: pointer; }
+  .hl-a canvas { position: absolute; left: var(--ax); bottom: -7px; translate: -50%; image-rendering: pixelated; pointer-events: none; }
+  /* 指到座位的時候照座位是哪一首的 (.on), 不照連結的框: 排是彎的, 框會疊到隔壁 */
+  .hl-a.on b, .hl-a:focus-visible b { color: rgb(var(--sh-accent)); }
+  .hl-a.on::before, .hl-a:focus-visible::before { background-size: auto; opacity: 1 !important; }
+  @media (hover: hover) {
+    .hl:not(:has(.hl-a.on)) .hl-a:hover b { color: rgb(var(--sh-accent)); }
+    .hl:not(:has(.hl-a.on)) .hl-a:hover::before { background-size: auto; opacity: 1 !important; }
+  }
+  .hl-a:focus-visible :is(img, i) { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
+
+  /* ---- 橫走道 (趴竿立在靠後面那一側)、最後面的控台和後牆: 捲到附近才載圖 ---- */
+  .hl-x, .hl-r { position: relative; }
+  .hl-x::before, .hl-r::before { content: ''; position: absolute; left: 0; right: 0; top: -2px; background-position: var(--bgx) 0; pointer-events: none; }
+  .hl-x { height: var(--aisle); }
+  .hl-x::before { height: calc(var(--aisle) + var(--fold)); }
+  .hl-x.near::before { background-image: var(--cross, url(/img/hall/list/cross.webp)); }
+  .hl-r { height: 158px; }
+  .hl-r::before { height: 224px; }
+  .hl-r.near::before { background-image: var(--rear, url(/img/hall/list/rear.webp)); }
+  @media (scripting: none) {      /* 沒有 JavaScript 就不會有 .near, 直接載 */
+    .hl-x::before { background-image: var(--cross, url(/img/hall/list/cross.webp)); }
+    .hl-r::before { background-image: var(--rear, url(/img/hall/list/rear.webp)); }
+  }
+  .hl-note { position: relative; margin: 0; padding: 0 var(--edge) 32px; font: 12px/22px var(--sh-px); color: var(--sh-ink3); word-break: keep-all; }      /* 手機放不下一行: 折在標點後面 */
+
+  /* ---- 指到座位浮出的那一句。字不在頁面上: 建站時另外切好兩份 (HL-JA、HL-ZH, 見 astro.config.mjs), 浮出來才抓 ---- */
+  .hl-tip { position: absolute; z-index: 3; width: max-content; max-width: round(down, min(460px, 100cqw - 12px - var(--left)), 2px); padding: 8px 12px; box-sizing: border-box; text-align: center;
+    pointer-events: none; background: #0a0a15; border: 2px solid var(--sh-ink3); font: 12px/20px 'HL-ZH', var(--sh-px); color: var(--sh-ink2); overflow-wrap: anywhere; }
+  .hl-tip[hidden] { display: none; }
+  .hl-tip[data-s=l] { border-color: rgb(var(--sh-accent)); }
+  .hl-tip[data-s=o] { border-color: #8fb6ea; }
+  .hl-tip span[lang] { display: block; font: 24px/32px 'HL-JA', var(--sh-pxja); color: var(--sh-ink); }
+  .hl-tip em { font-style: normal; color: #0a0a15; background: #8fb6ea; padding: 1px 6px; margin-right: 8px; }
+  .hl-tip em:empty { display: none; }
+  .hl-tip .odd { padding-right: 1px; }
+  .hl [data-say] { font-family: sans-serif; }      /* 唸出來的那一份看不見, 不為它抓像素字 */
+  .hl-tip::after { content: ''; position: absolute; left: calc(var(--sx) - 2px); top: 100%; margin-top: 2px; width: 1px; height: var(--sl); background: currentColor; }      /* 指到座位的那條線 */
+  .hl-tip.dn::after { top: auto; bottom: 100%; margin: 0 0 2px; }
+
+  /* ---- 窄一點的視窗 ---- */
+  @media (max-width: 1420px) { .hl > * { --k: 64; } }
+  @media (max-width: 1259px) { .hl > * { --k: 55; --stage: url(/img/hall/list/stage-n.webp); --sw: 1400px; --sh: 293px; --front: 278px; } }
+  @media (max-width: 1179px) { .hl > * { --k: 49; } }
+  @media (max-width: 1089px) { .hl > * { --k: 46; } }
+  @media (max-width: 1023px) {
+    .hl > * { --k: 34; --stage: url(/img/hall/list/stage-t.webp); --sw: 1080px; --sh: 265px; --front: 225px; --cross: url(/img/hall/list/cross-t.webp); --rear: url(/img/hall/list/rear-t.webp); }
+  }
+  @media (max-width: 879px) {      /* 左欄變窄, 長的歌名折成兩行 */
+    .hl > * { --col: 276px; }
+    .hl-a b { max-width: calc(var(--col) - 58px); }
+    .hl-a[data-play]::after { left: calc(var(--left) - 23px); }
+  }
+
+  /* ---- 手機: 按鈕在舞台下面, 歌名在上、座位在下 ---- */
+  @media (max-width: 759px) {
+    .hl > * { --k: 27; --col: 0px; --pitch: 112px; --fold: 40px; --bend: 3; --half: 176; --below: 1; --edge: 24px; --left: 12px; --ax: round(down, 50cqw, 1px); --aw: 780px;
+      --stage: url(/img/hall/list/stage-s.webp); --sw: 780px; --sh: 246px; --front: 178px; --cross: url(/img/hall/list/cross-s.webp); --rear: url(/img/hall/list/rear-s.webp); }
+    .hl-stage::before { background-image: url(/img/hall/list/floor-s.webp); }
+    .hl-tabs { position: relative; left: 0; top: 0; padding: 12px var(--edge) 0; }
+    .hl-tabs a { color: #9aa0bd; }      /* 這裡底下是地板, 比舞台旁邊亮 */
+    .hl-s { padding-top: 40px; }
+    .hl-say { top: auto; margin-top: -30px; }
+    .hl-f:first-of-type { margin-top: 0; }
+    .hl-a { padding-right: var(--edge); min-height: 0; grid-template-rows: auto 16px calc(var(--pitch) - 45px + var(--fold) * (var(--r) - 1)); }      /* 歌名折成兩行, 座位就跟著往下 */
+    .hl-a b { max-width: none; }
+    .hl-a::before { bottom: calc(8px - var(--fold)); background-image: url(/img/hall/list/step-lit-s.webp), url(/img/hall/list/step-s.webp); mask: none; }
+    .hl-a canvas { bottom: 2px; }
+    .hl-a[data-play]::after { left: auto; right: var(--edge); }
+    .hl-r { height: 160px; }
+    .hl-r::before { height: 276px; }
+    .hl-tip { max-width: round(down, 100cqw - 24px, 2px); }
+  }
+  @media (min-width: 560px) and (max-width: 759px) { .hl > * { --k: 38; } }
+  @media (max-width: 640px) { .hl > * { --edge: 16px; } }
+  @media (max-width: 387px) { .hl > * { --k: 26; } }
+  @media (max-width: 359px) { .hl > * { --k: 23; --stage: url(/img/hall/list/stage-x.webp); --sh: 238px; --front: 157px; } }
+</style>
+
+<script>
+  import { hallList } from '../lib/hallList';
+  hallList(document.querySelector<HTMLElement>('.hl')!);
+</script>

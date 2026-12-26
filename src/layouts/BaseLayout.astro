@@ -41,13 +41,13 @@ const {
   noPrefetch = []
 } = Astro.props;
 
-// 目前頁面屬於哪個選單項 (路徑前綴最長者); site-shell.js 對靜態頁用同一套規則
+// 目前頁面屬於哪個選單項 (路徑前綴最長者, also 的清單頁也算); site-shell.js 對靜態頁用同一套規則
 const norm = (p: string) => p.replace(/\/+$/, '') || '/';
 const here = norm(Astro.url.pathname);
 const navItems = NAV_GROUPS.flatMap(g => g.items.map(it => ({ ...it, group: g.name })));
-const current = navItems
-  .filter(it => here === norm(it.href) || here.startsWith(norm(it.href) + '/'))
-  .sort((a, b) => b.href.length - a.href.length)[0];
+const current = navItems.flatMap(it => [it, ...(it.also ?? [])].map(x => ({ it, at: norm(x.href) })))
+  .filter(x => here === x.at || here.startsWith(x.at + '/'))
+  .sort((a, b) => b.at.length - a.at.length)[0]?.it;
 const mainClass = width === 'legacy' ? 'container mx-auto px-4 py-8 fade-in'
   : `sh-wrap${width === 'read' ? ' sh-wrap--read' : width === 'stage' ? ' sh-wrap--stage' : ''} sh-main fade-in`;
 

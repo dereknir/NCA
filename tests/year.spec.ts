@@ -37,7 +37,7 @@ test('年度回顧 2026: 巡演逐場列出、音樂祭不漏、完整 Live 只�
   await expect(page.locator('.yr-dated li')).toHaveCount(want);
   // 完整 Live: 跟 /live/full/ 的數字一樣
   await page.goto('/live/full/');
-  const full = parseInt((await page.locator('.sh-facts, .sh-hero').first().innerText()).match(/(\d+)\s*首可以完整聽完/)![1], 10);
+  const full = parseInt(await page.locator('.hl-tabs a[aria-current] small').innerText(), 10);
   await page.goto(`/year/${Y}/`);
   await expect(page.locator('.yr-card', { hasText: '完整 Live' }).locator('.yr-n')).toContainText(String(full));
   // 用詞: 不再出現口語說法

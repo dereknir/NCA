@@ -45,8 +45,9 @@ const path = Astro.props.path ?? navPath ?? '~';
 const isSong = variant === 'song';
 
 // 路徑一段一段: 選單裡有這個路徑的就連過去; 手機只留最後兩段, 前面收成「…/」
+// 一項有兩個清單頁的 (完整 Live 的另一邊是留席, site-nav.json 的 also): 在哪一個底下就連回哪一個
 const here = Astro.url.pathname.replace(/\/$/, '') || '/';
-const HREF = new Map(NAV_GROUPS.flatMap(g => g.items).map(it => [it.path, it.href]));
+const HREF = new Map(NAV_GROUPS.flatMap(g => g.items).map(it => [it.path, it.also?.find(x => `${here}/`.startsWith(x.href))?.href ?? it.href]));
 const parts = path.split('/');
 const segs = parts.map((name, i) => {
   const href = i === 0 && name === '~' ? '/' : HREF.get(parts.slice(0, i + 1).join('/'));

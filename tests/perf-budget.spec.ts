@@ -62,6 +62,10 @@ export const BUDGETS: Record<string, Budget> = {
   timeline: budget('/live/timeline/',              { js: 16,  font: 255,  total: 320,  cls: 0.05 }), // 10.9 / 539 / 588 / 0.002 → N74 像素字每頁小檔後 227 / 284
   concerts: budget('/live/concerts/',              { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 539 / 581 / 0.014 → N74 像素字每頁小檔後 213 / 264
   footprint: budget('/live/footprint/',            { js: 16,  font: 255,  total: 335,  cls: 0.05 }), // 10.9 / 539 / 602 / 0.001 → N74 像素字每頁小檔後 224 / 297
+  // 完整 Live、留席的清單頁是一間音樂廳: 開頁載舞台、地板和前幾排的人 (電腦 75 KB、手機 43 KB), 其他排捲到附近才載 (捲完再多 57~87 KB); 座位的程式 5.8 KB。
+  // 改之前是一張清單: 8.8 / 185 / 272。字型裡 148 KB 是粉圓第 0 片 (說明那一句用的, 本來就有), 歌詞的字指到座位才抓 (104 KB), 不算在開頁
+  'hall-full': budget('/live/full/',               { js: 20,  font: 230,  total: 420,  cls: 0.05 }), // 14.7 / 197 / 369 / 0
+  'hall-partial': budget('/live/partial/',         { js: 20,  font: 230,  total: 420,  cls: 0.05 }), // 14.7 / 197 / 369 / 0
   // 12/18 換成小物ガチャ: 卡面不再用 canvas 畫字, 像素字改切這頁自己的小檔 (689 → 42); 收藏冊縮圖一張 atlas 186 KB 算在 other。
   // 轉盤 (每個小物一張) 抽到才載, 不算在開頁
   // 12/21 小物 164 → 185 個: atlas 每多一個小物約 +1.4 KB, 總量上限照現況 × 1.12 放寬到 395

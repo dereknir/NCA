@@ -61,6 +61,7 @@ export const SITE_CONFIG = {
 
 /**
  * 導航選單配置 — 來源是 src/data/site-nav.json (靜態頁的頁首也讀同一份, 經 /site-index.json)
+ * also: 選單上不另外列、但算在這一項裡的清單頁 (完整 Live 的另一邊是留席): 底下的頁都標在這一項, 指令列找得到它
  */
 export const NAV_GROUPS = siteNav.groups;
 export const PLANETS = siteNav.planets as Record<string, Planet>;

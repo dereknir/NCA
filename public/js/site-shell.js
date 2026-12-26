@@ -60,11 +60,11 @@
   }
 
   const allItems = idx => idx.groups.flatMap(g => g.items.map(it => ({ ...it, group: g.name })));
-  // 目前頁面屬於哪個選單項: 路徑前綴最長者 (/live/timeline 算 Live)
+  // 目前頁面屬於哪個選單項: 路徑前綴最長者 (/live/timeline 算 Live); also = 選單上不另外列、算在這一項裡的清單頁 (留席算完整 Live)
   const currentItem = idx => {
     const here = norm(location.pathname);
-    return allItems(idx).filter(it => here === norm(it.href) || here.startsWith(norm(it.href) + '/'))
-      .sort((a, b) => b.href.length - a.href.length)[0] || null;
+    return allItems(idx).flatMap(it => [it, ...(it.also || [])].map(x => ({ it, at: norm(x.href) }))).filter(x => here === x.at || here.startsWith(x.at + '/'))
+      .sort((a, b) => b.at.length - a.at.length)[0]?.it || null;
   };
 
   const LOGO = `<a class="sh-logo" href="/">Derek's Site</a>`;
@@ -367,7 +367,7 @@
       }, { passive: true, signal });
     }
 
-    const items = allItems(idx);
+    const items = allItems(idx).flatMap(it => [it, ...(it.also || [])]);
     // 頁面指令就是整段路徑 (/live、/live/full 各一個); 同一個路徑只留第一個
     const seen = new Set();
     const cmds = [
