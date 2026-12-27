@@ -291,6 +291,7 @@ test('桌機: 滾輪要先點過雷達或按住 Ctrl 才縮放; 按鈕、鍵盤�
   await page.mouse.up();
   await page.mouse.move(p0.x, p0.y);
   await expect(tip).toBeVisible(); await expect(tip).toContainText(blips[k].n);
+  expect(await zoomOf(page), '在空白處拖, 倍率不變').toBeGreaterThan(2);
   const p2 = await blipPoint(page);
   expect(Math.hypot(p2.x - p0.x, p2.y - p0.y), '在空白處拖').toBeLessThanOrEqual(3);
   expect(await opened(), '在空白處拖, 放開不算點擊').toEqual([url(k)]);
