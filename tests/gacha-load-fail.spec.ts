@@ -44,7 +44,7 @@ const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getIt
 // 開頁前先放好存檔 (只放一次, reload 不會蓋掉)
 const seed = (page: Page, s: object) => page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [KEY, JSON.stringify(s)]);
 type Obj = { id: string; song: string; name: string; v: string };
-async function objects(page: Page): Promise<{ atlas: string; songs: { id: string; title: string }[]; objects: Obj[] }> {
+async function objects(page: Page): Promise<{ cols: number; atlas: string; songs: { id: string; title: string }[]; objects: Obj[] }> {
   return (await page.request.get('/gacha/objects.json')).json();
 }
 
@@ -454,4 +454,15 @@ test('小物的圖換了, 來過的人也看得到新的: 每張圖的網址帶�
     await page.keyboard.press('Escape');
   }
   await expect.poll(() => [...urls]).toEqual([['atlas', atlas], [a.id, a.v], [b.id, b.v]].map(([name, v]) => `/gacha/obj/${name}.png?v=${v}`));
+});
+
+test('小物的圖沒有壞掉: 每張轉盤都是 48 格、每格 128px, 收藏冊的縮圖放得下全部', async ({ page }) => {
+  const { cols, objects: all } = await objects(page);
+  // 寬高寫在檔頭 (IHDR), 檔案最後一塊一定是 IEND (寫到一半的檔案沒有)
+  const size = (name: string) => {
+    const b = png(name);
+    return b.length > 44 && b.toString('latin1', b.length - 8, b.length - 4) === 'IEND' ? `${b.readUInt32BE(16)}×${b.readUInt32BE(20)}` : '壞檔';
+  };
+  expect(all.map((o) => [o.id, size(o.id)]).filter(([, s]) => s !== `${48 * 128}×128`)).toEqual([]);
+  expect(size('atlas')).toBe(`${cols * 96}×${Math.ceil(all.length / cols) * 96}`);
 });
