@@ -11,6 +11,8 @@
   if (window.N247i) return;
   const pad = n => String(n).padStart(2, '0');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // 一句歌詞的中文; 日文、中文一模一樣的 (整句英文、擬聲詞) 不再寫一次
+  const zhOf = l => l.zh === l.ja ? '' : l.zh;
   const WD = ['日', '月', '火', '水', '木', '金', '土'];
   const jstDay = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);
   const jstDate = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
@@ -312,7 +314,7 @@
           const dt = Math.max(0, t - t0), k = Math.floor(dt / PER) % n, p = (dt % PER) / PER;
           const chars = [...song.lines[k].ja], cut = Math.ceil(chars.length * Math.min(1, p * 1.4));
           ja.innerHTML = `<i>${esc(chars.slice(0, cut).join(''))}</i>${esc(chars.slice(cut).join(''))}`;
-          zh.textContent = song.lines[k].zh;
+          zh.textContent = zhOf(song.lines[k]);
           const frac = (dt % (n * PER)) / (n * PER); bar.style.width = frac * 100 + '%';
           const s = frac * n * 6; a.textContent = `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
         }
@@ -369,7 +371,7 @@
         const L = data.songs[Math.floor(Math.random() * data.songs.length)];
         const ln = L && L.lines[Math.floor(Math.random() * L.lines.length)];
         views.call.innerHTML = `<div>通話中 00:24</div><div class="big">247</div><div class="kana">に し な</div>`
-          + (ln ? `<div class="ly">「${esc(ln.ja)}」<br><span class="zh2">${esc(ln.zh)}</span><br><span class="zh2">—「${esc(L.title)}」</span></div>` : '');
+          + (ln ? `<div class="ly">「${esc(ln.ja)}」<br>${zhOf(ln) ? `<span class="zh2">${esc(zhOf(ln))}</span><br>` : ''}<span class="zh2">—「${esc(L.title)}」</span></div>` : '');
       }, 1500);
     }
     function openBook() { views.book.innerHTML = '<div class="bh">電話帳</div><div class="be"><span>にしな</span><span>247</span></div>'; show('book'); }

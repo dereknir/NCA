@@ -86,7 +86,8 @@
 .n2-np-clock.special { color: var(--n2-gold); animation: n2-glow .6s steps(2) infinite; }
 @keyframes n2-glow { 50% { text-shadow: 2px 2px 0 #000, 0 0 12px var(--n2-gold); } }
 .n2-np-msg { position: absolute; top: 84px; left: 0; right: 0; text-align: center; color: var(--n2-gold); text-shadow: 1px 1px 0 #000; }
-.n2-np-lyric { position: absolute; top: 104px; left: 10px; right: 10px; text-align: center; text-shadow: 1px 1px 0 #000; }
+/* 歌詞: 日文、中文各一行; 只有一行的時候放在這兩行的正中間 */
+.n2-np-lyric { position: absolute; top: 104px; left: 10px; right: 10px; min-height: 3.2em; display: flex; flex-direction: column; justify-content: center; text-align: center; text-shadow: 1px 1px 0 #000; }
 .n2-np-lyric .ja { font: 12px/1.6 var(--sh-pxja); color: #fff; display: block; }
 .n2-np-lyric .ja i { font-style: normal; color: var(--n2-gold); }
 .n2-np-lyric .zh { color: #b6c2e0; display: block; }
