@@ -45,15 +45,16 @@
       "at": [9.46,11.76,14.11,18.28,19.52,21.2,23.54,27.7,33.29,35.36,37.94,42.55,45.03,46.85,61.53,63.5,65.87,70.98,72.62,75.29,79.44,85.0,87.14,89.63,94.37,96.29,98.61,102.99,105.57,108.06,110.12,113.04,114.85,125.04,126.87,134.69,136.31,143.85,145.68,148.47,153.19,155.58,157.38],
       "wait": [0,33,34,35,36],
       "no": {"YxpWqnlt2Ao":[42],"xQ9xTAxXYHw":[26],"Ns3sZ1vLIos":[28],"j-Kq7alVH6c":[23],"hbKmXCMqVAA":[20],"jkaNvHg0CXI":[20],"HxgXaoFIlTA":[26],"ph5wzsWKwnQ":[26],"COCrqF5MqN4":[22],"RLfYcMx4vK4":[26]},
-      "known": ["2NLentBjD4E","8PwgecqmEpw","9bCpzd7AoZE","BF2VgaXkojg","COCrqF5MqN4","HsDAu1MSPzU","HxgXaoFIlTA","KYiXj4_67m0","KsUeT1YLd4s","Ns3sZ1vLIos","QTcDnD2zScc","R9rRa_HHYOY","RLfYcMx4vK4","YxpWqnlt2Ao","ZtUqEQU8h-c","ced2Mt4W7Z4","g9Fz_mtFtJA","hbKmXCMqVAA","j-Kq7alVH6c","jkaNvHg0CXI","oaswr9wcrPM","p7E7fhZ4Ueo","pAaFUMrJJbQ","ph5wzsWKwnQ","q4a5euQXX2U","sBhoSDGajdQ","tBSlFny5h1k","w3bMLCS3S3Q","xQ9xTAxXYHw","y32Cng7k3uM","zZqNfb10fEI"],
-      "base": [["8PwgecqmEpw",0,7],["j-Kq7alVH6c",8,22],["w3bMLCS3S3Q",23,32],["wD1RaeYs-Cw",33,36],["tBSlFny5h1k",37,42]],
+      "known": ["2NLentBjD4E","8PwgecqmEpw","9bCpzd7AoZE","BF2VgaXkojg","COCrqF5MqN4","HsDAu1MSPzU","HxgXaoFIlTA","KYiXj4_67m0","KsUeT1YLd4s","Ns3sZ1vLIos","QTcDnD2zScc","R9rRa_HHYOY","RLfYcMx4vK4","YxpWqnlt2Ao","ZtUqEQU8h-c","ced2Mt4W7Z4","g9Fz_mtFtJA","hbKmXCMqVAA","j-Kq7alVH6c","jkaNvHg0CXI","oaswr9wcrPM","p7E7fhZ4Ueo","pAaFUMrJJbQ","ph5wzsWKwnQ","q4a5euQXX2U","sBhoSDGajdQ","tBSlFny5h1k","xQ9xTAxXYHw","y32Cng7k3uM","zZqNfb10fEI"],
+      "base": [["8PwgecqmEpw",0,7],["j-Kq7alVH6c",8,22],["Ns3sZ1vLIos",23,27],["pAaFUMrJJbQ",28,32],["wD1RaeYs-Cw",33,36],["tBSlFny5h1k",37,42]],
       "segs": [
         {"v":"wD1RaeYs-Cw","s":0.3,"e":9.57,"f":"intro","g":-1.7},
         {"v":"8PwgecqmEpw","s":0.0,"e":23.66,"b":[0,0],"c":[0.06,2.15,4.58,8.69,9.73,11.64,13.86,17.92],"x":0.03,"g":-1.7},
-        {"v":"j-Kq7alVH6c","s":0.01,"e":56.0,"b":[1,1],"c":[0.0,1.91,4.58,9.43,11.31,13.59,28.41,30.26,31.92,37.45,39.41,42.14,46.36,51.81,53.66],"x":0.03,"g":-1.7},
-        {"v":"w3bMLCS3S3Q","s":4.28,"e":38.71,"b":[2,2],"c":[4.78,9.52,11.44,13.75,18.13,20.72,23.2,25.27,28.19,30.0],"x":0.03,"g":-0.7},
-        {"v":"wD1RaeYs-Cw","s":123.31,"e":141.83,"b":[3,3],"c":[125.04,126.87,134.69,136.31],"x":0.25,"g":-1.7},
-        {"v":"tBSlFny5h1k","s":0.0,"e":20.83,"b":[4,4],"c":[2.09,3.82,6.59,11.36,13.23,15.37],"x":0.03},
+        {"v":"j-Kq7alVH6c","s":0.01,"e":56.1,"b":[1,1],"c":[0.0,1.91,4.58,9.43,11.31,13.59,28.41,30.26,31.92,37.45,39.41,42.14,46.36,51.81,53.66],"x":0.03,"g":-1.6},
+        {"v":"Ns3sZ1vLIos","s":4.39,"e":20.7,"b":[2,2],"c":[4.75,9.5,11.95,13.76,18.2],"x":0.03,"g":-0.5},
+        {"v":"pAaFUMrJJbQ","s":2.88,"e":21.32,"b":[3,3],"c":[2.94,5.1,7.44,10.35,12.49],"x":0.03,"g":-1.1},
+        {"v":"wD1RaeYs-Cw","s":123.7,"e":141.83,"b":[4,4],"c":[125.04,126.87,134.69,136.31],"x":0.25,"g":-1.7},
+        {"v":"tBSlFny5h1k","s":0.0,"e":20.83,"b":[5,5],"c":[2.09,3.82,6.59,11.36,13.23,15.37],"x":0.03},
         {"v":"wD1RaeYs-Cw","s":162.61,"e":181.82,"f":"outro","x":0.03,"g":-1.7}
       ]
     },
