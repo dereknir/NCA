@@ -22,9 +22,15 @@ permissions:
   contents: read
 
 jobs:
+  # 整套分四份同時跑, 每份各自建置。一份紅了其他照跑, 一次看到全部的問題。
   smoke:
+    name: smoke ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -43,12 +49,12 @@ jobs:
         run: npm run build
 
       - name: Smoke test
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/4
 
       - name: Upload report (失敗時)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7

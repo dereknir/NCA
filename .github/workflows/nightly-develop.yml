@@ -19,7 +19,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,16 +45,41 @@ jobs:
       - name: Build
         run: npm run build
 
+  # 整套瀏覽器測試分四份同時跑 (跟 e2e.yml 一樣), 每份各自建置。
+  e2e:
+    name: e2e ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
       - name: E2E
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/4
 
       - name: Upload report (失敗時)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: nightly-playwright-report
+          name: nightly-playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
