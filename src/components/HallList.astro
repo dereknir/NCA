@@ -52,7 +52,7 @@ const STAGES = [['stage', '(min-width: 1260px)'], ['stage-n', '(min-width: 1024p
   ['stage-s', '(min-width: 360px) and (max-width: 759px)'], ['stage-x', '(max-width: 359px)']];
 ---
 
-<BaseLayout title={me.name} description={me.desc} width="stage" noPrefetch={SIDES.map(s => s.href)}>
+<BaseLayout title={me.name} description={me.desc} image={`/og/list-${me.id}.png`} width="stage" noPrefetch={SIDES.map(s => s.href)}>
   <Fragment slot="head">{STAGES.map(([name, media]) => <link rel="preload" as="image" type="image/webp" href={`${IMG}${name}.webp`} media={media} fetchpriority="high">)}</Fragment>
   <PageHero slot="hero" planet="deimos" title={me.name} cmd={me.cmd} width="stage">
     <div class="hl-desc">{SIDES.map(s => <p class:list={['sh-desc', { off: !s.here }]}>{s.desc}</p>)}</div>
