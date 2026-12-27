@@ -63,13 +63,13 @@ jobs:
       - name: 完整 Live 素材跟著歌詞重整 (句數 / 歌詞改了要重算)
         run: python scripts/build_full_live.py
 
-      # 完整 Live 的分享圖 (底片條, scripts/og-live.mjs) 在本機畫: 每一格的畫面不在 repo 裡。
-      # 這裡不重畫, 只比對用到的段落跟歌名, 有過期或還沒有的印一行提醒; 還沒有圖的歌, 頁面先用歌曲卡。
+      # 完整 Live 和留席的分享圖 (底片條, scripts/og-live.mjs) 在本機畫: 每一格的畫面不在 repo 裡。
+      # 這裡不重畫, 只比對用到的段落跟歌名, 有過期、還沒有、多出來的印一行提醒; 還沒有圖的歌, 頁面先用歌曲卡。
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: 完整 Live 分享圖有沒有過期 (只提醒)
+      - name: 完整 Live、留席分享圖有沒有過期 (只提醒)
         continue-on-error: true
         run: node scripts/og-live.mjs --stale
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-og_live_frames.py — 完整 Live 分享圖 (底片條) 每一格要用的畫面: 在那一段影片裡挑「有完整人臉」的一幀
+og_live_frames.py — 完整 Live 和留席分享圖 (底片條) 每一格要用的畫面: 在那一段影片裡挑「有完整人臉」的一幀
 
 本機跑 (要連 YouTube、要 opencv; CI 不跑這支, 挑好的畫面也只留在本機, 不進 repo):
     pip install opencv-python-headless
@@ -10,7 +10,8 @@ og_live_frames.py — 完整 Live 分享圖 (底片條) 每一格要用的畫面
     python scripts/og_live_frames.py --check    不下載, 只列出現有的畫面裡太暗、有黑邊的 (後面是它們的 key)
     python scripts/og_live_frames.py --keys fbO_LaVBwEk_0 …   指定的這幾格重挑, 不管之前挑過沒有
                                                               後面加 @秒數 就用影片那一秒的畫面 (挑出來的不好時自己指定)
-跑完接著:  node scripts/og-pages.mjs full      (畫面有換的那幾張卡會重畫, 再 commit public/og/live-full/ 跟 data/og_live_cards.json)
+跑完接著:  node scripts/og-live.mjs full      (畫面有換的那幾張卡會重畫, 再 commit public/og/live-full/ 跟 data/og_live_cards.json)
+           node scripts/og-live.mjs partial   (留席的: public/og/live-partial/ 跟 data/og_live_partial_cards.json)
 
 做法: 每一段用 yt-dlp 只下載那一段 (不是整支影片), 每半秒取一張, 用 YuNet 找人臉;
   臉框跟五個特徵點 (雙眼、鼻尖、兩個嘴角) 都在畫面內、臉寬至少佔畫面 7% 才算「完整人臉」,
@@ -20,9 +21,12 @@ og_live_frames.py — 完整 Live 分享圖 (底片條) 每一格要用的畫面
   找不到臉 (MV 插畫、全景遠拍、歌詞字卡) 的改用那一段裡最亮、對比最高的一幀 (index.json 記 src: frame),
   記 tried, 下次不再重找; 自己指定秒數的記 at, --retry 也不會動它。檔案不見了的都會重挑。
   連最亮的一幀都沒有 (整段全黑) 的記 src: thumb, 重畫分享圖時改抓影片縮圖。
+  自動挑的不好 (閉眼、臉上壓著影片裡印的歌詞…) 就在 data/og_live_picks.json 寫「影片: [第幾秒, 左右, 上下, 高]」:
+  裁哪一塊用整個畫面的比例寫, 左右 / 上下是那一塊的正中間。寫在那裡的一律照那個裁, 改了會重拿。
+  留席還沒有現場的那幾格都是自己指定的, 寫在 data/og_live_faint.json (同一種寫法, 照順序一格一個)。
 
 Writes: data/og_live_frames/<影片 id>_<開始秒數>.jpg、data/og_live_frames/index.json (gitignored)
-暫存: og_cache/ (gitignored; 模型檔跟下載的影片片段)
+暫存: og_cache/ (gitignored; 模型檔、下載的影片片段, clips/ 是指定秒數時整支下載的影片, 留著下次用)
 """
 import argparse
 import json
@@ -35,7 +39,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FRAMES = ROOT / "data" / "og_live_frames"
 INDEX = FRAMES / "index.json"
+PICKS = ROOT / "data" / "og_live_picks.json"
 CACHE = ROOT / "og_cache"
+CLIPS = CACHE / "clips"
 MODEL = CACHE / "face_detection_yunet_2023mar.onnx"
 MODEL_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
 ASPECT = 212 / 250        # 一格的寬高比, 跟 scripts/og-live.mjs 的 CELL 同一個數字
@@ -201,6 +207,34 @@ def grab(ytdlp, tmp, v, start, end):
     return sorted(tmp.glob("f-*.jpg")), err
 
 
+def still(ytdlp, tmp, v, spot, cv2):
+    """自己指定的那一塊: 整支下載 (shorts 都很小), 才拿得到剛好那一秒; 回傳 (裁好的圖, 錯誤訊息)"""
+    sec, cx, cy, tall = spot
+    vids = [CLIPS / f"{v}{ext}" for ext in (".mp4", ".webm", ".mkv") if (CLIPS / f"{v}{ext}").exists()]
+    if not vids:
+        shutil.rmtree(tmp, ignore_errors=True)
+        tmp.mkdir(parents=True)
+        CLIPS.mkdir(exist_ok=True)
+        try:
+            r = subprocess.run([ytdlp, "-q", "--no-warnings", "--socket-timeout", "20", "-f", "bv*[height<=1280][ext=mp4]/bv*[height<=1280]/b",
+                                "-o", str(tmp / "all.%(ext)s"), f"https://www.youtube.com/watch?v={v}"], capture_output=True, text=True, timeout=DL_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return None, f"超過 {DL_TIMEOUT} 秒"
+        vids = [f.replace(CLIPS / f"{v}{f.suffix}") for f in tmp.glob("all.*") if f.suffix != ".part"]
+        if not vids:
+            return None, (r.stderr or "").strip()[-80:]
+    cap = cv2.VideoCapture(str(vids[0]))
+    cap.set(cv2.CAP_PROP_POS_MSEC, sec * 1000)
+    ok, img = cap.read()
+    cap.release()
+    if not ok:
+        return None, f"沒有第 {sec} 秒"
+    H, W = img.shape[:2]
+    ch, half = tall * H, min(tall * H * ASPECT / 2, cx * W, (1 - cx) * W)      # 靠邊的就裁窄一點, 指定的那一點維持在正中間
+    y = min(max(cy * H - ch / 2, 0), H - ch)
+    return img[round(y):round(y + ch), round(cx * W - half):round(cx * W + half)], ""
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--retry", action="store_true", help="上次沒找到臉的也再找一次")
@@ -227,6 +261,7 @@ def main():
         urllib.request.urlretrieve(MODEL_URL, MODEL)
     det = cv2.FaceDetectorYN.create(str(MODEL), "", (320, 320), MIN_SCORE, 0.3, 50)
     index = json.loads(INDEX.read_text(encoding="utf-8")) if INDEX.exists() else {}
+    picks = json.loads(PICKS.read_text(encoding="utf-8"))
 
     at = dict(k.split("@") for k in args.keys or [] if "@" in k)     # 指定秒數的
     keys = {k.split("@")[0] for k in args.keys or []}
@@ -235,12 +270,17 @@ def main():
         if s["key"] in seen or (args.ids and s["id"] not in args.ids):
             continue
         seen.add(s["key"])
+        s["spot"] = s.get("pick") or picks.get(s["v"])      # 自己指定的那一塊: 留席還沒有現場的一定有
         if keys:
             if s["key"] in keys:
                 todo.append(s)
             continue
         e = index.get(s["key"], {})
         have = (FRAMES / f"{s['key']}.jpg").exists()
+        if s["spot"]:
+            if not have or e.get("pick") != s["spot"]:
+                todo.append(s)
+            continue
         if have and ("at" in e or e.get("src") == "face"):      # 自己指定過秒數的不重找
             continue
         if e.get("tried") and (have or e.get("src") == "thumb") and not args.retry:
@@ -253,6 +293,17 @@ def main():
     tmp = CACHE / "tmp"
     found = 0
     for n, s in enumerate(todo, 1):
+        if s["spot"] and s["key"] not in at:
+            tile, err = still(ytdlp, tmp, s["v"], s["spot"], cv2)
+            if tile is None:
+                print(f"[{n}/{len(todo)}] {s['id']} {s['key']}: 下載失敗 ({err})", flush=True)
+                continue
+            cv2.imwrite(str(FRAMES / f"{s['key']}.jpg"), tile, [cv2.IMWRITE_JPEG_QUALITY, 92])
+            index[s["key"]] = {"src": "pick", "pick": s["spot"]}
+            INDEX.write_text(json.dumps(dict(sorted(index.items())), indent=2) + "\n", encoding="utf-8")
+            found += 1
+            print(f"[{n}/{len(todo)}] {s['id']} {s['key']}: 指定的第 {s['spot'][0]} 秒", flush=True)
+            continue
         if s["key"] in at:
             sec = float(at[s["key"]])
             frames, err = grab(ytdlp, tmp, s["v"], max(0, sec), sec + 1)
@@ -290,7 +341,7 @@ def main():
             index[s["key"]]["at"] = float(at[s["key"]])
         INDEX.write_text(json.dumps(dict(sorted(index.items())), indent=2) + "\n", encoding="utf-8")
     shutil.rmtree(tmp, ignore_errors=True)
-    print(f"完成: {found} / {len(todo)} 段找到完整人臉")
+    print(f"完成: {found} / {len(todo)} 段有指定的畫面或完整人臉")
 
 
 if __name__ == "__main__":

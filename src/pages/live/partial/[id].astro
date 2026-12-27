@@ -15,7 +15,9 @@ export function getStaticPaths() {
 }
 
 const { row } = Astro.props as { row: HallRow }, { song, seats, need } = row;
-const image = existsSync(`public/og/song/${song.id}.png`) ? `/og/song/${song.id}.png` : SITE_CONFIG.defaultOGImage;
+// 分享圖: scripts/og-live.mjs partial 畫的底片條 (缺的那幾格是還沒顯影的畫面) → 還沒畫就先用歌曲卡 → 都沒有才用預設圖
+const image = [`/og/live-partial/${song.id}.jpg`, `/og/song/${song.id}.png`].find(p => existsSync(`public${p}`))
+  ?? SITE_CONFIG.defaultOGImage;
 const desc = `${seats.length} 句裡 ${seats.filter(s => s === 'live').length} 句是現場片段，其餘為錄音室版，逐句對照歌詞與中文翻譯。`;
 ---
 

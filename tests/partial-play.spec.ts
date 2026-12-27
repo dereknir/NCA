@@ -60,12 +60,13 @@ test('只有算好接法的歌才有頁面; 標題、說明、還差幾則、分
   for (const s of all.filter(s => summary(s).complete)) expect(pages, `${s.id} 已經有完整 Live`).not.toContain(s.id);
   const text = (s: string) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   for (const s of canPlay) {
-    const html = text(readFileSync(`${dir}/${s.id}/index.html`, 'utf-8')), sum = partialSummary(s), card = `/og/song/${s.id}.png`;
+    const html = text(readFileSync(`${dir}/${s.id}/index.html`, 'utf-8')), sum = partialSummary(s);
+    const card = [`/og/live-partial/${s.id}.jpg`, `/og/song/${s.id}.png`].find(p => existsSync(`public${p}`));   // 還沒畫底片條的先用歌曲卡
     expect(html).toContain(`<title>${s.title} ${PARTIAL_NAME}`);
     expect(html).toContain(`${sum.lines} 句裡 ${sum.live} 句是現場片段`);
     expect(html).toContain(needText(s.need));
     expect(html).toContain(`href="/translations/${s.id}/"`);
-    if (existsSync(`public${card}`)) expect(html).toMatch(new RegExp(`property="og:image" content="[^"]*${card}"`));
+    if (card) expect(html).toMatch(new RegExp(`property="og:image" content="[^"]*${card}"`));
   }
 });
 

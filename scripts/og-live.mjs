@@ -1,25 +1,28 @@
 /**
- * og-live.mjs — 完整 Live 的分享圖 (1200×630 JPEG): 一條底片, 每一格是這首歌實際用到的一段現場畫面
+ * og-live.mjs — 完整 Live 和留席的分享圖 (1200×630 JPEG): 一條底片, 每一格是這首歌實際用到的一段現場畫面
+ * 留席的歌, 還沒有現場的那幾格是還沒顯影的畫面 (畫法在 og-live-partial.mjs)。
  *
- *   node scripts/og-pages.mjs full            有變的才重畫 (用了哪幾段、畫面、歌名、版面版本任一個變了)
- *   node scripts/og-pages.mjs full --force    全部重畫
- *   node scripts/og-pages.mjs full --no-frames  不放影片畫面, 每一格改用封面 (權利人不同意放畫面時用這個)
- *   node scripts/og-live.mjs --segments       印出每一段要用的畫面 (scripts/og_live_frames.py 讀這個)
- *   node scripts/og-live.mjs --stale          不畫, 只印一行: 哪幾首的圖過期或還沒有 (不用 npm ci, workflow 跑這個)
+ *   node scripts/og-live.mjs [full | partial]  有變的才重畫 (用了哪幾段、畫面、歌名、版面版本任一個變了); 不寫就兩種都看
+ *   node scripts/og-live.mjs --force           全部重畫
+ *   node scripts/og-live.mjs --no-frames       不放影片畫面, 每一格改用封面 (權利人不同意放畫面時用這個)
+ *   node scripts/og-live.mjs --segments       印出每一段要用的畫面, 兩種都有 (scripts/og_live_frames.py 讀這個)
+ *   node scripts/og-live.mjs --stale          不畫, 只印一行: 哪幾首的圖過期、還沒有、多出來 (不用 npm ci, workflow 跑這個)
  *
  * 每一格的畫面: data/og_live_frames/<影片 id>_<那一段開始的秒數>.jpg, 只放在本機 (gitignored)
  *   - scripts/og_live_frames.py (要 opencv) 在那一段影片裡挑「有完整人臉」的一幀, 以臉為中心裁好;
  *     沒有人臉的 (MV 插畫、遠景) 用那一段最亮的一幀; 整段都沒有可用畫面的 (index.json 記 src: 'thumb'),
  *     這支改抓那支影片的縮圖
  *   - 畫面不齊的歌不畫, 現有的圖留著不動; 資料夾是空的就一張都不重畫。還沒有圖的歌, 頁面先用歌曲卡
- * 畫好的圖 (public/og/live-full/) 跟著 repo 走, GitHub 上不重畫。
- * 哪幾張要重畫看 data/og_live_cards.json, 每首記兩個雜湊: inputs = 版面版本、歌名、用了哪幾段 (沒有畫面檔也算得出來,
- * --stale 比這個); tiles = 每一格的畫面。不比對 jpg 本身 (不同機器壓出來的位元組不會一樣)。
+ *   - 留席還沒有現場的那幾格: <影片 id>_<第幾秒>s.jpg, 用哪個畫面寫在 data/og_live_faint.json
+ * 畫好的圖 (public/og/live-full/、public/og/live-partial/) 跟著 repo 走, GitHub 上不重畫。
+ * 哪幾張要重畫看 data/og_live_cards.json、data/og_live_partial_cards.json, 每首記兩個雜湊: inputs = 版面版本、歌名、用了哪幾段
+ * (沒有畫面檔也算得出來, --stale 比這個); tiles = 每一格的畫面。不比對 jpg 本身 (不同機器壓出來的位元組不會一樣)。
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DESIGN as PARTIAL_DESIGN, partialCard, partialSongs } from './og-live-partial.mjs';
 
 // 要畫圖才載入: --stale、--segments 在沒有 node_modules 的地方也能跑
 let sharp, satori, Resvg;
@@ -63,7 +66,8 @@ async function fonts() {
 const readJson = (f, d) => existsSync(f) ? JSON.parse(readFileSync(f, 'utf-8')) : d;
 const writeJson = (f, v) => writeFileSync(f, JSON.stringify(v, null, 2) + '\n');
 const fm = (src, key) => src.match(new RegExp(`^${key}:\\s*"?(.*?)"?\\s*$`, 'm'))?.[1];
-export const frameKey = seg => `${seg.v}_${Math.floor(seg.start)}`;
+/** 一段的畫面檔叫什麼; 留席還沒有現場、也沒指定畫面的那一段沒有檔 */
+export const frameKey = seg => seg.studio ? seg.pic && `${seg.pic[0]}_${seg.pic[1]}s` : `${seg.v}_${Math.floor(seg.start)}`;
 
 /** 接得完的歌, 每首列出它的段落 (跟 /live/full/<id>/ 用同一個 plan()) */
 export async function songs() {
@@ -121,42 +125,51 @@ async function card(song, tiles, fontData) {
 
 const sha = v => createHash('sha256').update(v).digest('hex');
 const short = v => sha(JSON.stringify(v)).slice(0, 16);
-const inputsOf = song => short([DESIGN, song.title, song.segs.map(frameKey)]);
-const REDRAW = 'python scripts/og_live_frames.py, 再 node scripts/og-pages.mjs full';
+/** 兩種卡。inputs = 變了就要重畫的資料; 留席連還沒有現場的是哪幾格、用哪個畫面、每一段幾秒 (底下那條線的長短) 都算 */
+const KINDS = {
+  full: { name: '完整 Live 分享圖', cardsFile: CARDS, outDir: OUT, songs, card, inputs: song => [DESIGN, song.title, song.segs.map(frameKey)] },
+  partial: {
+    name: '留席分享圖', cardsFile: path.join(ROOT, 'data/og_live_partial_cards.json'), outDir: path.join(ROOT, 'public/og/live-partial'), songs: partialSongs, card: partialCard,
+    inputs: song => [PARTIAL_DESIGN, song.title, song.segs.map(s => [s.studio ? ['studio', s.pic] : frameKey(s), s.sec])],
+  },
+};
 
-/** 過期的圖: 還沒畫過的歌、畫的時候用的段落 / 歌名 / 版面跟現在不同的、已經接不完的歌留下來的 */
-export async function staleCards({ cardsFile = CARDS, outDir = OUT } = {}) {
-  const cards = readJson(cardsFile, {}), list = await songs(), ids = new Set(list.map(s => s.id));
+/** 過期的圖: 還沒畫過的歌、畫的時候用的段落 / 歌名 / 版面跟現在不同的、已經不在這一邊的歌留下來的 */
+export async function staleCards({ kind = 'full', cardsFile = KINDS[kind].cardsFile, outDir = KINDS[kind].outDir } = {}) {
+  const inputsOf = song => short(KINDS[kind].inputs(song));
+  const cards = readJson(cardsFile, {}), list = await KINDS[kind].songs(), ids = new Set(list.map(s => s.id));
   const jpgs = existsSync(outDir) ? readdirSync(outDir).filter(f => f.endsWith('.jpg')).map(f => f.slice(0, -4)) : [];
   return {
-    total: list.length,
+    kind, total: list.length,
     missing: list.filter(s => !jpgs.includes(s.id)).map(s => s.id),
     outdated: list.filter(s => jpgs.includes(s.id) && cards[s.id]?.inputs !== inputsOf(s)).map(s => s.id),
     orphan: jpgs.filter(id => !ids.has(id)),
   };
 }
-export function staleLine({ total, missing, outdated, orphan }) {
+export function staleLine({ kind, total, missing, outdated, orphan }) {
   const parts = [['過期', outdated], ['還沒有', missing], ['多出來的', orphan]].filter(([, l]) => l.length).map(([k, l]) => `${k} ${l.join(', ')}`);
-  return parts.length ? `完整 Live 分享圖要在本機重畫 (${REDRAW}): ${parts.join('; ')}` : `完整 Live 分享圖: ${total} 首都是最新的`;
+  return KINDS[kind].name + (parts.length ? `要在本機重畫 (python scripts/og_live_frames.py, 再 node scripts/og-live.mjs ${kind}): ${parts.join('; ')}`
+    : `: ${total} 首都是最新的`);
 }
 
-export async function fullLive({ force = false, noFrames = false, framesDir = FRAMES, cardsFile = CARDS, outDir = OUT } = {}) {
+export async function drawCards(kind, { force = false, noFrames = false, framesDir = FRAMES, cardsFile = KINDS[kind].cardsFile, outDir = KINDS[kind].outDir } = {}) {
   mkdirSync(outDir, { recursive: true });
   const index = readJson(path.join(framesDir, 'index.json'), {}), cards = readJson(cardsFile, {});
-  const list = await songs();
+  const { name, inputs, card } = KINDS[kind], list = await KINDS[kind].songs();
   let fontData = null;
   const drawn = [], skipped = [];
   for (const song of list) {
-    const files = song.segs.map(seg => path.join(framesDir, frameKey(seg) + '.jpg'));
+    const files = song.segs.map(frameKey).map(k => k && path.join(framesDir, k + '.jpg'));
     if (!noFrames) {
       for (const [i, seg] of song.segs.entries()) {
+        if (!files[i]) continue;
         const e = index[frameKey(seg)];
         if (existsSync(files[i]) || !(e?.src === 'thumb' && e.tried)) continue;
         await loadDrawing();
         const t = await thumbFor(seg);
         if (t) writeFileSync(files[i], t);
       }
-      if (!files.every(f => existsSync(f))) { skipped.push(song.id); continue; }   // 畫面不齊: 現有的圖留著
+      if (!files.every(f => !f || existsSync(f))) { skipped.push(song.id); continue; }   // 畫面不齊: 現有的圖留著
     }
     let tiles;
     if (noFrames) {
@@ -164,9 +177,9 @@ export async function fullLive({ force = false, noFrames = false, framesDir = FR
       const md = readFileSync(path.join(ROOT, 'src/content/translations', song.id + '.md'), 'utf-8');
       const cover = path.join(ROOT, 'public', fm(md, 'coverImage'));
       const tile = await sharp(cover).resize(CELL.w * 2, CELL.h * 2, { fit: 'cover' }).blur(6).modulate({ brightness: .6 }).jpeg({ quality: 86 }).toBuffer();
-      tiles = files.map(() => tile);
-    } else tiles = files.map(f => readFileSync(f));
-    const entry = { inputs: inputsOf(song), tiles: short([noFrames, ...tiles.map(sha)]) };
+      tiles = files.map(f => f && tile);
+    } else tiles = files.map(f => f && readFileSync(f));
+    const entry = { inputs: short(inputs(song)), tiles: short([noFrames, ...tiles.map(t => t && sha(t))]) };
     const out = path.join(outDir, song.id + '.jpg');
     if (!force && cards[song.id]?.inputs === entry.inputs && cards[song.id].tiles === entry.tiles && existsSync(out)) continue;
     await loadDrawing();
@@ -177,23 +190,29 @@ export async function fullLive({ force = false, noFrames = false, framesDir = FR
     drawn.push(song.id);
     console.log(`✓ ${path.relative(ROOT, out)} (${(buf.length / 1024).toFixed(0)}KB, ${song.segs.length} 格)`);
   }
-  // 已經接不完的歌、舊的 png: 清掉。畫面檔不清 (不在 repo 裡, 刪了找不回來)
+  // 已經不在這一邊的歌、舊的 png: 清掉。畫面檔不清 (不在 repo 裡, 刪了找不回來)
   const ids = new Set(list.map(s => s.id));
   for (const f of readdirSync(outDir)) if (f.endsWith('.png') || !ids.has(f.replace(/\.jpg$/, ''))) { unlinkSync(path.join(outDir, f)); console.log(`- ${path.relative(ROOT, path.join(outDir, f))}`); }
   for (const id of Object.keys(cards)) if (!ids.has(id)) delete cards[id];
   writeJson(cardsFile, Object.fromEntries(Object.entries(cards).sort(([a], [b]) => a.localeCompare(b))));
-  console.log(`完整 Live 分享圖: ${list.length} 首, 這次畫了 ${drawn.length} 張` + (skipped.length ? `, ${skipped.length} 首的畫面不齊, 沒有重畫` : ''));
-  if (skipped.length) console.log(staleLine(await staleCards({ cardsFile, outDir })));
+  console.log(`${name}: ${list.length} 首, 這次畫了 ${drawn.length} 張` + (skipped.length ? `, ${skipped.length} 首的畫面不齊, 沒有重畫` : ''));
+  if (skipped.length) console.log(staleLine(await staleCards({ kind, cardsFile, outDir })));
   return { drawn, skipped };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--stale')) {
-    const stale = await staleCards(), old = stale.missing.length + stale.outdated.length + stale.orphan.length;
-    console.log((old && process.env.GITHUB_ACTIONS ? '::warning::' : '') + staleLine(stale));   // Actions 的執行摘要會列出 warning
+    const stale = [await staleCards(), await staleCards({ kind: 'partial' })];
+    const old = stale.some(s => s.missing.length + s.outdated.length + s.orphan.length);
+    console.log((old && process.env.GITHUB_ACTIONS ? '::warning::' : '') + stale.map(staleLine).join('。'));   // Actions 的執行摘要會列出 warning
   } else if (process.argv.includes('--segments')) {
     const index = readJson(INDEX, {});
-    const out = (await songs()).flatMap(s => s.segs.map(g => ({ id: s.id, key: frameKey(g), v: g.v, start: g.start, end: g.end, live: g.live, have: index[frameKey(g)]?.src ?? null })));
+    const out = [...await songs(), ...await partialSongs()].flatMap(s => s.segs.filter(frameKey).map(g => ({
+      id: s.id, key: frameKey(g), ...(g.studio ? { v: g.pic[0], pick: g.pic.slice(1) } : { v: g.v, start: g.start, end: g.end, live: g.live }), have: index[frameKey(g)]?.src ?? null,
+    })));
     process.stdout.write(JSON.stringify(out));
-  } else await fullLive({ force: process.argv.includes('--force'), noFrames: process.argv.includes('--no-frames') });
+  } else {
+    const asked = Object.keys(KINDS).filter(k => process.argv.includes(k));
+    for (const kind of asked.length ? asked : Object.keys(KINDS)) await drawCards(kind, { force: process.argv.includes('--force'), noFrames: process.argv.includes('--no-frames') });
+  }
 }

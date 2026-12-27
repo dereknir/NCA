@@ -7,8 +7,9 @@
  *   → public/og/year-<年>.png   年度回顧 (數字跟 /year/<年>/ 同一份資料算)
  *   → public/images/about/how-nca-works.png   運作方式頁: 標題 + 七個步驟的圖示
  *   → public/og/live-full/<id>.jpg  完整 Live: 底片條, 每一格是用到的一段現場畫面 (畫法在 og-live.mjs, 不是像素風)
- *     只重畫完整 Live:  node scripts/og-pages.mjs full   (只畫有變的、畫面齊的; 畫面只在本機, GitHub 上不重畫,
- *     full_live.json 重產的那幾支 workflow 只提醒哪幾首過期)
+ *   → public/og/live-partial/<id>.jpg  留席: 同一種底片條, 還沒有現場的那幾格是還沒顯影的畫面 (畫法在 og-live-partial.mjs)
+ *     只重畫這兩種:  node scripts/og-pages.mjs full、node scripts/og-pages.mjs partial   (只畫有變的、畫面齊的; 畫面只在本機,
+ *     GitHub 上不重畫, full_live.json 重產的那幾支 workflow 只提醒哪幾首過期)
  * 新增歌曲、改歌名或第一句歌詞後重跑; 不帶參數就全部重畫。
  * 歌曲頁 (translations/[id].astro) 有圖就用, 沒有就退回封面。
  */
@@ -16,7 +17,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import path from 'node:path';
 import sharp from 'sharp';
 import { ROOT, W, H, P, baseBuffer, t, compose, textLayer, measure, twoRows, drawOrb } from './og-lib.mjs';
-import { fullLive } from './og-live.mjs';
+import { drawCards } from './og-live.mjs';
 import { STEP_ICONS, drawIcon } from './og-icons.mjs';
 
 const nav = JSON.parse(readFileSync(path.join(ROOT, 'src/data/site-nav.json'), 'utf-8'));
@@ -234,9 +235,9 @@ async function year(Y) {
 }
 const YEARS = ['2026'];
 
-// ---------- 完整 Live ----------
+// ---------- 完整 Live、留席 ----------
 const args = process.argv.slice(2);
-if (args[0] === 'full') { await fullLive({ force: args.includes('--force'), noFrames: args.includes('--no-frames') }); process.exit(0); }
+if (['full', 'partial'].includes(args[0])) { await drawCards(args[0], { force: args.includes('--force'), noFrames: args.includes('--no-frames') }); process.exit(0); }
 // year-2026 這種參數只重畫那一年的圖卡, 靜態頁名稱 (gacha …) 只重畫那一頁
 const HOW = 'how-nca-works';
 const isYear = a => /^year-\d{4}$/.test(a), isPage = a => Object.hasOwn(PAGES, a) || a === HOW;
@@ -249,4 +250,4 @@ const ids = only.length ? only : readdirSync(path.join(ROOT, 'src/content/transl
 for (const id of ids) await song(id);
 if (!only.length) { for (const name of Object.keys(PAGES)) await page(name); await howItWorks(); }
 if (!only.length) for (const Y of YEARS) await year(Y);
-if (!only.length) await fullLive();
+if (!only.length) for (const kind of ['full', 'partial']) await drawCards(kind);

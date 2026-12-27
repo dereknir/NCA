@@ -17,7 +17,7 @@ export function getStaticPaths() {
 
 const { row } = Astro.props as { row: HallRow }, { song } = row;
 const sum = summary(song);
-// 分享圖: scripts/og-pages.mjs full 畫的底片條 → 新上架還沒畫就先用歌曲卡 → 都沒有才用預設圖
+// 分享圖: scripts/og-live.mjs full 畫的底片條 → 新上架還沒畫就先用歌曲卡 → 都沒有才用預設圖
 const image = [`/og/live-full/${song.id}.jpg`, `/og/song/${song.id}.png`].find(p => existsSync(`public${p}`))
   ?? SITE_CONFIG.defaultOGImage;
 const desc = `以 ${sum.segs} 段現場片段接成完整的一首，逐句對照歌詞與中文翻譯。`;
