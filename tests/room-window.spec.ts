@@ -25,18 +25,32 @@ async function hand(page: Page, touch: boolean) {
   return send;
 }
 
+// 頁面的主執行緒到現在自己花了幾秒處理器時間 (被別的程式搶走的不算, 所以機器忙不忙都準)
+const work = new WeakMap<Page, { spent: () => Promise<number>; from: number }>();
+async function meter(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable', { timeDomain: 'threadTicks' });
+  const spent = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration')!.value;
+  work.set(page, { spent, from: await spent() });
+}
+
 // 站在窗外; 回傳倍率、把手的中心, 順便開始每一格記下窗在哪
 async function outside(page: Page) {
   await page.goto('/');
   await expect(page.locator('html')).toHaveClass(/rm-intro/);
   await page.waitForFunction(() => !!document.querySelector<HTMLElement>('.rm-ol-sash')?.style.translate);   // room.js 排好版了
+  await meter(page);
   return page.evaluate(() => {
     const o = document.querySelector<HTMLElement>('.rm-out')!, s = o.querySelector<HTMLElement>('.rm-ol-sash')!, g = o.querySelector<HTMLElement>('.rm-grab')!;
     const k = parseFloat(getComputedStyle(o).getPropertyValue('--k')), r = g.getBoundingClientRect();
-    const w = window as any; w.__rec = []; w.__up = w.__in = null;
+    const w = window as any; w.__rec = []; w.__at = []; w.__up = w.__in = null;
     // 放手 (或按鍵) 的那一刻: 事件自己的時間, 晚送到也照那時候算, 但不早於已經畫好的那一格; 鐘對不上就用現在 (跟 room.js 的 at 同一條)
     const mark = (e: Event) => { const t = e.timeStamp / 1000, n = performance.now() / 1000; w.__up = Math.abs(t - n) > 5 ? n : Math.max(w.__rec.at(-1)?.[0] ?? 0, t); };
     for (const t of ['pointerup', 'pointercancel', 'keydown']) addEventListener(t, mark, true);
+    // 每一下是什麼時候 (毫秒); 同一格裡送到的好幾下會併成一個事件, 拆開來記
+    for (const t of ['pointerdown', 'pointermove', 'pointerup']) addEventListener(t, (e) => {
+      const all = (e as PointerEvent).getCoalescedEvents(); w.__at.push(...(all.length ? all : [e]).map((x) => x.timeStamp));
+    }, true);
     w.__pos = () => Math.round(parseFloat(s.style.translate) / k);
     const f = (ts: number) => { if (!s.isConnected) { w.__in = ts / 1000; return; } w.__rec.push([ts / 1000, w.__pos()]); requestAnimationFrame(f); };
     requestAnimationFrame(f);
@@ -48,6 +62,9 @@ type Frame = [u: number, x: number];
 // 等頁面畫到放手後 s 秒, 或已經進了房間。拿回放手之後的每一格 [放手後幾秒, 窗在哪], 和放手後幾秒進的房間 (還在窗外就是 null)
 async function since(page: Page, s = 10) {
   await page.waitForFunction((s) => { const { __rec: r, __up: up, __in: into } = window as any; return up != null && (into != null || r.at(-1)?.[0] - up >= s); }, s);
+  // 沒畫出來的格子比不到, 所以另外看頁面自己有沒有卡住: 平常整段不到 0.1 秒, 卡住的話窗會停一下再跳過去
+  const { spent, from } = work.get(page)!;
+  expect(await spent() - from, '頁面自己沒有卡住 (處理器時間, 秒)').toBeLessThan(.35);
   return page.evaluate(() => { const { __rec: r, __up: up, __in: into } = window as any;
     return { after: r.filter(([t]: Frame) => t > up).map(([t, x]: Frame) => [t - up, x]) as Frame[], into: (into == null ? null : into - up) as number | null }; });
 }
@@ -55,16 +72,23 @@ async function since(page: Page, s = 10) {
 const settle = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 
 // 往右甩: 每 16ms 一下, 窗的速度 (原圖像素 / 秒) 固定, 最後一下之後 8ms 放手; 回傳放手時窗在哪。
-// 時間從現在往回排, 一次全部送出去: 一下一下送的話, 中間電腦校時、系統時間往回跳, 兩下之間會多出一秒多, 速度就不對了。
-// 等頁面開得比這一甩久才送: 比頁面打開還早的時間, 瀏覽器一律當成 0
+// 時間從現在往回排好才送, 機器忙、送得慢也不影響速度。最後一下隔兩格再送: 真的甩會跨好幾格, 放手那一格只有一兩個點,
+// 速度要連前面幾格的點一起算。等頁面開得比這一甩久才送: 比頁面打開還早的時間, 瀏覽器一律當成 0
 async function flick(page: Page, send: Awaited<ReturnType<typeof hand>>, o: { k: number; cx: number; cy: number }, speed: number, steps: number) {
-  await page.waitForFunction((ms) => performance.now() > ms, 16 * steps + 100);
-  const now = Date.now() / 1000, far = speed * .016 * steps;
-  await Promise.all([
-    ...Array.from({ length: steps + 1 }, (_, i) => send(i ? 'move' : 'down', o.cx + far * o.k * i / steps, o.cy, now - .008 - .016 * (steps - i))),
-    send('up', o.cx + far * o.k, o.cy, now),
-  ]);
-  return X0 + far;
+  const far = speed * .016 * steps, x = (i: number) => o.cx + far * o.k * i / steps;
+  for (let n = 0; n < 3; n++) {
+    await page.waitForFunction((ms) => performance.now() > ms, 16 * steps + 100);
+    const now = Date.now() / 1000, step = (i: number) => send(i ? 'move' : 'down', x(i), o.cy, now - .008 - .016 * (steps - i));
+    await Promise.all(Array.from({ length: steps }, (_, i) => step(i)));
+    await settle(page);
+    await Promise.all([step(steps), send('up', x(steps), o.cy, now)]);
+    // 電腦校時剛好落在兩批中間, 瀏覽器換算出來的時間會差一秒多, 那就不是這一甩了: 重開頁面再甩一次
+    const at = await page.evaluate(() => (window as any).__at as number[]), want = [...Array(steps).fill(16), 8];
+    if (at.length === steps + 2 && want.every((ms, i) => Math.abs(at[i + 1] - at[i] - ms) < 1)) return X0 + far;
+    await page.evaluate(() => sessionStorage.removeItem('rm-intro'));
+    await outside(page);
+  }
+  throw new Error('這一甩沒有照排好的時間送到頁面');
 }
 
 // 只剩摩擦: 從 x0 帶著 v 滑, 每秒扣掉 AF, 扣完就停在那裡
@@ -86,6 +110,9 @@ function knock({ after, into }: Seen, hit: number, v: number) {
 function pushed(seen: Seen) {
   const till = seen.after.filter(([u]) => u < HIT);
   expect(backward(till), '撞到之前不倒退').toEqual([]);
+  // 手推著的 0.32 秒: 力慢慢加上去再收掉, 放開的那一刻剛好是滑到底還有 48 格/秒的速度
+  const b = .6 * AF * PUSH, vr = -b + Math.sqrt(b * b + VHIT ** 2 + 2 * AF * (X1 - X0));
+  expect(off(till.filter(([u]) => u < PUSH), (u) => { const r = u / PUSH; return X0 + vr * PUSH * (2 * r ** 3 - 2 * r ** 4 + .6 * r ** 5); }), '推出去').toEqual([]);
   // 手放開之後 (0.32 秒) 只有摩擦, 撞上去的時候還有 48 格/秒: 從撞到的那一刻往回推, 每一格都在曲線上 (不會變快, 也不是慢慢靠上去)
   expect(off(till.filter(([u]) => u >= PUSH), (u) => X1 - VHIT * (HIT - u) - AF * (HIT - u) ** 2 / 2), '推 0.32 秒 + 滑 0.70 秒').toEqual([]);
   knock(seen, HIT, VHIT);
