@@ -9903,7 +9903,7 @@
       }
     ],
     "status": "done",
-    "versionType": "live",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A",
@@ -17379,7 +17379,7 @@
       }
     ],
     "status": "done",
-    "versionType": "live",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
@@ -21313,7 +21313,7 @@
       }
     ],
     "status": "done",
-    "versionType": "live",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
@@ -23594,7 +23594,7 @@
       }
     ],
     "status": "done",
-    "versionType": "live",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A",
@@ -37745,7 +37745,7 @@
       }
     ],
     "status": "done",
-    "versionType": "live",
+    "versionType": "mv",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
