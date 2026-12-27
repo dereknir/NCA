@@ -74,6 +74,11 @@ def put(src, dst):
     shutil.copyfile(src, dst)
 
 
+def ver(path):
+    """圖的版本 = 檔案內容的 sha256 前 8 碼。頁面的圖片網址帶著它 (理由見 index.html 的 objImg)"""
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:8]
+
+
 def save_flat(im, path):
     """存成每一列都不濾波的 PNG。Pillow 會替 RGBA 的每一列挑濾波, 大片平塗的像素圖這樣反而比較大
     (收藏冊那張 255 KB → 171 KB), 像素一個都沒變"""
@@ -131,10 +136,11 @@ def main():
         if p['src'] == 'MV' and vid and p.get('times'):
             o['mv'] = f"https://www.youtube.com/watch?v={vid}&t={secs(p['times'][0])}s"
         if it['id'] in FRONT_ONLY: o['still'] = True
+        img = OUT / f"obj/{it['id']}.png"
+        put(SRC / f"turntable/out/{it['id']}.png", img); o['v'] = ver(img)
         objs.append(o)
         if sid not in songs:
             songs[sid] = {'id': sid, 'title': s['title'], 'full': sid in full}
-        put(SRC / f"turntable/out/{it['id']}.png", OUT / f"obj/{it['id']}.png")
 
     rows = (len(items) + COLS - 1) // COLS
     atlas = Image.new('RGBA', (COLS * 96, rows * 96))
@@ -142,11 +148,9 @@ def main():
         im = Image.open(SRC / f"turntable/src/{it['id']}.png").convert('RGBA')
         atlas.paste(im, ((k % COLS) * 96, (k // COLS) * 96))
     save_flat(atlas, OUT / 'obj/atlas.png')
-    # 圖的版本: 頁面的圖片網址都帶著它, 任何一張圖換了網址就換 (理由見 index.html 的 objImg)
-    ver = hashlib.sha256(b''.join((OUT / f'obj/{n}.png').read_bytes() for n in ['atlas', *(o['id'] for o in objs)])).hexdigest()[:8]
 
-    (OUT / 'objects.json').write_text(json.dumps({'cols': COLS, 'ver': ver, 'songs': list(songs.values()), 'objects': objs},
-                                                 ensure_ascii=False, separators=(',', ':')) + '\n')
+    (OUT / 'objects.json').write_text(json.dumps({'cols': COLS, 'atlas': ver(OUT / 'obj/atlas.png'), 'songs': list(songs.values()),
+                                                  'objects': objs}, ensure_ascii=False, separators=(',', ':')) + '\n')
     print(f'{len(objs)} objects, {len(songs)} songs: lyric line {sum("ja" in o for o in objs)}, '
           f'MV scene {sum("scene" in o for o in objs)}, song title {sum("title" in o for o in objs)}')
 

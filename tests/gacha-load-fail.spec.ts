@@ -43,8 +43,8 @@ const daysAgo = (n: number) => { const d = new Date(Date.now() - n * 864e5); ret
 const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
 // 開頁前先放好存檔 (只放一次, reload 不會蓋掉)
 const seed = (page: Page, s: object) => page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [KEY, JSON.stringify(s)]);
-type Obj = { id: string; song: string; name: string };
-async function objects(page: Page): Promise<{ ver: string; songs: { id: string; title: string }[]; objects: Obj[] }> {
+type Obj = { id: string; song: string; name: string; v: string };
+async function objects(page: Page): Promise<{ atlas: string; songs: { id: string; title: string }[]; objects: Obj[] }> {
   return (await page.request.get('/gacha/objects.json')).json();
 }
 
@@ -434,17 +434,24 @@ test('收藏冊: 只看正面的小物 (still) 拖了不轉, 其他的照拖的�
   }
 });
 
-test('小物的圖換了, 來過的人也看得到新的: 圖片網址帶著版本, 版本跟圖檔對得上; 資料每次都問伺服器', async ({ page }) => {
-  const { ver, objects: all } = await objects(page);
-  const files = ['atlas', ...all.map((o) => o.id)].map((n) => readFileSync(`public/gacha/obj/${n}.png`));
-  expect(ver, '圖換過之後要重跑 scripts/gacha/build_objects.py').toBe(createHash('sha256').update(Buffer.concat(files)).digest('hex').slice(0, 8));
+const png = (name: string) => readFileSync(`public/gacha/obj/${name}.png`);
 
-  const urls = new Set<string>();
+test('小物的圖換了, 來過的人也看得到新的: 每張圖的網址帶著自己的版本, 版本跟圖檔對得上; 資料每次都確認有沒有新的', async ({ page }) => {
+  const { atlas, objects: all } = await objects(page);
+  const ver = (name: string) => createHash('sha256').update(png(name)).digest('hex').slice(0, 8);
+  const stale = [['atlas', atlas], ...all.map((o) => [o.id, o.v])].filter(([name, v]) => v !== ver(name)).map(([name]) => name);
+  expect(stale, '圖換過之後要重跑 scripts/gacha/build_objects.py').toEqual([]);
+
+  const [a, b] = all, urls = new Set<string>();
   page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/gacha/obj/')) urls.add(u.pathname + u.search); });
   const data = page.waitForRequest(DATA);
-  await seed(page, { v: 1, own: { [all[0].id]: 1 }, coins: 0, stock: 3, day: today() });
+  await seed(page, { v: 1, own: { [a.id]: 1, [b.id]: 1 }, coins: 0, stock: 3, day: today() });
   await page.goto(PAGE);
   expect((await (await data).allHeaders())['cache-control']).toBe('max-age=0');     // fetch 的 cache: 'no-cache'
-  await page.locator('#book .th.own').click();
-  await expect.poll(() => [...urls]).toEqual([`/gacha/obj/atlas.png?v=${ver}`, `/gacha/obj/${all[0].id}.png?v=${ver}`]);
+  for (const o of [a, b]) {
+    await page.locator(`#book .th.own[aria-label="${o.name}"]`).first().click();
+    await expect(page.locator('#itemDlg')).toBeVisible();
+    await page.keyboard.press('Escape');
+  }
+  await expect.poll(() => [...urls]).toEqual([['atlas', atlas], [a.id, a.v], [b.id, b.v]].map(([name, v]) => `/gacha/obj/${name}.png?v=${v}`));
 });

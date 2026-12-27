@@ -18,7 +18,7 @@ python3 scripts/gacha/build_objects.py        # → public/gacha/objects.json、
 python3 scripts/build_site_charset.py && python3 scripts/build_pixel_fonts.py   # 小物名、歌詞行有新字的話
 ```
 
-- `objects.json`：`songs` (id、歌名、有沒有完整 Live) + `objects` (id、歌、名字、atlas 位置、出處、MV 時間點) + `ver` (圖的版本，`obj/` 任何一張圖換了就換；頁面的圖片網址都帶 `?v=<版本>`，WebKit (Safari) 才不會沿用記憶體裡的舊圖)。
+- `objects.json`：`songs` (id、歌名、有沒有完整 Live) + `objects` (id、歌、名字、atlas 位置、出處、MV 時間點、`v`) + `atlas`。`v` 是那張轉盤的版本，`atlas` 是縮圖那張的版本；頁面的圖片網址都帶 `?v=<版本>`，WebKit (Safari) 才不會沿用記憶體裡的舊圖。換了哪張就只有那張的版本會變，其他的不用重新下載。
 - 每個小物都有出處，三選一：歌詞那一句 (`ja`/`zh`，`l` = 歌詞頁第幾句，連結直接跳 `#L<l>`)、MV 裡的那一幕 (`scene`，歌詞沒唱到的)、歌名本身 (`title`)。歌詞句的字和翻譯以歌詞頁 (md) 為準。腳本找不到出處會直接停下來。
 - 小物的 id 固定不變，存檔和備份碼都靠它；新增的往後加。備份碼裡的收集紀錄照 `objects` 的順序排，**不能重排、不能從中間刪**。
 - `full` (有完整 Live) 是跑腳本當下看 `public/og/live-full/` 決定的；之後新增的完整 Live 要重跑才會連過去 (沒重跑的連到歌詞頁，那裡也有完整 Live 的按鈕)。
