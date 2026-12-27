@@ -252,6 +252,10 @@ test('桌機: 滾輪要先點過雷達或按住 Ctrl 才縮放; 按鈕、鍵盤�
   // 點一下雷達 (焦點在上面) 之後: 滾輪就縮放, 而且是對著滑鼠的位置放大: 滑鼠底下的那一場留在滑鼠底下
   await page.mouse.click(corner.x, corner.y);
   await expect(page.locator('.lr-box')).toBeFocused();
+  await page.mouse.wheel(0, -100);   // 空白的地方也能滾, 不用對著場次
+  await expect.poll(() => zoomOf(page), '在空白處滾').toBeGreaterThan(1);
+  await page.keyboard.press('0');
+  expect(await zoomOf(page)).toBe(1);
   await page.mouse.move(at[k].x, at[k].y);
   await expect(tip).toBeVisible(); await expect(tip).toHaveAttribute('data-at', `${at[k].cx},${at[k].cy}`);
   for (let i = 0, z = 1; i < 4; i++) {
@@ -267,10 +271,10 @@ test('桌機: 滾輪要先點過雷達或按住 Ctrl 才縮放; 按鈕、鍵盤�
   const after = (await page.locator('.lr-box').boundingBox())!;
   expect([after.width, after.height]).toEqual([240, 240]);
 
-  // 拖曳: 按住那一場往中心拖 24px, 它跟著滑鼠走; 放開不算點擊, 原地點一下才開連結
+  // 拖曳: 按住那一場往中心那邊斜著拖 24px (直的、橫的都要動), 它跟著滑鼠走; 放開不算點擊, 原地點一下才開連結
   await page.evaluate(() => { const w = window as any; w.__opened = []; window.open = (u) => { w.__opened.push(u); return null; }; });
   const opened = () => page.evaluate(() => (window as any).__opened as string[]);
-  const far = Math.hypot(mid.x - p0.x, mid.y - p0.y), to = { x: p0.x + (mid.x - p0.x) / far * 24, y: p0.y + (mid.y - p0.y) / far * 24 };
+  const to = { x: p0.x + (mid.x < p0.x ? -17 : 17), y: p0.y + (mid.y < p0.y ? -17 : 17) };
   await page.mouse.move(p0.x, p0.y);
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 5 });
@@ -280,6 +284,16 @@ test('桌機: 滾輪要先點過雷達或按住 Ctrl 才縮放; 按鈕、鍵盤�
   expect(await opened(), '拖曳放開不算點擊').toEqual([]);
   await page.mouse.click(p1.x, p1.y);
   expect(await opened(), '原地點一下').toEqual([url(k)]);
+  // 從空白的地方拖也一樣: 從右下角拖回去同樣遠, 那一場回到原本的位置
+  await page.mouse.move(corner.x, corner.y);
+  await page.mouse.down();
+  await page.mouse.move(corner.x + p0.x - to.x, corner.y + p0.y - to.y, { steps: 5 });
+  await page.mouse.up();
+  await page.mouse.move(p0.x, p0.y);
+  await expect(tip).toBeVisible(); await expect(tip).toContainText(blips[k].n);
+  const p2 = await blipPoint(page);
+  expect(Math.hypot(p2.x - p0.x, p2.y - p0.y), '在空白處拖').toBeLessThanOrEqual(3);
+  expect(await opened(), '在空白處拖, 放開不算點擊').toEqual([url(k)]);
 
   // 鍵盤 0 還原; + − 縮放; 按鈕
   await page.keyboard.press('0');
