@@ -215,8 +215,8 @@ test('桌機: 滾輪要先點過雷達或按住 Ctrl 才縮放; 按鈕、鍵盤�
   test.skip(info.project.name !== 'desktop', '滑鼠操作');
   const box = (await page.locator('.lr-box').boundingBox())!;
   const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const corner = { x: box.x + box.width - 4, y: box.y + 6 };   // 右上角: 在圓外面, 沒有場次也沒有按鈕 (還原鈕放大後才出現)
-  const hint = page.locator('.lr-hint'), one = page.locator('.lr-one');
+  const corner = { x: box.x + box.width - 10, y: box.y + box.height - 36 };   // 右下角, ＋ 鈕的上面: 在圓外面, 沒有場次也沒有按鈕
+  const hint = page.locator('.lr-hint'), one = page.locator('.lr-one'), tip = page.locator('.lr-tip');
 
   // 沒點過: 滾輪不縮放, 提示怎麼縮放
   await page.mouse.move(mid.x - 20, mid.y - 20);
@@ -236,31 +236,50 @@ test('桌機: 滾輪要先點過雷達或按住 Ctrl 才縮放; 按鈕、鍵盤�
   await expect(one).toBeVisible();
   await expect(one).toHaveText(/^×\d\.\d$/);
   await expect(page.locator('.lr-rl:not([hidden])').first()).toBeVisible();
-  // 雙擊空白處還原
+  // 雙擊空白處還原 (右上角這時候是還原鈕, 所以點右下角)
   await page.mouse.dblclick(corner.x, corner.y);
   await expect.poll(() => zoomOf(page)).toBe(1);
   await expect(page.locator('.lr-rl:not([hidden])')).toHaveCount(0);
 
-  // 點一下雷達 (焦點在上面) 之後: 滾輪就縮放, 而且是對著滑鼠的位置放大
+  // 選一場來放大、拖曳: 附近沒有別的點, 主要連結是外部的, 離中心 (60, 60) 10–45 格
+  // (再近分不出是對著哪裡放大, 再外面視野會頂到雷達的外框, 拖不動)
+  const blips = await blipsOf(page), today = todayJst(), at = await walk(page, blips.length);
+  const url = (i: number) => expectedLinks(blips[i], today)[0][1], away = (i: number) => Math.hypot(at[i].cx - 60, at[i].cy - 60);
+  const k = mostAlone(at, (i) => !url(i).startsWith('/') && away(i) > 10 && away(i) < 45);
+  expect(k, '找不到附近沒有別的點的場次').toBeGreaterThanOrEqual(0);
+  await page.locator('.lr-box').blur();
+
+  // 點一下雷達 (焦點在上面) 之後: 滾輪就縮放, 而且是對著滑鼠的位置放大: 滑鼠底下的那一場留在滑鼠底下
   await page.mouse.click(corner.x, corner.y);
   await expect(page.locator('.lr-box')).toBeFocused();
-  await page.mouse.move(mid.x + 50, mid.y - 30);
-  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -100);
-  await expect.poll(() => zoomOf(page)).toBeGreaterThan(2);
+  await page.mouse.move(at[k].x, at[k].y);
+  await expect(tip).toBeVisible(); await expect(tip).toHaveAttribute('data-at', `${at[k].cx},${at[k].cy}`);
+  for (let i = 0, z = 1; i < 4; i++) {
+    await page.mouse.wheel(0, -100);
+    await expect.poll(() => zoomOf(page)).toBeGreaterThan(z);
+    z = await zoomOf(page);
+  }
+  expect(await zoomOf(page)).toBeGreaterThan(2);
+  await expect(tip).toBeVisible();   // 還在視野裡
+  const p0 = await blipPoint(page);
+  expect(Math.hypot(p0.cx - at[k].cx, p0.cy - at[k].cy), '對著滑鼠放大').toBeLessThanOrEqual(3);   // 點畫在整格上, 原本差半格的會跟著放大
   // 放大時雷達本身的大小不變, 不會撐開版面
   const after = (await page.locator('.lr-box').boundingBox())!;
   expect([after.width, after.height]).toEqual([240, 240]);
 
-  // 拖曳: 視野跟著移動 (選一場記位置, 拖完位置變了)
-  await page.keyboard.press('End');
-  const before = await blipPoint(page);
-  await page.mouse.move(mid.x, mid.y);
+  // 拖曳: 按住那一場往中心拖 24px, 它跟著滑鼠走; 放開不算點擊, 原地點一下才開連結
+  await page.evaluate(() => { const w = window as any; w.__opened = []; window.open = (u) => { w.__opened.push(u); return null; }; });
+  const opened = () => page.evaluate(() => (window as any).__opened as string[]);
+  const far = Math.hypot(mid.x - p0.x, mid.y - p0.y), to = { x: p0.x + (mid.x - p0.x) / far * 24, y: p0.y + (mid.y - p0.y) / far * 24 };
+  await page.mouse.move(p0.x, p0.y);
   await page.mouse.down();
-  await page.mouse.move(mid.x + 40, mid.y + 24, { steps: 5 });
+  await page.mouse.move(to.x, to.y, { steps: 5 });
   await page.mouse.up();
-  const moved = await blipPoint(page);
-  expect(Math.hypot(moved.cx - before.cx, moved.cy - before.cy)).toBeGreaterThan(10);
-  expect(new URL(page.url()).pathname, '拖曳放開不算點擊').toBe('/live/');
+  const p1 = await blipPoint(page);
+  expect(Math.hypot(p1.x - to.x, p1.y - to.y), '按住的那一場跟著滑鼠走').toBeLessThanOrEqual(3);
+  expect(await opened(), '拖曳放開不算點擊').toEqual([]);
+  await page.mouse.click(p1.x, p1.y);
+  expect(await opened(), '原地點一下').toEqual([url(k)]);
 
   // 鍵盤 0 還原; + − 縮放; 按鈕
   await page.keyboard.press('0');
