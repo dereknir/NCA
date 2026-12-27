@@ -232,8 +232,8 @@ test.describe('service worker', () => {
     // 檔名一直換、一直進來 (資料每天變的情況): 拿 dist 裡一個真的小檔, 加不同的 ?v= 當成不同的檔
     const real = readdirSync('dist/fonts/openhuninn/page').find((f) => f.endsWith('.woff2'))!;
     const url = (i: number) => `/fonts/openhuninn/page/${real}?v=${i}`;
-    const N = 200;
-    const fetchAll = (from: number, to: number) => page.evaluate(async (urls) => { for (const u of urls) await fetch(u); }, Array.from({ length: to - from }, (_, i) => url(from + i)));
+    const older = Array.from({ length: 100 }, (_, i) => url(i)), newer = Array.from({ length: 100 }, (_, i) => url(100 + i));
+    const fetchAll = (urls: string[]) => page.evaluate(async (urls) => { for (const u of urls) await fetch(u); }, urls);
     const state = () => page.evaluate(async () => {
       const names = await caches.keys();
       const list = async (prefix: string) => {
@@ -242,18 +242,19 @@ test.describe('service worker', () => {
       };
       return { fonts: await list('page-fonts-'), shell: await list('shell-') };
     });
-    await fetchAll(0, 100);
-    await expect.poll(async () => (await state()).fonts.includes(url(99))).toBe(true);
-    // v=0 最早存, 但剛剛又用到 → 排到最後面, 不該被丟; 被丟的是 v=1 (最久沒用到)
+    await fetchAll(older);
+    await expect.poll(async () => { const { fonts } = await state(); return older.filter((u) => !fonts.includes(u)); }).toEqual([]);
+    // 瀏覽器是照系統時間排先後的。平常看頁面隔幾分鐘、幾天, 這裡全擠在幾秒裡, 電腦校時往回撥一秒多, 剛存的就會排到前面先被丟。
+    // 前一批跟後一批之間隔 3 秒 (照系統時間算), 後來的才一定排在後面
+    await page.evaluate(async () => { const t = Date.now() + 3000; while (Date.now() < t) await new Promise((r) => setTimeout(r, 100)); });
+    // v=0 最早存, 但剛剛又用到 → 排到最後面, 不該被丟
     await page.evaluate((u) => fetch(u), url(0));
     await expect.poll(async () => (await state()).fonts.at(-1)).toBe(url(0));
-    await fetchAll(100, N);
-    await expect.poll(async () => (await state()).fonts.includes(url(N - 1))).toBe(true);
-    await expect.poll(async () => (await state()).fonts.length).toBeLessThanOrEqual(120);
-    const { fonts, shell } = await state();
-    expect(fonts.length).toBeGreaterThan(100);
-    expect(fonts).toContain(url(0));
-    expect(fonts).not.toContain(url(1));
+    const { fonts } = await state();
+    await fetchAll(newer);
+    // 留下的剛好是最後用到的 120 個 (後來的 100 個、v=0、再往前 19 個), 其他的都是最久沒用到的先丟
+    await expect.poll(async () => (await state()).fonts.sort(), { timeout: 15_000 }).toEqual([...fonts, ...newer].slice(-120).sort());
+    const { shell } = await state();
     expect(shell.filter((p) => p.startsWith('/fonts/openhuninn/page/'))).toEqual([]);
     for (const p of shellBefore) expect(shell).toContain(p);
   });
