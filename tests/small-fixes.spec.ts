@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 // 全站找 bug 清單的 #6 ~ #11, 一個 bug 一個測試守著
 // 外部請求一律擋掉 (跟 smoke 一樣), 測試不吃網路
@@ -17,27 +17,49 @@ async function stubExternal(page: Page) {
 
 test.beforeEach(async ({ page }) => { await stubExternal(page); });
 
-// 點 (x, y) 實際會點到的元素在不在 sel 裡面
-const hitInside = (page: Page, x: number, y: number, sel: string) =>
-  page.evaluate(([x, y, sel]) => !!document.elementFromPoint(x as number, y as number)?.closest(sel as string), [x, y, sel]);
+// 歌頁中間的一句: 有可以點的日文詞, 也有「這句的現場」
+const lineOf = (page: Page) => page.locator('[data-song-content] .lyrics-line').filter({ has: page.locator('.ja .w') }).filter({ has: page.locator('.ll-mark') }).nth(8);
+// 左下角的 N247i 鈕停在頁首會蓋到內文, 先退到畫面外; 往下捲也退開, 往上捲才滑回來 (0.18 秒)。
+// 把那一句捲到畫面中間, 再往上捲一點, 等鈕滑完、停在那裡
+async function pillBack(page: Page, line: Locator) {
+  await expect(line).toBeAttached();
+  await expect(page.locator('.sh-cli-pill')).toBeAttached();
+  // 內容淡入的時候會往上移, 等它停下來: 還在動的字, click() 會先把頁面捲來捲去再點, 鈕又退開了
+  await expect.poll(() => line.evaluate((el) => document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target?.contains(el)).length)).toBe(0);
+  // 等頁面收到這一次捲動再捲下一次: 兩次擠在同一格的話, 它只看得到最後停在哪, 不知道有往上捲
+  const scroll = (up: number) => line.evaluate((el, up) => new Promise<void>((done) => {
+    addEventListener('scroll', () => done(), { once: true });
+    if (up) scrollBy({ top: -up, behavior: 'instant' }); else el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }), up);
+  await scroll(0); await scroll(60);
+  await expect.poll(() => missed(page, '.sh-cli-pill'), 'N247i 鈕停在那裡, 點得到').toEqual([]);
+}
+// N247i 鈕佔的那一塊 (四角、邊、中間) 有哪幾點點下去不是 sel; 鈕自己退開了、還在滑也算
+const missed = (page: Page, sel: string) => page.evaluate((sel) => {
+  const pill = document.querySelector('.sh-cli-pill')!, r = pill.getBoundingClientRect(), out: string[] = [];
+  if (pill.getAnimations().length || getComputedStyle(pill).opacity !== '1' || r.bottom > innerHeight) out.push('鈕沒有停在畫面上');
+  for (const fx of [0, .25, .5, .75, 1]) for (const fy of [0, .5, 1]) {
+    const x = r.left + 1 + (r.width - 2) * fx, y = r.top + 1 + (r.height - 2) * fy, el = document.elementFromPoint(x, y);
+    if (!el?.closest(sel)) out.push(`(${Math.round(x)}, ${Math.round(y)}) 點到 ${el?.className || el?.tagName}`);
+  }
+  return out;
+}, sel);
 
 test('#6 手機: 日文詞小卡、這句的現場小卡蓋在左下角 N247i 按鈕上面', async ({ page, isMobile }) => {
   test.skip(!isMobile, '手機才是底部抽屜');
   await page.goto(SONG);
-  const pill = page.locator('.sh-cli-pill');
-  await expect(pill).toBeVisible();
-  const p = (await pill.boundingBox())!;
-  const cx = p.x + p.width / 2, cy = p.y + p.height / 2;
+  const line = lineOf(page);
+  await pillBack(page, line);
 
-  await page.locator('[data-song-content] .lyrics-line .ja .w').first().click();
+  await line.locator('.ja .w').first().click();
   await expect(page.locator('.wcard')).toBeVisible();
-  expect(await hitInside(page, cx, cy, '.wcard')).toBe(true);
+  expect(await missed(page, '.wcard')).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(page.locator('.wcard')).toBeHidden();
 
-  await page.locator('[data-song-content] .ll-mark').first().click();
+  await line.locator('.ll-mark').click();
   await expect(page.locator('[data-ll-pop]')).toBeVisible();
-  expect(await hitInside(page, cx, cy, '[data-ll-pop]')).toBe(true);
+  expect(await missed(page, '[data-ll-pop]')).toEqual([]);
 });
 
 test('#6 手機: 從列表站內換頁進歌頁, 小卡一樣蓋在 N247i 按鈕上面', async ({ page, isMobile }) => {
@@ -45,13 +67,11 @@ test('#6 手機: 從列表站內換頁進歌頁, 小卡一樣蓋在 N247i 按鈕
   await page.goto('/translations/');
   await page.locator('a[href="/translations/nishina-wawon"]:visible').first().click();
   await expect(page).toHaveURL(/nishina-wawon/);
-  const pill = page.locator('.sh-cli-pill');
-  await expect(pill).toBeVisible();
-  const p = (await pill.boundingBox())!;
-  const cx = p.x + p.width / 2, cy = p.y + p.height / 2;
-  await page.locator('[data-song-content] .ll-mark').first().click();
+  const line = lineOf(page);
+  await pillBack(page, line);
+  await line.locator('.ll-mark').click();
   await expect(page.locator('[data-ll-pop]')).toBeVisible();
-  expect(await hitInside(page, cx, cy, '[data-ll-pop]')).toBe(true);
+  expect(await missed(page, '[data-ll-pop]')).toEqual([]);
 });
 
 test('#7 /gacha 沒有斜線也能載入: 腳本、資料、圖都用絕對路徑', async ({ page }) => {
