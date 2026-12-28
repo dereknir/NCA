@@ -10967,38 +10967,12 @@
     "autoGrade": "A"
   },
   "htd1E8gi_GA": {
-    "songId": "nishina-tsukushi",
-    "anchors": [
-      {
-        "t": 0,
-        "line": 32
-      },
-      {
-        "t": 6.46,
-        "line": 33
-      },
-      {
-        "t": 12.55,
-        "line": 34
-      },
-      {
-        "t": 18.42,
-        "line": 35
-      },
-      {
-        "t": 21,
-        "line": 36
-      },
-      {
-        "t": 24.49,
-        "line": 37
-      }
-    ],
+    "songId": "__tour_recap",
+    "anchors": [],
     "status": "done",
-    "versionType": "live",
+    "versionType": null,
     "instrumental": false,
-    "source": "auto",
-    "autoGrade": "B"
+    "tourName": "MUSICK 2"
   },
   "tH2DcH4BOg4": {
     "songId": "__travel",

@@ -1,7 +1,7 @@
 {
   "meta": {
     "song_count": 46,
-    "short_count": 1219,
+    "short_count": 1218,
     "skipped": {
       "pending": 1,
       "auto": 0,
@@ -35710,41 +35710,6 @@
           },
           {
             "t": 23.49,
-            "line": 37
-          }
-        ]
-      },
-      {
-        "videoId": "htd1E8gi_GA",
-        "title": "nishina - MUSICK2 in Sapporo",
-        "url": "https://www.youtube.com/shorts/htd1E8gi_GA",
-        "thumbnail": "https://i.ytimg.com/vi/htd1E8gi_GA/hqdefault.jpg",
-        "viewCount": 0,
-        "versionType": "live",
-        "instrumental": false,
-        "anchors": [
-          {
-            "t": 0,
-            "line": 32
-          },
-          {
-            "t": 6.46,
-            "line": 33
-          },
-          {
-            "t": 12.55,
-            "line": 34
-          },
-          {
-            "t": 18.42,
-            "line": 35
-          },
-          {
-            "t": 21,
-            "line": 36
-          },
-          {
-            "t": 24.49,
             "line": 37
           }
         ]
