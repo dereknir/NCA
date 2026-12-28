@@ -7,7 +7,7 @@
  *   幕: 完整 Live 在第一段現場出聲的那一刻落下, 之後一直開著; 留席從頭到尾掛著, 播現場的時候樂手的影子映在幕上
  *   人: 一句一個。第一段現場出聲以後站起來, 唱到的那一句舉手; 那一句不是現場的一直坐著, 唱到就抬頭; 沒有現場的是空椅
  */
-import { feetOf, heightOf, leftsOf, perRow, ROW, rowsOf, SEAT } from './hallSeats';
+import { feetOf, heightOf, leftsOf, perRow, ROW, rowsOf, SEAT } from './hallStageSeats';
 import { Curtain, DROP_TIME, noise } from './hallCurtain';
 import type { Seat } from './liveHall';
 

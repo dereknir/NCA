@@ -2,7 +2,7 @@ import { test, expect, type Page, type Request, type Route } from '@playwright/t
 import { statSync } from 'node:fs';
 import { hallRows, type HallRow } from '../src/lib/liveHall';
 import { planOf, type PLReal, type PLSong } from '../src/lib/partialLive';
-import { castOf, PEOPLE, perRow, rowsOf } from '../src/lib/hallSeats';
+import { castOf, PEOPLE, perRow, rowsOf } from '../src/lib/hallStageSeats';
 import { lineBreaks, widthOf } from '../src/lib/lineBreaks';
 
 // 播放頁的音樂廳 (/live/full/<id>/、/live/partial/<id>/): 座位照資料坐, 燈、幕、觀眾跟著播放器走, 三面螢幕排得整齊,
