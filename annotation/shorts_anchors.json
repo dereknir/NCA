@@ -21698,39 +21698,14 @@
     "autoGrade": "A"
   },
   "9NZXQa8LbtI": {
-    "songId": "nishina-kedamono-no-friends",
-    "anchors": [
-      {
-        "t": 0.0,
-        "line": 17
-      },
-      {
-        "t": 3.46,
-        "line": 18
-      },
-      {
-        "t": 8.74,
-        "line": 19
-      },
-      {
-        "t": 13.36,
-        "line": 20
-      },
-      {
-        "t": 18.54,
-        "line": 21
-      },
-      {
-        "t": 22.82,
-        "line": 22
-      }
-    ],
-    "status": "auto",
+    "songId": "__live_song",
+    "anchors": [],
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A",
-    "appearanceName": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤ……",
+    "appearanceName": "FM802 RADIO CRAZY 2026",
     "liveSongId": "nishina-kedamono-no-friends"
   },
   "fiBdM0Jr7IY": {
@@ -43840,122 +43815,56 @@
     "instrumental": false
   },
   "3EDMGAhVQk4": {
-    "songId": "nishina-tadaima-sokari",
-    "anchors": [
-      {
-        "t": 19.09,
-        "line": 45
-      },
-      {
-        "t": 26.79,
-        "line": 46
-      },
-      {
-        "t": 38.24,
-        "line": 47
-      }
-    ],
-    "status": "auto",
+    "songId": "__live_song",
+    "anchors": [],
+    "status": "done",
     "versionType": null,
     "instrumental": false,
     "source": "auto",
-    "autoGrade": "C"
+    "autoGrade": "C",
+    "liveSongId": "nishina-tadaima-sokari",
+    "appearanceName": "FM802 RADIO CRAZY 2026"
   },
   "mNkXwrMyb9s": {
-    "songId": "nishina-tadaima-sokari",
-    "anchors": [
-      {
-        "t": 18.45,
-        "line": 1
-      },
-      {
-        "t": 20.11,
-        "line": 2
-      },
-      {
-        "t": 23.97,
-        "line": 3
-      },
-      {
-        "t": 26.07,
-        "line": 4
-      },
-      {
-        "t": 27.51,
-        "line": 5
-      },
-      {
-        "t": 31.15,
-        "line": 6
-      },
-      {
-        "t": 33.11,
-        "line": 7
-      },
-      {
-        "t": 35.3,
-        "line": 8
-      },
-      {
-        "t": 36.87,
-        "line": 9
-      },
-      {
-        "t": 38.55,
-        "line": 10
-      },
-      {
-        "t": 40.33,
-        "line": 11
-      },
-      {
-        "t": 42.16,
-        "line": 12
-      },
-      {
-        "t": 44.53,
-        "line": 13
-      },
-      {
-        "t": 51.34,
-        "line": 14
-      }
-    ],
-    "status": "auto",
+    "songId": "__live_song",
+    "anchors": [],
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
-    "autoGrade": "A"
+    "autoGrade": "A",
+    "liveSongId": "nishina-tadaima-sokari",
+    "appearanceName": "MERRY ROCK PARADE"
   },
   "5rrb2uYdk4g": {
     "songId": "nishina-mashiro",
     "anchors": [
       {
-        "t": 0.0,
+        "t": 0,
         "line": 0
       },
       {
-        "t": 1.38,
+        "t": 2.41,
         "line": 1
       },
       {
-        "t": 5.7,
+        "t": 4.86,
         "line": 2
       },
       {
-        "t": 9.68,
+        "t": 9.72,
         "line": 3
       },
       {
-        "t": 11.78,
+        "t": 12.07,
         "line": 4
       },
       {
-        "t": 14.5,
+        "t": 14.62,
         "line": 5
       }
     ],
-    "status": "auto",
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
@@ -43977,7 +43886,7 @@
         "line": 28
       }
     ],
-    "status": "auto",
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
@@ -43987,7 +43896,7 @@
     "songId": "nishina-seiran-yuuei",
     "anchors": [
       {
-        "t": 0.0,
+        "t": 0,
         "line": 20
       },
       {
@@ -44003,10 +43912,17 @@
         "line": 23
       }
     ],
-    "status": "auto",
+    "status": "done",
     "versionType": "live",
     "instrumental": false,
     "source": "auto",
     "autoGrade": "A"
+  },
+  "7JQ4NoxzbPU": {
+    "songId": "__promo",
+    "anchors": [],
+    "status": "done",
+    "versionType": null,
+    "instrumental": false
   }
 }
