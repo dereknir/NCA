@@ -122,7 +122,15 @@ def subset(size: int, lang: str):
     set_space(out, size)
     if lang == "ja" and size in JA_SKIP:
         drop_codepoints(out, JA_SKIP[size])
+    rename_family(out, PX_FAMILY.format(size=size, lang=lang), PX_NOTE.format(size=size, lang=lang))
     print(f"✓ {out.relative_to(ROOT)} ({out.stat().st_size // 1024}KB)")
+
+
+# 切出來的檔, 內部的字型名稱換掉 (理由跟做法見下面 RESERVED、rename_family): 這套字合併了好幾套字型,
+# 其中幾套保留了字型名稱, 10px 的發行包附的一份授權檔裡也還留著保留 'Fusion Pixel' 的聲明
+PX_FAMILY = "Grid Subset {size}px {lang}"
+PX_NOTE = ("Subset of Fusion Pixel {size}px proportional {lang} " + RELEASE + " (https://github.com/TakWolf/fusion-pixel-font). "
+           "Renamed because the licenses of the merged fonts reserve font names.")
 
 
 SPACE_PX = 3   # 空白 = 字型的 3 格: 12px 字 .25em (12 / 24 / 36px 時 3 / 6 / 9px)、10px 字 .3em (10 / 20px 時 3 / 6px)
@@ -130,9 +138,10 @@ SPACE_PX = 3   # 空白 = 字型的 3 格: 12px 字 .25em (12 / 24 / 36px 時 3 
 
 def set_space(path, size: int):
     """空白的寬度改成整數格。原字型的空白是 .5em (12px 字 6px), 比以前系統字的空白 (~.25em) 寬一倍,
-    「Live 演出」這種中英混排看起來斷成兩段、歌詞卡的字級也被擠小一級; 3 格跟以前差不多寬, 而且照樣落在整數 px。"""
+    「Live 演出」這種中英混排看起來斷成兩段、歌詞卡的字級也被擠小一級; 3 格跟以前差不多寬, 而且照樣落在整數 px。
+    存檔不更新修改時間 (drop_codepoints、rename_family 也是): 來源和字集一樣, 每次切出來的檔就逐 byte 一樣"""
     from fontTools.ttLib import TTFont
-    f = TTFont(path)
+    f = TTFont(path, recalcTimestamp=False)
     g = f.getBestCmap().get(0x20)
     if g:
         f["hmtx"][g] = (SPACE_PX * f["head"].unitsPerEm // size, 0)   # 這套字一格 = upem / 字級 (12px: 100)
@@ -142,7 +151,7 @@ def set_space(path, size: int):
 def drop_codepoints(path, cps):
     """字型裡拿掉這幾個字的對應 (字形留著, 只是不再宣稱有這幾個字)"""
     from fontTools.ttLib import TTFont
-    f = TTFont(path)
+    f = TTFont(path, recalcTimestamp=False)
     for t in f["cmap"].tables:
         for cp in cps:
             t.cmap.pop(cp, None)
@@ -194,12 +203,33 @@ OH_FAMILY = "Read Subset"
 OH_NOTE = ("Subset of jf open huninn 2.1 (https://github.com/justfont/open-huninn-font). "
            "Renamed because the license reserves the original font name.")
 
+# 各套字型的上游保留的字型名稱, 拆成單字 (問答 5.4: 保留名稱裡的任何一個完整的單字都不能用, 單字的一部分可以)。
+# 出處: 粉圓 OFL.txt ('open huninn'、'huninn'、'Varela'、'Varela Round');
+# 像素字 LICENSES/boutique-bitmap-9x9/OFL.txt ('Fusion Pixel'), Ark Pixel 2026-03 以前的授權 ('Ark Pixel'),
+# 俐方體 11 號的 README (Cubic、俐方體), BoutiqueBitmap 9x9 / 7x7 的 README (BoutiqueBitmap、精品點陣體、精品点阵体)。
+# Galmuri、Misaki、MisekiBitmap、DotGothic16、Kosugi Maru 沒有保留名稱。升版或換來源時重新讀一次授權檔, 有新的就補進來。
+RESERVED = ("open", "huninn", "varela", "round", "fusion", "pixel", "ark", "cubic", "boutiquebitmap")
+# 這幾個出現在名字裡就算, 不管前後有沒有分開: 專有的字 (不會剛好是別的單字的一部分)、整個保留名稱連寫
+# (粉圓原本檔內的名稱就是連寫的)、中文的名稱 (沒有空白可以分字)
+RESERVED_ANYWHERE = ("huninn", "varela", "boutiquebitmap", "fusionpixel", "arkpixel", "俐方體", "精品點陣體", "精品点阵体")
+
+
+def reserved_in(name: str) -> list[str]:
+    """名字裡用到的保留字"""
+    low = name.lower()
+    words = set(re.findall(r"[a-z]+", low))
+    joined = re.sub(r"[\s_-]+", "", low)
+    hits = [w for w in RESERVED if w in words]
+    return hits + [w for w in RESERVED_ANYWHERE if w in joined and w not in hits]
+
 
 def rename_family(path: Path, family: str, note: str):
     """name 表裡指名這套字型的欄位換成 family: 1 家族名、3 識別字串、4 全名、6 PostScript 名、16 排版用家族名。
     10 (說明) 寫上是從哪一套切出來的。著作權 (0, 含保留名稱的聲明)、商標 (7)、廠商 / 設計者 (8、9)、
     網址 (11)、授權 (13、14) 都不動。存檔不更新修改時間: 來源和字集一樣, 每次切出來的檔就逐 byte 一樣"""
     from fontTools.ttLib import TTFont
+    if reserved_in(family):
+        sys.exit(f"✗ 字型名稱「{family}」用到上游保留的字: {'、'.join(reserved_in(family))}")
     f = TTFont(path, recalcTimestamp=False)
     name = f["name"]
     style = name.getDebugName(2) or "Regular"
