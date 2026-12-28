@@ -30,8 +30,8 @@ const TARGET_LYRIC: Limits = { js: 35, font: 1050, total: 1200, cls: 0.05 };
 const budget = (path: string, hard: Limits, target = TARGET_OTHER): Budget => ({ path, hard, target });
 /** 上面那一套寫成算式: 從量到的現況 (KB) 算 hard — JS 多留 5, 字型和總量 × 1.12 再進位到 10, CLS 就是目標 */
 const measured = (js: number, font: number, total: number): Limits => ({ js: Math.floor(js + 5), font: Math.ceil(font * 1.12 / 10) * 10, total: Math.ceil(total * 1.12 / 10) * 10, cls: 0.05 });
-/** 留席裡能播的第一首 (歌湊齊了會搬到完整 Live, 所以不寫死哪一首) */
-const held = hallRows().partial.find(r => r.playable);
+/** 留席裡能播的每一首 (歌湊齊了會搬到完整 Live, 所以不寫死哪幾首) */
+const held = hallRows().partial.filter(r => r.playable);
 
 // 單位 KB。行尾 = 2026-11 現況 (桌機 / 手機取大的): js / font / total / cls
 export const BUDGETS: Record<string, Budget> = {
@@ -49,11 +49,12 @@ export const BUDGETS: Record<string, Budget> = {
   //           歌詞的字指到座位才抓, 不算在開頁。改成廳之前是一張清單: 8.8 / 185 / 272
   //   播放頁  開頁載房子、台口、開演前的觀眾和椅子 (電腦 42 KB、手機 17 KB) 和廳的程式; 舞台、亮起來的燈、其他光線下的觀眾按了播放才載。
   //           YouTube 播放器也是按了才載 (外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋)。改成廳之前 23.3 / 211 / 294;
-  //           頁首那一句說明只留給讀螢幕的人之後不再為它抓粉圓, 字型從 211 降到 63。28 首的總量在 191~210 之間, 留席填的是最重的那一首
+  //           頁首那一句說明只留給讀螢幕的人之後不再為它抓粉圓, 字型從 211 降到 63。28 首的總量在 191~210 之間。
+  //           留席每一首都量, 填的是裡面最大的數字 (字型最大和總量最大的不是同一首): 只量其中一首的話, 量到的不一定是算上限的那一首
   'hall-full': budget('/live/full/',               measured(14.8, 197.5, 367.8)),
   'hall-partial': budget('/live/partial/',         measured(14.8, 197.5, 367.8)),
   'live-full': budget('/live/full/nishina-1999/',  measured(35.5, 62.7, 203.4)),
-  ...(held ? { 'live-partial': budget(held.href,   measured(33.7, 70.0, 210.3)) } : {}),
+  ...Object.fromEntries(held.map(r => [`live-partial/${r.song.id}`, budget(r.href, measured(33.7, 70.0, 210.3))])),
   setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 320,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286
   about: budget('/about/',                        { js: 18,  font: 250,  total: 315,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258 → 改成「關於本站」後 13 / 224 / 281
   how: budget('/about/how-nca-works/',          { js: 19,  font: 320,  total: 510,  cls: 0.05 }), // 14 / 282 / 451 / 0 (流程圖與標注工具截圖都在這頁)
