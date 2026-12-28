@@ -182,6 +182,32 @@ test('標示還沒穩定的時候暫停再播: 停在同一句, 繼續之後下�
   }
 });
 
+// 開頭要淡入的段落 (第一句前面有換氣): 淡入最久 0.12 秒
+const soft = plans.flatMap(({ path, segs }) => segs.flatMap((g, n) => !g.gap && !g.fill && g.cues.length && (g.xf ?? g.cues[0][1] - g.start - .05) >= .12 && g.end - g.start > 3 ? [{ path, n }] : []))[0];
+test('跳到一段, 還沒出聲就暫停再繼續: 一出聲音量就照淡入上來, 不會小聲一陣子', async ({ page }) => {
+  test.skip(!soft, '沒有開頭要淡入的段落');
+  const play = page.locator('[data-play]');
+  for (const at of [.06, .3]) {                              // 假播放器 0.4 秒才載好, 這兩個時間都還沒出聲
+    const what = `${soft!.path} 第 ${soft!.n} 段, 按下去 ${at} 秒暫停`;
+    await open(page, `${soft!.path}?mock=1&embed=1`);
+    await go(page, `.flp-seg[data-i="${soft!.n}"]`);
+    await run(page, at);
+    await play.click();
+    await run(page, 1);
+    await play.click();
+    // 每 10 毫秒看一次畫面上那一支: 還沒出聲是 -1, 出聲了就是它的音量
+    const vols: number[] = [];
+    for (let i = 0; i < 80; i++) {
+      await run(page, .01);
+      vols.push(await page.evaluate(() => { const m = (window as any).__flpMock, p = m.probe()[m.state().act]; return p.on ? p.vol : -1; }));
+    }
+    const heard = vols.findIndex(v => v >= 0), full = vols.at(-1)!;
+    expect(heard, `${what}: 繼續之後有出聲`).toBeGreaterThanOrEqual(0);
+    expect(full, `${what}: 最後的音量`).toBeGreaterThan(0);
+    expect((vols.findIndex(v => v >= full) - heard) * 10, `${what}: 出聲之後幾毫秒音量到滿 (${vols.slice(heard, heard + 30).join(' ')})`).toBeLessThanOrEqual(180);
+  }
+});
+
 /** 現在標的那一句 = 影片真的播到的那一句。回傳 [標的, 播到第幾秒] */
 async function onTime(page: Page, x: Spot) {
   const [cur, t] = await page.evaluate(() => [(window as any).__cur(), (window as any).__at()] as [number, number]);
@@ -255,6 +281,22 @@ for (const [name, report] of Object.entries(REPORTS)) test(`播放器開播時${
   await go(page, y.l);
   await run(page, 3);
   check(await rec(page), y, `再跳到第 ${y.l + 1} 句`);
+});
+
+test('播放器還在回報上一次播到哪裡的時候暫停再繼續: 留在指定的那一句, 不會直接跳到下一段', async ({ page }) => {
+  // 上一次播到的地方 (多 60 秒) 比這一段的結尾還後面: 照它算就會以為這一段已經播完
+  const x = spots.find(x => !isFirst(x) && x.cue > 6 && x.g.end - x.cue < 55 && x.next - x.cue > 2.6 && Number.isFinite(x.next) && plans.find(p => p.path === x.path)!.segs.length > x.n + 1);
+  test.skip(!x, '沒有這樣的句子');
+  const play = page.locator('[data-play]');
+  await cold(page, x!, REPORTS['先回報這支播放器上一次播到哪裡'], .3);
+  await play.click();
+  await run(page, .2);
+  await play.click();
+  await run(page, 2.5);
+  const r = await rec(page);
+  expect(r.seg.map(s => s.seg), `${x!.path} 第 ${x!.l + 1} 句: 段落`).toEqual([x!.n]);
+  expect(seen(r.lit).filter((l, i) => i || l >= 0), '歌詞').toEqual([x!.l]);
+  expect(seen(r.said), '事件').toEqual([x!.l]);
 });
 
 const long = spots.filter(x => isFirst(x) && x.l > 0 && x.lead > LONG_LEAD);

@@ -1001,7 +1001,7 @@ const VOL_STEPS = 10;
       if (lost) { lost = false; recover(); }               // 暫停中這支出錯了: 現在才換
       else if (s.gap) gapT0 = performance.now();
       else {
-        const t = pos(act) ?? s.start;
+        const t = aim ? lyrT : pos(act) ?? s.start;       // 還沒播到要去的地方: 讀到的可能是這支上一次播到哪, 照要去的那一秒算
         // 離切點不到 0.4 秒就不恢復這段 (Chrome 恢復後 ~0.27 秒時間不動, 會播過頭到下一句), 直接接下一段;
         // 這段已經播完、停在空白裡等下一段的也是 (pre.held)
         if (segs[k + 1] && (clip(act, s).end - t < 0.4 || (pre && pre.n === k + 1 && pre.held))) go(k + 1, true);
@@ -1061,7 +1061,9 @@ const VOL_STEPS = 10;
         let t = pos(act);
         if (t == null || !Number.isFinite(t)) return;     // 剛 loadVideoById: widget 先把狀態清空, iframe 回報前讀不到時間
         follow(t, st);
-        if (aim) t = Math.min(t, lyrT);                   // 還沒播到要去的地方: 回報的可能是它上一次播到哪, 照著算會以為這段已經播完
+        // 還沒播到要去的地方: 回報的可能是它上一次播到哪, 照著算會以為這段已經播完。只擋差很多的:
+        // 暫停再繼續的時候位置是推算的 (最多往前 0.4 秒), 一起擋掉的話音量會停在淡入的開頭, 等播放器回報播放中才上來
+        if (aim && t > lyrT + 0.5) t = lyrT;
         // 影片自己跳回開頭 (嵌入的 Shorts 片尾會循環, 不報 ENDED): 當成播完。只看播放中的時間, 剛 load / seek 完的不算
         // (Firefox 會先讀到上一支的舊時間, 再掉回真的位置)
         const lt = lastT[act];
