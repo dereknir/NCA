@@ -35,6 +35,16 @@ const STATS: Array<{ n: string; u: string; links: Array<[string, string]>; note:
   { n: fmt(shortCount), u: '支', links: [['現場影片', '/live/']], note: '按版本分好: Live / MV / THE FIRST TAKE' },
   { n: fmt(stops + appear), u: '場', links: [['演出紀錄', '/live/timeline/']], note: `${tourStops.tours.length} 次巡演 ${stops} 站 + 出演 ${appear} 場` },
 ];
+// 像素字型 fusion-pixel-font 合併的各套字型: 名稱、專案網址、授權、跟字型檔放在一起的授權全文
+const PIXEL_SOURCES: Array<[string, string, string, string]> = [
+  ['Ark Pixel', 'https://github.com/TakWolf/ark-pixel-font', 'OFL-1.1', '/fonts/pixel/LICENSES/ark-pixel/OFL.txt'],
+  ['俐方體11號', 'https://github.com/ACh-K/Cubic-11', 'OFL-1.1', '/fonts/pixel/LICENSES/cubic-11/OFL.txt'],
+  ['BoutiqueBitmap9x9', 'https://github.com/scott0107000/BoutiqueBitmap9x9', 'OFL-1.1', '/fonts/pixel/LICENSES/boutique-bitmap-9x9/OFL.txt'],
+  ['BoutiqueBitmap7x7', 'https://github.com/scott0107000/BoutiqueBitmap7x7', 'OFL-1.1', '/fonts/pixel/LICENSES/boutique-bitmap-7x7/OFL.txt'],
+  ['MisekiBitmap', 'https://github.com/ItMarki/MisekiBitmap', 'OFL-1.1', '/fonts/pixel/LICENSES/miseki-bitmap/LICENSE.txt'],
+  ['Galmuri', 'https://github.com/quiple/galmuri', 'OFL-1.1', '/fonts/pixel/LICENSES/galmuri/LICENSE.txt'],
+  ['Misaki', 'https://littlelimit.net/misaki.htm', '作者自訂授權', '/fonts/pixel/LICENSES/misaki/misaki.txt'],
+];
 ---
 
 <BaseLayout title="關於本站" description="にしな 的非官方粉絲站: 這個站是什麼、由誰製作、內容的權利歸屬與聯絡方式。" width="read">
@@ -119,8 +129,10 @@ const STATS: Array<{ n: string; u: string; links: Array<[string, string]>; note:
         <h3 class="sh-label" style="margin-bottom: 12px">素材與致謝</h3>
         <ul class="ab-credits">
           <li>行星 shader — 改編自 <a href="https://github.com/Deep-Fold/PixelPlanets" target="_blank" rel="noopener noreferrer" class="sh-link">Deep-Fold「PixelPlanets」</a>(Godot, MIT)之 Unity 移植版 <a href="https://github.com/hmcGit/UniPixelPlanet" target="_blank" rel="noopener noreferrer" class="sh-link">hmcGit/UniPixelPlanet</a>(MIT, © Harry Kilian);WebGL 移植為本站自製。</li>
-          <li>像素字型 — <a href="https://github.com/TakWolf/fusion-pixel-font" target="_blank" rel="noopener noreferrer" class="sh-link">fusion-pixel-font</a>(OFL-1.1,含俐方體11號/Ark Pixel/Galmuri 字形)。</li>
-          <li>內文字型 — <a href="https://github.com/justfont/open-huninn-font" target="_blank" rel="noopener noreferrer" class="sh-link">jf open 粉圓</a>(justfont, OFL-1.1)、<a href="https://fonts.google.com/specimen/DotGothic16" target="_blank" rel="noopener noreferrer" class="sh-link">DotGothic16</a>(Fontworks, OFL-1.1)。</li>
+          <li>像素字型 — <a href="https://github.com/TakWolf/fusion-pixel-font" target="_blank" rel="noopener noreferrer" class="sh-link">fusion-pixel-font</a>(TakWolf, <a href="/fonts/pixel/OFL.txt" target="_blank" rel="noopener" class="sh-link">OFL-1.1</a>),合併自 {PIXEL_SOURCES.map(([name, url, license, text], i) => (
+            <>{i > 0 && '、'}<a href={url} target="_blank" rel="noopener noreferrer" class="sh-link">{name}</a>(<a href={text} target="_blank" rel="noopener" class="sh-link">{license}</a>)</>
+          ))}。</li>
+          <li>內文字型 — <a href="https://github.com/justfont/open-huninn-font" target="_blank" rel="noopener noreferrer" class="sh-link">jf open 粉圓</a>(justfont, <a href="/fonts/openhuninn/OFL.txt" target="_blank" rel="noopener" class="sh-link">OFL-1.1</a>;改作自 <a href="https://github.com/googlefonts/kosugi-maru" target="_blank" rel="noopener noreferrer" class="sh-link">Kosugi Maru</a>(MOTOYA, <a href="/fonts/openhuninn/LICENSES/kosugi-maru/LICENSE.txt" target="_blank" rel="noopener" class="sh-link">Apache-2.0</a>)與 <a href="https://github.com/alefalefalef/Varela-Round-Hebrew" target="_blank" rel="noopener noreferrer" class="sh-link">Varela Round</a>(OFL-1.1))、<a href="https://github.com/fontworks-fonts/DotGothic16" target="_blank" rel="noopener noreferrer" class="sh-link">DotGothic16</a>(Fontworks, <a href="/fonts/dotgothic16/OFL.txt" target="_blank" rel="noopener" class="sh-link">OFL-1.1</a>)。</li>
           <li>日本地圖 — dataofjapan/land(Natural Earth, 公有領域)。</li>
         </ul>
       </div>
