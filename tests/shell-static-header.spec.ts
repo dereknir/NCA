@@ -24,7 +24,7 @@ for (const path of PAGES) {
       const logo = hd.locator('a.sh-logo');
       await expect(logo).toBeVisible();
       await expect.poll(() => asked).toBeGreaterThan(0);
-      await expect(logo).toHaveText("Derek's Site");
+      await expect(logo).toHaveText("西窗");
       await expect(logo).toHaveAttribute('href', '/');
       await expect(hd.locator('.sh-burger')).toHaveCount(0);   // 沒資料就沒有選單, 不放一顆按不出東西的
       const box = (await logo.boundingBox())!;

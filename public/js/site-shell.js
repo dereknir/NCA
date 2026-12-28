@@ -67,7 +67,7 @@
       .sort((a, b) => b.at.length - a.at.length)[0]?.it || null;
   };
 
-  const LOGO = `<a class="sh-logo" href="/">Derek's Site</a>`;
+  const LOGO = `<a class="sh-logo" href="/">西窗</a>`;
   function headerHTML(idx, cur) {
     const groups = idx.groups.map((g, gi) => `<div class="sh-grp${cur && cur.group === g.name ? ' on' : ''}">
       <button type="button" aria-expanded="false" aria-controls="sh-menu-${gi}">${esc(g.name)}</button><div class="sh-menu" id="sh-menu-${gi}">${g.items.map(it =>

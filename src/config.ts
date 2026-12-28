@@ -6,7 +6,7 @@ import siteNav from './data/site-nav.json';
 
 export const SITE_CONFIG = {
   // 網站基本資訊
-  title: "Derek's Site",
+  title: "西窗",
   description: "にしな 的非官方粉絲站 - 歌詞中文翻譯、現場影片對照、演出紀錄",
   // 製作者的署名 (頁尾、關於本站、<meta name="author"> 都用這個)
   maker: "derekkk",

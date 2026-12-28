@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // 手機點擊區至少 24px (WCAG 2.5.8)。11/27 用 390 寬把 20 頁掃一遍找到的: 宇宙頁彗星卡的 ✕ 只有 11×15,
-// 左上「← Derek's Site」只有 15 高。(kwic 勾選框在整個 label 裡、公演史「U+」那行只有它一個連結, 不算)
+// 左上「← 西窗」只有 15 高。(kwic 勾選框在整個 label 裡、公演史「U+」那行只有它一個連結, 不算)
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.fulfill({ status: 204, body: '' }));
