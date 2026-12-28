@@ -171,6 +171,8 @@ def verify_coverage():
 
 OPENHUNINN_BASE = "https://cdn.jsdelivr.net/gh/justfont/open-huninn-font@master"
 OPENHUNINN_URL = f"{OPENHUNINN_BASE}/font/jf-openhuninn-2.1.ttf"
+KOSUGI_LICENSE_URL = ("https://raw.githubusercontent.com/googlefonts/kosugi-maru/"
+                      "bd22c671a9ffc10cc4313e6f2fd75f2b86d6b14b/LICENSE.txt")
 
 
 # 粉圓切片 (2026-11): 整份 ~590KB, 可是大部分頁面只有標題區那一句說明用粉圓 —
@@ -267,10 +269,15 @@ def subset_openhuninn():
     slices = [head] + chunk(mid) + chunk(rare)
 
     OH_DIR.mkdir(parents=True, exist_ok=True)
-    # 授權全文跟字型檔放一起 (OFL 要求一起散布)。下面只清 oh-*.woff2, 這個檔留著; 不見了才抓上游的 LICENSE 補回來
+    # 授權全文跟字型檔放一起 (OFL 要求一起散布)。下面只清 oh-*.woff2, 這些檔留著; 不見了才抓上游的補回來
     lic = OH_DIR / "OFL.txt"
     if not lic.exists():
         _fetch(f"{OPENHUNINN_BASE}/LICENSE", lic)
+    # 粉圓的漢字改作自 Kosugi Maru (Apache-2.0, 見 OFL.txt 開頭), Apache-2.0 要求把授權全文一起交給收到的人
+    lic = OH_DIR / "LICENSES" / "kosugi-maru" / "LICENSE.txt"
+    if not lic.exists():
+        lic.parent.mkdir(parents=True, exist_ok=True)
+        _fetch(KOSUGI_LICENSE_URL, lic)
     for old in OH_DIR.glob("oh-*.woff2"):
         old.unlink()
     faces, total = [], 0
