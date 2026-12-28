@@ -19,6 +19,7 @@ build_full_live.py — 完整 Live 的素材 → src/data/full_live.json
                                  切點對過拍、補上前奏 / 間奏 / 尾奏。網站的排法跟它算的時候一樣才會採用 (fullLive.ts 的 plan())
   data/partial_live_timeline.json、data/partial_live_vocals.json
                                  留席 (湊不齊的歌用錄音室版當底) 的接法和切點 (scripts/experiments/partial_live)
+                                 切點裡「最後一句唱完的時間」也會放進 full_live.json (→ shorts[].vt), 見 partial_tail()
 寫:
   src/data/partial_live.json     { songs: { id: { ref, at, wait, no, vocals, tl } } }: 上面兩個併成一份, 欄位說明見 src/lib/partialLive.ts
   src/data/full_live.json        { songs: [{ id, title, lines, L, shorts }] }
@@ -28,7 +29,8 @@ build_full_live.py — 完整 Live 的素材 → src/data/full_live.json
             end = 最後一句唱完的秒數 (只有 overrides 有填的才有)
             long = 官方長片補段 (overrides 的 extra), 不算進「幾支 shorts」; 句長 L 也只用 shorts 量
             vo = [[句, 起音, 前一段人聲結束], …]  vt = [句, 唱完, 下一句起音 | null, 人聲唱到影片結束 0/1]
-                 (full_live_vocals.py 量的, 只有量過的影片才有)
+                 (full_live_vocals.py 量的, 只有量過的影片才有; 它只量已經上架的歌,
+                  還沒上架的歌有留席量過的就拿那邊的 vt 補, 見 partial_tail())
 
     python scripts/build_full_live.py
 """
@@ -67,6 +69,25 @@ def line_lengths(n: int, live: list[dict]) -> list[float]:
     return [round(found.get(l, fallback), 2) for l in range(n)]
 
 
+def partial_tail(short: dict, L: list[float], cut: dict | None, cut_off: list[int]):
+    """留席量到的「最後一句唱完的時間」要不要給完整 Live 用 → vt 或 None
+
+    一支 short 的最後一句有沒有唱完, fullLive.ts 先看影片夠不夠長 (錨點 + 句長 − 0.3 秒), 不夠長就要有量測才算。
+    full_live_vocals.py 只量已經上架的歌: 還在留席的歌永遠沒有量測, 留席那邊卻量過、也拿那支唱那一句 —
+    同一句留席有現場、完整 Live 當成沒人唱完, 留席的空位補滿了歌也搬不過來。
+    所以句長判斷不了的那一句, 留席有量就用留席的; 句長夠的不動 (切點照舊)。
+    cut_off = 留席量到頭尾沒拍全的句子 (no): 那種的唱完時間不能當成有唱完。
+    """
+    tail = (cut or {}).get("tail")
+    if not tail or short.get("long") or not short["am"]:
+        return None
+    last, t = short["am"][-1]
+    if tail[0] != last or last in cut_off:
+        return None
+    long_enough = bool(short.get("dur")) and short["dur"] >= t + L[last] - 0.3
+    return None if long_enough else tail
+
+
 def build_partial():
     """留席: 完整 Live 的素材之外多出來的資料 (錄音室版是哪支、每句的時間、接好的段落)"""
     if not PARTIAL_TL.exists():
@@ -93,6 +114,9 @@ def main():
     ends, skips, extras = overrides.get("ends", {}), overrides.get("skip", {}), overrides.get("extra", {})
     cuts, avoid = overrides.get("cuts", {}), overrides.get("avoid", {})
     vocals = json.loads(VOCALS.read_text(encoding="utf-8")) if VOCALS.exists() else {}
+    partial_vocals = json.loads(PARTIAL_VOCALS.read_text(encoding="utf-8")) if PARTIAL_VOCALS.exists() else {}
+    partial_no = ({sid: s.get("no", {}) for sid, s in json.loads(PARTIAL_TL.read_text(encoding="utf-8"))["songs"].items()}
+                  if PARTIAL_TL.exists() else {})
     timeline = json.loads(TIMELINE.read_text(encoding="utf-8")).get("songs", {}) if TIMELINE.exists() else {}
     used = set()
 
@@ -115,6 +139,7 @@ def main():
         if not live:
             continue
         n = song["lyric_line_count"]
+        L = line_lengths(n, live)
         shorts_out = []
         for s in pool:
             am = sorted([l, round(t, 2)] for l, t in s["am"].items() if 0 <= l < n)
@@ -149,6 +174,9 @@ def main():
                 x["no"] = sorted(avoid[sid][x["v"]])
             vx = vocals.get(sid, {}).get(x["v"])
             if not vx:
+                vt = partial_tail(x, L, partial_vocals.get(sid, {}).get(x["v"]), partial_no.get(sid, {}).get(x["v"], []))
+                if vt:
+                    x["vt"] = vt
                 continue
             lines_here = {l for l, _ in x["am"]} | ({max(l for l, _ in x["am"]) + 1} if x.get("long") else set())
             vo = [o for o in vx.get("on", []) if o[0] in lines_here]
@@ -160,7 +188,7 @@ def main():
             "id": sid,
             "title": song["title"],
             "lines": [{"ja": l.get("ja") or "", "zh": l.get("zh") or ""} for l in song["lyric_lines"]],
-            "L": line_lengths(n, live),
+            "L": L,
             "shorts": shorts_out,
         }
         skip = sorted(l for l in skips.get(sid, {}).get("lines", []) if 0 <= l < n)
