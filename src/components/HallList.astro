@@ -41,7 +41,7 @@ function song(r: HallRow) {
     href: r.href, id, seats: pack(r.seats), n: r.seats.length, play: r.playable, title: folded.get(title) ?? phrase(title, 'ja', 9).split(BREAK),
     cover: coverAt(meta[id]?.coverImage, 80),
     drawn: existsSync(`public${IMG}seats/${id}.webp`),
-    small: [album, r.complete ? time : needText(r.need)].filter(Boolean).join('・'),
+    small: [album, r.complete ? time : r.need && needText(r.need)].filter(Boolean).join('・'),
     label: [r.label, album && `專輯「${album}」`, r.complete && time, !r.playable && '歌詞頁'].filter(Boolean).join('，'),
   };
 }

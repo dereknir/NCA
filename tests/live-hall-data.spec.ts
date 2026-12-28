@@ -70,7 +70,7 @@ test('連結: 完整 Live 和能播的留席連到播放頁, 其他連到歌詞�
     expect(r.playable, id).toBe(can);
     expect(r.href, id).toBe(r.complete ? `/live/full/${id}/` : can ? `/live/partial/${id}/` : `/translations/${id}/`);
     expect(readFileSync(`dist${r.href}index.html`, 'utf-8').length, r.href).toBeGreaterThan(0);
-    expect(r.need > 0, id).toBe(!r.complete);
+    expect(r.need > 0, id).toBe(!r.complete && r.seats.includes('none'));
     if (r.playable) expect([r.segs, Math.round(r.duration)], id).toEqual([
       planOf(r.song).filter(g => !g.gap && !g.fill).length,
       Math.round(planOf(r.song).reduce((a, g) => a + (g.gap ? g.len : g.end - g.start - (g.xf ?? 0) + (g.pause ?? 0)), 0))]);
@@ -93,9 +93,24 @@ test('讀螢幕的名稱: 句數、有現場的句數、差幾則都跟座位一
   for (const r of rows) {
     const n = r.seats.length, live = count(r, 'live'), nums = r.label.slice(r.song.title.length).match(/\d+/g)!.map(Number);
     expect(r.label.startsWith(`${r.song.title}，`), r.label).toBe(true);
-    if (!r.complete) { expect(nums, r.label).toEqual([n, live, r.need]); expect(r.label).toContain(needText(r.need)); }
+    if (!r.complete) { expect(nums, r.label).toEqual(r.need ? [n, live, r.need] : [n, live]); if (r.need) expect(r.label).toContain(needText(r.need)); }
     else if (live === n) { expect(nums, r.label).toEqual([n]); expect(r.label).toContain('都有現場'); }
     else { expect(nums, r.label).toEqual(count(r, 'none') ? [n, n - count(r, 'none'), live] : [n, live]); expect(r.label).not.toContain('都有現場'); }
+  }
+});
+
+/** 連在一起的空椅各有幾張 */
+const gaps = (r: HallRow) => (r.seats.map(s => s === 'none' ? 'n' : '-').join('').match(/n+/g) ?? []).map(g => g.length);
+
+test('還差幾則跟空椅對得上: 不比缺口少, 一則最多補 6 句; 分享圖上還沒顯影的格子也不比它多', () => {
+  for (const r of hall.partial) {
+    const g = gaps(r), empty = count(r, 'none'), id = r.song.id;
+    expect(r.need, `${id} 有 ${g.length} 個缺口`).toBeGreaterThanOrEqual(g.length);
+    expect(r.need * 6, `${id} 有 ${empty} 張空椅`).toBeGreaterThanOrEqual(empty);
+    expect(r.need, id).toBeLessThanOrEqual(empty);
+    expect(r.need, id).toBe(g.reduce((a, n) => a + Math.ceil(n / 6), 0));
+    // 分享圖一段一格 (scripts/og-live-partial.mjs), 錄音室版唱的那幾格是缺的
+    if (r.playable) expect(planOf(r.song).filter(s => !s.gap && s.to >= s.from && !s.live).length, id).toBeLessThanOrEqual(r.need);
   }
 });
 
@@ -117,6 +132,23 @@ test('規則: 有 MV 沒有現場的句子, 在留席也是空椅', () => {
   expect(full).toEqual([]);
   expect(state(partial[0])).toBe('llnlllnnnn');
   expect(partial[0].href).toBe('/translations/a/');
+});
+
+test('規則: 還差幾則數的是空椅, 有 MV 的句子照樣算缺; 一個缺口每 6 句一則, 補上就變少', () => {
+  const need = (live: [number, number][], other: [number, number][] = []) => {
+    const r = hallRows([fake('a', words(20), live, other)], {}).partial[0];
+    return [state(r), r.need];
+  };
+  // 第 9〜12 句只有 MV、第 17〜20 句什麼都沒有: 兩個缺口, 各一則。把 MV 拿掉也是一樣的數字
+  expect(need([[0, 7], [12, 15]], [[8, 11]])).toEqual(['llllllllnnnnllllnnnn', 2]);
+  expect(need([[0, 7], [12, 15]])).toEqual(['llllllllnnnnllllnnnn', 2]);
+  expect(need([[0, 7], [8, 11], [12, 15]])).toEqual(['llllllllllllllllnnnn', 1]);
+  // 連著 6 句一則, 7 句兩則, 17 句三則
+  expect(need([[0, 13]])).toEqual(['llllllllllllllnnnnnn', 1]);
+  expect(need([[0, 12]])).toEqual(['lllllllllllllnnnnnnn', 2]);
+  expect(need([[0, 2]])).toEqual(['lllnnnnnnnnnnnnnnnnn', 3]);
+  // 兩個缺口靠得再近也是各一則
+  expect(need([[0, 0], [2, 2], [4, 19]])).toEqual(['lnlnllllllllllllllll', 2]);
 });
 
 test('規則: 補到短片空椅就變少, 每一句都有了就搬到完整 Live', () => {

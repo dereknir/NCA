@@ -25,7 +25,7 @@ export interface HallRow<S extends FLSong = FLSong> {
   kinds: (string | undefined)[];                           // 坐著的那幾句播的是哪一種影片 (MV、錄音室版…), 其他句沒有; 跟 seats 一樣長
   playable: boolean;
   href: string;                                            // 能播的連到播放頁, 其他連到歌詞頁
-  need: number;                                            // 估計還差幾則短片 (完整 Live = 0)
+  need: number;                                            // 估計還差幾則短片, 空椅才會坐滿 (沒有空椅 = 0)
   segs: number;                                            // 有唱歌的段落 (補的前奏 / 間奏 / 尾奏不算)
   duration: number;                                        // 秒。還不能播的歌, 段數和長度都只是照現有短片估的
   label: string;                                           // 讀螢幕用
@@ -47,7 +47,7 @@ function partialRow(song: PLSong): HallRow<PLSong> {
   const seats = liveLines(song).map((v): Seat => v ? 'live' : 'none'), sum = partialSummary(song), play = playable(song);
   return { song, complete: false, seats, kinds: seats.map(() => undefined), playable: play, href: play ? `/live/partial/${song.id}/` : `/translations/${song.id}/`,
     need: song.need, segs: planOf(song).filter(g => !g.gap && g.to >= g.from).length, duration: sum.duration,
-    label: `${song.title}，${sum.lines} 句裡 ${sum.live} 句有現場，${needText(song.need)}` };
+    label: [song.title, `${sum.lines} 句裡 ${sum.live} 句有現場`, song.need && needText(song.need)].filter(Boolean).join('，') };
 }
 
 /** 句數由少到多 (一排比一排寬, 像扇形), 一樣多照 id */

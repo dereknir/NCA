@@ -151,7 +151,11 @@ for (const s of SIDES) test(`${s.path}: 兩邊的歌都在 HTML 裡, 不重複�
       expect(a.label.startsWith(r.label), a.label).toBe(true);
       expect(a.label.endsWith('，歌詞頁'), a.label).toBe(!r.playable);
       if (r.complete) expect(a.small, at).toMatch(new RegExp(`${r.segs} 段・${Math.floor(r.duration / 60)}:\\d\\d$`));
-      else expect(a.small, at).toContain(needText(r.need));
+      else if (r.need) {
+        expect(a.small, at).toContain(needText(r.need));
+        // 寫的數字不比這一排畫出來的缺口少
+        expect(+a.small.match(/(\d+) 則/)![1], at).toBeGreaterThanOrEqual(unpack(a.seats).join('').match(/n+/g)!.length);
+      }
       expect(a.any, `${at} 沒有自己的圖才用共用的人`).toBe(!existsSync(`${ART}seats/${at}.webp`));
     });
   });

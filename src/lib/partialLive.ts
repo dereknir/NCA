@@ -25,6 +25,7 @@ export interface PLExtra {
   no?: Record<string, number[]>;                            // 不用某支唱的句子 (頭或尾沒拍到, 會掉字)
   tl?: PLTimeline;
 }
+/** need = 估計還差幾則現場短片, 空著的位子才會坐滿 (shortsNeeded) */
 export interface PLSong extends FLSong { ref?: PLRef; at?: number[]; wait?: number[]; tl?: PLTimeline; need: number }
 /** 比 FLSeg 多兩個: studio = 錄音室版 (唱歌詞或純音樂都算), gain = 音量要乘多少 (0〜1, 沒有 = 1) */
 export type PLSeg = Extract<FLSeg, { gap: true }> | PLReal;
@@ -33,17 +34,19 @@ export type PLReal = FLReal & { studio?: true; gain?: number };
 /** 還沒進完整 Live 的歌, 併上 partial_live.json 的資料。有 tl 的可以播 (playable) */
 export function partialSongs(songs: FLSong[], extra: Record<string, PLExtra>): PLSong[] {
   return songs.filter(s => !summary(s).complete).map(({ tl: _full, ...s }): PLSong => {      // 完整 Live 的接法 (tl) 是另一種, 不帶過來
-    const x = extra[s.id], need = shortsNeeded(s);
-    if (!x) return { ...s, need };
+    const x = extra[s.id];
+    if (!x) return counted({ ...s, need: 0 });
     const shorts = s.shorts.map(sh => {
       const v = x.vocals?.[sh.v], here = new Set(sh.am.map(a => a[0])), last = sh.am.at(-1)?.[0];
       const vo = v?.on?.filter(o => here.has(o[0])), no = x.no?.[sh.v];
       return { ...sh, ...(vo?.length ? { vo } : {}), ...(v?.tail && v.tail[0] === last ? { vt: v.tail } : {}),
         ...(no ? { no: [...new Set([...(sh.no ?? []), ...no])].sort((a, b) => a - b) } : {}) };
     });
-    return { ...s, shorts, need, ref: x.ref, at: x.at, wait: x.wait ?? [], ...(x.tl ? { tl: x.tl } : {}) };
+    return counted({ ...s, shorts, need: 0, ref: x.ref, at: x.at, wait: x.wait ?? [], ...(x.tl ? { tl: x.tl } : {}) });
   });
 }
+/** 還差幾則照頁面上看得到的座位算, 所以等整首歌的資料併好、排得出座位之後才填 */
+const counted = (song: PLSong): PLSong => ({ ...song, need: shortsNeeded(liveLines(song)) });
 export const playable = (song: PLSong) => !!song.tl;
 
 /** 哪一句用什麼唱: 現場的段落照 basePlan; 沒有現場的句子連成一段一段的錄音室版 (切點照每句的時間, 還沒對拍) */
@@ -131,23 +134,17 @@ export function partialSummary(song: PLSong) {
 }
 
 const NEED_LINES = 6;                                        // 一支現場 short 大概唱幾句 (764 支的中位數)
-/** 估計還差幾則: 完整 Live 的上架條件不動, 每次假設多一支 6 句的現場 short、放在補得最多的位置, 補到收得進去為止 */
-export function shortsNeeded(song: FLSong): number {
-  const n = song.lines.length, size = Math.min(NEED_LINES, n);
-  let cur: FLSong = { ...song, tl: undefined, shorts: [...song.shorts] }, k = 0;
-  while (k < 40 && !summary(cur).complete) {
-    const w = new Array<number>(n).fill(0);                  // 沒人拍到的句子最優先, 其次是只有非現場版本的
-    for (const g of basePlan(cur)) w.fill(g.gap ? 10 : g.live ? 0 : 1, g.from, g.to + 1);
-    let best = 0, at = -1;
-    for (let i = 0; i + size <= n; i++) {
-      const v = w.slice(i, i + size).reduce((a, b) => a + b, 0);
-      if (v > best) { best = v; at = i; }
-    }
-    if (at < 0) break;
-    let t = 0.5;
-    const am = Array.from({ length: size }, (_, d): [number, number] => { const a: [number, number] = [at + d, t]; t += song.L[at + d]; return a; });
-    cur = { ...cur, shorts: [...cur.shorts, { v: `need-${k}`, title: '', views: 0, dur: t + 5, live: true, type: 'live', am, end: t }] };
-    k++;
+/** 估計還差幾則: 數的是頁面上空著的位子 (lit = liveLines, false 的那幾句)。連在一起的空位是一個缺口,
+ *  每個缺口每 6 句要一則, 不滿 6 句也要一則 → 數字不會比看得到的缺口少, 一則也不會被當成補超過 6 句。
+ *  有 MV 等其他影片的句子照樣算缺: 留席不拿它們補, 位子是空的。
+ *  所以這不是完整 Live 的上架條件 (那邊容許三成不是現場, 見 fullLive.ts 的 summary):
+ *  數字還沒到 0, 歌就可能先搬過去。 */
+export function shortsNeeded(lit: boolean[]): number {
+  let k = 0, run = 0;
+  for (const on of [...lit, true]) {
+    if (!on) { run++; continue; }
+    k += Math.ceil(run / NEED_LINES);
+    run = 0;
   }
   return k;
 }

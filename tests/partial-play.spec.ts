@@ -64,7 +64,7 @@ test('只有算好接法的歌才有頁面; 標題、說明、還差幾則、分
     const card = [`/og/live-partial/${s.id}.jpg`, `/og/song/${s.id}.png`].find(p => existsSync(`public${p}`));   // 還沒畫底片條的先用歌曲卡
     expect(html).toContain(`<title>${s.title} ${PARTIAL_NAME}`);
     expect(html).toContain(`${sum.lines} 句裡 ${sum.live} 句是現場片段`);
-    expect(html).toContain(needText(s.need));
+    if (s.need) expect(html).toContain(needText(s.need));
     expect(html).toContain(`href="/translations/${s.id}/"`);
     if (card) expect(html).toMatch(new RegExp(`property="og:image" content="[^"]*${card}"`));
   }

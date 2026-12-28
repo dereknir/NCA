@@ -32,7 +32,7 @@ test('留席的歌跟完整 Live 不重複, 每一首都算得出還差幾則', 
   expect(songs.map(s => s.id).filter(id => done.includes(id))).toEqual([]);
   expect(songs.length + done.length).toBe(full.length);
   for (const s of songs) {
-    expect(s.need, s.id).toBeGreaterThan(0);
+    expect(s.need > 0, s.id).toBe(liveLines(s).includes(false));
     expect(liveLines(s), s.id).toHaveLength(s.lines.length);
   }
 });
