@@ -138,7 +138,8 @@ def verify_coverage():
             print(f"✓ fp{size} 覆蓋 100%")
 
 
-OPENHUNINN_URL = "https://cdn.jsdelivr.net/gh/justfont/open-huninn-font@master/font/jf-openhuninn-2.1.ttf"
+OPENHUNINN_BASE = "https://cdn.jsdelivr.net/gh/justfont/open-huninn-font@master"
+OPENHUNINN_URL = f"{OPENHUNINN_BASE}/font/jf-openhuninn-2.1.ttf"
 
 
 # 粉圓切片 (2026-11): 整份 ~590KB, 可是大部分頁面只有標題區那一句說明用粉圓 —
@@ -211,6 +212,10 @@ def subset_openhuninn():
     slices = [head] + chunk(mid) + chunk(rare)
 
     OH_DIR.mkdir(parents=True, exist_ok=True)
+    # 授權全文跟字型檔放一起 (OFL 要求一起散布)。下面只清 oh-*.woff2, 這個檔留著; 不見了才抓上游的 LICENSE 補回來
+    lic = OH_DIR / "OFL.txt"
+    if not lic.exists():
+        _fetch(f"{OPENHUNINN_BASE}/LICENSE", lic)
     for old in OH_DIR.glob("oh-*.woff2"):
         old.unlink()
     faces, total = [], 0
