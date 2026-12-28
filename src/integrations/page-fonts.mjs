@@ -28,6 +28,10 @@ import { createSubsetPool } from './subset-pool.mjs';
 
 const CSS = 'public/css/site-shell.css';
 const CACHE_DIR = 'node_modules/.cache/page-fonts';
+// 切出來的小檔也是散布出去的字型檔, 授權資訊要跟著: harfbuzz 預設只留 name 表的 0~6 (著作權、名稱、版本),
+// 另外指定留 7 商標、10 說明 (從哪一套切出來的)、13 授權說明、14 授權網址。來源檔沒有的欄位 (像素字沒有 7) 就是沒有。
+// 一個檔多 0.1~0.4 KB。選項算進快取的 key, 改了這裡舊的快取自動不用
+export const SUBSET_OPTIONS = { targetFormat: 'woff2', preserveNameIds: [7, 10, 13, 14] };
 // readdir 在 Windows 回的是「year\2026\index.html」: 下面都用「/」比對資料夾 (pages / pixelSkip / pixelData 的設定也是「/」),
 // 不換的話本機 build 子資料夾的頁全部比不到 (粉圓小檔沒切、JS 畫的頁沒收資料裡的字), 跟線上 (Linux) 的結果不一樣
 const slash = (/** @type {string} */ f) => sep === '/' ? f : f.replaceAll(sep, '/');
@@ -336,7 +340,7 @@ export default function pageFonts({ pages, pageField = {}, pixelSkip = [], pixel
         /** @type {ReturnType<typeof createSubsetCache>} */
         let cache;
         try {
-          cache = createSubsetCache({ dir: CACHE_DIR, subset: pool.subset, versions, disk: process.env.PAGE_FONTS_CACHE !== '0' });
+          cache = createSubsetCache({ dir: CACHE_DIR, subset: pool.subset, versions, options: SUBSET_OPTIONS, disk: process.env.PAGE_FONTS_CACHE !== '0' });
         } catch (e) { await pool.close(); throw e; }
         try { await run(root, logger, cache); } finally {
           await pool.close();

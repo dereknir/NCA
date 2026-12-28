@@ -32,6 +32,10 @@ test.describe('字型小檔快取的 key', () => {
     expect(subsetKey({ ...base, srcHash: 'b'.repeat(64) })).not.toBe(k);
     expect(subsetKey({ ...base, options: { targetFormat: 'woff' } })).not.toBe(k);
     expect(subsetKey({ ...base, options: { targetFormat: 'woff2', noLayoutClosure: true } })).not.toBe(k);
+    // 要留的 name 欄位變了也算 (每頁小檔留著授權欄位: page-fonts.mjs 的 SUBSET_OPTIONS)
+    const keep = subsetKey({ ...base, options: { targetFormat: 'woff2', preserveNameIds: [7, 10, 13, 14] } });
+    expect(keep).not.toBe(k);
+    expect(subsetKey({ ...base, options: { targetFormat: 'woff2', preserveNameIds: [13, 14] } })).not.toBe(keep);
     expect(subsetKey({ ...base, versions: { ...base.versions, 'subset-font': '2.5.1' } })).not.toBe(k);
     expect(subsetKey({ ...base, versions: { ...base.versions, harfbuzzjs: '0.10.4' } })).not.toBe(k);
     // 物件裡欄位的順序不算變
