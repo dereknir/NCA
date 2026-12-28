@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hallRows } from '../src/lib/liveHall';
 
 // 左下角的指令列提示不能蓋到內文: 留白夠才顯示整顆, 不夠縮成一格「/」, 再不夠就藏起來 (按 / 照樣打開)
 const PAGES = ['/about/how-nca-works/', '/translations/nishina-wawon/'];
@@ -52,7 +53,7 @@ const scrollSteps = async (page: Page, dy: number, times: number) => {
 };
 
 for (const [w, h] of [[390, 844], [360, 740]]) {
-  for (const path of ['/translations/', '/translations/nishina-wawon/', '/live/', '/live/full/', '/live/partial/', '/live/full/nishina-plum/', '/setlists/', '/extras/', '/about/', '/gacha/']) {
+  for (const path of ['/translations/', '/translations/nishina-wawon/', '/live/', '/live/full/', '/live/partial/', hallRows().full[0].href, '/setlists/', '/extras/', '/about/', '/gacha/']) {
     test(`N247i 鈕停在頁首不蓋字和按鈕, 往下捲收、往上捲出現 ${path} ${w}×${h}`, async ({ page, isMobile }) => {
       test.skip(!isMobile, '桌機是指令列提示');
       await page.setViewportSize({ width: w, height: h });
