@@ -1,6 +1,6 @@
 {
   "meta": {
-    "total": 63,
+    "total": 64,
     "tour_names": [
       "Feeling",
       "MUSICK",
@@ -490,6 +490,17 @@
         "thumbnail": "https://i.ytimg.com/vi/yXZBF6ndYmg/hqdefault.jpg",
         "viewCount": 0,
         "versionType": "live",
+        "instrumental": false,
+        "anchors": [],
+        "tourName": "MUSICK 2"
+      },
+      {
+        "videoId": "htd1E8gi_GA",
+        "title": "nishina - MUSICK2 in Sapporo",
+        "url": "https://www.youtube.com/shorts/htd1E8gi_GA",
+        "thumbnail": "https://i.ytimg.com/vi/htd1E8gi_GA/hqdefault.jpg",
+        "viewCount": 0,
+        "versionType": null,
         "instrumental": false,
         "anchors": [],
         "tourName": "MUSICK 2"
