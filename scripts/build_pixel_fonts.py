@@ -9,6 +9,7 @@ data/site_charset.txt (build_site_charset.py 產出)
   → public/fonts/dotgothic16/dg16-site.woff2 (日文歌詞行的 DotGothic16, 原本從 Google Fonts 載)
 
 來源字型 fusion-pixel 12px proportional (OFL-1.1), 版本 pin 在下方 RELEASE。
+各套字型的授權檔跟字型檔放在一起 (public/fonts/<套>/OFL.txt、LICENSES/<來源>/), 重切不會動到, 不見了會補回來。
 完整 TTF (~7MB×2) 不進 repo — 本腳本第一次跑會下載到 fonts_src/ (gitignored),
 之後重跑直接用快取。字集有變 (新歌名/新頁面) 才需要重跑:
 
@@ -57,13 +58,43 @@ def ensure_sources(size: int):
             if name.endswith(".ttf") and any(f"-{l}.ttf" in name for l in LANGS):
                 z.extract(name, SRC_DIR)
                 print(f"  ✓ {name}")
+        # zip 裡附的授權檔照原樣放到字型檔旁邊 (升版時跟著換成新版附的)
         for name in z.namelist():
-            if "OFL" in name and "ark-pixel" in name:
-                data = z.read(name)
-                (OUT_DIR).mkdir(parents=True, exist_ok=True)
-                (OUT_DIR / "OFL.txt").write_bytes(data)
-                break
+            if name == "OFL.txt" or (name.startswith("LICENSES/") and not name.endswith("/") and ".." not in name.split("/")):
+                dest = OUT_DIR / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(z.read(name))
+                if name not in PIXEL_LICENSES:
+                    print(f"⚠ 上游 zip 多附了一份授權檔 {name}: 已放進 {OUT_DIR.relative_to(ROOT)}, PIXEL_LICENSES 要補上", file=sys.stderr)
     zip_path.unlink()
+
+
+# 像素字型的授權檔 (OFL 要求跟字型一起散布), 路徑照上游 zip 裡的:
+#   OFL.txt            fusion-pixel 自己的
+#   LICENSES/<來源>/   合進來的各套字型各自的原檔。上游每個尺寸的 zip 只附那個尺寸用到的:
+#                      12px ark-pixel、cubic-11、galmuri / 10px ark-pixel、boutique-bitmap-9x9、galmuri /
+#                      8px misaki、miseki-bitmap、boutique-bitmap-7x7、galmuri。三個尺寸這裡都有, 所以全放
+# 右邊是同一份檔在上游 repo (RELEASE 那個 tag) 的位置, 內容跟 zip 裡的一樣: 字型檔已經有快取、不會再抓 zip 時,
+# 哪一份不見了從這裡補回來。重切只寫 fp*.woff2, 這些檔留著
+PIXEL_LICENSES = {
+    "OFL.txt": "LICENSE-OFL",
+    "LICENSES/ark-pixel/OFL.txt": "assets/fonts/ark-pixel/OFL.txt",
+    "LICENSES/cubic-11/OFL.txt": "assets/fonts/cubic-11/OFL.txt",
+    "LICENSES/boutique-bitmap-9x9/OFL.txt": "assets/fonts/boutique-bitmap-9x9/OFL.txt",
+    "LICENSES/boutique-bitmap-7x7/OFL.txt": "assets/fonts/boutique-bitmap-7x7/OFL.txt",
+    "LICENSES/misaki/misaki.txt": "assets/fonts/misaki/misaki.txt",
+    "LICENSES/miseki-bitmap/LICENSE.txt": "assets/fonts/miseki-bitmap/LICENSE.txt",
+    "LICENSES/galmuri/LICENSE.txt": "assets/fonts/galmuri/LICENSE.txt",
+}
+
+
+def ensure_pixel_licenses():
+    for rel, upstream in PIXEL_LICENSES.items():
+        dest = OUT_DIR / rel
+        if not dest.exists():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            _fetch(f"https://raw.githubusercontent.com/TakWolf/fusion-pixel-font/{RELEASE}/{upstream}", dest)
+            print(f"  ✓ {dest.relative_to(ROOT)} (補回)")
 
 
 # 中文版全形、日文版只有 4~7 格寬的字。版面的字型順序是中文版在前, 可是日文版先到、中文版還沒到的那一下,
@@ -371,6 +402,7 @@ def main():
             ensure_sources(size)
             for lang in LANGS:
                 subset(size, lang)
+        ensure_pixel_licenses()
         verify_coverage()
         return
     if sys.argv[1:] == ["openhuninn"]:
@@ -383,6 +415,7 @@ def main():
         ensure_sources(size)
         for lang in LANGS:
             subset(size, lang)
+    ensure_pixel_licenses()
     subset_openhuninn()
     subset_dotgothic()
     verify_coverage()
