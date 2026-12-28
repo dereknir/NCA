@@ -1,12 +1,12 @@
 {
  "meta": {
   "model": "small",
-  "updated": "2026-12-23 17:36",
-  "count": 1042,
+  "updated": "2026-12-28 11:55",
+  "count": 1049,
   "peer": {
-   "updated": "2026-12-23 17:36",
-   "count": 3,
-   "done_refs": 1198
+   "updated": "2026-12-28 11:55",
+   "count": 5,
+   "done_refs": 1202
   }
  },
  "items": {
@@ -181169,6 +181169,1479 @@
      "t": 10.61,
      "line": 9,
      "score": 50,
+     "est": true
+    }
+   ]
+  },
+  "3EDMGAhVQk4": {
+   "videoId": "3EDMGAhVQk4",
+   "title": "FM802 RADIO CRAZY 2026📻 #にしな #nishina #ただいまそかり #newmusic #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-yonagi",
+     "score": 32.2
+    },
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 32.2
+    },
+    {
+     "songId": "nishina-yoru-ni-natte",
+     "score": 30.5
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 41.8,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "ふうふう、ふう すごい"
+    },
+    {
+     "t": 12.42,
+     "text": "うわああああ、"
+    },
+    {
+     "t": 15.1,
+     "text": "のみかどうか"
+    },
+    {
+     "t": 19.24,
+     "text": "してから"
+    },
+    {
+     "t": 22.18,
+     "text": "憧れが紅いる"
+    },
+    {
+     "t": 27.96,
+     "text": "私も憂えて 恋しやすくて"
+    },
+    {
+     "t": 37.96,
+     "text": "家族になれれば"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 19.09,
+     "line": 45,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 26.79,
+     "line": 46,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 38.24,
+     "line": 47,
+     "score": 62.5
+    }
+   ],
+   "confidence": 62.5,
+   "needsReview": [
+    "anchors<2",
+    "low_align",
+    "low_song_score"
+   ],
+   "grade": "C",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 15.72,
+      "line": 45,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 25.84,
+      "line": 46,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 38.24,
+      "line": 47,
+      "score": 62.5
+     }
+    ],
+    "grade": "C",
+    "confidence": 62.5,
+    "needsReview": [
+     "anchors<2",
+     "low_align",
+     "low_song_score"
+    ]
+   },
+   "base": [
+    {
+     "t": 19.09,
+     "line": 45,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 26.79,
+     "line": 46,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 38.24,
+     "line": 47,
+     "score": 62.5
+    }
+   ]
+  },
+  "mNkXwrMyb9s": {
+   "videoId": "mNkXwrMyb9s",
+   "title": "MERRY ROCK PARADE 2026🐏🎄🎅 #にしな #nishina #ただいまそかり #ライブ #shorts",
+   "queueSongId": "nishina-tadaima-sokari",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-tadaima-sokari",
+     "score": 64.0
+    },
+    {
+     "songId": "nishina-mashiro",
+     "score": 29.9
+    },
+    {
+     "songId": "nishina-one-room",
+     "score": 28.7
+    }
+   ],
+   "songId": "nishina-tadaima-sokari",
+   "duration": 58.7,
+   "transcript": [
+    {
+     "t": 16.5,
+     "text": "この子と反動 満喫してく リーダムは 影のいたりぼっかり 心はいたり アンダーリー 包まないセクション ブラガルダンスそれぞう"
+    },
+    {
+     "t": 27.8,
+     "text": "わかんない わかんない 見わかんない"
+    },
+    {
+     "t": 30.4,
+     "text": "ゆっせいかしんや 渋谷はスクランベー"
+    },
+    {
+     "t": 33.0,
+     "text": "吐きが吸い込む 冬の下 暗い泳い"
+    },
+    {
+     "t": 36.82,
+     "text": "何処かに生きてしまいたい"
+    },
+    {
+     "t": 38.42,
+     "text": "目めつる光 星抜けて痛み"
+    },
+    {
+     "t": 42.16,
+     "text": "走り出して 風になる"
+    },
+    {
+     "t": 50.34,
+     "text": "風に乗る"
+    }
+   ],
+   "versionType": "live",
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 18.45,
+     "line": 1,
+     "peer": true
+    },
+    {
+     "t": 20.11,
+     "line": 2,
+     "peer": true
+    },
+    {
+     "t": 23.97,
+     "line": 3,
+     "peer": true
+    },
+    {
+     "t": 26.07,
+     "line": 4,
+     "peer": true
+    },
+    {
+     "t": 27.51,
+     "line": 5,
+     "peer": true
+    },
+    {
+     "t": 31.15,
+     "line": 6,
+     "peer": true
+    },
+    {
+     "t": 33.11,
+     "line": 7,
+     "peer": true
+    },
+    {
+     "t": 35.3,
+     "line": 8,
+     "peer": true
+    },
+    {
+     "t": 36.87,
+     "line": 9,
+     "peer": true
+    },
+    {
+     "t": 38.55,
+     "line": 10,
+     "peer": true
+    },
+    {
+     "t": 40.33,
+     "line": 11,
+     "peer": true
+    },
+    {
+     "t": 42.16,
+     "line": 12,
+     "peer": true
+    },
+    {
+     "t": 44.53,
+     "line": 13,
+     "peer": true
+    },
+    {
+     "t": 51.34,
+     "line": 14,
+     "peer": true
+    }
+   ],
+   "confidence": 71.8,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-tadaima-sokari",
+    "anchors": [
+     {
+      "t": 16.5,
+      "line": 0,
+      "score": 77.8
+     },
+     {
+      "t": 18.44,
+      "line": 1,
+      "score": 84.2
+     },
+     {
+      "t": 20.38,
+      "line": 2,
+      "score": 81.8
+     },
+     {
+      "t": 23.94,
+      "line": 3,
+      "score": 56.0
+     },
+     {
+      "t": 25.66,
+      "line": 4,
+      "score": 61.5
+     },
+     {
+      "t": 27.8,
+      "line": 5,
+      "score": 81.0
+     },
+     {
+      "t": 30.92,
+      "line": 6,
+      "score": 76.9
+     },
+     {
+      "t": 33.2,
+      "line": 7,
+      "score": 55.6
+     },
+     {
+      "t": 34.96,
+      "line": 8,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 37.2,
+      "line": 9,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 39.2,
+      "line": 10,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 40.52,
+      "line": 11,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 42.58,
+      "line": 12,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 44.36,
+      "line": 13,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 50.34,
+      "line": 14,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 52.44,
+      "line": 15,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "A",
+    "confidence": 71.8,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 16.5,
+     "line": 0,
+     "score": 77.8
+    },
+    {
+     "t": 18.44,
+     "line": 1,
+     "score": 84.2
+    },
+    {
+     "t": 20.38,
+     "line": 2,
+     "score": 81.8
+    },
+    {
+     "t": 23.94,
+     "line": 3,
+     "score": 56.0
+    },
+    {
+     "t": 25.66,
+     "line": 4,
+     "score": 61.5
+    },
+    {
+     "t": 27.8,
+     "line": 5,
+     "score": 81.0
+    },
+    {
+     "t": 30.92,
+     "line": 6,
+     "score": 76.9
+    },
+    {
+     "t": 33.2,
+     "line": 7,
+     "score": 55.6
+    },
+    {
+     "t": 35.39,
+     "line": 8,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 36.96,
+     "line": 9,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 38.64,
+     "line": 10,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 40.42,
+     "line": 11,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 42.25,
+     "line": 12,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 44.55,
+     "line": 13,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 51.68,
+     "line": 14,
+     "score": 50.0,
+     "est": true
+    }
+   ],
+   "pairs": [
+    {
+     "v": "MC_wx5AzH6I",
+     "off": -42.24,
+     "sim": 0.995,
+     "n": 1833,
+     "lo": 42.24,
+     "hi": 58.656,
+     "ok": [
+      [
+       1297,
+       1832
+      ]
+     ]
+    },
+    {
+     "v": "botZocn6jWM",
+     "off": -16.448,
+     "sim": 0.998,
+     "n": 1833,
+     "lo": 16.448,
+     "hi": 50.656,
+     "ok": [
+      [
+       491,
+       1605
+      ]
+     ]
+    },
+    {
+     "v": "NxaWvCrE1eo",
+     "off": -16.576,
+     "sim": 0.993,
+     "n": 1833,
+     "lo": 16.576,
+     "hi": 49.888,
+     "ok": [
+      [
+       495,
+       1581
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "MC_wx5AzH6I",
+      "offset": -42.24,
+      "sim": 0.995
+     },
+     {
+      "videoId": "botZocn6jWM",
+      "offset": -16.45,
+      "sim": 0.998
+     },
+     {
+      "videoId": "NxaWvCrE1eo",
+      "offset": -16.58,
+      "sim": 0.993
+     }
+    ],
+    "coverage": 0.72,
+    "songChanged": false
+   }
+  },
+  "5rrb2uYdk4g": {
+   "videoId": "5rrb2uYdk4g",
+   "title": "君はずるいボーイ #にしな #nishina #真白 #ライブ #shorts",
+   "queueSongId": "nishina-mashiro",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-mashiro",
+     "score": 59.2
+    },
+    {
+     "songId": "nishina-wawon",
+     "score": 32.1
+    },
+    {
+     "songId": "nishina-yoru-ni-natte",
+     "score": 29.6
+    }
+   ],
+   "songId": "nishina-mashiro",
+   "duration": 17.6,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "アイバイデバナシとシュンジュ"
+    },
+    {
+     "t": 1.98,
+     "text": "泣いたあの風はステップ"
+    },
+    {
+     "t": 4.82,
+     "text": "フゥゥゥゥン昔に"
+    },
+    {
+     "t": 6.5,
+     "text": "すべてきっと夢を"
+    },
+    {
+     "t": 9.26,
+     "text": "ライターでクランプケット"
+    },
+    {
+     "t": 11.8,
+     "text": "アイターフなおしまう"
+    },
+    {
+     "t": 14.06,
+     "text": "キミはスロイ"
+    },
+    {
+     "t": 16.26,
+     "text": "スロイ"
+    }
+   ],
+   "versionType": "live",
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 0,
+     "peer": true
+    },
+    {
+     "t": 1.38,
+     "line": 1,
+     "peer": true
+    },
+    {
+     "t": 5.7,
+     "line": 2,
+     "peer": true
+    },
+    {
+     "t": 9.68,
+     "line": 3,
+     "peer": true
+    },
+    {
+     "t": 11.78,
+     "line": 4,
+     "peer": true
+    },
+    {
+     "t": 14.5,
+     "line": 5,
+     "peer": true
+    }
+   ],
+   "confidence": 67.0,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-mashiro",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 0,
+      "score": 64.3
+     },
+     {
+      "t": 1.82,
+      "line": 1,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 5.34,
+      "line": 2,
+      "score": 60.0
+     },
+     {
+      "t": 8.66,
+      "line": 3,
+      "score": 76.9
+     },
+     {
+      "t": 11.8,
+      "line": 4,
+      "score": 66.7
+     },
+     {
+      "t": 14.72,
+      "line": 5,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "A",
+    "confidence": 67.0,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 0,
+     "score": 64.3
+    },
+    {
+     "t": 2.55,
+     "line": 1,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 5.34,
+     "line": 2,
+     "score": 60.0
+    },
+    {
+     "t": 8.66,
+     "line": 3,
+     "score": 76.9
+    },
+    {
+     "t": 11.8,
+     "line": 4,
+     "score": 66.7
+    },
+    {
+     "t": 14.2,
+     "line": 5,
+     "score": 50.0,
+     "est": true
+    }
+   ],
+   "pairs": [
+    {
+     "v": "IBYCPwVGEvY",
+     "off": 0.224,
+     "sim": 0.999,
+     "n": 551,
+     "lo": 0.0,
+     "hi": 17.632,
+     "ok": [
+      [
+       0,
+       550
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "IBYCPwVGEvY",
+      "offset": 0.22,
+      "sim": 0.999
+     }
+    ],
+    "coverage": 1.0,
+    "songChanged": false
+   }
+  },
+  "NtVf4T6Bi2U": {
+   "videoId": "NtVf4T6Bi2U",
+   "title": "恋を優しく吹き消す夜 #にしな #nishina #ダーリン #ライブ #shorts",
+   "queueSongId": "nishina-darling",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-darling",
+     "score": 80.5
+    },
+    {
+     "songId": "nishina-are-ga-koi",
+     "score": 41.5
+    },
+    {
+     "songId": "nishina-yoru-ni-natte",
+     "score": 36.6
+    }
+   ],
+   "songId": "nishina-darling",
+   "duration": 17.5,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "さよなら 私の愛しい人"
+    },
+    {
+     "t": 3.84,
+     "text": "ごめんね これしかできなくて"
+    },
+    {
+     "t": 8.68,
+     "text": "恋を優しく 吹き消す"
+    }
+   ],
+   "versionType": "live",
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.05,
+     "line": 26,
+     "peer": true
+    },
+    {
+     "t": 4.14,
+     "line": 27,
+     "peer": true
+    },
+    {
+     "t": 8.4,
+     "line": 28,
+     "peer": true
+    }
+   ],
+   "confidence": 81.7,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-darling",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 26,
+      "score": 92.9
+     },
+     {
+      "t": 3.84,
+      "line": 27,
+      "score": 96.3
+     },
+     {
+      "t": 8.68,
+      "line": 28,
+      "score": 56.0
+     }
+    ],
+    "grade": "A",
+    "confidence": 81.7,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 26,
+     "score": 92.9
+    },
+    {
+     "t": 3.84,
+     "line": 27,
+     "score": 96.3
+    },
+    {
+     "t": 8.68,
+     "line": 28,
+     "score": 56.0
+    }
+   ],
+   "pairs": [
+    {
+     "v": "erhPLM2Kfk4",
+     "off": 32.768,
+     "sim": 0.999,
+     "n": 546,
+     "lo": 0.0,
+     "hi": 17.024,
+     "ok": [
+      [
+       0,
+       545
+      ]
+     ]
+    },
+    {
+     "v": "95c8NR3USjc",
+     "off": 24.96,
+     "sim": 1.0,
+     "n": 546,
+     "lo": 0.0,
+     "hi": 17.472,
+     "ok": [
+      [
+       0,
+       545
+      ]
+     ]
+    },
+    {
+     "v": "bf7gTIo9STY",
+     "off": 32.384,
+     "sim": 0.997,
+     "n": 546,
+     "lo": 0.0,
+     "hi": 16.991999999999997,
+     "ok": [
+      [
+       0,
+       545
+      ]
+     ]
+    },
+    {
+     "v": "YLeftSd_5y4",
+     "off": 11.68,
+     "sim": 0.998,
+     "n": 546,
+     "lo": 0.0,
+     "hi": 17.472,
+     "ok": [
+      [
+       0,
+       545
+      ]
+     ]
+    },
+    {
+     "v": "AX3BoL7yXqM",
+     "off": 15.872,
+     "sim": 0.995,
+     "n": 546,
+     "lo": 0.0,
+     "hi": 17.472,
+     "ok": [
+      [
+       0,
+       545
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "erhPLM2Kfk4",
+      "offset": 32.77,
+      "sim": 0.999
+     },
+     {
+      "videoId": "95c8NR3USjc",
+      "offset": 24.96,
+      "sim": 1.0
+     },
+     {
+      "videoId": "bf7gTIo9STY",
+      "offset": 32.38,
+      "sim": 0.997
+     },
+     {
+      "videoId": "YLeftSd_5y4",
+      "offset": 11.68,
+      "sim": 0.998
+     },
+     {
+      "videoId": "AX3BoL7yXqM",
+      "offset": 15.87,
+      "sim": 0.995
+     }
+    ],
+    "coverage": 1.0,
+    "songChanged": false
+   }
+  },
+  "-dFIasUKvng": {
+   "videoId": "-dFIasUKvng",
+   "title": "永遠に僕は大人になれずに #にしな #nishina #青藍遊泳 #ライブ #shorts",
+   "queueSongId": "nishina-seiran-yuuei",
+   "matchMethod": "hashtag",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-seiran-yuuei",
+     "score": 64.0
+    },
+    {
+     "songId": "nishina-oto-ni-natteiku-yo",
+     "score": 32.5
+    },
+    {
+     "songId": "nishina-are-ga-koi",
+     "score": 32.0
+    }
+   ],
+   "songId": "nishina-seiran-yuuei",
+   "duration": 26.3,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "永遠に僕は大人になれずに 空の星屑 結むことばかりが くらんでる"
+    },
+    {
+     "t": 13.54,
+     "text": "さあらぼうと思うよ 忘れてしまえる"
+    },
+    {
+     "t": 19.42,
+     "text": "ああ 必死になって思い出ゆく"
+    }
+   ],
+   "versionType": "live",
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 20,
+     "peer": true
+    },
+    {
+     "t": 5.8,
+     "line": 21,
+     "peer": true
+    },
+    {
+     "t": 13.64,
+     "line": 22,
+     "peer": true
+    },
+    {
+     "t": 19.46,
+     "line": 23,
+     "peer": true
+    }
+   ],
+   "confidence": 66.4,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-seiran-yuuei",
+    "anchors": [
+     {
+      "t": 0.0,
+      "line": 20,
+      "score": 75.0
+     },
+     {
+      "t": 5.9,
+      "line": 21,
+      "score": 71.4
+     },
+     {
+      "t": 15.3,
+      "line": 22,
+      "score": 57.1
+     },
+     {
+      "t": 18.06,
+      "line": 23,
+      "score": 62.1
+     },
+     {
+      "t": 24.72,
+      "line": 24,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "A",
+    "confidence": 66.4,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 20,
+     "score": 75.0
+    },
+    {
+     "t": 5.9,
+     "line": 21,
+     "score": 71.4
+    },
+    {
+     "t": 15.3,
+     "line": 22,
+     "score": 57.1
+    },
+    {
+     "t": 18.06,
+     "line": 23,
+     "score": 62.1
+    }
+   ],
+   "pairs": [
+    {
+     "v": "wF9oCsyWkkQ",
+     "off": 0.32,
+     "sim": 1.0,
+     "n": 822,
+     "lo": 0.0,
+     "hi": 26.304,
+     "ok": [
+      [
+       0,
+       821
+      ]
+     ]
+    },
+    {
+     "v": "OjxXvKLppg0",
+     "off": 0.0,
+     "sim": 0.994,
+     "n": 822,
+     "lo": 0.0,
+     "hi": 26.176,
+     "ok": [
+      [
+       0,
+       821
+      ]
+     ]
+    },
+    {
+     "v": "mRn-aU6yGKg",
+     "off": -0.352,
+     "sim": 0.997,
+     "n": 822,
+     "lo": 0.352,
+     "hi": 26.304,
+     "ok": [
+      [
+       0,
+       821
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "wF9oCsyWkkQ",
+      "offset": 0.32,
+      "sim": 1.0
+     },
+     {
+      "videoId": "OjxXvKLppg0",
+      "offset": 0.0,
+      "sim": 0.994
+     },
+     {
+      "videoId": "mRn-aU6yGKg",
+      "offset": -0.35,
+      "sim": 0.997
+     }
+    ],
+    "coverage": 1.0,
+    "songChanged": false
+   }
+  },
+  "7JQ4NoxzbPU": {
+   "videoId": "7JQ4NoxzbPU",
+   "title": "台灣的大家！我要去台中的「浮現祭 EMERGE FEST 2027」表演啦🇹🇼 #nishina #台中 #newmusic #浮現祭 #shorts",
+   "queueSongId": null,
+   "matchMethod": "out_of_catalog",
+   "model": "small",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-u-plus",
+     "score": 82.4
+    },
+    {
+     "songId": "nishina-uruwashikihito",
+     "score": 31.8
+    },
+    {
+     "songId": "nishina-one-room",
+     "score": 31.8
+    }
+   ],
+   "songId": "nishina-u-plus",
+   "duration": 18.9,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "決められた真実を 神様のいたずらを"
+    },
+    {
+     "t": 4.36,
+     "text": "本石最悪な嘘を この時代に暴きたい"
+    },
+    {
+     "t": 9.22,
+     "text": "何者に濡れずっとも もうきっと大丈夫"
+    },
+    {
+     "t": 14.24,
+     "text": "誰もが幻を 信じてやまない"
+    }
+   ],
+   "versionType": null,
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.1,
+     "line": 22,
+     "peer": true
+    },
+    {
+     "t": 2.5,
+     "line": 23,
+     "peer": true
+    },
+    {
+     "t": 4.64,
+     "line": 24,
+     "peer": true
+    },
+    {
+     "t": 6.9,
+     "line": 25,
+     "peer": true
+    },
+    {
+     "t": 9.3,
+     "line": 26,
+     "peer": true
+    },
+    {
+     "t": 12.42,
+     "line": 27,
+     "peer": true
+    },
+    {
+     "t": 14.34,
+     "line": 28,
+     "peer": true
+    }
+   ],
+   "confidence": 85.6,
+   "needsReview": [
+    "not_single_song",
+    "event_title"
+   ],
+   "grade": "C",
+   "gradeBeforeNonsong": "A",
+   "nonSong": [
+    "title"
+   ],
+   "asr": {
+    "songId": "nishina-u-plus",
+    "anchors": [
+     {
+      "t": 0.32,
+      "line": 22,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 2.46,
+      "line": 23,
+      "score": 100.0
+     },
+     {
+      "t": 4.36,
+      "line": 24,
+      "score": 80.0
+     },
+     {
+      "t": 6.72,
+      "line": 25,
+      "score": 63.6
+     },
+     {
+      "t": 8.68,
+      "line": 26,
+      "score": 70.0
+     },
+     {
+      "t": 11.96,
+      "line": 27,
+      "score": 100.0
+     },
+     {
+      "t": 14.2,
+      "line": 28,
+      "score": 100.0
+     }
+    ],
+    "grade": "C",
+    "confidence": 85.6,
+    "needsReview": [
+     "not_single_song"
+    ],
+    "nonSong": [
+     "title"
+    ],
+    "gradeBeforeNonsong": "A"
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 22,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 2.46,
+     "line": 23,
+     "score": 100.0
+    },
+    {
+     "t": 4.36,
+     "line": 24,
+     "score": 80.0
+    },
+    {
+     "t": 6.72,
+     "line": 25,
+     "score": 63.6
+    },
+    {
+     "t": 8.68,
+     "line": 26,
+     "score": 70.0
+    },
+    {
+     "t": 11.96,
+     "line": 27,
+     "score": 100.0
+    },
+    {
+     "t": 14.2,
+     "line": 28,
+     "score": 100.0
+    }
+   ],
+   "pairs": [
+    {
+     "v": "T8Oq8RInoV4",
+     "off": 0.224,
+     "sim": 0.994,
+     "n": 591,
+     "lo": 0.0,
+     "hi": 18.912,
+     "ok": [
+      [
+       0,
+       590
+      ]
+     ]
+    }
+   ],
+   "peer": {
+    "from": [
+     {
+      "videoId": "T8Oq8RInoV4",
+      "offset": 0.22,
+      "sim": 0.994
+     }
+    ],
+    "coverage": 1.0,
+    "songChanged": false
+   }
+  },
+  "9NZXQa8LbtI": {
+   "videoId": "9NZXQa8LbtI",
+   "title": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤシ #にしな #ライブ #shorts",
+   "queueSongId": "nishina-wawon",
+   "matchMethod": "review",
+   "model": "medium",
+   "algo": 4,
+   "songCandidates": [
+    {
+     "songId": "nishina-kedamono-no-friends",
+     "score": 44.0
+    },
+    {
+     "songId": "nishina-rendezvous",
+     "score": 31.0
+    },
+    {
+     "songId": "nishina-eden",
+     "score": 31.0
+    }
+   ],
+   "songId": "nishina-kedamono-no-friends",
+   "duration": 33.3,
+   "transcript": [
+    {
+     "t": 0.0,
+     "text": "I don't wanna know"
+    },
+    {
+     "t": 3.46,
+     "text": "Where am I? Why do singers act?"
+    },
+    {
+     "t": 8.74,
+     "text": "心は僕はここだけにした"
+    },
+    {
+     "t": 12.46,
+     "text": "無いようなプレイしてた"
+    },
+    {
+     "t": 17.96,
+     "text": "愛でれば言うのにお風呂が"
+    },
+    {
+     "t": 22.6,
+     "text": "はじめはじめと"
+    }
+   ],
+   "versionType": "live",
+   "conflict": false,
+   "anchors": [
+    {
+     "t": 0.0,
+     "line": 17,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 3.46,
+     "line": 18,
+     "score": 57.1
+    },
+    {
+     "t": 8.74,
+     "line": 19,
+     "score": 72.7
+    },
+    {
+     "t": 13.36,
+     "line": 20,
+     "score": 70.0
+    },
+    {
+     "t": 18.54,
+     "line": 21,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 22.82,
+     "line": 22,
+     "score": 50.0,
+     "est": true
+    }
+   ],
+   "confidence": 66.6,
+   "needsReview": [],
+   "grade": "A",
+   "asr": {
+    "songId": "nishina-kedamono-no-friends",
+    "anchors": [
+     {
+      "t": 0.2,
+      "line": 17,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 3.46,
+      "line": 18,
+      "score": 57.1
+     },
+     {
+      "t": 8.74,
+      "line": 19,
+      "score": 72.7
+     },
+     {
+      "t": 13.36,
+      "line": 20,
+      "score": 70.0
+     },
+     {
+      "t": 17.96,
+      "line": 21,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 21.26,
+      "line": 22,
+      "score": 50.0,
+      "est": true
+     },
+     {
+      "t": 25.58,
+      "line": 23,
+      "score": 50.0,
+      "est": true
+     }
+    ],
+    "grade": "A",
+    "confidence": 66.6,
+    "needsReview": []
+   },
+   "base": [
+    {
+     "t": 0.0,
+     "line": 17,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 3.46,
+     "line": 18,
+     "score": 57.1
+    },
+    {
+     "t": 8.74,
+     "line": 19,
+     "score": 72.7
+    },
+    {
+     "t": 13.36,
+     "line": 20,
+     "score": 70.0
+    },
+    {
+     "t": 18.54,
+     "line": 21,
+     "score": 50.0,
+     "est": true
+    },
+    {
+     "t": 22.82,
+     "line": 22,
+     "score": 50.0,
      "est": true
     }
    ]
