@@ -1,10 +1,10 @@
 {
   "meta": {
     "song_count": 46,
-    "short_count": 1219,
+    "short_count": 1222,
     "skipped": {
       "pending": 0,
-      "auto": 6,
+      "auto": 0,
       "skip": 0,
       "no_song": 0,
       "no_anchors": 9,
@@ -4459,6 +4459,41 @@
             "line": 8
           }
         ]
+      },
+      {
+        "videoId": "5rrb2uYdk4g",
+        "title": "君はずるいボーイ",
+        "url": "https://www.youtube.com/shorts/5rrb2uYdk4g",
+        "thumbnail": "https://i.ytimg.com/vi/5rrb2uYdk4g/hqdefault.jpg",
+        "viewCount": 0,
+        "versionType": "live",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 0
+          },
+          {
+            "t": 2.41,
+            "line": 1
+          },
+          {
+            "t": 4.86,
+            "line": 2
+          },
+          {
+            "t": 9.72,
+            "line": 3
+          },
+          {
+            "t": 12.07,
+            "line": 4
+          },
+          {
+            "t": 14.62,
+            "line": 5
+          }
+        ]
       }
     ],
     "nishina-debbie": [
@@ -6727,6 +6762,33 @@
           {
             "t": 26.61,
             "line": 24
+          }
+        ]
+      },
+      {
+        "videoId": "-dFIasUKvng",
+        "title": "永遠に僕は大人になれずに",
+        "url": "https://www.youtube.com/shorts/-dFIasUKvng",
+        "thumbnail": "https://i.ytimg.com/vi/-dFIasUKvng/hqdefault.jpg",
+        "viewCount": 0,
+        "versionType": "live",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 20
+          },
+          {
+            "t": 5.8,
+            "line": 21
+          },
+          {
+            "t": 13.64,
+            "line": 22
+          },
+          {
+            "t": 19.46,
+            "line": 23
           }
         ]
       }
@@ -29303,6 +29365,29 @@
           },
           {
             "t": 24.06,
+            "line": 28
+          }
+        ]
+      },
+      {
+        "videoId": "NtVf4T6Bi2U",
+        "title": "恋を優しく吹き消す夜",
+        "url": "https://www.youtube.com/shorts/NtVf4T6Bi2U",
+        "thumbnail": "https://i.ytimg.com/vi/NtVf4T6Bi2U/hqdefault.jpg",
+        "viewCount": 0,
+        "versionType": "live",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0.05,
+            "line": 26
+          },
+          {
+            "t": 4.14,
+            "line": 27
+          },
+          {
+            "t": 8.4,
             "line": 28
           }
         ]

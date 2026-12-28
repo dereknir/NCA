@@ -1,11 +1,11 @@
 {
   "meta": {
-    "total": 163,
+    "total": 167,
     "by_category": {
       "daily": 5,
       "cover": 5,
-      "promo": 63,
-      "live_song": 54,
+      "promo": 64,
+      "live_song": 57,
       "mc": 10,
       "travel": 9,
       "yearly": 6,
@@ -131,7 +131,7 @@
     "promo": {
       "displayName": "宣傳",
       "emoji": "📣",
-      "count": 63,
+      "count": 64,
       "shorts": [
         {
           "videoId": "iw2deFw5p80",
@@ -762,13 +762,23 @@
           "versionType": null,
           "instrumental": false,
           "anchors": []
+        },
+        {
+          "videoId": "7JQ4NoxzbPU",
+          "title": "台灣的大家！我要去台中的「浮現祭 EMERGE FEST 2027」表演啦🇹🇼",
+          "url": "https://www.youtube.com/shorts/7JQ4NoxzbPU",
+          "thumbnail": "https://i.ytimg.com/vi/7JQ4NoxzbPU/hqdefault.jpg",
+          "viewCount": 0,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": []
         }
       ]
     },
     "live_song": {
       "displayName": "出演演唱",
       "emoji": "🎸",
-      "count": 54,
+      "count": 57,
       "shorts": [
         {
           "videoId": "w4JjAipFj1k",
@@ -1107,6 +1117,19 @@
           "appearanceName": "周南公立大学学園祭「ポプラ祭」",
           "songId": "nishina-its-a-piece-of-cake",
           "songTitle": "It's a piece of cake"
+        },
+        {
+          "videoId": "9NZXQa8LbtI",
+          "title": "ROCK KIDS 802-OCHIKEN Goes ON!!-SPECIAL LIVE HIGH!HIGH!HIGH! supported by ナカバヤシ",
+          "url": "https://www.youtube.com/shorts/9NZXQa8LbtI",
+          "thumbnail": "https://i.ytimg.com/vi/9NZXQa8LbtI/hqdefault.jpg",
+          "viewCount": 0,
+          "versionType": "live",
+          "instrumental": false,
+          "anchors": [],
+          "appearanceName": "FM802 RADIO CRAZY 2026",
+          "songId": "nishina-kedamono-no-friends",
+          "songTitle": "ケダモノのフレンズ"
         },
         {
           "videoId": "qeYX2uo4kbU",
@@ -1466,6 +1489,32 @@
           "thumbnail": "https://i.ytimg.com/vi/Mk3f3ZjdUYU/hqdefault.jpg",
           "viewCount": 0,
           "versionType": null,
+          "instrumental": false,
+          "anchors": [],
+          "appearanceName": "MERRY ROCK PARADE",
+          "songId": "nishina-tadaima-sokari",
+          "songTitle": "ただいまそかり"
+        },
+        {
+          "videoId": "3EDMGAhVQk4",
+          "title": "FM802 RADIO CRAZY 2026📻",
+          "url": "https://www.youtube.com/shorts/3EDMGAhVQk4",
+          "thumbnail": "https://i.ytimg.com/vi/3EDMGAhVQk4/hqdefault.jpg",
+          "viewCount": 0,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": [],
+          "appearanceName": "FM802 RADIO CRAZY 2026",
+          "songId": "nishina-tadaima-sokari",
+          "songTitle": "ただいまそかり"
+        },
+        {
+          "videoId": "mNkXwrMyb9s",
+          "title": "MERRY ROCK PARADE 2026🐏🎄🎅",
+          "url": "https://www.youtube.com/shorts/mNkXwrMyb9s",
+          "thumbnail": "https://i.ytimg.com/vi/mNkXwrMyb9s/hqdefault.jpg",
+          "viewCount": 0,
+          "versionType": "live",
           "instrumental": false,
           "anchors": [],
           "appearanceName": "MERRY ROCK PARADE",
