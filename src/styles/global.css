@@ -395,7 +395,7 @@ body {
    T 調參 (2026-08 拍板): 像素字的疲勞主因是「密」— 行高 2.2 / 字距 +5%
    (20px×.05em=1px, 正好一格) / 行寬限 36em / 對比降半階 */
 .prose p, .prose li, .prose blockquote {
-  font-family: 'openhuninn', 'OH-fb', 'PingFang TC', 'Microsoft JhengHei', sans-serif;   /* H 粉圓 */
+  font-family: 'READ', 'READ-fb', 'PingFang TC', 'Microsoft JhengHei', sans-serif;   /* H 粉圓 */
   font-size: 1.25rem;
   line-height: 2.1;
   letter-spacing: .02em;
@@ -411,7 +411,7 @@ body {
 .prose[data-song-content] :is(p, li, blockquote) { max-width: none; }
 /* 表格: td 內容跟內文同聲 (粉圓); th 表頭維持像素 = 「標題是機器的聲音」規則 */
 .prose td {
-  font-family: 'openhuninn', 'OH-fb', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  font-family: 'READ', 'READ-fb', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   font-size: 1.125rem;   /* 表格較密, 比內文收一級 */
   line-height: 1.9;
   color: #d4dcf0;
@@ -453,7 +453,7 @@ body {
   letter-spacing: .03em;
 }
 .lyrics-line .zh, .lyrics-zh {
-  font-family: 'openhuninn', 'OH-fb', var(--font-sans);   /* H 粉圓 */
+  font-family: 'READ', 'READ-fb', var(--font-sans);   /* H 粉圓 */
   font-size: 1.25rem;
   line-height: 2.05;
   letter-spacing: .02em;

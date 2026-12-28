@@ -5,7 +5,7 @@ build_font_fallbacks.py — 字型還沒到時的替身 (@font-face local() + si
 慢網路像素字 (PX / PX10)、DotGothic16、粉圓要好幾秒才到, 之前先用系統字排:
 系統字英數、「·」的寬度跟行高都跟像素字不一樣, 字一到 hero 換行、整頁往下推 (CLS)。
 這支照 public/fonts/ 裡的字型檔量出每個字的寬度、上下高, 產生替身 family
-(PX-fb / PX-JA-fb / PX10-fb / OH-fb / PX-fb-sp / DG-fb / DG-fb-hw), 寫進 public/css/site-shell.css 兩個註解標記之間。
+(PX-fb / PX-JA-fb / PX10-fb / READ-fb / PX-fb-sp / DG-fb / DG-fb-hw), 寫進 public/css/site-shell.css 兩個註解標記之間。
 整組包在 @supports 裡, WebKit (iOS 上所有瀏覽器 + Mac Safari) 不登記替身 (見 GUARD)。
 font-family 裡替身排在網路字型後面、系統字前面 → 字到了就用不到, 畫面跟以前一樣。
 
@@ -187,7 +187,7 @@ def build() -> str:
     out += family("PX-JA-fb", "pixel/fp12-site-ja.woff2", SP_JA, CJK_JA)
     out += family("PX10-fb", "pixel/fp10-site-zh_hant.woff2", SP_TC, CJK_TC)
     # 粉圓自己的 unicode-range 就不含空白 (字到之後行高也照系統字), 替身也不收空白, 前後一樣
-    out += family("OH-fb", "openhuninn/oh-00.woff2", None, CJK_TC, "U+203C, U+22EF", "openhuninn/oh-*.woff2")
+    out += family("READ-fb", "openhuninn/oh-00.woff2", None, CJK_TC, "U+203C, U+22EF", "openhuninn/oh-*.woff2")
     # live 三頁的像素字後面接 DotGothic16: 空白替身用等寬字縮到像素字空白的寬度 (像素字現在自己有空白, 字到之後都用它的),
     # 高度照像素字。跟上面 PX-fb 的空白替身一樣; live 範本 (live/*.template.html) 還指名這個 family, 留著
     px12 = FONTS / "pixel/fp12-site-zh_hant.woff2"

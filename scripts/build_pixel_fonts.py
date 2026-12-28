@@ -178,8 +178,8 @@ def verify_coverage():
             print(f"✓ fp{size} 覆蓋 100%")
 
 
-OPENHUNINN_BASE = "https://cdn.jsdelivr.net/gh/justfont/open-huninn-font@master"
-OPENHUNINN_URL = f"{OPENHUNINN_BASE}/font/jf-openhuninn-2.1.ttf"
+OH_BASE = "https://cdn.jsdelivr.net/gh/justfont/open-huninn-font@master"
+OH_URL = f"{OH_BASE}/font/jf-openhuninn-2.1.ttf"
 KOSUGI_LICENSE_URL = ("https://raw.githubusercontent.com/googlefonts/kosugi-maru/"
                       "bd22c671a9ffc10cc4313e6f2fd75f2b86d6b14b/LICENSE.txt")
 
@@ -191,17 +191,19 @@ KOSUGI_LICENSE_URL = ("https://raw.githubusercontent.com/googlefonts/kosugi-maru
 #   最後    = 剩下的 (頁面自己的文案等)
 OH_DIR = ROOT / "public" / "fonts" / "openhuninn"
 OH_CSS = ROOT / "public" / "css" / "site-shell.css"
-OH_MARK = ("/* openhuninn 切片: scripts/build_pixel_fonts.py 產生, 別手改 */", "/* openhuninn 切片結束 */")
+OH_MARK = ("/* 粉圓切片: scripts/build_pixel_fonts.py 產生, 別手改 */", "/* 粉圓切片結束 */")
 OH_COMMON = 15      # 至少幾篇內容用到 → 放第 0 片
 OH_RARE = 5        # 少於幾篇用到 = 罕見字, 按篇分群; 介於中間的照常見程度排
 OH_STEP = 150      # 之後每片幾個字
 # 切出來的檔, 內部的字型名稱不能沿用原名: 粉圓的授權保留了字型名稱 (OFL.txt 開頭: Reserved Font Names
 # 'open huninn' and 'huninn', 拉丁字母那部分的 Varela Round 也保留了 'Varela'、'Varela Round'),
 # 切子集算改作, 改作不能用保留名稱 (OFL 1.1 第 3 條; SIL 的問答 2.6、5.4: 保留名稱裡的每個單字都不能用)。
-# 所以換成下面這個不含那幾個字的名字。網頁上用的是 CSS 的 font-family, 不讀這個名字, 畫面不受影響
+# 所以換成下面這個不含那幾個字的名字。網頁上用的是 CSS 的 font-family, 不讀這個名字, 畫面不受影響。
+# CSS 的 font-family 也是「在文件裡指定字型」的名字 (問答 5.3), 一樣不能用保留字: OH_CSS_FAMILY, 全站的樣式都用這個名字
 OH_FAMILY = "Read Subset"
 OH_NOTE = ("Subset of jf open huninn 2.1 (https://github.com/justfont/open-huninn-font). "
            "Renamed because the license reserves the original font name.")
+OH_CSS_FAMILY = "READ"
 
 # 各套字型的上游保留的字型名稱, 拆成單字 (問答 5.4: 保留名稱裡的任何一個完整的單字都不能用, 單字的一部分可以)。
 # 出處: 粉圓 OFL.txt ('open huninn'、'huninn'、'Varela'、'Varela Round');
@@ -260,15 +262,15 @@ def _ranges(cps: list[int]) -> str:
     return ", ".join(out)
 
 
-def subset_openhuninn():
+def subset_read():
     """jf 粉圓 (H 拍板 2026-08): 中文閱讀區內文字 → public/fonts/openhuninn/oh-NN.woff2 + site-shell.css 的 @font-face"""
     from fontTools import subset as fts
     from fontTools.ttLib import TTFont
     src = SRC_DIR / "jf-openhuninn-2.1.ttf"
     if not src.exists():
         SRC_DIR.mkdir(exist_ok=True)
-        print("↓ 下載 jf-openhuninn 2.1 (~4.7MB, 只需一次) …")
-        urllib.request.urlretrieve(OPENHUNINN_URL, src)
+        print("↓ 下載 jf open 粉圓 2.1 (~4.7MB, 只需一次) …")
+        urllib.request.urlretrieve(OH_URL, src)
     have = set(TTFont(src)["cmap"].getBestCmap())
     charset = sorted({c for c in CHARSET.read_text(encoding="utf-8") if ord(c) in have and c.isprintable()})
 
@@ -302,7 +304,7 @@ def subset_openhuninn():
     # 授權全文跟字型檔放一起 (OFL 要求一起散布)。下面只清 oh-*.woff2, 這些檔留著; 不見了才抓上游的補回來
     lic = OH_DIR / "OFL.txt"
     if not lic.exists():
-        _fetch(f"{OPENHUNINN_BASE}/LICENSE", lic)
+        _fetch(f"{OH_BASE}/LICENSE", lic)
     # 粉圓的漢字改作自 Kosugi Maru (Apache-2.0, 見 OFL.txt 開頭), Apache-2.0 要求把授權全文一起交給收到的人
     lic = OH_DIR / "LICENSES" / "kosugi-maru" / "LICENSE.txt"
     if not lic.exists():
@@ -310,6 +312,8 @@ def subset_openhuninn():
         _fetch(KOSUGI_LICENSE_URL, lic)
     for old in OH_DIR.glob("oh-*.woff2"):
         old.unlink()
+    if reserved_in(OH_CSS_FAMILY):
+        sys.exit(f"✗ CSS 的字型名稱「{OH_CSS_FAMILY}」用到上游保留的字: {'、'.join(reserved_in(OH_CSS_FAMILY))}")
     faces, total = [], 0
     for i, chars in enumerate(slices):
         out = OH_DIR / f"oh-{i:02d}.woff2"
@@ -319,7 +323,7 @@ def subset_openhuninn():
         txt.unlink()
         rename_family(out, OH_FAMILY, OH_NOTE)
         total += out.stat().st_size
-        faces.append(f"@font-face {{ font-family: 'openhuninn'; src: url('/fonts/openhuninn/oh-{i:02d}.woff2') format('woff2'); "
+        faces.append(f"@font-face {{ font-family: '{OH_CSS_FAMILY}'; src: url('/fonts/openhuninn/oh-{i:02d}.woff2') format('woff2'); "
                      f"font-display: swap; unicode-range: {_ranges([ord(c) for c in chars])}; }}")
     print(f"✓ public/fonts/openhuninn/ {len(slices)} 片, 第 0 片 {len(head)} 字 "
           f"{(OH_DIR / 'oh-00.woff2').stat().st_size // 1024}KB, 全部 {total // 1024}KB")
@@ -329,11 +333,11 @@ def subset_openhuninn():
     OH_CSS.write_text(css[:a] + OH_MARK[0] + "\n" + "\n".join(faces) + "\n" + css[b:], encoding="utf-8")
     print(f"✓ {OH_CSS.relative_to(ROOT)} 的 @font-face 已更新")
 
-    subset_openhuninn_songs(src, head_set, set(charset))
+    subset_read_songs(src, head_set, set(charset))
 
 
 # 每首歌一個小檔 (N17, 2026-11): 歌詞頁的罕見字散在十幾片裡, 一頁要抓 ~525KB。
-# 改成每首歌多一個自己的檔 = 這首歌用到、但第 0 片沒有的字。歌詞頁 inline 宣告它 (同一個 'openhuninn',
+# 改成每首歌多一個自己的檔 = 這首歌用到、但第 0 片沒有的字。歌詞頁 inline 宣告它 (同一個 'READ',
 # 宣告在 site-shell.css 後面 → 這些字先用這個檔); 沒收到的字照舊從共用切片補, 不會缺字。
 #   public/fonts/openhuninn/doc/<歌>.woff2
 #   public/fonts/openhuninn/doc/index.json  {"<md 檔名>": {"f": "<歌>.woff2", "c": "這個檔收的字"}}
@@ -356,7 +360,7 @@ def _doc_file(key: str) -> str:
     return safe + ".woff2"
 
 
-def subset_openhuninn_songs(src: Path, head_set: set, sliced: set):
+def subset_read_songs(src: Path, head_set: set, sliced: set):
     """只收共用切片裡有的字 (= 站台字集 ∩ 粉圓): 切片沒有的字 (例如空白) 本來就走後備字型, 收進來畫面會變"""
     import json
     from fontTools import subset as fts
@@ -469,7 +473,7 @@ def main():
         verify_coverage()
         return
     if sys.argv[1:] == ["openhuninn"]:
-        subset_openhuninn()
+        subset_read()
         return
     if sys.argv[1:] == ["dotgothic"]:
         subset_dotgothic()
@@ -479,7 +483,7 @@ def main():
         for lang in LANGS:
             subset(size, lang)
     ensure_pixel_licenses()
-    subset_openhuninn()
+    subset_read()
     subset_dotgothic()
     verify_coverage()
 

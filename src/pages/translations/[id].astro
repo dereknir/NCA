@@ -75,7 +75,7 @@ const flSong = (fullLive.songs as FLSong[]).find(s => s.id === translation.id);
 const hasFullLive = !!flSong && summary(flSong).complete;
 
 // 這首歌自己的粉圓小檔 (scripts/build_pixel_fonts.py 產生): 第 0 片以外、這首歌用到的字。
-// 跟 site-shell.css 同一個 'openhuninn', 宣告在它後面 → 這些字先用這個檔; 沒收到的字照舊從共用切片補。
+// 跟 site-shell.css 同一個 'READ', 宣告在它後面 → 這些字先用這個檔; 沒收到的字照舊從共用切片補。
 // 新歌還沒跑腳本 / 字全在第 0 片 → 沒有這一項, 照舊用共用切片。
 const DOC_FONTS = 'public/fonts/openhuninn/doc/index.json';
 const docKey = translation.filePath?.replace(/^.*?src\/content\/translations\//, '').replace(/\.mdx?$/, '');
@@ -95,7 +95,7 @@ const unicodeRange = (chars: string) => {
   return out.join(', ');
 };
 const docFontCss = docFont && docFont.c
-  ? `@font-face { font-family: 'openhuninn'; src: url('/fonts/openhuninn/doc/${encodeURIComponent(docFont.f)}') format('woff2'); font-display: swap; unicode-range: ${unicodeRange(docFont.c)}; }`
+  ? `@font-face { font-family: 'READ'; src: url('/fonts/openhuninn/doc/${encodeURIComponent(docFont.f)}') format('woff2'); font-display: swap; unicode-range: ${unicodeRange(docFont.c)}; }`
   : '';
 
 // 抓當前歌曲已標註的 shorts (由 scripts/import_anchors.py 產出)

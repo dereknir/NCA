@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SONGS = ['nishina-wawon', 'nishina-mashiro', 'nishina-1999'];
 
-function watchOpenhuninn(page: Page) {
+function watchRead(page: Page) {
   const got: string[] = [];
   page.on('requestfinished', (r) => {
     const p = new URL(r.url()).pathname;
@@ -17,7 +17,7 @@ function watchOpenhuninn(page: Page) {
 for (const id of SONGS) {
   test(`粉圓每首歌一個小檔: ${id}`, async ({ page }) => {
     await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
-    const got = watchOpenhuninn(page);
+    const got = watchRead(page);
     await page.goto(`/translations/${id}/`, { waitUntil: 'load' });
     await page.waitForLoadState('networkidle').catch(() => {});
     await page.evaluate(() => document.fonts.ready);
@@ -36,7 +36,7 @@ test('換頁 (ClientRouter) 之後換成下一首歌自己的小檔', async ({ p
   const link = page.locator('a.tr-adj').first();
   const href = await link.getAttribute('href');
   const next = href!.replace(/\/$/, '').split('/').pop()!;
-  const got = watchOpenhuninn(page);
+  const got = watchRead(page);
   await link.click();
   await page.waitForURL(new RegExp(`/translations/${next}/?$`));
   await page.waitForLoadState('networkidle').catch(() => {});

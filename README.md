@@ -215,6 +215,6 @@ scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型�
 | [DotGothic16](https://github.com/fontworks-fonts/DotGothic16) (Fontworks) | 演出頁、指令列的日文像素字 | OFL-1.1 |
 | [dataofjapan/land](https://github.com/dataofjapan/land) (源自 [Natural Earth](https://www.naturalearthdata.com/)) | 出演足跡的日本地圖 | 公有領域 |
 
-站上的字型檔是依用字切出的子集。各套字型的授權全文與上游的著作權聲明跟字型檔放在一起: `public/fonts/<套>/OFL.txt`,合併或改作的來源在 `public/fonts/<套>/LICENSES/<來源>/`。jf open 粉圓的授權保留了字型名稱,所以切片內部用的是另一個名稱。
+站上的字型檔是依用字切出的子集。各套字型的授權全文與上游的著作權聲明跟字型檔放在一起: `public/fonts/<套>/OFL.txt`,合併或改作的來源在 `public/fonts/<套>/LICENSES/<來源>/`。jf open 粉圓和像素字型合併的幾套來源保留了字型名稱,所以字型檔內部和樣式裡用的都是另外取的名稱。
 
 歌詞與影片的著作權屬於原權利人。影片一律以 YouTube 官方 IFrame 嵌入播放。
