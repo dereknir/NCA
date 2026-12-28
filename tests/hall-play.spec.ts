@@ -34,7 +34,7 @@ const TALL = 114;                          // 台上最高的人 (鍵盤手) 頭
 
 const asked = new WeakMap<Page, { art: Set<string>; busy: Set<string>; urls: string[] }>();
 /** 開播放頁, 時間停在那裡 */
-async function open(page: Page, r: HallRow, { q = '', still = false, broken }: { q?: string; still?: boolean; broken?: RegExp } = {}) {
+async function open(page: Page, r: HallRow, { q = '', still = false, broken, api }: { q?: string; still?: boolean; broken?: RegExp; api?: string } = {}) {
   if (asked.has(page)) { await page.goto('about:blank'); asked.get(page)!.busy.clear(); }      // 上一頁還沒抓完的不等了
   else {
     const log = { art: new Set<string>(), busy: new Set<string>(), urls: [] as string[] };
@@ -44,6 +44,7 @@ async function open(page: Page, r: HallRow, { q = '', still = false, broken }: {
     page.on('requestfinished', got); page.on('requestfailed', got);
     await page.route('**/*', r => /^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.request().url()) ? r.continue() : r.abort('blockedbyclient'));
     if (broken) await page.route(broken, r => r.fulfill({ status: 404, body: '' }));
+    if (api) await page.route('https://www.youtube.com/iframe_api*', r => r.fulfill({ contentType: 'text/javascript', body: api }));
     await page.addInitScript(() => {
       const w = window as any;
       w.Worker = undefined;                                  // 另外打拍子的那顆不歸這裡的時間管: 拿掉, 改由頁面自己的計時器打
@@ -61,7 +62,7 @@ async function open(page: Page, r: HallRow, { q = '', still = false, broken }: {
     await page.clock.pauseAt(Date.now() + 3600_000);
   }
   await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
-  await page.goto(`${r.href}?mock=1${q}`, { waitUntil: 'load' });
+  await page.goto(api ? r.href : `${r.href}?mock=1${q}`, { waitUntil: 'load' });
   if (!q.includes('embed') && !broken) await expect(seats(page), r.href).toHaveCount(r.seats.length);
   await run(page, .1);
 }
@@ -370,6 +371,46 @@ test(`網路慢, 不是現場的段落播到一半點現場的座位, 等的時�
   expect(turned, '等的時候視窗有變').toBe(true);
   expect(waited, '真的等了一陣子').toBeGreaterThan(1);
   await until(page, '出聲之後', s => s.light === 'live' && s.curtain === 'falling', .5);
+});
+
+// ?mock=1 的假播放器載入中不理暫停和繼續, 真的播放器會理: 換掉 iframe_api, 照它的回報方式演。
+// 載入中 (緩衝) 回報 3, 暫停回報 2, 再按播放回到 3 從頭緩衝, 緩衝好了才回報 1 開始走。zero = 剛載入的那一次緩衝, 時間回報 0 (不是要求的秒數)。
+// __flpMock 只給 probe() 和 state(): 上面的 look()、記錄幕和燈的那一段照樣讀得到聽得到的是哪一支
+const buffering = (ms: number, zero: boolean) => `window.YT = { Player: function (el, o) {
+  const f = document.createElement('iframe'); el.replaceWith(f);
+  let st, v = '', asked = 0, base = 0, t0 = 0, timer = 0, vol = 100, muted = false;
+  const now = () => st === 1 ? base + (performance.now() - t0) / 1000 : base;
+  const buffer = () => { clearTimeout(timer); st = 3; timer = setTimeout(() => { st = 1; t0 = performance.now(); }, ${ms}); };
+  this.loadVideoById = a => { v = a.videoId; asked = base = a.startSeconds || 0; buffer(); };
+  this.playVideo = () => { if (st === 2) buffer(); };
+  this.pauseVideo = () => { if (st !== 1 && st !== 3) return; base = now(); clearTimeout(timer); st = 2; };
+  this.seekTo = s => { base = s; t0 = performance.now(); };
+  this.mute = () => { muted = true; }; this.unMute = () => { muted = false; }; this.setVolume = x => { vol = x; }; this.isMuted = () => muted; this.destroy = () => {};
+  this.getPlayerState = () => st; this.getCurrentTime = () => st == null ? undefined : ${zero} && st === 3 && base === asked ? 0 : now();
+  this.getDuration = () => 6000; this.getIframe = () => f;
+  (window.__fake ??= []).push(() => ({ v, t: now(), on: st === 1, vol: muted ? 0 : vol / 100 }));
+  setTimeout(() => o.events.onReady({ target: this }), 50);
+} }; window.__flpMock = { probe: () => window.__fake.map(p => p()), state: () => ({ k: -1 }) }; window.onYouTubeIframeAPIReady?.();`;
+for (const [how, zero] of [['回報要求的秒數', false], ['回報 0', true]] as const) test(`點了座位, 影片還在緩衝 (時間${how}) 的時候暫停再繼續: 幕和舞台的燈照樣等到出聲, 沒有人站起來`, async ({ page, isMobile }) => {
+  const r = mixed ?? early, l = deep(r)?.from;
+  test.skip(l == null || !!isMobile, '沒有這樣的歌, 或跟版面無關');
+  await open(page, r!, { api: buffering(SLOW * 1000, zero) });
+  await page.locator('.flp-osd').click();                   // 這一頁點過東西了, 播放器載好就直接播, 不用再按一次
+  await goto(page, l! + 2);
+  await expect.poll(() => page.evaluate(() => !!(window as any).YT?.Player)).toBe(true);
+  await run(page, .1);
+  await expect(page.locator('.hall')).toHaveAttribute('data-on', '');
+  await art(page);
+  const press = () => page.evaluate(() => document.querySelector<HTMLElement>('[data-play]')!.click());
+  let paused = false, back = -1;
+  const waited = await quiet(page, '緩衝的時候暫停再繼續', ['pre', 'dim'], 'closed', async s => {
+    if (s >= 1 && !paused) { paused = true; await press(); }
+    if (s >= 1.5 && back < 0) { back = s; await press(); }
+  });
+  expect(back, '等的時候按了暫停再繼續').toBeGreaterThan(0);
+  expect(waited - back, `繼續之後真的又等了快 ${SLOW} 秒`).toBeGreaterThan(SLOW - .5);
+  await until(page, '出聲之後', s => s.light === 'live' && s.curtain === (r!.complete ? 'falling' : 'closed'), .5);
+  expect((await notes(page)).filter(x => x.v === null).map(x => x.light), '等的時候只暗一次').toEqual(['dim']);
 });
 
 // 一種歌開一個新的分頁: 同一個分頁抓過的圖, 瀏覽器會留著, 就擋不到了

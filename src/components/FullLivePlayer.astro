@@ -1061,9 +1061,11 @@ const VOL_STEPS = 10;
         let t = pos(act);
         if (t == null || !Number.isFinite(t)) return;     // 剛 loadVideoById: widget 先把狀態清空, iframe 回報前讀不到時間
         follow(t, st);
-        // 還沒播到要去的地方: 回報的可能是它上一次播到哪, 照著算會以為這段已經播完。只擋差很多的:
-        // 暫停再繼續的時候位置是推算的 (最多往前 0.4 秒), 一起擋掉的話音量會停在淡入的開頭, 等播放器回報播放中才上來
-        if (aim && t > lyrT + 0.5) t = lyrT;
+        // 還沒播到要去的地方: 回報的可能是它上一次播到哪, 照著算會以為這段已經播完。
+        // 淡入另外照 tv 算, 只擋差很多的: 暫停再繼續的時候位置是推算的 (最多往前 0.4 秒), 一起擋掉的話音量會停在淡入的開頭,
+        // 等播放器回報播放中才上來。時間軸不能跟著推算的走: 影片可能還在緩衝, 線一往前就會被當成出聲了
+        const tv = aim && t > lyrT + 0.5 ? lyrT : t;
+        if (aim) t = Math.min(t, lyrT);
         // 影片自己跳回開頭 (嵌入的 Shorts 片尾會循環, 不報 ENDED): 當成播完。只看播放中的時間, 剛 load / seek 完的不算
         // (Firefox 會先讀到上一支的舊時間, 再掉回真的位置)
         const lt = lastT[act];
@@ -1130,7 +1132,7 @@ const VOL_STEPS = 10;
         // 最後一段只淡人聲唱完後的尾巴 (影片唱完就結束的只留一點防喀聲, 不提早淡到最後一個字)
         const fo = k === segs.length - 1 ? Math.min(FADE_END, Math.max(0.05, c.end - Math.min(s.sung ?? c.end - FADE_END, c.end)))
           : nx && !nx.gap && nx.xf != null ? Math.max(0.03, nx.xf) : FADE;
-        let v = level(Math.min(fadeIn(s, t + ahead), (limit - t - ahead) / fo));
+        let v = level(Math.min(fadeIn(s, tv + ahead), (limit - t - ahead) / fo));
         curLim = (limit - t - ahead) / fo < 1 ? limit : Infinity;
         if (fired && vol >= 0) v = Math.min(v, vol);       // 下一段按了播放之後, 這段只會越來越小聲
         if (v !== vol) { vol = v; setVol(p, v); }
