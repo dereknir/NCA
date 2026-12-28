@@ -46,8 +46,8 @@ for (const [path, limit] of PAGES) {
 // 切小檔只是省流量: 字型檔壞掉 / 讀不到 site-shell.css 時只 warn, 那頁照舊用共用切片, 不能把整個 build 擋下來
 test.describe('page-fonts 出錯時降級, 不擋 build', () => {
   const PAGE = '<html><head><title>t</title></head><body><p>海</p></body></html>';
-  const FACES = "@font-face { font-family: 'openhuninn'; src: url('/fonts/openhuninn/oh-00.woff2') format('woff2'); font-display: swap; unicode-range: U+21-7E; }\n"
-    + "@font-face { font-family: 'openhuninn'; src: url('/fonts/openhuninn/oh-01.woff2') format('woff2'); font-display: swap; unicode-range: U+6D77; }\n";
+  const FACES = "@font-face { font-family: 'READ'; src: url('/fonts/openhuninn/oh-00.woff2') format('woff2'); font-display: swap; unicode-range: U+21-7E; }\n"
+    + "@font-face { font-family: 'READ'; src: url('/fonts/openhuninn/oh-01.woff2') format('woff2'); font-display: swap; unicode-range: U+6D77; }\n";
 
   async function run(setup: (tmp: string) => Promise<void>) {
     const { mkdtemp, mkdir, writeFile, readFile } = await import('node:fs/promises');

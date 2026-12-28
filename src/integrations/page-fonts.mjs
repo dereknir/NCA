@@ -6,7 +6,7 @@
 //   1. 讀 dist 裡這頁的 HTML, 抓出畫面上的字
 //   2. 照 site-shell.css 的 unicode-range 找出每個字在哪一片; 第 0 片全站共用 (多半已經快取), 不動
 //   3. 其他片各自用 subset-font 切成只剩這頁的字 → dist/fonts/openhuninn/page/<hash>.woff2
-//   4. 在 </head> 前面宣告 (同一個 'openhuninn', 在 site-shell.css 後面 → 這些字先用小檔)
+//   4. 在 </head> 前面宣告 (同一個 'READ', 在 site-shell.css 後面 → 這些字先用小檔)
 //      <style data-page-font>: ClientRouter 換頁時 site-shell.js 靠這個認出來 (N60)
 // 沒收到的字 (例如 JS 之後才塞進來的) 照舊從共用切片補, 不會掉到後備字型。
 // 一片切一個檔而不是合成一個: harfbuzz 只能切不能合併, 每個小檔 1~3KB, 多幾個請求換掉 ~380KB。
@@ -31,7 +31,7 @@ const CACHE_DIR = 'node_modules/.cache/page-fonts';
 // readdir 在 Windows 回的是「year\2026\index.html」: 下面都用「/」比對資料夾 (pages / pixelSkip / pixelData 的設定也是「/」),
 // 不換的話本機 build 子資料夾的頁全部比不到 (粉圓小檔沒切、JS 畫的頁沒收資料裡的字), 跟線上 (Linux) 的結果不一樣
 const slash = (/** @type {string} */ f) => sep === '/' ? f : f.replaceAll(sep, '/');
-const FACE = /@font-face\s*\{[^}]*font-family:\s*'openhuninn'[^}]*url\('(\/fonts\/openhuninn\/oh-\d+\.woff2)'\)[^}]*unicode-range:\s*([^;]+);[^}]*\}/g;
+const FACE = /@font-face\s*\{[^}]*font-family:\s*'READ'[^}]*url\('(\/fonts\/openhuninn\/oh-\d+\.woff2)'\)[^}]*unicode-range:\s*([^;]+);[^}]*\}/g;
 
 /** "U+21-7E, U+A9" → Set<code point> */
 function parseRange(/** @type {string} */ s) {
@@ -402,7 +402,7 @@ export default function pageFonts({ pages, pageField = {}, pixelSkip = [], pixel
             await writeFile(join(outDir, name), buf);
             bytes += buf.length;
             before += src.length;
-            faces.push(`@font-face { font-family: 'openhuninn'; src: url('/fonts/openhuninn/page/${name}') format('woff2'); font-display: swap; unicode-range: ${toRange(mine)}; }`);
+            faces.push(`@font-face { font-family: 'READ'; src: url('/fonts/openhuninn/page/${name}') format('woff2'); font-display: swap; unicode-range: ${toRange(mine)}; }`);
           }
           if (!faces.length) continue;
           await writeFile(file, html.replace('</head>', `<style data-page-font>${faces.join('\n')}</style></head>`));

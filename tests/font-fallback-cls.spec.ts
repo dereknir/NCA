@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // 慢網路像素字 / 粉圓要 7~10 秒才到; 之前先用系統字排, 字一到 hero 換行、整頁往下推 (歌詞頁 0.27~0.29、
 // 內文頁 / 演出時間軸 / 公演清單在 360 寬 0.21~0.26)。現在 site-shell.css 有 local() 系統字做的替身
-// (PX-fb / PX10-fb / OH-fb / DG-fb / DG-fb-hw), 用 size-adjust / ascent-override 撐成跟像素字一樣大的框。
+// (PX-fb / PX10-fb / READ-fb / DG-fb / DG-fb-hw), 用 size-adjust / ascent-override 撐成跟像素字一樣大的框。
 // 跟 cls-mobile-rescan 相反: 這裡「不」擋字型, 要的就是字型晚到那一下。
 // 替身是系統字 (CI 跟本機裝的不一樣, iPhone 又是另一套), 所以不比位置, 只看總 CLS; 改之前這幾頁都 > 0.2。
 const CASES: [string, number][] = [
@@ -168,7 +168,7 @@ const fontState = (): FontState => {
   return {
     files: [...files].sort(),
     dg: faces.filter((f) => fam(f.family) === 'DotGothic16').map((f) => f.status),
-    oh: faces.some((f) => fam(f.family) === 'openhuninn' && f.status === 'loaded'),
+    oh: faces.some((f) => fam(f.family) === 'READ' && f.status === 'loaded'),
   };
 };
 
@@ -213,7 +213,7 @@ for (const [path, sel, label] of GAP) {
 // CI 只有 Chromium: 這裡檢查 (1) 每條替身 @font-face 都在那段 @supports 裡 (2) Chromium 照常登記替身
 // (3) 把 not 拿掉 (= WebKit 看到的結果) 一條替身都不登記
 const GUARD = '@supports not ((font: -apple-system-body) or (-webkit-touch-callout: none))';
-const FB = /^(PX|PX-JA|PX10|OH|DG)-fb$|^PX-fb-sp$|^DG-fb-hw$/;
+const FB = /^(PX|PX-JA|PX10|READ|DG)-fb$|^PX-fb-sp$|^DG-fb-hw$/;
 
 test('替身只在 WebKit 以外登記 (CSS 有 @supports 擋)', async ({ request }, info) => {
   test.skip(info.project.name !== 'mobile', '跑一次就好');
@@ -254,7 +254,7 @@ test('Chromium 用得到替身, WebKit 條件成立時一條都不登記', async
   };
   const cr = await families(false);
   expect(cr.supported, 'Chromium 不該被當成 WebKit').toBe(false);
-  expect(cr.fams.filter((f) => FB.test(f)).sort()).toEqual(['DG-fb', 'DG-fb-hw', 'OH-fb', 'PX-JA-fb', 'PX-fb', 'PX-fb-sp', 'PX10-fb'].sort());
+  expect(cr.fams.filter((f) => FB.test(f)).sort()).toEqual(['DG-fb', 'DG-fb-hw', 'READ-fb', 'PX-JA-fb', 'PX-fb', 'PX-fb-sp', 'PX10-fb'].sort());
   // 網路字型擋掉 → 頁面真的拿替身排版 (local() 系統字載入成功)
   expect(cr.loaded.some((f) => FB.test(f)), `已載入: ${cr.loaded.join(', ')}`).toBe(true);
   const wk = await families(true);
