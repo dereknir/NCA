@@ -320,7 +320,8 @@ export function mountHall(root: HTMLElement) {
     const y = Math.max(named ? Math.min(at(box).bottom - innerHeight, at(back).top - head) : 0, Math.min(at($('.flp-ctl')).bottom + 8 - innerHeight, at(stage).top - head - 12)); if (y > 1) scrollBy({ top: y, behavior: still.matches ? 'instant' : 'smooth' });
   }
   new MutationObserver(begin).observe(start, { attributes: true, attributeFilter: ['aria-busy', 'hidden'] });
-  // 換到某一段不等於出聲了: 網路慢的時候影片會轉圈好幾秒。時間軸上那條線真的往右走 (連兩次), 燈和幕才跟著換
+  // 換到某一段不等於出聲了: 網路慢的時候影片會轉圈好幾秒。時間軸上這一段真的往前走 (連兩次), 燈和幕才跟著換。
+  // 看的是這一段播了百分之幾, 不是那條線在第幾格: 視窗變寬、手機轉向的時候線也會往右, 影片並沒有在走
   let next: 'live' | 'studio' | null = null, x = NaN, moved = 0;
   root.addEventListener('flp:seg', e => {
     const { gap, live, fill, line } = (e as CustomEvent<{ gap: boolean; live: boolean; fill?: string; line?: number }>).detail;
@@ -330,7 +331,7 @@ export function mountHall(root: HTMLElement) {
   root.addEventListener('flp:line', e => { const l = (e as CustomEvent<number>).detail; if (l === S.line) return; S.line = l; if (l >= 0) S.sung = true; wake(); });
   root.addEventListener('flp:end', () => { S.line = -1; next = null; S.end = clock(); touch(); });
   new MutationObserver(() => {
-    const at = parseFloat(track.querySelector<HTMLElement>('.flp-head')?.style.left ?? ''); if (at > x) { moved++; wake(); } else if (at < x) moved = 0; x = at;
+    const at = parseFloat(track.querySelector<HTMLElement>('.flp-seg.cur .fill')?.style.width ?? ''); if (at > x) { moved++; wake(); } else if (at < x) moved = 0; x = at;
     if (next && moved > 1) { S.on = next; next = null; touch(); }
   }).observe(track, { subtree: true, attributes: true, attributeFilter: ['style'] });
 

@@ -322,6 +322,56 @@ test('影片一直在緩衝: 幕不落、燈不亮, 也不會閃; 出聲了才�
   expect(drop.v, '落幕的那一刻聽得到聲音').toBe(v);
 });
 
+// 假的慢網路: 按下去 3 秒才出聲。等的時候只有客席的燈先暗 (一按就暗, 那是在等的樣子); 幕、舞台的燈、觀眾都要等到出聲才動
+const SLOW = 3, slow = `&load=${SLOW * 1000}`;
+/** 站起來的人數 (人站起來, 座位的按鈕跟著變高) */
+const up = (page: Page) => seats(page).evaluateAll((a: HTMLElement[], sit) => a.filter(b => b.offsetHeight > sit).length, SITTING);
+/** 一小步一小步走到出聲為止, 每一步都看: 燈是 lights 裡的一種, 幕沒有動, 沒有人站起來。between = 等的時候順便做的事; 回傳等了幾秒 */
+async function quiet(page: Page, what: string, lights: string[], curtain: string, between?: (s: number) => Promise<void>) {
+  for (let s = 0; ; s += .05) {
+    const now = await look(page), when = `${what}: 等了 ${s.toFixed(2)} 秒還沒出聲`;
+    if (now.v !== null) return s;
+    expect(lights, `${when}, 燈是 ${now.light}`).toContain(now.light);
+    expect(now.curtain, `${when}, 幕`).toBe(curtain);
+    expect(await up(page), `${when}, 站起來的人`).toBe(0);
+    expect(s, `${what}: 一直沒有出聲`).toBeLessThan(SLOW + 2);
+    await between?.(s);
+    await run(page, .05);
+  }
+}
+const deep = (r?: HallRow) => r && sung(r).find(g => g.live && g.to - g.from > 2);      // 至少四句的現場段落: 點它中間的句子
+for (const [what, r, l, after] of [
+  ['從頭播, 一開始就是現場', early, undefined, { light: 'live', curtain: 'falling' }],
+  ['從頭播, 開頭不是現場', late, undefined, { light: 'studio', curtain: 'closed' }],
+  ['還沒播就點現場段落中間的座位', mixed ?? early, deep(mixed ?? early)?.from, { light: 'live', curtain: 'falling' }],
+] as const) test(`網路慢, 按下去 ${SLOW} 秒才出聲: 出聲之前幕和舞台的燈都不動, 沒有人站起來 (${what})`, async ({ page, isMobile }) => {
+  test.skip(!r || !!isMobile, '沒有這樣的歌, 或跟版面無關');
+  await open(page, r!, { q: slow });
+  await play(page, l == null ? undefined : l + 2);
+  expect(await quiet(page, what, ['pre', 'dim'], 'closed'), `${what}: 真的等了快 ${SLOW} 秒`).toBeGreaterThan(SLOW - .5);
+  await until(page, `${what}: 出聲之後`, s => s.light === after.light && s.curtain === after.curtain, .5);
+  expect((await notes(page)).filter(x => x.v === null).map(x => x.light), `${what}: 等的時候只暗一次`).toEqual(['dim']);
+});
+
+test(`網路慢, 不是現場的段落播到一半點現場的座位, 等的時候視窗變寬或手機轉向: 幕和燈照樣等到出聲`, async ({ page, isMobile }) => {
+  const a = mixed && sung(mixed).find(g => !g.live), b = deep(mixed);
+  test.skip(!a || !b, '沒有中間不是現場的歌');
+  if (!isMobile) await page.setViewportSize({ width: 1100, height: 800 });      // 這個寬度時間軸會跟著視窗變寬
+  await open(page, mixed!, { q: slow });
+  await play(page, a!.from);
+  await until(page, '不是現場的那一段出聲', s => s.v !== null && s.light === 'studio', SLOW + 2);
+  await goto(page, b!.from + 2);
+  let turned = false;
+  const waited = await quiet(page, '等現場的那一段', ['studio'], 'closed', async s => {
+    if (s < .6 || turned) return;
+    turned = true;
+    await size(page, isMobile ? 844 : 1280, isMobile ? 390 : 800);
+  });
+  expect(turned, '等的時候視窗有變').toBe(true);
+  expect(waited, '真的等了一陣子').toBeGreaterThan(1);
+  await until(page, '出聲之後', s => s.light === 'live' && s.curtain === 'falling', .5);
+});
+
 // 一種歌開一個新的分頁: 同一個分頁抓過的圖, 瀏覽器會留著, 就擋不到了
 for (const [what, r] of [['開頭就是現場', early], ['中間不是現場', mixed], ['留席', keep]] as const) test(`網路慢, 要用的圖還沒到: 燈先不換, 椅子、地板和人都留在原來的樣子; 圖到了才換 (${what})`, async ({ page }) => {
   test.skip(!r, '沒有這樣的歌');
