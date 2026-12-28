@@ -3,7 +3,9 @@
   "ends": {
     "AOo5HT9AiaA": { "t": 13.3, "song": "nishina-darling", "line": 17, "note": "「貴方のことだもの」唱到 13.28s, 影片 13.4s (ASR 逐字確認 2026-11-21)" },
     "tAK48pB_8c4": { "t": 33.9, "song": "nishina-plum", "line": 26, "note": "「腐る寸前が1番の甘美」唱到 33.9s, 影片 34.0s (ASR 逐字確認 2026-11-21)" },
-    "pgDkCw7b57c": { "t": 52.8, "song": "nishina-mashiro", "line": 25, "note": "「返してよ私のはじめてを」長音唱到約 52.8s, 影片 53.0s; 句長估只到 50.7s 會吃掉句尾 (ASR + 音量確認 2026-11-22)" }
+    "pgDkCw7b57c": { "t": 52.8, "song": "nishina-mashiro", "line": 25, "note": "「返してよ私のはじめてを」長音唱到約 52.8s, 影片 53.0s; 句長估只到 50.7s 會吃掉句尾 (ASR + 音量確認 2026-11-22)" },
+    "JG53YVNAytU": { "t": 25.6, "song": "nishina-one-room", "line": 22, "note": "「そんな自分が怖かった」句中停兩次, 唱到 25.5s, 影片 26.4s; 自動量測把第一個停頓 (22.4s) 當成唱完, 會切掉「自分が怖かった」 (ASR 逐字 + 音量確認 2026-12-28)" },
+    "8mu5AlMvK2Y": { "t": 32.2, "song": "nishina-dress-code", "line": 17, "note": "「My sweet, sweet ダーリン」長音唱到 32.2s, 影片 32.3s; 自動量測停在第一個 sweet (29.3s), 會切掉後半句 (ASR 逐字 + 音量確認 2026-12-28)" }
   },
   "skip": {
     "nishina-mashiro": { "lines": [26], "note": "「Oh oh」: 56 支 live + MV 都剛好切在第 25 句唱完 / 第 27 句開頭, 沒有任何一支拍到 (2026-11-22 確認)。現在由 hatsu 補, 這裡留著當 hatsu 播不了時的退路" }
