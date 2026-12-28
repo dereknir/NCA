@@ -184,6 +184,30 @@ OH_MARK = ("/* openhuninn 切片: scripts/build_pixel_fonts.py 產生, 別手改
 OH_COMMON = 15      # 至少幾篇內容用到 → 放第 0 片
 OH_RARE = 5        # 少於幾篇用到 = 罕見字, 按篇分群; 介於中間的照常見程度排
 OH_STEP = 150      # 之後每片幾個字
+# 切出來的檔, 內部的字型名稱不能沿用原名: 粉圓的授權保留了字型名稱 (OFL.txt 開頭: Reserved Font Names
+# 'open huninn' and 'huninn', 拉丁字母那部分的 Varela Round 也保留了 'Varela'、'Varela Round'),
+# 切子集算改作, 改作不能用保留名稱 (OFL 1.1 第 3 條; SIL 的問答 2.6、5.4: 保留名稱裡的每個單字都不能用)。
+# 所以換成下面這個不含那幾個字的名字。網頁上用的是 CSS 的 font-family, 不讀這個名字, 畫面不受影響
+OH_FAMILY = "Read Subset"
+OH_NOTE = ("Subset of jf open huninn 2.1 (https://github.com/justfont/open-huninn-font). "
+           "Renamed because the license reserves the original font name.")
+
+
+def rename_family(path: Path, family: str, note: str):
+    """name 表裡指名這套字型的欄位換成 family: 1 家族名、3 識別字串、4 全名、6 PostScript 名、16 排版用家族名。
+    10 (說明) 寫上是從哪一套切出來的。著作權 (0, 含保留名稱的聲明)、商標 (7)、廠商 / 設計者 (8、9)、
+    網址 (11)、授權 (13、14) 都不動。存檔不更新修改時間: 來源和字集一樣, 每次切出來的檔就逐 byte 一樣"""
+    from fontTools.ttLib import TTFont
+    f = TTFont(path, recalcTimestamp=False)
+    name = f["name"]
+    style = name.getDebugName(2) or "Regular"
+    ps = f"{family.replace(' ', '')}-{style.replace(' ', '')}"
+    new = {1: family, 3: f"{ps};{name.getDebugName(5) or ''}", 4: f"{family} {style}", 6: ps, 16: family}
+    for rec in name.names:
+        if rec.nameID in new:
+            rec.string = new[rec.nameID]
+    name.setName(note, 10, 3, 1, 0x409)
+    f.save(path)
 
 
 def _plain(text: str) -> str:
@@ -256,6 +280,7 @@ def subset_openhuninn():
         txt.write_text("".join(chars), encoding="utf-8")
         fts.main([str(src), f"--text-file={txt}", "--flavor=woff2", f"--output-file={out}"])
         txt.unlink()
+        rename_family(out, OH_FAMILY, OH_NOTE)
         total += out.stat().st_size
         faces.append(f"@font-face {{ font-family: 'openhuninn'; src: url('/fonts/openhuninn/oh-{i:02d}.woff2') format('woff2'); "
                      f"font-display: swap; unicode-range: {_ranges([ord(c) for c in chars])}; }}")
@@ -319,6 +344,7 @@ def subset_openhuninn_songs(src: Path, head_set: set, sliced: set):
         txt.write_text("".join(chars), encoding="utf-8")
         fts.main([str(src), f"--text-file={txt}", "--flavor=woff2", f"--output-file={out}"])
         txt.unlink()
+        rename_family(out, OH_FAMILY, OH_NOTE)
         total += out.stat().st_size
         index[key] = {"f": name, "c": "".join(chars)}
     keep = {v["f"] for v in index.values()}
