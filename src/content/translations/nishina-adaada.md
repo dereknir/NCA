@@ -6,7 +6,7 @@ albumYear: 2026
 trackNumber: 5
 publishDate: 2026-02-18
 lyricist: ["にしな"]
-composer: ["にしな"]
+composer: ["にしな", "Yaffle"]
 arranger: ["Yaffle"]
 tags: ["J-POP", "都市", "小惡魔"]
 originalLang: ja

@@ -5,7 +5,7 @@ album: "feat."
 trackNumber: 6
 publishDate: 2025-08-04
 lyricist: ["唾奇", "にしな"]
-composer: ["唾奇", "にしな", "hokuto"]
+composer: ["hokuto"]
 tags: ["Jazz Hip-Hop", "自我", "語言遊戲", "feat", "唾奇", "hokuto", "Camellia"]
 originalLang: ja
 coverImage: "/covers/nishina/inaho.jpg"

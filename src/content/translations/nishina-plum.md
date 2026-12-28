@@ -6,7 +6,7 @@ albumYear: 2026
 trackNumber: 14
 publishDate: 2024-09-04
 lyricist: ["にしな"]
-composer: ["にしな"]
+composer: ["にしな", "Yaffle"]
 arranger: ["Yaffle"]
 tags: ["J-POP", "電音", "小惡魔"]
 originalLang: ja

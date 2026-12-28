@@ -6,7 +6,7 @@ albumYear: 2026
 trackNumber: 12
 publishDate: 2026-03-18
 lyricist: ["にしな"]
-composer: ["にしな"]
+composer: ["にしな", "KNOAK"]
 arranger: ["PARKGOLF"]
 tags: ["J-POP", "日常"]
 originalLang: ja

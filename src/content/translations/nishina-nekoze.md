@@ -6,7 +6,7 @@ albumYear: 2026
 trackNumber: 18
 publishDate: 2024-10-16
 lyricist: ["にしな"]
-composer: ["にしな"]
+composer: ["にしな", "横山裕章"]
 arranger: ["横山裕章"]
 tags: ["J-POP", "日常"]
 originalLang: ja
