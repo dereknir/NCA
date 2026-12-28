@@ -11237,64 +11237,13 @@
     "songConfirmed": true
   },
   "Luxu6lYGnEw": {
-    "songId": "nishina-in-your-eyes",
-    "anchors": [
-      {
-        "t": 0,
-        "line": 9
-      },
-      {
-        "t": 3.05,
-        "line": 10
-      },
-      {
-        "t": 4.7,
-        "line": 11
-      },
-      {
-        "t": 8.66,
-        "line": 12
-      },
-      {
-        "t": 14.96,
-        "line": 13
-      },
-      {
-        "t": 17.78,
-        "line": 14
-      },
-      {
-        "t": 20.85,
-        "line": 15
-      },
-      {
-        "t": 24.96,
-        "line": 16
-      },
-      {
-        "t": 26.99,
-        "line": 17
-      },
-      {
-        "t": 30.76,
-        "line": 18
-      },
-      {
-        "t": 37.18,
-        "line": 19
-      },
-      {
-        "t": 40.01,
-        "line": 20
-      },
-      {
-        "t": 43.13,
-        "line": 21
-      }
-    ],
+    "songId": "__live_song",
+    "anchors": [],
     "status": "done",
-    "versionType": "live",
-    "instrumental": false
+    "versionType": null,
+    "instrumental": false,
+    "appearanceName": "日々散漫 フリーライブ",
+    "liveSongId": "nishina-in-your-eyes"
   },
   "-lkgQJEW3ZQ": {
     "songId": "nishina-dress-code",
