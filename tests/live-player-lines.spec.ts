@@ -14,7 +14,7 @@ const J = (f: string) => JSON.parse(readFileSync(f, 'utf-8'));
 const all = J('src/data/full_live.json').songs as FLSong[];
 const songs = [...all.filter(s => summary(s).complete).map(s => ({ dir: 'full', s })),
   ...partialSongs(all, J('src/data/partial_live.json').songs).filter(playable).map(s => ({ dir: 'partial', s }))];
-const plans = songs.map(({ dir, s }) => ({ path: `/live/${dir}/${s.id}/`, ref: dir === 'partial', segs: planOf(s) }));
+const plans = songs.map(({ dir, s }) => ({ path: `/live/${dir}/${s.id}/`, ref: dir === 'partial', song: s, segs: planOf(s) }));
 
 // 播放器的規則: 一段的第一句, 湊不齊的歌在唱之前 1.5 秒亮 (之前是 -1), 完整 Live 從段落開頭就亮; 其他句子在唱之前 0.1 秒亮
 const ONSET = .1, LEAD_IN = 1.5, LONG_LEAD = 3;
@@ -239,6 +239,19 @@ for (const [q, how] of [['&from0', '從影片開頭播'], ['&rewind=6', '早了 
   expect(cur).toBeLessThan(x!.l);
 });
 
+// 早了 2 到 5 秒: 比播放器自己估錯的那一點點多, 又還沒多到整段不一樣。一樣要跟到真的播到的地方, 不能停在要去的那一句等它
+for (const back of [2, 3.5, 5]) test(`影片比要求的地方早了 ${back} 秒開始: 標示跟到真的播到的那一句`, async ({ page }) => {
+  const after = 1.7, at = (x: Spot) => startOf(x) - back + after;      // 開播 1.7 秒之後影片真的播到第幾秒
+  const x = spots.find(x => !isFirst(x) && at(x) > x.g.start + .5 && order(x, at(x) - .2)[0].l === order(x, at(x) + .2)[0].l && order(x, at(x))[0].l < x.l);
+  test.skip(!x, '沒有這樣的句子');
+  await open(page, `${x!.path}?mock=1&embed=1&rewind=${back}`);
+  expect(await go(page, x!.l)).toBe(x!.l);
+  await run(page, LOAD + after);
+  const [cur, t] = await onTime(page, x!);
+  expect(t, '影片真的早了').toBeLessThan(startOf(x!));
+  expect(cur, `${x!.path} 第 ${x!.l + 1} 句: 還沒唱到`).toBeLessThan(x!.l);
+});
+
 // 真的播放器要按了才載 (?mock=1 走不到那條路): 用假的 iframe_api, 照開播時可能回報的順序演。
 // ms = 載入之後幾毫秒, at = 要求的秒數; 回 [狀態, 時間], [] = 還讀不到。沒有新的回報時, 它自己最多往前估 1 秒
 const REPORTS: Record<string, string> = {
@@ -297,6 +310,29 @@ test('播放器還在回報上一次播到哪裡的時候暫停再繼續: 留在
   expect(r.seg.map(s => s.seg), `${x!.path} 第 ${x!.l + 1} 句: 段落`).toEqual([x!.n]);
   expect(seen(r.lit).filter((l, i) => i || l >= 0), '歌詞').toEqual([x!.l]);
   expect(seen(r.said), '事件').toEqual([x!.l]);
+});
+
+// 完整 Live、留席各一句: 在段落的中間, 那支影片放不出來的時候還有別的可以接 (別支短片、MV 或錄音室版)
+const broken = [false, true].flatMap(ref => {
+  for (const x of spots) {
+    if (x.ref !== ref || isFirst(x) || x.cue - x.g.start < 2) continue;
+    const next = planOf(plans.find(p => p.path === x.path)!.song, new Set([x.g.v]), x.l)[0];
+    if (next && !next.gap) return [{ x, next }];
+  }
+  return [];
+});
+test('指定的那一句, 影片放不出來: 換一支從那一句接, 不是從那一段的第一句重來', async ({ page }) => {
+  test.skip(!broken.length, '沒有這樣的句子');
+  for (const { x, next } of broken) {
+    const what = `${x.path} 第 ${x.l + 1} 句 (第 ${x.n} 段從第 ${x.g.from + 1} 句開始)`;
+    await open(page, `${x.path}?mock=1&embed=1&fail=${x.g.v}`);
+    expect(await go(page, x.l), `${what}: 一按就亮`).toBe(x.l);
+    await run(page, .3 + LOAD + .3);                        // 假播放器 0.3 秒後說放不出來
+    const r = await rec(page), now = await page.evaluate(() => { const m = (window as any).__flpMock, g = m.segs()[m.state().k]; return { from: g.from, v: g.v, heard: m.probe().find((p: any) => p.on && p.vol > 0)?.v }; });
+    expect(now, what).toEqual({ from: x.l, v: next.v, heard: next.v });
+    expect(r.seg.map(s => s.seg), `${what}: 前面唱過的留成一段, 接手的是下一段`).toEqual([x.n, x.n + 1]);
+    expect([...seen(r.lit), ...seen(r.said)].filter(l => l >= 0 && l < x.l), `${what}: 沒有亮到前面的句子`).toEqual([]);
+  }
 });
 
 const long = spots.filter(x => isFirst(x) && x.l > 0 && x.lead > LONG_LEAD);
