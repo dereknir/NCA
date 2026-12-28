@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { hallRows } from '../src/lib/liveHall';
 
 // 效能預算: 每頁實際傳輸的 JS / 字型 / 總量 (KB) + CLS。
 // 只算本站 (127.0.0.1) 的請求, 外部網域 (Google Fonts、YouTube 縮圖…) 直接擋掉不算。
@@ -27,6 +28,10 @@ const TARGET_OTHER: Limits = { js: 35, font: 680, total: 800, cls: 0.05 };
 const TARGET_LYRIC: Limits = { js: 35, font: 1050, total: 1200, cls: 0.05 };
 
 const budget = (path: string, hard: Limits, target = TARGET_OTHER): Budget => ({ path, hard, target });
+/** 上面那一套寫成算式: 從量到的現況 (KB) 算 hard — JS 多留 5, 字型和總量 × 1.12 再進位到 10, CLS 就是目標 */
+const measured = (js: number, font: number, total: number): Limits => ({ js: Math.floor(js + 5), font: Math.ceil(font * 1.12 / 10) * 10, total: Math.ceil(total * 1.12 / 10) * 10, cls: 0.05 });
+/** 留席裡能播的第一首 (歌湊齊了會搬到完整 Live, 所以不寫死哪一首) */
+const held = hallRows().partial.find(r => r.playable);
 
 // 單位 KB。行尾 = 2026-11 現況 (桌機 / 手機取大的): js / font / total / cls
 export const BUDGETS: Record<string, Budget> = {
@@ -39,9 +44,16 @@ export const BUDGETS: Record<string, Budget> = {
   'song-mashiro': budget('/translations/nishina-mashiro/', { js: 37,  font: 440,  total: 605, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 755 / 890 / 0 → N74 像素字每頁小檔後 392 / 538 → 票根 (第二個按了才載的模組) 讓共用的預載小工具獨立成一支, 多一個請求: 35.4
   // 12/12 雷達加了縮放、資訊卡連結、展開的大雷達: JS 13.1 → 17.6 (雷達那支 4.6 → 9.3), 上限照「現況 + ~5」從 18 調到 23; 字型 / 總量 227 / 293
   live: budget('/live/',                         { js: 23,  font: 250,  total: 320,  cls: 0.05 }), // 13.1 / 557 / 610 / 0 → N74 像素字每頁小檔後 221 / 280
-  // 播放頁是一間音樂廳: 開頁載房子、台口、開演前的觀眾和椅子 (電腦 42 KB、手機 17 KB) 和廳的程式 (燈、幕、觀眾席, 11 KB);
-  // 舞台、亮起來的燈、其他光線下的觀眾按了播放才載 (完整 Live 最多 333 KB、留席 243 KB), 不算在開頁。改之前 24.3 / 211 / 295
-  'live-full': budget('/live/full/nishina-1999/',       { js: 40,  font: 240,  total: 400,  cls: 0.05 }), // 20.6 / 591 / 657 / 0 → N74 像素字每頁小檔後 261 / 330 (N69 YouTube 播放器按了才載: 外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋) → 加了票根按鈕的程式 + 預載小工具: 25.1 (票的繪圖跟 QR 按了才載, 不算在開頁) → 音樂廳 35.2 / 211 / 352
+  // 音樂廳: 完整 Live 和留席的清單頁、播放頁。四種頁面的上限都用 measured() 從量到的數字算 (2026-12-28, 電腦和手機取大的)。
+  //   清單頁  開頁載舞台、地板和前幾排的人 (電腦 101 KB、手機 70 KB), 其他排捲到附近才載; 字型裡 148 KB 是說明那一句用的粉圓第 0 片,
+  //           歌詞的字指到座位才抓, 不算在開頁。改成廳之前是一張清單: 8.8 / 185 / 272
+  //   播放頁  開頁載房子、台口、開演前的觀眾和椅子 (電腦 42 KB、手機 17 KB) 和廳的程式; 舞台、亮起來的燈、其他光線下的觀眾按了播放才載。
+  //           YouTube 播放器也是按了才載 (外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋)。改成廳之前 23.3 / 211 / 294;
+  //           頁首那一句說明只留給讀螢幕的人之後不再為它抓粉圓, 字型從 211 降到 63。28 首的總量在 191~210 之間, 留席填的是最重的那一首
+  'hall-full': budget('/live/full/',               measured(14.8, 197.5, 367.8)),
+  'hall-partial': budget('/live/partial/',         measured(14.8, 197.5, 367.8)),
+  'live-full': budget('/live/full/nishina-1999/',  measured(35.5, 62.7, 203.4)),
+  ...(held ? { 'live-partial': budget(held.href,   measured(33.7, 70.0, 210.3)) } : {}),
   setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 320,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286
   about: budget('/about/',                        { js: 18,  font: 250,  total: 315,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258 → 改成「關於本站」後 13 / 224 / 281
   how: budget('/about/how-nca-works/',          { js: 19,  font: 320,  total: 510,  cls: 0.05 }), // 14 / 282 / 451 / 0 (流程圖與標注工具截圖都在這頁)
@@ -62,10 +74,6 @@ export const BUDGETS: Record<string, Budget> = {
   timeline: budget('/live/timeline/',              { js: 16,  font: 255,  total: 320,  cls: 0.05 }), // 10.9 / 539 / 588 / 0.002 → N74 像素字每頁小檔後 227 / 284
   concerts: budget('/live/concerts/',              { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 539 / 581 / 0.014 → N74 像素字每頁小檔後 213 / 264
   footprint: budget('/live/footprint/',            { js: 16,  font: 255,  total: 335,  cls: 0.05 }), // 10.9 / 539 / 602 / 0.001 → N74 像素字每頁小檔後 224 / 297
-  // 完整 Live、留席的清單頁是一間音樂廳: 開頁載舞台、地板和前幾排的人 (電腦 75 KB、手機 43 KB), 其他排捲到附近才載 (捲完再多 57~87 KB); 座位的程式 5.8 KB。
-  // 改之前是一張清單: 8.8 / 185 / 272。字型裡 148 KB 是粉圓第 0 片 (說明那一句用的, 本來就有), 歌詞的字指到座位才抓 (104 KB), 不算在開頁
-  'hall-full': budget('/live/full/',               { js: 20,  font: 230,  total: 420,  cls: 0.05 }), // 14.7 / 197 / 369 / 0
-  'hall-partial': budget('/live/partial/',         { js: 20,  font: 230,  total: 420,  cls: 0.05 }), // 14.7 / 197 / 369 / 0
   // 12/18 換成小物ガチャ: 卡面不再用 canvas 畫字, 像素字改切這頁自己的小檔 (689 → 42); 收藏冊縮圖一張 atlas 186 KB 算在 other。
   // 轉盤 (每個小物一張) 抽到才載, 不算在開頁
   // 12/21 小物 164 → 185 個: atlas 每多一個小物約 +1.4 KB, 總量上限照現況 × 1.12 放寬到 395
