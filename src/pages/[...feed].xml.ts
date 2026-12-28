@@ -8,6 +8,7 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 import dates from '../data/translation_dates.json';
+import { SITE_CONFIG } from '../config';
 
 type Item = { title: string; link: string; date: Date; desc: string; cat: string };
 
@@ -25,8 +26,8 @@ async function translations(site: URL): Promise<Item[]> {
 }
 
 const FEEDS: Record<string, { title: string; desc: string; page: string; get: (site: URL) => Promise<Item[]> }> = {
-  rss: { title: "derekkk", desc: 'にしな 的歌詞中文翻譯', page: '/', get: translations },
-  'translations/rss': { title: 'derekkk · 日文歌翻譯', desc: 'にしな 的歌詞中文翻譯, 翻好一首就有一則', page: '/translations/', get: translations },
+  rss: { title: SITE_CONFIG.title, desc: 'にしな 的歌詞中文翻譯', page: '/', get: translations },
+  'translations/rss': { title: `${SITE_CONFIG.title} · 日文歌翻譯`, desc: 'にしな 的歌詞中文翻譯, 翻好一首就有一則', page: '/translations/', get: translations },
 };
 
 export const getStaticPaths: GetStaticPaths = () => import.meta.env.SITE ? Object.keys(FEEDS).map(feed => ({ params: { feed } })) : [];
