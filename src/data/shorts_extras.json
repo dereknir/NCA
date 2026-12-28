@@ -1,11 +1,11 @@
 {
   "meta": {
-    "total": 163,
+    "total": 164,
     "by_category": {
       "daily": 5,
       "cover": 5,
       "promo": 63,
-      "live_song": 54,
+      "live_song": 55,
       "mc": 10,
       "travel": 9,
       "yearly": 6,
@@ -768,7 +768,7 @@
     "live_song": {
       "displayName": "出演演唱",
       "emoji": "🎸",
-      "count": 54,
+      "count": 55,
       "shorts": [
         {
           "videoId": "w4JjAipFj1k",
@@ -886,6 +886,19 @@
           "appearanceName": "VIVA LA ROCK 2025",
           "songId": null,
           "songTitle": null
+        },
+        {
+          "videoId": "Luxu6lYGnEw",
+          "title": "にしな 日々散漫 フリーライブ",
+          "url": "https://www.youtube.com/shorts/Luxu6lYGnEw",
+          "thumbnail": "https://i.ytimg.com/vi/Luxu6lYGnEw/hqdefault.jpg",
+          "viewCount": 0,
+          "versionType": null,
+          "instrumental": false,
+          "anchors": [],
+          "appearanceName": "日々散漫 フリーライブ",
+          "songId": "nishina-in-your-eyes",
+          "songTitle": "in your eyes"
         },
         {
           "videoId": "43GGFCnMi24",

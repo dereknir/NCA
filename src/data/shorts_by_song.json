@@ -1,7 +1,7 @@
 {
   "meta": {
     "song_count": 46,
-    "short_count": 1218,
+    "short_count": 1217,
     "skipped": {
       "pending": 1,
       "auto": 0,
@@ -41809,141 +41809,6 @@
         ]
       }
     ],
-    "nishina-in-your-eyes": [
-      {
-        "videoId": "Luxu6lYGnEw",
-        "title": "にしな 日々散漫 フリーライブ",
-        "url": "https://www.youtube.com/shorts/Luxu6lYGnEw",
-        "thumbnail": "https://i.ytimg.com/vi/Luxu6lYGnEw/hqdefault.jpg",
-        "viewCount": 0,
-        "versionType": "live",
-        "instrumental": false,
-        "anchors": [
-          {
-            "t": 0,
-            "line": 9
-          },
-          {
-            "t": 3.05,
-            "line": 10
-          },
-          {
-            "t": 4.7,
-            "line": 11
-          },
-          {
-            "t": 8.66,
-            "line": 12
-          },
-          {
-            "t": 14.96,
-            "line": 13
-          },
-          {
-            "t": 17.78,
-            "line": 14
-          },
-          {
-            "t": 20.85,
-            "line": 15
-          },
-          {
-            "t": 24.96,
-            "line": 16
-          },
-          {
-            "t": 26.99,
-            "line": 17
-          },
-          {
-            "t": 30.76,
-            "line": 18
-          },
-          {
-            "t": 37.18,
-            "line": 19
-          },
-          {
-            "t": 40.01,
-            "line": 20
-          },
-          {
-            "t": 43.13,
-            "line": 21
-          }
-        ]
-      },
-      {
-        "videoId": "Wpe6mgtQAX4",
-        "title": "大人ぶった二人で smokey time",
-        "url": "https://www.youtube.com/shorts/Wpe6mgtQAX4",
-        "thumbnail": "https://i.ytimg.com/vi/Wpe6mgtQAX4/hqdefault.jpg",
-        "viewCount": 0,
-        "versionType": "live",
-        "instrumental": false,
-        "anchors": [
-          {
-            "t": 0.4,
-            "line": 53
-          },
-          {
-            "t": 2.26,
-            "line": 54
-          },
-          {
-            "t": 6.01,
-            "line": 55
-          },
-          {
-            "t": 12.6,
-            "line": 56
-          },
-          {
-            "t": 15.16,
-            "line": 57
-          },
-          {
-            "t": 18.63,
-            "line": 58
-          }
-        ]
-      },
-      {
-        "videoId": "v6mb-SV_crM",
-        "title": "お願いどうかこのまま",
-        "url": "https://www.youtube.com/shorts/v6mb-SV_crM",
-        "thumbnail": "https://i.ytimg.com/vi/v6mb-SV_crM/hqdefault.jpg",
-        "viewCount": 0,
-        "versionType": "live",
-        "instrumental": false,
-        "anchors": [
-          {
-            "t": 0,
-            "line": 29
-          },
-          {
-            "t": 2.22,
-            "line": 30
-          },
-          {
-            "t": 5.93,
-            "line": 31
-          },
-          {
-            "t": 12.25,
-            "line": 32
-          },
-          {
-            "t": 15.1,
-            "line": 33
-          },
-          {
-            "t": 18.38,
-            "line": 34
-          }
-        ]
-      }
-    ],
     "nishina-twinkle-little-star": [
       {
         "videoId": "qCXlJ1M99eU",
@@ -42468,6 +42333,78 @@
           {
             "t": 20.91,
             "line": 30
+          }
+        ]
+      }
+    ],
+    "nishina-in-your-eyes": [
+      {
+        "videoId": "Wpe6mgtQAX4",
+        "title": "大人ぶった二人で smokey time",
+        "url": "https://www.youtube.com/shorts/Wpe6mgtQAX4",
+        "thumbnail": "https://i.ytimg.com/vi/Wpe6mgtQAX4/hqdefault.jpg",
+        "viewCount": 0,
+        "versionType": "live",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0.4,
+            "line": 53
+          },
+          {
+            "t": 2.26,
+            "line": 54
+          },
+          {
+            "t": 6.01,
+            "line": 55
+          },
+          {
+            "t": 12.6,
+            "line": 56
+          },
+          {
+            "t": 15.16,
+            "line": 57
+          },
+          {
+            "t": 18.63,
+            "line": 58
+          }
+        ]
+      },
+      {
+        "videoId": "v6mb-SV_crM",
+        "title": "お願いどうかこのまま",
+        "url": "https://www.youtube.com/shorts/v6mb-SV_crM",
+        "thumbnail": "https://i.ytimg.com/vi/v6mb-SV_crM/hqdefault.jpg",
+        "viewCount": 0,
+        "versionType": "live",
+        "instrumental": false,
+        "anchors": [
+          {
+            "t": 0,
+            "line": 29
+          },
+          {
+            "t": 2.22,
+            "line": 30
+          },
+          {
+            "t": 5.93,
+            "line": 31
+          },
+          {
+            "t": 12.25,
+            "line": 32
+          },
+          {
+            "t": 15.1,
+            "line": 33
+          },
+          {
+            "t": 18.38,
+            "line": 34
           }
         ]
       }
