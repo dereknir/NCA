@@ -751,6 +751,39 @@ test('影片自己帶的前奏、間奏: 播了 3 秒還沒唱才轉背光, 暫�
   expect(await look(page), '唱完: 燈亮回來, 大家拍手').toMatchObject({ rest: false, light: 'live' });
 });
 
+test('網路慢, 背光的時候點時間軸跳到 MV 或錄音室版: 等影片的時候還是背光, 出聲才全關, 中間台上的燈不亮', async ({ page }) => {
+  const dim = (g: Seg) => g.live && (g.fill ? long(g) >= LONG + 2 : intro(g) >= REST + DROP + 2), r = most(full.filter(r => segs(r).some(dim) && others(r)), others);
+  test.skip(!r, '沒有這樣的歌');
+  const S = segs(r!), from = S.find(dim)!, SLOW = 2.5, seg = (g: Seg) => page.evaluate(i => document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.click(), g.i);
+  await open(page, r!, { q: `&load=${SLOW * 1000}` });
+  await play(page, S.find(g => g.live && !g.fill)!.to);
+  await until(page, '幕落完', s => s.curtain === 'open', 60, .1);
+  for (const to of S.filter(g => !g.live && !g.fill).slice(0, 2)) {
+    await seg(from);
+    await until(page, '背光', s => s.seg === from.i && s.rest, SLOW + REST + DROP + 2);
+    await run(page, .5);
+    await expect.poll(() => layers(page), '背光').toEqual({ '.hl-live': 0, '.hl-back': 1, '.hl-rig.on': 0 });
+    const dark = (await house(page)).mean;
+    await page.evaluate(() => {                            // 之後燈和背光每換一次記一筆
+      const w = window as any, root = document.querySelector<HTMLElement>('[data-flp]')!; w.__turn = []; w.__eye?.disconnect();
+      (w.__eye = new MutationObserver(() => w.__turn.push([root.dataset.light, root.hasAttribute('data-rest')].join(' ')))).observe(root, { attributeFilter: ['data-light', 'data-rest'] });
+    });
+    await seg(to);
+    for (let s = 0; s < SLOW - .2; s += .2) {
+      await run(page, .2);
+      const now = await look(page), { mean } = await house(page), at = `點下去 ${(s + .2).toFixed(1)} 秒, 還沒出聲`;
+      expect(now, at).toMatchObject({ seg: to.i, light: 'live', rest: true });
+      expect(mean, `${at}: 客席 ${dark} → ${mean}`).toBeLessThan(dark * 1.1);
+    }
+    expect(await layers(page), '快要出聲').toEqual({ '.hl-live': 0, '.hl-back': 1, '.hl-rig.on': 0 });
+    expect((await look(page)).line, '播放器已經報了那一段的第一句').toBe(to.from);
+    await until(page, '出聲', s => s.light === 'studio', SLOW + 2);
+    expect(await look(page)).toMatchObject({ rest: false, light: 'studio', seg: to.i });
+    await expect.poll(() => layers(page), '出聲以後').toEqual({ '.hl-live': 0, '.hl-back': 0, '.hl-rig.on': 0 });
+    expect(once(await page.evaluate(() => (window as any).__turn as string[])), '只換一次: 背光直接到全暗').toEqual(['studio false']);
+  }
+});
+
 test('MV、錄音室版的前奏間奏, 還有留席: 舞台不轉背光', async ({ page, isMobile }) => {
   test.skip(!!isMobile, '跟版面無關');
   const r = full.find(r => segs(r).some((g, k, a) => k && g.fill && !g.live && long(g) >= LONG && a.slice(0, k).some(x => x.live)));

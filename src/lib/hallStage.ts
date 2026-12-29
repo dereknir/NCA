@@ -1,10 +1,11 @@
 /**
  * 播放頁的廳 (HallStage.astro) — 聽播放器的事件, 決定幕、燈、觀眾現在是什麼樣子。播放器不知道有廳: 這裡壞了照樣能聽。
  *
- * 樣子都是當場算的 (按了播放之後第幾秒、唱到第幾句、正在播的那一段是不是現場), 不靠上一刻留下來的東西:
- * 暫停、跳段、縮放視窗、切走分頁再回來, 重算一次就是對的。
+ * 樣子都是當場算的 (按了播放之後第幾秒、唱到第幾句、正在播的那一段是不是現場), 暫停、跳段、縮放視窗、切走分頁再回來, 重算一次就是對的。
+ * 只有背光會看上一刻: 轉過去以後就留著, 到唱歌詞才亮回來, 換到另一段沒有歌詞的音樂不會先亮一下; 所以同一段短的尾奏, 從唱歌的地方播過來是亮的, 從背光的間奏跳過來還是背光。
  *   燈: 正在播現場, 舞台的燈就亮; MV 和錄音室版, 舞台的燈全關, 只剩影片的光
- *       完整 Live 的現場播到沒有歌詞的音樂 (前奏、間奏、尾奏), 舞台轉成背光: 台上的燈關掉, 只剩後面幾圈光, 樂手是剪影; 一唱歌詞就亮回來
+ *       完整 Live 的現場播到沒有歌詞的音樂 (前奏、間奏、尾奏), 舞台轉成背光: 台上的燈關掉, 只剩後面幾圈光, 樂手是剪影; 一唱歌詞就亮回來。
+ *       從背光跳到 MV 或錄音室版, 等影片的時候還是背光, 出聲才全關: 中間不亮
  *   幕: 完整 Live 在第一段現場出聲的那一刻落下, 之後一直開著; 留席從頭到尾掛著, 播現場的時候樂手的影子映在幕上
  *       完整 Live 開演前幕後就打著光, 樂手的影子映在幕上: 客席的燈還亮著的時候淡一點, 客席一暗就最清楚 (照真的順序: 客席先暗, 影子在幕上, 出聲才落幕);
  *       開頭是 MV 或錄音室版的歌, 影片一出聲幕後的燈就關掉, 等現場
@@ -106,8 +107,9 @@ export function mountHall(root: HTMLElement) {
       if (want === 'dim' && !D.mixed) dusk(); if (step((t - L.since) / FADE) >= .5) L.from = L.to; L.to = want; L.since = t; root.dataset.light = want;
     }
     if (L.to === 'live' && S.on === 'live' && S.tLive < 0 && S.end < 0) { S.tLive = t; S.back = BACK[L.from]; reach(); if (!tip.hidden) showTip(point); }      // 大家要站起來了: 按鈕跟著變高, 浮著的那一句往上讓
-    // 沒有歌詞的音樂: 幕落完才算; 轉過去以後一直到唱歌詞 (或換成不是現場的、唱完) 才亮回來, 中間換段不閃
-    const lull = D.complete && L.to === 'live' && S.on === 'live' && S.line < 0 && S.end < 0 && S.tLive >= 0 && (still.matches || t - S.tLive > DROP_TIME);
+    // 沒有歌詞的音樂: 幕落完才算; 轉過去以後一直到唱歌詞 (或換成不是現場的、唱完) 才亮回來, 中間換段不閃。
+    // 排到的下一段不是現場、還沒出聲 (next): 播放器先報了它的第一句, 可是還沒開始唱, 背光留著
+    const lull = D.complete && L.to === 'live' && S.on === 'live' && (S.line < 0 || next === 'studio') && S.end < 0 && S.tLive >= 0 && (still.matches || t - S.tLive > DROP_TIME);
     const rest = lull && (S.rest || (S.heard && (S.fill ? S.len >= LONG : S.quiet >= REST)));
     if (rest !== S.rest) { S.rest = rest; B.since = t; root.toggleAttribute('data-rest', rest); }
   }
