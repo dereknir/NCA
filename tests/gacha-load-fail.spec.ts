@@ -972,6 +972,67 @@ for (const [what, code] of BAD) {
   });
 }
 
+// 已經開著這一頁, 在同一個分頁的網址列貼上引繼的網址: 只有 # 後面變, 瀏覽器不會重新載入
+test('已經開著扭蛋頁, 同一個分頁貼上帶引繼碼的網址: 一樣把碼拿掉、問要不要還原; 再貼一次再問一次', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { objects: all } = await objects(page);
+  const mine = { v: 1, own: { [all[1].id]: 1 }, coins: 2, stock: 1, day: today() };
+  await seed(page, mine);
+  await page.goto(PAGE);
+  await loaded(page);
+  await page.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
+  const code = codeOf({ o: '101', c: 5, s: 4, d: today() });
+
+  await page.goto(`${PAGE}#${code}`);
+  await expect(page.locator('#arriveDlg')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same)).toBe(true);     // 沒有重新載入
+  expect(new URL(page.url()).hash).toBe('');
+  await expect(page.locator('#arriveSum dd')).toHaveText([`小物 2 / ${all.length}　撥片 5`, `小物 1 / ${all.length}　撥片 2`]);
+  await expect(page.locator('#arriveNo')).toBeFocused();
+  await page.locator('#arriveNo').click();
+  expect(await saved(page)).toEqual(mine);
+
+  await page.goto(`${PAGE}#NCA1.亂打`);
+  await expect(page.locator('#arriveMsg')).toHaveText('無法讀取網址中的引繼碼。');
+  expect(new URL(page.url()).hash).toBe('');
+  // 還沒關掉就再貼一次: 換成新的這一串
+  await page.goto(`${PAGE}#${code}`);
+  await expect(page.locator('#arriveMsg')).toHaveText('以引繼碼的紀錄還原，將覆蓋這個瀏覽器目前的紀錄。');
+  await expect(page.locator('#arriveOk')).toBeVisible();
+  await expect(page.locator('#arriveNo')).toBeFocused();
+  await page.locator('#arriveOk').click();
+  await expect(page.locator('#arriveMsg')).toHaveText('已還原。');
+  expect(await saved(page)).toEqual({ v: 1, own: { [all[0].id]: 1, [all[2].id]: 1 }, coins: 5, stock: 4, day: today() });
+  await expect(page.locator('#bookCount')).toHaveText(/^2 \/ /);
+  expect(errors).toEqual([]);
+});
+
+test('同一個分頁貼上帶引繼碼的網址時別的彈窗開著: 先關掉, 畫面上只有一個彈窗', async ({ page }) => {
+  await page.goto(PAGE);
+  await loaded(page);
+  await openTransfer(page);
+  await page.goto(`${PAGE}#${codeOf({ o: '1', c: 0, s: 3, d: today() })}`);
+  await expect(page.locator('#arriveDlg')).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+});
+
+test('資料還沒載好就在同一個分頁貼上帶引繼碼的網址: 碼先拿掉, 載好之後問一次', async ({ page }) => {
+  const { objects: all } = await objects(page);
+  let release = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  await page.route(DATA, async (r) => { await gate; await r.continue(); });
+  await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${PAGE}#${codeOf({ o: '1', c: 0, s: 3, d: today() })}`, { waitUntil: 'commit' });
+  await expect.poll(() => new URL(page.url()).hash).toBe('');
+  await expect(page.locator('#arriveDlg')).toBeHidden();
+  release();
+  await expect(page.locator('#arriveDlg')).toBeVisible();
+  await page.locator('#arriveOk').click();
+  await page.locator('#arriveNo').click();
+  await expect(page.locator('#arriveDlg')).toBeHidden();
+  expect((await saved(page)).own).toEqual({ [all[0].id]: 1 });
+});
+
 test('網址 # 後面不是引繼碼的: 不問、不動網址', async ({ page }) => {
   await page.goto(`${PAGE}#book`);
   await loaded(page);

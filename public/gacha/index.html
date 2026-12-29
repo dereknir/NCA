@@ -4,9 +4,16 @@
 <meta charset="UTF-8">
 <script>
 // 引繼的網址把引繼碼帶在 # 後面 (# 後面的字瀏覽器不會送出去)。一進頁先收起來、把網址裡的碼拿掉:
-// 後面才載入的程式 (流量統計) 看不到, 重新整理、複製網址也不會再帶著。要不要還原等資料載好再問 (下面的「引繼」)
-var gachaArrived = /^#NCA1\./.test(location.hash) ? location.hash.slice(1, 4098) : '';
-if (gachaArrived) history.replaceState(history.state, '', location.pathname + location.search);
+// 後面才載入的程式 (流量統計) 看不到, 重新整理、複製網址也不會再帶著。要不要還原等資料載好再問 (下面的「引繼」)。
+// 已經開著這一頁、在同一個分頁貼上引繼的網址時只有 # 後面變, 瀏覽器不會重新載入: 收到 hashchange 再收一次
+var gachaArrived = '';
+function takeArrived() {
+  if (!/^#NCA1\./.test(location.hash)) return;
+  gachaArrived = location.hash.slice(1, 4098);
+  history.replaceState(history.state, '', location.pathname + location.search);
+}
+takeArrived();
+addEventListener('hashchange', takeArrived);
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
@@ -809,9 +816,9 @@ $('xferLoad').onclick = () => {
 };
 $('xferCode').addEventListener('input', () => { armed = false; });
 
-// 從引繼的網址進來 (碼在 <head> 就收起來了, 網址已經是乾淨的): 資料載好之後問一次要不要還原。
+// 從引繼的網址進來、或在同一個分頁貼上引繼的網址 (碼在 <head> 就收起來了, 網址已經是乾淨的): 資料載好之後問一次要不要還原。
 // 讀不出來的碼只說一句, 什麼都不動。畫面上只放從碼算出來的數字, 碼本身的字不放上去
-let arrived = window.gachaArrived || '', asked = null;   // asked: 正在問的那串碼解出來的紀錄
+let asked = null;   // 正在問的那串碼解出來的紀錄
 function fillArrive() {
   const sum = $('arriveSum'); sum.textContent = '';
   if (!asked) return;
@@ -824,7 +831,7 @@ function fillArrive() {
   row('引繼碼的紀錄', asked); row('目前的紀錄', state);
 }
 function askRestore() {
-  const code = arrived; arrived = '';
+  const code = window.gachaArrived; window.gachaArrived = '';
   if (!code) return;
   let next = null;
   try { next = decode(code); } catch {}
@@ -837,8 +844,11 @@ function askRestore() {
     $('arriveMsg').textContent = '已還原。';
     $('arriveOk').hidden = true; $('arriveNo').textContent = '關閉'; $('arriveNo').focus();
   };
-  $('arriveDlg').showModal();
+  for (const id of ['itemDlg', 'pickDlg', 'xferDlg']) $(id).close();   // 一次只開一個彈窗
+  if (!$('arriveDlg').open) $('arriveDlg').showModal();
+  $('arriveNo').focus();
 }
+addEventListener('hashchange', () => { if (state) askRestore(); });   // 資料還沒載好就等載好再問 (boot)
 
 /* ---------- 標題區的星空 ---------- */
 // 星空是站殼在載入時照標題區當時的大小畫的 (一行的標題區一格 2px), 之後只會跟著拉伸。
