@@ -31,7 +31,8 @@ full_live_cues.py — 完整 Live 的歌詞時間: 每一句實際開口的秒�
   keep: [[前一句, 這一段的切入點, 前一句唱到幾秒], …]   切入點跟現在的排法對不上的 fullLive.ts 不採用
 
 人聲軌跟 full_live_vocals.py 共用快取 (nca-vocal-cache); 對齊的結果也放在那裡 (cues/), 重跑不用再對一次。
-預設只用本機有的音檔, 沒有的影片印出來、那幾句不寫 (--fetch 才下載)。環境跟 full_live_vocals.py 同一個:
+預設只用本機有的音檔 (--fetch 才下載)。缺音檔的段落不重算, 檔案裡原有的句子和 keep 照留, 沒有的不寫;
+原版缺音檔的話整首都少一條路, 判斷會跟著變, 所以那一首全部照留。一句都沒量到就不寫檔, 結束代碼 1。環境跟 full_live_vocals.py 同一個:
     .venv-vocals/Scripts/python -X utf8 scripts/full_live_cues.py [--songs nishina-u-plus,...] [--force] [--fetch]
     python scripts/build_full_live.py
 """
@@ -355,8 +356,8 @@ def kept(prev, pm, nx, nm, first_on):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--songs', default='', help='只量這幾首 (逗號分隔歌曲 id)')
-    ap.add_argument('--force', action='store_true', help='對齊的結果不用快取裡的, 重量')
-    ap.add_argument('--fetch', action='store_true', help='本機沒有的音檔就下載 (預設不下載, 那幾句不寫)')
+    ap.add_argument('--force', action='store_true', help='對齊的結果不用快取裡的, 重量 (缺音檔的還是用快取裡的)')
+    ap.add_argument('--fetch', action='store_true', help='本機沒有的音檔就下載 (預設不下載, 那幾句照留檔案裡原有的)')
     ap.add_argument('--audio-dir', default=str(V.AA.DEFAULT_AUDIO))
     args = ap.parse_args()
     audio_dir = Path(args.audio_dir)
@@ -364,17 +365,19 @@ def main():
     smap = json.loads(STUDIO_MAP.read_text(encoding='utf-8'))
     data = json.loads(OUT.read_text(encoding='utf-8')).get('songs', {}) if OUT.exists() else {}
     RAW.mkdir(parents=True, exist_ok=True)
-    missing, total, wrote = [], 0, 0
+    missing, total, wrote, measured = [], 0, 0, 0
     for s in plan_songs(only):
         sid, segs, lines = s['id'], s['segs'], s['lines']
         rawf = RAW / f'{sid}.json'
-        raw = json.loads(rawf.read_text(encoding='utf-8')) if rawf.exists() and not args.force else {}
+        raw = json.loads(rawf.read_text(encoding='utf-8')) if rawf.exists() else {}
+        again = set(raw) if args.force else set()            # 要重量的; 沒有音檔的量不了, 留著快取裡的
 
         def cached(key, fn):
-            if key not in raw:
+            if key not in raw or key in again:
+                again.discard(key)
                 m = fn()
                 if m is None:
-                    return None
+                    return raw.get(key)
                 raw[key] = m
                 rawf.write_text(json.dumps(raw, ensure_ascii=False), encoding='utf-8')
             return raw[key]
@@ -401,13 +404,21 @@ def main():
             if m is None and f'{sid} {v}' not in missing:
                 missing.append(f'{sid} {v}')
             M.append(m)
+        old = data.get(sid, {})                              # 檔案裡原有的: 缺音檔的段落照留
+        whole = [m is not None and not (d and ref_m is None) for m in M]
         res, why, first = {}, {}, {}
-        for g, m in zip(segs, M):
+        for g, m, ok in zip(segs, M, whole):
+            had = {o[0]: o for o in old.get(g['v'], {}).get('on', [])}
             for l, cue in g['cues']:
                 total += 1
-                a = am.get(g['v'], {}).get(l)
-                b = studio.at(g['v'], l, cue) if studio else None
-                t, w = pick(m, l, cue, a, b)
+                if ok:
+                    a = am.get(g['v'], {}).get(l)
+                    b = studio.at(g['v'], l, cue) if studio else None
+                    t, w = pick(m, l, cue, a, b)
+                    measured += t is not None
+                else:
+                    _, t, a = had.get(l, (l, None, None))    # 標註也照原有的: 之後改過的話 build_full_live.py 才認得出來
+                    w = '缺音檔, 沒量' if t is None else '缺音檔, 照留原有的'
                 no = barred(sid, g['v'], l, lines[l])
                 if t is not None and no:
                     print(f"[cues] {sid} {g['v']} 第 {l + 1} 句不寫 ({no}): {round(t, 2)}, 照舊 {cue}", flush=True)
@@ -420,7 +431,10 @@ def main():
                     first[id(g)] = t if t is not None else cue   # 量不到: 用網站的時間封頂, 不把那一句自己的歌聲算成尾巴
         for i in range(1, len(segs)):
             p, g = segs[i - 1], segs[i]
-            u = kept(p, M[i - 1], g, M[i], first.get(id(g)))
+            if whole[i - 1] and whole[i]:
+                u = kept(p, M[i - 1], g, M[i], first.get(id(g)))
+            else:
+                u = next((x[2] for x in old.get(g['v'], {}).get('keep', []) if x[0] == p['to'] and abs(x[1] - g['start']) <= 0.05), None)
             if u is not None:
                 res.setdefault(g['v'], {}).setdefault('keep', []).append([p['to'], g['start'], u])
         for x in res.values():
@@ -429,12 +443,16 @@ def main():
         n_on = sum(len(x.get('on', [])) for x in res.values())
         n_keep = sum(len(x.get('keep', [])) for x in res.values())
         print(f"[cues] {sid}: {n_on}/{sum(len(g['cues']) for g in segs)} 句, 換手留著 {n_keep} 處  {why}", flush=True)
-    OUT.write_text(json.dumps({'_doc': DOC, 'songs': {k: data[k] for k in sorted(data)}}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    print(f'[cues] 寫了 {wrote}/{total} 句 → {OUT.relative_to(ROOT)}', flush=True)
     for x in missing:
         print(f'[cues] 沒有音檔, 沒量: {x}', flush=True)
+    if not measured:
+        print(f'[cues] 一句都沒量到, 不寫檔: {OUT.name} 維持原樣', flush=True)
+        return 1
+    OUT.write_text(json.dumps({'_doc': DOC, 'songs': {k: data[k] for k in sorted(data)}}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    print(f'[cues] 寫了 {wrote}/{total} 句 → {OUT.name}', flush=True)
+    return 0
 
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    main()
+    sys.exit(main())
