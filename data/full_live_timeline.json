@@ -104,15 +104,15 @@
       "src": {"HY-__dxa0B4": {"title": "春一番【Official Video】", "type": "mv", "dur": 215}}
     },
     "nishina-heavy-smoke": {
-      "base": [["BsP49LMUV1o",0,2],["LJD5uIE8ZVw",3,13],["fTqOzhiUQ9A",14,19],["DwosH0yJrwY",20,26],["GlvsnECD22A",27,34],["b4eP4Nb0Hww",35,39]],
+      "base": [["BsP49LMUV1o",0,2],["LJD5uIE8ZVw",3,13],["fTqOzhiUQ9A",14,19],["DwosH0yJrwY",20,26],["GlvsnECD22A",27,38],["b4eP4Nb0Hww",39,39]],
       "segs": [
         {"v":"b4eP4Nb0Hww","s":719.52,"e":734.38,"f":"intro"},
         {"v":"BsP49LMUV1o","s":0.01,"e":19.83,"b":[0,0],"x":0.03},
         {"v":"LJD5uIE8ZVw","s":2432.99,"e":2508.2,"b":[1,1],"x":0.06},
         {"v":"fTqOzhiUQ9A","s":0.0,"e":34.52,"b":[2,2],"x":0.03},
         {"v":"DwosH0yJrwY","s":6.69,"e":54.55,"b":[3,3],"x":0.03},
-        {"v":"GlvsnECD22A","s":0.0,"e":34.41,"b":[4,4],"x":0.03},
-        {"v":"b4eP4Nb0Hww","s":949.07,"e":1009.26,"b":[5,5],"x":0.06}
+        {"v":"GlvsnECD22A","s":0.0,"e":54.93,"b":[4,4],"x":0.03},
+        {"v":"b4eP4Nb0Hww","s":969.86,"e":1009.26,"b":[5,5],"x":0.06}
       ]
     },
     "nishina-its-a-piece-of-cake": {
@@ -238,12 +238,12 @@
       ]
     },
     "nishina-yoru-ni-natte": {
-      "base": [["LJD5uIE8ZVw",0,3],["h9B3F3xmueg",4,5],["1MpNajQLAYQ",6,9],["LJD5uIE8ZVw",10,14],["qNIa5saS7Nw",15,20],["aoRTDbJTG28",21,24],["bTgjvzFSkCU",25,28]],
+      "base": [["LJD5uIE8ZVw",0,3],["h9B3F3xmueg",4,5],["8KNH29nOw7k",6,10],["LJD5uIE8ZVw",11,14],["qNIa5saS7Nw",15,20],["aoRTDbJTG28",21,24],["bTgjvzFSkCU",25,28]],
       "segs": [
         {"v":"LJD5uIE8ZVw","s":1672.39,"e":1708.84,"b":[0,0]},
-        {"v":"h9B3F3xmueg","s":0.02,"e":12.03,"b":[1,1],"x":0.06},
-        {"v":"1MpNajQLAYQ","s":0.0,"e":22.69,"b":[2,2],"p":0.07},
-        {"v":"LJD5uIE8ZVw","s":1743.45,"e":1781.72,"b":[3,3],"x":0.06},
+        {"v":"h9B3F3xmueg","s":0.02,"e":11.96,"b":[1,1],"x":0.06},
+        {"v":"8KNH29nOw7k","s":0.0,"e":26.31,"b":[2,2],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":1746.95,"e":1781.72,"b":[3,3],"x":0.03},
         {"v":"qNIa5saS7Nw","s":0.0,"e":37.12,"b":[4,4],"x":0.03},
         {"v":"aoRTDbJTG28","s":25.37,"e":51.31,"b":[5,5],"x":0.03},
         {"v":"LJD5uIE8ZVw","s":1844.69,"e":1866.63,"f":"inter","x":0.03},

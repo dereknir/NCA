@@ -57,9 +57,26 @@
       "qNIa5saS7Nw": { "out": { "20": 37.05 }, "note": "第 20 句「私は別に」之後才唱「構わない」(34.9–36.9s); 原本切在 34.94 少了後半句" }
     }
   },
-  "_avoid_doc": "avoid: 不准用某支影片唱的句子 {歌: {影片: [句]}}。收音太糊、或聲音其實是另一次副歌而前後接不起來的, 有別的來源時才列。",
+  "_avoid_doc": "avoid: 不准用某支影片唱的句子 {歌: {影片: [句]}}; 原因寫在 _avoid_notes。收音太糊、聲音其實是另一次副歌而前後接不起來、影片結束在那一句的尾音中間、或前後沒有空間可以換場的, 有別的來源時才列。現場的 shorts 排在官方長片前面 (src/lib/fullLive.ts 的 rank), 所以某支 short 的某一句要留給長片唱, 也是列在這裡; 之後有別支 short 拍到那一句, 會自動換過去。",
   "avoid": {
-    "nishina-heavy-smoke": { "X5zHYg5YtyM": [35, 36, 37, 38, 39] }
+    "nishina-heavy-smoke": {
+      "X5zHYg5YtyM": [35, 36, 37, 38, 39],
+      "BsP49LMUV1o": [3]
+    },
+    "nishina-yakan-hikou": {
+      "RoVDY-Und-g": [18, 19, 20, 21],
+      "hHL8u4A4V2E": [18, 19, 20, 21],
+      "0vElB-lAV_Q": [18, 19, 20, 21],
+      "zaTxyFS2M_0": [18, 19, 20]
+    },
+    "nishina-yoru-ni-natte": { "1MpNajQLAYQ": [10] }
+  },
+  "_avoid_notes": {
+    "nishina-heavy-smoke X5zHYg5YtyM": "收音很糊 (4 kHz 以上的能量只有 0.2%, 其他片段 4〜5%; 2026-12-11)",
+    "nishina-heavy-smoke BsP49LMUV1o": "第 3 句「四角い箱が手放せない」的尾音還在最大聲, 影片的聲音就結束了 (24.7s); 沒有別的 short 拍到這句 → 留給 hatsu (2026-12-29)",
+    "nishina-yakan-hikou RoVDY-Und-g、hHL8u4A4V2E": "標的是最後一次副歌 (第 18–21 句), 聲音對到原版的 47.8s, 其實是第一次副歌 (repeat-audit.json)。2026-12-11 聽過 RoVDY-Und-g 接在第 17 句後面, 有兩個音節重複",
+    "nishina-yakan-hikou 0vElB-lAV_Q、zaTxyFS2M_0": "是最後一次副歌, 但兩頭都沒有空間換場: 第 17→18 句連著唱 (hatsu 中間只有 0.15 秒左右的換氣), 這兩支都從第 18 句的第一個字開始; 0vElB-lAV_Q 最後的長音唱到影片結束 (28.3s), 接 hatsu 的尾奏會再聽到 hatsu 自己那個長音的最後 0.35 秒。hatsu 從第 16 句一路唱到尾奏沒有接點 → 留給 hatsu (2026-12-29)",
+    "nishina-yoru-ni-natte 1MpNajQLAYQ": "第 10 句「どうしてでしょう」的長音唱到 24.8s 影片的聲音就結束 (別場這個長音還有 0.8 秒); 8KNH29nOw7k 唱完之後還有 0.6 秒的音樂 → 第 6–10 句由它唱 (2026-12-29)"
   },
   "extra": {
     "nishina-tokyo-marble": [

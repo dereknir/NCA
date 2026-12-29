@@ -9,11 +9,13 @@
  *   段落結束 = 同一支影片下一句起音前 CUT_GAP 秒 (前一句的尾音 / 換氣完整留著, 不播到下一句);
  *             影片裡沒有下一句: 人聲唱完再留 TAIL 秒, 後面有下一句的頭就切在它之前;
  *             整首最後一句: 唱完再播 OUTRO 秒尾奏。
- * 排段: 每一句優先用 live; 沒有 live 拍到的句子才用 MV 等其他版本補, 而且一接得回 live 就換回去。
+ * 排段: 每一句照來源的順位挑 — 現場的 shorts → 官方長片的現場 → MV 等其他版本; 前面的順位有人唱完整, 後面的就不拿來唱那一句,
+ *       而且一接得回前面的順位就換回去 (多接一刀不是用長片的理由)。
  *       整首用動態規劃找總成本最低的排法: 每段 1 分, 結尾 / 開頭切在沒把握的地方另外罰分 (startPen / endPen),
  *       所以會盡量讓每段結束在「同一支影片下一句也有錨點」的地方 (切在下一句起音前, 最乾淨)。
  *   song.skip 裡的句子 (確認沒有任何 short 拍到, 見 overrides) 沒人唱到就直接跳過, 不算缺; 有人拍到還是照排。
- *   long: true 的是官方長片補段 (shorts 沒拍到的句子才標), 排段時跟 shorts 一樣看待, 只是不算進「幾支 shorts」。
+ *   long: true 的是官方長片補段 (overrides 的 extra), 不算進「幾支 shorts」。它標到的句子, 之後有 shorts 唱得完整就自動換成 shorts;
+ *     換過去接不起來的 (聲音其實是另一次副歌、尾音被影片切斷之類), 用 overrides 的 avoid 把那支 short 的那幾句排除。
  * 能不能上架: 每句都有人唱到, 而且非 live 的段數不超過總段數 30% 或非 live 的句數不超過總句數 30% (任一成立)。
  *   (只看段數的話, live 段越長、總段數越少, 一兩段 MV 就超標)
  * 照原版時間軸的接法 (song.tl): 上面排出來的是「哪一句用哪支影片」(basePlan)。切點貼著人聲, 句子之間的間奏、前奏、尾奏都沒有,
@@ -180,12 +182,14 @@ function endPen(s: Prepared, l: number, n: number): number {
   return vt[2] != null ? 1.2 : 0.4;                            // 後面疑似有下一句的頭 / 唱完就沒了 (乾淨)
 }
 
+/** 來源的順位 (小的優先): 現場的 shorts → 官方長片的現場 → 其他版本 (MV、錄音室版等) */
+const rank = (s: Prepared): number => !s.live ? 2 : s.long ? 1 : 0;
+
 /** 從第 from 句排到最後; bad = 播不了要跳過的 videoId
- *  動態規劃: 整首一起找總成本最低的排法 (live 優先: 有 live 拍到的句子只用 live; 沒有才用其他版本, 一接得回 live 就換回去) */
+ *  動態規劃: 整首一起找總成本最低的排法 (每一句只用唱得完整的來源裡順位最前面的那一級; 一段不會延伸到有更前面順位的句子) */
 export function basePlan(song: FLSong, bad: Set<string> = new Set(), from = 0): FLSeg[] {
   const n = song.lines.length, L = song.L, skip = new Set(song.skip ?? []);
   const pool = song.shorts.filter(s => !bad.has(s.v)).map(prep);
-  const live = pool.filter(s => s.live), other = pool.filter(s => !s.live);
   const memo = new Map<Prepared, (number | null | undefined)[]>();
   const E = (s: Prepared, l: number) => {
     let a = memo.get(s);
@@ -193,16 +197,16 @@ export function basePlan(song: FLSong, bad: Set<string> = new Set(), from = 0): 
     if (a[l] === undefined) a[l] = endOf(s, l, L, n);
     return a[l] as number | null;
   };
-  const liveAt = Array.from({ length: n }, (_, l) => live.some(s => E(s, l) != null));
+  const top = Array.from({ length: n }, (_, l) => pool.reduce((r, s) => E(s, l) != null ? Math.min(r, rank(s)) : r, Infinity));
   const best = new Array<number>(n + 1).fill(Infinity);
   const choice = new Array<{ s: Prepared; j: number } | null>(n + 1).fill(null);
   best[n] = 0;
   for (let i = n - 1; i >= from; i--) {
-    for (const s of liveAt[i] ? live : other) {
-      if (E(s, i) == null) continue;
+    for (const s of pool) {
+      if (rank(s) !== top[i] || E(s, i) == null) continue;
       const sp = startPen(s, i);
       for (let j = i; j < n; j++) {
-        if (j > i && (E(s, j) == null || (!s.live && liveAt[j]))) break;
+        if (j > i && (E(s, j) == null || rank(s) !== top[j])) break;
         const c = 1 + sp + endPen(s, j, n) + best[j + 1] - s.views * 1e-12;
         if (c < best[i]) { best[i] = c; choice[i] = { s, j }; }
       }
