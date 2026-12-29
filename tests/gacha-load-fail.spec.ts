@@ -246,6 +246,25 @@ test('抽到重複給一片撥片; 全部集滿時撥片按鈕關著 (沒有歌�
   expect(errors).toEqual([]);
 });
 
+test.describe('有動畫的時候', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('抽到重複: 蛋還沒開之前撥片數不變 (存檔已經記了), 結果出來才加一', async ({ page }) => {
+    const errors = watchPageErrors(page);
+    const { objects: all } = await objects(page);
+    await seed(page, { v: 1, own: Object.fromEntries(all.map((o) => [o.id, 1])), coins: 2, stock: 3, day: today() });
+    await page.goto(PAGE);
+    await loaded(page);
+    await clickKnob(page);
+    await page.waitForTimeout(600);
+    await expect(page.locator('#hero')).toBeHidden();
+    await expect(page.locator('#coinN')).toHaveText('2');
+    expect((await saved(page)).coins).toBe(3);
+    await expect(page.locator('#hero')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#coinN')).toHaveText('3');
+    expect(errors).toEqual([]);
+  });
+});
+
 test('撥片: 只能指定抽過、還沒集滿的歌, 抽出來一定是那首的; ？？？ 一定是還沒遇過的歌', async ({ page }) => {
   const errors = watchPageErrors(page);
   const { songs, objects: all } = await objects(page);

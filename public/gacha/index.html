@@ -309,6 +309,7 @@ const objImg = (name, v) => `/gacha/obj/${name}.png?v=${v}`;
 let DATA = null;
 const BY_SONG = new Map(), SONG = new Map();
 let state = null, busy = false, skip = false, current = null;
+let unrevealed = 0;   // 這一抽換到的撥片: 存檔當下就記, 畫面上的數字等開蛋之後才加, 不然蛋還沒開就看得出是重複
 
 /* ---------- 存檔 ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -531,7 +532,7 @@ function renderGauge() {
 /* ---------- 主流程 ---------- */
 function renderStatus() {
   renderGauge();
-  $('coinN').textContent = state.coins;
+  $('coinN').textContent = state.coins - unrevealed;
   $('coinBtn').disabled = busy || state.coins <= 0 || !pickChoices().length;
 }
 async function drawOne(choice = null) {
@@ -545,6 +546,7 @@ async function drawOne(choice = null) {
   $('hero').classList.remove('show');
   if (choice == null) state.stock--; else state.coins--;
   const r = roll(choice);
+  unrevealed = r.dup ? 1 : 0;
   save(); renderStatus();
   window.ncaTrack?.(choice == null ? 'gacha-draw' : 'gacha-coin-draw');   // 流量統計 (沒設定時什麼都不做)
   current = r;
@@ -556,6 +558,7 @@ async function drawOne(choice = null) {
   fillInfo($('heroInfo'), r.o, tag);
   heroSpin.load(r.o, 3.2);
   $('hero').classList.add('show');
+  unrevealed = 0; renderStatus();
   // 面板長高之後整塊捲進畫面 (已經看得到就不動), 「收進收藏冊」不會落在畫面外
   $('stagePanel').scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   $('heroOk').focus({ preventScroll: true });
