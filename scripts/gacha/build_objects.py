@@ -23,7 +23,7 @@
   public/gacha/obj/<id>.png     轉盤 (原樣複製)
   public/gacha/obj/atlas.png    96px 原圖排成一張 (收藏冊縮圖用, 16 欄)
 
-小物的 id 固定不變 (存檔和備份碼靠它), 新增的往後加。
+小物的 id 固定不變 (存檔和引繼碼靠它), 新增的往後加。
 """
 import hashlib, html, json, re, shutil, struct, sys, zlib
 from pathlib import Path
@@ -100,7 +100,7 @@ def main():
     if UPTO:
         items = items[:[it['id'] for it in items].index(UPTO) + 1]
     # 轉盤還沒做好的小物先不放: 只收前面連續做好的那一段 (後面的就算做好了也先等),
-    # 這樣 objects.json 的順序只會往後加, 備份碼不會亂
+    # 這樣 objects.json 的順序只會往後加, 引繼碼不會亂
     ready = [(SRC / f"turntable/out/{it['id']}.png").exists() for it in items]
     if not all(ready):
         cut = ready.index(False)
