@@ -532,6 +532,55 @@ test('留席: 播現場的時候樂手的影子映在幕上, 錄音室版的時�
   expect(bright, `幕下半截的亮度: 現場 ${bright}, 錄音室版`).toBeGreaterThan(await lit() * 2);
 });
 
+/** 幕下半截有多亮 (0–255): pool 影子那張圖上亮的格子 (光圈), dark 暗的格子 (樂手的影子、光圈外面)。沒有影子的時候兩個一樣 */
+const glow = (page: Page) => page.evaluate(async () => {
+  const c = document.querySelector<HTMLCanvasElement>('.hl-cloth')!, im = new Image(); im.src = `/img/hall/play/shadow${matchMedia('(max-width: 760px)').matches ? '-sp' : ''}.webp`; await im.decode();
+  const k = document.createElement('canvas'), g = k.getContext('2d')!, rows = 130, y = c.height - rows; k.width = c.width; k.height = c.height; g.drawImage(im, Math.round((c.width - im.width) / 2), c.height - im.height);
+  const shadow = g.getImageData(0, y, c.width, rows).data, cloth = c.getContext('2d')!.getImageData(0, y, c.width, rows).data, sum = [0, 0], n = [0, 0];
+  for (let i = 0; i < shadow.length; i += 4) { const j = shadow[i] > 200 ? 0 : shadow[i] < 26 ? 1 : -1; if (j >= 0) { sum[j] += (cloth[i] + cloth[i + 1] + cloth[i + 2]) / 3; n[j]++; } }
+  return { pool: sum[0] / n[0], dark: sum[1] / n[1] };
+});
+test('完整 Live 開演前: 幕後打著光, 樂手的影子映在幕上; 客席一暗影子最清楚, 出聲才落幕, 落下的頭幾格光圈併進亮起來的布', async ({ page }) => {
+  const r = early ?? full[0];
+  await open(page, r, { q: slow });
+  await art(page);
+  await run(page, .1);
+  const pre = await glow(page);
+  expect(pre.pool, `開演前: 光圈 ${pre.pool}, 影子 ${pre.dark}`).toBeGreaterThan(pre.dark * 1.5);
+  expect(pre.pool, '隔著幕的光是灰藍的, 不是一塊白').toBeLessThan(150);
+  expect(await page.locator('.hl-pane.r').evaluate(e => getComputedStyle(e).backgroundColor), '螢幕不透光').toBe('rgb(10, 10, 21)');
+  await play(page);
+  await run(page, 1);
+  expect(await look(page)).toMatchObject({ v: null, light: 'dim', curtain: 'closed' });
+  const dim = await glow(page);
+  expect(dim.dark, '客席暗了, 幕也暗').toBeLessThan(pre.dark * .8);
+  expect(dim.pool, '幕後的燈沒有暗').toBeGreaterThanOrEqual(pre.pool);
+  expect(dim.pool / dim.dark, '影子比開演前清楚').toBeGreaterThan(pre.pool / pre.dark * 1.5);
+  await until(page, '落幕', s => s.curtain === 'falling', SLOW + 2, .01);
+  if (!segs(r)[0].live) return;                             // 開頭不是現場: 落幕之前幕後的燈已經關了
+  const first = await glow(page);
+  expect(Math.abs(first.pool - dim.pool), `鬆開的那一格光圈不閃: ${dim.pool} → ${first.pool}`).toBeLessThan(dim.pool * .2);
+  await run(page, .32);
+  const merged = await glow(page);
+  expect(merged.pool / merged.dark, '布亮起來, 光圈和影子都併進去').toBeLessThan(1.2);
+  expect(merged.pool, '布比光圈亮, 不是先暗下去').toBeGreaterThan(dim.pool * .9);
+});
+
+test('完整 Live 開頭是 MV 或錄音室版: 影片一出聲, 幕後的燈就關掉', async ({ page }) => {
+  test.skip(!late, '沒有開頭不是現場的歌');
+  await open(page, late!);
+  await art(page);
+  await run(page, .1);
+  const pre = await glow(page);
+  expect(pre.pool).toBeGreaterThan(pre.dark * 1.5);
+  await play(page);
+  await until(page, '影片出聲', s => s.light === 'studio');
+  await run(page, .5);
+  expect((await look(page)).curtain).toBe('closed');
+  const off = await glow(page);
+  expect(off.pool / off.dark, `光圈 ${off.pool}, 影子 ${off.dark}`).toBeLessThan(1.15);
+});
+
 test('減少動態: 幕直接打開, 換燈不漸變, 觀眾站好不晃', async ({ page }) => {
   const r = early ?? full[0], g = sung(r).filter(g => g.live).sort((a, b) => (b.cues[1]?.[1] ?? b.end) - b.cues[0][1] - (a.cues[1]?.[1] ?? a.end) + a.cues[0][1])[0];      // 第一句最長的那一段: 中間不換句, 才看得出有沒有人在晃
   await open(page, r, { still: true });
@@ -855,13 +904,14 @@ test('廳的圖用到才載, 每一種寬度只載自己那一套: 一打開 80 
     await art(page);
     const first = kb(), what = `${r.song.id} ${width} 寬`;
     expect(first, `${what} 一打開`).toBeGreaterThan(1); expect(first, `${what} 一打開`).toBeLessThan(80);
+    expect([...asked.get(page)!.art].filter(n => /shadow/.test(n)).length, `${what} 一打開就要影子的只有完整 Live (開演前幕後打著光)`).toBe(r.complete ? 1 : 0);
     await play(page);
     await run(page, 3);
     await art(page);
     expect(kb() - first, `${what} 按播放之後`).toBeLessThan(r.complete ? 420 : 300);
     const names = [...asked.get(page)!.art];
     if (!r.complete) expect(names.filter(n => /people-live|rig|\/(live|off)/.test(n)), '留席的幕不落, 用不到台上的圖').toEqual([]);
-    else expect(names.filter(n => /people-veil|shadow/.test(n)), '完整 Live 用不到隔著幕的圖').toEqual([]);
+    else expect(names.filter(n => /people-veil/.test(n)), '完整 Live 用不到隔著幕看的觀眾').toEqual([]);
     if (r.seats.every(s => s === 'live') && segs(r).every(g => g.live)) expect(names.filter(n => /people-(dim|tv)/.test(n)), '整首都是現場, 用不到影片照的光').toEqual([]);
     expect(names.filter(n => (width > 760 ? /-sp|mid/ : width > 440 ? /house|front|\/lit|\/(live|off|rig|shadow)\./ : /house|mid|\/(live|off|rig|shadow)\./).test(n)), `${what}用不到的圖`).toEqual([]);
     if (width === 640) {                                    // 台口 440 寬, 視窗比它寬的時候兩邊要有牆

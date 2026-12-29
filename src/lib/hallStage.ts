@@ -5,6 +5,8 @@
  * 暫停、跳段、縮放視窗、切走分頁再回來, 重算一次就是對的。
  *   燈: 正在播現場, 舞台的燈就亮; MV 和錄音室版, 舞台的燈全關, 只剩影片的光
  *   幕: 完整 Live 在第一段現場出聲的那一刻落下, 之後一直開著; 留席從頭到尾掛著, 播現場的時候樂手的影子映在幕上
+ *       完整 Live 開演前幕後就打著光, 樂手的影子映在幕上: 客席的燈還亮著的時候淡一點, 客席一暗就最清楚 (照真的順序: 客席先暗, 影子在幕上, 出聲才落幕);
+ *       開頭是 MV 或錄音室版的歌, 影片一出聲幕後的燈就關掉, 等現場
  *   人: 一句一個。第一段現場出聲以後站起來, 唱到的那一句舉手; 那一句不是現場的一直坐著, 唱到就抬頭; 沒有現場的是空椅
  */
 import { feetOf, heightOf, leftsOf, perRow, ROW, rowsOf, SEAT } from './hallStageSeats';
@@ -27,6 +29,8 @@ const ART = '/img/hall/play/';
 const [CW, CH, CHAIR, AISLE, FLAT, TREAD, LIP] = [36, 112, 48, 52, 84, 80, 22];   // 一個人的格子、椅子的高、走道的寬、第一階前面的平地、一階最多幾列、階緣在腳底上面幾格
 const [SITTING, RAISED] = [64, 104];                       // 坐著的人、舉到頂的手離腳底多高
 const OFF = .15, GO = .45, FADE = .3;                      // 按下去 .15 秒客席開始暗, 最早 .45 秒開燈放幕; 一次換燈 .3 秒, 分五格
+/** 完整 Live 的幕還掛著的時候, 幕後的燈透過來多少 */
+const BACK: Record<Light, number> = { pre: .6, dim: 1, studio: 0, live: 1 };
 const RISE = ['r1', 'r2', 'r3'], ARM = ['up1', 'up2', 'hand'], STAND = ['sit', ...RISE, 'stand', ...ARM], SHOW = [...STAND, 'hands', 'clap1', 'clap2'];
 /** 每一張人的圖, 一種人由左到右是哪幾個姿勢 */
 const POSES: Record<Tone, string[]> = { pre: ['sit'], dim: STAND, veil: SHOW, live: SHOW, tv: ['sit', 'look', 'nod', 'stand'], hot: ARM };
@@ -81,8 +85,8 @@ export function mountHall(root: HTMLElement) {
   }
 
   /* ---------- 現在怎麼樣 ---------- */
-  // t 按了播放之後第幾秒 (-1 還沒按); line 唱到第幾句 (-1 沒有); on 最後出聲的那一段是不是現場 (null 還沒有聲音); tLive 第一段現場幾秒出聲; sung 唱過歌詞了沒; end 幾秒唱完
-  const S = { t: -1, line: -1, on: null as 'live' | 'studio' | null, tLive: -1, sung: false, end: -1 }, L = { from: 'pre' as Light, to: 'pre' as Light, since: -99 };
+  // t 按了播放之後第幾秒 (-1 還沒按); line 唱到第幾句 (-1 沒有); on 最後出聲的那一段是不是現場 (null 還沒有聲音); tLive 第一段現場幾秒出聲, back 那一刻幕後的燈有多亮; sung 唱過歌詞了沒; end 幾秒唱完
+  const S = { t: -1, line: -1, on: null as 'live' | 'studio' | null, tLive: -1, back: 0, sung: false, end: -1 }, L = { from: 'pre' as Light, to: 'pre' as Light, since: -99 };
   let t0 = -1, singing = -1, point = -1;                   // singing 上一次畫的時候唱到誰; point 指到的那個座位
   const clock = () => t0 < 0 ? -1 : (performance.now() - t0) / 1000;
   /** 燈一格一格變, 不做平滑的漸層 */
@@ -94,7 +98,7 @@ export function mountHall(root: HTMLElement) {
       if (!needs(want).every(f => settled.has(f))) return void load(needs(want));
       if (want === 'dim' && !D.mixed) dusk(); if (step((t - L.since) / FADE) >= .5) L.from = L.to; L.to = want; L.since = t; root.dataset.light = want;
     }
-    if (L.to === 'live' && S.on === 'live' && S.tLive < 0 && S.end < 0) { S.tLive = t; reach(); if (!tip.hidden) showTip(point); }      // 大家要站起來了: 按鈕跟著變高, 浮著的那一句往上讓
+    if (L.to === 'live' && S.on === 'live' && S.tLive < 0 && S.end < 0) { S.tLive = t; S.back = BACK[L.from]; reach(); if (!tip.hidden) showTip(point); }      // 大家要站起來了: 按鈕跟著變高, 浮著的那一句往上讓
   }
   const touch = () => { advance(); wake(); };
 
@@ -232,10 +236,11 @@ export function mountHall(root: HTMLElement) {
     const state = gone ? 'open' : falling ? 'falling' : 'closed'; if (root.dataset.curtain !== state) root.dataset.curtain = state; if (gone) { cloth = null; return; }
     const { width, height } = open.getBoundingClientRect(), w = Math.round(width), h = Math.round(height);
     if (cloth?.w !== w || cloth.h !== h) { cloth = new Curtain($<HTMLCanvasElement>('.hl-cloth'), w, h); hung = projected = ''; }
-    if (falling) return cloth.drop(u);
-    const words = name && narrow.matches && fonts, shadow = art[sized('shadow')] as HTMLImageElement | undefined; project(words);
+    const words = name && narrow.matches && fonts, shadow = art[sized('shadow')] as HTMLImageElement | undefined;
     if (shadow && shaded !== cloth) { shaded = cloth; cloth.backlight(shadow); hung = ''; }
-    const light = { front: S.t < OFF ? 1 : L.to === 'live' ? .22 : name ? .36 : .26, back: D.complete ? 0 : L.to === 'live' ? k : L.from === 'live' ? 1 - k : 0, title: words ? .93 : 0 }, key = JSON.stringify(light);
+    if (falling) return cloth.drop(u, S.back);
+    project(words);
+    const light = { front: S.t < OFF ? 1 : L.to === 'live' ? .22 : name ? .36 : .26, back: D.complete ? BACK[L.from] + (BACK[L.to] - BACK[L.from]) * k : L.to === 'live' ? k : L.from === 'live' ? 1 - k : 0, title: words ? .93 : 0 }, key = JSON.stringify(light);
     if (key !== hung) { hung = key; cloth.light(light); }
   }
   let shaded: Curtain | null = null, fonts = false;          // shaded 哪一塊幕已經有影子; fonts 歌名的字型到了沒
@@ -352,7 +357,7 @@ export function mountHall(root: HTMLElement) {
   let queued = 0, was = '';
   const fit = () => {
     queued = 0; const w = back.clientWidth, key = `${w} ${narrow.matches} ${small.matches} ${open.clientHeight}`; if (w < 200 || key === was) return; was = key;      // 視窗縮到看不見的時候不重排
-    if (begun) load(needs('live')); W = w; hideTip(); seatAll(); render();
+    if (begun) load(needs('live')); if (D.complete && S.tLive < 0) load([sized('shadow')]); W = w; hideTip(); seatAll(); render();
   };
   new ResizeObserver(() => { queued ||= requestAnimationFrame(fit); }).observe(back);
   load(['people-pre', 'seats-pre']); fit();

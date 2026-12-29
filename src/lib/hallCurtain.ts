@@ -113,11 +113,12 @@ export class Curtain {
     return a;
   }
 
-  /** 鬆開以後第 t 秒。掛著的時候很暗: 前 0.3 秒分五格亮起來, 才不會閃一下 */
-  drop(t: number) {
-    this.ready(); const { w, h, fold, px } = this, phase = this.phase!, s = fall(t), land = t - LAND, flat = land <= 0 ? 1 : Math.max(.16, 1 - land / SETTLE * .84), gone = clamp((land - SETTLE) / CLEAR, 0, 1);
+  /** 鬆開以後第 t 秒。掛著的時候很暗: 前 0.3 秒分五格亮起來, 才不會閃一下。
+   *  back = 鬆開的那一刻後面的燈透過來多少: 光圈留在原地 (是光, 不跟著布往下掉), 布亮起來的那五格裡一格一格併進去, 影子跟著淡掉 */
+  drop(t: number, back = 0) {
+    this.ready(); const { w, h, fold, px } = this, phase = this.phase!, shadow = this.shadow, glow = shadow ? STEPS * .40 * back * (1 - Math.min(5, Math.floor(t / .06)) / 5) : 0, s = fall(t), land = t - LAND, flat = land <= 0 ? 1 : Math.max(.16, 1 - land / SETTLE * .84), gone = clamp((land - SETTLE) / CLEAR, 0, 1);
     const edge = w * (1 - gone * gone * (3 - 2 * gone)), slow = 1 - Math.min(1, s * 5), am = Math.min(1, s * 2.4), pile = Math.min(1, Math.max(0, s - .06) * 1.25), move = t * 4.2, last = h + MORE - 1, bright = STEPS * (.2 + .16 * Math.min(5, Math.floor(t / .06))); px.fill(0);
-    const put = (i: number, v: number, dot: number) => { const q = (v * bright + dot + .5) | 0; px[i] = COLORS[q < 0 ? 0 : q > STEPS ? STEPS : q]; };
+    const put = (i: number, v: number, dot: number) => { const q = (v * bright + (glow && glow * shadow![i]) + dot + .5) | 0; px[i] = COLORS[q < 0 ? 0 : q > STEPS ? STEPS : q]; };
     for (let x = 0; x < edge; x++) {
       const e = Math.min(x, w - 1 - x), u = (x + 26) % 52 - 26;
       // 上緣: 兩邊慢一點, 中間飄; 剛鬆開的時候吊點之間還垂著
