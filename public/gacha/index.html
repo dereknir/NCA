@@ -743,7 +743,7 @@ $('xferOpen').onclick = async () => {
 $('xferCopy').onclick = async () => {
   const code = encode(); $('xferCode').value = code; armed = false;
   try { await navigator.clipboard.writeText(code); $('xferMsg').textContent = '已複製'; }
-  catch { $('xferCode').select(); $('xferMsg').textContent = '請按 ⌘C / Ctrl+C 複製'; }
+  catch { $('xferCode').select(); $('xferMsg').textContent = ''; }   // 瀏覽器不讓寫剪貼簿: 把整串選起來就好, 不另外寫字
 };
 $('xferLoad').onclick = () => {
   let next;
