@@ -312,22 +312,40 @@ let state = null, busy = false, skip = false, current = null;   // current: 轉�
 let unrevealed = 0;   // 這一抽換到的撥片: 存檔當下就記, 畫面上的數字等開蛋之後才加, 不然蛋還沒開就看得出是重複
 
 /* ---------- 存檔 ---------- */
+// 存檔只有一份, 開著的每個分頁記憶體裡各有一份 (state)。以存檔為準: 別的分頁改了就跟著換, 要寫之前先重讀 (sync),
+// 不然拿舊的那份整份寫回去, 別的分頁剛收到的、剛還原的就不見了
 const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const dayNum = s => Math.round(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5);
 const fresh = () => ({ v: 1, own: {}, coins: 0, stock: PER_DAY, day: today() });
-function loadState() {
+let seen = null;   // 最後一次讀到或寫進去的那串字: 現在存的跟它不一樣 = 別的分頁改過
+const stored = () => { try { return localStorage.getItem(SAVE_KEY); } catch { return null; } };
+function parse(text) {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const s = JSON.parse(text);
     if (s && s.v === 1 && s.own && typeof s.own === 'object') {
       const int = (n, lo, hi, d) => Number.isInteger(n) ? Math.max(lo, Math.min(hi, n)) : d;
       return { v: 1, own: s.own, coins: int(s.coins, 0, 1e6, 0), stock: int(s.stock, 0, BANK, PER_DAY),
                day: /^\d{4}-\d\d-\d\d$/.test(s.day) ? s.day : today() };
     }
   } catch {}
-  return fresh();
+  return null;
 }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {} }
+function loadState() { seen = stored(); return parse(seen) ?? fresh(); }
+function save() { const text = JSON.stringify(state); try { localStorage.setItem(SAVE_KEY, text); seen = text; } catch {} }
+// 重讀存檔, 有變才換。讀不到、被清空、壞掉的不收: 記憶體裡的這份還在, 下次寫的時候就放回去。
+// 演出到一半遇到別的分頁抽了、用了撥片: 存檔一直是加上去的, 這一抽也在裡面, 演出照常。
+// 有哪個小物變少 = 整份被還原蓋掉了, 這一抽跟著作廢 (dropDraw)
+function sync() {
+  const text = stored(), next = text === seen ? null : parse(text);
+  if (!state || !next) return;
+  const replaced = Object.keys(state.own).some(id => (next.own[id] || 0) < state.own[id]);
+  seen = text; state = next;
+  if (replaced) dropDraw();
+  refill(); redraw();
+}
+// storage: 別的分頁寫了存檔。按上一頁回來 (頁面是瀏覽器留著的)、切回這個分頁也重讀一次: 頁面停住的時候收不到通知
+for (const t of ['storage', 'pageshow', 'visibilitychange']) addEventListener(t, sync);
 // 每天午夜補 3 次, 最多存到 9 次 (幾天沒來一次補齊); 手機時間往回調不補也不扣
 function refill() {
   const t = today(), d = dayNum(t) - dayNum(state.day);
@@ -337,6 +355,7 @@ function refill() {
 
 /* ---------- 抽 ---------- */
 const owned = id => (state.own[id] || 0) > 0;
+const shown = id => (state.own[id] || 0) > (current?.o.id === id ? 1 : 0);   // 收藏冊上看得到的: 還沒收進去的這一抽先不算
 const met = sid => BY_SONG.get(sid).some(o => owned(o.id));
 const doneSong = sid => BY_SONG.get(sid).every(o => owned(o.id));
 const rand = a => a[Math.floor(Math.random() * a.length)];
@@ -532,15 +551,15 @@ function renderGauge() {
 /* ---------- 主流程 ---------- */
 function renderStatus() {
   renderGauge();
-  $('coinN').textContent = state.coins - unrevealed;
+  $('coinN').textContent = Math.max(0, state.coins - unrevealed);   // 還沒開蛋的那一片可能已經在別的分頁用掉
   $('coinBtn').disabled = busy || state.coins <= 0 || !pickChoices().length;
 }
 async function drawOne(choice = null) {
   if (!DATA) return;
   if (busy) { skip = true; return; }
-  refill();
-  if (choice == null && state.stock <= 0) { renderStatus(); return; }
-  if (choice != null && state.coins <= 0) return;
+  sync(); refill();
+  // 撥片、那首歌剩下的小物可能剛在別的分頁拿走了: 抽不了就不扣
+  if (choice == null ? state.stock <= 0 : state.coins <= 0 || !pickChoices().some(c => c.id === choice)) { renderStatus(); return; }
   busy = true; skip = false;
   mCv.classList.add('busy'); mCv.classList.remove('knob-hover');
   $('hero').classList.remove('show');
@@ -617,7 +636,7 @@ function pickChoices() {
   const unmet = DATA.songs.some(s => !met(s.id));
   return [...songs.map(s => ({ id: s.id, s })), ...(unmet ? [{ id: '?' }] : [])];
 }
-$('coinBtn').onclick = () => {
+function fillPick() {
   const list = $('pickList'); list.textContent = '';
   for (const c of pickChoices()) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
@@ -630,8 +649,8 @@ $('coinBtn').onclick = () => {
     b.onclick = () => { $('pickDlg').close(); drawOne(c.id); };
     list.appendChild(b);
   }
-  $('pickDlg').showModal();
-};
+}
+$('coinBtn').onclick = () => { fillPick(); $('pickDlg').showModal(); };
 
 /* ---------- 收藏冊 ---------- */
 // 單欄 (手機) 時: 只列抽到過的歌, 其餘收成一列。兩欄時全部列出來
@@ -643,7 +662,7 @@ function thumb(o) {
   const k = o.at, cols = DATA.cols, im = document.createElement('i');
   im.style.cssText = `--img:url(${objImg('atlas', DATA.atlas)});--bw:${cols * TH}px;--bx:${-(k % cols) * TH}px;--by:${-Math.floor(k / cols) * TH}px`;
   b.appendChild(im);
-  if (owned(o.id)) {
+  if (shown(o.id)) {
     b.classList.add('own'); b.setAttribute('aria-label', o.name);
     b.onclick = () => openItem(o);
   } else { b.setAttribute('aria-label', '尚未取得'); b.disabled = true; }
@@ -654,7 +673,7 @@ function renderBook(freshId) {
   let n = 0;
   const rest = [];
   for (const s of DATA.songs) {
-    const objs = BY_SONG.get(s.id), got = objs.filter(o => owned(o.id)).length; n += got;
+    const objs = BY_SONG.get(s.id), got = objs.filter(o => shown(o.id)).length; n += got;
     const row = document.createElement('section'); row.className = 'song-row' + (got === objs.length ? ' done' : '');
     const st = document.createElement('div'); st.className = 'st';
     const a = document.createElement('a'); a.href = `/translations/${s.id}/`; a.lang = 'ja'; a.textContent = s.title;
@@ -676,6 +695,12 @@ function renderBook(freshId) {
     book.appendChild(d);
   }
   $('bookCount').textContent = `${n} / ${DATA.objects.length}`;
+}
+// 紀錄整份換過 (別的分頁改了、還原): 照紀錄畫的都重畫, 開著的彈窗也是
+function redraw() {
+  renderBook(); renderStatus();
+  if ($('pickDlg').open) { if ($('coinBtn').disabled) $('pickDlg').close(); else fillPick(); }
+  if ($('arriveDlg').open) fillArrive();
 }
 function openItem(o) {
   fillInfo($('itemInfo'), o, null);
@@ -713,7 +738,7 @@ function decode(code) {
   DATA.objects.forEach((x, i) => { const n = parseInt(j.o[i] || '0', 36); if (n > 0) own[x.id] = n; });
   return { v: 1, own, coins: j.c, stock: j.s, day: j.d };
 }
-function restore(next) { dropDraw(); state = next; refill(); save(); renderBook(); renderStatus(); }
+function restore(next) { dropDraw(); state = next; refill(); save(); redraw(); }
 
 // WebKit (Safari, 以及 iPhone 上所有的瀏覽器) 會清掉七天沒互動的網站存的資料, 加到主畫面開的不會 (webkit.org/tracking-prevention)。
 // 會被清掉的人才看得到這半句
@@ -767,26 +792,30 @@ $('xferCode').addEventListener('input', () => { armed = false; });
 
 // 從引繼的網址進來 (碼在 <head> 就收起來了, 網址已經是乾淨的): 資料載好之後問一次要不要還原。
 // 讀不出來的碼只說一句, 什麼都不動。畫面上只放從碼算出來的數字, 碼本身的字不放上去
-let arrived = window.gachaArrived || '';
-function askRestore() {
-  const code = arrived; arrived = '';
-  if (!code) return;
-  let next = null;
-  try { next = decode(code); } catch {}
+let arrived = window.gachaArrived || '', asked = null;   // asked: 正在問的那串碼解出來的紀錄
+function fillArrive() {
   const sum = $('arriveSum'); sum.textContent = '';
+  if (!asked) return;
   const row = (label, st) => {
     const dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = label;
     dd.textContent = `小物 ${DATA.objects.filter(o => (st.own[o.id] || 0) > 0).length} / ${DATA.objects.length}　撥片 ${st.coins}`;
     sum.append(dt, dd);
   };
-  if (next) { row('引繼碼的紀錄', next); row('目前的紀錄', state); }
+  row('引繼碼的紀錄', asked); row('目前的紀錄', state);
+}
+function askRestore() {
+  const code = arrived; arrived = '';
+  if (!code) return;
+  let next = null;
+  try { next = decode(code); } catch {}
+  asked = next; fillArrive();
   $('arriveMsg').textContent = next ? '以引繼碼的紀錄還原，將覆蓋這個瀏覽器目前的紀錄。' : '無法讀取網址中的引繼碼。';
   $('arriveOk').hidden = !next;
   $('arriveNo').textContent = next ? '取消' : '關閉';
   $('arriveOk').onclick = () => {
-    restore(next);
-    sum.textContent = ''; $('arriveMsg').textContent = '已還原。';
+    asked = null; restore(next);
+    $('arriveMsg').textContent = '已還原。';
     $('arriveOk').hidden = true; $('arriveNo').textContent = '關閉'; $('arriveNo').focus();
   };
   $('arriveDlg').showModal();

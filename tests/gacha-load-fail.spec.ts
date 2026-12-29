@@ -52,6 +52,9 @@ async function objects(page: Page): Promise<{ cols: number; atlas: string; songs
   return (await page.request.get('/gacha/objects.json')).json();
 }
 
+// 之後每次隨機都落在同一個地方 (0 = 第一個, 接近 1 = 最後一個)
+const luck = (page: Page, at: number) => page.evaluate((v) => { Math.random = () => v; }, at);
+
 /* ---------- 載入失敗 ---------- */
 
 test('標題列的小物數量: 資料載好之前不顯示, 載好之後是資料裡的數量, 出現時版面不動', async ({ page }) => {
@@ -322,6 +325,236 @@ test('結果已經出來、還沒收進收藏冊就用引繼還原: 結果收掉
   await expect(page.locator('#hero')).toBeVisible();
   await expect(stock(page)).toHaveCount(1);
   expect(errors).toEqual([]);
+});
+
+/* ---------- 同時開好幾個分頁 ---------- */
+// 存檔只有一份, 每個分頁都以存檔為準: 別的分頁改了就跟著換, 要寫之前先重讀。已經收到的小物和撥片不會少, 也不會多給
+const total = (s: { own: Record<string, number> }) => Object.values(s.own).reduce((a, b) => a + b, 0);
+const both = async (page: Page, url = PAGE) => { const other = await page.context().newPage(); await other.goto(url); await loaded(other); return other; };
+
+test('另一個分頁用引繼還原: 這一頁跟著換成還原的紀錄, 再抽一次是加在還原的紀錄上', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { objects: all } = await objects(page);
+  await seed(page, { v: 1, own: { [all[150].id]: 1 }, coins: 0, stock: 3, day: today() });
+  await page.goto(PAGE);
+  await loaded(page);
+  const other = await both(page, `${PAGE}#${codeOf({ o: all.map((_, i) => (i < 120 ? '1' : '0')).join(''), c: 20, s: 5, d: today() })}`);
+  await other.locator('#arriveOk').click();
+  await expect(other.locator('#bookCount')).toHaveText(/^120 \/ /);
+  await expect(page.locator('#bookCount')).toHaveText(/^120 \/ /);
+  await expect(page.locator('#coinN')).toHaveText('20');
+  await expect(stock(page)).toHaveCount(5);
+  await page.bringToFront();
+  await clickKnob(page);
+  await expect(page.locator('#hero')).toBeVisible();
+  const s = await saved(page);
+  expect(total(s)).toBe(121);
+  expect(all.slice(0, 120).filter((o) => !s.own[o.id])).toEqual([]);
+  expect(s.stock).toBe(4);
+  expect(s.coins).toBe(Object.keys(s.own).length === 121 ? 20 : 21);
+  expect(errors).toEqual([]);
+});
+
+test('兩個分頁輪流抽: 兩邊抽到的都在, 次數一起扣, 加起來就是三次', async ({ page }) => {
+  await page.goto(PAGE);
+  await loaded(page);
+  const other = await both(page);
+  for (const [p, left] of [[page, 2], [other, 1], [page, 0]] as const) {
+    await p.bringToFront();
+    await clickKnob(p);
+    await expect(p.locator('#hero')).toBeVisible();
+    await p.locator('#heroOk').click();
+    expect((await saved(p)).stock).toBe(left);
+  }
+  const s = await saved(page), n = Object.keys(s.own).length;
+  expect(total(s)).toBe(3);
+  expect(s.coins).toBe(3 - n);
+  for (const p of [page, other]) {
+    await expect(p.locator('#bookCount')).toHaveText(new RegExp(`^${n} /`));
+    await expect(stock(p)).toHaveCount(0);
+  }
+  await clickKnob(other);
+  await expect(other.locator('#hero')).toBeHidden();
+});
+
+// 自己這一頁寫 localStorage 不會收到通知: 用來當「別的分頁改了, 這一頁還不知道」
+const change = (page: Page, s: object) => page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(s)]);
+
+test('存檔被改過、這一頁還沒收到通知就抽: 先重讀存檔再抽', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { objects: all } = await objects(page);
+  await page.goto(PAGE);
+  await loaded(page);
+  await change(page, { v: 1, own: { [all[3].id]: 2, [all[4].id]: 1 }, coins: 6, stock: 1, day: today() });
+  await clickKnob(page);
+  await expect(page.locator('#hero')).toBeVisible();
+  let s = await saved(page);
+  expect(total(s)).toBe(4);
+  expect([s.own[all[3].id] >= 2, s.own[all[4].id] >= 1, s.stock]).toEqual([true, true, 0]);
+  await page.locator('#heroOk').click();
+  // 別的分頁已經把次數用完: 這一頁不會再多抽一次
+  await change(page, { ...s, stock: 1 });
+  await page.reload();
+  await loaded(page);
+  await change(page, { ...s, stock: 0 });
+  await clickKnob(page);
+  await expect(stock(page)).toHaveCount(0);
+  await expect(page.locator('#hero')).toBeHidden();
+  s = await saved(page);
+  expect(total(s)).toBe(4);
+  expect(errors).toEqual([]);
+});
+
+test('指定歌的彈窗開著時, 撥片或那首歌剩下的小物在別的分頁拿走了: 不抽、不扣撥片', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { songs, objects: all } = await objects(page);
+  const song = songs.find((s) => all.filter((o) => o.song === s.id).length > 1)!, objs = all.filter((o) => o.song === song.id);
+  const mine = { v: 1, own: { [objs[0].id]: 1 }, coins: 1, stock: 3, day: today() };
+  await seed(page, mine);
+  await page.goto(PAGE);
+  await loaded(page);
+  for (const now of [{ ...mine, coins: 0 }, { ...mine, own: Object.fromEntries(objs.map((o) => [o.id, 1])) }]) {
+    await page.locator('#coinBtn').click();
+    await change(page, now);
+    await page.locator('#pickList .btn', { hasText: song.title }).click();
+    await expect(page.locator('#pickDlg')).toBeHidden();
+    await expect(page.locator('#coinN')).toHaveText(String(now.coins));
+    await expect(page.locator('#hero')).toBeHidden();
+    expect(await saved(page)).toEqual(now);
+    await change(page, mine);
+    await page.reload();
+    await loaded(page);
+  }
+  // 收得到通知的時候: 清單當場跟著換, 沒有撥片就關掉
+  const other = await both(page);
+  await page.locator('#coinBtn').click();
+  await expect(page.locator('#pickList .btn')).toHaveCount(2);
+  await change(other, { ...mine, own: Object.fromEntries(objs.map((o) => [o.id, 1])) });
+  await expect(page.locator('#pickList .btn')).toHaveCount(1);
+  await expect(page.locator('#pickList .btn')).toContainText('？？？');
+  await change(other, { ...mine, coins: 0 });
+  await expect(page.locator('#pickDlg')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('按上一頁回來 (頁面是瀏覽器留著的, 離開時收不到通知)、或切回這個分頁: 重讀存檔', async ({ page }) => {
+  const { objects: all } = await objects(page);
+  await page.goto(PAGE);
+  await loaded(page);
+  await change(page, { v: 1, own: { [all[0].id]: 1 }, coins: 1, stock: 3, day: today() });
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expect(page.locator('#bookCount')).toHaveText(/^1 \/ /);
+  await change(page, { v: 1, own: { [all[0].id]: 1, [all[1].id]: 1 }, coins: 1, stock: 3, day: today() });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+  await expect(page.locator('#bookCount')).toHaveText(/^2 \/ /);
+});
+
+// 前 n 個小物各一個的紀錄
+const firstN = (all: Obj[], n: number) => ({ v: 1, own: Object.fromEntries(all.slice(0, n).map((o) => [o.id, 1])), coins: 2, stock: 3, day: today() });
+
+test('問要不要還原的時候別的分頁又抽了: 「目前的紀錄」跟著換, 取消之後是別的分頁存的那一份', async ({ page }) => {
+  const { objects: all } = await objects(page);
+  const now = (n: number) => firstN(all, n);
+  await seed(page, now(1));
+  await page.goto(`${PAGE}#${codeOf({ o: '0001', c: 9, s: 3, d: today() })}`);
+  const other = await both(page);
+  await page.bringToFront();
+  await expect(page.locator('#arriveSum dd')).toHaveText([`小物 1 / ${all.length}　撥片 9`, `小物 1 / ${all.length}　撥片 2`]);
+  await change(other, now(4));
+  await expect(page.locator('#arriveSum dd')).toHaveText([`小物 1 / ${all.length}　撥片 9`, `小物 4 / ${all.length}　撥片 2`]);
+  await page.locator('#arriveNo').click();
+  expect(await saved(page)).toEqual(now(4));
+  await expect(page.locator('#bookCount')).toHaveText(/^4 \/ /);
+});
+
+test('存檔寫不進去、或被清掉的時候: 這一頁已經抽到的還在, 不會因為重讀就不見', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  await page.goto(PAGE);
+  await loaded(page);
+  await page.evaluate(() => { const w = window as unknown as { __set: unknown }; w.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await luck(page, 0);
+  await clickKnob(page);
+  await page.locator('#heroOk').click();
+  await luck(page, .999);
+  await clickKnob(page);
+  await page.locator('#heroOk').click();
+  await expect(page.locator('#bookCount')).toHaveText(/^2 \/ /);
+  await expect(stock(page)).toHaveCount(1);
+  await page.evaluate(() => { Storage.prototype.setItem = (window as unknown as { __set: typeof Storage.prototype.setItem }).__set; localStorage.clear(); dispatchEvent(new StorageEvent('storage', { key: null })); });
+  await luck(page, .5);
+  await clickKnob(page);
+  await expect(page.locator('#hero')).toBeVisible();
+  const s = await saved(page);
+  expect([total(s), s.stock]).toEqual([3, 0]);
+  expect(errors).toEqual([]);
+});
+
+test.describe('有動畫的時候, 別的分頁改了存檔', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('演出中途別的分頁也抽了一次: 演出照常, 兩邊抽到的都在; 收進收藏冊之前看不出這一抽是什麼', async ({ page }) => {
+    const errors = watchPageErrors(page);
+    const { objects: all } = await objects(page);
+    await seed(page, { v: 1, own: { [all[0].id]: 1 }, coins: 0, stock: 3, day: today() });
+    await page.goto(PAGE);
+    await loaded(page);
+    const other = await both(page);
+    await luck(page, .999);
+    await luck(other, .5);
+    await page.bringToFront();
+    await clickKnob(page);
+    await clickKnob(other);
+    // 別的分頁抽到的先出現在收藏冊; 這一頁自己的還沒開, 不算在裡面
+    await expect(page.locator('#bookCount')).toHaveText(/^2 \/ /);
+    await expect(stock(page)).toHaveCount(1);
+    await expect(page.locator('#hero')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#heroInfo h2')).toHaveText(all.at(-1)!.name);
+    await page.locator('#heroOk').click();
+    await expect(page.locator('#bookCount')).toHaveText(/^3 \/ /);
+    expect(await saved(page)).toEqual({ v: 1, own: { [all[0].id]: 1, [all[Math.floor(all.length / 2)].id]: 1, [all.at(-1)!.id]: 1 }, coins: 0, stock: 1, day: today() });
+    expect(errors).toEqual([]);
+  });
+
+  test('抽到重複、蛋還沒開, 那一片撥片就在別的分頁用掉了: 撥片數不會變成負的', async ({ page }) => {
+    const { objects: all } = await objects(page);
+    const own = Object.fromEntries(all.map((o) => [o.id, 1]));
+    await seed(page, { v: 1, own, coins: 0, stock: 3, day: today() });
+    await page.goto(PAGE);
+    await loaded(page);
+    const other = await both(page);
+    await page.bringToFront();
+    await clickKnob(page);
+    const s = await saved(page);
+    expect(s.coins).toBe(1);
+    await change(other, { ...s, coins: 0, stock: 1 });
+    await expect(stock(page)).toHaveCount(1);
+    await expect(page.locator('#coinN')).toHaveText('0');
+    await expect(page.locator('#hero')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#coinN')).toHaveText('0');
+  });
+
+  test('演出中途別的分頁用引繼還原: 這一抽跟著被蓋掉的紀錄一起不算, 回到待機, 存檔就是引繼碼的那一份', async ({ page }) => {
+    const errors = watchPageErrors(page);
+    const { objects: all } = await objects(page);
+    await seed(page, { v: 1, own: Object.fromEntries(all.map((o) => [o.id, 1])), coins: 0, stock: 3, day: today() });
+    await page.goto(PAGE);
+    await loaded(page);
+    const other = await both(page, `${PAGE}#${codeOf({ o: '101', c: 0, s: 5, d: today() })}`);
+    await clickKnob(page);
+    await other.locator('#arriveOk').click();
+    await expect(page.locator('#bookCount')).toHaveText(/^2 \/ /);
+    await expect(page.locator('#coinN')).toHaveText('0');
+    await expect(page.locator('#machine')).not.toHaveClass(/busy/);
+    await page.waitForTimeout(3500);
+    await expect(page.locator('#hero')).toBeHidden();
+    const want = { v: 1, own: { [all[0].id]: 1, [all[2].id]: 1 }, coins: 0, stock: 5, day: today() };
+    expect(await saved(page)).toEqual(want);
+    await page.bringToFront();
+    await clickKnob(page);
+    await expect(page.locator('#hero')).toBeVisible({ timeout: 20_000 });
+    expect(total(await saved(page))).toBe(3);
+    expect(errors).toEqual([]);
+  });
 });
 
 test('撥片: 只能指定抽過、還沒集滿的歌, 抽出來一定是那首的; ？？？ 一定是還沒遇過的歌', async ({ page }) => {
