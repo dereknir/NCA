@@ -317,10 +317,11 @@ export function mountHall(root: HTMLElement) {
 
   /* ---------- 播放器 ---------- */
   /** 第一次按播放: 之後要用的圖開始抓; 頁面往下捲, 舞台的上緣貼齊頁首, 多出來的位置給觀眾席。
+   *  完整 Live 的客席從這一刻開始暗: 播放器還在載、載不進來的時候也是暗場, 幕上是樂手的影子, 不是停在開演前的樣子 (留席照舊, 排到第一段才暗)。
    *  視窗太矮、控制列還沒露出來就再多捲一點, 最多捲到螢幕離頁首 12。頁首放不下歌名的寬度, 歌名只在指令列上: 控制列看得到就不捲。手機不捲 */
   let begun = false;
   function begin() {
-    if (begun) return; begun = true; load(needs('dim')); load(needs('live')).then(() => { root.setAttribute('data-on', ''); if (D.complete && !still.matches) cloth?.ready(); }); if (D.mixed) load(needs('studio')); if (narrow.matches) return;
+    if (begun) return; begun = true; if (D.complete) { t0 = performance.now(); touch(); } load(needs('dim')); load(needs('live')).then(() => { root.setAttribute('data-on', ''); if (D.complete && !still.matches) cloth?.ready(); }); if (D.mixed) load(needs('studio')); if (narrow.matches) return;
     const at = (e: Element) => e.getBoundingClientRect(), head = at(document.querySelector('.sh-hd') ?? document.createElement('i')).height, named = document.querySelector('.sh-dock')?.getClientRects().length;
     const y = Math.max(named ? Math.min(at(box).bottom - innerHeight, at(back).top - head) : 0, Math.min(at($('.flp-ctl')).bottom + 8 - innerHeight, at(stage).top - head - 12)); if (y > 1) scrollBy({ top: y, behavior: still.matches ? 'instant' : 'smooth' });
   }
@@ -331,7 +332,8 @@ export function mountHall(root: HTMLElement) {
   root.addEventListener('flp:seg', e => {
     const { gap, live, fill, line } = (e as CustomEvent<{ gap: boolean; live: boolean; fill?: string; line?: number }>).detail;
     begin(); if (t0 < 0) t0 = performance.now(); if (S.end >= 0) { S.end = -1; S.on = 'live'; } x = NaN; moved = 0; next = live ? 'live' : 'studio';
-    if (fill) S.line = -1; else if (gap) { S.line = line!; S.sung = true; S.on = next; next = null; } touch();            // 沒有任何版本的那一段不會另外報句子
+    // 沒有任何版本的那一段不會另外報句子。完整 Live 的幕還掛著就輪到這種段落 (影片都播不了): 當成還沒出聲, 暗場, 幕上是樂手的影子
+    if (fill) S.line = -1; else if (gap) { S.line = line!; S.sung = true; S.on = D.complete && S.tLive < 0 ? null : next; next = null; } touch();
   });
   root.addEventListener('flp:line', e => { const l = (e as CustomEvent<number>).detail; if (l === S.line) return; S.line = l; if (l >= 0) S.sung = true; wake(); });
   root.addEventListener('flp:end', () => { S.line = -1; next = null; S.end = clock(); touch(); });

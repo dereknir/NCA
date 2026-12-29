@@ -34,7 +34,7 @@ const TALL = 114;                          // 台上最高的人 (鍵盤手) 頭
 
 const asked = new WeakMap<Page, { art: Set<string>; busy: Set<string>; urls: string[] }>();
 /** 開播放頁, 時間停在那裡 */
-async function open(page: Page, r: HallRow, { q = '', still = false, broken, api }: { q?: string; still?: boolean; broken?: RegExp; api?: string } = {}) {
+async function open(page: Page, r: HallRow, { q = '', still = false, broken, api, wait }: { q?: string; still?: boolean; broken?: RegExp; api?: string; wait?: Route[] } = {}) {
   if (asked.has(page)) { await page.goto('about:blank'); asked.get(page)!.busy.clear(); }      // 上一頁還沒抓完的不等了
   else {
     const log = { art: new Set<string>(), busy: new Set<string>(), urls: [] as string[] };
@@ -45,6 +45,7 @@ async function open(page: Page, r: HallRow, { q = '', still = false, broken, api
     await page.route('**/*', r => /^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.request().url()) ? r.continue() : r.abort('blockedbyclient'));
     if (broken) await page.route(broken, r => r.fulfill({ status: 404, body: '' }));
     if (api) await page.route('https://www.youtube.com/iframe_api*', r => r.fulfill({ contentType: 'text/javascript', body: api }));
+    if (wait) await page.route('https://www.youtube.com/iframe_api*', r => void wait.push(r));      // 真的播放器, 可是 YouTube 的程式一直不來
     await page.addInitScript(() => {
       const w = window as any;
       w.Worker = undefined;                                  // 另外打拍子的那顆不歸這裡的時間管: 拿掉, 改由頁面自己的計時器打
@@ -62,7 +63,7 @@ async function open(page: Page, r: HallRow, { q = '', still = false, broken, api
     await page.clock.pauseAt(Date.now() + 3600_000);
   }
   await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
-  await page.goto(api ? r.href : `${r.href}?mock=1${q}`, { waitUntil: 'load' });
+  await page.goto(api || wait ? r.href : `${r.href}?mock=1${q}`, { waitUntil: 'load' });
   if (!q.includes('embed') && !broken) await expect(seats(page), r.href).toHaveCount(r.seats.length);
   await run(page, .1);
 }
@@ -579,6 +580,67 @@ test('完整 Live 開頭是 MV 或錄音室版: 影片一出聲, 幕後的燈就
   expect((await look(page)).curtain).toBe('closed');
   const off = await glow(page);
   expect(off.pool / off.dark, `光圈 ${off.pool}, 影子 ${off.dark}`).toBeLessThan(1.15);
+});
+
+/* ---------- 還在載、播不了 ---------- */
+const hung = (page: Page) => page.evaluate(() => { const d = document.querySelector<HTMLElement>('[data-flp]')!.dataset; return { light: d.light, curtain: d.curtain, title: 'title' in d }; });
+for (const [what, r] of [['完整 Live', early ?? full[0]], ['留席', keep]] as const) test(`播放器還在載、載不進來 (${what}): 完整 Live 一按就是暗場, 幕上是樂手的影子, 歌名還在; 留席照舊`, async ({ page }) => {
+  test.skip(!r, '沒有這樣的歌');
+  const wait: Route[] = [], start = page.locator('[data-start]'), dark = { light: r!.complete ? 'dim' : 'pre', curtain: 'closed', title: true };
+  const shadows = async (when: string) => { if (!r!.complete) return; const g = await glow(page); expect(g.pool / g.dark, `${when}: 光圈 ${g.pool}, 影子 ${g.dark}`).toBeGreaterThan(2.5); };
+  await open(page, r!, { wait });
+  await start.evaluate((b: HTMLElement) => b.click());
+  await expect(start).toHaveAttribute('aria-busy', 'true');
+  await run(page, 1);
+  await art(page);
+  await run(page, .1);
+  expect(wait.length, 'YouTube 的程式只要一次').toBe(1);
+  expect(await hung(page), '載入中').toEqual(dark);
+  await shadows('載入中');
+  await wait[0].abort('failed');
+  await expect(start).toContainText('再試一次');
+  await run(page, 8);
+  expect(await hung(page), '載不進來').toEqual(dark);
+  await shadows('載不進來');
+});
+
+test('影片一直沒開始, 12 秒後請人再點一下: 這段時間都是暗場, 幕上是樂手的影子, 幕不落', async ({ page }) => {
+  const r = early ?? full[0];
+  await open(page, r, { q: `&stuck=${segs(r)[0].v}` });
+  await play(page);
+  for (const s of [1, 6, 7]) {
+    await run(page, s);
+    expect(await look(page)).toMatchObject({ v: null, light: 'dim', curtain: 'closed' });
+    const g = await glow(page);
+    expect(g.pool / g.dark, `光圈 ${g.pool}, 影子 ${g.dark}`).toBeGreaterThan(2.5);
+  }
+  await expect(page.locator('[data-start]')).toContainText('點一下繼續');
+  expect(await up(page), '沒有人站起來').toBe(0);
+});
+
+// 每一支影片都報錯: 播放器一句一句換別支, 最後整首都沒有東西可以播
+const broken = `window.YT = { Player: function (el, o) {
+  const f = document.createElement('iframe'); el.replaceWith(f); let st;
+  this.loadVideoById = () => { st = -1; setTimeout(() => o.events.onError({ target: this, data: 150 }), 300); };
+  this.playVideo = this.pauseVideo = this.seekTo = this.mute = this.unMute = this.setVolume = this.destroy = () => {};
+  this.isMuted = () => true; this.getPlayerState = () => st; this.getCurrentTime = () => 0; this.getDuration = () => 0; this.getIframe = () => f;
+  setTimeout(() => o.events.onReady({ target: this }), 50);
+} }; window.__flpMock = { probe: () => [], state: () => ({ k: -1 }) }; window.onYouTubeIframeAPIReady?.();`;
+test('每一支影片都播不了: 完整 Live 的幕不落, 暗場, 幕上是樂手的影子', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '跟版面無關, 桌機測一次');
+  const r = early ?? full[0];
+  await open(page, r, { api: broken });
+  await page.locator('.flp-osd').click();                   // 這一頁點過東西了, 播放器載好就直接播
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-start]')!.click());
+  await expect.poll(() => page.evaluate(() => !!(window as any).YT?.Player)).toBe(true);
+  await expect.poll(async () => { await run(page, .5); return page.locator('.flp-seg.gap').count(); }, '播不了的段落變成空的').toBeGreaterThan(0);
+  await art(page);
+  for (let s = 0; s < 6; s++) {
+    await run(page, 2);
+    expect(await hung(page)).toMatchObject({ light: 'dim', curtain: 'closed' });
+    const g = await glow(page);
+    expect(g.pool / g.dark, `光圈 ${g.pool}, 影子 ${g.dark}`).toBeGreaterThan(2.5);
+  }
 });
 
 test('減少動態: 幕直接打開, 換燈不漸變, 觀眾站好不晃', async ({ page }) => {
