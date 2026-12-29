@@ -747,6 +747,7 @@ test('影片自己帶的前奏、間奏: 播了 3 秒還沒唱才轉背光, 暫�
   if (!(end.fill && end.live && long(end) >= LONG)) return;
   await goto(page, r!.seats.length - 1);
   await until(page, '尾奏', s => s.seg === end.i, 60, .1);
+  await until(page, '最後一句的尾音唱完', s => s.line < 0, 10, .02);
   await until(page, '轉成背光', s => s.rest, 1, .02);
   await until(page, '唱完', s => s.seg < 0, long(end) + 5, .1);
   await run(page, .1);
@@ -754,13 +755,13 @@ test('影片自己帶的前奏、間奏: 播了 3 秒還沒唱才轉背光, 暫�
 });
 
 test('網路慢, 背光的時候點時間軸跳到 MV 或錄音室版: 等影片的時候還是背光, 出聲才全關, 中間台上的燈不亮', async ({ page }) => {
-  const dim = (g: Seg) => g.live && (g.fill ? long(g) >= LONG + 2 : intro(g) >= REST + DROP + 2), r = most(full.filter(r => segs(r).some(dim) && others(r)), others);
+  const dim = (g: Seg) => g.live && (g.fill ? long(g) >= LONG + 2 : intro(g) >= REST + DROP + 2), sings = (g: Seg) => !g.live && !g.fill && intro(g) < .1, r = full.find(r => segs(r).some(dim) && segs(r).some(sings));
   test.skip(!r, '沒有這樣的歌');
   const S = segs(r!), from = S.find(dim)!, SLOW = 2.5, seg = (g: Seg) => page.evaluate(i => document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.click(), g.i);
   await open(page, r!, { q: `&load=${SLOW * 1000}` });
   await play(page, S.find(g => g.live && !g.fill)!.to);
   await until(page, '幕落完', s => s.curtain === 'open', 60, .1);
-  for (const to of S.filter(g => !g.live && !g.fill).slice(0, 2)) {
+  for (const to of S.filter(sings).slice(0, 2)) {
     await seg(from);
     await until(page, '背光', s => s.seg === from.i && s.rest, SLOW + REST + DROP + 2);
     await run(page, .5);
