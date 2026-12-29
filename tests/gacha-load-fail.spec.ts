@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import qrcode from 'qrcode-generator';
 
 // 小物ガチャ: 資料 (objects.json)、機台的圖 (art/*.png) 抓不到或卡住時講人話 + 「再試一次」; 像素字型抓不到照常能抽。
-// 另外是規則本身: 每天 3 次存到 9、重複給撥片、撥片指定歌 / ？？？、備份碼搬家。
+// 另外是規則本身: 每天 3 次存到 9、重複給撥片、撥片指定歌 / ？？？、引繼 (引繼碼、QR、帶碼的網址)。
 // 還有版面: 兩欄時整頁一個畫面、兩個面板一樣高, 機台只放大整數倍; 次數用量表表示。
 const PAGE = '/gacha/';
 const DATA = '**/gacha/objects.json';
@@ -295,7 +296,7 @@ test('收藏冊: 拿到的點得開 (轉盤 + 名字), 沒拿到的是剪影、�
   expect(errors).toEqual([]);
 });
 
-test('收藏冊: 單欄 (手機) 只列抽到過的歌, 其餘收成一列、點開才列出來, 備份在標題旁; 兩欄全部列出來', async ({ page }) => {
+test('收藏冊: 單欄 (手機) 只列抽到過的歌, 其餘收成一列、點開才列出來; 兩欄全部列出來', async ({ page }) => {
   const errors = watchPageErrors(page);
   const { songs, objects: all } = await objects(page);
   await seed(page, { v: 1, own: { [all[0].id]: 1 }, coins: 0, stock: 3, day: today() });
@@ -306,12 +307,10 @@ test('收藏冊: 單欄 (手機) 只列抽到過的歌, 其餘收成一列、點
   if (page.viewportSize()!.width > 900) {
     await expect(rest).toHaveCount(0);
     await expect(rows.last()).toBeVisible();
-    expect(await page.evaluate(() => document.getElementById('book')!.nextElementSibling?.id)).toBe('backup');
   } else {
     await expect(rest.locator('summary')).toHaveText(`未收集${songs.length - 1} 首`);
     await expect(page.locator('#book > .song-row')).toHaveCount(1);
     await expect(rows.last()).toBeHidden();
-    expect(await page.evaluate(() => document.getElementById('bookHead')!.nextElementSibling?.id)).toBe('backup');
     await rest.locator('summary').click();
     await expect(rows.last()).toBeVisible();
     // 抽一次, 收藏冊重畫之後還是打開的
@@ -322,37 +321,287 @@ test('收藏冊: 單欄 (手機) 只列抽到過的歌, 其餘收成一列、點
   expect(errors).toEqual([]);
 });
 
-test('備份碼: 複製 → 清掉網站資料 → 貼回來 (按兩次確認) 收集、撥片、次數都回來; 亂打的讀不出來', async ({ page }) => {
+/* ---------- 引繼 ---------- */
+
+// 引繼碼的格式 (public/gacha/index.html 的 encode): NCA1. + base64url(JSON {o, c, s, d})
+const codeOf = (j: object) => 'NCA1.' + Buffer.from(JSON.stringify(j), 'utf8').toString('base64url');
+const openTransfer = async (page: Page) => { await page.locator('#xferOpen').click(); await expect(page.locator('#xferDlg')).toBeVisible(); };
+
+test('引繼碼: 複製 → 清掉網站資料 → 貼回來 (按兩次確認) 收集、撥片、次數都回來; 亂打的讀不出來', async ({ page }) => {
   const errors = watchPageErrors(page);
   const { objects: all } = await objects(page);
   const own = { [all[0].id]: 2, [all[5].id]: 1, [all.at(-1)!.id]: 1 };
   await seed(page, { v: 1, own, coins: 4, stock: 6, day: today() });
   await page.goto(PAGE);
-  await page.locator('#backup summary').click();
-  await page.locator('#backupCopy').click();
-  const code = await page.locator('#backupCode').inputValue();
+  await loaded(page);
+  await openTransfer(page);
+  await page.locator('#xferCopy').click();
+  const code = await page.locator('#xferCode').inputValue();
   expect(code).toMatch(/^NCA1\.[A-Za-z0-9_-]+$/);
+  // 格式沒變: 跟照規格自己組出來的一樣
+  expect(code).toBe(codeOf({ o: all.map((o) => (own[o.id] ?? 0).toString(36)).join(''), c: 4, s: 6, d: today() }));
 
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.locator('#bookCount')).toHaveText(/^0 \/ /);
-  await page.locator('#backup summary').click();
-  await page.locator('#backupCode').fill('NCA1.亂打');
-  await page.locator('#backupLoad').click();
-  await expect(page.locator('#backupMsg')).toHaveText('無法讀取備份碼，請確認是否完整貼上');
+  await openTransfer(page);
+  await page.locator('#xferCode').fill('NCA1.亂打');
+  await page.locator('#xferLoad').click();
+  await expect(page.locator('#xferMsg')).toHaveText('無法讀取引繼碼，請確認是否完整貼上');
 
-  await page.locator('#backupCode').fill(code);
-  await page.locator('#backupLoad').click();
-  await expect(page.locator('#backupMsg')).toContainText('再按一次');
+  await page.locator('#xferCode').fill(code);
+  await page.locator('#xferLoad').click();
+  await expect(page.locator('#xferMsg')).toContainText('再按一次');
   await expect(page.locator('#bookCount')).toHaveText(/^0 \/ /);      // 第一次只是確認, 還沒蓋
-  await page.locator('#backupLoad').click();
-  await expect(page.locator('#backupMsg')).toHaveText('已還原');
+  await page.locator('#xferLoad').click();
+  await expect(page.locator('#xferMsg')).toHaveText('已還原');
   await expect(page.locator('#bookCount')).toHaveText(/^3 \/ /);
   await expect(stock(page)).toHaveCount(6);
   const s = await saved(page);
   expect(s.own).toEqual(own);
   expect(s.coins).toBe(4);
   expect(errors).toEqual([]);
+});
+
+test('引繼: 入口在收藏冊標題列的右邊, 不把那一列撐高; 彈窗整個在畫面裡, 關掉之後焦點回到入口', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  let release = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  await page.route(DATA, async (r) => { await gate; await r.continue(); });
+  await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+  const open = page.locator('#xferOpen');
+  await expect(open).toBeDisabled();                                    // 資料載好之前沒有紀錄可以引繼
+  release();
+  await loaded(page);
+  await expect(open).toBeEnabled();
+  await expect(open).toHaveText('引繼');
+  const head = await page.evaluate(() => {
+    const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+    const btn = document.getElementById('xferOpen')!, h = box('bookHead'), b = box('xferOpen'), c = box('bookCount'), t = document.querySelector('#bookHead .t')!.getBoundingClientRect();
+    const p = document.getElementById('bookPanel')!, pad = parseFloat(getComputedStyle(p).paddingRight) + 2;
+    btn.style.display = 'none';
+    const alone = box('bookHead').height;
+    btn.style.display = '';
+    return { taller: h.height - alone, btn: [b.top - t.top, b.height], right: p.getBoundingClientRect().right - pad - b.right, afterCount: b.left - c.right, whole: b.top % 1 };
+  });
+  expect(head).toEqual({ taller: 0, btn: [0, 24], right: 0, afterCount: expect.any(Number), whole: 0 });
+  expect(head.afterCount).toBeGreaterThanOrEqual(12);
+  await open.click();
+  const dlg = page.locator('#xferDlg');
+  await expect(dlg).toBeVisible();
+  await expect(dlg.locator('#xferTitle')).toHaveText('引繼');
+  await expect(dlg.locator('p')).toHaveText(/^收集紀錄只存在這個瀏覽器(，超過七天未開啟本站會自動清除)?。更換裝置或清除網站資料前請先複製引繼碼。$/);
+  await expect(dlg.locator('#xferQr')).toBeVisible();
+  const fit = await page.evaluate(() => {
+    const d = document.getElementById('xferDlg')!.getBoundingClientRect(), q = document.getElementById('xferQr')!.getBoundingClientRect();
+    return { dlg: d.left >= 0 && d.top >= 0 && d.right <= innerWidth && d.bottom <= innerHeight, qr: q.left >= d.left && q.right <= d.right && q.top >= d.top && q.bottom <= d.bottom,
+      scroll: document.getElementById('xferDlg')!.scrollHeight <= document.getElementById('xferDlg')!.clientHeight, wide: document.documentElement.scrollWidth <= innerWidth };
+  });
+  expect(fit).toEqual({ dlg: true, qr: true, scroll: true, wide: true });
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+  await expect(open).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+// iPhone 上的瀏覽器 (WebKit) 七天沒開會清掉網站存的資料: 那半句只給會被清掉的人看
+test('引繼: 「超過七天未開啟本站會自動清除」只在會清資料的瀏覽器顯示', async ({ page }) => {
+  await page.goto(PAGE);
+  await loaded(page);
+  await openTransfer(page);
+  await expect(page.locator('#xferExpiry')).toBeHidden();
+  await page.addInitScript(() => { (window as unknown as { GestureEvent: unknown }).GestureEvent = function () {}; });
+  await page.reload();
+  await loaded(page);
+  await openTransfer(page);
+  await expect(page.locator('#xferExpiry')).toBeVisible();
+  await expect(page.locator('#xferExpiry')).toHaveText('，超過七天未開啟本站會自動清除');
+});
+
+test('引繼的 QR: 打開引繼才載入產生的程式; 內容是這一頁的網址加 # 和引繼碼; 一格放大整數倍 (2 到 4)、四周留白 4 格', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { objects: all } = await objects(page);
+  let asked = 0;
+  page.on('request', (r) => { if (new URL(r.url()).pathname === '/gacha/lib/qrcode.js') asked++; });
+  // 收藏全滿、撥片最多: 引繼碼最長的情況
+  await seed(page, { v: 1, own: Object.fromEntries(all.map((o) => [o.id, 35])), coins: 1_000_000, stock: 9, day: today() });
+  await page.goto(PAGE);
+  await loaded(page);
+  await page.waitForLoadState('networkidle');
+  expect(asked).toBe(0);
+  await openTransfer(page);
+  expect(asked).toBe(1);
+  await page.locator('#xferCopy').click();
+  const code = await page.locator('#xferCode').inputValue();
+  const url = `${new URL(page.url()).origin}/gacha/#${code}`;
+  const q = qrcode(0, 'L'); q.addData(url, 'Byte'); q.make();
+  const n = q.getModuleCount(), want = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => (q.isDark(r, c) ? '1' : '0')).join(''));
+  const got = await page.locator('#xferQr').evaluate((cv: HTMLCanvasElement) => {
+    const w = cv.width, d = cv.getContext('2d')!.getImageData(0, 0, w, w).data, rows: string[] = [];
+    for (let y = 0; y < w; y++) { let row = ''; for (let x = 0; x < w; x++) row += d[(y * w + x) * 4 + 3] ? '1' : '0'; rows.push(row); }
+    const cs = getComputedStyle(cv);
+    return { w, h: cv.height, rows, css: [parseFloat(cs.width), parseFloat(cs.height)], card: cs.backgroundColor };
+  });
+  expect([got.w, got.h]).toEqual([n + 8, n + 8]);
+  const blank = '0'.repeat(n + 8);
+  expect(got.rows.slice(0, 4).concat(got.rows.slice(-4))).toEqual(Array(8).fill(blank));
+  expect(got.rows.slice(4, -4)).toEqual(want.map((r) => `0000${r}0000`));
+  const scale = got.css[0] / got.w;
+  expect([2, 3, 4]).toContain(scale);
+  expect(got.css[1]).toBe(got.css[0]);
+  expect(got.card).toBe('rgb(241, 231, 200)');                           // 淺色的紙卡, 深色的格子
+  expect(code.length).toBeLessThanOrEqual(5 + Math.ceil((all.length + 43) / 3) * 4);
+  expect(errors).toEqual([]);
+});
+
+test('引繼的 QR 用的程式跟相依套件 qrcode-generator 的原檔一模一樣 (套件更新時這一份要跟著換)', async () => {
+  expect(readFileSync('public/gacha/lib/qrcode.js').equals(readFileSync('node_modules/qrcode-generator/dist/qrcode.mjs'))).toBe(true);
+});
+
+test('引繼的 QR 載不到: 彈窗照樣打開, 只是沒有 QR, 引繼碼照樣能複製', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  await page.route('**/gacha/lib/qrcode.js', (r) => r.abort('failed'));
+  await page.goto(PAGE);
+  await loaded(page);
+  await openTransfer(page);
+  await expect(page.locator('#xferQr')).toBeHidden();
+  await page.locator('#xferCopy').click();
+  await expect(page.locator('#xferCode')).toHaveValue(/^NCA1\./);
+  expect(errors).toEqual([]);
+});
+
+test('帶引繼碼的網址: 一進頁網址裡的碼就拿掉; 問要不要還原, 取消就什麼都不動', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { objects: all } = await objects(page);
+  const mine = { v: 1, own: { [all[1].id]: 1, [all[2].id]: 3 }, coins: 2, stock: 1, day: today() };
+  await seed(page, mine);
+  const code = codeOf({ o: all.map((_, i) => (i === 0 || i === 7 ? '1' : '0')).join(''), c: 5, s: 4, d: today() });
+  // 頁面上其他的程式 (站殼、統計) 開始跑的時候, 網址已經是乾淨的
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { (window as unknown as { __href: string }).__href = location.href; }));
+  await page.goto(`${PAGE}#${code}`);
+  await expect(page.locator('#arriveDlg')).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+  expect(await page.evaluate(() => (window as unknown as { __href: string }).__href)).not.toContain('NCA1');
+  await expect(page.locator('#arriveMsg')).toHaveText('以引繼碼的紀錄還原，將覆蓋這個瀏覽器目前的紀錄。');
+  await expect(page.locator('#arriveSum dt')).toHaveText(['引繼碼的紀錄', '目前的紀錄']);
+  await expect(page.locator('#arriveSum dd')).toHaveText([`小物 2 / ${all.length}　撥片 5`, `小物 2 / ${all.length}　撥片 2`]);
+  await expect(page.locator('#arriveNo')).toBeFocused();                 // 預設停在「取消」
+  await page.locator('#arriveNo').click();
+  await expect(page.locator('#arriveDlg')).toBeHidden();
+  expect(await saved(page)).toEqual(mine);
+  await expect(page.locator('#bookCount')).toHaveText(/^2 \/ /);
+  // 重新整理不會再問 (碼已經不在網址裡)
+  await page.reload();
+  await loaded(page);
+  await expect(page.locator('#arriveDlg')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('帶引繼碼的網址: 按「還原」整份蓋掉 (不合併), 網址是乾淨的; Esc 等於取消', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { objects: all } = await objects(page);
+  const mine = { v: 1, own: { [all[1].id]: 1, [all[2].id]: 3 }, coins: 2, stock: 1, day: today() };
+  await seed(page, mine);
+  const code = codeOf({ o: all.map((_, i) => (i === 0 ? '2' : i === 7 ? '1' : '0')).join(''), c: 5, s: 4, d: today() });
+  await page.goto(`${PAGE}#${code}`);
+  await expect(page.locator('#arriveDlg')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#arriveDlg')).toBeHidden();
+  expect(await saved(page)).toEqual(mine);
+
+  await page.goto(`${PAGE}?again#${code}`);
+  await page.locator('#arriveOk').click();
+  await expect(page.locator('#arriveMsg')).toHaveText('已還原。');
+  await expect(page.locator('#arriveOk')).toBeHidden();
+  await expect(page.locator('#arriveNo')).toHaveText('關閉');
+  expect(page.url()).toMatch(/\/gacha\/\?again$/);                      // 只拿掉 # 後面, 其他的不動
+  // 原本有的 all[1]、all[2] 不在碼裡: 蓋掉之後沒有了
+  expect(await saved(page)).toEqual({ v: 1, own: { [all[0].id]: 2, [all[7].id]: 1 }, coins: 5, stock: 4, day: today() });
+  await expect(page.locator('#bookCount')).toHaveText(/^2 \/ /);
+  await expect(stock(page)).toHaveCount(4);
+  await page.locator('#arriveNo').click();
+  await expect(page.locator('#arriveDlg')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('舊的引繼碼 (那時候小物比較少) 照樣能還原, 後來加的小物當作沒有', async ({ page }) => {
+  const { objects: all } = await objects(page);
+  await page.goto(`${PAGE}#${codeOf({ o: '1020', c: 0, s: 3, d: daysAgo(40) })}`);
+  await page.locator('#arriveOk').click();
+  await expect(page.locator('#arriveMsg')).toHaveText('已還原。');
+  const s = await saved(page);
+  expect(s.own).toEqual({ [all[0].id]: 1, [all[2].id]: 2 });
+  expect(s.stock).toBe(9);                                                // 40 天沒開: 補到存滿
+});
+
+// 網址帶進來的碼是別人給的: 格式、長度、每一欄的型別和範圍有一項不對就整個不收, 紀錄不動, 網址照樣清乾淨
+const o199 = '0'.repeat(199);
+const BAD: [string, string][] = [
+  ['不是 base64', 'NCA1.%E4%BA%82'],
+  ['解出來不是 JSON', 'NCA1.' + Buffer.from('<img src=x onerror=alert(1)>').toString('base64url')],
+  ['是 JSON 但不是物件', codeOf([1, 2])],
+  ['null', codeOf(null as unknown as object)],
+  ['少一欄', codeOf({ o: o199, c: 0, s: 3 })],
+  ['多一欄', codeOf({ o: o199, c: 0, s: 3, d: '2026-12-01', x: 1 })],
+  ['小物那一串有別的字', codeOf({ o: '<b>' + o199, c: 0, s: 3, d: '2026-12-01' })],
+  ['撥片是負的', codeOf({ o: o199, c: -1, s: 3, d: '2026-12-01' })],
+  ['撥片太多', codeOf({ o: o199, c: 1e6 + 1, s: 3, d: '2026-12-01' })],
+  ['撥片不是整數', codeOf({ o: o199, c: 1.5, s: 3, d: '2026-12-01' })],
+  ['撥片是字串', codeOf({ o: o199, c: '4', s: 3, d: '2026-12-01' })],
+  ['次數超過能存的', codeOf({ o: o199, c: 0, s: 10, d: '2026-12-01' })],
+  ['日期不存在', codeOf({ o: o199, c: 0, s: 3, d: '2026-02-31' })],
+  ['日期格式不對', codeOf({ o: o199, c: 0, s: 3, d: '2026/12/01' })],
+  ['太長', codeOf({ o: '1'.repeat(4000), c: 0, s: 3, d: '2026-12-01' })],
+  ['只有開頭', 'NCA1.'],
+];
+for (const [what, code] of BAD) {
+  test(`帶壞掉的引繼碼的網址 (${what}): 只說讀不出來, 紀錄不動, 網址裡的碼拿掉`, async ({ page }) => {
+    const errors = watchPageErrors(page);
+    const { objects: all } = await objects(page);
+    const mine = { v: 1, own: { [all[1].id]: 1 }, coins: 2, stock: 1, day: today() };
+    await seed(page, mine);
+    await page.goto(`${PAGE}#${code}`);
+    await expect(page.locator('#arriveDlg')).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('');
+    await expect(page.locator('#arriveMsg')).toHaveText('無法讀取網址中的引繼碼。');
+    await expect(page.locator('#arriveOk')).toBeHidden();
+    await expect(page.locator('#arriveSum')).toBeEmpty();
+    await expect(page.locator('#arriveNo')).toHaveText('關閉');
+    // 碼裡的字沒有變成頁面上的東西
+    expect(await page.locator('#arriveDlg').evaluate((d) => d.querySelectorAll('img, b, script').length)).toBe(0);
+    await page.locator('#arriveNo').click();
+    expect(await saved(page)).toEqual(mine);
+    // 貼到引繼碼的框裡一樣讀不出來
+    await openTransfer(page);
+    await page.locator('#xferCode').fill(decodeURIComponent(code));
+    await page.locator('#xferLoad').click();
+    await page.locator('#xferLoad').click();
+    await expect(page.locator('#xferMsg')).toHaveText('無法讀取引繼碼，請確認是否完整貼上');
+    expect(await saved(page)).toEqual(mine);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('網址 # 後面不是引繼碼的: 不問、不動網址', async ({ page }) => {
+  await page.goto(`${PAGE}#book`);
+  await loaded(page);
+  await expect(page.locator('#arriveDlg')).toBeHidden();
+  expect(new URL(page.url()).hash).toBe('#book');
+});
+
+test('帶引繼碼的網址、資料第一次沒載到: 網址先清乾淨, 再試一次成功之後才問', async ({ page }) => {
+  const { objects: all } = await objects(page);
+  let broken = true;
+  await page.route(DATA, (route) => broken ? route.fulfill({ status: 500, body: 'oops' }) : route.continue());
+  await page.goto(`${PAGE}#${codeOf({ o: '1', c: 0, s: 3, d: today() })}`);
+  await expect(page.locator('#hint')).toHaveText('資料載入失敗（500）。');
+  expect(new URL(page.url()).hash).toBe('');
+  await expect(page.locator('#arriveDlg')).toBeHidden();
+  broken = false;
+  await page.locator('#retry').click();
+  await expect(page.locator('#arriveDlg')).toBeVisible();
+  await page.locator('#arriveOk').click();
+  expect((await saved(page)).own).toEqual({ [all[0].id]: 1 });
 });
 
 test('鍵盤: 機台可以 Tab 到, Enter / 空白鍵抽; 收進收藏冊後焦點回到機台 (空白鍵放開不會順便把結果關掉)', async ({ page }) => {
@@ -386,24 +635,32 @@ async function expectLevel(page: Page, when: string) {
 }
 const stageHeight = (page: Page) => page.locator('#stagePanel').evaluate((e) => e.getBoundingClientRect().height);
 
-test('兩欄: 兩個面板一樣高、上下切齊; 打開備份、抽到東西、收進收藏冊、捲動之後都一樣', async ({ page }, info) => {
+test('兩欄: 兩個面板一樣高、上下切齊; 打開和關掉引繼、抽到東西、收進收藏冊、捲動之後都一樣', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '單欄是上下排, 不比高度');
   const errors = watchPageErrors(page);
   await page.goto(PAGE);
   await loaded(page);
   await expectLevel(page, '剛載入');
   const h = await stageHeight(page);
+  const list = () => page.locator('#book').evaluate((e) => ({ top: e.getBoundingClientRect().top, shown: e.clientHeight, all: e.scrollHeight }));
+  const before = await list();
+  // 清單占滿標題下面到面板底, 放不下的在裡面捲
+  expect(before.all).toBeGreaterThan(before.shown);
+  expect(await page.evaluate(() => { const b = document.getElementById('book')!.getBoundingClientRect(), p = document.getElementById('bookPanel')!.getBoundingClientRect(); return p.bottom - b.bottom; })).toBe(16);
 
-  await page.locator('#backup summary').click();
-  await expect(page.locator('#backupCopy')).toBeVisible();
-  await expectLevel(page, '打開備份');
-  await page.locator('#backupCopy').click();
-  await expect(page.locator('#backupCode')).toHaveValue(/^NCA1\./);
-  await expectLevel(page, '複製備份碼');
-  // 備份打開時清單讓出位置, 還看得到、捲得動
-  const list = await page.locator('#book').evaluate((e) => ({ shown: e.clientHeight, all: e.scrollHeight }));
-  expect(list.shown).toBeGreaterThan(100);
-  expect(list.all).toBeGreaterThan(list.shown);
+  await page.locator('#xferOpen').click();
+  await expect(page.locator('#xferQr')).toBeVisible();
+  await expectLevel(page, '打開引繼');
+  await page.locator('#xferCopy').click();
+  await expect(page.locator('#xferCode')).toHaveValue(/^NCA1\./);
+  await expectLevel(page, '複製引繼碼');
+  expect(await stageHeight(page)).toBe(h);
+  expect(await list()).toEqual(before);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#xferDlg')).toBeHidden();
+  await expectLevel(page, '關掉引繼');
+  expect(await stageHeight(page)).toBe(h);
+  expect(await list()).toEqual(before);
 
   await clickKnob(page);
   await expect(page.locator('#hero')).toBeVisible();
@@ -411,10 +668,6 @@ test('兩欄: 兩個面板一樣高、上下切齊; 打開備份、抽到東西�
   await page.locator('#heroOk').click();
   await expect(page.locator('#book .th.own')).toHaveCount(1);
   await expectLevel(page, '收進收藏冊');
-
-  await page.locator('#backup summary').click();
-  await expect(page.locator('#backupCopy')).toBeHidden();
-  await expectLevel(page, '收起備份');
   expect(await stageHeight(page)).toBe(h);
 
   for (const y of [0, 120, 1e6]) {

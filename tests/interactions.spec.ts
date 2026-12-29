@@ -193,11 +193,11 @@ test('扭蛋: 抽到的和收藏冊點開的, 轉一下之後停在正面', asyn
   expect(item.at(-1)).toBe(0);
 });
 
-test('扭蛋: 備份碼的框剛好整數行, 最後一行不會被切掉一半', async ({ page }) => {
+test('扭蛋: 引繼碼的框剛好整數行, 最後一行不會被切掉一半', async ({ page }) => {
   await page.goto('/gacha/');
   await expect(page.locator('#gauge .cells .on')).toHaveCount(3);
-  await page.locator('#backup summary').click();
-  const box = page.locator('#backupCode');
+  await page.locator('#xferOpen').click();
+  const box = page.locator('#xferCode');
   await box.fill('NCA1.' + 'x'.repeat(400));
   const lines = await box.evaluate((t: HTMLTextAreaElement) => {
     const lh = parseFloat(getComputedStyle(t).lineHeight);

@@ -2,6 +2,12 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
+<script>
+// 引繼的網址把引繼碼帶在 # 後面 (# 後面的字瀏覽器不會送出去)。一進頁先收起來、把網址裡的碼拿掉:
+// 後面才載入的程式 (流量統計) 看不到, 重新整理、複製網址也不會再帶著。要不要還原等資料載好再問 (下面的「引繼」)
+var gachaArrived = /^#NCA1\./.test(location.hash) ? location.hash.slice(1, 4098) : '';
+if (gachaArrived) history.replaceState(history.state, '', location.pathname + location.search);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0a15">
@@ -34,7 +40,7 @@
      寬度: 內容區跟頁首同寬 (1024, 兩邊各留 24), 面板的左右緣對齊站名和選單; 補 0~1px 跟視窗同奇偶, 左緣才是整數 px (不認 mod() 的舊瀏覽器用前面那條)。
      左欄只留機台的寬度: 畫布加 20 (面板的框 4 + 左右各 8; 畫布兩側本來就是空的, 機台本體離面板邊緣還有一百多), 其餘都給收藏冊。
      兩個面板一樣高、上下切齊 (stretch): 高度只由舞台決定, 收藏冊不算自己的內容 (contain:size)、整塊拉到跟舞台同高。
-     舞台被抽到的東西撐高、備份打開、收藏冊重畫, 兩邊都還是同一個高度, 放不下的在清單裡捲 */
+     舞台被抽到的東西撐高、收藏冊重畫, 兩邊都還是同一個高度, 放不下的在清單裡捲 */
   @media not all and (max-width:900px){
     #app{width:min(1024px,100% - 20px);width:min(1024px + mod(100% - 1024px,2px),100% - 20px);grid-template-columns:calc(var(--mw) + 20px) minmax(0,1fr);align-items:stretch}
     body{padding-bottom:12px}
@@ -118,10 +124,12 @@
 
   /* 收藏冊 */
   #bookPanel{padding:14px;display:flex;flex-direction:column;gap:12px;position:relative}
-  #bookHead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px}
+  /* 標題列: 收藏冊、收集數靠左, 引繼的入口靠右。入口跟標題一樣高 (24)、貼著這一列的上緣, 這一列不會被它撐高 */
+  #bookHead{display:flex;align-items:baseline;gap:12px;font-size:12px}
   #bookHead .t{font-size:24px;line-height:24px;letter-spacing:2px}
+  #xferOpen{margin-left:auto;align-self:flex-start;padding:2px 10px}
   #book{position:relative;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
-  /* 兩欄: 清單占滿標題和備份之間, 備份貼著面板底。
+  /* 兩欄: 清單占滿標題下面到面板底。
      清單夠寬 (放得下兩排各四格縮圖 220, 中間隔 16) 就把歌排成兩排; 縮圖大小不變 */
   @media not all and (max-width:900px){
     #bookPanel{contain:size}
@@ -142,7 +150,7 @@
   .th.own{cursor:pointer;background:var(--card)}
   .th.own:hover,.th.own:focus-visible{border-color:var(--gold);outline:none}
   .th.fresh{border-color:var(--gold)}
-  /* 收合的列 (備份、手機上還沒抽到的歌): 不用瀏覽器的三角形, 跟頁首選單同一個 ▾, 打開時上下翻過來 */
+  /* 收合的列 (手機上還沒抽到的歌): 不用瀏覽器的三角形, 跟頁首選單同一個 ▾, 打開時上下翻過來 */
   summary{list-style:none;cursor:pointer}
   summary::-webkit-details-marker{display:none}
   summary::after{content:'▾';display:inline-block;margin-left:6px;color:var(--dim)}
@@ -152,25 +160,9 @@
   .rest>summary .c{margin-left:auto}
   .rest .song-row{margin-bottom:10px}
 
-  /* 備份 */
-  #backup{font-size:12px;border-top:2px solid var(--line);padding-top:10px}
-  #backup summary{color:var(--dim)}
-  #backup p{margin:8px 0;line-height:20px;color:var(--dim)}
-  /* 剛好三行 (3 × 20px 加框)。上下不留內距: 捲得動的文字會畫進內距裡, 第四行就露出半截 */
-  #backup textarea{display:block;width:100%;height:64px;resize:none;background:var(--bg);color:var(--text);border:2px solid var(--line);font:12px/20px var(--font);padding:0 6px;word-break:break-all}
-  #backup textarea:focus-visible,summary:focus-visible,#app a:focus-visible,dialog a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  #backup .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
-  #backupMsg{color:var(--gold)}
-  /* 手機: 備份放在收藏冊標題那一列的右邊, 打開的內容接在標題下面 */
-  @media (max-width:900px){
-    #bookHead{justify-content:flex-start;gap:12px;padding-right:72px}
-    #backup{border-top:0;padding-top:0}
-    #backup:not([open]){margin-top:-12px}
-    #backup>summary{position:absolute;right:14px;top:10px;padding:4px 0 4px 16px;line-height:24px}
-    #backup p{margin-top:0}
-  }
+  summary:focus-visible,#app a:focus-visible,dialog a:focus-visible,#xferCode:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
-  /* 彈窗: 收藏冊裡的小物、用撥片指定歌 */
+  /* 彈窗: 收藏冊裡的小物、用撥片指定歌、引繼 */
   dialog{margin:auto;background:var(--panel);color:var(--text);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.5);
          padding:16px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
   dialog::backdrop{background:rgb(7 6 15 / .78)}
@@ -179,6 +171,19 @@
   #pickList{display:flex;flex-direction:column;gap:6px;width:100%;max-height:50vh;overflow:auto}
   #pickList .btn{text-align:left}
   #pickList .btn small{color:var(--dim);margin-left:6px;font-size:12px}
+  dialog .dt{font-size:24px;font-weight:400;letter-spacing:2px}
+  /* 引繼: QR、引繼碼的複製和還原; 從引繼的網址進來時另外一個彈窗問要不要還原 */
+  #xferDlg p,#arriveDlg p{align-self:stretch;font-size:12px;line-height:20px;color:var(--dim)}
+  #xferDlg .row,#arriveDlg .row{align-self:stretch;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}
+  #arriveDlg .row{justify-content:center;margin-top:6px}
+  /* QR: 畫布一格一點, 放大成整數倍 (程式照彈窗的寬度定, 最多 4 倍), 墊在跟轉盤同一張紙卡上。邊框算在外面, 放大的倍數才是整數 */
+  #xferQr{box-sizing:content-box;background:var(--card);border:2px solid var(--card-edge);box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+  #xferQr[hidden]{display:none}
+  /* 剛好三行 (3 × 20px 加框)。上下不留內距: 捲得動的文字會畫進內距裡, 第四行就露出半截 */
+  #xferCode{display:block;width:100%;height:64px;resize:none;background:var(--bg);color:var(--text);border:2px solid var(--line);font:12px/20px var(--font);padding:0 6px;word-break:break-all}
+  #xferMsg{color:var(--gold)}
+  #arriveSum{align-self:stretch;display:grid;grid-template-columns:auto 1fr;gap:0 12px;font-size:12px;line-height:20px}
+  #arriveSum dt{color:var(--dim)}
   #retry[hidden]{display:none}
 </style>
 <style>
@@ -243,15 +248,8 @@
   </section>
 
   <aside id="bookPanel" class="panel">
-    <div id="bookHead"><span class="t">收藏冊</span><span id="bookCount">—</span></div>
+    <div id="bookHead"><span class="t">收藏冊</span><span id="bookCount">—</span><button id="xferOpen" class="btn" type="button" aria-haspopup="dialog" disabled>引繼</button></div>
     <div id="book"></div>
-    <details id="backup">
-      <summary>備份</summary>
-      <p>收集紀錄只存在這個瀏覽器<span id="backupExpiry" hidden>，超過七天未開啟本站會自動清除</span>。更換裝置或清除網站資料前請先複製備份碼。</p>
-      <div class="row"><button id="backupCopy" class="btn" type="button">複製備份碼</button><span id="backupMsg" aria-live="polite"></span></div>
-      <textarea id="backupCode" aria-label="備份碼" placeholder="貼上之前複製的備份碼"></textarea>
-      <div class="row"><button id="backupLoad" class="btn" type="button">以備份碼還原</button></div>
-    </details>
   </aside>
 </main>
 
@@ -266,9 +264,31 @@
 <dialog id="pickDlg" aria-labelledby="pickTitle">
   <button class="btn x sh-x" type="button" data-close aria-label="關閉">esc</button>
   <div class="body">
-    <h2 id="pickTitle" style="font-size:24px;font-weight:400;letter-spacing:2px">使用撥片</h2>
+    <h2 id="pickTitle" class="dt">使用撥片</h2>
     <p class="hint2">指定一首尚未收齊的歌曲，或抽一首未收集過的歌曲。</p>
     <div id="pickList"></div>
+  </div>
+</dialog>
+
+<dialog id="xferDlg" aria-labelledby="xferTitle">
+  <button class="btn x sh-x" type="button" data-close aria-label="關閉">esc</button>
+  <div class="body">
+    <h2 id="xferTitle" class="dt">引繼</h2>
+    <p>收集紀錄只存在這個瀏覽器<span id="xferExpiry" hidden>，超過七天未開啟本站會自動清除</span>。更換裝置或清除網站資料前請先複製引繼碼。</p>
+    <canvas id="xferQr" class="px" width="0" height="0" role="img" aria-label="帶有引繼碼的 QR 碼" hidden></canvas>
+    <div class="row"><button id="xferCopy" class="btn" type="button">複製引繼碼</button><span id="xferMsg" aria-live="polite"></span></div>
+    <textarea id="xferCode" aria-label="引繼碼" placeholder="貼上之前複製的引繼碼"></textarea>
+    <div class="row"><button id="xferLoad" class="btn" type="button">以引繼碼還原</button></div>
+  </div>
+</dialog>
+
+<dialog id="arriveDlg" aria-labelledby="arriveTitle">
+  <button class="btn x sh-x" type="button" data-close aria-label="關閉">esc</button>
+  <div class="body">
+    <h2 id="arriveTitle" class="dt">引繼</h2>
+    <p id="arriveMsg" role="status"></p>
+    <dl id="arriveSum"></dl>
+    <div class="row"><button id="arriveOk" class="btn pri" type="button">還原</button><button id="arriveNo" class="btn" type="button" data-close autofocus>取消</button></div>
   </div>
 </dialog>
 
@@ -600,12 +620,10 @@ $('coinBtn').onclick = () => {
 };
 
 /* ---------- 收藏冊 ---------- */
-// 單欄 (手機) 時: 只列抽到過的歌, 其餘收成一列; 備份移到標題旁。兩欄時全部列出來, 備份在最下面
+// 單欄 (手機) 時: 只列抽到過的歌, 其餘收成一列。兩欄時全部列出來
 const narrow = matchMedia('(max-width:900px)');
 let restOpen = false;
-const placeBackup = () => { if (narrow.matches) $('bookHead').after($('backup')); else $('bookPanel').append($('backup')); };
-placeBackup();
-narrow.addEventListener('change', () => { placeBackup(); if (DATA) renderBook(); });
+narrow.addEventListener('change', () => { if (DATA) renderBook(); });
 function thumb(o) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'th';
   const k = o.at, cols = DATA.cols, im = document.createElement('i');
@@ -655,39 +673,110 @@ for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('close', () => spinning.delete(itemSpin));
 }
 
-/* ---------- 備份碼: NCA1. + base64url({o: 每個小物拿到幾個 (36 進位一字, 照 objects.json 的順序), c: 撥片, s: 存的次數, d: 日期}) ---------- */
+/* ---------- 引繼 ---------- */
+// 引繼碼: NCA1. + base64url({o: 每個小物拿到幾個 (36 進位一字, 照 objects.json 的順序), c: 撥片, s: 存的次數, d: 日期})。
+// 紀錄全在碼裡, 站上不存; 還原是整份蓋掉這個瀏覽器的紀錄, 不合併
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
 function encode() {
   const o = DATA.objects.map(x => Math.min(35, state.own[x.id] || 0).toString(36)).join('');
   return 'NCA1.' + b64u(JSON.stringify({ o, c: state.coins, s: state.stock, d: state.day }));
 }
+// 碼是外面來的 (貼上的、網址帶的): 長度、字元、每一欄的型別和範圍都對才收, 有一項不對就整個不收。
+// 欄位只有這四個; 小物那一串比現在的小物少是舊的碼 (後來加的小物當作沒有), 多出來的不看
+const CODE_MAX = 4096, COIN_MAX = 1e6;
 function decode(code) {
-  const m = /^NCA1\.([A-Za-z0-9_-]+)$/.exec(code.replace(/\s+/g, ''));
+  code = String(code).replace(/\s+/g, '');
+  const m = code.length <= CODE_MAX && /^NCA1\.([A-Za-z0-9_-]+)$/.exec(code);
   if (!m) throw new Error('format');
   const j = JSON.parse(unb64u(m[1]));
-  if (typeof j.o !== 'string' || !/^[0-9a-z]*$/.test(j.o) || !Number.isInteger(j.c) || !Number.isInteger(j.s) || !/^\d{4}-\d\d-\d\d$/.test(j.d)) throw new Error('data');
+  const int = (n, hi) => Number.isInteger(n) && n >= 0 && n <= hi;
+  const day = d => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))); return t.getUTCMonth() === +d.slice(5, 7) - 1 && t.getUTCDate() === +d.slice(8, 10); };
+  if (!j || typeof j !== 'object' || Array.isArray(j) || Object.keys(j).sort().join() !== 'c,d,o,s'
+      || typeof j.o !== 'string' || !/^[0-9a-z]*$/.test(j.o) || !int(j.c, COIN_MAX) || !int(j.s, BANK)
+      || typeof j.d !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(j.d) || !day(j.d)) throw new Error('data');
   const own = {};
   DATA.objects.forEach((x, i) => { const n = parseInt(j.o[i] || '0', 36); if (n > 0) own[x.id] = n; });
-  return { v: 1, own, coins: Math.max(0, j.c), stock: Math.max(0, Math.min(BANK, j.s)), day: j.d };
+  return { v: 1, own, coins: j.c, stock: j.s, day: j.d };
 }
+function restore(next) { state = next; refill(); save(); renderBook(); renderStatus(); }
+
 // WebKit (Safari, 以及 iPhone 上所有的瀏覽器) 會清掉七天沒互動的網站存的資料, 加到主畫面開的不會 (webkit.org/tracking-prevention)。
 // 會被清掉的人才看得到這半句
-$('backupExpiry').hidden = !('GestureEvent' in window) || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-$('backupCopy').onclick = async () => {
-  const code = encode(); $('backupCode').value = code;
-  try { await navigator.clipboard.writeText(code); $('backupMsg').textContent = '已複製'; }
-  catch { $('backupCode').select(); $('backupMsg').textContent = '請按 ⌘C / Ctrl+C 複製'; }
-};
+$('xferExpiry').hidden = !('GestureEvent' in window) || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+
+// QR: 掃了打開這一頁, 引繼碼帶在網址的 # 後面。產生 QR 的程式 (qrcode-generator, 跟完整 Live 票根用的同一個套件;
+// 這一頁是靜態檔, 所以放一份原檔在 /gacha/lib/) 打開引繼才載入。載不到就只是沒有 QR, 引繼碼照樣能複製。
+// 容錯用最低的 L: 畫在螢幕上不會髒污破損, 格子數少、每一格就大
+const QR_QUIET = 4;   // 四周留白 4 格 (QR 的規格)
+async function qrModules(text) {
+  try {
+    const lib = import('/gacha/lib/qrcode.js'), late = new Promise((_, no) => setTimeout(no, 4000));
+    const q = (await Promise.race([lib, late])).default(0, 'L');
+    q.addData(text, 'Byte'); q.make();
+    return q;
+  } catch { return null; }
+}
+function paintQr(q) {
+  const cv = $('xferQr'), n = q ? q.getModuleCount() + 2 * QR_QUIET : 0;
+  // 一格放大幾倍: 彈窗放得下的最大整數, 最多 4; 連 2 倍都放不下就不畫 (掃不到的 QR 不如沒有)
+  const k = n ? Math.min(4, Math.floor((cv.parentElement.clientWidth - 4) / n)) : 0;
+  cv.hidden = k < 2;
+  if (cv.hidden) return;
+  cv.width = cv.height = n;
+  cv.style.width = cv.style.height = `${n * k}px`;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#0a0a15';
+  for (let r = 0; r < n - 2 * QR_QUIET; r++) for (let c = 0; c < n - 2 * QR_QUIET; c++) if (q.isDark(r, c)) g.fillRect(c + QR_QUIET, r + QR_QUIET, 1, 1);
+}
 let armed = false;
-$('backupLoad').onclick = () => {
-  let next;
-  try { next = decode($('backupCode').value); } catch { $('backupMsg').textContent = '無法讀取備份碼，請確認是否完整貼上'; armed = false; return; }
-  if (!armed) { armed = true; $('backupMsg').textContent = '將覆蓋這個瀏覽器目前的紀錄，再按一次確認'; return; }
-  armed = false; state = next; refill(); save(); renderBook(); renderStatus();
-  $('backupMsg').textContent = '已還原';
+$('xferOpen').onclick = async () => {
+  armed = false; $('xferCode').value = ''; $('xferMsg').textContent = '';
+  const q = await qrModules(`${location.origin}/gacha/#${encode()}`);
+  if ($('xferDlg').open) return;
+  $('xferDlg').showModal();
+  paintQr(q);
 };
-$('backupCode').addEventListener('input', () => { armed = false; });
+$('xferCopy').onclick = async () => {
+  const code = encode(); $('xferCode').value = code; armed = false;
+  try { await navigator.clipboard.writeText(code); $('xferMsg').textContent = '已複製'; }
+  catch { $('xferCode').select(); $('xferMsg').textContent = '請按 ⌘C / Ctrl+C 複製'; }
+};
+$('xferLoad').onclick = () => {
+  let next;
+  try { next = decode($('xferCode').value); } catch { $('xferMsg').textContent = '無法讀取引繼碼，請確認是否完整貼上'; armed = false; return; }
+  if (!armed) { armed = true; $('xferMsg').textContent = '將覆蓋這個瀏覽器目前的紀錄，再按一次確認'; return; }
+  armed = false; restore(next);
+  $('xferMsg').textContent = '已還原';
+};
+$('xferCode').addEventListener('input', () => { armed = false; });
+
+// 從引繼的網址進來 (碼在 <head> 就收起來了, 網址已經是乾淨的): 資料載好之後問一次要不要還原。
+// 讀不出來的碼只說一句, 什麼都不動。畫面上只放從碼算出來的數字, 碼本身的字不放上去
+let arrived = window.gachaArrived || '';
+function askRestore() {
+  const code = arrived; arrived = '';
+  if (!code) return;
+  let next = null;
+  try { next = decode(code); } catch {}
+  const sum = $('arriveSum'); sum.textContent = '';
+  const row = (label, st) => {
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = label;
+    dd.textContent = `小物 ${DATA.objects.filter(o => (st.own[o.id] || 0) > 0).length} / ${DATA.objects.length}　撥片 ${st.coins}`;
+    sum.append(dt, dd);
+  };
+  if (next) { row('引繼碼的紀錄', next); row('目前的紀錄', state); }
+  $('arriveMsg').textContent = next ? '以引繼碼的紀錄還原，將覆蓋這個瀏覽器目前的紀錄。' : '無法讀取網址中的引繼碼。';
+  $('arriveOk').hidden = !next;
+  $('arriveNo').textContent = next ? '取消' : '關閉';
+  $('arriveOk').onclick = () => {
+    restore(next);
+    sum.textContent = ''; $('arriveMsg').textContent = '已還原。';
+    $('arriveOk').hidden = true; $('arriveNo').textContent = '關閉'; $('arriveNo').focus();
+  };
+  $('arriveDlg').showModal();
+}
 
 /* ---------- 標題區的星空 ---------- */
 // 星空是站殼在載入時照標題區當時的大小畫的 (一行的標題區一格 2px), 之後只會跟著拉伸。
@@ -744,7 +833,9 @@ async function boot() {
   state = loadState(); refill();
   renderBook(); renderStatus();
   $('hint').textContent = '';
+  $('xferOpen').disabled = false;
   booting = false;
+  askRestore();
 }
 $('retry').onclick = boot;
 boot();
