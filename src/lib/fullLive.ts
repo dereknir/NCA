@@ -28,6 +28,8 @@
  * 歌詞時間 (short.lc): 一句歌詞亮在哪一秒, 跟切點不是同一份時間。切點跟著標註 (排法是照標註排的); 標註多半比開口早一點, 機器標的偏更多,
  *   歌詞照它亮就會早亮。scripts/full_live_cues.py 不看標註、另外量每一句實際開口的秒數, 有量到的句子歌詞用它 (cues), 沒有的照舊;
  *   只動歌詞, 切點、排法、淡入都還是原本那一份 (seg.voice)。
+ * 換手時的尾音 (song.keep → seg.keep): 換到下一段的時候前一句常常還沒唱完, 尾音由下一段的影片接著唱。同一支腳本量它唱到幾秒,
+ *   播放器讓前一句亮到那時候, 不跟著段落一起熄。只有照時間軸接好的排法 (tl) 才有: 量的是那些切點。
  * 素材由 scripts/build_full_live.py 產生 (src/data/full_live.json)。
  */
 
@@ -49,19 +51,21 @@ export interface FLTimeline {
   segs: { v: string; s: number; e: number; b?: [number, number]; f?: 'intro' | 'inter' | 'outro'; x?: number; p?: number }[];
   src?: Record<string, { title: string; type: string; dur?: number }>;
 }
-/** lv = 每支影片 (shorts、補段用的長片、錄音室版) 播出來比錄音室版大聲幾 dB; 沒量過的影片不在裡面 (見 level()) */
+/** lv = 每支影片 (shorts、補段用的長片、錄音室版) 播出來比錄音室版大聲幾 dB; 沒量過的影片不在裡面 (見 level())
+ *  keep = 每支影片 [前一句, 這一段的切入點, 前一句唱到幾秒]: 從這個切入點接手的時候, 前一句的尾音由它唱到那一秒 */
 export interface FLSong { id: string; title: string; lines: { ja: string; zh: string }[]; L: number[]; shorts: FLShort[]; skip?: number[]; tl?: FLTimeline;
-  lv?: Record<string, number> }
+  lv?: Record<string, number>; keep?: Record<string, [number, number, number][]> }
 export type FLSeg =
   | { gap: true; from: number; to: number; len: number }
   | { gap?: false; v: string; title: string; views: number; live: boolean; kind: string; from: number; to: number;
-      start: number; end: number; safe: number; sung?: number; cues: [number, number][]; voice?: number;
+      start: number; end: number; safe: number; sung?: number; cues: [number, number][]; voice?: number; keep?: [number, number];
       fill?: 'intro' | 'inter' | 'outro'; xf?: number; pause?: number; gain?: number };
       // safe = 下一段還沒好時, 這段最多能多播到哪 (不會播到下一句); sung = 只有整首最後一段: 人聲唱完的時間 (結尾淡出只淡這之後)
       // fill = 補的純音樂段落 (沒有歌詞: cues 是空的, from = 下一句、to = from − 1); xf / pause 見 FLTimeline 的 x / p
       // gain = 這段的音量要乘多少 (0〜1, 沒有 = 1; 見 level())
       // cues = 每一句歌詞亮起的時間 [句, 秒]; voice = 第一句照切點那一份時間的起音, 淡入 / 重疊算到它之前
       //   (只有第一句的歌詞時間是另外量的才有; 沒有 = cues[0][1])
+      // keep = [前一句, 秒]: 這一段開頭還在唱前一句的尾音, 唱到這支影片的第幾秒 (歌詞那一句留到那時候)
 export type FLReal = Extract<FLSeg, { v: string }>;
 
 export const NON_LIVE_MAX = 0.3;
@@ -284,7 +288,10 @@ export function plan(song: FLSong, bad: Set<string> = new Set(), from = 0): FLSe
     || tl.segs.some(t => bad.has(t.v))) return level(song, base);
   let next = 0;                                              // 下一個還沒唱的句子 (補的段落掛在它前面)
   return level(song, tl.segs.map((t, i): FLReal => {
-    const cut = { start: t.s, end: t.e, safe: t.e, ...(t.x != null ? { xf: t.x } : {}), ...(t.p ? { pause: t.p } : {}) };
+    // 前一句的尾音由這一段接著唱 (song.keep): 前一句和切入點都要跟量的時候一樣
+    const h = next > 0 ? song.keep?.[t.v]?.find(h => h[0] === next - 1 && Math.abs(h[1] - t.s) < 0.05 && h[2] > t.s) : undefined;
+    const cut = { start: t.s, end: t.e, safe: t.e, ...(t.x != null ? { xf: t.x } : {}), ...(t.p ? { pause: t.p } : {}),
+      ...(h ? { keep: [h[0], h[2]] as [number, number] } : {}) };
     if (t.b) {
       const a = real[t.b[0]], z = real[t.b[1]];
       next = z.to + 1;

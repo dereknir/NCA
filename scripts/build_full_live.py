@@ -21,12 +21,13 @@ build_full_live.py — 完整 Live 的素材 → src/data/full_live.json
                                  換段時音量不跳用的, 每段調小多少由 fullLive.ts 的 level() 在排的時候算
   data/full_live_cues.json       每一句實際開口的秒數 (scripts/full_live_cues.py, 不看標註另外量的; → shorts[].lc): 歌詞亮起用,
                                  切點不用。量的時候的標註跟現在不一樣的句子不帶 (標註改過, 那個秒數唱的可能已經不是這一句)
+                                 同一份裡的 keep (換手之後前一句的尾音由下一段唱到幾秒) → songs[].keep
   data/partial_live_timeline.json、data/partial_live_vocals.json
                                  留席 (湊不齊的歌用錄音室版當底) 的接法和切點 (scripts/experiments/partial_live)
                                  切點裡「最後一句唱完的時間」也會放進 full_live.json (→ shorts[].vt), 見 partial_tail()
 寫:
   src/data/partial_live.json     { songs: { id: { ref, at, wait, no, vocals, tl } } }: 上面兩個併成一份, 欄位說明見 src/lib/partialLive.ts
-  src/data/full_live.json        { songs: [{ id, title, lines, L, shorts, skip, tl, lv }] }
+  src/data/full_live.json        { songs: [{ id, title, lines, L, shorts, skip, tl, lv, keep }] }
     L       每句大概多長 (秒): 只用 live 量 (同一支 short 相鄰兩句的時間差取中位數),
             錄音室版速度不同不拿來算; 量不到的句子用整首的中位數
     shorts  live 和其他版本 (MV 等) 都放, 純演奏的不放; am = [[句, 秒], …]
@@ -215,6 +216,9 @@ def main():
         lv = {v: x for v, x in sorted(loudness.get(sid, {}).items()) if v in here}
         if lv:
             entry["lv"] = lv
+        keep = {v: c["keep"] for v, c in sorted(cues.get(sid, {}).items()) if c.get("keep") and v in here}
+        if keep:
+            entry["keep"] = keep
         songs.append(entry)
     for v in sorted(set(ends) - used):
         print(f"⚠ overrides 的 {v} 沒有用到 (不在素材裡或對不上)")

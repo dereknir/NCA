@@ -17,6 +17,7 @@ const songs = [...all.filter(s => summary(s).complete).map(s => ({ dir: 'full', 
 const plans = songs.map(({ dir, s }) => ({ path: `/live/${dir}/${s.id}/`, ref: dir === 'partial', song: s, segs: planOf(s) }));
 
 // 播放器的規則: 每一句在唱之前 0.1 秒亮, 一段的第一句也是 (之前是 -1); 完整 Live 和留席一樣。
+// 換過來的時候前一句的尾音還在唱 (g.keep = [前一句, 唱到這支影片的第幾秒]): 第一句亮之前先亮著前一句, 唱完才是 -1
 // 指定從一段的第一句開始聽、它前面帶的音樂又超過 3 秒: 只留唱之前的 1.5 秒
 const ONSET = .1, LEAD_IN = 1.5, LONG_LEAD = 3;
 const LOAD = .4;            // 假播放器載入多久 (秒)
@@ -30,6 +31,7 @@ const startOf = (x: Spot) => !isFirst(x) ? Math.max(x.g.start, x.cue - ONSET) : 
 /** 這一段從第 from 秒播下去, 依序亮哪幾句、各在第幾秒亮 */
 function order({ g }: Pick<Spot, 'g'>, from: number) {
   const a = g.cues.map(([l, c]) => ({ l, t: c - ONSET })), i = a.findLastIndex(x => x.t <= from + 1e-6);
+  if (i < 0 && g.keep && from < g.keep[1]) return [{ l: g.keep[0], t: from }, ...(g.keep[1] < a[0].t ? [{ l: -1, t: g.keep[1] }] : []), ...a];
   return [{ l: i < 0 ? -1 : a[i].l, t: from }, ...a.slice(i + 1)];
 }
 
@@ -125,7 +127,8 @@ for (const [how, at] of [['兩段接在一起', across.find(a => !a.y.g.pause)],
   test.skip(!at, '沒有這樣的接點');
   const { x, y, len } = at!, [join, ...rest] = order(y, y.g.start);
   // 接過去的那一句: 新的一段先出聲才換過去, 事件再晚一拍, 本來就差 0.1 秒左右
-  const want = [...order(x, startOf(x)), { ...join, off: .15 }, ...rest];
+  // 前一句的尾音由下一段接著唱的: 接過去還是同一句, 不算換句
+  const want = [...order(x, startOf(x)), ...(join.l === x.g.to ? [] : [{ ...join, off: .15 }]), ...rest];
   await open(page, `${x.path}?mock=1&embed=1&rewind=.3`);
   await go(page, x.l);
   await run(page, LOAD + len + 1);
@@ -342,6 +345,40 @@ test('指定的那一句, 影片放不出來: 換一支從那一句接, 不是�
   }
 });
 
+// 換過去的時候前一句的尾音還在唱, 由下一段的影片接著唱 (下一段是有唱歌的 / 補的間奏、尾奏各找一處, 尾音最長的)。
+// 歌詞跟著段落一起換的話, 人還在唱那一句就熄了
+const tails = plans.filter(p => !p.ref).flatMap(({ path, segs }) => segs.flatMap((y, n) => {
+  const x = segs[n - 1];
+  return !y.gap && y.keep && x && !x.gap && !x.fill ? [{ path, n, x, y, len: y.keep[1] - y.start }] : [];
+})).sort((a, b) => b.len - a.len);
+for (const [how, at] of [['下一段接著唱下一句', tails.find(a => !a.y.fill)], ['下一段是補的間奏或尾奏', tails.find(a => a.y.fill)]] as const) test(`換段的時候前一句還沒唱完 (${how}): 那一句留到唱完才熄, 舞台上的 INTERLUDE / OUTRO 也等唱完才寫`, async ({ page }) => {
+  test.skip(!at, '沒有這樣的接點');
+  const { path, n, x, y } = at!, last = x.to, [l0, c0] = x.cues.at(-1)!, from = last > x.from ? Math.max(x.start, c0 - ONSET) : x.start;
+  const osd = () => page.evaluate(() => document.querySelector('[data-osd-c]')!.textContent);
+  const WORD = { intro: 'INTRO', inter: 'INTERLUDE', outro: 'OUTRO' };
+  expect(l0).toBe(last); expect(y.keep![0], '留著的是上一段的最後一句').toBe(last);
+  await open(page, `${path}?mock=1&embed=1`);
+  await go(page, last > x.from ? last : `.flp-seg[data-i="${n - 1}"]`);
+  // 播到換過去之後、尾音唱到一半
+  const half = (y.keep![1] - y.start) / 2;
+  await run(page, LOAD + (x.end - from) + half);
+  let r = await rec(page);
+  expect(r.seg.map(s => s.seg), `${path} 第 ${n} 段: 已經換過去`).toEqual([n - 1, n]);
+  expect(seen(r.lit).at(-1), '換過去了, 歌詞還亮著前一句').toBe(last);
+  expect(seen(r.said).at(-1), '事件也還是前一句').toBe(last);
+  if (y.fill) expect(await osd(), '還在唱: 先不寫').toBe('');
+  // 唱完: 熄掉 (下一句緊接著開口的直接亮下一句), 時間照下一段的影片算
+  const next = y.fill || y.keep![1] < y.cues[0][1] - ONSET ? { l: -1, t: y.keep![1] } : { l: y.from, t: y.cues[0][1] - ONSET };
+  await run(page, half + .4);
+  r = await rec(page);
+  for (const [name, a] of [['歌詞', r.lit], ['事件', r.said]] as const) {
+    const i = a.findLastIndex(e => e.l === last), then = a[i + 1];
+    expect(then?.l, `${name}: 唱完之後`).toBe(next.l);
+    expect(Math.abs(then.t! - next.t), `${name}: 在下一段的 ${then.t} 秒熄, 應該是 ${next.t.toFixed(2)} 秒`).toBeLessThan(.15);
+  }
+  if (y.fill) expect(await osd(), '唱完才寫').toBe(WORD[y.fill]);
+});
+
 const long = spots.filter(x => isFirst(x) && x.l > 0 && x.lead > LONG_LEAD);
 test('flp:goto 到前面帶著長音樂的句子: 從唱之前 1.5 秒開始, 不從段落開頭等; 那一句等開口才亮', async ({ page }) => {
   test.skip(!long.length, '沒有這樣的句子');
@@ -402,9 +439,9 @@ test('其他從段落開頭播的照舊: 點歌詞 (段落中間的句子也是)
 const kinds = new Map<string, { path: string; i: number; live: boolean; sung: boolean }>();
 for (const { path, ref, segs } of plans) segs.forEach((g, i) => {
   const live = !g.gap && g.live, key = `${ref ? '留席' : '完整 Live'} ${g.gap ? '空著' : g.fill ?? '唱歌'} ${live ? '現場' : '不是現場'}`;
-  if (!kinds.has(key)) kinds.set(key, { path, i, live, sung: !g.gap && !g.fill });
+  if (!kinds.has(key)) kinds.set(key, { path, i, live, sung: !g.gap && (!g.fill || !!g.keep) });
 });
-test('flp:seg 的 live: 取自現場影片的段落是 true, 其他是 false, 補的前奏、間奏、尾奏也一樣 (沒有在唱的段落不發 flp:line)', async ({ page }) => {
+test('flp:seg 的 live: 取自現場影片的段落是 true, 其他是 false, 補的前奏、間奏、尾奏也一樣 (沒有在唱的段落不發 flp:line, 開頭還在唱前一句的除外)', async ({ page }) => {
   expect(new Set([...kinds.values()].map(x => x.live)).size, '現場和不是現場的都要有').toBe(2);
   for (const [key, { path, i, live, sung }] of kinds) {
     const what = `${key} (${path} 第 ${i} 段)`;

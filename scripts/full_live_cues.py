@@ -18,8 +18,14 @@ full_live_cues.py — 完整 Live 的歌詞時間: 每一句實際開口的秒�
 
 量的是 plan() 排出來、實際會播的段落: 一段一段對齊, 範圍是那一段的頭尾各多一點。
 
+另外量「換手之後前一句還唱多久」(keep): 換到下一段的時候前一句的尾音還沒收, 由下一段的影片接著唱 (下一段是補的間奏 / 尾奏也一樣)。
+歌詞要是跟著段落一起換, 人還在唱、那一句就熄了。上一段的人聲到交棒那一刻都沒停、下一段從切入點起也一路有聲,
+就記下它唱到幾秒, 播放器讓前一句亮到那時候。只看人聲的音量, 分不出接著唱的是不是同一個字; 兩段在接點是對過拍的同一個位置, 所以當成是。
+這一項跟著切點走, 排法變了要重跑。
+
 每支影片存:
   on:   [[句, 開口秒數, 量的時候這一句的標註], …]   標註後來改過的句子 build_full_live.py 不採用 (聲音可能已經不是那一句), 重跑才更新
+  keep: [[前一句, 這一段的切入點, 前一句唱到幾秒], …]   切入點跟現在的排法對不上的 fullLive.ts 不採用
 
 人聲軌跟 full_live_vocals.py 共用快取 (nca-vocal-cache); 對齊的結果也放在那裡 (cues/), 重跑不用再對一次。
 預設只用本機有的音檔, 沒有的影片印出來、那幾句不寫 (--fetch 才下載)。環境跟 full_live_vocals.py 同一個:
@@ -50,8 +56,10 @@ AGREE = 0.35      # 現場和原版差在這以內算一致
 SITE_TOL = 0.3    # 跟網站現在的時間差在這以內算一致
 ALONE_MAX = 0.6   # 只有現場一條路: 最多離網站現在的時間這麼遠
 PAD = 8.0         # 長片: 這首歌用到的範圍前後多分離幾秒
+KEEP_MIN = 0.2    # 換手後前一句至少還唱這麼久才記 (再短聽不出來)
 DOC = ('完整 Live 的歌詞時間, scripts/full_live_cues.py 量的 (做法和取捨寫在那支腳本開頭), scripts/build_full_live.py 讀。'
-       'songs[歌][影片].on = [[句, 開口秒數, 量的時候這一句的標註]]: 歌詞亮起用的時間; 沒列的句子照舊用標註。')
+       'songs[歌][影片].on = [[句, 開口秒數, 量的時候這一句的標註]]: 歌詞亮起用的時間; 沒列的句子照舊用標註。'
+       'keep = [[前一句, 這一段的切入點, 前一句唱到幾秒]]: 換手之後前一句的尾音由這支影片接著唱到那時候。')
 
 # 排法: 實際要播的 (plan(), 含補段); 每句「網站現在的時間」用的是沒有這份資料時的規則, 不然重跑會拿自己上一次的結果當參考
 PLAN_JS = r"""
@@ -61,7 +69,7 @@ const root = process.argv[1];
 const { plan, summary } = await import(pathToFileURL(root + '/src/lib/fullLive.ts').href);
 const out = [];
 for (const song of JSON.parse(readFileSync(root + '/src/data/full_live.json', 'utf8')).songs) {
-  const s = { ...song, shorts: song.shorts.map(({ lc, ...x }) => x) };
+  const s = { ...song, keep: undefined, shorts: song.shorts.map(({ lc, ...x }) => x) };
   if (!summary(s).complete) continue;
   out.push({ id: s.id, lines: s.lines.map(l => l.ja),
     shorts: s.shorts.map(x => ({ v: x.v, long: !!x.long, am: x.am })),
@@ -286,6 +294,32 @@ def pick(m, l, cue, anchor, b):
     return None, '量不到'
 
 
+def kept(prev, pm, nx, nm, first_on):
+    """換手之後前一句 (prev 的最後一句) 還由下一段 nx 唱到幾秒 → 秒 | None
+    pm / nm = 兩段的原始量測; first_on = 下一段第一句的起音 (補段是 None): 尾音算到它之前"""
+    if prev['fill'] or not pm or not nm:
+        return None
+    mm = pm.get('mms', {}).get(str(prev['to']))
+    if not mm or mm[2] < 0.2:
+        return None
+    sung = mm[1]                                             # 對齊的句尾沿著人聲延到換氣
+    for a, _, b in run_starts(pm):
+        if a <= sung + 0.15 and b > sung:
+            sung = b
+    # 交棒前就唱完了。影片最後零點幾秒的人聲常常量不到 (片尾淡出, 影片實際也比資料短一點): 差 0.25 秒內都算唱到交棒
+    if sung < prev['end'] - nx['xf'] - 0.25:
+        return None
+    s0, until = nx['start'], None
+    for a, _, b in run_starts(nm):
+        if a <= s0 + 0.12 and b > s0 + 0.05:
+            until = b
+    if until is None:
+        return None
+    if first_on is not None:
+        until = min(until, first_on - 0.05)
+    return round(until, 2) if until - s0 >= KEEP_MIN else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--songs', default='', help='只量這幾首 (逗號分隔歌曲 id)')
@@ -335,7 +369,7 @@ def main():
             if m is None and f'{sid} {v}' not in missing:
                 missing.append(f'{sid} {v}')
             M.append(m)
-        res, why = {}, {}
+        res, why, first = {}, {}, {}
         for g, m in zip(segs, M):
             for l, cue in g['cues']:
                 total += 1
@@ -346,11 +380,19 @@ def main():
                 if t is not None and a is not None:          # 沒有標註的句子不寫 (build_full_live.py 靠標註認這一句還是不是原來那一句)
                     res.setdefault(g['v'], {}).setdefault('on', []).append([l, round(t, 2), a])
                     wrote += 1
+                if l == g['from']:
+                    first[id(g)] = t if t is not None else cue   # 量不到: 用網站的時間封頂, 不把那一句自己的歌聲算成尾巴
+        for i in range(1, len(segs)):
+            p, g = segs[i - 1], segs[i]
+            u = kept(p, M[i - 1], g, M[i], first.get(id(g)))
+            if u is not None:
+                res.setdefault(g['v'], {}).setdefault('keep', []).append([p['to'], g['start'], u])
         for x in res.values():
             x.get('on', []).sort()
         data[sid] = {v: res[v] for v in sorted(res)}
         n_on = sum(len(x.get('on', [])) for x in res.values())
-        print(f"[cues] {sid}: {n_on}/{sum(len(g['cues']) for g in segs)} 句  {why}", flush=True)
+        n_keep = sum(len(x.get('keep', [])) for x in res.values())
+        print(f"[cues] {sid}: {n_on}/{sum(len(g['cues']) for g in segs)} 句, 換手留著 {n_keep} 處  {why}", flush=True)
     OUT.write_text(json.dumps({'_doc': DOC, 'songs': {k: data[k] for k in sorted(data)}}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(f'[cues] 寫了 {wrote}/{total} 句 → {OUT.relative_to(ROOT)}', flush=True)
     for x in missing:
