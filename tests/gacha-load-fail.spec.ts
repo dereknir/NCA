@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 
 // 小物ガチャ: 資料 (objects.json)、機台的圖 (art/*.png) 抓不到或卡住時講人話 + 「再試一次」; 像素字型抓不到照常能抽。
 // 另外是規則本身: 每天 3 次存到 9、重複給撥片、撥片指定歌 / ？？？、備份碼搬家。
-// 還有版面: 兩欄時兩個面板一樣高, 機台只放大整數倍。
+// 還有版面: 兩欄時整頁一個畫面、兩個面板一樣高, 機台只放大整數倍; 次數用量表表示。
 const PAGE = '/gacha/';
 const DATA = '**/gacha/objects.json';
 const FONT = '**/fonts/pixel/**/*.woff2';
@@ -28,6 +28,8 @@ async function clickKnob(page: Page) {
 
 // 載完之後機台下只剩次數, 「載入中…」不見。資料還沒到的時候點旋鈕不會動
 const loaded = (page: Page) => expect(page.locator('#hint')).toBeEmpty();
+// 剩幾次 = 量表亮著的格數 (一格一次)
+const stock = (page: Page) => page.locator('#gauge .cells .on');
 
 async function expectCanDraw(page: Page) {
   await loaded(page);
@@ -70,9 +72,9 @@ test('標題列的小物數量: 資料載好之前不顯示, 載好之後是資�
 test('正常情況: 載完能抽, 沒有「再試一次」; 抽一次扣一次, 收進收藏冊', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto(PAGE);
-  await expect(page.locator('#stock')).toHaveText('3');
+  await expect(stock(page)).toHaveCount(3);
   await expectCanDraw(page);
-  await expect(page.locator('#stock')).toHaveText('2');
+  await expect(stock(page)).toHaveCount(2);
   await page.locator('#heroOk').click();
   await expect(page.locator('#hero')).toBeHidden();
   await expect(page.locator('#bookCount')).toHaveText(/^1 \/ \d+$/);
@@ -212,18 +214,18 @@ test('每天 3 次: 用完了點旋鈕抽不出來; 幾天沒來一次補齊, �
   await seed(page, { v: 1, own: {}, coins: 0, stock: 0, day: today() });
   await page.goto(PAGE);
   await loaded(page);
-  await expect(page.locator('#stock')).toHaveText('0');
+  await expect(stock(page)).toHaveCount(0);
   await clickKnob(page);
   await expect(page.locator('#hero')).toBeHidden();
-  await expect(page.locator('#stock')).toHaveText('0');
+  await expect(stock(page)).toHaveCount(0);
   await expect(page.locator('#hint')).toBeEmpty();
 
   await page.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify({ v: 1, own: {}, coins: 0, stock: 1, day: d })), [KEY, daysAgo(2)]);
   await page.reload();
-  await expect(page.locator('#stock')).toHaveText('7');      // 1 + 3 × 2
+  await expect(stock(page)).toHaveCount(7);      // 1 + 3 × 2
   await page.evaluate(([k, d]) => localStorage.setItem(k, JSON.stringify({ v: 1, own: {}, coins: 0, stock: 2, day: d })), [KEY, daysAgo(30)]);
   await page.reload();
-  await expect(page.locator('#stock')).toHaveText('9');
+  await expect(stock(page)).toHaveCount(9);
   expect(errors).toEqual([]);
 });
 
@@ -346,7 +348,7 @@ test('備份碼: 複製 → 清掉網站資料 → 貼回來 (按兩次確認) �
   await page.locator('#backupLoad').click();
   await expect(page.locator('#backupMsg')).toHaveText('已還原');
   await expect(page.locator('#bookCount')).toHaveText(/^3 \/ /);
-  await expect(page.locator('#stock')).toHaveText('6');
+  await expect(stock(page)).toHaveCount(6);
   const s = await saved(page);
   expect(s.own).toEqual(own);
   expect(s.coins).toBe(4);
@@ -356,7 +358,7 @@ test('備份碼: 複製 → 清掉網站資料 → 貼回來 (按兩次確認) �
 test('鍵盤: 機台可以 Tab 到, Enter / 空白鍵抽; 收進收藏冊後焦點回到機台 (空白鍵放開不會順便把結果關掉)', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto(PAGE);
-  await expect(page.locator('#stock')).toHaveText('3');
+  await expect(stock(page)).toHaveCount(3);
   await page.locator('#machine').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#hero')).toBeVisible();
@@ -367,7 +369,7 @@ test('鍵盤: 機台可以 Tab 到, Enter / 空白鍵抽; 收進收藏冊後焦�
   await page.keyboard.press(' ');
   await expect(page.locator('#hero')).toBeVisible();
   await expect(page.locator('#heroOk')).toBeFocused();
-  await expect(page.locator('#stock')).toHaveText('1');
+  await expect(stock(page)).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -440,46 +442,151 @@ test('兩欄: 抽到的東西比面板高, 舞台長高, 收藏冊跟著一樣�
   await expectLevel(page, '收進收藏冊');
 });
 
-// 面板的高度跟著視窗: 捲到貼著頁首下面時, 連陰影 (6px) 整塊在一個畫面裡; 最矮 560。
-// 機台 (160×148) 只放大整數倍: 舞台內寬放得下 640、而且上下還留得出 32 才 4 倍, 不然 3 倍; 哪一種都要點得到旋鈕
-const LAYOUTS: [number, number, number][] = [[1024, 768, 3], [1280, 720, 3], [1148, 799, 3], [1148, 800, 4], [1404, 825, 4], [1920, 1080, 4]];
+// 兩欄整頁剛好一個畫面: 頁首 56 + 一行的標題區 40 + 間距 12 + 面板 + 底下 12 (陰影 6 + 留空 6) = 視窗高, 面板高取偶數。
+// 機台 (160×148) 只放大整數倍: 視窗寬 1072、高 816 以上 4 倍, 不然 3 倍; 左欄只留機台的寬度, 哪一種都要點得到旋鈕
+const LAYOUTS: [number, number, number][] = [[901, 700, 3], [1024, 768, 3], [1280, 720, 3], [1280, 668, 3], [1071, 900, 3], [1404, 815, 3],
+  [1072, 816, 4], [1404, 825, 4], [1920, 1080, 4]];
 for (const [width, height, scale] of LAYOUTS) {
-  test(`兩欄 ${width}×${height}: 面板整塊在一個畫面裡, 機台 ${scale} 倍、四周留空, 點旋鈕才抽`, async ({ page }, info) => {
+  test(`兩欄 ${width}×${height}: 整頁一個畫面不用捲, 機台 ${scale} 倍、上下置中, 點旋鈕才抽`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
     await page.setViewportSize({ width, height });
     await page.goto(PAGE);
     await loaded(page);
-    await page.locator('#stagePanel').evaluate((e) => e.scrollIntoView({ block: 'start' }));
     const m = await page.evaluate(() => {
       const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
-      const stage = box('#stagePanel'), machine = box('#machine'), status = box('#status');
+      const stage = box('#stagePanel'), book = box('#bookPanel'), machine = box('#machine'), status = box('#status');
       return {
-        header: box('.sh-hd').bottom, top: stage.top, bottom: stage.bottom, panel: stage.height, view: innerHeight,
+        page: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth, view: innerHeight, vw: innerWidth,
+        hero: box('.sh-hero').height, top: stage.top, bottom: stage.bottom, panel: stage.height,
+        left: stage.left, right: book.right, prompt: box('.sh-prompt').left, chip: box('#objCount').right,
         w: machine.width, h: machine.height, px: getComputedStyle(document.getElementById('machine')!).getPropertyValue('--mpx').trim(),
-        above: machine.top - stage.top, below: stage.bottom - status.bottom, left: machine.left - stage.left, right: stage.right - machine.right,
+        above: machine.top - stage.top, below: stage.bottom - status.bottom, side: [machine.left - stage.left, stage.right - machine.right],
+        footer: getComputedStyle(document.querySelector('footer')!).display,
       };
     });
-    expect(m.top).toBeGreaterThanOrEqual(m.header);
+    expect([m.page, m.wide], '整頁不用捲').toEqual([height, width]);
+    expect(m.hero).toBe(40);
+    expect(m.top).toBe(56 + 40 + 12);
+    expect(m.panel).toBe(Math.floor((height - 120) / 2) * 2);
     expect(m.bottom + 6).toBeLessThanOrEqual(m.view);
-    expect(m.panel).toBeGreaterThanOrEqual(560);
+    expect(m.footer).toBe('none');
+    // 面板的左右緣跟標題區的字 (= 頁首的站名、選單) 切齊, 落在整數 px
+    expect([m.left, m.right]).toEqual([m.prompt, m.chip]);
+    expect(m.left % 1).toBe(0);
     expect([m.w, m.h, m.px]).toEqual([160 * scale, 148 * scale, `${scale}px`]);
-    const room = scale === 4 ? 32 : 24;
-    expect(Math.min(m.above, m.below)).toBeGreaterThanOrEqual(room);
+    expect(m.side).toEqual([10, 10]);
     expect(m.above).toBe(m.below);
     expect(m.above % 1).toBe(0);
-    expect(Math.min(m.left, m.right)).toBeGreaterThanOrEqual(18);
-    await expectLevel(page, '捲到頁首下面');
+    expect(m.above).toBeGreaterThanOrEqual(18);
+    await expectLevel(page, '剛載入');
 
     // 旋鈕以外的地方 (機台左上角) 點了不抽
     await page.locator('#machine').click({ position: { x: 8, y: 8 } });
-    await expect(page.locator('#stock')).toHaveText('3');
+    await expect(stock(page)).toHaveCount(3);
     await expect(page.locator('#hero')).toBeHidden();
     await clickKnob(page);
     await expect(page.locator('#hero')).toBeVisible();
-    await expect(page.locator('#stock')).toHaveText('2');
+    await expect(stock(page)).toHaveCount(2);
     await expectLevel(page, '抽到東西');
+    expect(await page.evaluate(() => [document.documentElement.scrollHeight, scrollY]), '抽到東西之後也不用捲').toEqual([height, 0]);
   });
 }
+
+test('兩欄, 視窗比 668 矮: 不縮機台, 面板維持最矮的 548, 整頁可以捲', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto(PAGE);
+  await loaded(page);
+  const m = await page.evaluate(() => ({ page: document.documentElement.scrollHeight, panel: document.getElementById('stagePanel')!.getBoundingClientRect().height,
+    w: document.getElementById('machine')!.getBoundingClientRect().width }));
+  expect(m).toEqual({ page: 668, panel: 548, w: 480 });
+  await expectLevel(page, '剛載入');
+});
+
+test('兩欄: 標題區只有一行 (提示列和小物數), 頁名留給讀螢幕的人、同時一直顯示在頁首, 沒有行星', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '單欄的標題區另外看');
+  await page.goto(PAGE);
+  await loaded(page);
+  const hero = page.locator('.sh-hero');
+  await expect(hero.locator('.sh-prompt')).toBeVisible();
+  await expect(hero.locator('#objCount')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '小物ガチャ' })).toHaveCount(1);
+  expect(await hero.locator('.sh-title').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; })).toEqual([1, 1]);
+  const dock = page.locator('.sh-hd .sh-dock');
+  await expect(dock).toHaveText('／ 小物ガチャ');
+  await expect(dock).toHaveCSS('opacity', '1');
+  await expect(hero.locator('.sh-orb')).toBeHidden();
+});
+
+test('兩欄: 收藏冊夠寬就把歌排成兩排, 不夠寬一排; 縮圖一樣大', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
+  const columns = () => page.evaluate(() => {
+    const rows = [...document.querySelectorAll('#book .song-row')].map((e) => Math.round(e.getBoundingClientRect().left));
+    const th = document.querySelector('#book .th')!.getBoundingClientRect();
+    return { columns: new Set(rows).size, th: [th.width, th.height] };
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });      // 3 倍的機台, 收藏冊 510 寬
+  await page.goto(PAGE);
+  await loaded(page);
+  expect(await columns()).toEqual({ columns: 2, th: [52, 52] });
+  await page.setViewportSize({ width: 1404, height: 825 });      // 4 倍的機台, 收藏冊 350 寬
+  expect(await columns()).toEqual({ columns: 1, th: [52, 52] });
+});
+
+// 次數的量表: 9 格 (最多存 9 次) 分三組 (一天補 3 次), 亮的是剩下的次數; 旁邊標下一次補的時間和補幾次, 存滿就不標
+const GAUGE: [number, number, string | null][] = [[0, 0, '+3'], [3, 0, '+3'], [5, 0, '+3'], [7, 0, '+2'], [8, 0, '+1'], [9, 0, null], [2, 1, '+3'], [1, 5, null]];
+for (const [left, days, next] of GAUGE) {
+  const now = Math.min(9, left + 3 * days);
+  test(`量表: ${days ? `${days} 天前剩 ${left} 次, 今天打開` : `剩 ${left} 次`} → 亮 ${now} 格${next ? `, 標 00:00 ${next}` : ', 存滿不標'}`, async ({ page }) => {
+    await seed(page, { v: 1, own: {}, coins: 0, stock: left, day: daysAgo(days) });
+    await page.goto(PAGE);
+    await loaded(page);
+    const gauge = page.locator('#gauge');
+    await expect(gauge.locator('.cells i')).toHaveCount(9);
+    await expect(stock(page)).toHaveCount(now);
+    // 亮的一定是前面連續的那幾格
+    expect(await gauge.locator('.cells i').evaluateAll((cells) => cells.map((c) => c.classList.contains('on')).lastIndexOf(true))).toBe(now - 1);
+    await expect(gauge.locator('.cells i.day')).toHaveCount(2);
+    await expect(gauge).toHaveAttribute('aria-label', `今天還能抽 ${now} 次，最多累積 9 次，每日 00:00 補充 3 次`);
+    if (next) await expect(page.locator('#gaugeNext')).toHaveText(`00:00 ${next}`);
+    else await expect(page.locator('#gaugeNext')).toBeHidden();
+  });
+}
+
+test('量表: 兩欄顯示量表, 單欄顯示「今天還能抽 N 次」; 抽一次少一格, 整列維持一行', async ({ page }) => {
+  await page.goto(PAGE);
+  await loaded(page);
+  const wide = page.viewportSize()!.width > 900;
+  await expect(page.locator('#gauge')).toBeVisible({ visible: wide });
+  await expect(page.locator('#stockLine')).toBeVisible({ visible: !wide });
+  if (!wide) await expect(page.locator('#stockLine')).toHaveText('今天還能抽3次');
+  await clickKnob(page);
+  await page.locator('#heroOk').click();
+  await expect(stock(page)).toHaveCount(2);
+  if (wide) {
+    const tops = await page.locator('#status > *').evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetWidth).map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+    expect(new Set(tops).size, '量表、撥片數、按鈕在同一行').toBe(1);
+    const cells = await page.locator('#gauge .cells i').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
+    expect(cells.every(([w, h]) => w === 12 && h === 20)).toBe(true);
+  } else await expect(page.locator('#stockLine')).toHaveText('今天還能抽2次');
+});
+
+// 星空是站殼載入時照標題區的大小畫的。兩欄 (標題區一行) 和單欄的高度差好幾倍, 不重新整理就換版面時不能把星星拉成一條線
+test('不重新整理從兩欄拉窄到單欄再拉回來: 星空被拉長時不顯示, 拉回來再顯示', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
+  await page.setViewportSize({ width: 1404, height: 825 });
+  await page.goto(PAGE);
+  const sky = page.locator('.sh-hero-bg canvas');
+  // 一格的寬 ÷ 高: 剛畫好是 1
+  const cell = () => sky.evaluate((c: HTMLCanvasElement) => { const b = c.parentElement!; return (b.clientWidth / c.width) / (b.clientHeight / c.height); });
+  await expect(sky).toBeVisible();
+  expect(await cell()).toBeCloseTo(1, 1);
+  await page.setViewportSize({ width: 800, height: 825 });
+  expect(await cell()).toBeLessThan(0.5);
+  await expect(sky).toBeHidden();
+  await page.setViewportSize({ width: 1404, height: 825 });
+  await expect(sky).toBeVisible();
+});
 
 test('單欄 768×1024: 舞台再寬機台也只放大 3 倍, 面板不撐到視窗高, 收藏冊排在下面', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');

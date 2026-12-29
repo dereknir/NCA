@@ -81,7 +81,7 @@ test('#7 /gacha 沒有斜線也能載入: 腳本、資料、圖都用絕對路�
   const data = page.waitForResponse((r) => r.url().endsWith('/gacha/objects.json'));
   await page.goto('/gacha');
   expect((await data).ok()).toBe(true);
-  await expect(page.locator('#stock')).toHaveText(/^\d$/);   // 資料載完, 次數從「–」換成數字
+  await expect(page.locator('#gauge .cells i')).toHaveCount(9);   // 資料載完, 次數的量表才畫出來
   await page.waitForTimeout(500);
   expect(bad).toEqual([]);
 });

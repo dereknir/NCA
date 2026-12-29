@@ -119,8 +119,8 @@ async function clickKnob(page: Page) {
 test('扭蛋: 點旋鈕抽一個小物, 下面的歌連結打得開、是同一首歌; 收進收藏冊', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto('/gacha/');
-  // 資料、機台的圖載完, 次數才會從「–」換成數字
-  await expect(page.locator('#stock')).toHaveText('3');
+  // 資料、機台的圖載完, 次數的量表才會亮
+  await expect(page.locator('#gauge .cells .on')).toHaveCount(3);
   await expect(page.locator('#hero')).toBeHidden();
 
   await clickKnob(page);
@@ -178,7 +178,7 @@ test('扭蛋: 抽到的和收藏冊點開的, 轉一下之後停在正面', asyn
     await r.fulfill({ response: res, json: d });
   });
   await page.goto('/gacha/');
-  await expect(page.locator('#stock')).toHaveText('3');
+  await expect(page.locator('#gauge .cells .on')).toHaveCount(3);
   await clickKnob(page);
   await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
   const hero = await settled('heroSpin');
@@ -195,7 +195,7 @@ test('扭蛋: 抽到的和收藏冊點開的, 轉一下之後停在正面', asyn
 
 test('扭蛋: 備份碼的框剛好整數行, 最後一行不會被切掉一半', async ({ page }) => {
   await page.goto('/gacha/');
-  await expect(page.locator('#stock')).toHaveText('3');
+  await expect(page.locator('#gauge .cells .on')).toHaveCount(3);
   await page.locator('#backup summary').click();
   const box = page.locator('#backupCode');
   await box.fill('NCA1.' + 'x'.repeat(400));

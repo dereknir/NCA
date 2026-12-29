@@ -26,30 +26,39 @@
   button{font:inherit;color:inherit}
   .px{image-rendering:pixelated}
 
-  /* 兩欄: 扭蛋機 | 收藏冊 */
-  #app{display:grid;grid-template-columns:minmax(300px,1fr) 400px;gap:14px;width:min(1120px,100%);align-items:start}
-  @media (max-width:900px){#app{grid-template-columns:1fr}}
-  /* 兩欄時兩個面板一樣高、上下切齊: 高度只由舞台決定, 收藏冊不算自己的內容 (contain:size)、整塊拉到跟舞台同高。
-     舞台被抽到的東西撐高、備份打開、收藏冊重畫, 兩邊都還是同一個高度, 放不下的在清單裡捲。
-     這幾條寫成「不是單欄」(not all and max-width:900px): 視窗寬落在 900 和 901 之間的小數時也是兩欄 */
-  @media not all and (max-width:900px){#app{align-items:stretch}}
+  /* 單欄 (900px 以下): 扭蛋機、收藏冊由上往下排, 整頁捲。--mw、--mpx: 機台畫布的寬度和場景一格的大小, 見 #machine */
+  #app{display:grid;grid-template-columns:1fr;gap:14px;width:100%;align-items:start;--mw:480px;--mpx:3px}
   .gap{height:24px}
+  /* 兩欄 (扭蛋機 | 收藏冊): 整頁剛好一個畫面, 不用捲就看得到整台機台、次數和收藏冊。
+     兩欄的規則都寫成「不是單欄」(not all and max-width:900px): 視窗寬落在 900 和 901 之間的小數時也是兩欄。
+     寬度: 內容區跟頁首同寬 (1024, 兩邊各留 24), 面板的左右緣對齊站名和選單; 補 0~1px 跟視窗同奇偶, 左緣才是整數 px (不認 mod() 的舊瀏覽器用前面那條)。
+     左欄只留機台的寬度: 畫布加 20 (面板的框 4 + 左右各 8; 畫布兩側本來就是空的, 機台本體離面板邊緣還有一百多), 其餘都給收藏冊。
+     兩個面板一樣高、上下切齊 (stretch): 高度只由舞台決定, 收藏冊不算自己的內容 (contain:size)、整塊拉到跟舞台同高。
+     舞台被抽到的東西撐高、備份打開、收藏冊重畫, 兩邊都還是同一個高度, 放不下的在清單裡捲。
+     頁尾那兩句規則在兩欄由次數的量表表示, 不顯示 */
+  @media not all and (max-width:900px){
+    #app{width:min(1024px,100% - 20px);width:min(1024px + mod(100% - 1024px,2px),100% - 20px);grid-template-columns:calc(var(--mw) + 20px) minmax(0,1fr);align-items:stretch}
+    .gap{height:12px}
+    body{padding-bottom:12px}
+    footer{display:none}
+  }
+  /* 機台 4 倍 (640×592): 內容區到得了 1024 (視窗寬 1072 以上; 這時收藏冊剩 350, 一列五格縮圖),
+     而且面板放得下 592 + 提示 24 + 次數列 44 + 面板的框和內距 36 = 696 (視窗高 816 以上)。放不下就 3 倍 */
+  @media (min-width:1072px) and (min-height:816px){#app{--mw:640px;--mpx:4px}}
   .panel{background:var(--panel);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.45)}
 
   /* 舞台: 機台跟抽到的東西疊在同一格, 面板的高度跟著比較高的那個長 (不另外捲) */
-  #stagePanel{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);min-height:560px;container:stage/inline-size;scroll-margin:64px 0 12px}
+  #stagePanel{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);container:stage/inline-size;scroll-margin:64px 0 12px}
   #play,#hero{grid-area:1/1}
   #play{display:flex;flex-direction:column;align-items:center}
-  @media (max-width:900px){#stagePanel{min-height:0}}
-  /* 兩欄: 面板的高度跟著視窗。捲到面板貼著頁首 (scroll-margin: 頁首 56 + 8) 時, 連下面的陰影 (留 12) 整塊剛好在一個畫面裡,
-     所以是視窗高 - 64 - 12; 最矮 560。取偶數: 機台上下置中, 單數會落在 .5px (不認 round() 的舊瀏覽器用前面那條) */
-  @media not all and (max-width:900px){#stagePanel{min-height:max(560px,calc(100vh - 76px));min-height:max(560px,round(down,100dvh - 76px,2px))}}
-  /* 機台: 場景 160×148, CSS 放大 3 倍 (舞台窄就 2 倍, 夠大就 4 倍), 只用整數倍 */
-  #machine{margin-top:auto;cursor:default;max-width:calc(100% + 32px);width:480px;height:auto;--mpx:3px}
+  /* 兩欄: 頁首 56 + 標題區 40 + 間距 12 + 面板 + 底下 12 (陰影 6 + 留空 6) = 視窗高, 所以面板 = 視窗高 - 120。
+     取偶數: 機台上下置中, 單數會落在 .5px (不認 round() 的舊瀏覽器用前面那條)。
+     最矮 548 = 3 倍機台 444 + 提示 24 + 次數列 44 + 面板的框和內距 36: 視窗比 668 矮就不硬塞, 整頁可以捲 */
+  @media not all and (max-width:900px){#stagePanel{min-height:max(548px,calc(100vh - 120px));min-height:max(548px,round(down,100dvh - 120px,2px))}}
+  /* 機台: 場景 160×148, 只放大整數倍: 3 倍 (480×444); 單欄的舞台窄就 2 倍; 兩欄放得下就 4 倍 (上面 #app 的 --mw、--mpx)。
+     兩欄的舞台內寬是畫布寬 - 16, 不會落到 2 倍 */
+  #machine{margin-top:auto;cursor:default;max-width:calc(100% + 32px);width:var(--mw);height:auto}
   @container stage (width < 448px){#machine{width:320px;--mpx:2px}}
-  /* 4 倍 (640×592): 兩欄、舞台內寬放得下 640, 而且機台到面板上下緣至少各 32 (舞台最寬時左右是 33; 3 倍在最矮的面板裡上下是 24)。
-     機台 592 + 提示 24 + 次數列 44 + 面板的框和內距 36 + 上下各留 14 = 724 = 視窗高 800 時的面板高度 */
-  @media (min-width:901px) and (min-height:800px){@container stage (width >= 640px){#machine{width:640px;--mpx:4px}}}
   #machine.knob-hover{cursor:pointer;filter:brightness(1.06)}
   #machine.busy{cursor:wait;filter:none}
   #machine:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
@@ -58,6 +67,16 @@
   #hint{color:var(--dim);font-size:12px;margin-top:8px;text-align:center;min-height:16px}
   #status{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;margin:12px 0 auto;font-size:12px}
   #status .n{font-size:24px;line-height:24px;color:var(--gold);margin:0 4px;vertical-align:-4px}
+  /* 次數的量表 (兩欄; 單欄是一句字): 一格一次, 每天補的量一組, 亮的是剩下的次數。
+     格子的寬、高、間距都是 4px 的倍數: 螢幕縮放 125% 時每一格才會落在同樣的位置, 不會有的銳利、有的邊緣糊一格 */
+  #gauge{display:none}
+  @media not all and (max-width:900px){#stockLine{display:none}#gauge{display:inline-flex;align-items:center;gap:8px}}
+  #gauge .cells{display:flex;gap:4px}
+  #gauge .cells i{width:12px;height:20px;background:var(--bg);border:2px solid var(--slot)}
+  #gauge .cells i.day{margin-left:8px}
+  #gauge .cells i.on{background:var(--gold);border-color:var(--gold)}
+  #gaugeNext{color:var(--dim)}
+  #gaugeNext b{font-weight:400;color:var(--text)}
   #coins{display:inline-flex;align-items:center;gap:6px}
   #coins img{width:24px;height:24px}
   .btn{background:var(--panel-2);border:2px solid var(--line);padding:6px 12px;font-size:12px;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.5)}
@@ -103,11 +122,15 @@
 
   /* 收藏冊 */
   #bookPanel{padding:14px;display:flex;flex-direction:column;gap:12px;position:relative}
-  /* 兩欄: 清單占滿標題和備份之間, 備份貼著面板底 */
-  @media not all and (max-width:900px){#bookPanel{contain:size}#book{flex:1 1 auto;min-height:0}}
   #bookHead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px}
   #bookHead .t{font-size:24px;line-height:24px;letter-spacing:2px}
   #book{position:relative;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+  /* 兩欄: 清單占滿標題和備份之間, 備份貼著面板底。
+     清單夠寬 (放得下兩排各四格縮圖 220, 中間隔 16) 就把歌排成兩排; 縮圖大小不變 */
+  @media not all and (max-width:900px){
+    #bookPanel{contain:size}
+    #book{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px 16px;align-content:start}
+  }
   .song-row{border-top:2px solid var(--line);padding-top:8px}
   .song-row .st{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:6px}
   .song-row .st a{color:var(--text);text-decoration:none}
@@ -165,6 +188,21 @@
 </style>
 <style>
   .sh-hd,.sh-hero{width:calc(100% + 28px);margin:0 -14px}
+  /* 兩欄: 標題區收成一行 (.sh-hero--line), 跟完整 Live 播放頁同一套: 只留提示列和小物數, 頁名留給讀螢幕的人, 沒有行星。
+     前六條照抄 src/components/HallStage.astro「頁首: 收成一行」那一段 (這一頁是靜態檔, 讀不到元件的樣式): 要改的話兩處一起改。
+     小物數照站上「資訊不加框」的規則, 不留框 */
+  @media not all and (max-width:900px){
+    .sh-hero.sh-hero--line{min-height:0}
+    .sh-hero--line .sh-hero-inner.sh-wrap{flex:none;height:40px;padding-block:0}
+    .sh-hero--line .sh-hero-text{display:flex;align-items:center;gap:24px;height:100%;max-width:none}
+    .sh-hero--line .sh-prompt{flex:0 1 auto;min-width:0;margin-right:auto;padding-right:0}
+    .sh-hero--line .sh-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;view-transition-name:none}
+    .sh-hero--line .sh-row{flex:none;margin-block:0}
+    .sh-hero--line .sh-chip{padding:0;border:0;background:none;color:var(--sh-ink2)}
+    .sh-hero--line .sh-orb{display:none}
+    /* 頁名平常是往下捲才出現在頁首; 兩欄不用捲, 所以一直顯示 */
+    .sh-hd .sh-dock{animation:none;opacity:1}
+  }
   /* 手機: 標題區用外殼矮版的尺寸 (上 20 / 下 16、行星 48px), 一打開次數那一列就在畫面裡、不被左下的浮動鈕蓋到;
      頁尾下面多留一段, 捲到底時浮動鈕不壓字 */
   @media (max-width:760px){
@@ -181,7 +219,7 @@
 </head>
 <body>
 <header class="sh-hd" data-sh-header></header>
-<div role="region" class="sh-hero sh-hero--tool" data-sh-hero data-planet="jupiter" aria-labelledby="sh-title">
+<div role="region" class="sh-hero sh-hero--tool sh-hero--line" data-sh-hero data-planet="jupiter" aria-labelledby="sh-title">
   <div class="sh-hero-bg" aria-hidden="true"></div>
   <div class="sh-wrap sh-hero-inner">
     <div class="sh-hero-text">
@@ -200,7 +238,8 @@
       <div id="hint" role="status">載入中…</div>
       <button id="retry" class="btn" type="button" hidden>再試一次</button>
       <div id="status">
-        <span>今天還能抽<b class="n" id="stock">–</b>次</span>
+        <span id="stockLine">今天還能抽<b class="n" id="stock">–</b>次</span>
+        <span id="gauge" role="img"><span class="cells"></span><span id="gaugeNext"></span></span>
         <span id="coins"><img class="px" src="/gacha/art/coin-pick-24.png" alt="撥片" width="24" height="24">× <b class="n" id="coinN">0</b></span>
         <button id="coinBtn" class="btn" type="button" disabled>用撥片指定一首歌</button>
       </div>
@@ -466,8 +505,23 @@ function fillInfo(box, o, tag) {
   if (o.mv) { const m = document.createElement('a'); m.href = o.mv; m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'MV 裡的這一段 ↗'; links.append(m); }
 }
 
+/* ---------- 次數的量表 ---------- */
+// 總格數 = 最多能存的次數, 亮的 = 現在剩的, 每 PER_DAY 格隔開一點 = 一天補的量。
+// 旁邊標下一次補的時間和會補幾次 (快存滿時補不到 PER_DAY 次; 存滿了就不標)。refill() 是照日期換日算的, 所以時間是當地的 00:00
+const REFILL_AT = '00:00';
+function renderGauge() {
+  const cells = $('gauge').firstElementChild, add = Math.min(PER_DAY, BANK - state.stock);
+  if (!cells.children.length) for (let i = 0; i < BANK; i++) cells.appendChild(document.createElement('i')).className = i && i % PER_DAY === 0 ? 'day' : '';
+  [...cells.children].forEach((c, i) => c.classList.toggle('on', i < state.stock));
+  const plus = document.createElement('b'); plus.textContent = `+${add}`;
+  $('gaugeNext').replaceChildren(`${REFILL_AT} `, plus);
+  $('gaugeNext').style.visibility = add ? '' : 'hidden';
+  $('gauge').setAttribute('aria-label', `今天還能抽 ${state.stock} 次，最多累積 ${BANK} 次，每日 ${REFILL_AT} 補充 ${PER_DAY} 次`);
+}
+
 /* ---------- 主流程 ---------- */
 function renderStatus() {
+  renderGauge();
   $('stock').textContent = state.stock;
   $('coinN').textContent = state.coins;
   $('coinBtn').disabled = busy || state.coins <= 0 || !pickChoices().length;
@@ -646,6 +700,19 @@ $('backupLoad').onclick = () => {
   $('backupMsg').textContent = '已還原';
 };
 $('backupCode').addEventListener('input', () => { armed = false; });
+
+/* ---------- 標題區的星空 ---------- */
+// 星空是站殼在載入時照標題區當時的大小畫的, 之後只會跟著拉伸。一行的標題區 (兩欄) 和單欄的高度差好幾倍,
+// 不重新整理就換版面的話星星會被拉成一條一條的線: 一格的寬和高差到兩倍以上就先不顯示, 拉回來再顯示
+if ('ResizeObserver' in window) {
+  const sky = document.querySelector('.sh-hero-bg');
+  new ResizeObserver(() => {
+    const c = sky.querySelector('canvas');
+    if (!c || !sky.clientHeight) return;
+    const k = (sky.clientWidth / c.width) / (sky.clientHeight / c.height);
+    c.style.visibility = k > 2 || k < .5 ? 'hidden' : '';
+  }).observe(sky);
+}
 
 /* ---------- 啟動 ---------- */
 function fetchJson(url, ms) {
