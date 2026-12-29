@@ -4,6 +4,7 @@
  * 樣子都是當場算的 (按了播放之後第幾秒、唱到第幾句、正在播的那一段是不是現場), 不靠上一刻留下來的東西:
  * 暫停、跳段、縮放視窗、切走分頁再回來, 重算一次就是對的。
  *   燈: 正在播現場, 舞台的燈就亮; MV 和錄音室版, 舞台的燈全關, 只剩影片的光
+ *       完整 Live 的現場播到沒有歌詞的音樂 (前奏、間奏、尾奏), 舞台轉成背光: 台上的燈關掉, 只剩後面幾圈光, 樂手是剪影; 一唱歌詞就亮回來
  *   幕: 完整 Live 在第一段現場出聲的那一刻落下, 之後一直開著; 留席從頭到尾掛著, 播現場的時候樂手的影子映在幕上
  *       完整 Live 開演前幕後就打著光, 樂手的影子映在幕上: 客席的燈還亮著的時候淡一點, 客席一暗就最清楚 (照真的順序: 客席先暗, 影子在幕上, 出聲才落幕);
  *       開頭是 MV 或錄音室版的歌, 影片一出聲幕後的燈就關掉, 等現場
@@ -29,6 +30,11 @@ const ART = '/img/hall/play/';
 const [CW, CH, CHAIR, AISLE, FLAT, TREAD, LIP] = [36, 112, 48, 52, 84, 80, 22];   // 一個人的格子、椅子的高、走道的寬、第一階前面的平地、一階最多幾列、階緣在腳底上面幾格
 const [SITTING, RAISED] = [64, 104];                       // 坐著的人、舉到頂的手離腳底多高
 const OFF = .15, GO = .45, FADE = .3;                      // 按下去 .15 秒客席開始暗, 最早 .45 秒開燈放幕; 一次換燈 .3 秒, 分五格
+/** 沒有歌詞的音樂多長才轉背光 (秒)。補的前奏、間奏、尾奏在時間軸上看得到多長: LONG 以上的一出聲就轉, 比它短的不轉 (轉過去馬上又要亮回來)。
+ *  影片自己帶的前奏不知道多長: 播了 REST 秒還沒唱才轉。換段、換氣的空檔最長一秒半, 不會閃 */
+const REST = 3, LONG = 6;
+/** 背光的時候照到客席的光少了多少 */
+const DUSK = .42;
 /** 完整 Live 的幕還掛著的時候, 幕後的燈透過來多少 */
 const BACK: Record<Light, number> = { pre: .6, dim: 1, studio: 0, live: 1 };
 const RISE = ['r1', 'r2', 'r3'], ARM = ['up1', 'up2', 'hand'], STAND = ['sit', ...RISE, 'stand', ...ARM], SHOW = [...STAND, 'hands', 'clap1', 'clap2'];
@@ -67,7 +73,7 @@ export function mountHall(root: HTMLElement) {
   })()));
   /** 這種燈要用到的圖 */
   const needs = (l: Light): string[] => l === 'pre' ? [] : l === 'dim' ? (D.mixed ? ['people-dim', 'seats-play'] : ['people-pre', 'seats-pre'])
-    : l === 'studio' ? ['people-dim', 'people-tv', 'seats-play'] : ['people-' + tone('live'), 'people-hot', 'seats-play', narrow.matches && !small.matches ? 'mid-lit' : 'lit', ...(D.complete ? ['live', 'off', 'rig'] : ['shadow']).map(sized)];
+    : l === 'studio' ? ['people-dim', 'people-tv', 'seats-play'] : ['people-' + tone('live'), 'people-hot', 'seats-play', narrow.matches && !small.matches ? 'mid-lit' : 'lit', ...(D.complete ? ['live', 'off', 'back', 'rig'] : ['shadow']).map(sized)];
   /** 舞台的圖, 手機有另一張 */
   const sized = (f: string) => narrow.matches ? f + '-sp' : f;
   const tone = (l: Light): Tone => l === 'live' ? (D.complete ? 'live' : 'veil') : l === 'pre' ? 'pre' : 'dim';
@@ -86,7 +92,8 @@ export function mountHall(root: HTMLElement) {
 
   /* ---------- 現在怎麼樣 ---------- */
   // t 按了播放之後第幾秒 (-1 還沒按); line 唱到第幾句 (-1 沒有); on 最後出聲的那一段是不是現場 (null 還沒有聲音); tLive 第一段現場幾秒出聲, back 那一刻幕後的燈有多亮; sung 唱過歌詞了沒; end 幾秒唱完
-  const S = { t: -1, line: -1, on: null as 'live' | 'studio' | null, tLive: -1, back: 0, sung: false, end: -1 }, L = { from: 'pre' as Light, to: 'pre' as Light, since: -99 };
+  // heard 排到的這一段出聲了沒, fill 它是不是補的純音樂, len 它多長, quiet 它播了幾秒 (時間軸真的往前走的才算, 暫停、轉圈都不算); rest 舞台現在是不是背光, B.since 幾秒換的
+  const S = { t: -1, line: -1, on: null as 'live' | 'studio' | null, tLive: -1, back: 0, sung: false, end: -1, heard: false, fill: false, len: 0, quiet: 0, rest: false }, L = { from: 'pre' as Light, to: 'pre' as Light, since: -99 }, B = { since: -99 };
   let t0 = -1, singing = -1, point = -1;                   // singing 上一次畫的時候唱到誰; point 指到的那個座位
   const clock = () => t0 < 0 ? -1 : (performance.now() - t0) / 1000;
   /** 燈一格一格變, 不做平滑的漸層 */
@@ -99,6 +106,10 @@ export function mountHall(root: HTMLElement) {
       if (want === 'dim' && !D.mixed) dusk(); if (step((t - L.since) / FADE) >= .5) L.from = L.to; L.to = want; L.since = t; root.dataset.light = want;
     }
     if (L.to === 'live' && S.on === 'live' && S.tLive < 0 && S.end < 0) { S.tLive = t; S.back = BACK[L.from]; reach(); if (!tip.hidden) showTip(point); }      // 大家要站起來了: 按鈕跟著變高, 浮著的那一句往上讓
+    // 沒有歌詞的音樂: 幕落完才算; 轉過去以後一直到唱歌詞 (或換成不是現場的、唱完) 才亮回來, 中間換段不閃
+    const lull = D.complete && L.to === 'live' && S.on === 'live' && S.line < 0 && S.end < 0 && S.tLive >= 0 && (still.matches || t - S.tLive > DROP_TIME);
+    const rest = lull && (S.rest || (S.heard && (S.fill ? S.len >= LONG : S.quiet >= REST)));
+    if (rest !== S.rest) { S.rest = rest; B.since = t; root.toggleAttribute('data-rest', rest); }
   }
   const touch = () => { advance(); wake(); };
 
@@ -163,14 +174,16 @@ export function mountHall(root: HTMLElement) {
     g.drawImage(im, sx, at[1], W, top, 0, 0, W, top); for (const y of feet) g.drawImage(im, sx, at[1] + FLAT, W, TREAD, 0, y - LIP, W, TREAD);
     feet.forEach((y, r) => { const p = (feet[r + 1] ?? y + ROW) - y; for (const j of [0, 1]) for (const x of aisles) g.drawImage(im, 1100, at[1] + 164, AISLE, 40, x, y - LIP + Math.round(j * p / 2), AISLE, 40); });
   }
-  /** a、b 兩種光疊在一起, b 佔 k; tv 影片的光有多少; lit 照亮哪一張空椅; sway 每個人的重心 */
-  function paint(a: Tone, b: Tone, k: number, tv: number, sway: number[], lit: number) {
+  /** 走道兩邊的足元燈 */
+  const lamps = (pre: CanvasImageSource) => { for (const y of feet) for (const x of aisles) { g.drawImage(pre, 1190, 164, 38, 11, x, y - 11, 38, 11); g.drawImage(pre, 1152, 164, 38, 11, x + AISLE - 38, y - 11, 38, 11); } };
+  /** a、b 兩種光疊在一起, b 佔 k; tv 影片的光有多少; lit 照亮哪一張空椅; sway 每個人的重心; dark 舞台轉成背光, 照到客席的光少了幾成 */
+  function paint(a: Tone, b: Tone, k: number, tv: number, sway: number[], lit: number, dark: number) {
     const both = (f: (l: Tone) => void) => { if (k < 1) f(a); if (k > 0) { g.globalAlpha = k; f(b); } g.globalAlpha = 1; }, play = art['seats-play'], pre = art['seats-pre'];
     g.globalAlpha = 1; g.clearRect(0, 0, W, H); both(ground); g.globalCompositeOperation = 'lighter';
     if (play && tv) { g.globalAlpha = tv; g.drawImage(play, 1200, 472, 960, 84, Math.round(W / 2 - 480), 0, 960, 84); g.globalAlpha = 1; }
-    if (pre) for (const y of feet) for (const x of aisles) { g.drawImage(pre, 1190, 164, 38, 11, x, y - 11, 38, 11); g.drawImage(pre, 1152, 164, 38, 11, x + AISLE - 38, y - 11, 38, 11); }      // 走道兩邊的足元燈
+    if (pre) lamps(pre);
     g.globalCompositeOperation = 'source-over'; if (wings.length) g.drawImage(shade, 0, 0);
-    let i0 = 0; rows.forEach((c, r) => {
+    const dots: [number, number][] = []; let i0 = 0; rows.forEach((c, r) => {
       const R = people.slice(i0, i0 + c), y = feet[r], end = R[c - 1].x + SEAT, me = people[S.line];
       both(l => R.forEach((s, j) => { if (s.state !== 'none') man(g, l, s.pose, s, sway[i0 + j]); }));
       if (tv) R.forEach((s, j) => { if (s.state !== 'none' && s.glow && (s.pose === 'sit' || s.pose === 'stand')) { g.globalAlpha = s.glow * tv; man(g, 'tv', s.pose, s, sway[i0 + j]); } });
@@ -183,8 +196,11 @@ export function mountHall(root: HTMLElement) {
       if (R.includes(me) && (me.pose === 'look' || me.pose === 'nod')) { g.globalAlpha = .4; chair(g, 'tv', me); }
       g.globalAlpha = 1; both(l => { side(g, l, R[0].x - 4, y, false); side(g, l, end - 2, y, true); });
       for (const [i, alpha] of [[lit, 1], [point === lit ? -1 : point, .6]]) { const s = people[i]; if (play && s?.r === r && s.state === 'none') { g.globalAlpha = alpha; g.drawImage(play, 1160, 424, 34, CHAIR, s.x - 4, y - CHAIR, 34, CHAIR); } }
-      g.globalAlpha = 1; g.fillStyle = '#e8d9a8'; for (const x of [R[0].x - 5, end + 2]) g.fillRect(x, y - 8, 2, 2); i0 += c;
+      g.globalAlpha = 1; g.fillStyle = '#e8d9a8'; for (const x of [R[0].x - 5, end + 2]) { g.fillRect(x, y - 8, 2, 2); dots.push([x, y - 8]); } i0 += c;
     });
+    if (!dark) return;                                     // 整片壓暗; 自己會亮的不跟著暗: 排頭的小燈留著, 足元燈補回來
+    g.save(); g.beginPath(); g.rect(0, 0, W, H); for (const [x, y] of dots) g.rect(x, y, 2, 2); g.clip('evenodd');
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = DUSK * dark; g.fillStyle = '#06060e'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; if (pre) lamps(pre); g.restore();
   }
   /** 走道外面的人: 用同一套圖畫好再整個壓暗, 越靠邊越暗 */
   function paintWings(light: Tone, P: string[]) {
@@ -254,8 +270,9 @@ export function mountHall(root: HTMLElement) {
     const k = step((t - L.since) / FADE); drape(k);
     people.forEach((s, i) => { s.pose = poseOf(s, i); }); const sway = people.map(swayOf), a = tone(L.from), b = tone(L.to), mix = a === b ? 1 : k, tv = (L.to === 'studio' ? k : 0) + (L.from === 'studio' ? 1 - k : 0), lit = people[S.line]?.state === 'none' && t >= GO ? S.line : -1;
     const P = wings.map((s, i) => { const u = risen(s); return u < .56 ? rising(u) : cheering() && !still.matches && noise(i * 9.1 + .5, 4.5, 79) < .22 ? 'hands' : 'stand'; }), most = mix >= .5 ? b : a;
-    const outer = most + P, key = [a, b, mix, tv, lit, S.line, point, people.map(s => s.pose), sway, outer].join('|'); if (key === drawn) return;
-    if (outer !== around) { around = outer; if (wings.length) paintWings(most, P); } drawn = key; paint(a, b, mix, tv, sway, lit);
+    const turn = step((t - B.since) / FADE), dark = S.rest ? turn : 1 - turn;
+    const outer = most + P, key = [a, b, mix, tv, lit, dark, S.line, point, people.map(s => s.pose), sway, outer].join('|'); if (key === drawn) return;
+    if (outer !== around) { around = outer; if (wings.length) paintWings(most, P); } drawn = key; paint(a, b, mix, tv, sway, lit, dark);
   }
 
   /* 有東西要動才畫: 燈在換、幕在落的時候每一格都畫, 其他一秒 20 次; 7 秒沒有新的事 (暫停了) 就停。分頁不在畫面上、廳捲出畫面也停, 回來再補畫 */
@@ -263,7 +280,7 @@ export function mountHall(root: HTMLElement) {
   function wake() { until = performance.now() + 7000; if (!raf && !nap && seen && !document.hidden) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0; render(); if (t0 < 0 || !seen || document.hidden || performance.now() > until) return;
-    if (S.t - L.since < FADE || root.dataset.curtain === 'falling') raf = requestAnimationFrame(frame); else nap = window.setTimeout(() => { nap = 0; raf = requestAnimationFrame(frame); }, 40);
+    if (S.t - L.since < FADE || S.t - B.since < FADE || root.dataset.curtain === 'falling') raf = requestAnimationFrame(frame); else nap = window.setTimeout(() => { nap = 0; raf = requestAnimationFrame(frame); }, 40);
   }
   new IntersectionObserver(es => { seen = es.at(-1)!.isIntersecting; if (seen) wake(); }).observe(back); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
@@ -331,15 +348,16 @@ export function mountHall(root: HTMLElement) {
   let next: 'live' | 'studio' | null = null, x = NaN, moved = 0;
   root.addEventListener('flp:seg', e => {
     const { gap, live, fill, line } = (e as CustomEvent<{ gap: boolean; live: boolean; fill?: string; line?: number }>).detail;
-    begin(); if (t0 < 0) t0 = performance.now(); if (S.end >= 0) { S.end = -1; S.on = 'live'; } x = NaN; moved = 0; next = live ? 'live' : 'studio';
+    begin(); if (t0 < 0) t0 = performance.now(); if (S.end >= 0) { S.end = -1; S.on = 'live'; } x = NaN; moved = 0; next = live ? 'live' : 'studio'; S.heard = false; S.fill = !!fill; S.len = S.quiet = 0;
     // 沒有任何版本的那一段不會另外報句子。完整 Live 的幕還掛著就輪到這種段落 (影片都播不了): 當成還沒出聲, 暗場, 幕上是樂手的影子
     if (fill) S.line = -1; else if (gap) { S.line = line!; S.sung = true; S.on = D.complete && S.tLive < 0 ? null : next; next = null; } touch();
   });
   root.addEventListener('flp:line', e => { const l = (e as CustomEvent<number>).detail; if (l === S.line) return; S.line = l; if (l >= 0) S.sung = true; wake(); });
   root.addEventListener('flp:end', () => { S.line = -1; next = null; S.end = clock(); touch(); });
   new MutationObserver(() => {
-    const at = parseFloat(track.querySelector<HTMLElement>('.flp-seg.cur .fill')?.style.width ?? ''); if (at > x) { moved++; wake(); } else if (at < x) moved = 0; x = at;
-    if (next && moved > 1) { S.on = next; next = null; touch(); }
+    const cur = track.querySelector<HTMLElement>('.flp-seg.cur'), at = parseFloat(cur?.querySelector<HTMLElement>('.fill')?.style.width ?? ''); S.len = parseFloat(cur?.style.getPropertyValue('--w') ?? '') || 0;      // 一格的 --w 是那一段幾秒
+    if (at > x) { moved++; S.quiet += (at - x) / 100 * S.len; wake(); } else if (at < x) moved = 0; x = at;
+    if (next && moved > 1) { S.on = next; next = null; S.heard = true; touch(); }
   }).observe(track, { subtree: true, attributes: true, attributeFilter: ['style'] });
 
   /* ---------- 版面 ---------- */

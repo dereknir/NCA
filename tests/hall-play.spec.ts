@@ -92,7 +92,7 @@ async function play(page: Page, l?: number) {
 const goto = (page: Page, l: number) => page.evaluate(l => void document.querySelector('[data-flp]')!.dispatchEvent(new CustomEvent('flp:goto', { detail: l })), l);
 const look = (page: Page) => page.evaluate(() => {
   const root = document.querySelector<HTMLElement>('[data-flp]')!, m = (window as any).__flpMock, p = m.probe().find((p: any) => p.on && p.vol > 0);
-  return { light: root.dataset.light, curtain: root.dataset.curtain, title: root.hasAttribute('data-title'), seg: m.state().k as number, v: (p?.v ?? null) as string | null, t: (p?.t ?? -1) as number,
+  return { light: root.dataset.light, curtain: root.dataset.curtain, title: root.hasAttribute('data-title'), rest: root.hasAttribute('data-rest'), seg: m.state().k as number, v: (p?.v ?? null) as string | null, t: (p?.t ?? -1) as number,
     line: +(root.querySelector<HTMLElement>('.flp-ln.cur')?.dataset.l ?? -1), seat: [...root.querySelectorAll('.hl-seats > button')].findIndex(b => b.getAttribute('aria-current') === 'true') };
 });
 type State = Awaited<ReturnType<typeof look>>;
@@ -643,13 +643,147 @@ test('每一支影片都播不了: 完整 Live 的幕不落, 暗場, 幕上是�
   }
 });
 
+/* ---------- 沒有歌詞的音樂: 舞台轉成背光 ---------- */
+const REST = 3, LONG = 6;                  // 影片自己帶的前奏播了幾秒還沒唱才轉; 補的前奏、間奏、尾奏多長才轉 (秒)
+const long = (g: Seg) => g.end - g.start, intro = (g: Seg) => Math.max(0, g.cues[0][1] - g.start);
+/** 舞台上每一層要到的樣子 (換的那 0.3 秒不歸頁面的時間管, 等它換完) */
+const layers = (page: Page) => page.evaluate(() => Object.fromEntries(['.hl-live', '.hl-back', '.hl-rig.on'].map(q => [q, +getComputedStyle(document.querySelector(q)!).opacity])));
+/** 觀眾席有多亮; lamps 排頭小燈那個顏色的點有幾個 */
+const house = (page: Page) => page.evaluate(() => {
+  const c = document.querySelector<HTMLCanvasElement>('.hl-crowd')!, d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let sum = 0, lamps = 0;
+  for (let i = 0; i < d.length; i += 4) { sum += d[i] + d[i + 1] + d[i + 2]; if (d[i] === 232 && d[i + 1] === 217 && d[i + 2] === 168) lamps++; }
+  return { mean: sum / d.length * 4 / 3, lamps };
+});
+/** 舞台每換一次背光記一筆 */
+const turns = async (page: Page) => { await page.evaluate(() => { const w = window as any, root = document.querySelector<HTMLElement>('[data-flp]')!; w.__rest = []; new MutationObserver(() => w.__rest.push(root.hasAttribute('data-rest'))).observe(root, { attributeFilter: ['data-rest'] }); }); return () => page.evaluate(() => (window as any).__rest as boolean[]); };
+
+test('完整 Live 的前奏、間奏夠長: 幕落完舞台轉成背光, 台上的燈關掉、樂手是剪影、客席也暗一點; 一格一格換, 一唱歌詞就亮回來, 中間不閃', async ({ page }) => {
+  const r = full.find(r => segs(r)[0].live && segs(r).some((g, k) => k && g.fill === 'inter' && g.live && long(g) >= LONG + 2));
+  test.skip(!r, '沒有這樣的歌');
+  const S = segs(r!), first = S[0], g = S.find((g, k) => k && g.fill === 'inter' && g.live && long(g) >= LONG + 2)!;
+  await open(page, r!);
+  const log = await turns(page);
+  await play(page);
+  await until(page, '落幕', s => s.curtain === 'falling');
+  expect(await look(page), '幕還在落, 台上的燈亮著').toMatchObject({ rest: false, light: 'live' });
+  await until(page, '幕落完', s => s.curtain === 'open', DROP + 1);
+  await run(page, .1);
+  if (first.fill ? long(first) >= LONG : intro(first) >= REST + DROP) expect((await look(page)).rest, '前奏夠長, 幕落完就是背光').toBe(true);
+  await goto(page, g.from - 1);
+  await until(page, '間奏前的那一句', s => s.line === g.from - 1 && !s.rest, 8);
+  await run(page, .5);
+  await expect.poll(() => layers(page), '唱歌詞的時候').toEqual({ '.hl-live': 1, '.hl-back': 0, '.hl-rig.on': 1 });
+  const lit = await house(page), before = (await log()).length;
+  await until(page, '間奏', s => s.seg === g.i, 60, .1);
+  await until(page, '轉成背光', s => s.rest, 1, .02);
+  const steps = new Set<number>(); let last = Infinity;
+  for (let i = 0; i < 8; i++) { await run(page, .05); const { mean } = await house(page); expect(mean, '客席只會越來越暗').toBeLessThanOrEqual(last + .5); steps.add(Math.round(last = mean)); }
+  expect(steps.size, `客席一格一格暗下來: ${[...steps]}`).toBeGreaterThan(2); expect(steps.size).toBeLessThan(7);
+  expect(await page.locator('.hl-back').evaluate(e => getComputedStyle(e).transitionTimingFunction), '舞台也是一格一格換').toContain('steps(5');
+  await expect.poll(() => layers(page), '背光').toEqual({ '.hl-live': 0, '.hl-back': 1, '.hl-rig.on': 0 });
+  const dark = await house(page);
+  expect(dark.mean, `客席: ${lit.mean} → ${dark.mean}`).toBeLessThan(lit.mean * .8); expect(dark.mean, '還看得到人').toBeGreaterThan(lit.mean * .4);
+  expect(dark.lamps, '排頭的小燈自己會亮, 不跟著暗').toBeGreaterThanOrEqual(8);
+  expect(await page.locator('.hl-back').evaluate(e => getComputedStyle(e).backgroundImage), '背光的舞台').toMatch(/back(-sp)?\.webp/);
+  await until(page, '唱下一句', s => s.line === g.from, long(g) + 8);
+  await run(page, .05);
+  expect((await look(page)).rest, '一唱歌詞就亮回來').toBe(false);
+  await expect.poll(() => layers(page), '亮回來').toEqual({ '.hl-live': 1, '.hl-back': 0, '.hl-rig.on': 1 });
+  expect((await log()).slice(before), '整段間奏只轉過去一次、轉回來一次').toEqual([true, false]);
+  expect((await look(page)).light).toBe('live');
+});
+
+test('短的間奏、尾奏和換段的空檔不轉背光; 唱完拍手的時候舞台是亮的', async ({ page, isMobile }) => {
+  const quick = (g: Seg) => g.live && (g.fill ? long(g) < LONG : intro(g) < REST), r = most(full, r => segs(r).filter((g, k, a) => k && a[k - 1].live && !a[k - 1].fill && g.fill && quick(g)).length);
+  test.skip(!r || !!isMobile, '沒有這樣的歌, 或跟版面無關');
+  const S = segs(r!), pairs = S.flatMap((g, k) => k && S[k - 1].live && !S[k - 1].fill && quick(g) ? [[S[k - 1], g]] : []).sort((a, b) => +!!b[1].fill - +!!a[1].fill).slice(0, 3);
+  expect(pairs.length).toBeGreaterThan(0);
+  await open(page, r!);
+  await play(page, pairs[0][0].to);
+  await until(page, '幕落完', s => s.curtain === 'open', lead(pairs[0][0], pairs[0][0].to) + DROP + 1);
+  const log = await turns(page);
+  for (const [a, b] of pairs) {
+    await goto(page, a.to);
+    await until(page, '前一段的最後一句', s => s.line === a.to && s.seg === a.i, 8);
+    await until(page, '下一段', s => s.seg === b.i, 60, .1);
+    await until(page, '再下一句, 或唱完', s => s.seg !== b.i || (!b.fill && s.line >= b.from), long(b) + 8);
+    expect(await log(), `${b.fill ?? '換段'} ${long(b).toFixed(1)} 秒`).toEqual([]);
+  }
+  const end = S.at(-1)!;
+  if (end.fill ? long(end) >= LONG : !end.live) return;      // 尾奏夠長的另外看
+  await goto(page, r!.seats.length - 1);
+  await until(page, '唱完', s => s.seg < 0, 90, .2);
+  await run(page, 1);
+  expect(await look(page)).toMatchObject({ rest: false, light: 'live' });
+  expect(await log()).toEqual([]);
+});
+
+test('影片自己帶的前奏、間奏: 播了 3 秒還沒唱才轉背光, 暫停的時間不算; 夠長的尾奏也轉, 唱完亮回來', async ({ page, isMobile }) => {
+  const slow = (g: Seg, k: number, a: Seg[]) => k > 0 && !g.fill && g.live && intro(g) >= REST + 3 && a[k - 1].live && !a[k - 1].fill, r = full.find(r => segs(r).some(slow));
+  test.skip(!r || !!isMobile, '沒有這樣的歌, 或跟版面無關');
+  const S = segs(r!), k = S.findIndex(slow), g = S[k], a = S[k - 1];
+  await open(page, r!);
+  await play(page, a.to);
+  await until(page, '幕落完', s => s.curtain === 'open', lead(a, a.to) + DROP + 1);
+  const log = await turns(page);
+  await goto(page, a.to);                                   // 點座位是從那一句開始, 聽不到前奏: 從前一段的最後一句播過來
+  await until(page, '前一段的最後一句', s => s.seg === a.i && s.line === a.to, 8);
+  await until(page, '那一段出聲', s => s.seg === g.i && s.v === g.v && s.t > g.start + .8 && s.line < 0, 60, .1);
+  expect((await look(page)).rest, '才剛開始').toBe(false);
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-play]')!.click());      // 暫停 6 秒
+  await run(page, 6);
+  expect((await look(page)).rest, '暫停的時間不算').toBe(false);
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-play]')!.click());
+  await until(page, '轉成背光', s => s.rest, REST + 2, .05);
+  const at = (await look(page)).t - g.start;
+  expect(at, `這一段播到第 ${at} 秒轉的`).toBeGreaterThan(REST - .4); expect(at).toBeLessThan(REST + 1);
+  await until(page, '唱第一句', s => s.line === g.from, intro(g) + 3);
+  await run(page, .05);
+  expect((await look(page)).rest).toBe(false);
+  expect(await log()).toEqual([true, false]);
+  const end = S.at(-1)!;
+  if (!(end.fill && end.live && long(end) >= LONG)) return;
+  await goto(page, r!.seats.length - 1);
+  await until(page, '尾奏', s => s.seg === end.i, 60, .1);
+  await until(page, '轉成背光', s => s.rest, 1, .02);
+  await until(page, '唱完', s => s.seg < 0, long(end) + 5, .1);
+  await run(page, .1);
+  expect(await look(page), '唱完: 燈亮回來, 大家拍手').toMatchObject({ rest: false, light: 'live' });
+});
+
+test('MV、錄音室版的前奏間奏, 還有留席: 舞台不轉背光', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '跟版面無關');
+  const r = full.find(r => segs(r).some((g, k, a) => k && g.fill && !g.live && long(g) >= LONG && a.slice(0, k).some(x => x.live)));
+  if (r) {
+    const S = segs(r), g = S.find((g, k) => k && g.fill && !g.live && long(g) >= LONG && S.slice(0, k).some(x => x.live))!, a = S.find(x => x.live && !x.fill)!;
+    await open(page, r);
+    await play(page, a.to);
+    await until(page, '幕落完', s => s.curtain === 'open', lead(a, a.to) + DROP + 1);
+    const log = await turns(page);
+    await goto(page, g.from - 1);
+    await until(page, '不是現場的間奏、尾奏', s => s.seg === g.i && s.light === 'studio', 60, .1);
+    await run(page, Math.min(long(g) - 1, 5));
+    expect(await look(page)).toMatchObject({ rest: false, light: 'studio' });
+    expect(await log()).toEqual([]);
+  }
+  test.skip(!keep, '沒有留席的歌');
+  const live = sung(keep!).filter(g => g.live).sort((a, b) => intro(b) - intro(a))[0];
+  await open(page, keep!);
+  await expect(page.locator('.hl-back')).toHaveCount(0);
+  await play(page, live.from);
+  const log = await turns(page);
+  await until(page, '留席的現場', s => s.light === 'live', lead(live));
+  await run(page, 5);
+  expect(await log()).toEqual([]);
+});
+
 test('減少動態: 幕直接打開, 換燈不漸變, 觀眾站好不晃', async ({ page }) => {
   const r = early ?? full[0], g = sung(r).filter(g => g.live).sort((a, b) => (b.cues[1]?.[1] ?? b.end) - b.cues[0][1] - (a.cues[1]?.[1] ?? a.end) + a.cues[0][1])[0];      // 第一句最長的那一段: 中間不換句, 才看得出有沒有人在晃
   await open(page, r, { still: true });
   await play(page, g.from);
   await until(page, '現場', s => s.curtain !== 'closed' && s.line === g.from, 8);
   expect(once((await notes(page)).map(x => x.curtain))).toEqual(['closed', 'open']);
-  for (const s of ['.hl-live', '.hl-lit', '.hl-rig.on']) expect(await page.locator(s).first().evaluate(e => getComputedStyle(e).transitionDuration), s).toBe('0s');
+  for (const s of ['.hl-live', '.hl-back', '.hl-lit', '.hl-rig.on']) expect(await page.locator(s).first().evaluate(e => getComputedStyle(e).transitionDuration), s).toBe('0s');
   await run(page, .3);
   const a = await cells(page);
   await run(page, 1);
@@ -972,10 +1106,10 @@ test('廳的圖用到才載, 每一種寬度只載自己那一套: 一打開 80 
     await art(page);
     expect(kb() - first, `${what} 按播放之後`).toBeLessThan(r.complete ? 420 : 300);
     const names = [...asked.get(page)!.art];
-    if (!r.complete) expect(names.filter(n => /people-live|rig|\/(live|off)/.test(n)), '留席的幕不落, 用不到台上的圖').toEqual([]);
+    if (!r.complete) expect(names.filter(n => /people-live|rig|\/(live|off|back)/.test(n)), '留席的幕不落, 用不到台上的圖').toEqual([]);
     else expect(names.filter(n => /people-veil/.test(n)), '完整 Live 用不到隔著幕看的觀眾').toEqual([]);
     if (r.seats.every(s => s === 'live') && segs(r).every(g => g.live)) expect(names.filter(n => /people-(dim|tv)/.test(n)), '整首都是現場, 用不到影片照的光').toEqual([]);
-    expect(names.filter(n => (width > 760 ? /-sp|mid/ : width > 440 ? /house|front|\/lit|\/(live|off|rig|shadow)\./ : /house|mid|\/(live|off|rig|shadow)\./).test(n)), `${what}用不到的圖`).toEqual([]);
+    expect(names.filter(n => (width > 760 ? /-sp|mid/ : width > 440 ? /house|front|\/lit|\/(live|off|back|rig|shadow)\./ : /house|mid|\/(live|off|back|rig|shadow)\./).test(n)), `${what}用不到的圖`).toEqual([]);
     if (width === 640) {                                    // 台口 440 寬, 視窗比它寬的時候兩邊要有牆
       expect(names.filter(n => /mid/.test(n)).length, `${what} 兩邊的牆, 燈亮和沒亮`).toBe(2);
       expect(await page.locator('.hl-house').first().evaluate(e => { const q = e.getBoundingClientRect(); return e.checkVisibility() && q.left <= 0 && q.right >= innerWidth; }), `${what} 牆到視窗的兩邊`).toBe(true);

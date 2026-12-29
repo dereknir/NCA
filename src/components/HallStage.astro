@@ -35,7 +35,7 @@ const big = titleAt(36), title = big ?? titleAt(24) ?? [song.title], px = big ? 
     <div class="hl-bg" aria-hidden="true">
       <i class="hl-house"></i><i class="hl-house hl-lit"></i>
       <div class="hl-open">
-        {complete && <><i class="hl-off"></i><i class="hl-rig off"></i><i class="hl-live"></i><i class="hl-rig on"></i></>}
+        {complete && <><i class="hl-off"></i><i class="hl-back"></i><i class="hl-rig off"></i><i class="hl-live"></i><i class="hl-rig on"></i></>}
         <canvas class="hl-cloth" width="0" height="0"></canvas>
       </div>
       <i class="hl-top"></i><i class="hl-top hl-lit"></i><i class="hl-horn l"></i><i class="hl-horn r"></i><i class="hl-apron"></i><i class="hl-apron hl-lit"></i>
@@ -85,15 +85,17 @@ const big = titleAt(36), title = big ?? titleAt(24) ?? [song.title], px = big ? 
   .hl-horn { top: 18px; width: 40px; height: 192px; }
   .hl-horn.l { left: calc(var(--mid) - 706px); } .hl-horn.r { left: calc(var(--mid) + 666px); }
   .hl-open { top: var(--top); left: calc(var(--mid) - 640px); width: 1280px; height: var(--open); overflow: hidden; isolation: isolate; background: #0a0a15; }
-  .hl-live, .hl-off { inset: auto 0 0; height: 860px; }
+  .hl-live, .hl-off { inset: auto 0 0; height: 860px; } .hl-back { inset: auto 0 0; height: 232px; }      /* 背光的舞台只存跟燈關著不一樣的那一段, 貼著下緣 */
   .hl-rig { top: -8px; left: 0; right: 0; height: 470px; mix-blend-mode: plus-lighter; }      /* 桁架只露出下面那根管子, 斜的支撐藏在簾頭後面 */
   .hl-cloth, .hl-crowd { left: 0; top: 0; } .hl-crowd { top: calc(var(--top) + var(--open) + var(--apron)); }
   [data-curtain='closed'] .hl-open { background-color: #1f2335; }      /* 幕畫好以前 (開頁的頭一秒) 先是幕的顏色 */
   [data-curtain='open'] .hl-cloth { display: none; }
   .hl-tv { top: calc(var(--top) + var(--open)); left: calc(var(--mid) - 480px); width: 960px; height: var(--apron); mix-blend-mode: plus-lighter; }
   /* 燈: 一格一格亮起來。--spill 照到牆上的光: 留席的幕掛著, 只有一點點 */
-  .hl-lit, .hl-live, .hl-rig.on, .hl-tv { opacity: 0; transition: opacity .3s steps(5, jump-start); }
+  .hl-lit, .hl-live, .hl-back, .hl-rig.on, .hl-tv { opacity: 0; transition: opacity .3s steps(5, jump-start); }
   [data-light='live'] :is(.hl-live, .hl-rig.on), [data-light='studio'] .hl-tv { opacity: 1; } [data-light='live'] .hl-lit { opacity: var(--spill); }
+  /* 沒有歌詞的音樂 (data-rest): 台上的燈關掉, 只剩後面幾圈光, 樂手是剪影; 照到牆上的光也少了 */
+  [data-light='live'][data-rest] :is(.hl-live, .hl-rig.on) { opacity: 0; } [data-light='live'][data-rest] .hl-back { opacity: 1; } [data-light='live'][data-rest] .hl-lit { opacity: calc(var(--spill) * .4); }
 
   /* 圖。.hl-house 到 .hl-apron 一打開就要; 舞台和亮起來的燈按了播放才抓 */
   .hall .hl-house { background-image: url(/img/hall/play/house.webp); }
@@ -102,7 +104,7 @@ const big = titleAt(36), title = big ?? titleAt(24) ?? [song.title], px = big ? 
   .hall .hl-lit { background-image: none; } .hl-house.hl-lit { background-position: 0 -108px; }
   .hall[data-on] .hl-lit { background-image: url(/img/hall/play/lit.webp); }
   .hall[data-on] .hl-live { background-image: url(/img/hall/play/live.webp); }
-  .hall[data-on] .hl-off { background-image: url(/img/hall/play/off.webp); }
+  .hall[data-on] .hl-off { background-image: url(/img/hall/play/off.webp); } .hall[data-on] .hl-back { background-image: url(/img/hall/play/back.webp); }
   .hall[data-on] .hl-rig { background-image: url(/img/hall/play/rig.webp); } .hl-rig.off { background-position: 0 -470px; }
   .hall[data-on] .hl-tv { background: url(/img/hall/play/seats-play.webp) -1200px -424px; }
 
@@ -188,8 +190,8 @@ const big = titleAt(36), title = big ?? titleAt(24) ?? [song.title], px = big ? 
     .flp.hall { --top: 26px; --apron: 34px; --air: 78px; --in: 12px; --lyr: 222px; --ctl: 112px; --flp-h: calc((min(360px, 100vw - 32px) - 4px) * 16 / 9 + 34px); --screens: calc(var(--flp-h) + var(--ctl) + var(--lyr)); }
     @supports (width: round(down, 1px, 1px)) { .flp.hall { --flp-h: calc(round((min(360px, 100vw - 32px) - 4px) * 16 / 9, 1px) + 34px); } }
     /* 台口 440 寬, 樂團站得比較擠的另一張舞台 */
-    .hl-horn, .hl-tv { display: none !important; } .hl-open { left: calc(var(--mid) - 220px); width: 440px; } .hl-live, .hl-off { height: 620px; } .hl-rig { top: -6px; }
-    .hall[data-on] .hl-live { background-image: url(/img/hall/play/live-sp.webp); } .hall[data-on] .hl-off { background-image: url(/img/hall/play/off-sp.webp); } .hall[data-on] .hl-rig { background-image: url(/img/hall/play/rig-sp.webp); }
+    .hl-horn, .hl-tv { display: none !important; } .hl-open { left: calc(var(--mid) - 220px); width: 440px; } .hl-live, .hl-off { height: 620px; } .hl-back { height: 184px; } .hl-rig { top: -6px; }
+    .hall[data-on] .hl-live { background-image: url(/img/hall/play/live-sp.webp); } .hall[data-on] .hl-off { background-image: url(/img/hall/play/off-sp.webp); } .hall[data-on] .hl-back { background-image: url(/img/hall/play/back-sp.webp); } .hall[data-on] .hl-rig { background-image: url(/img/hall/play/rig-sp.webp); }
 
     .hall .flp-main { width: min(360px, 100%); margin-inline: auto; padding-bottom: calc(var(--band) + var(--apron)); grid-template: auto var(--lyr) / minmax(0, 1fr); gap: 16px 0; }
     .hall .flp-cell { grid-area: 1 / 1; } .hall .flp-stage { width: 100%; height: var(--flp-h); margin: 0; } .hall .flp-screen { flex: 1; aspect-ratio: auto; }
@@ -207,7 +209,7 @@ const big = titleAt(36), title = big ?? titleAt(24) ?? [song.title], px = big ? 
     .hall :is(.hl-house, .hl-top, .hl-apron) { left: calc(var(--mid) - 380px); width: 760px; background-image: url(/img/hall/play/mid.webp); } .hall[data-on] :is(.hl-house, .hl-top, .hl-apron).hl-lit { background-image: url(/img/hall/play/mid-lit.webp); }
     .hl-bg .hl-house { top: calc(var(--top) + var(--open) - 1239px); height: 1239px; background-position: 0 0; } .hl-top { height: 34px; background-position: 0 -1239px; } .hl-apron { background-position: 0 -1273px; }
   }
-  @media (prefers-reduced-motion: reduce) { .hl-lit, .hl-live, .hl-rig.on, .hl-tv, .hall .flp-lyr-in { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .hl-lit, .hl-live, .hl-back, .hl-rig.on, .hl-tv, .hall .flp-lyr-in { transition: none; } }
 </style>
 
 <script>
