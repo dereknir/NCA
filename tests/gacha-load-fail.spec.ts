@@ -1168,7 +1168,7 @@ test('兩欄: 抽到的東西比面板高, 舞台長高, 收藏冊跟著一樣�
   await expectLevel(page, '收進收藏冊');
 });
 
-// 兩欄整頁剛好一個畫面: 頁首 56 + 一行的標題區 40 + 間距 12 + 面板 + 底下 12 (陰影 6 + 留空 6) = 視窗高, 面板高取偶數。
+// 兩欄整頁剛好一個畫面 (全站頁尾接在下面, 往下捲才看得到): 頁首 56 + 一行的標題區 40 + 間距 12 + 面板 + 底下 12 (陰影 6 + 留空 6) = 視窗高, 面板高取偶數。
 // 機台 (160×148) 只放大整數倍: 視窗寬 1072、高 816 以上 4 倍, 不然 3 倍; 左欄只留機台的寬度, 哪一種都要點得到旋鈕
 const LAYOUTS: [number, number, number][] = [[901, 700, 3], [1024, 768, 3], [1280, 720, 3], [1280, 668, 3], [1071, 900, 3], [1404, 815, 3],
   [1072, 816, 4], [1404, 825, 4], [1920, 1080, 4]];
@@ -1182,14 +1182,14 @@ for (const [width, height, scale] of LAYOUTS) {
       const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
       const stage = box('#stagePanel'), book = box('#bookPanel'), machine = box('#machine'), status = box('#status');
       return {
-        page: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth, view: innerHeight, vw: innerWidth,
+        page: document.body.offsetHeight, foot: box('.site-footer').top, wide: document.documentElement.scrollWidth, view: innerHeight, vw: innerWidth,
         hero: box('.sh-hero').height, top: stage.top, bottom: stage.bottom, panel: stage.height,
         left: stage.left, right: book.right, prompt: box('.sh-prompt').left, chip: box('#objCount').right,
         w: machine.width, h: machine.height, px: getComputedStyle(document.getElementById('machine')!).getPropertyValue('--mpx').trim(),
         above: machine.top - stage.top, below: stage.bottom - status.bottom, side: [machine.left - stage.left, stage.right - machine.right],
       };
     });
-    expect([m.page, m.wide], '整頁不用捲').toEqual([height, width]);
+    expect([m.page, m.foot, m.wide], '不用捲, 頁尾從畫面下緣開始').toEqual([height, height, width]);
     expect(m.hero).toBe(40);
     expect(m.top).toBe(56 + 40 + 12);
     expect(m.panel).toBe(Math.floor((height - 120) / 2) * 2);
@@ -1212,7 +1212,7 @@ for (const [width, height, scale] of LAYOUTS) {
     await expect(page.locator('#hero')).toBeVisible();
     await expect(stock(page)).toHaveCount(2);
     await expectLevel(page, '抽到東西');
-    expect(await page.evaluate(() => [document.documentElement.scrollHeight, scrollY]), '抽到東西之後也不用捲').toEqual([height, 0]);
+    expect(await page.evaluate(() => [document.body.offsetHeight, document.querySelector('.site-footer')!.getBoundingClientRect().top, scrollY]), '抽到東西之後也不用捲').toEqual([height, height, 0]);
   });
 }
 
@@ -1221,9 +1221,9 @@ test('兩欄, 視窗比 668 矮: 不縮機台, 面板維持最矮的 548, 整頁
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto(PAGE);
   await loaded(page);
-  const m = await page.evaluate(() => ({ page: document.documentElement.scrollHeight, panel: document.getElementById('stagePanel')!.getBoundingClientRect().height,
+  const m = await page.evaluate(() => ({ page: document.body.offsetHeight, foot: document.querySelector('.site-footer')!.getBoundingClientRect().top, panel: document.getElementById('stagePanel')!.getBoundingClientRect().height,
     w: document.getElementById('machine')!.getBoundingClientRect().width }));
-  expect(m).toEqual({ page: 668, panel: 548, w: 480 });
+  expect(m).toEqual({ page: 668, foot: 668, panel: 548, w: 480 });
   await expectLevel(page, '剛載入');
 });
 
@@ -1282,7 +1282,7 @@ test('量表: 單欄、兩欄都用量表, 沒有另外一句次數的字和頁�
   await loaded(page);
   await expect(page.locator('#gauge')).toBeVisible();
   await expect(page.locator('#status')).not.toContainText('今天還能抽');
-  await expect(page.locator('footer')).toHaveCount(0);
+  await expect(page.locator('footer:not(.site-footer)')).toHaveCount(0);
   await clickKnob(page);
   await page.locator('#heroOk').click();
   await expect(stock(page)).toHaveCount(2);
