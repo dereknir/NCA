@@ -1272,6 +1272,26 @@ test('量表: 單欄、兩欄都用量表, 沒有另外一句次數的字和頁�
   }
 });
 
+test('量表: 高對比模式 (系統換掉所有顏色) 下, 亮的格子是實心、暗的是空心, 看得出剩幾次', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto(PAGE);
+  await loaded(page);
+  const look = (sel: string) => page.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return { fill: c.backgroundColor, edge: c.borderTopColor }; });
+  const on = await look('#gauge .cells .on'), off = await look('#gauge .cells i:not(.on)');
+  expect(on.fill).toBe(on.edge);
+  expect(off.fill).not.toBe(off.edge);
+  expect(on.fill).not.toBe(off.fill);
+});
+
+test('引繼的 QR: 高對比模式下一樣是淺底深格, 掃得到', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto(PAGE);
+  await loaded(page);
+  await openTransfer(page);
+  await expect(page.locator('#xferQr')).toBeVisible();
+  await expect(page.locator('#xferQr')).toHaveCSS('background-color', 'rgb(241, 231, 200)');
+});
+
 // 單欄的標題區跟完整 Live 播放頁在手機上的排法一樣: 提示列一行, 資訊折到下一行靠右
 for (const [width, height] of [[390, 844], [360, 740]]) {
   test(`單欄 ${width}×${height}: 標題區是提示列一行、小物數在下一行靠右, 沒有行星; 量表整個在面板裡, 沒有橫向捲軸`, async ({ page }, info) => {
