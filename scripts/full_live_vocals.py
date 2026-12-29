@@ -20,12 +20,14 @@ src/lib/fullLive.ts 拿來決定段落的開始 / 結束; 沒量到的照舊用�
 
 量哪些影片: 預設 = 現在能上架的歌排段用到的影片 (node scripts/full_live_plan.mjs);
 已經量過的跳過 (--force 重量)。排段因為新的切點換了影片, 就再跑一次, 跑到沒有新影片為止。
+--videos 另外指定排段沒用到的 shorts: 一支 short 只拍到某一句為止、影片又不夠長時, 那一句有沒有唱完要量了才知道,
+沒量過就排不進去 (那一句會一直由長片或其他版本唱)。新標的 short 該接手卻沒接手時, 用這個量它。
 
 需要 Demucs (torch CPU 版), 跟網站其他東西分開裝:
     python -m venv .venv-vocals
     .venv-vocals/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
     .venv-vocals/Scripts/python -m pip install -r requirements-vocals.txt
-    .venv-vocals/Scripts/python -X utf8 scripts/full_live_vocals.py [--force] [--songs nishina-u-plus,...]
+    .venv-vocals/Scripts/python -X utf8 scripts/full_live_vocals.py [--force] [--songs nishina-u-plus,...] [--videos 影片,...]
 """
 import argparse
 import json
@@ -349,17 +351,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--songs', default='', help='只量這幾首 (逗號分隔歌曲 id)')
+    ap.add_argument('--videos', default='', help='排段沒用到也要量的 shorts (逗號分隔 videoId)')
     ap.add_argument('--audio-dir', default=str(AA.DEFAULT_AUDIO))
     args = ap.parse_args()
     audio_dir = Path(args.audio_dir)
     only = {x for x in args.songs.split(',') if x}
+    also = {x for x in args.videos.split(',') if x}
 
     fl = {s['id']: s for s in json.loads(FL.read_text(encoding='utf-8'))['songs']}
     lyr = AA.load_songs()
     data = json.loads(OUT.read_text(encoding='utf-8')) if OUT.exists() else {}
     todo = []
     for ps in plan_songs(only):
-        for v in dict.fromkeys(g['v'] for g in ps['segs']):
+        for v in dict.fromkeys([g['v'] for g in ps['segs']] + [x['v'] for x in fl[ps['id']]['shorts'] if x['v'] in also and not x.get('long')]):
             if args.force or v not in data.get(ps['id'], {}):
                 todo.append((ps['id'], v))
     print(f'[vocals] {len(todo)} 支要量', flush=True)
