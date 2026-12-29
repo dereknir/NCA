@@ -700,6 +700,7 @@ function renderBook(freshId) {
 function redraw() {
   renderBook(); renderStatus();
   if ($('pickDlg').open) { if ($('coinBtn').disabled) $('pickDlg').close(); else fillPick(); }
+  if ($('xferDlg').open) refreshXfer();
   if ($('arriveDlg').open) fillArrive();
 }
 function openItem(o) {
@@ -748,36 +749,54 @@ $('xferExpiry').hidden = !('GestureEvent' in window) || navigator.standalone ===
 // 這一頁是靜態檔, 所以放一份原檔在 /gacha/lib/) 打開引繼才載入。載不到就只是沒有 QR, 引繼碼照樣能複製。
 // 容錯用最低的 L: 畫在螢幕上不會髒污破損, 格子數少、每一格就大
 const QR_QUIET = 4;   // 四周留白 4 格 (QR 的規格)
-async function qrModules(text) {
-  try {
-    const lib = import('/gacha/lib/qrcode.js'), late = new Promise((_, no) => setTimeout(no, 4000));
-    const q = (await Promise.race([lib, late])).default(0, 'L');
-    q.addData(text, 'Byte'); q.make();
-    return q;
-  } catch { return null; }
-}
-function paintQr(q) {
-  const cv = $('xferQr'), n = q ? q.getModuleCount() + 2 * QR_QUIET : 0;
-  // 一格放大幾倍: 彈窗放得下的最大整數, 最多 4; 連 2 倍都放不下就不畫 (掃不到的 QR 不如沒有)
-  const k = n ? Math.min(4, Math.floor((cv.parentElement.clientWidth - 4) / n)) : 0;
-  cv.hidden = k < 2;
+// 容錯 L 的 QR 放得下幾個字: 第 1 版 (21 格) 起, 每大一版多 4 格。程式還沒載到時先照字數把位置留好, 畫上去的時候彈窗不會跳
+const QR_FITS = [17, 32, 53, 78, 106, 134, 154, 192, 230, 271, 321, 367, 425, 458, 520, 586, 644, 718, 792, 858];
+const qrText = () => `${location.origin}/gacha/#${encode()}`;
+let qrcode = null;
+// 一格放大幾倍: 彈窗放得下的最大整數, 最多 4; 連 2 倍都放不下就不畫 (掃不到的 QR 不如沒有)
+function sizeQr(modules) {
+  const cv = $('xferQr'), n = modules + 2 * QR_QUIET, k = Math.min(4, Math.floor((cv.parentElement.clientWidth - 4) / n));
+  cv.hidden = !modules || k < 2;
   if (cv.hidden) return;
   cv.width = cv.height = n;
   cv.style.width = cv.style.height = `${n * k}px`;
+}
+async function showQr() {
+  const cv = $('xferQr');
+  if (!qrcode) {
+    cv.style.visibility = 'hidden';
+    const v = QR_FITS.findIndex(max => qrText().length <= max);
+    sizeQr(v < 0 ? 0 : 21 + 4 * v);
+    const late = setTimeout(() => { cv.hidden = true; }, 4000);   // 太久沒來就把位置收掉, 之後才到還是會補上
+    try { qrcode = (await import('/gacha/lib/qrcode.js')).default; } catch {}
+    clearTimeout(late);
+  }
+  let q = null;
+  try { q = qrcode(0, 'L'); q.addData(qrText(), 'Byte'); q.make(); } catch { q = null; }
+  const n = q ? q.getModuleCount() : 0;
+  sizeQr(n);
+  cv.style.visibility = '';
+  if (cv.hidden) return;
   const g = cv.getContext('2d');
   g.fillStyle = '#0a0a15';
-  for (let r = 0; r < n - 2 * QR_QUIET; r++) for (let c = 0; c < n - 2 * QR_QUIET; c++) if (q.isDark(r, c)) g.fillRect(c + QR_QUIET, r + QR_QUIET, 1, 1);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(c + QR_QUIET, r + QR_QUIET, 1, 1);
 }
-let armed = false;
-$('xferOpen').onclick = async () => {
+let armed = false, copied = '';   // copied: 「複製引繼碼」填進框裡的那串
+$('xferOpen').onclick = () => {
+  sync();
   armed = false; $('xferCode').value = ''; $('xferMsg').textContent = '';
-  const q = await qrModules(`${location.origin}/gacha/#${encode()}`);
-  if ($('xferDlg').open) return;
   $('xferDlg').showModal();
-  paintQr(q);
+  showQr();
 };
+// 彈窗開著的時候紀錄換了: QR 重畫, 框裡是複製出來的舊碼就換成現在的 (自己貼的不動)
+function refreshXfer() {
+  showQr();
+  if (!copied || $('xferCode').value !== copied) return;
+  $('xferCode').value = copied = encode(); $('xferMsg').textContent = ''; armed = false;
+}
 $('xferCopy').onclick = async () => {
-  const code = encode(); $('xferCode').value = code; armed = false;
+  sync();
+  const code = $('xferCode').value = copied = encode(); armed = false;
   try { await navigator.clipboard.writeText(code); $('xferMsg').textContent = '已複製'; }
   catch { $('xferCode').select(); $('xferMsg').textContent = ''; }   // 瀏覽器不讓寫剪貼簿: 把整串選起來就好, 不另外寫字
 };
@@ -786,7 +805,7 @@ $('xferLoad').onclick = () => {
   try { next = decode($('xferCode').value); } catch { $('xferMsg').textContent = '無法讀取引繼碼，請確認是否完整貼上'; armed = false; return; }
   if (!armed) { armed = true; $('xferMsg').textContent = '將覆蓋這個瀏覽器目前的紀錄，再按一次確認'; return; }
   armed = false; restore(next);
-  $('xferMsg').textContent = '已還原';
+  $('xferCode').value = copied = encode(); $('xferMsg').textContent = '已還原';
 };
 $('xferCode').addEventListener('input', () => { armed = false; });
 

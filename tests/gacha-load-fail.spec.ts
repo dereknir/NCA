@@ -467,6 +467,27 @@ test('問要不要還原的時候別的分頁又抽了: 「目前的紀錄」跟
   await expect(page.locator('#bookCount')).toHaveText(/^4 \/ /);
 });
 
+test('引繼的彈窗開著時別的分頁又抽了: QR 和複製過的引繼碼跟著換成現在的, 自己貼在框裡的不動', async ({ page }) => {
+  const { objects: all } = await objects(page);
+  const code = (n: number) => codeOf({ o: all.map((_, i) => (i < n ? '1' : '0')).join(''), c: 2, s: 3, d: today() });
+  await seed(page, firstN(all, 4));
+  await page.goto(PAGE);
+  await loaded(page);
+  const other = await both(page);
+  await page.bringToFront();
+  await openTransfer(page);
+  await page.locator('#xferCopy').click();
+  await expect(page.locator('#xferCode')).toHaveValue(code(4));
+  await change(other, firstN(all, 6));
+  await expect(page.locator('#xferCode')).toHaveValue(code(6));
+  await expectQr(page, code(6));
+  // 框裡是自己貼的東西就不動它
+  await page.locator('#xferCode').fill('NCA1.還沒貼完');
+  await change(other, firstN(all, 7));
+  await expectQr(page, code(7));
+  await expect(page.locator('#xferCode')).toHaveValue('NCA1.還沒貼完');
+});
+
 test('存檔寫不進去、或被清掉的時候: 這一頁已經抽到的還在, 不會因為重讀就不見', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto(PAGE);
@@ -729,6 +750,22 @@ test('引繼: 「超過七天未開啟本站會自動清除」只在會清資料
   await expect(page.locator('#xferExpiry')).toHaveText('，超過七天未開啟本站會自動清除');
 });
 
+// QR 應該長的樣子 (每一格 1 / 0), 跟畫布上實際畫的
+const qrRows = (text: string) => {
+  const q = qrcode(0, 'L'); q.addData(text, 'Byte'); q.make();
+  const n = q.getModuleCount();
+  return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => (q.isDark(r, c) ? '1' : '0')).join(''));
+};
+const drawnQr = (page: Page) => page.locator('#xferQr').evaluate((cv: HTMLCanvasElement) => {
+  const w = cv.width, d = w ? cv.getContext('2d')!.getImageData(0, 0, w, w).data : [], rows: string[] = [];
+  for (let y = 0; y < w; y++) { let row = ''; for (let x = 0; x < w; x++) row += d[(y * w + x) * 4 + 3] ? '1' : '0'; rows.push(row); }
+  const cs = getComputedStyle(cv);
+  return { w, h: cv.height, rows, css: [parseFloat(cs.width), parseFloat(cs.height)], card: cs.backgroundColor };
+});
+const urlOf = (page: Page, code: string) => `${new URL(page.url()).origin}/gacha/#${code}`;
+// 畫布上的 QR (去掉四周的留白) 就是這串引繼碼的網址
+const expectQr = (page: Page, code: string) => expect.poll(async () => (await drawnQr(page)).rows.slice(4, -4).map((r) => r.slice(4, -4))).toEqual(qrRows(urlOf(page, code)));
+
 test('引繼的 QR: 打開引繼才載入產生的程式; 內容是這一頁的網址加 # 和引繼碼; 一格放大整數倍 (2 到 4)、四周留白 4 格', async ({ page }) => {
   const errors = watchPageErrors(page);
   const { objects: all } = await objects(page);
@@ -741,18 +778,11 @@ test('引繼的 QR: 打開引繼才載入產生的程式; 內容是這一頁的�
   await page.waitForLoadState('networkidle');
   expect(asked).toBe(0);
   await openTransfer(page);
+  await expect(page.locator('#xferQr')).toBeVisible();
   expect(asked).toBe(1);
   await page.locator('#xferCopy').click();
   const code = await page.locator('#xferCode').inputValue();
-  const url = `${new URL(page.url()).origin}/gacha/#${code}`;
-  const q = qrcode(0, 'L'); q.addData(url, 'Byte'); q.make();
-  const n = q.getModuleCount(), want = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => (q.isDark(r, c) ? '1' : '0')).join(''));
-  const got = await page.locator('#xferQr').evaluate((cv: HTMLCanvasElement) => {
-    const w = cv.width, d = cv.getContext('2d')!.getImageData(0, 0, w, w).data, rows: string[] = [];
-    for (let y = 0; y < w; y++) { let row = ''; for (let x = 0; x < w; x++) row += d[(y * w + x) * 4 + 3] ? '1' : '0'; rows.push(row); }
-    const cs = getComputedStyle(cv);
-    return { w, h: cv.height, rows, css: [parseFloat(cs.width), parseFloat(cs.height)], card: cs.backgroundColor };
-  });
+  const want = qrRows(urlOf(page, code)), n = want.length, got = await drawnQr(page);
   expect([got.w, got.h]).toEqual([n + 8, n + 8]);
   const blank = '0'.repeat(n + 8);
   expect(got.rows.slice(0, 4).concat(got.rows.slice(-4))).toEqual(Array(8).fill(blank));
@@ -775,9 +805,58 @@ test('引繼的 QR 載不到: 彈窗照樣打開, 只是沒有 QR, 引繼碼照�
   await page.goto(PAGE);
   await loaded(page);
   await openTransfer(page);
-  await expect(page.locator('#xferQr')).toBeHidden();
+  await expect(page.locator('#xferQr')).toHaveAttribute('hidden', '');
   await page.locator('#xferCopy').click();
   await expect(page.locator('#xferCode')).toHaveValue(/^NCA1\./);
+  expect(errors).toEqual([]);
+});
+
+test('引繼的 QR 還沒載到: 按了彈窗馬上開, 引繼碼先能複製; QR 好了補上去, 彈窗不會跳; 四秒還沒到就把留給它的位置收掉', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  let release = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  await page.route('**/gacha/lib/qrcode.js', async (r) => { await gate; await r.continue(); });
+  await page.goto(PAGE);
+  await loaded(page);
+  const dlg = page.locator('#xferDlg'), qr = page.locator('#xferQr');
+  await page.locator('#xferOpen').click();
+  await expect(dlg).toBeVisible({ timeout: 1500 });
+  await expect(qr).toBeHidden();
+  await page.locator('#xferCopy').click();
+  const code = await page.locator('#xferCode').inputValue();
+  expect(code).toMatch(/^NCA1\./);
+  await expect.poll(() => qr.getAttribute('hidden'), { timeout: 8000 }).toBe('');
+  const short = (await dlg.boundingBox())!;
+  // 關掉再開: 位置重新留, 這次在四秒內載到
+  await page.keyboard.press('Escape');
+  await page.locator('#xferOpen').click();
+  await expect(dlg).toBeVisible({ timeout: 1500 });
+  const before = (await dlg.boundingBox())!;
+  expect(before.height).toBeGreaterThan(short.height + 100);
+  await expect(qr).toBeHidden();
+  release();
+  await expect(qr).toBeVisible();
+  await expectQr(page, code);
+  expect(await dlg.boundingBox()).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test('引繼的彈窗開著時貼碼還原: 彈窗裡的 QR 和引繼碼跟著換成還原之後的紀錄', async ({ page }) => {
+  const errors = watchPageErrors(page);
+  const { objects: all } = await objects(page);
+  await seed(page, { v: 1, own: { [all[1].id]: 1 }, coins: 2, stock: 3, day: today() });
+  await page.goto(PAGE);
+  await loaded(page);
+  await openTransfer(page);
+  await expectQr(page, codeOf({ o: all.map((_, i) => (i === 1 ? '1' : '0')).join(''), c: 2, s: 3, d: today() }));
+  // 舊的碼 (小物比較少、昨天的日期): 還原之後的紀錄跟貼上的那串不一樣, 框裡換成現在的
+  await page.locator('#xferCode').fill(codeOf({ o: '1020', c: 7, s: 1, d: daysAgo(1) }));
+  await page.locator('#xferLoad').click();
+  await page.locator('#xferLoad').click();
+  await expect(page.locator('#xferMsg')).toHaveText('已還原');
+  const now = codeOf({ o: all.map((_, i) => '1020'[i] ?? '0').join(''), c: 7, s: 4, d: today() });
+  await expect(page.locator('#xferCode')).toHaveValue(now);
+  await expectQr(page, now);
   expect(errors).toEqual([]);
 });
 
