@@ -41,6 +41,9 @@ export const DROP_TIME = LAND + SETTLE + CLEAR;
 const MORE = 40;                                           // 布比台口多算 40 列: 落下的時候上緣會起伏
 const WAVES = 1024, WAVE = WAVES / 2 / Math.PI, SIN = Float32Array.from({ length: WAVES }, (_, i) => Math.sin(i / WAVE));
 
+/** 後面打過來的幾圈光 (桌機、手機, 照影子那張圖的寬度分): 中心的 x、離下緣多高、橫的和直的半徑 */
+export const POOLS: Record<number, [number, number, number, number][]> = { 1280: [[214, 58, 270, 172], [640, 52, 214, 158], [1046, 48, 300, 150]], 440: [[112, 44, 200, 140], [336, 44, 200, 140]] };
+
 /** 掛著的時候的光: front 客席的燈照到多少, back 舞台的燈從後面透過來多少, title 投影有多亮 */
 export interface CurtainLight { front: number; back: number; title: number }
 
@@ -75,9 +78,15 @@ export class Curtain {
     return f;
   }
 
-  /** 舞台的燈從後面打過來的時候, 映在布上的樂手和器材 (灰階的圖, 貼著下緣置中) */
+  /** 舞台的燈從後面打過來的時候, 映在布上的樂手和器材。圖貼著下緣置中, 只存影子的形狀 (白: 沒有影子, 灰: 影子鬆開的那一圈, 黑: 影子);
+   *  光圈是平滑的漸層, 存成圖要 30 KB, 在這裡算: 中間最亮, 往外暗下去, 光圈外面還有一點點, 往上 420 格淡到沒有 */
   backlight(im: HTMLImageElement) {
-    const d = this.read(g => g.drawImage(im, Math.round((this.w - im.width) / 2), this.h - im.height)); this.shadow = Float32Array.from({ length: this.w * this.h }, (_, i) => d[i * 4] / 255);
+    const { w, h } = this, W = im.width, left = Math.round((w - W) / 2), d = this.read(g => g.drawImage(im, left, h - im.height)), out = this.shadow = new Float32Array(w * h);
+    for (let y = Math.max(0, h - 420); y < h; y++) for (let x = Math.max(0, left); x < Math.min(w, left + W); x++) {
+      const i = y * w + x, m = d[i * 4]; let b = .16 * Math.max(0, 1 - Math.abs(x - left - W / 2) / (W * .56)) * ((y - h + 420) / 420);
+      for (const [cx, up, rx, ry] of POOLS[W] ?? []) { const p = (x - left - cx) / rx, q = (y - h + up) / ry, r = Math.sqrt(p * p + q * q); if (r < 1) b = Math.max(b, 1 - r * Math.sqrt(r)); }
+      out[i] = Math.round((m > 200 ? b : m > 80 ? b * .55 : b * .10) * 255) / 255;
+    }
   }
   /** 投影: draw 把字畫成一格一格 (邊緣半透明的那一圈會去掉), 之後跟布的起伏一起算。beam = 投影機照到的框 [左, 上, 右, 下], 黑的地方也比布亮一點點 */
   project(draw?: (g: CanvasRenderingContext2D) => void, beam?: number[]) {

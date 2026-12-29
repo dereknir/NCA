@@ -74,7 +74,7 @@ export function mountHall(root: HTMLElement) {
   })()));
   /** 這種燈要用到的圖 */
   const needs = (l: Light): string[] => l === 'pre' ? [] : l === 'dim' ? (D.mixed ? ['people-dim', 'seats-play'] : ['people-pre', 'seats-pre'])
-    : l === 'studio' ? ['people-dim', 'people-tv', 'seats-play'] : ['people-' + tone('live'), 'people-hot', 'seats-play', narrow.matches && !small.matches ? 'mid-lit' : 'lit', ...(D.complete ? ['live', 'off', 'back', 'rig'] : ['shadow']).map(sized)];
+    : l === 'studio' ? ['people-dim', 'people-tv', 'seats-play'] : ['people-' + tone('live'), 'people-hot', 'seats-play', narrow.matches && !small.matches ? 'mid-lit' : 'lit', ...(D.complete ? ['live', 'off', 'back', 'rig'] : ['silhouette']).map(sized)];
   /** 舞台的圖, 手機有另一張 */
   const sized = (f: string) => narrow.matches ? f + '-sp' : f;
   const tone = (l: Light): Tone => l === 'live' ? (D.complete ? 'live' : 'veil') : l === 'pre' ? 'pre' : 'dim';
@@ -254,7 +254,7 @@ export function mountHall(root: HTMLElement) {
     const state = gone ? 'open' : falling ? 'falling' : 'closed'; if (root.dataset.curtain !== state) root.dataset.curtain = state; if (gone) { cloth = null; return; }
     const { width, height } = open.getBoundingClientRect(), w = Math.round(width), h = Math.round(height);
     if (cloth?.w !== w || cloth.h !== h) { cloth = new Curtain($<HTMLCanvasElement>('.hl-cloth'), w, h); hung = projected = ''; }
-    const words = name && narrow.matches && fonts, shadow = art[sized('shadow')] as HTMLImageElement | undefined;
+    const words = name && narrow.matches && fonts, shadow = art[sized('silhouette')] as HTMLImageElement | undefined;
     if (shadow && shaded !== cloth) { shaded = cloth; cloth.backlight(shadow); hung = ''; }
     if (falling) return cloth.drop(u, S.back);
     project(words);
@@ -379,7 +379,7 @@ export function mountHall(root: HTMLElement) {
   let queued = 0, was = '';
   const fit = () => {
     queued = 0; const w = back.clientWidth, key = `${w} ${narrow.matches} ${small.matches} ${open.clientHeight}`; if (w < 200 || key === was) return; was = key;      // 視窗縮到看不見的時候不重排
-    if (begun) load(needs('live')); if (D.complete && S.tLive < 0) load([sized('shadow')]); W = w; hideTip(); seatAll(); render();
+    if (begun) load(needs('live')); if (D.complete && S.tLive < 0) load([sized('silhouette')]); W = w; hideTip(); seatAll(); render();
   };
   new ResizeObserver(() => { queued ||= requestAnimationFrame(fit); }).observe(back);
   load(['people-pre', 'seats-pre']); fit();

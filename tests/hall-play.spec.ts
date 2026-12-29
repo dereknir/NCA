@@ -4,6 +4,7 @@ import { hallRows, type HallRow } from '../src/lib/liveHall';
 import { planOf, type PLReal, type PLSong } from '../src/lib/partialLive';
 import { castOf, PEOPLE, perRow, rowsOf } from '../src/lib/hallStageSeats';
 import { lineBreaks, widthOf } from '../src/lib/lineBreaks';
+import { POOLS } from '../src/lib/hallCurtain';
 
 // 播放頁的音樂廳 (/live/full/<id>/、/live/partial/<id>/): 座位照資料坐, 燈、幕、觀眾跟著播放器走, 三面螢幕排得整齊,
 // 影片上面沒有別的東西, 廳壞掉的時候照樣能聽。
@@ -533,14 +534,15 @@ test('留席: 播現場的時候樂手的影子映在幕上, 錄音室版的時�
   expect(bright, `幕下半截的亮度: 現場 ${bright}, 錄音室版`).toBeGreaterThan(await lit() * 2);
 });
 
-/** 幕下半截有多亮 (0–255): pool 影子那張圖上亮的格子 (光圈), dark 暗的格子 (樂手的影子、光圈外面)。沒有影子的時候兩個一樣 */
-const glow = (page: Page) => page.evaluate(async () => {
-  const c = document.querySelector<HTMLCanvasElement>('.hl-cloth')!, im = new Image(); im.src = `/img/hall/play/shadow${matchMedia('(max-width: 760px)').matches ? '-sp' : ''}.webp`; await im.decode();
+/** 幕下半截有多亮 (0–255): pool 光圈中間沒有影子的格子, dark 樂手的影子。幕後沒有光的時候兩個一樣 */
+const glow = (page: Page) => page.evaluate(async POOLS => {
+  const c = document.querySelector<HTMLCanvasElement>('.hl-cloth')!, im = new Image(); im.src = `/img/hall/play/silhouette${matchMedia('(max-width: 760px)').matches ? '-sp' : ''}.webp`; await im.decode();
   const k = document.createElement('canvas'), g = k.getContext('2d')!, rows = 130, y = c.height - rows; k.width = c.width; k.height = c.height; g.drawImage(im, Math.round((c.width - im.width) / 2), c.height - im.height);
   const shadow = g.getImageData(0, y, c.width, rows).data, cloth = c.getContext('2d')!.getImageData(0, y, c.width, rows).data, sum = [0, 0], n = [0, 0];
-  for (let i = 0; i < shadow.length; i += 4) { const j = shadow[i] > 200 ? 0 : shadow[i] < 26 ? 1 : -1; if (j >= 0) { sum[j] += (cloth[i] + cloth[i + 1] + cloth[i + 2]) / 3; n[j]++; } }
+  const near = (x: number, up: number) => POOLS[im.width].some(([cx, cy, rx, ry]) => Math.hypot((x - cx) / rx, (up - cy) / ry) < .36);
+  for (let i = 0; i < shadow.length; i += 4) { const x = i / 4 % c.width, up = rows - Math.floor(i / 4 / c.width), j = shadow[i] < 80 ? 1 : shadow[i] > 200 && near(x, up) ? 0 : -1; if (j >= 0) { sum[j] += (cloth[i] + cloth[i + 1] + cloth[i + 2]) / 3; n[j]++; } }
   return { pool: sum[0] / n[0], dark: sum[1] / n[1] };
-});
+}, POOLS);
 test('完整 Live 開演前: 幕後打著光, 樂手的影子映在幕上; 客席一暗影子最清楚, 出聲才落幕, 落下的頭幾格光圈併進亮起來的布', async ({ page }) => {
   const r = early ?? full[0];
   await open(page, r, { q: slow });
@@ -1133,7 +1135,7 @@ test('廳的圖用到才載, 每一種寬度只載自己那一套: 一打開 80 
     await art(page);
     const first = kb(), what = `${r.song.id} ${width} 寬`;
     expect(first, `${what} 一打開`).toBeGreaterThan(1); expect(first, `${what} 一打開`).toBeLessThan(80);
-    expect([...asked.get(page)!.art].filter(n => /shadow/.test(n)).length, `${what} 一打開就要影子的只有完整 Live (開演前幕後打著光)`).toBe(r.complete ? 1 : 0);
+    expect([...asked.get(page)!.art].filter(n => /silhouette/.test(n)).length, `${what} 一打開就要影子的只有完整 Live (開演前幕後打著光)`).toBe(r.complete ? 1 : 0);
     await play(page);
     await run(page, 3);
     await art(page);
@@ -1142,7 +1144,7 @@ test('廳的圖用到才載, 每一種寬度只載自己那一套: 一打開 80 
     if (!r.complete) expect(names.filter(n => /people-live|rig|\/(live|off|back)/.test(n)), '留席的幕不落, 用不到台上的圖').toEqual([]);
     else expect(names.filter(n => /people-veil/.test(n)), '完整 Live 用不到隔著幕看的觀眾').toEqual([]);
     if (r.seats.every(s => s === 'live') && segs(r).every(g => g.live)) expect(names.filter(n => /people-(dim|tv)/.test(n)), '整首都是現場, 用不到影片照的光').toEqual([]);
-    expect(names.filter(n => (width > 760 ? /-sp|mid/ : width > 440 ? /house|front|\/lit|\/(live|off|back|rig|shadow)\./ : /house|mid|\/(live|off|back|rig|shadow)\./).test(n)), `${what}用不到的圖`).toEqual([]);
+    expect(names.filter(n => (width > 760 ? /-sp|mid/ : width > 440 ? /house|front|\/lit|\/(live|off|back|rig|silhouette)\./ : /house|mid|\/(live|off|back|rig|silhouette)\./).test(n)), `${what}用不到的圖`).toEqual([]);
     if (width === 640) {                                    // 台口 440 寬, 視窗比它寬的時候兩邊要有牆
       expect(names.filter(n => /mid/.test(n)).length, `${what} 兩邊的牆, 燈亮和沒亮`).toBe(2);
       expect(await page.locator('.hl-house').first().evaluate(e => { const q = e.getBoundingClientRect(); return e.checkVisibility() && q.left <= 0 && q.right >= innerWidth; }), `${what} 牆到視窗的兩邊`).toBe(true);
