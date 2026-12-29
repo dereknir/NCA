@@ -26,15 +26,20 @@ def data_lines():
 # ---------- 不寫的句子 ----------
 def test_leading_digits_are_barred():
     for ja in ('24 やってらんない', '1, 2, 3から', '１人、握って', '「2人」は', '①番'):
-        assert flc.barred(ja), ja
+        assert flc.barred('x', 'v', 0, ja), ja
 
 
 def test_digits_elsewhere_and_kanji_numbers_are_not_barred():
     for ja in ('午前3時夏夜の頬擦り', '二人は天使', '一歩ずつ進んでく', 'Good or bad の2択じゃ'):
-        assert flc.barred(ja) is None, ja
+        assert flc.barred('x', 'v', 0, ja) is None, ja
+
+
+def test_skip_list_names_real_lines():
+    for (sid, v, i), why in flc.SKIP.items():
+        assert why and flc.barred(sid, v, i, LINES[sid][i]), (sid, v, i)
 
 
 def test_data_holds_no_barred_line():
     got = data_lines()
     assert got
-    assert [k for k in got if flc.barred(LINES[k[0]][k[2]])] == []
+    assert [k for k in got if flc.barred(*k, LINES[k[0]][k[2]])] == []

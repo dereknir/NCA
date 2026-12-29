@@ -16,6 +16,8 @@ full_live_cues.py — 完整 Live 的歌詞時間: 每一句實際開口的秒�
   現場對不出來, 原版換算過來的位置在現場剛好有一個起音      → 那個起音
   只有現場 (這支沒有對位), 對齊和音量兩種看法一致           → 離網站現在的時間 0.6 秒內才寫: 只有一條路, 差太多的不敢信
 量到了也不寫的 (barred()): 數字開頭的句子。對齊用的羅馬拼音沒有數字, 量到的是數字後面那個字, 整句會晚亮。
+還有 SKIP 裡一句一句列的: 用另一種方法找起音 (頻譜起伏, 不經過對齊) 對過, 量到的比網站原來的時間還不準。
+兩條路用同一個模型、同一份羅馬拼音, 會一起錯, 所以「兩邊一致」擋不掉這些。
 
 量的是 plan() 排出來、實際會播的段落: 一段一段對齊, 範圍是那一段的頭尾各多一點。
 
@@ -57,6 +59,28 @@ AGREE = 0.35      # 現場和原版差在這以內算一致
 SITE_TOL = 0.3    # 跟網站現在的時間差在這以內算一致
 ALONE_MAX = 0.6   # 只有現場一條路: 最多離網站現在的時間這麼遠
 PAD = 8.0         # 長片: 這首歌用到的範圍前後多分離幾秒
+# 量到了也不寫的句子: (歌, 影片, 第幾句 (0 起算)) → 哪裡量錯。拿掉之前要用這支腳本以外的方法對過起音
+LATE = '第一個短音節沒算到, 量到第二個音節: 太晚'
+EARLY = '落在前一句的尾巴或換氣上: 太早'
+UNSURE = '對齊用不了, 只有原版換算的位置; 現場那裡是一小段零碎的聲音: 太早'
+SKIP = {
+    ('nishina-1999', '-lh3w-Ga-eU', 4): LATE,                    # 吹き消した蝋の灯火
+    ('nishina-1999', 'fbO_LaVBwEk', 6): EARLY,                   # うれしいと時々かなしい
+    ('nishina-bugs', 'olx_iPtT8g8', 1): LATE,                    # 人の痛みなど誰も知らずに
+    ('nishina-centi', 'z4Uv7jnAM1k', 18): LATE,                  # 今 Ride on
+    ('nishina-cranberry-jam', 'jLkFCbubHBs', 3): LATE,           # フラッシュで目を眩ませて
+    ('nishina-cranberry-jam', 'jLkFCbubHBs', 8): EARLY,          # つまりもクソもない
+    ('nishina-cranberry-jam', 'fErwsGkLAno', 28): EARLY,         # Goodmorning boring groggy
+    ('nishina-darling', 'AX3BoL7yXqM', 27): EARLY,               # ごめんね これしかできなくって
+    ('nishina-heavy-smoke', 'DwosH0yJrwY', 23): EARLY,           # 貴方以上に身体を蝕め
+    ('nishina-heavy-smoke', 'DwosH0yJrwY', 25): EARLY,           # 掴もうとしたら消えちゃう
+    ('nishina-kedamono-no-friends', 'DoaQAZ53Em4', 6): LATE,     # ダンスパーティーが始まる
+    ('nishina-seiran-yuuei', 'SKOITeZKDcI', 4): EARLY,           # 飛び込めばあふれる笑い声
+    ('nishina-toumei-na-kuro', 'LJD5uIE8ZVw', 5): LATE,          # 微笑みながら踊るから
+    ('nishina-u-plus', 'b3Fxtm51Hos', 11): UNSURE,               # 誰もが幻を信じてやまない
+    ('nishina-yoru-ni-natte', '8KNH29nOw7k', 7): EARLY,          # 今宵は偃月重なり合った
+    ('nishina-yoru-ni-natte', 'bTgjvzFSkCU', 26): EARLY,         # 二人は天使
+}
 KEEP_MIN = 0.2    # 換手後前一句至少還唱這麼久才記 (再短聽不出來)
 DOC = ('完整 Live 的歌詞時間, scripts/full_live_cues.py 量的 (做法和取捨寫在那支腳本開頭), scripts/build_full_live.py 讀。'
        'songs[歌][影片].on = [[句, 開口秒數, 量的時候這一句的標註]]: 歌詞亮起用的時間; 沒列的句子照舊用標註。'
@@ -295,11 +319,11 @@ def pick(m, l, cue, anchor, b):
     return None, '量不到'
 
 
-def barred(ja):
+def barred(sid, v, l, ja):
     """量到了也不寫的句子 → 為什麼 | None"""
     if re.match(r'\W*\d', unicodedata.normalize('NFKC', ja)):      # 半形、全形都算; 漢數字有讀音, 不算
         return '數字開頭, 量到的是數字後面'
-    return None
+    return SKIP.get((sid, v, l))
 
 
 def kept(prev, pm, nx, nm, first_on):
@@ -384,7 +408,7 @@ def main():
                 a = am.get(g['v'], {}).get(l)
                 b = studio.at(g['v'], l, cue) if studio else None
                 t, w = pick(m, l, cue, a, b)
-                no = barred(lines[l])
+                no = barred(sid, g['v'], l, lines[l])
                 if t is not None and no:
                     print(f"[cues] {sid} {g['v']} 第 {l + 1} 句不寫 ({no}): {round(t, 2)}, 照舊 {cue}", flush=True)
                     t, w = None, no
