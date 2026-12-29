@@ -1,20 +1,162 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1462,
+    "totalInQueue": 1463,
     "songCount": 43,
     "unmatchedCount": 847
   },
   "queue": {
+    "nishina-one-room": [
+      {
+        "videoId": "KEYi4-y6_Os",
+        "title": "にしな：きっとなんとかやるさ大丈夫 #にしな #nishina  #ワンルーム #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/KEYi4-y6_Os/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 30,
+        "matchScore": 86.66666666666667,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "n0t2Fusv5ps",
+        "title": "悲しいけれど二人はこれ以上上手くはいかない #にしな #nishina #ワンルーム #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/n0t2Fusv5ps/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 27,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "GML4RJodk2s",
+        "title": "そんな自分が怖かった #にしな #nishina #ワンルーム #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/GML4RJodk2s/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 22,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "GnuScyXL760",
+        "title": "優しさと愛は違うみたいだ # #にしな # #nishina #ワンルーム #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/GnuScyXL760/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 31,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "ZHX1DaN2sqE",
+        "title": "ねぇ私のことちゃんと愛してる？ #にしな #nishina #ワンルーム #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/ZHX1DaN2sqE/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 24,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "1T799txkic8",
+        "title": "ねぇ私のことちゃんと愛してる？ #にしな #nishina #ライブ #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/1T799txkic8/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 24,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "p8VoGkgslJg",
+        "title": "優しさと愛は違うみたいだ #にしな #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/p8VoGkgslJg/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 31,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      },
+      {
+        "videoId": "IGTWRcxIU9A",
+        "title": "もしも臆病風が吹き込んで #にしな #ワンルーム #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/IGTWRcxIU9A/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 15,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "-ySrumQg_CI",
+        "title": "君もずっと気づいていたんだろう #にしな #ワンルーム #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/-ySrumQg_CI/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 28,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "C6Pyw0IFkPw",
+        "title": "優しさと愛は違うみたいだ #にしな #ワンルーム #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/C6Pyw0IFkPw/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 31,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "NTTP_DK3UK4",
+        "title": "優しさと愛は違うみたいだ #にしな #ワンルーム #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/NTTP_DK3UK4/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 31,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "9JQ5S5tyJ54",
+        "title": "悲しいけれど二人はこれ以上上手くはいかない #にしな #ワンルーム #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/9JQ5S5tyJ54/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 27,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "QGbNZYOFwCg",
+        "title": "悲しいけれど二人はこれ以上上手くはいかない #にしな #ワンルーム",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/QGbNZYOFwCg/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 27,
+        "matchScore": 100.0,
+        "matchMethod": "hashtag"
+      },
+      {
+        "videoId": "QgHoBbWSMzs",
+        "title": "六畳一間ワンルーム",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/QgHoBbWSMzs/hqdefault.jpg",
+        "songId": "nishina-one-room",
+        "lineHint": 14,
+        "matchScore": 100.0,
+        "matchMethod": "lyric_match"
+      }
+    ],
     "nishina-wawon": [
       {
         "videoId": "yvsor-lII2E",
-        "title": "🐟FM802 RADIO CRAZY 2026 #にしな #nishina #わをん #ライブ #shorts",
+        "title": "にしな：🐟FM802 RADIO CRAZY 2026 #にしな #nishina #わをん #ライブ #shorts",
         "viewCount": 0,
         "thumbnail": "https://i.ytimg.com/vi/yvsor-lII2E/hqdefault.jpg",
         "songId": "nishina-wawon",
-        "lineHint": 53,
-        "matchScore": 26.086956521739136,
+        "lineHint": 4,
+        "matchScore": 30.76923076923077,
         "matchMethod": "hashtag"
       },
       {
@@ -4644,138 +4786,6 @@
         "lineHint": 17,
         "matchScore": 42.10526315789473,
         "matchMethod": "hashtag"
-      }
-    ],
-    "nishina-one-room": [
-      {
-        "videoId": "n0t2Fusv5ps",
-        "title": "悲しいけれど二人はこれ以上上手くはいかない #にしな #nishina #ワンルーム #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/n0t2Fusv5ps/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 27,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "GML4RJodk2s",
-        "title": "そんな自分が怖かった #にしな #nishina #ワンルーム #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/GML4RJodk2s/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 22,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "GnuScyXL760",
-        "title": "優しさと愛は違うみたいだ # #にしな # #nishina #ワンルーム #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/GnuScyXL760/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 31,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "ZHX1DaN2sqE",
-        "title": "ねぇ私のことちゃんと愛してる？ #にしな #nishina #ワンルーム #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/ZHX1DaN2sqE/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 24,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "1T799txkic8",
-        "title": "ねぇ私のことちゃんと愛してる？ #にしな #nishina #ライブ #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/1T799txkic8/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 24,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "p8VoGkgslJg",
-        "title": "優しさと愛は違うみたいだ #にしな #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/p8VoGkgslJg/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 31,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
-      },
-      {
-        "videoId": "IGTWRcxIU9A",
-        "title": "もしも臆病風が吹き込んで #にしな #ワンルーム #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/IGTWRcxIU9A/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 15,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "-ySrumQg_CI",
-        "title": "君もずっと気づいていたんだろう #にしな #ワンルーム #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/-ySrumQg_CI/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 28,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "C6Pyw0IFkPw",
-        "title": "優しさと愛は違うみたいだ #にしな #ワンルーム #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/C6Pyw0IFkPw/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 31,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "NTTP_DK3UK4",
-        "title": "優しさと愛は違うみたいだ #にしな #ワンルーム #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/NTTP_DK3UK4/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 31,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "9JQ5S5tyJ54",
-        "title": "悲しいけれど二人はこれ以上上手くはいかない #にしな #ワンルーム #shorts",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/9JQ5S5tyJ54/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 27,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "QGbNZYOFwCg",
-        "title": "悲しいけれど二人はこれ以上上手くはいかない #にしな #ワンルーム",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/QGbNZYOFwCg/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 27,
-        "matchScore": 100.0,
-        "matchMethod": "hashtag"
-      },
-      {
-        "videoId": "QgHoBbWSMzs",
-        "title": "六畳一間ワンルーム",
-        "viewCount": 0,
-        "thumbnail": "https://i.ytimg.com/vi/QgHoBbWSMzs/hqdefault.jpg",
-        "songId": "nishina-one-room",
-        "lineHint": 14,
-        "matchScore": 100.0,
-        "matchMethod": "lyric_match"
       }
     ],
     "nishina-nekoze": [
