@@ -15,6 +15,7 @@ full_live_cues.py — 完整 Live 的歌詞時間: 每一句實際開口的秒�
   兩邊不一致, 其中一邊跟網站現在的時間一致 (0.3 秒內)      → 一致的那一邊
   現場對不出來, 原版換算過來的位置在現場剛好有一個起音      → 那個起音
   只有現場 (這支沒有對位), 對齊和音量兩種看法一致           → 離網站現在的時間 0.6 秒內才寫: 只有一條路, 差太多的不敢信
+量到了也不寫的 (barred()): 數字開頭的句子。對齊用的羅馬拼音沒有數字, 量到的是數字後面那個字, 整句會晚亮。
 
 量的是 plan() 排出來、實際會播的段落: 一段一段對齊, 範圍是那一段的頭尾各多一點。
 
@@ -294,6 +295,13 @@ def pick(m, l, cue, anchor, b):
     return None, '量不到'
 
 
+def barred(ja):
+    """量到了也不寫的句子 → 為什麼 | None"""
+    if re.match(r'\W*\d', unicodedata.normalize('NFKC', ja)):      # 半形、全形都算; 漢數字有讀音, 不算
+        return '數字開頭, 量到的是數字後面'
+    return None
+
+
 def kept(prev, pm, nx, nm, first_on):
     """換手之後前一句 (prev 的最後一句) 還由下一段 nx 唱到幾秒 → 秒 | None
     pm / nm = 兩段的原始量測; first_on = 下一段第一句的起音 (補段是 None): 尾音算到它之前"""
@@ -376,6 +384,10 @@ def main():
                 a = am.get(g['v'], {}).get(l)
                 b = studio.at(g['v'], l, cue) if studio else None
                 t, w = pick(m, l, cue, a, b)
+                no = barred(lines[l])
+                if t is not None and no:
+                    print(f"[cues] {sid} {g['v']} 第 {l + 1} 句不寫 ({no}): {round(t, 2)}, 照舊 {cue}", flush=True)
+                    t, w = None, no
                 why[w] = why.get(w, 0) + 1
                 if t is not None and a is not None:          # 沒有標註的句子不寫 (build_full_live.py 靠標註認這一句還是不是原來那一句)
                     res.setdefault(g['v'], {}).setdefault('on', []).append([l, round(t, 2), a])
