@@ -111,7 +111,7 @@
   @media(max-width:760px){#wrap{grid-template-columns:1fr}#map{padding:8px}#side{min-height:0}#side.idle{display:none}}
   .pf{background:none;border:0;padding:0;color:var(--accent);font:inherit;cursor:pointer}
   .pf:hover,.pf:focus-visible{color:var(--gold)}
-  footer{margin-top:60px;color:#7d89a8;font-size:12px;text-align:center}
+  main footer{margin-top:60px;color:#7d89a8;font-size:12px;text-align:center}
 
   /* ---- planet hero ---- */
   .ph-canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
@@ -152,7 +152,7 @@
 <link rel="stylesheet" href="/css/site-shell.css">
 <script src="/js/site-shell.js" defer></script>
 </head>
-<body>
+<body data-sh-foot>
 <header class="sh-hd" data-sh-header></header>
 <div role="region" class="sh-hero sh-hero--page" data-sh-hero data-planet="mars" aria-labelledby="sh-title">
   <div class="sh-hero-bg" aria-hidden="true"></div>
