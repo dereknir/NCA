@@ -59,6 +59,7 @@
   },
   "_avoid_doc": "avoid: 不准用某支影片唱的句子 {歌: {影片: [句]}}。收音太糊、或聲音其實是另一次副歌而前後接不起來的, 有別的來源時才列。",
   "avoid": {
+    "nishina-cranberry-jam": { "2UStYeMRK00": [47] },
     "nishina-heavy-smoke": { "X5zHYg5YtyM": [35, 36, 37, 38, 39] }
   },
   "extra": {

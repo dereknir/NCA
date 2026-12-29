@@ -66,15 +66,15 @@
       "src": {"LJD5uIE8ZVw": {"title": "hatsu @Zepp Tokyo 2021.6.25", "type": "live", "dur": 2870}}
     },
     "nishina-cranberry-jam": {
-      "base": [["jLkFCbubHBs",0,18],["JkkSrcZAmyQ",19,24],["fErwsGkLAno",25,34],["Nm6gEcKL__I",35,37],["2UStYeMRK00",38,47],["m_mdQwqyx4A",48,48]],
+      "base": [["jLkFCbubHBs",0,18],["JkkSrcZAmyQ",19,24],["fErwsGkLAno",25,34],["Nm6gEcKL__I",35,37],["2UStYeMRK00",38,46],["m_mdQwqyx4A",47,48]],
       "segs": [
         {"v":"X6Vhe0Ke7JU","s":2.36,"e":12.08,"f":"intro"},
         {"v":"jLkFCbubHBs","s":0.01,"e":49.22,"b":[0,0],"x":0.03},
         {"v":"JkkSrcZAmyQ","s":11.44,"e":39.76,"b":[1,1],"x":0.03},
         {"v":"fErwsGkLAno","s":0.0,"e":20.71,"b":[2,2],"x":0.03},
         {"v":"Nm6gEcKL__I","s":4.43,"e":30.71,"b":[3,3],"x":0.03},
-        {"v":"2UStYeMRK00","s":0.66,"e":20.62,"b":[4,4],"x":0.03},
-        {"v":"m_mdQwqyx4A","s":20.65,"e":37.0,"b":[5,5],"x":0.03}
+        {"v":"2UStYeMRK00","s":0.66,"e":17.18,"b":[4,4],"x":0.03},
+        {"v":"m_mdQwqyx4A","s":17.2,"e":37.0,"b":[5,5],"x":0.03}
       ],
       "src": {"X6Vhe0Ke7JU": {"title": "ライブ「クランベリージャムをかけて」nishina ''with cranberry jam''", "type": "live", "dur": 173}}
     },
