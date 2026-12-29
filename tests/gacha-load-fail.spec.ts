@@ -461,7 +461,6 @@ for (const [width, height, scale] of LAYOUTS) {
         left: stage.left, right: book.right, prompt: box('.sh-prompt').left, chip: box('#objCount').right,
         w: machine.width, h: machine.height, px: getComputedStyle(document.getElementById('machine')!).getPropertyValue('--mpx').trim(),
         above: machine.top - stage.top, below: stage.bottom - status.bottom, side: [machine.left - stage.left, stage.right - machine.right],
-        footer: getComputedStyle(document.querySelector('footer')!).display,
       };
     });
     expect([m.page, m.wide], '整頁不用捲').toEqual([height, width]);
@@ -469,7 +468,6 @@ for (const [width, height, scale] of LAYOUTS) {
     expect(m.top).toBe(56 + 40 + 12);
     expect(m.panel).toBe(Math.floor((height - 120) / 2) * 2);
     expect(m.bottom + 6).toBeLessThanOrEqual(m.view);
-    expect(m.footer).toBe('none');
     // 面板的左右緣跟標題區的字 (= 頁首的站名、選單) 切齊, 落在整數 px
     expect([m.left, m.right]).toEqual([m.prompt, m.chip]);
     expect(m.left % 1).toBe(0);
@@ -553,26 +551,50 @@ for (const [left, days, next] of GAUGE) {
   });
 }
 
-test('量表: 兩欄顯示量表, 單欄顯示「今天還能抽 N 次」; 抽一次少一格, 整列維持一行', async ({ page }) => {
+test('量表: 單欄、兩欄都用量表, 沒有另外一句次數的字和頁尾的規則說明; 抽一次少一格; 兩欄整列維持一行', async ({ page }) => {
   await page.goto(PAGE);
   await loaded(page);
-  const wide = page.viewportSize()!.width > 900;
-  await expect(page.locator('#gauge')).toBeVisible({ visible: wide });
-  await expect(page.locator('#stockLine')).toBeVisible({ visible: !wide });
-  if (!wide) await expect(page.locator('#stockLine')).toHaveText('今天還能抽3次');
+  await expect(page.locator('#gauge')).toBeVisible();
+  await expect(page.locator('#status')).not.toContainText('今天還能抽');
+  await expect(page.locator('footer')).toHaveCount(0);
   await clickKnob(page);
   await page.locator('#heroOk').click();
   await expect(stock(page)).toHaveCount(2);
-  if (wide) {
-    const tops = await page.locator('#status > *').evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetWidth).map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+  const cells = await page.locator('#gauge .cells i').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
+  expect(cells.every(([w, h]) => w === 12 && h === 20)).toBe(true);
+  if (page.viewportSize()!.width > 900) {
+    const tops = await page.locator('#status > *').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
     expect(new Set(tops).size, '量表、撥片數、按鈕在同一行').toBe(1);
-    const cells = await page.locator('#gauge .cells i').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
-    expect(cells.every(([w, h]) => w === 12 && h === 20)).toBe(true);
-  } else await expect(page.locator('#stockLine')).toHaveText('今天還能抽2次');
+  }
 });
 
-// 星空是站殼載入時照標題區的大小畫的。兩欄 (標題區一行) 和單欄的高度差好幾倍, 不重新整理就換版面時不能把星星拉成一條線
-test('不重新整理從兩欄拉窄到單欄再拉回來: 星空被拉長時不顯示, 拉回來再顯示', async ({ page }, info) => {
+// 單欄的標題區跟完整 Live 播放頁在手機上的排法一樣: 提示列一行, 資訊折到下一行靠右
+for (const [width, height] of [[390, 844], [360, 740]]) {
+  test(`單欄 ${width}×${height}: 標題區是提示列一行、小物數在下一行靠右, 沒有行星; 量表整個在面板裡, 沒有橫向捲軸`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', '自己開視窗大小, 跑一次就好');
+    await page.setViewportSize({ width, height });
+    await page.goto(PAGE);
+    await loaded(page);
+    await expect(page.locator('.sh-hero .sh-orb')).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1, name: '小物ガチャ' })).toHaveCount(1);
+    const m = await page.evaluate(() => {
+      const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const prompt = box('.sh-prompt'), chip = box('#objCount'), gauge = box('#gauge'), stage = box('#stagePanel');
+      return { hero: box('.sh-hero').height, title: box('.sh-title').width, promptBottom: prompt.bottom, promptRight: prompt.right, chipTop: chip.top, chipRight: chip.right,
+        gauge: [gauge.left - stage.left, stage.right - gauge.right], wide: document.documentElement.scrollWidth, status: box('#status').bottom, view: innerHeight };
+    });
+    expect(m.hero).toBeLessThanOrEqual(72);
+    expect(m.title).toBe(1);
+    expect(m.chipTop).toBeGreaterThanOrEqual(m.promptBottom);
+    expect(m.chipRight).toBe(m.promptRight);
+    expect(Math.min(...m.gauge), '量表離面板左右緣').toBeGreaterThanOrEqual(18);
+    expect(m.wide).toBe(width);
+    expect(m.status, '次數列在第一個畫面裡').toBeLessThan(m.view);
+  });
+}
+
+// 星空是站殼載入時照標題區的大小畫的 (一行的標題區一格 2px)。不重新整理把視窗拉到手機那麼窄, 一格會變成又窄又高的一條線
+test('不重新整理從兩欄拉窄到手機的寬度再拉回來: 星空被拉長時不顯示, 拉回來再顯示', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
   await page.setViewportSize({ width: 1404, height: 825 });
   await page.goto(PAGE);
@@ -581,7 +603,10 @@ test('不重新整理從兩欄拉窄到單欄再拉回來: 星空被拉長時不
   const cell = () => sky.evaluate((c: HTMLCanvasElement) => { const b = c.parentElement!; return (b.clientWidth / c.width) / (b.clientHeight / c.height); });
   await expect(sky).toBeVisible();
   expect(await cell()).toBeCloseTo(1, 1);
-  await page.setViewportSize({ width: 800, height: 825 });
+  await page.setViewportSize({ width: 800, height: 825 });      // 標題區還是一行: 只窄一點, 照樣顯示
+  expect(await cell()).toBeGreaterThan(0.5);
+  await expect(sky).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
   expect(await cell()).toBeLessThan(0.5);
   await expect(sky).toBeHidden();
   await page.setViewportSize({ width: 1404, height: 825 });
