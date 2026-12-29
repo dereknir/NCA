@@ -4,6 +4,8 @@
       有一邊沒有精確點的, 用兩兩對拍微調。
       對完還差一點: 能延伸就延伸; 兩邊都沒有聲音的小洞 (0.6 秒內) 留等長的空白, 拍子才不會亂。
       重疊: 先裁純音樂的那一邊; 兩邊都是人聲 (兩場唱的時間不一樣) 就用人聲軌找「切掉最少人聲」的那一點切, 不讓兩個人聲疊在一起。
+      人工定的接點 (data/full_live_overrides.json 的 joins) 照寫好的秒數, 不對拍也不裁: 尾音被影片切斷、要在同一個長音上換手的地方,
+      上面的規則只會切在沒有人聲的地方, 處理不了。
 音量: 每支影片用「整支 / 長片裡這首歌的整段」的響度去對齊。
 
     python tl_render.py [--no-audio] [歌…]     音檔放 ~/Downloads/NCA-live-length-v5/
@@ -19,6 +21,8 @@ OUT = Path.home() / 'Downloads' / 'NCA-live-length-v5'
 SR = 44100; HOP = 256
 plans = json.load(open(HERE / 'tl-plan.json'))
 m = json.load(open(HERE / 'studio-map.json'))
+OVERRIDES = HERE.parents[2] / 'data' / 'full_live_overrides.json'
+JOINS = json.load(open(OVERRIDES, encoding='utf-8')).get('joins', {}) if OVERRIDES.exists() else {}
 
 def src(v):
     for d in (CACHE, CACHE / 'long', CACHE / 'ref'):
@@ -91,6 +95,11 @@ def finalize(sid, segs, log):
         alo, ahi = bounds(sid, A); blo, bhi = bounds(sid, B)
         tA = A['end']; tBn = B['start'] - g
         B['ov'] = 0.03; B['pad'] = 0.015; B['pause'] = 0.0
+        j = next((j for j in JOINS.get(sid, []) if j['a'] == A['v'] and j['b'] == B['v'] and j.get('line') == B.get('from')), None)
+        if j:
+            # end / start 是重疊的中點 (兩段在那裡是同一個音樂位置); 重疊多久就頭尾各多播一半
+            A['end'] = float(j['end']); B['start'] = float(j['start']); B['ov'] = float(j.get('x', 0.03)); B['pad'] = B['ov'] / 2
+            log.append(f"  接點 {i + 1}: 人工定的 ({A['v']} {A['end']:.2f} → {B['v']} {B['start']:.2f}, 重疊 {B['ov']:.2f}s)"); continue
         if g > 1.0:
             log.append(f"  接點 {i + 1}: 中間有 {g:.1f}s 沒有來源, 直接接"); continue
         ruler = bool(A.get('p1') and B.get('p0'))

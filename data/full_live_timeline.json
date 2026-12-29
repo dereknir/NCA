@@ -104,11 +104,11 @@
       "src": {"HY-__dxa0B4": {"title": "春一番【Official Video】", "type": "mv", "dur": 215}}
     },
     "nishina-heavy-smoke": {
-      "base": [["BsP49LMUV1o",0,2],["LJD5uIE8ZVw",3,13],["fTqOzhiUQ9A",14,19],["DwosH0yJrwY",20,26],["GlvsnECD22A",27,38],["b4eP4Nb0Hww",39,39]],
+      "base": [["BsP49LMUV1o",0,3],["LJD5uIE8ZVw",4,13],["fTqOzhiUQ9A",14,19],["DwosH0yJrwY",20,26],["GlvsnECD22A",27,38],["b4eP4Nb0Hww",39,39]],
       "segs": [
         {"v":"b4eP4Nb0Hww","s":719.52,"e":734.38,"f":"intro"},
-        {"v":"BsP49LMUV1o","s":0.01,"e":19.83,"b":[0,0],"x":0.03},
-        {"v":"LJD5uIE8ZVw","s":2432.99,"e":2508.2,"b":[1,1],"x":0.06},
+        {"v":"BsP49LMUV1o","s":0.01,"e":24.68,"b":[0,0],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":2437.57,"e":2508.2,"b":[1,1],"x":0.3},
         {"v":"fTqOzhiUQ9A","s":0.0,"e":34.52,"b":[2,2],"x":0.03},
         {"v":"DwosH0yJrwY","s":6.69,"e":54.55,"b":[3,3],"x":0.03},
         {"v":"GlvsnECD22A","s":0.0,"e":54.93,"b":[4,4],"x":0.03},
@@ -227,14 +227,16 @@
       "src": {"LJD5uIE8ZVw": {"title": "hatsu @Zepp Tokyo 2021.6.25", "type": "live", "dur": 2870}}
     },
     "nishina-yakan-hikou": {
-      "base": [["LJD5uIE8ZVw",0,3],["9ZcBMCP7vHY",4,4],["8wraoULZ7Jk",5,8],["LJD5uIE8ZVw",9,9],["iit8mpEtdo0",10,15],["LJD5uIE8ZVw",16,21]],
+      "base": [["LJD5uIE8ZVw",0,3],["9ZcBMCP7vHY",4,4],["8wraoULZ7Jk",5,8],["LJD5uIE8ZVw",9,9],["iit8mpEtdo0",10,15],["LJD5uIE8ZVw",16,17],["0vElB-lAV_Q",18,20],["LJD5uIE8ZVw",21,21]],
       "segs": [
         {"v":"LJD5uIE8ZVw","s":294.76,"e":333.7,"b":[0,0]},
         {"v":"9ZcBMCP7vHY","s":0.0,"e":8.79,"b":[1,1],"x":0.03},
         {"v":"8wraoULZ7Jk","s":0.01,"e":29.71,"b":[2,2],"x":0.03},
         {"v":"LJD5uIE8ZVw","s":372.12,"e":396.76,"b":[3,3],"x":0.03},
         {"v":"iit8mpEtdo0","s":0.0,"e":44.97,"b":[4,4],"x":0.03},
-        {"v":"LJD5uIE8ZVw","s":441.68,"e":504.2,"b":[5,5],"x":0.03}
+        {"v":"LJD5uIE8ZVw","s":441.68,"e":458.9,"b":[5,5],"x":0.03},
+        {"v":"0vElB-lAV_Q","s":0.02,"e":19.18,"b":[6,6],"x":0.03},
+        {"v":"LJD5uIE8ZVw","s":478.04,"e":504.2,"b":[7,7],"x":0.03}
       ]
     },
     "nishina-yoru-ni-natte": {
