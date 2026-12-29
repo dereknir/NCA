@@ -159,7 +159,7 @@ coverImage: "/covers/nishina/yakan-hikou.jpg"
 <div class="lyrics-line">
 <div class="romaji">soba iru noni inai mitai da</div>
 <div class="ja">そばいるのにいないみたいだ</div>
-<div class="zh">明明就在身邊 卻又像是不在一樣</div>
+<div class="zh">明明在身邊 卻像不在一樣</div>
 </div>
 
 <div class="lyrics-break"></div>
