@@ -29,6 +29,10 @@
   /* 兩欄: 扭蛋機 | 收藏冊 */
   #app{display:grid;grid-template-columns:minmax(300px,1fr) 400px;gap:14px;width:min(1120px,100%);align-items:start}
   @media (max-width:900px){#app{grid-template-columns:1fr}}
+  /* 兩欄時兩個面板一樣高、上下切齊: 高度只由舞台決定, 收藏冊不算自己的內容 (contain:size)、整塊拉到跟舞台同高。
+     舞台被抽到的東西撐高、備份打開、收藏冊重畫, 兩邊都還是同一個高度, 放不下的在清單裡捲。
+     這幾條寫成「不是單欄」(not all and max-width:900px): 視窗寬落在 900 和 901 之間的小數時也是兩欄 */
+  @media not all and (max-width:900px){#app{align-items:stretch}}
   .gap{height:24px}
   .panel{background:var(--panel);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.45)}
 
@@ -37,9 +41,15 @@
   #play,#hero{grid-area:1/1}
   #play{display:flex;flex-direction:column;align-items:center}
   @media (max-width:900px){#stagePanel{min-height:0}}
-  /* 機台: 場景 160×148, CSS 放大 3 倍 (舞台窄就 2 倍) */
+  /* 兩欄: 面板的高度跟著視窗。捲到面板貼著頁首 (scroll-margin: 頁首 56 + 8) 時, 連下面的陰影 (留 12) 整塊剛好在一個畫面裡,
+     所以是視窗高 - 64 - 12; 最矮 560。取偶數: 機台上下置中, 單數會落在 .5px (不認 round() 的舊瀏覽器用前面那條) */
+  @media not all and (max-width:900px){#stagePanel{min-height:max(560px,calc(100vh - 76px));min-height:max(560px,round(down,100dvh - 76px,2px))}}
+  /* 機台: 場景 160×148, CSS 放大 3 倍 (舞台窄就 2 倍, 夠大就 4 倍), 只用整數倍 */
   #machine{margin-top:auto;cursor:default;max-width:calc(100% + 32px);width:480px;height:auto;--mpx:3px}
   @container stage (width < 448px){#machine{width:320px;--mpx:2px}}
+  /* 4 倍 (640×592): 兩欄、舞台內寬放得下 640, 而且機台到面板上下緣至少各 32 (舞台最寬時左右是 33; 3 倍在最矮的面板裡上下是 24)。
+     機台 592 + 提示 24 + 次數列 44 + 面板的框和內距 36 + 上下各留 14 = 724 = 視窗高 800 時的面板高度 */
+  @media (min-width:901px) and (min-height:800px){@container stage (width >= 640px){#machine{width:640px;--mpx:4px}}}
   #machine.knob-hover{cursor:pointer;filter:brightness(1.06)}
   #machine.busy{cursor:wait;filter:none}
   #machine:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
@@ -61,6 +71,8 @@
   /* 抽到的東西: 換掉機台 */
   #hero{display:none;flex-direction:column;align-items:center;gap:10px}
   #hero.show{display:flex}
+  /* 兩欄: 面板比內容高, 跟機台一樣上下置中 */
+  @media not all and (max-width:900px){#hero{justify-content:center}}
   /* 轉盤墊一張米白的紙卡: 小物的接地影 (#ddd5c7) 是照淺色底畫的, 深色的小物也要靠淺底才看得出輪廓。
      邊框算在外面 (content-box), 畫布維持 256px, 拖的距離換算角度才不會變 */
   .spin{box-sizing:content-box;width:256px;height:256px;cursor:grab;touch-action:pan-y;
@@ -90,8 +102,9 @@
   .hint2{font-size:12px;color:var(--dim)}
 
   /* 收藏冊 */
-  #bookPanel{padding:14px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 40px);position:sticky;top:14px}
-  @media (max-width:900px){#bookPanel{position:relative;top:0;max-height:none}}
+  #bookPanel{padding:14px;display:flex;flex-direction:column;gap:12px;position:relative}
+  /* 兩欄: 清單占滿標題和備份之間, 備份貼著面板底 */
+  @media not all and (max-width:900px){#bookPanel{contain:size}#book{flex:1 1 auto;min-height:0}}
   #bookHead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px}
   #bookHead .t{font-size:24px;line-height:24px;letter-spacing:2px}
   #book{position:relative;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}

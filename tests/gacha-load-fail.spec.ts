@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 
 // 小物ガチャ: 資料 (objects.json)、機台的圖 (art/*.png) 抓不到或卡住時講人話 + 「再試一次」; 像素字型抓不到照常能抽。
 // 另外是規則本身: 每天 3 次存到 9、重複給撥片、撥片指定歌 / ？？？、備份碼搬家。
+// 還有版面: 兩欄時兩個面板一樣高, 機台只放大整數倍。
 const PAGE = '/gacha/';
 const DATA = '**/gacha/objects.json';
 const FONT = '**/fonts/pixel/**/*.woff2';
@@ -368,6 +369,131 @@ test('鍵盤: 機台可以 Tab 到, Enter / 空白鍵抽; 收進收藏冊後焦�
   await expect(page.locator('#heroOk')).toBeFocused();
   await expect(page.locator('#stock')).toHaveText('1');
   expect(errors).toEqual([]);
+});
+
+/* ---------- 版面 ---------- */
+
+// 兩欄 (寬於 900px): 扭蛋機和收藏冊並排, 上緣下緣都要切齊。收藏冊的高度跟著舞台, 不是各寫一個數字碰巧一樣
+async function expectLevel(page: Page, when: string) {
+  const [stage, book] = await page.evaluate(() => ['stagePanel', 'bookPanel'].map((id) => {
+    const r = document.getElementById(id)!.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom };
+  }));
+  expect(book.top, `${when}: 上緣`).toBe(stage.top);
+  expect(book.bottom, `${when}: 下緣`).toBe(stage.bottom);
+}
+const stageHeight = (page: Page) => page.locator('#stagePanel').evaluate((e) => e.getBoundingClientRect().height);
+
+test('兩欄: 兩個面板一樣高、上下切齊; 打開備份、抽到東西、收進收藏冊、捲動之後都一樣', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '單欄是上下排, 不比高度');
+  const errors = watchPageErrors(page);
+  await page.goto(PAGE);
+  await loaded(page);
+  await expectLevel(page, '剛載入');
+  const h = await stageHeight(page);
+
+  await page.locator('#backup summary').click();
+  await expect(page.locator('#backupCopy')).toBeVisible();
+  await expectLevel(page, '打開備份');
+  await page.locator('#backupCopy').click();
+  await expect(page.locator('#backupCode')).toHaveValue(/^NCA1\./);
+  await expectLevel(page, '複製備份碼');
+  // 備份打開時清單讓出位置, 還看得到、捲得動
+  const list = await page.locator('#book').evaluate((e) => ({ shown: e.clientHeight, all: e.scrollHeight }));
+  expect(list.shown).toBeGreaterThan(100);
+  expect(list.all).toBeGreaterThan(list.shown);
+
+  await clickKnob(page);
+  await expect(page.locator('#hero')).toBeVisible();
+  await expectLevel(page, '抽到東西');
+  await page.locator('#heroOk').click();
+  await expect(page.locator('#book .th.own')).toHaveCount(1);
+  await expectLevel(page, '收進收藏冊');
+
+  await page.locator('#backup summary').click();
+  await expect(page.locator('#backupCopy')).toBeHidden();
+  await expectLevel(page, '收起備份');
+  expect(await stageHeight(page)).toBe(h);
+
+  for (const y of [0, 120, 1e6]) {
+    await page.evaluate((v) => scrollTo(0, v), y);
+    await expectLevel(page, `捲到 ${y}`);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('兩欄: 抽到的東西比面板高, 舞台長高, 收藏冊跟著一樣高', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '單欄是上下排, 不比高度');
+  const data = await objects(page) as { objects: Src[] };
+  for (const o of data.objects) { o.ja = 'あ'.repeat(900); o.zh = '長'.repeat(900); }
+  await page.route(DATA, (r) => r.fulfill({ json: data }));
+  await page.goto(PAGE);
+  await loaded(page);
+  const h = await stageHeight(page);
+  await clickKnob(page);
+  await expect(page.locator('#hero')).toBeVisible();
+  expect(await stageHeight(page)).toBeGreaterThan(h);
+  await expectLevel(page, '舞台被撐高');
+  await page.locator('#heroOk').click();
+  await expect(page.locator('#hero')).toBeHidden();
+  expect(await stageHeight(page)).toBe(h);
+  await expectLevel(page, '收進收藏冊');
+});
+
+// 面板的高度跟著視窗: 捲到貼著頁首下面時, 連陰影 (6px) 整塊在一個畫面裡; 最矮 560。
+// 機台 (160×148) 只放大整數倍: 舞台內寬放得下 640、而且上下還留得出 32 才 4 倍, 不然 3 倍; 哪一種都要點得到旋鈕
+const LAYOUTS: [number, number, number][] = [[1024, 768, 3], [1280, 720, 3], [1148, 799, 3], [1148, 800, 4], [1404, 825, 4], [1920, 1080, 4]];
+for (const [width, height, scale] of LAYOUTS) {
+  test(`兩欄 ${width}×${height}: 面板整塊在一個畫面裡, 機台 ${scale} 倍、四周留空, 點旋鈕才抽`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
+    await page.setViewportSize({ width, height });
+    await page.goto(PAGE);
+    await loaded(page);
+    await page.locator('#stagePanel').evaluate((e) => e.scrollIntoView({ block: 'start' }));
+    const m = await page.evaluate(() => {
+      const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const stage = box('#stagePanel'), machine = box('#machine'), status = box('#status');
+      return {
+        header: box('.sh-hd').bottom, top: stage.top, bottom: stage.bottom, panel: stage.height, view: innerHeight,
+        w: machine.width, h: machine.height, px: getComputedStyle(document.getElementById('machine')!).getPropertyValue('--mpx').trim(),
+        above: machine.top - stage.top, below: stage.bottom - status.bottom, left: machine.left - stage.left, right: stage.right - machine.right,
+      };
+    });
+    expect(m.top).toBeGreaterThanOrEqual(m.header);
+    expect(m.bottom + 6).toBeLessThanOrEqual(m.view);
+    expect(m.panel).toBeGreaterThanOrEqual(560);
+    expect([m.w, m.h, m.px]).toEqual([160 * scale, 148 * scale, `${scale}px`]);
+    const room = scale === 4 ? 32 : 24;
+    expect(Math.min(m.above, m.below)).toBeGreaterThanOrEqual(room);
+    expect(m.above).toBe(m.below);
+    expect(m.above % 1).toBe(0);
+    expect(Math.min(m.left, m.right)).toBeGreaterThanOrEqual(18);
+    await expectLevel(page, '捲到頁首下面');
+
+    // 旋鈕以外的地方 (機台左上角) 點了不抽
+    await page.locator('#machine').click({ position: { x: 8, y: 8 } });
+    await expect(page.locator('#stock')).toHaveText('3');
+    await expect(page.locator('#hero')).toBeHidden();
+    await clickKnob(page);
+    await expect(page.locator('#hero')).toBeVisible();
+    await expect(page.locator('#stock')).toHaveText('2');
+    await expectLevel(page, '抽到東西');
+  });
+}
+
+test('單欄 768×1024: 舞台再寬機台也只放大 3 倍, 面板不撐到視窗高, 收藏冊排在下面', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto(PAGE);
+  await loaded(page);
+  const m = await page.evaluate(() => {
+    const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+    return { w: box('machine').width, h: box('machine').height, stage: box('stagePanel'), bookTop: box('bookPanel').top };
+  });
+  expect([m.w, m.h]).toEqual([480, 444]);
+  expect(m.stage.width).toBeGreaterThan(640 + 36);
+  expect(m.stage.height).toBeLessThan(560);
+  expect(m.bookTop).toBeGreaterThanOrEqual(m.stage.bottom);
 });
 
 /* ---------- 出處 ---------- */
