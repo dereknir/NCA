@@ -4,6 +4,7 @@
       segs = 接好的段落 {v, s, e, b: [base 第幾段, 到第幾段] | f: intro / inter / outro, x: 跟上一段重疊幾秒};
       src  = 補段用到、但不在那首歌 shorts 裡的影片 (long-meta.json)
 s / e 已經含了交叉淡化要多播的頭尾 (各半個 x)。p = 兩邊都沒有聲音的小洞 (0.6 秒內): 上一段播完先空這麼久再進。
+寫完接著跑 tl_loud.py: 每支影片的音量是另一份資料 (data/full_live_loudness.json), 段落裡不放。
 
     python tl_export.py
 """
@@ -50,3 +51,6 @@ lines += ['  }', '}']
 (ROOT / 'data' / 'full_live_timeline.json').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 json.loads((ROOT / 'data' / 'full_live_timeline.json').read_text(encoding='utf-8'))
 print(f"✓ data/full_live_timeline.json: {len(out)} 首, {sum(len(s['segs']) for s in out.values())} 段")
+# 每支影片的音量 (data/full_live_loudness.json): 新排進來的影片還沒量過的, 在這裡補量, 不用另外記得跑
+import tl_loud
+tl_loud.update()

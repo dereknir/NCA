@@ -6,7 +6,7 @@
       重疊: 先裁純音樂的那一邊; 兩邊都是人聲 (兩場唱的時間不一樣) 就用人聲軌找「切掉最少人聲」的那一點切, 不讓兩個人聲疊在一起。
       人工定的接點 (data/full_live_overrides.json 的 joins) 照寫好的秒數, 不對拍也不裁: 尾音被影片切斷、要在同一個長音上換手的地方,
       上面的規則只會切在沒有人聲的地方, 處理不了。
-音量: 每支影片用「整支 / 長片裡這首歌的整段」的響度去對齊。
+音量: 照網站實際播出來的 (tl_loud.py: YouTube 自己調的量 + 每段調小的量), 不另外把各段調齊 — 這裡聽到音量跳, 網站上就是會跳。
 
     python tl_render.py [--no-audio] [歌…]     音檔放 ~/Downloads/NCA-live-length-v5/
 """
@@ -38,10 +38,6 @@ def cut(v, a, b):
     if b - a <= 0.01: return np.zeros((0, 2), np.float32)
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(src(v)), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout
     return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).copy()
-def loud(x):
-    w = int(SR * 0.4); r = np.array([np.sqrt((x[i:i + w] ** 2).mean()) for i in range(0, max(1, len(x) - w), w)])
-    r = np.sort(r)[int(len(r) * 0.3):] if len(r) > 3 else r
-    return 20 * np.log10(np.sqrt((r ** 2).mean()) + 1e-9)
 def flux(x):
     y = librosa.resample(x.mean(1), orig_sr=SR, target_sr=22050)
     M = np.log1p(10 * librosa.feature.melspectrogram(y=y, sr=22050, n_fft=1024, hop_length=HOP, n_mels=40))
@@ -71,14 +67,6 @@ def bounds(sid, e):
     c = clipinfo(sid, e)
     if c and c.get('long'): return c['path'][0][0] - 15, c['path'][-1][0] + 15
     return 0.0, fdur(e['v'])
-_lv = {}
-def base_loud(sid, e):
-    c = clipinfo(sid, e)
-    if not e.get('studio') and c and c.get('long'): a, b = c['path'][0][0], c['path'][-1][0]
-    else: a, b = 0.0, fdur(e['v'])
-    k = (e['v'], round(a), round(b))
-    if k not in _lv: _lv[k] = loud(cut(e['v'], a, b))
-    return _lv[k]
 
 checks = []          # 兩邊都有精確點的接點: 兩兩對拍量到的殘差 (核對用)
 def env_of(sid, e):
@@ -153,14 +141,14 @@ def finalize(sid, segs, log):
     return segs
 
 def render(sid, segs):
-    lv = {e['v']: base_loud(sid, e) for e in segs}
-    target = float(np.median([lv[e['v']] for e in segs if e['role'] == '歌']))
+    import tl_loud
+    played = tl_loud.played(sid, [e['v'] for e in segs])       # 每段在網站上比原始音檔小幾 dB
     y = np.zeros((0, 2), np.float32); marks = []
     for i, e in enumerate(segs):
         pad = e.get('pad', 0.0) if i else 0.0
         npad = segs[i + 1].get('pad', 0.0) if i < len(segs) - 1 else 0.0
         x = cut(e['v'], e['start'] - pad, e['end'] + npad)
-        gain = float(np.clip(target - lv[e['v']], -9, 6)); x = x * (10 ** (gain / 20))
+        gain = float(played[i]); x = x * (10 ** (gain / 20))
         n = int(e.get('ov', 0.0) * SR) if i else 0
         f = int(SR * 0.02)
         if i and e.get('pause', 0) > 0:

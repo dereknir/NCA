@@ -9,7 +9,16 @@ type State = { k: number; act: number; paused: boolean };
 const mock = <T>(page: Page, fn: string, ...args: unknown[]) =>
   page.evaluate(([f, a]) => (window as any).__flpMock[f as string](...(a as unknown[])), [fn, args] as const) as Promise<T>;
 const state = (page: Page) => mock<State>(page, 'state');
-const vols = async (page: Page) => (await mock<Probe[]>(page, 'probe')).filter((x) => x.on).map((x) => +x.vol.toFixed(2));
+// 正在出聲的每一支, 使用者調的音量是多少 (1 = 全開, 0.5 = 一半)。每一段另外乘了自己的 gain (不同影片調到一樣大聲,
+// 見 full-live-volume.spec.ts), 這裡把它除回去: 播放器收到的是 0〜100 的整數, 所以找是哪一格算出同一個整數; 對不上任何一格就照實回報
+const vols = (page: Page) => page.evaluate(() => {
+  const m = (window as any).__flpMock, segs = m.segs() as { gap?: boolean; v: string; gain?: number }[];
+  return (m.probe() as { v: string; on: boolean; vol: number }[]).filter((x) => x.on).map((x) => {
+    const g = segs.find((s) => !s.gap && s.v === x.v)?.gain ?? 1, got = Math.round(x.vol * 100);
+    for (let step = 0; step <= 10; step++) if (Math.round(100 * g * step / 10) === got) return step / 10;
+    return +x.vol.toFixed(2);
+  });
+});
 
 async function open(page: Page) {
   await page.route('**/*', (route) => route.request().url().startsWith('http://127.0.0.1') ? route.continue() : route.abort('blockedbyclient'));

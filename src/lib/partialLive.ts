@@ -33,7 +33,7 @@ export type PLReal = FLReal & { studio?: true; gain?: number };
 
 /** 還沒進完整 Live 的歌, 併上 partial_live.json 的資料。有 tl 的可以播 (playable) */
 export function partialSongs(songs: FLSong[], extra: Record<string, PLExtra>): PLSong[] {
-  return songs.filter(s => !summary(s).complete).map(({ tl: _full, ...s }): PLSong => {      // 完整 Live 的接法 (tl) 是另一種, 不帶過來
+  return songs.filter(s => !summary(s).complete).map(({ tl: _full, lv: _lv, ...s }): PLSong => {      // 完整 Live 的接法 (tl) 和音量 (lv) 是另一套, 不帶過來
     const x = extra[s.id];
     if (!x) return counted({ ...s, need: 0 });
     const shorts = s.shorts.map(sh => {

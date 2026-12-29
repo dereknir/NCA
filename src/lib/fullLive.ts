@@ -22,6 +22,9 @@
  *   整首會比原版短兩三成。scripts/experiments/live_timeline 把每支影片對到錄音室版的時間軸, 算出每個接點少了多少音樂,
  *   缺的用同一場的長片 (沒有就用錄音室版) 補上、切點對到拍子。算好的結果放在 song.tl, plan() 在它跟現在的 basePlan 對得上時採用;
  *   對不上 (標記改了、影片播不了、從中間重排) 就照 basePlan, 跟以前一樣。
+ * 音量 (song.lv、level()): 每支影片收音、混音不一樣大聲, 換段時音量會跳。song.lv 記著每支影片播出來比錄音室版大聲幾 dB
+ *   (scripts/experiments/live_timeline/tl_loud.py 量的, YouTube 播放時自己會調的已經算進去)。排好之後, 大聲的段落調小到跟小聲的一樣 (gain):
+ *   播放器的音量只能往下調, 所以是往小聲的靠。只記每支影片量到的值、調多少在這裡才算: 上面兩種排法、哪幾支影片排在一起, 都是同一條規則。
  * 素材由 scripts/build_full_live.py 產生 (src/data/full_live.json)。
  */
 
@@ -42,14 +45,17 @@ export interface FLTimeline {
   segs: { v: string; s: number; e: number; b?: [number, number]; f?: 'intro' | 'inter' | 'outro'; x?: number; p?: number }[];
   src?: Record<string, { title: string; type: string; dur?: number }>;
 }
-export interface FLSong { id: string; title: string; lines: { ja: string; zh: string }[]; L: number[]; shorts: FLShort[]; skip?: number[]; tl?: FLTimeline }
+/** lv = 每支影片 (shorts、補段用的長片、錄音室版) 播出來比錄音室版大聲幾 dB; 沒量過的影片不在裡面 (見 level()) */
+export interface FLSong { id: string; title: string; lines: { ja: string; zh: string }[]; L: number[]; shorts: FLShort[]; skip?: number[]; tl?: FLTimeline;
+  lv?: Record<string, number> }
 export type FLSeg =
   | { gap: true; from: number; to: number; len: number }
   | { gap?: false; v: string; title: string; views: number; live: boolean; kind: string; from: number; to: number;
       start: number; end: number; safe: number; sung?: number; cues: [number, number][];
-      fill?: 'intro' | 'inter' | 'outro'; xf?: number; pause?: number };
+      fill?: 'intro' | 'inter' | 'outro'; xf?: number; pause?: number; gain?: number };
       // safe = 下一段還沒好時, 這段最多能多播到哪 (不會播到下一句); sung = 只有整首最後一段: 人聲唱完的時間 (結尾淡出只淡這之後)
       // fill = 補的純音樂段落 (沒有歌詞: cues 是空的, from = 下一句、to = from − 1); xf / pause 見 FLTimeline 的 x / p
+      // gain = 這段的音量要乘多少 (0〜1, 沒有 = 1; 見 level())
 export type FLReal = Extract<FLSeg, { v: string }>;
 
 export const NON_LIVE_MAX = 0.3;
@@ -61,6 +67,8 @@ const NO_ON_CUT = 0.12;                 // 下一句沒量到起音 (連唱沒�
 const TAIL = 0.6;                       // 影片裡沒有下一句: 唱完後再留多久餘韻
 const OUTRO = 3;                        // 整首最後一句: 唱完後再播多久尾奏
 const ON_OK: [number, number] = [-0.8, 0.5];   // 量到的起音要落在錨點 -0.8〜+0.5 秒內才採用 (之外當成量錯; 細的規則在 full_live_vocals.py)
+export const LV_DROP = 3;               // 音量的基準最多比中間值低幾 dB (一支特別小聲的影片不把整首歌拖下去)
+export const LV_CAP = 9;                // 一段最多調小幾 dB
 export const KIND: Record<string, string> = { mv: 'MV', other: '其他版本', tft: 'THE FIRST TAKE', acoustic: '不插電版', audio: '錄音室版' };
 
 /** 這支影片在 YouTube 上的網址: shorts 開 Shorts 頁; 長片 (官方長片補段 / 時間軸補段用到的影片) 開一般播放頁, 從 t 秒開始 */
@@ -230,15 +238,32 @@ export function basePlan(song: FLSong, bad: Set<string> = new Set(), from = 0): 
   return segs;
 }
 
-/** 實際要播的排法: song.tl (照原版時間軸接好的) 跟現在的 basePlan 對得上就用它, 不然就是 basePlan */
+/** 排好的段落各自要調小多少 (gain), 換段時音量才不會跳。song.lv = 每支影片播出來比錄音室版大聲幾 dB。
+ *  基準 = 這份排法裡最小聲的那一段, 但最多比中間值低 LV_DROP dB (一支特別小聲的不把整首拖下去, 它自己就維持比較小聲);
+ *  比基準大聲的調小到基準, 一段最多調 LV_CAP dB; 比基準小聲的沒辦法調大, 不動。
+ *  同一支影片在同一份排法裡只有一個值: 調的是影片之間收音的差, 同一場演出自己的強弱不動。
+ *  沒量過的影片當成中間值。整首都沒量過 (song.lv 沒有) 就不調。 */
+export function level(song: FLSong, segs: FLSeg[]): FLSeg[] {
+  const lv = song.lv;
+  const known = lv ? segs.flatMap(s => s.gap || lv[s.v] == null ? [] : [lv[s.v]]).sort((a, b) => a - b) : [];
+  if (!lv || !known.length) return segs;
+  const h = known.length >> 1, mid = known.length % 2 ? known[h] : (known[h - 1] + known[h]) / 2;
+  const low = Math.max(known[0], mid - LV_DROP);
+  return segs.map(s => {
+    const g = s.gap ? 0 : Math.max(-LV_CAP, Math.min(0, low - (lv[s.v] ?? mid)));
+    return g < 0 ? { ...s, gain: +(10 ** (g / 20)).toFixed(3) } as FLReal : s;
+  });
+}
+
+/** 實際要播的排法: song.tl (照原版時間軸接好的) 跟現在的 basePlan 對得上就用它, 不然就是 basePlan; 兩種都照 level() 調好音量 */
 export function plan(song: FLSong, bad: Set<string> = new Set(), from = 0): FLSeg[] {
   const base = basePlan(song, bad, from), tl = song.tl;
-  if (!tl || from !== 0 || base.some(s => s.gap)) return base;
+  if (!tl || from !== 0 || base.some(s => s.gap)) return level(song, base);
   const real = base as FLReal[];
   if (real.length !== tl.base.length || real.some((s, i) => s.v !== tl.base[i][0] || s.from !== tl.base[i][1] || s.to !== tl.base[i][2])
-    || tl.segs.some(t => bad.has(t.v))) return base;
+    || tl.segs.some(t => bad.has(t.v))) return level(song, base);
   let next = 0;                                              // 下一個還沒唱的句子 (補的段落掛在它前面)
-  return tl.segs.map((t, i): FLReal => {
+  return level(song, tl.segs.map((t, i): FLReal => {
     const cut = { start: t.s, end: t.e, safe: t.e, ...(t.x != null ? { xf: t.x } : {}), ...(t.p ? { pause: t.p } : {}) };
     if (t.b) {
       const a = real[t.b[0]], z = real[t.b[1]];
@@ -251,7 +276,7 @@ export function plan(song: FLSong, bad: Set<string> = new Set(), from = 0): FLSe
     const type = sh?.type ?? meta?.type ?? 'other';
     return { v: t.v, title: sh?.title ?? meta?.title ?? '', views: sh?.views ?? 0, live: sh ? sh.live : type === 'live', kind: KIND[type] || '其他版本',
       from: next, to: next - 1, cues: [], fill: t.f ?? 'inter', ...cut };
-  });
+  }));
 }
 
 /** 能不能上架、非現場佔多少: 只看有唱歌的段落 (basePlan); 補的前奏 / 間奏 / 尾奏不算。段數、長度照實際要播的排法 */

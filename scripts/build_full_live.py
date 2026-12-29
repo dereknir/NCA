@@ -17,12 +17,14 @@ build_full_live.py — 完整 Live 的素材 → src/data/full_live.json
   data/full_live_vocals.json     人聲分離量到的起音 / 唱完時間 (scripts/full_live_vocals.py), 決定切點用
   data/full_live_timeline.json   照原版時間軸接好的段落 (scripts/experiments/live_timeline/tl_export.py; → songs[].tl):
                                  切點對過拍、補上前奏 / 間奏 / 尾奏。網站的排法跟它算的時候一樣才會採用 (fullLive.ts 的 plan())
+  data/full_live_loudness.json   每支影片播出來比錄音室版大聲幾 dB (scripts/experiments/live_timeline/tl_loud.py; → songs[].lv):
+                                 換段時音量不跳用的, 每段調小多少由 fullLive.ts 的 level() 在排的時候算
   data/partial_live_timeline.json、data/partial_live_vocals.json
                                  留席 (湊不齊的歌用錄音室版當底) 的接法和切點 (scripts/experiments/partial_live)
                                  切點裡「最後一句唱完的時間」也會放進 full_live.json (→ shorts[].vt), 見 partial_tail()
 寫:
   src/data/partial_live.json     { songs: { id: { ref, at, wait, no, vocals, tl } } }: 上面兩個併成一份, 欄位說明見 src/lib/partialLive.ts
-  src/data/full_live.json        { songs: [{ id, title, lines, L, shorts }] }
+  src/data/full_live.json        { songs: [{ id, title, lines, L, shorts, skip, tl, lv }] }
     L       每句大概多長 (秒): 只用 live 量 (同一支 short 相鄰兩句的時間差取中位數),
             錄音室版速度不同不拿來算; 量不到的句子用整首的中位數
     shorts  live 和其他版本 (MV 等) 都放, 純演奏的不放; am = [[句, 秒], …]
@@ -47,6 +49,7 @@ DURS = ROOT / "data" / "short_durations.json"
 OVERRIDES = ROOT / "data" / "full_live_overrides.json"
 VOCALS = ROOT / "data" / "full_live_vocals.json"
 TIMELINE = ROOT / "data" / "full_live_timeline.json"
+LOUDNESS = ROOT / "data" / "full_live_loudness.json"
 OUT = ROOT / "src" / "data" / "full_live.json"
 PARTIAL_TL = ROOT / "data" / "partial_live_timeline.json"
 PARTIAL_VOCALS = ROOT / "data" / "partial_live_vocals.json"
@@ -118,6 +121,7 @@ def main():
     partial_no = ({sid: s.get("no", {}) for sid, s in json.loads(PARTIAL_TL.read_text(encoding="utf-8"))["songs"].items()}
                   if PARTIAL_TL.exists() else {})
     timeline = json.loads(TIMELINE.read_text(encoding="utf-8")).get("songs", {}) if TIMELINE.exists() else {}
+    loudness = json.loads(LOUDNESS.read_text(encoding="utf-8")).get("songs", {}) if LOUDNESS.exists() else {}
     used = set()
 
     songs = []
@@ -196,6 +200,11 @@ def main():
             entry["skip"] = skip
         if sid in timeline:
             entry["tl"] = timeline[sid]
+        # 只帶這首歌播得到的影片: 它的 shorts 和時間軸補段用到的
+        here = {x["v"] for x in shorts_out} | {g["v"] for g in timeline.get(sid, {}).get("segs", [])}
+        lv = {v: x for v, x in sorted(loudness.get(sid, {}).items()) if v in here}
+        if lv:
+            entry["lv"] = lv
         songs.append(entry)
     for v in sorted(set(ends) - used):
         print(f"⚠ overrides 的 {v} 沒有用到 (不在素材裡或對不上)")

@@ -462,7 +462,8 @@ const VOL_STEPS = 10;
       if (v != null && /^\d+$/.test(v)) step = Math.min(VOL_STEPS, +v);
       userMuted = localStorage.getItem('flp-mute') === '1';
     } catch (e) {}
-    // gain[i] = 第 i 支正在播的那段要乘多少 (湊不齊的歌: 現場和錄音室版的音量差很多, 先量好的; 其他都是 1)
+    // gain[i] = 第 i 支正在播的那段要乘多少 (seg.gain: 每支影片不一樣大聲, 量好之後大聲的調小, 換段才不會跳; 沒有 = 1)。
+    // 跟淡入淡出、使用者調的音量是相乘的; iPhone 不能用 JS 調音量, 設了也沒有作用
     const gain = [1, 1];
     const setVol = (p: Player, v: number) => p.setVolume(userMuted ? 0 : Math.round(v * gain[players.indexOf(p)] * step / VOL_STEPS));
     const hear = (p: Player) => { heardAt = performance.now(); if (userMuted) p.mute(); else p.unMute(); };
