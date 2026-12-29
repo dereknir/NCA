@@ -91,10 +91,10 @@ test('播放: 前奏沒有哪一句亮著, 播完自己接到第 1 段, 一路�
   await expect.poll(async () => (await state(page)).k).toBe(n);
 });
 
-// 現場影片從前奏或間奏開始放的段落 (最長的前面有 19 秒音樂): 歌詞要等快唱到第一句才亮, 一換段就亮會早十幾秒
+// 現場影片從前奏或間奏開始放的段落 (最長的前面有 19 秒音樂): 歌詞要等唱到第一句才亮 (起音前 0.1 秒), 一換段就亮會早十幾秒
 const opening = songs.flatMap(s => (plan(s) as FLReal[]).map((g, i) => ({ id: s.id, g, i, lead: g.fill ? 0 : g.cues[0][1] - g.start })))
   .filter(x => x.lead > 6).sort((a, b) => a.lead - b.lead);
-for (const [name, x] of [['整首的第一段', opening.find(x => x.i === 0)], ['中間的段落', opening.find(x => x.i > 0)]] as const) test(`一段的前面帶著前奏或間奏, 快唱到第一句才亮: ${name}`, async ({ page }) => {
+for (const [name, x] of [['整首的第一段', opening.find(x => x.i === 0)], ['中間的段落', opening.find(x => x.i > 0)]] as const) test(`一段的前面帶著前奏或間奏, 唱到第一句才亮: ${name}`, async ({ page }) => {
   test.skip(!x, '沒有這樣的段落');
   const { id, g, i, lead } = x!, cue = g.cues[0][1];
   // 每換一句記一次: 那時候聽到的影片播到第幾秒、歌詞上亮著的是哪一句 (有的句子只亮不到一秒, 事後再看會錯過)
@@ -113,7 +113,7 @@ for (const [name, x] of [['整首的第一段', opening.find(x => x.i === 0)], [
   const [music, first] = await lit();
   expect([music.l, music.cur], '還沒唱').toEqual([-1, undefined]);
   expect([first.l, first.cur]).toEqual([g.from, String(g.from)]);
-  expect(first.t, '太早亮').toBeGreaterThan(cue - 1.5 - .3);
+  expect(first.t, '太早亮').toBeGreaterThan(cue - .1 - .3);
   expect(first.t, '太晚亮').toBeLessThan(cue + 1);
 });
 

@@ -13,7 +13,7 @@
  * 對外的事件都在 [data-flp] 這個元素上, 段落和句子從 0 起算:
  *   flp:seg  換到某一段 { seg, gap, live, fill, line }: gap = 沒有影片可以播 (line = 空著的那一句), live = 這一段取自現場影片
  *            (MV、錄音室版和 gap 是 false), fill = 補的前奏 / 間奏 / 尾奏
- *   flp:line 唱到第幾句 (播放中每一拍都發); -1 = 這一段還在前奏 / 間奏, 沒唱到第一句。gap 和 fill 的段落不發。
+ *   flp:line 唱到第幾句 (播放中每一拍都發); -1 = 這一段還沒唱到第一句 (前奏 / 間奏, 或換段之後到開口之間那一下)。gap 和 fill 的段落不發。
  *            跳到某一句, 影片還在緩衝就開始發, 直接是那一句 (它前面還有音樂的先是 -1); 同一段裡只往後換,
  *            播放器回報的時間忽前忽後的那一點點已經濾掉
  *   flp:cut  一段播到切點 { seg, at, end }
@@ -299,8 +299,8 @@ const VOL_STEPS = 10;
   const Q = new URLSearchParams(location.search), MOCK = Q.has('mock'), SPEED = MOCK ? +(Q.get('speed') || 1) : 1;
   const COLORS = ['#ff8c69', '#5ca8ff', '#e8c94a', '#46be6e', '#c86ef0', '#60e0d2', '#f064a0', '#ffb347'];
   const FILL_C = '#7d89a8';   // 補的前奏 / 間奏 / 尾奏: 不佔段落顏色 (= --sh-ink3)
-  const LEAD_IN = 1.5;        // 第一句開始前這麼久 (秒) 才亮
-  const ONSET = 0.1;          // 其他句子在起音前這麼久 (秒) 亮; 從那一句開始聽也是從這裡播
+  const LEAD_IN = 1.5;        // 指定從一段的第一句開始聽、它前面帶的音樂又太長: 只留唱之前這麼久 (秒), 見 lineAt()
+  const ONSET = 0.1;          // 每一句在起音前這麼久 (秒) 亮; 從那一句開始聽也是從這裡播
   const LONG_LEAD = 3;        // 一段前面帶的音樂超過這麼久 (秒): 指定從它第一句開始聽 (flp:goto) 就不從段落開頭播
   const BACK = 1.2;           // 播放器回報的時間倒退這麼多 (秒) 以內都是它估得太快, 歌詞不跟著往回跳 (見 follow())
   const STUDIO_C = '#b6c2e0'; // 錄音室版唱的段落 (湊不齊的歌才有): 灰的, 跟現場的彩色分得開 (= --sh-ink2)
@@ -800,9 +800,10 @@ const VOL_STEPS = 10;
       });
     }
 
-    /** 這一段播到第 t 秒是哪一句; 沒有歌詞可以亮的時候 (補的段落, 或是這一段還在前奏 / 間奏) 停在前後兩句中間 */
+    /** 這一段播到第 t 秒是哪一句; 沒有歌詞可以亮的時候 (補的段落, 或是這一段還沒唱到第一句) 停在前後兩句中間。
+     *  一段的第一句跟其他句一樣, 起音前 ONSET 秒才亮: 提早亮 (以前是 1.5 秒前, 換段當下就亮) 看起來就是歌詞搶拍 */
     function lineOf(s: RealSeg, t: number): number {
-      if (s.fill || (s.cues.length && t < s.cues[0][1] - LEAD_IN)) return s.from - .5;
+      if (s.fill || (s.cues.length && t < s.cues[0][1] - ONSET)) return s.from - .5;
       let l = s.from;
       for (const [line, ct] of s.cues) if (t >= ct - ONSET) l = line;
       return l;
@@ -1201,7 +1202,7 @@ const VOL_STEPS = 10;
       unlock(act);
     }
     /** 第 l 句在哪一段、從影片的第幾秒開始聽: 段落的第一句 = 段落開頭; 其他 = 那一句亮起的時間, 再早會先閃到前一句。
-     *  near = 段落的第一句前面帶的音樂太長就不從段落開頭, 只留唱之前的 LEAD_IN 秒 (那一句剛好亮起); 整首的第一句除外 */
+     *  near = 段落的第一句前面帶的音樂太長就不從段落開頭, 只留唱之前的 LEAD_IN 秒 (那一句等開口才亮); 整首的第一句除外 */
     function lineAt(l: number, near = false): [number, number | undefined] | null {
       const n = segs.findIndex(s => !s.gap && !s.fill && s.from <= l && l <= s.to), s = segs[n];
       if (!s || s.gap) return null;

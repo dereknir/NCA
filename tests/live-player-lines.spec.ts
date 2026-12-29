@@ -16,7 +16,8 @@ const songs = [...all.filter(s => summary(s).complete).map(s => ({ dir: 'full', 
   ...partialSongs(all, J('src/data/partial_live.json').songs).filter(playable).map(s => ({ dir: 'partial', s }))];
 const plans = songs.map(({ dir, s }) => ({ path: `/live/${dir}/${s.id}/`, ref: dir === 'partial', song: s, segs: planOf(s) }));
 
-// 播放器的規則: 一段的第一句, 湊不齊的歌在唱之前 1.5 秒亮 (之前是 -1), 完整 Live 從段落開頭就亮; 其他句子在唱之前 0.1 秒亮
+// 播放器的規則: 每一句在唱之前 0.1 秒亮, 一段的第一句也是 (之前是 -1); 完整 Live 和留席一樣。
+// 指定從一段的第一句開始聽、它前面帶的音樂又超過 3 秒: 只留唱之前的 1.5 秒
 const ONSET = .1, LEAD_IN = 1.5, LONG_LEAD = 3;
 const LOAD = .4;            // 假播放器載入多久 (秒)
 /** 一句: 在哪一頁的第 n 段 (g)、影片第幾秒開始唱 (cue)、它前面帶多久音樂 (lead)、同一段的下一句幾時唱 (next) */
@@ -27,8 +28,8 @@ const isFirst = (x: Spot) => x.l === x.g.from;
 /** 從這一句開始聽 (flp:goto) 要從影片的第幾秒播 */
 const startOf = (x: Spot) => !isFirst(x) ? Math.max(x.g.start, x.cue - ONSET) : x.l > 0 && x.lead > LONG_LEAD ? x.cue - LEAD_IN : x.g.start;
 /** 這一段從第 from 秒播下去, 依序亮哪幾句、各在第幾秒亮 */
-function order({ g, ref }: Pick<Spot, 'g' | 'ref'>, from: number) {
-  const a = g.cues.map(([l, c], i) => ({ l, t: i ? c - ONSET : ref ? c - LEAD_IN : -Infinity })), i = a.findLastIndex(x => x.t <= from + 1e-6);
+function order({ g }: Pick<Spot, 'g'>, from: number) {
+  const a = g.cues.map(([l, c]) => ({ l, t: c - ONSET })), i = a.findLastIndex(x => x.t <= from + 1e-6);
   return [{ l: i < 0 ? -1 : a[i].l, t: from }, ...a.slice(i + 1)];
 }
 
@@ -103,7 +104,9 @@ const STEADY: [string, Spot | undefined][] = [
 for (const back of [0, .1, .3, .6]) test(`跳到某一句: 開播時回報的時間${back ? `退回 ${back} 秒` : '很準'}, 標示直接停在那一句, 之後照時間往下`, async ({ page }) => {
   for (const [name, x] of STEADY) {
     if (!x) continue;
-    const want = order(x, startOf(x)), what = `${name} (${x.path} 第 ${x.l + 1} 句)`;
+    const want: { l: number; t: number; off?: number }[] = order(x, startOf(x)), what = `${name} (${x.path} 第 ${x.l + 1} 句)`;
+    // 開播到第一次回報時間之前 (0.25 秒), 播放器說的是要求的秒數往前估, 影片其實退了 back 秒: 這時候就該亮的句子會早這麼多
+    if (want[0].l < 0 && wait(x) < .3) want[1] = { ...want[1], off: back + .15 };
     await open(page, `${x.path}?mock=1&embed=1&rewind=${back}`);
     expect(await go(page, x.l), `${what}: 一按就亮`).toBe(want[0].l);
     await run(page, LOAD + back + wait(x) + .3);
@@ -128,7 +131,11 @@ for (const [how, at] of [['兩段接在一起', across.find(a => !a.y.g.pause)],
   await run(page, LOAD + len + 1);
   const r = await rec(page), n = want.findIndex(w => w.l === y.g.cues[2][0]) + 1;
   expect(r.seg.map(s => s.seg)).toEqual([x.n, y.n]);
-  inOrder(r.lit, want, n, '歌詞'); inOrder(r.said, want, n, '事件');
+  inOrder(r.lit, want, n, '歌詞');
+  // 接過去之後不到 0.3 秒就開口: 歌詞欄熄一下就亮, 事件一拍才發一次, 來不及說 -1 也算對 (接過去的那一句因此是下一段的第一句)
+  const quick = join.l < 0 && rest[0].t - join.t < .3, sung = <T extends { l: number }>(a: T[]) => a.filter(w => w.l >= 0);
+  if (quick) inOrder(sung(r.said), sung(want).map(w => w.l === rest[0].l ? { ...w, off: .15 } : w), n - 1, '事件');
+  else inOrder(r.said, want, n, '事件');
 });
 
 // 還沒穩定的時候又做別的事: 同一頁裡兩段都有中間的句子可以跳
@@ -336,15 +343,18 @@ test('指定的那一句, 影片放不出來: 換一支從那一句接, 不是�
 });
 
 const long = spots.filter(x => isFirst(x) && x.l > 0 && x.lead > LONG_LEAD);
-test('flp:goto 到前面帶著長音樂的句子: 從唱之前 1.5 秒開始, 不從段落開頭等', async ({ page }) => {
+test('flp:goto 到前面帶著長音樂的句子: 從唱之前 1.5 秒開始, 不從段落開頭等; 那一句等開口才亮', async ({ page }) => {
   test.skip(!long.length, '沒有這樣的句子');
   for (const x of long) {
-    const what = `${x.path} 第 ${x.l + 1} 句`;
+    const what = `${x.path} 第 ${x.l + 1} 句`, want = order(x, x.cue - LEAD_IN);
     await open(page, `${x.path}?mock=1&embed=1`);
-    expect(await go(page, x.l), `${what}: 一按就亮`).toBe(x.l);
+    expect(await go(page, x.l), `${what}: 還沒開口, 先不亮`).toBe(want[0].l);
     expect((await rec(page)).from, `${what}: ${x.cue} 秒唱`).toEqual({ v: x.g.v, t: expect.closeTo(x.cue - LEAD_IN, 2) });
     await run(page, LOAD + .5);
-    expect(seen((await rec(page)).said), what).toEqual([x.l]);
+    expect(seen((await rec(page)).said), `${what}: 還沒開口`).toEqual([want[0].l]);
+    await run(page, LEAD_IN - .5 + .3);
+    const r = await rec(page);
+    inOrder(r.lit, want, 2, `${what} 歌詞`); inOrder(r.said, want, 2, `${what} 事件`);
   }
 });
 
@@ -352,7 +362,9 @@ test('播放器還沒載就指定前面帶著長音樂的句子: 載好之後一
   test.skip(!long.length, '沒有這樣的句子');
   const r = await cold(page, long[0], '[1, at + ms / 1000]', .5);
   expect(await page.evaluate(() => (window as any).__loads)).toEqual([{ videoId: long[0].g.v, startSeconds: expect.closeTo(long[0].cue - LEAD_IN, 2) }]);
-  expect(seen(r.said)).toEqual([long[0].l]);
+  expect(seen(r.said), '還沒開口').toEqual([-1]);
+  await run(page, LEAD_IN);
+  expect(seen((await rec(page)).said), '開口了').toEqual([-1, long[0].l]);
 });
 
 test('其他從段落開頭播的照舊: 點歌詞 (段落中間的句子也是)、清單、時間軸、鍵盤、#L; 前面音樂不長的句子和整首的第一句也是', async ({ page }) => {

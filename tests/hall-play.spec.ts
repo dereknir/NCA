@@ -308,7 +308,7 @@ test('從頭播, 自己一段接一段: 燈跟著正在播的那一段是不是�
 
 test('影片一直在緩衝: 幕不落、燈不亮, 也不會閃; 出聲了才落', async ({ page, isMobile }) => {
   test.skip(!early || !!isMobile, '沒有一開始就是現場的歌, 或跟版面無關');
-  const { v, fill, start, cues } = segs(early!)[0], music = !!fill || cues[0][1] - start > 1.5;      // 前面有音樂的 (補的前奏, 或影片從前奏放起): 歌名留著; 沒有的: 一按就是第一句, 歌名收起來
+  const { v, fill, start, cues } = segs(early!)[0], music = !!fill || cues[0][1] - start > .1;      // 前面有音樂的 (補的前奏, 或影片從前奏放起): 歌名留著; 沒有的: 一按就是第一句, 歌名收起來
   await open(page, early!, { q: '&load=6000' });
   await play(page);
   await run(page, 5.7);

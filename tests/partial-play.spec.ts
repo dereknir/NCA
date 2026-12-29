@@ -112,7 +112,7 @@ test('一段的前面帶著前奏或間奏: 唱到第一句之前歌詞不亮, �
     await expect(cur(page), `${s.id} 還沒唱`).toHaveCount(0);
     await expect(cur(page), s.id).toHaveAttribute('data-l', String(g.from), { timeout: (cue - g.start) * 250 + 8000 });
     const at = (await events(page)).line.findLast(x => x.l === g.from)!.t!;
-    expect(at, `${s.id} 太早亮`).toBeGreaterThan(cue - 1.5 - .3);
+    expect(at, `${s.id} 太早亮`).toBeGreaterThan(cue - .1 - .3);
     expect(at, `${s.id} 太晚亮`).toBeLessThan(cue + 1);
   }
 });
