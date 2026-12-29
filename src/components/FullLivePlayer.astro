@@ -472,10 +472,12 @@ const VOL_STEPS = 10;
     // 起音貼著切入點 (連唱 / 影片一開頭就在唱) 就不淡入也不重疊, 免得吃掉第一個字
     // 照原版時間軸接好的段落 (s.xf): 切點已經對過拍, 重疊多久是算好的, 兩段在重疊裡是同一個音樂位置;
     // 補的前奏 / 間奏 / 尾奏沒有歌詞 (cues 是空的); 前面要空一小段的 (s.pause) 不重疊: 空白就是照原版算好的長度, 重疊會吃掉它
-    const finOf = (s: RealSeg) => s.xf != null ? s.xf : s.cues.length ? Math.min(FADE, s.cues[0][1] - s.start - 0.05) : FADE;
+    // 起音用切點那一份時間 (s.voice): 歌詞時間另外量過的段落, 淡入和重疊還是跟原本一樣長
+    const voiceOf = (s: RealSeg) => s.voice ?? s.cues[0][1];
+    const finOf = (s: RealSeg) => s.xf != null ? s.xf : s.cues.length ? Math.min(FADE, voiceOf(s) - s.start - 0.05) : FADE;
     const fadeIn = (s: RealSeg, t: number) => { const f = finOf(s); return f <= 0.03 ? (t >= s.start - 0.02 ? 1 : 0) : (t - s.start) / f; };
     const overlapOf = (s: RealSeg) => volLocked ? 0 : s.xf != null ? s.xf : s.pause ? 0
-      : s.cues.length ? Math.min(XF, Math.max(0, s.cues[0][1] - s.start - 0.03)) : 0;
+      : s.cues.length ? Math.min(XF, Math.max(0, voiceOf(s) - s.start - 0.03)) : 0;
     const NAME = { intro: '前奏', inter: '間奏', outro: '尾奏' } as const;
     const OSD_FILL = { intro: 'INTRO', inter: 'INTERLUDE', outro: 'OUTRO' } as const;   // 舞台上的字 (補的段落不是一台機位, 不寫 CAM)
     // no[n] = 第 n 格是第幾段 (只數有唱歌的; 補的前奏 / 間奏 / 尾奏不編號), total = 總段數 — 舞台上的 CAM 編號、「x / 總數」都照這個

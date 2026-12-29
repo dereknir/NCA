@@ -19,6 +19,8 @@ build_full_live.py — 完整 Live 的素材 → src/data/full_live.json
                                  切點對過拍、補上前奏 / 間奏 / 尾奏。網站的排法跟它算的時候一樣才會採用 (fullLive.ts 的 plan())
   data/full_live_loudness.json   每支影片播出來比錄音室版大聲幾 dB (scripts/experiments/live_timeline/tl_loud.py; → songs[].lv):
                                  換段時音量不跳用的, 每段調小多少由 fullLive.ts 的 level() 在排的時候算
+  data/full_live_cues.json       每一句實際開口的秒數 (scripts/full_live_cues.py, 不看標註另外量的; → shorts[].lc): 歌詞亮起用,
+                                 切點不用。量的時候的標註跟現在不一樣的句子不帶 (標註改過, 那個秒數唱的可能已經不是這一句)
   data/partial_live_timeline.json、data/partial_live_vocals.json
                                  留席 (湊不齊的歌用錄音室版當底) 的接法和切點 (scripts/experiments/partial_live)
                                  切點裡「最後一句唱完的時間」也會放進 full_live.json (→ shorts[].vt), 見 partial_tail()
@@ -33,6 +35,7 @@ build_full_live.py — 完整 Live 的素材 → src/data/full_live.json
             vo = [[句, 起音, 前一段人聲結束], …]  vt = [句, 唱完, 下一句起音 | null, 人聲唱到影片結束 0/1]
                  (full_live_vocals.py 量的, 只有量過的影片才有; 它只量已經上架的歌,
                   還沒上架的歌有留席量過的就拿那邊的 vt 補, 見 partial_tail())
+            lc = [[句, 開口秒數], …]  歌詞亮起用的時間 (full_live_cues.py 量的; 沒列的句子照 am / vo)
 
     python scripts/build_full_live.py
 """
@@ -50,6 +53,7 @@ OVERRIDES = ROOT / "data" / "full_live_overrides.json"
 VOCALS = ROOT / "data" / "full_live_vocals.json"
 TIMELINE = ROOT / "data" / "full_live_timeline.json"
 LOUDNESS = ROOT / "data" / "full_live_loudness.json"
+CUES = ROOT / "data" / "full_live_cues.json"
 OUT = ROOT / "src" / "data" / "full_live.json"
 PARTIAL_TL = ROOT / "data" / "partial_live_timeline.json"
 PARTIAL_VOCALS = ROOT / "data" / "partial_live_vocals.json"
@@ -122,6 +126,7 @@ def main():
                   if PARTIAL_TL.exists() else {})
     timeline = json.loads(TIMELINE.read_text(encoding="utf-8")).get("songs", {}) if TIMELINE.exists() else {}
     loudness = json.loads(LOUDNESS.read_text(encoding="utf-8")).get("songs", {}) if LOUDNESS.exists() else {}
+    cues = json.loads(CUES.read_text(encoding="utf-8")).get("songs", {}) if CUES.exists() else {}
     used = set()
 
     songs = []
@@ -176,6 +181,11 @@ def main():
                 x["co"] = sorted([int(l), t] for l, t in c["out"].items())
             if avoid.get(sid, {}).get(x["v"]):
                 x["no"] = sorted(avoid[sid][x["v"]])
+            # 歌詞時間: 這支影片 (長片是這一塊) 標到的句子, 而且標註還是量的時候那個秒數
+            at = dict(x["am"])
+            lc = [[l, t] for l, t, a in cues.get(sid, {}).get(x["v"], {}).get("on", []) if l in at and abs(at[l] - a) < 0.005]
+            if lc:
+                x["lc"] = lc
             vx = vocals.get(sid, {}).get(x["v"])
             if not vx:
                 vt = partial_tail(x, L, partial_vocals.get(sid, {}).get(x["v"]), partial_no.get(sid, {}).get(x["v"], []))

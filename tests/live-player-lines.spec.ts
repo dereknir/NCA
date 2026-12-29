@@ -183,7 +183,7 @@ test('標示還沒穩定的時候暫停再播: 停在同一句, 繼續之後下�
 });
 
 // 開頭要淡入的段落 (第一句前面有換氣): 淡入最久 0.12 秒
-const soft = plans.flatMap(({ path, segs }) => segs.flatMap((g, n) => !g.gap && !g.fill && g.cues.length && (g.xf ?? g.cues[0][1] - g.start - .05) >= .12 && g.end - g.start > 3 ? [{ path, n }] : []))[0];
+const soft = plans.flatMap(({ path, segs }) => segs.flatMap((g, n) => !g.gap && !g.fill && g.cues.length && (g.xf ?? (g.voice ?? g.cues[0][1]) - g.start - .05) >= .12 && g.end - g.start > 3 ? [{ path, n }] : []))[0];
 test('跳到一段, 還沒出聲就暫停再繼續: 一出聲音量就照淡入上來, 不會小聲一陣子', async ({ page }) => {
   test.skip(!soft, '沒有開頭要淡入的段落');
   const play = page.locator('[data-play]');

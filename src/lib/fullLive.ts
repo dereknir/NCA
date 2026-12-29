@@ -25,6 +25,9 @@
  * 音量 (song.lv、level()): 每支影片收音、混音不一樣大聲, 換段時音量會跳。song.lv 記著每支影片播出來比錄音室版大聲幾 dB
  *   (scripts/experiments/live_timeline/tl_loud.py 量的, YouTube 播放時自己會調的已經算進去)。排好之後, 大聲的段落調小到跟小聲的一樣 (gain):
  *   播放器的音量只能往下調, 所以是往小聲的靠。只記每支影片量到的值、調多少在這裡才算: 上面兩種排法、哪幾支影片排在一起, 都是同一條規則。
+ * 歌詞時間 (short.lc): 一句歌詞亮在哪一秒, 跟切點不是同一份時間。切點跟著標註 (排法是照標註排的); 標註多半比開口早一點, 機器標的偏更多,
+ *   歌詞照它亮就會早亮。scripts/full_live_cues.py 不看標註、另外量每一句實際開口的秒數, 有量到的句子歌詞用它 (cues), 沒有的照舊;
+ *   只動歌詞, 切點、排法、淡入都還是原本那一份 (seg.voice)。
  * 素材由 scripts/build_full_live.py 產生 (src/data/full_live.json)。
  */
 
@@ -34,6 +37,7 @@ export interface FLShort {
   vt?: [number, number, number | null, number, number?, number?];  // [最後一句, 唱完, 下一句起音 | null, 人聲唱到影片結束 0/1, 多唱秒數, MMS 分數]
   ci?: [number, number][]; co?: [number, number][];            // 人工確認過的切入 / 切出點 [句, 秒] (overrides 的 cuts)
   no?: number[];                                               // 不准用這支唱的句子 (overrides 的 avoid)
+  lc?: [number, number][];                                     // 歌詞時間 [句, 開口秒數] (scripts/full_live_cues.py 量的; 只有量得準的句子)
 }
 /** 照原版時間軸算好的接法 (scripts/experiments/live_timeline → data/full_live_timeline.json)
  *  base = 算的時候 basePlan 的每一段 [影片, 第幾句, 到第幾句]; segs = 接好的段落:
@@ -51,11 +55,13 @@ export interface FLSong { id: string; title: string; lines: { ja: string; zh: st
 export type FLSeg =
   | { gap: true; from: number; to: number; len: number }
   | { gap?: false; v: string; title: string; views: number; live: boolean; kind: string; from: number; to: number;
-      start: number; end: number; safe: number; sung?: number; cues: [number, number][];
+      start: number; end: number; safe: number; sung?: number; cues: [number, number][]; voice?: number;
       fill?: 'intro' | 'inter' | 'outro'; xf?: number; pause?: number; gain?: number };
       // safe = 下一段還沒好時, 這段最多能多播到哪 (不會播到下一句); sung = 只有整首最後一段: 人聲唱完的時間 (結尾淡出只淡這之後)
       // fill = 補的純音樂段落 (沒有歌詞: cues 是空的, from = 下一句、to = from − 1); xf / pause 見 FLTimeline 的 x / p
       // gain = 這段的音量要乘多少 (0〜1, 沒有 = 1; 見 level())
+      // cues = 每一句歌詞亮起的時間 [句, 秒]; voice = 第一句照切點那一份時間的起音, 淡入 / 重疊算到它之前
+      //   (只有第一句的歌詞時間是另外量的才有; 沒有 = cues[0][1])
 export type FLReal = Extract<FLSeg, { v: string }>;
 
 export const NON_LIVE_MAX = 0.3;
@@ -79,13 +85,13 @@ export function ytUrl(song: FLSong, v: string, t = 0): string {
 }
 
 type Prepared = FLShort & { at: Map<number, number>; last: number; on: Map<number, [number, number, number]>;
-  cin: Map<number, number>; cout: Map<number, number>; ban: Set<number> };
+  cin: Map<number, number>; cout: Map<number, number>; ban: Set<number>; lit: Map<number, number> };
 const prepared = new WeakMap<FLShort, Prepared>();
 const prep = (s: FLShort): Prepared => {
   let p = prepared.get(s);
   if (!p) prepared.set(s, p = { ...s, at: new Map(s.am), last: s.am.length ? s.am[s.am.length - 1][0] : -1,
     on: new Map((s.vo ?? []).map(([l, on, gap, q]) => [l, [on, gap, q ?? 2]])),
-    cin: new Map(s.ci ?? []), cout: new Map(s.co ?? []), ban: new Set(s.no ?? []) });
+    cin: new Map(s.ci ?? []), cout: new Map(s.co ?? []), ban: new Set(s.no ?? []), lit: new Map(s.lc ?? []) });
   return p;
 };
 
@@ -165,6 +171,21 @@ function sungOf(s: Prepared, l: number, end: number, L: number[]): number | unde
   return Math.min(end, t + L[l]);                                          // 沒量過: 句長估
 }
 
+/** 這支影片第 i〜j 句歌詞亮起的時間: 另外量過的 (lit) 用量的, 沒有的用切點那一份 (量到起音就用起音, 沒有就用錨點)。
+ *  沒量過的句子夾在量過的中間, 舊的時間有可能跑到隔壁那一句的另一邊 (它就是偏的那種): 收進前後量過的句子之間, 不然會有一句永遠不亮 */
+const LIT_GAP = 0.2;
+function cuesOf(s: Prepared, i: number, j: number): [number, number][] {
+  const voice = (l: number) => onsetOf(s, l)?.[0] ?? s.at.get(l)!;
+  const out = Array.from({ length: j - i + 1 }, (_, d) => [i + d, s.lit.get(i + d) ?? voice(i + d)] as [number, number]);
+  let lo = -Infinity;
+  out.forEach((c, k) => {
+    if (s.lit.has(c[0])) { lo = c[1]; return; }
+    const nx = out.slice(k + 1).find(x => s.lit.has(x[0])), hi = nx ? nx[1] : Infinity;
+    if (c[1] < lo + LIT_GAP || c[1] > hi - LIT_GAP) c[1] = hi - lo < 2 * LIT_GAP ? (lo + hi) / 2 : Math.min(Math.max(c[1], lo + LIT_GAP), hi - LIT_GAP);
+  });
+  return out;
+}
+
 /* 排段的成本: 每段 1, 加上「切點不乾淨」的罰分 — 寧可多換一段, 也不要結尾切在沒把握的地方 */
 const GAP_PEN = 10;
 const Q_PEN: Record<number, number> = { 2: 0, 1: 0.1, 0: 0.6, [-1]: 0.6 };   // 換句品質 → 罰分 (影片一開頭就唱: 字頭多半還在, 只是沒換氣空間)
@@ -230,8 +251,7 @@ export function basePlan(song: FLSong, bad: Set<string> = new Set(), from = 0): 
     segs.push({
       v: s.v, title: s.title, views: s.views, live: s.live, kind: KIND[s.type] || '其他版本', from: i, to: j,
       start: startOf(s, i), end, safe: safeOf(s, j, end, n), ...(j === n - 1 ? { sung: sungOf(s, j, end, L) } : {}),
-      // 歌詞亮起的時間: 量到起音就用起音, 沒有就用錨點
-      cues: Array.from({ length: j - i + 1 }, (_, d) => [i + d, onsetOf(s, i + d)?.[0] ?? s.at.get(i + d)!] as [number, number]),
+      cues: cuesOf(s, i, j), ...(s.lit.has(i) ? { voice: onsetOf(s, i)?.[0] ?? s.at.get(i)! } : {}),
     });
     i = j + 1;
   }
