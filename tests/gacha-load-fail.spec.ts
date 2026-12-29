@@ -267,6 +267,26 @@ test.describe('有動畫的時候', () => {
     expect(errors).toEqual([]);
   });
 
+  test('用撥片指定一首歌: 蛋還沒開就先扣一片, 畫面和存檔都是', async ({ page }) => {
+    const errors = watchPageErrors(page);
+    const { songs, objects: all } = await objects(page);
+    const song = songs.find((s) => all.filter((o) => o.song === s.id).length > 1)!, objs = all.filter((o) => o.song === song.id);
+    await seed(page, { v: 1, own: { [objs[0].id]: 1 }, coins: 2, stock: 3, day: today() });
+    await page.goto(PAGE);
+    await loaded(page);
+    await page.locator('#coinBtn').click();
+    await luck(page, .999);                                                // 抽到那首的最後一個: 沒有過的, 撥片不會再加回來
+    await page.locator('#pickList .btn', { hasText: song.title }).click();
+    await expect(page.locator('#machine')).toHaveClass(/busy/);
+    await expect(page.locator('#coinN')).toHaveText('1');
+    await expect(page.locator('#hero')).toBeHidden();
+    expect((await saved(page)).coins).toBe(1);
+    await expect(page.locator('#hero')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#coinN')).toHaveText('1');
+    await expect(stock(page)).toHaveCount(3);
+    expect(errors).toEqual([]);
+  });
+
   // 還原是整份蓋掉: 演出到一半的這一抽屬於被蓋掉的紀錄, 不出結果, 直接回到待機。紀錄剛好等於引繼碼, 不多也不少
   test('抽到重複、蛋還沒開就用引繼還原: 撥片數不會變成負的, 這一抽不出結果, 紀錄剛好是引繼碼的那一份, 接著照常能抽', async ({ page }) => {
     const errors = watchPageErrors(page);
@@ -488,25 +508,27 @@ test('引繼的彈窗開著時別的分頁又抽了: QR 和複製過的引繼碼
   await expect(page.locator('#xferCode')).toHaveValue('NCA1.還沒貼完');
 });
 
-test('存檔寫不進去、或被清掉的時候: 這一頁已經抽到的還在, 不會因為重讀就不見', async ({ page }) => {
+test('存檔寫不進去、被清掉、或變成壞的: 這一頁已經抽到的還在, 不會因為重讀就不見; 寫得進去的時候整份放回去', async ({ page }) => {
   const errors = watchPageErrors(page);
+  await seed(page, { v: 1, own: {}, coins: 0, stock: 9, day: today() });
   await page.goto(PAGE);
   await loaded(page);
+  const draw = async (at: number) => { await luck(page, at); await clickKnob(page); await page.locator('#heroOk').click(); };
   await page.evaluate(() => { const w = window as unknown as { __set: unknown }; w.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
-  await luck(page, 0);
-  await clickKnob(page);
-  await page.locator('#heroOk').click();
-  await luck(page, .999);
-  await clickKnob(page);
-  await page.locator('#heroOk').click();
+  await draw(0);
+  await draw(.999);
   await expect(page.locator('#bookCount')).toHaveText(/^2 \/ /);
-  await expect(stock(page)).toHaveCount(1);
-  await page.evaluate(() => { Storage.prototype.setItem = (window as unknown as { __set: typeof Storage.prototype.setItem }).__set; localStorage.clear(); dispatchEvent(new StorageEvent('storage', { key: null })); });
-  await luck(page, .5);
-  await clickKnob(page);
-  await expect(page.locator('#hero')).toBeVisible();
-  const s = await saved(page);
-  expect([total(s), s.stock]).toEqual([3, 0]);
+  await expect(stock(page)).toHaveCount(7);
+  await page.evaluate(() => { Storage.prototype.setItem = (window as unknown as { __set: typeof Storage.prototype.setItem }).__set; });
+  await draw(.5);
+  expect(total(await saved(page))).toBe(3);
+  for (const [i, gone] of ([null, '{oops'] as const).entries()) {
+    await page.evaluate(([k, v]) => { if (v == null) localStorage.clear(); else localStorage.setItem(k!, v); dispatchEvent(new StorageEvent('storage', { key: k })); }, [KEY, gone]);
+    await expect(page.locator('#bookCount')).toHaveText(new RegExp(`^${3 + i} /`));
+    await draw(.2 + i / 10);
+    const s = await saved(page);
+    expect([total(s), s.stock]).toEqual([4 + i, 5 - i]);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -549,7 +571,7 @@ test.describe('有動畫的時候, 別的分頁改了存檔', () => {
     expect(s.coins).toBe(1);
     await change(other, { ...s, coins: 0, stock: 1 });
     await expect(stock(page)).toHaveCount(1);
-    await expect(page.locator('#coinN')).toHaveText('0');
+    expect(await page.evaluate(() => [document.getElementById('hero')!.className, document.getElementById('coinN')!.textContent])).toEqual(['', '0']);
     await expect(page.locator('#hero')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#coinN')).toHaveText('0');
   });
