@@ -73,10 +73,16 @@ SKIP = {
     ('nishina-cranberry-jam', 'jLkFCbubHBs', 8): EARLY,          # つまりもクソもない
     ('nishina-cranberry-jam', 'fErwsGkLAno', 28): EARLY,         # Goodmorning boring groggy
     ('nishina-darling', 'AX3BoL7yXqM', 27): EARLY,               # ごめんね これしかできなくって
+    ('nishina-haru-ichiban', 'tVP-zhXR37o', 22): LATE,           # 好きだった
     ('nishina-heavy-smoke', 'DwosH0yJrwY', 23): EARLY,           # 貴方以上に身体を蝕め
     ('nishina-heavy-smoke', 'DwosH0yJrwY', 25): EARLY,           # 掴もうとしたら消えちゃう
+    ('nishina-heavy-smoke', 'fTqOzhiUQ9A', 19): EARLY,           # 口寂しいならば
+    ('nishina-its-a-piece-of-cake', 'eh328F2NYdc', 1): EARLY,    # 控えめな
+    ('nishina-its-a-piece-of-cake', 'OXH0e7biFaM', 12): LATE,    # いつか有り余るほど
+    ('nishina-its-a-piece-of-cake', 'szHj8or2uvk', 27): EARLY,   # 音楽なんかなくて
     ('nishina-kedamono-no-friends', 'DoaQAZ53Em4', 6): LATE,     # ダンスパーティーが始まる
     ('nishina-seiran-yuuei', 'SKOITeZKDcI', 4): EARLY,           # 飛び込めばあふれる笑い声
+    ('nishina-tokyo-marble', 'rSZR2WQmgt4', 34): LATE,           # 夏の匂い
     ('nishina-toumei-na-kuro', 'LJD5uIE8ZVw', 5): LATE,          # 微笑みながら踊るから
     ('nishina-u-plus', 'b3Fxtm51Hos', 11): UNSURE,               # 誰もが幻を信じてやまない
     ('nishina-yoru-ni-natte', '8KNH29nOw7k', 7): EARLY,          # 今宵は偃月重なり合った
