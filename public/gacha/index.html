@@ -308,7 +308,7 @@ const objImg = (name, v) => `/gacha/obj/${name}.png?v=${v}`;
 
 let DATA = null;
 const BY_SONG = new Map(), SONG = new Map();
-let state = null, busy = false, skip = false, current = null;
+let state = null, busy = false, skip = false, current = null;   // current: 轉出來、還沒收進收藏冊的這一抽
 let unrevealed = 0;   // 這一抽換到的撥片: 存檔當下就記, 畫面上的數字等開蛋之後才加, 不然蛋還沒開就看得出是重複
 
 /* ---------- 存檔 ---------- */
@@ -545,13 +545,13 @@ async function drawOne(choice = null) {
   mCv.classList.add('busy'); mCv.classList.remove('knob-hover');
   $('hero').classList.remove('show');
   if (choice == null) state.stock--; else state.coins--;
-  const r = roll(choice);
+  const r = current = roll(choice);
   unrevealed = r.dup ? 1 : 0;
   save(); renderStatus();
   window.ncaTrack?.(choice == null ? 'gacha-draw' : 'gacha-coin-draw');   // 流量統計 (沒設定時什麼都不做)
-  current = r;
   if (!reduced) await choreography(!r.dup, Math.floor(Math.random() * CAP_COLORS));
   setScene({ ...SCENE0 });
+  if (current !== r) { idle(); return; }   // 演出中途還原了 (dropDraw): 不出結果
   const s = SONG.get(r.o.song);
   const tag = r.completed ? { new: true, text: `〈${s.title}〉已收齊` }
             : r.dup ? { coin: true } : { new: true, text: 'NEW' };
@@ -565,16 +565,27 @@ async function drawOne(choice = null) {
   mCv.classList.remove('busy');
   skip = false;
 }
+// 回到待機: 結果收掉, 機台可以再轉
+function idle() {
+  const kb = document.activeElement === $('heroOk');
+  $('hero').classList.remove('show'); mCv.classList.remove('busy');
+  spinning.delete(heroSpin);
+  busy = skip = false;
+  renderStatus();
+  if (kb) mCv.focus({ preventScroll: true });   // 焦點不掉回頁首, 直接回到機台
+}
 function closeHero() {
   if (!current) return;
-  const kb = document.activeElement === $('heroOk');
-  $('hero').classList.remove('show');
-  spinning.delete(heroSpin);
-  busy = false;
-  renderBook(current.o.id);
-  renderStatus();
+  const { id } = current.o;
   current = null;
-  if (kb) mCv.focus({ preventScroll: true });   // 焦點不掉回頁首, 直接回到機台
+  renderBook(id); idle();
+}
+// 還原是整份蓋掉。還沒收進收藏冊的這一抽記在被蓋掉的那份裡, 用的次數也是那份的: 跟著作廢, 不出結果 (算進還原的紀錄就是多給)。
+// 結果已經出來就收掉; 演出還在跑就跳到底, 由 drawOne 收尾
+function dropDraw() {
+  if (!current) return;
+  current = null; unrevealed = 0; skip = true;
+  if ($('hero').classList.contains('show')) idle();
 }
 $('heroOk').onclick = closeHero;
 
@@ -702,7 +713,7 @@ function decode(code) {
   DATA.objects.forEach((x, i) => { const n = parseInt(j.o[i] || '0', 36); if (n > 0) own[x.id] = n; });
   return { v: 1, own, coins: j.c, stock: j.s, day: j.d };
 }
-function restore(next) { state = next; refill(); save(); renderBook(); renderStatus(); }
+function restore(next) { dropDraw(); state = next; refill(); save(); renderBook(); renderStatus(); }
 
 // WebKit (Safari, 以及 iPhone 上所有的瀏覽器) 會清掉七天沒互動的網站存的資料, 加到主畫面開的不會 (webkit.org/tracking-prevention)。
 // 會被清掉的人才看得到這半句
