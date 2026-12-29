@@ -2196,32 +2196,7 @@
   {
    "v": "RoVDY-Und-g",
    "lines": [
-    19,
-    21
-   ],
-   "shifts": [
-    -13,
-    0
-   ],
-   "truth": null,
-   "src": null,
-   "costs": {
-    "-13": 0.096,
-    "0": 0.339
-   },
-   "audio": -13,
-   "margin": 0.243,
-   "live": true,
-   "type": "live",
-   "inPlan": true,
-   "title": "Skipping with sadness",
-   "verdict": "guess",
-   "shift": -13
-  },
-  {
-   "v": "8wraoULZ7Jk",
-   "lines": [
-    5,
+    6,
     8
    ],
    "shifts": [
@@ -2231,17 +2206,38 @@
    "truth": null,
    "src": null,
    "costs": {
-    "0": 0.284,
-    "13": 0.086
+    "0": 0.096,
+    "13": 0.339
    },
-   "audio": 13,
+   "audio": 0,
+   "margin": 0.243,
+   "live": true,
+   "type": "live",
+   "inPlan": false,
+   "title": "Skipping with sadness"
+  },
+  {
+   "v": "8wraoULZ7Jk",
+   "lines": [
+    18,
+    21
+   ],
+   "shifts": [
+    -13,
+    0
+   ],
+   "truth": null,
+   "src": null,
+   "costs": {
+    "-13": 0.284,
+    "0": 0.086
+   },
+   "audio": 0,
    "margin": 0.198,
    "live": true,
    "type": "live",
-   "inPlan": true,
-   "title": "It feels like you’re not even here",
-   "verdict": "guess",
-   "shift": 13
+   "inPlan": false,
+   "title": "It feels like you’re not even here"
   },
   {
    "v": "nf85LMUsJMA",
@@ -2286,33 +2282,31 @@
    "margin": 0.219,
    "live": true,
    "type": "live",
-   "inPlan": false,
+   "inPlan": true,
    "title": "It feels like you’re not even here"
   },
   {
    "v": "hHL8u4A4V2E",
    "lines": [
-    18,
-    21
+    5,
+    8
    ],
    "shifts": [
-    -13,
-    0
+    0,
+    13
    ],
    "truth": null,
    "src": null,
    "costs": {
-    "-13": 0.084,
-    "0": 0.315
+    "0": 0.084,
+    "13": 0.315
    },
-   "audio": -13,
+   "audio": 0,
    "margin": 0.231,
    "live": true,
    "type": "live",
-   "inPlan": false,
-   "title": "It feels like you’re not even here",
-   "verdict": "guess",
-   "shift": -13
+   "inPlan": true,
+   "title": "It feels like you’re not even here"
   },
   {
    "v": "zaTxyFS2M_0",

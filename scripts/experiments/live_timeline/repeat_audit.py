@@ -2,7 +2,9 @@
 證據分兩種:
   確定: 片段跟原版是同一份錄音 (MV 等), 或跟長片某一段是同一場錄音 → 位置是量出來的
   推測: 只能比「放在哪一次比較像」(chroma DTW 距離), 差距夠大才列
-輸出 repeat-audit.json"""
+輸出 repeat-audit.json
+
+    python repeat_audit.py [歌…]     指定歌 (id 去掉 nishina-) 就只重算那幾首, 其他歌沿用檔案裡的"""
 import sys, json, os, re
 from pathlib import Path
 import numpy as np
@@ -35,8 +37,11 @@ def win_cost(Q, R, off0, pad=5.0):
     if wp[:, 0].max() >= C.shape[0] or wp[:, 1].max() >= C.shape[1]: return None
     return float(C[wp[:, 0], wp[:, 1]].mean())
 
-out = {}; stats = {'amb': 0, 'truth': 0, 'truth_wrong': 0, 'audio_agree': 0, 'audio_checked': 0}
+only = set(sys.argv[1:])
+out = json.loads((HERE / 'repeat-audit.json').read_text(encoding='utf-8')) if only else {}
+stats = {'amb': 0, 'truth': 0, 'truth_wrong': 0, 'audio_agree': 0, 'audio_checked': 0}
 for sid, d in m4.items():
+    if only and sid[8:] not in only: continue
     s = fl[sid]; lines = [norm(l['ja']) for l in s['lines']]; n = len(lines); lineT = d['lineT']
     R = pa.feat(aa.DEFAULT_AUDIO / 'ref' / f"{d['ref']}.m4a")
     longs = []

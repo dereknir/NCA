@@ -227,12 +227,12 @@
       "src": {"LJD5uIE8ZVw": {"title": "hatsu @Zepp Tokyo 2021.6.25", "type": "live", "dur": 2870}}
     },
     "nishina-yakan-hikou": {
-      "base": [["LJD5uIE8ZVw",0,3],["9ZcBMCP7vHY",4,4],["8wraoULZ7Jk",5,8],["LJD5uIE8ZVw",9,9],["iit8mpEtdo0",10,15],["LJD5uIE8ZVw",16,18],["0vElB-lAV_Q",19,21]],
+      "base": [["LJD5uIE8ZVw",0,3],["9ZcBMCP7vHY",4,5],["hHL8u4A4V2E",6,8],["LJD5uIE8ZVw",9,9],["iit8mpEtdo0",10,15],["LJD5uIE8ZVw",16,18],["0vElB-lAV_Q",19,21]],
       "segs": [
         {"v":"LJD5uIE8ZVw","s":294.76,"e":333.7,"b":[0,0]},
-        {"v":"9ZcBMCP7vHY","s":0.0,"e":8.79,"b":[1,1],"x":0.03},
-        {"v":"8wraoULZ7Jk","s":0.01,"e":29.71,"b":[2,2],"x":0.03},
-        {"v":"LJD5uIE8ZVw","s":372.12,"e":396.76,"b":[3,3],"x":0.03},
+        {"v":"9ZcBMCP7vHY","s":0.0,"e":13.72,"b":[1,1],"x":0.03},
+        {"v":"hHL8u4A4V2E","s":5.2,"e":30.47,"b":[2,2],"x":0.06},
+        {"v":"LJD5uIE8ZVw","s":372.61,"e":396.76,"b":[3,3],"x":0.03},
         {"v":"iit8mpEtdo0","s":0.0,"e":44.97,"b":[4,4],"x":0.03},
         {"v":"LJD5uIE8ZVw","s":441.68,"e":463.81,"b":[5,5],"x":0.03},
         {"v":"0vElB-lAV_Q","s":4.89,"e":27.9,"b":[6,6],"x":0.03},
