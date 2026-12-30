@@ -336,6 +336,33 @@ test('帶著東西來的: 打開選單地面往下沉, 關掉升回來; 選一�
   await expect(html(page)).toHaveClass(/gd-by-room/);
   await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
 });
+for (const path of ['/extras/', '/live/', '/star-map/', '/gacha/']) test(`${path} 帶著東西來的: 關掉選單, 地面升到定位內容才出現`, async ({ page, isMobile }) => {
+  await page.addInitScript(([p, print]) => { sessionStorage.setItem('gd-via', p); sessionStorage.setItem('gd-print:calendar', print); }, [path, 'data:image/gif;base64,R0lGODlhAQABAAAAACw=']);
+  await page.goto(path);
+  await expect(html(page)).toHaveClass(/gd-by-room/);
+  await expect(html(page)).not.toHaveClass(/gd-(wait|measure)/);
+  await openMenu(page);
+  const parts = path === '/star-map/' ? ['#stage', '#legend'] : path === '/gacha/' ? ['#app'] : ['main', '.sh-hero-text', ...(path === '/live/' && isMobile ? ['.lr'] : [])];
+  await page.evaluate(() => {   // 連外面每一層一起算
+    (window as any).__seen = (q: string) => { let o = 1; for (let e = document.querySelector(q); e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+  });
+  await expect.poll(() => page.evaluate(list => list.map((window as any).__seen), parts)).toEqual(parts.map(() => 0));
+  await page.waitForTimeout(500);   // 地面沉到底
+  await page.evaluate(list => {   // 關掉以後的每一格: 地面離定位多遠, 內容看得見多少
+    const log: number[][] = (window as any).__rise = [], root = document.documentElement;
+    const look = () => {
+      if (!root.classList.contains('universe-on')) log.push([new DOMMatrix(getComputedStyle(document.querySelector('.gd-land')!).transform).f, ...list.map((window as any).__seen as (q: string) => number)]);
+      requestAnimationFrame(look);
+    };
+    look();
+  }, parts);
+  await uni(page).click();
+  const rise = () => page.evaluate(() => (window as any).__rise as number[][]);
+  await expect.poll(async () => (await rise()).at(-1)).toEqual([0, ...parts.map(() => 1)]);
+  const log = await rise();
+  expect(log.some(([far]) => far > 40), '地面是升上來的').toBe(true);
+  expect(log.filter(([far, ...seen]) => far > 8 && seen.some(Boolean)).length, '地面還沒到位就看得到內容的格').toBe(0);
+});
 test('翻譯頁圈內: 從房間帶書來, 進一首歌、在那裡重新整理、按上一頁, 書還在; 點一般連結回來的是船', async ({ page, isMobile }) => {
   test.slow();
   await openRoom(page);

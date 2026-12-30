@@ -149,6 +149,13 @@ html:is(.gd-carry, .gd-show, .gd-fly) :is(.sh-hero-bg, .sh-title, .sh-hd, .sh-co
 html.gd-by-room :is(.gd-sky, .gd-land, .gd-far, .gd-air, .gd-mast, .lr, .gd-thing, .gd-front > .gd-prop) { transition: transform .42s cubic-bezier(.5, 0, .9, .5); }
 html.gd-by-room.universe-on :is(.gd-land, .gd-far, .gd-air, .gd-mast, .lr, .gd-thing, .gd-front > .gd-prop) { transform: translateY(calc(60 * var(--gd-c))); }
 html.gd-by-room.universe-on .gd-sky { transform: translateY(calc(14 * var(--gd-c))); }
+/* 關掉選單: 地面升回來 (.42 秒) 以後內容才出現, 不會先疊在還沒到位的地面上。收起來的那一邊 (.universe-on、.gd-leave) 在 site-shell.css;
+   標題的字身上有跟著捲動的動畫 (sh-lift), 瀏覽器不會再幫它做轉場, 所以連外面那層一起收放 */
+html.gd.gd-by-room.universe-on .sh-hero-inner { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  html.gd.gd-by-room:not(.universe-on, .gd-leave) :is(#app, main:not(#star-main), #star-main > :not([class*="gd-"])), html.gd.gd-by-room:not(.universe-on) .sh-hero-inner { transition: opacity .16s .37s steps(3); }
+  html.gd.gd-by-room.universe-on .sh-hero-inner { transition: opacity .18s; }
+}
 /* 手機的雷達在標題下面, 不在桅杆上: 跟著內容走 */
 @media (max-width: 760px) {
   html.gd-fly .lr { animation-delay: .95s !important; }      /* 船先從旁邊落下來, 雷達再出現 */
@@ -156,6 +163,7 @@ html.gd-by-room.universe-on .gd-sky { transform: translateY(calc(14 * var(--gd-c
   html.gd-show .lr { animation: gd-in .36s steps(5) both; }
   html.gd-leave .lr { opacity: 0; transition: opacity .14s steps(3); }
   html.gd-by-room.universe-on .lr { transform: none; opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) { html.gd-by-room:not(.universe-on, .gd-leave) .lr { transition: opacity .16s .37s steps(3); } }
 }
 @media (prefers-reduced-motion: reduce) {
   .gd-shade, html.gd-by-room :is(.gd-sky, .gd-land, .gd-far, .gd-air, .gd-mast, .lr, .gd-thing, .gd-front > .gd-prop) { transition: none; }
