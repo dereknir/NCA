@@ -402,6 +402,6 @@
     toggle: opt => state === 'shut' ? open(opt) : close(),
     get state() { return state; },
     // 還沒按下去之前先準備好: 元素、第一眼看得到的圖
-    warm: () => { if (U?.isConnected) return; build(); for (const f of ['sky', 'sun', 'planets', 'x']) picture(`${IMG}${f}.webp`).catch(() => {}); },
+    warm: () => { if (U?.isConnected) return; build(); for (const f of [...['sky', 'sun', 'planets'].map(n => `${IMG}${n}.webp`), '/icons/x.webp']) picture(f).catch(() => {}); },
   };
 })();

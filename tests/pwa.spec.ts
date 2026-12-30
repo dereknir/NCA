@@ -83,6 +83,31 @@ test.describe('service worker', () => {
     expect(errors).toEqual([]);
   });
 
+  test('斷線重開: 兩個角落的圖還在; 開過一次的選單打得開, 叉也看得到', async ({ page, context }) => {
+    await context.addInitScript(() => { (window as any).__swTest = true; });
+    await page.goto('/about/');   // 第一次來
+    await expect.poll(async () => (await cached(page)).filter((p) => p.startsWith('/icons/corner-')).sort(), { timeout: 15_000 }).toEqual(['/icons/corner-planets.webp', '/icons/corner-window.webp']);
+    await page.locator('.sh-corner-uni').click();
+    await expect(page.locator('#universe')).toHaveClass(/\bon\b/);
+    for (const need of ['/icons/x.webp', '/js/universe.js', '/js/universe-data.js', '/css/universe.css']) {
+      await expect.poll(async () => (await cached(page)).includes(need), { message: need, timeout: 15_000 }).toBe(true);
+    }
+    await context.setOffline(true);
+    await page.goto('/about/');
+    /** 這個元素的背景圖解得出來 */
+    const drawn = (q: string, pseudo?: string) => page.locator(q).evaluate(async (e, pseudo) => {
+      const i = new Image();
+      i.src = getComputedStyle(e, pseudo).backgroundImage.match(/url\("(.*?)"\)/)![1];
+      return i.decode().then(() => i.naturalWidth > 0, () => false);
+    }, pseudo);
+    expect(await drawn('.sh-corner-home i')).toBe(true);
+    expect(await drawn('.sh-corner-uni i', '::before')).toBe(true);
+    await page.locator('.sh-corner-uni').click();
+    await expect(page.locator('#universe')).toHaveClass(/\bon\b/);
+    expect(await drawn('.sh-corner-uni i')).toBe(true);
+    await context.setOffline(false);
+  });
+
   // N89: 開了「節省數據」的人, 第一次來不做那一批補要 (sw 照樣註冊、接手)
   const firstVisitFetches = async (page: Page, saveData: boolean) => {
     if (saveData) await page.context().addInitScript(() => {

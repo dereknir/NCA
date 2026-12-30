@@ -261,7 +261,7 @@
   async function byWindow(link) {
     if (root.classList.contains('gd-leave')) return;
     root.classList.add('gd-leave');
-    const icon = link.firstElementChild, im = await within(1500, picture('/img/ground/corner-window.webp')), c = Object.assign(document.createElement('canvas'), { width: 18, height: 11 });
+    const icon = link.firstElementChild, im = await within(1500, picture('/icons/corner-window.webp')), c = Object.assign(document.createElement('canvas'), { width: 18, height: 11 });
     c.getContext('2d').drawImage(im, 18, 0, 18, 11, 0, 0, 18, 11);   // 第二格是開著一點的
     const held = await picture(c.toDataURL()), r = icon.getBoundingClientRect();
     if (!root.classList.contains('gd-leave')) return;
