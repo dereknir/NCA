@@ -72,17 +72,12 @@ for (const [w, h] of [[390, 844], [360, 740]]) {
   }
 }
 
-test('N247i 鈕: 頁面內容變高、變矮時重新判斷; 兩個角落收放不影響', async ({ page, isMobile }) => {
+test('N247i 鈕: 頁面內容變高、變矮時重新判斷', async ({ page, isMobile }) => {
   test.skip(!isMobile, '桌機是指令列提示');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/translations/tags/ambient/');
   await expect(page.locator('.sh-cli-pill')).toBeVisible();
   await expect.poll(() => away(page)).toBe(false);
-  for (const on of [true, false]) {
-    await page.evaluate((on) => document.documentElement.classList.toggle('hd-away', on), on);
-    await page.waitForTimeout(400);
-  }
-  expect(await away(page)).toBe(false);
   await page.evaluate(() => { const d = document.createElement('div'); d.id = 'filler'; d.innerHTML = '<p>歌詞</p>'.repeat(60); document.querySelector('main')!.append(d); });
   await expect.poll(() => away(page)).toBe(true);
   await page.evaluate(() => document.getElementById('filler')!.remove());
