@@ -1,0 +1,105 @@
+/* ground.css — 每一頁站在一顆星球上: 地面、天空、停著的船或從房間帶來的東西。
+   只有有地面的頁載 (哪一頁是哪顆星球、東西放哪: src/data/ground.json; HTML 由 src/lib/ground.mjs 印出來)。
+   圖全部是像素畫, 一格 = --gd-c: 電腦 4px、平板 3px、手機 2px。位置都用格算, 橫的從畫面中線 + --gd-mid 算起。
+   <html> 的 class: gd 有地面、gd-hero / gd-floor / gd-gacha 哪一種版面、gd-w-<世界>、gd-gap 內容往下讓一截、
+   gd-by-room 從房間帶東西來的 (沒有就是船)。星圖和扭蛋自己的版面寫在那兩頁裡, 這裡只有共用的零件。 */
+
+/* 地上站著的只有一種; 沒輪到的那一種不排版, 圖也不會下載 */
+html.gd-by-room .gd-if-ship, html:not(.gd-by-room) .gd-if-room { display: none; }
+
+html.gd { --gd-c: 4px; --gd-mid: 0; }
+html.gd body { background: #0a0b14; }   /* 跟地面圖最下面那幾列同一個顏色, 才接得起來 */
+.gd-air, .gd-sky, .gd-far, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-ship, .gd-hull, .gd-fit, .gd-open, .gd-digits { position: absolute; pointer-events: none; }
+.gd-air, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-thing, .gd-fit, .gd-open {
+  image-rendering: pixelated; background-position: 0 0; background-size: 100% 100%; background-repeat: no-repeat; }
+.gd-digits { image-rendering: pixelated; }
+
+/* ---------- 標題區的風景 ----------
+   標題區的高度寫死 (--gd-wide / --gd-tablet / --gd-phone 格): 圖晚到也不會推到內容。
+   地面圖 640×116 格, 最下面 8 格垂到標題區外面, 蓋住標題區的下緣 */
+html.gd .sh-hero { overflow-x: clip; overflow-y: visible; }
+html.gd .sh-hero-bg { top: -56px; }   /* 天空從頁首後面就開始 */
+html.gd-hero .sh-hero { background: none; min-height: calc(var(--gd-wide) * var(--gd-c)); }
+html.gd-hero .sh-hero-bg { overflow-x: clip; overflow-y: visible; }
+html.gd-hero .sh-hero-text { max-width: none; }
+html.gd-hero .sh-desc { max-width: 590px; text-wrap: balance; }
+html.gd-w-venus .sh-desc { color: #dde3f4; }   /* 後面是亮的雲 */
+html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼著標題區的頁: 讓開垂下來的那 8 格 */
+.gd-air, .gd-hero :is(.gd-land, .gd-far) { left: 50%; bottom: calc(-8 * var(--gd-c)); width: calc(640 * var(--gd-c)); height: calc(116 * var(--gd-c));
+  margin-left: calc((var(--gd-mid) - 320) * var(--gd-c)); }
+.gd-hero .gd-sky { left: 50%; bottom: 0; width: 0; height: 0; margin-left: calc(var(--gd-mid) * var(--gd-c)); }
+.gd-far > i { position: absolute; left: 50%; bottom: calc(8 * var(--gd-c)); width: 0; height: 0; }
+/* 天上的星球、遠方的地形。底下 --cut 格剪掉: 沉在地平線後面的那一段 */
+.gd-body { left: calc(var(--x) * var(--gd-c)); bottom: calc(var(--y) * var(--gd-c)); width: calc(var(--w) * var(--gd-c)); height: calc(var(--h) * var(--gd-c));
+  clip-path: inset(0 0 calc(var(--cut, 0) * var(--gd-c)) 0); }
+.gd-shade { inset: 0; }
+:is(.gd-shade, .gd-prop, .gd-thing, .gd-fit, .gd-open) { background-image: var(--img); }
+
+/* 站在地上的: 船、帶來的東西、接著它的座子, 腳都在同一列 */
+.gd-hero :is(.gd-ship, .gd-go) { left: 50%; bottom: calc(8 * var(--gd-c)); width: calc(41 * var(--gd-c)); height: calc(62 * var(--gd-c)); margin-left: calc((var(--gd-mid) + var(--x, -12)) * var(--gd-c)); }
+.gd-hero .gd-thing { left: 50%; bottom: calc((8 + var(--y, 0)) * var(--gd-c)); width: calc(var(--w) * var(--gd-c)); height: calc(var(--h) * var(--gd-c)); margin-left: calc((var(--gd-mid) + var(--x, 0)) * var(--gd-c)); }
+.gd-hero .gd-prop { left: calc((320 + var(--x)) * var(--gd-c)); bottom: calc((16 + var(--y)) * var(--gd-c)); width: calc(var(--w) * var(--gd-c)); height: calc(var(--h) * var(--gd-c)); }
+.gd-hull { inset: 0; background-image: url(/img/ground/ship.webp); }
+.gd-ship.gd-small .gd-hull { background-image: url(/img/ground/ship-far.webp); }   /* 停在遠處的船: 小一號的圖 */
+.gd-spot { position: absolute; z-index: 1; display: block; outline: none; -webkit-tap-highlight-color: transparent; }
+.gd-spot:focus-visible { box-shadow: 0 0 0 2px var(--sh-gold); }
+.gd-digits { left: calc(2 * var(--gd-c)); top: calc(5 * var(--gd-c)); width: calc(50 * var(--gd-c)); height: calc(16 * var(--gd-c)); }   /* 鬧鐘的面板 */
+
+/* ---------- 火星: 演出頁的雷達架在桅杆上, 說明是桿子上的牌子 ---------- */
+.gd-mast { display: none; }
+@media (min-width: 761px) {
+  html.gd-w-mars .lr { top: 28px; translate: none; }
+  html.gd-w-mars .lr figcaption { position: relative; margin: 10px -4px 0; padding: 4px 0; background: #120c12; border: 2px solid #5a2c26; color: #c9b3ad; }
+  .gd-mast { display: block; position: absolute; right: max(24px, calc((100vw - 1072px) / 2 + 24px)); margin-right: calc(120px - 1.5 * var(--gd-c)); top: 256px; bottom: calc(8 * var(--gd-c)); width: calc(3 * var(--gd-c));
+    background: url(/img/ground/mars/mast.webp) 0 0 / 100% calc(8 * var(--gd-c)) repeat-y; image-rendering: pixelated; pointer-events: none; }
+  .gd-mast i { position: absolute; left: calc(-10 * var(--gd-c)); bottom: 0; width: calc(23 * var(--gd-c)); height: calc(14 * var(--gd-c)); background: url(/img/ground/mars/mast-base.webp) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+}
+
+/* ---------- 比電腦窄: 標題在上面, 風景在下面 ----------
+   標題區矮了, 天上的東西跟著往下 --gd-down 格; 剪掉的那條線還是在地平線上 */
+@media (max-width: 1119px) {
+  html.gd-hero { --gd-c: 3px; --gd-mid: -76; --gd-room: var(--gd-tablet); }
+  html.gd-hero .sh-hero { min-height: 0; padding-bottom: calc(var(--gd-room) * var(--gd-c) + 16px); }
+  html.gd-hero .sh-hero-inner { padding-top: 28px; }
+  .gd-body { left: calc(var(--xn, var(--x)) * var(--gd-c)); bottom: calc(var(--yn, var(--y)) * var(--gd-c)); }
+  .gd-hero .gd-sky .gd-body { bottom: calc((var(--yn, var(--y)) - var(--gd-down, 0)) * var(--gd-c));
+    clip-path: inset(0 0 calc(min(var(--cut, 0) * 999, var(--cut, 0) + var(--gd-down, 0)) * var(--gd-c)) 0); }
+  .gd-hero :is(.gd-ship, .gd-go) { margin-left: calc((var(--gd-mid) + var(--xn, var(--x, -12))) * var(--gd-c)); }
+  .gd-hero .gd-thing { margin-left: calc((var(--gd-mid) + var(--xn, var(--x, 0))) * var(--gd-c)); }
+  .gd-hero .gd-shade { background-image: var(--img-n, var(--img)); }
+}
+@media (max-width: 760px) {
+  html.gd-hero { --gd-c: 2px; --gd-mid: -50; --gd-room: var(--gd-phone); }
+  html.gd-hero .sh-hero { padding-bottom: calc(var(--gd-room) * var(--gd-c)); }
+  html.gd-hero .sh-hero-inner { padding-top: 12px; }
+  html.gd-hero main { margin-top: -8px; }
+  html.gd-hero.gd-gap main { margin-top: calc(8 * var(--gd-c) + 4px); }
+  html.gd-hero.gd-gap:is(.gd-w-mars, .gd-w-triton) main { margin-top: calc(4 * var(--gd-c)); }   /* 這兩頁的內容自己上面就有空 */
+}
+/* 手機橫放: 高度不夠上下疊, 改成標題在左、風景在右, 地上的東西一定在畫面裡 */
+@media (min-width: 640px) and (max-width: 1119px) and (max-height: 500px) {
+  html.gd-hero { --gd-c: 2px; --gd-mid: 58; }
+  html.gd-hero .sh-hero { min-height: calc(var(--gd-wide) * var(--gd-c) + 36px); padding-bottom: 0; }
+  html.gd-hero .sh-hero-inner { padding-top: 12px; padding-bottom: 28px; }
+  html.gd-hero .sh-hero-text { max-width: calc(50vw + 24px); }
+  html.gd-hero .sh-title { margin: 8px 0 6px; font-size: 24px; }
+  html.gd-hero .sh-desc { font-size: 1rem; line-height: 1.6; }
+  .gd-hero .gd-body, .gd-hero .gd-sky .gd-body { left: calc(var(--xs, var(--x)) * var(--gd-c)); bottom: calc(var(--y) * var(--gd-c)); clip-path: inset(0 0 calc(var(--cut, 0) * var(--gd-c)) 0); }
+  .gd-hero :is(.gd-ship, .gd-go) { margin-left: calc((var(--gd-mid) + var(--x, -12)) * var(--gd-c)); }
+  .gd-hero .gd-thing { margin-left: calc((var(--gd-mid) + var(--x, 0)) * var(--gd-c)); }
+  .gd-hero .gd-shade { background-image: var(--img); }
+  .gd-mast { display: none; }
+  html.gd-w-mars .sh-facts--wrap { width: max-content; max-width: 100%; padding-right: 8px; background: #120c12; clip-path: inset(0 0 0 12px); }   /* 這一行正好落在發亮的地平線上: 墊跟雷達的牌子一樣的底 */
+  html.gd-w-mars .lr { position: absolute; top: 0; right: 16px; left: auto; margin: 0; width: 240px; scale: .62; transform-origin: 100% 0; }
+}
+/* 比 2560 寬的螢幕: 地面和天空的圖不夠寬, 兩邊接上左右相反的同一張 */
+@media (min-width: 2561px) {
+  :is(.gd-land, .gd-air)::before, :is(.gd-land, .gd-air)::after { content: ''; position: absolute; inset: 0; background: inherit; image-rendering: pixelated; transform: translateX(-100%) scaleX(-1); }
+  :is(.gd-land, .gd-air)::after { transform: translateX(100%) scaleX(-1); }
+}
+
+/* ---------- 播放頁: 帶來的海報靠在舞台前緣上 (HallStage 的 back 裡, 所以算得到舞台多高) ---------- */
+.gd-hall .gd-thing { position: absolute; z-index: 5; width: 72px; height: 71px; margin: calc(var(--top) + var(--open) - 71px) 0 0 28px; background-size: 100% 100%; box-shadow: 4px 2px 0 rgb(6 6 16 / .5); image-rendering: auto; }
+@media (max-width: 1199px) { .gd-hall .gd-thing { left: calc(50% - 240px); margin-left: 0; } }
+@media (max-width: 760px) { .gd-hall .gd-thing { left: 16px; width: 48px; height: 47px; margin-top: -38px; } }
+.flp-embed .gd-spot { display: none; }

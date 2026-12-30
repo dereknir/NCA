@@ -1,0 +1,108 @@
+{
+  "worlds": {
+    "belt": { "air": false, "top": 73, "dust": ["#d1bb8a", "#a79168", "#f5e4b8"], "bodies": [
+      { "img": "ida", "x": 77, "y": 52, "w": 58, "h": 42 },
+      { "img": "dactyl", "x": 145, "y": 62, "w": 4, "h": 4, "narrow": { "x": 139, "y": 62 } },
+      { "img": "kleopatra", "x": -172, "y": 63, "w": 25, "h": 11, "narrow": { "x": -40, "y": 67 } },
+      { "img": "steins", "x": 157, "y": 81, "w": 15, "h": 11, "narrow": { "x": 47, "y": 39 } },
+      { "img": "itokawa", "x": -146, "y": 40, "w": 11, "h": 6 }
+    ] },
+    "earth": { "air": true, "top": 34, "dust": ["#326150", "#204441", "#588c64"], "bodies": [
+      { "img": "moon", "x": 72, "y": 35, "w": 44, "h": 44 }
+    ] },
+    "iapetus": { "air": false, "top": 67, "dust": ["#7e604e", "#4a3832", "#d8d0c6"], "bodies": [
+      { "img": "saturn", "x": 3, "y": 28, "w": 154, "h": 78, "narrow": { "x": 3, "y": 42 } }
+    ] },
+    "mars": { "air": true, "top": 71, "dust": ["#e27450", "#b64e39", "#ffb086"], "bodies": [
+      { "img": "butte", "x": 105, "y": 16, "w": 92, "h": 44, "land": true, "narrow": { "x": 58, "y": 16 } },
+      { "img": "phobos", "x": 45, "y": 92, "w": 4, "h": 3, "narrow": { "x": 70, "y": 72 } },
+      { "img": "deimos", "x": 59, "y": 101, "w": 2, "h": 1, "narrow": { "x": 48, "y": 80 } }
+    ] },
+    "mercury": { "air": false, "top": 47, "dust": ["#e8b468", "#9c98a8", "#ffecbc"], "bodies": [
+      { "img": "sun", "x": -258, "y": -58, "w": 172, "h": 172, "cut": 62, "narrow": { "x": -133, "y": -58 }, "side": { "x": -141 } },
+      { "img": "venus", "x": 92, "y": 84, "w": 3, "h": 3 },
+      { "img": "earth", "x": 128, "y": 72, "w": 4, "h": 3 }
+    ] },
+    "miranda": { "layout": "floor", "air": false, "top": 56, "dust": ["#78889f", "#3c4760", "#d8e4ec"], "bodies": [
+      { "img": "uranus", "x": 104, "y": -20, "w": 92, "h": 130, "narrow": { "x": 81, "y": -26 } }
+    ] },
+    "moon": { "air": false, "top": 58, "dust": ["#bec2da", "#9398b4", "#ecedf8"], "bodies": [
+      { "img": "earth", "x": 74, "y": 45, "w": 60, "h": 60 }
+    ] },
+    "phobos": { "air": false, "top": 71, "dust": ["#c0987f", "#926f63", "#eecaae"], "bodies": [
+      { "img": "mars", "x": 44, "y": -15, "w": 112, "h": 112, "cut": 20 }
+    ] },
+    "station": { "air": false, "top": 27, "dust": [], "bodies": [
+      { "img": "earth", "x": -24, "y": -42, "w": 674, "h": 150, "cut": 46, "land": true }
+    ] },
+    "triton": { "air": false, "top": 75, "dust": ["#a88d99", "#7a6b83", "#f4dcd4"], "bodies": [
+      { "img": "neptune", "x": 50, "y": 2, "w": 100, "h": 100, "cut": 16, "narrow": { "x": 46, "y": 8 } },
+      { "img": "plume", "x": -119, "y": 25, "w": 91, "h": 33, "land": true }
+    ] },
+    "venus": { "air": true, "top": 53, "dust": ["#9a4468", "#6e2e4d", "#d07092"], "bodies": [] },
+    "europa": { "layout": "gacha", "dust": ["#f3f9ff", "#c8d7ed", "#9aadd0"] },
+    "hall": { "layout": "hall" }
+  },
+  "pages": {
+    "/live/timeline": { "world": "mercury", "height": { "wide": 108, "tablet": 80, "phone": 80 }, "down": 8,
+      "thing": { "id": "clock", "img": "clock-lit", "w": 54, "h": 23, "x": -2, "join": "dial",
+        "prop": { "img": "dial", "x": -50, "y": -10, "w": 150, "h": 26 } } },
+    "/live/full": { "world": "venus", "height": { "wide": 108, "tablet": 66, "phone": 66 }, "gap": true,
+      "thing": { "id": "photo", "img": "photo-lit", "w": 42, "h": 45, "x": -13, "y": 16, "join": "stand",
+        "prop": { "img": "easel", "x": -19, "w": 54, "h": 68 }, "fit": { "img": "photo-fit", "x": -2, "y": 0, "w": 46, "h": 54 } } },
+    "/translations": { "world": "earth", "height": { "wide": 108, "tablet": 72, "phone": 72 },
+      "thing": { "id": "books", "x": -28, "join": "ground" } },
+    "/kwic": { "world": "station", "height": { "wide": 84, "tablet": 66, "phone": 76 },
+      "thing": { "id": "note", "x": -22, "y": 13, "join": "tether",
+        "open": { "img": "note-rest", "x": -9, "y": -14, "w": 90, "h": 62 },
+        "act": { "img": "note-act", "w": 90, "h": 62, "x": -9, "y": -14, "n": 26, "ms": 1950, "idle": [
+          { "img": "note-idle", "w": 90, "h": 62, "x": -9, "y": -14, "n": 84, "ms": 8400 }
+        ] } } },
+    "/lyric-universe": { "world": "moon", "height": { "wide": 108, "tablet": 78, "phone": 78 }, "down": 16, "gap": true,
+      "thing": { "id": "window", "x": -13, "y": 6, "join": "wall",
+        "prop": { "img": "hut", "x": -73, "w": 164, "h": 96 } } },
+    "/live": { "world": "mars", "height": { "wide": 108, "tablet": 79, "phone": 79 },
+      "thing": { "id": "calendar", "x": -10, "y": 7, "join": "stand",
+        "prop": { "img": "post", "x": 5, "w": 13, "h": 73 } } },
+    "/extras": { "world": "phobos", "height": { "wide": 108, "tablet": 72, "phone": 72 }, "down": 12,
+      "thing": { "id": "radio", "x": -16, "join": "ground" } },
+    "/about/how-nca-works": { "world": "belt", "height": { "wide": 108, "tablet": 96, "phone": 96 }, "ship": { "x": 28, "narrowX": -12 },
+      "thing": { "id": "tower", "x": 27, "narrowX": -16, "join": "ground",
+        "open": { "img": "tower-rest", "x": -8, "y": 0, "w": 66, "h": 102 },
+        "act": { "img": "tower-act", "w": 66, "h": 102, "x": -8, "y": 0, "n": 18, "ms": 1260, "idle": [
+          { "img": "tower-in", "w": 50, "h": 54, "x": 0, "y": 0, "n": 8, "ms": 880 },
+          { "img": "tower-lid", "w": 66, "h": 58, "x": -8, "y": 44, "n": 24, "ms": 8400 }
+        ] } } },
+    "/gacha": { "world": "europa",
+      "thing": { "id": "drawer", "join": "ground" } },
+    "/setlists": { "world": "iapetus", "height": { "wide": 108, "tablet": 72, "phone": 72 }, "down": 10,
+      "thing": { "id": "corkboard", "x": -18, "y": 12, "join": "stand",
+        "prop": { "img": "legs", "x": -18, "w": 62, "h": 55 } } },
+    "/star-map": { "world": "miranda", "ship": { "small": true },
+      "thing": { "id": "window", "img": "window-far", "w": 43, "h": 29, "join": "wall",
+        "prop": { "img": "hut-far", "x": -24, "y": -4, "w": 104, "h": 66 } } },
+    "/about": { "world": "triton", "height": { "wide": 108, "tablet": 72, "phone": 72 }, "down": 4,
+      "thing": { "id": "crt", "img": "crt-about", "x": -18, "join": "ground" } },
+    "/live/partial": { "world": "venus", "height": { "wide": 108, "tablet": 66, "phone": 66 }, "gap": true },
+    "/live/concerts": { "world": "mars", "height": { "wide": 108, "tablet": 72, "phone": 72 } },
+    "/live/footprint": { "world": "mars", "height": { "wide": 108, "tablet": 72, "phone": 72 }, "gap": true },
+    "/translations/tags/*": { "world": "earth", "height": { "wide": 108, "tablet": 72, "phone": 72 } },
+    "/year/2026": { "world": "triton", "height": { "wide": 108, "tablet": 72, "phone": 72 }, "down": 24, "gap": true, "hide": ["plume"] },
+    "/live/full/*": { "world": "hall",
+      "thing": { "id": "poster", "join": "lean" } }
+  },
+  "things": {
+    "books": { "name": "書", "w": 79, "h": 18, "room": { "at": [25, 136, 79, 18], "crop": [22, 128, 88, 78], "out": 5 } },
+    "corkboard": { "name": "軟木板", "w": 62, "h": 40, "room": { "at": [386, 88, 62, 40], "crop": [383, 85, 68, 47] } },
+    "calendar": { "name": "月曆", "w": 46, "h": 64, "room": { "at": [394, 15, 46, 64], "crop": [391, 14, 52, 70], "ink": [".rm-cal", 395, 23, 44, 54] } },
+    "poster": { "name": "海報", "w": 76, "h": 75, "room": { "at": [26, 28, 76, 75], "crop": [24, 26, 80, 80], "ink": [".rm-poster", 31, 33, 66, 66] } },
+    "crt": { "name": "電腦", "w": 62, "h": 55, "room": { "at": [260.5, 120.5, 93, 82.5], "crop": [256, 116, 102, 102] } },
+    "window": { "name": "窗", "w": 64, "h": 43, "room": { "at": [152, 16, 176, 115], "crop": [152, 16, 176, 115], "sky": true } },
+    "radio": { "name": "收音機", "w": 59, "h": 52, "room": { "at": [367, 153, 59, 52], "crop": [364, 150, 64, 57] } },
+    "drawer": { "name": "抽屜", "w": 60, "h": 27, "room": { "at": [121, 208, 82, 36.9], "crop": [121, 223, 82, 20], "out": 4 } },
+    "clock": { "name": "鬧鐘", "w": 54, "h": 23, "room": { "at": [53, 118.5, 27, 11.5], "crop": [50, 115, 34, 17], "ink": [".rm-clock", 54, 121, 25, 8] } },
+    "photo": { "name": "舞台照片", "w": 28, "h": 30, "room": { "at": [34, 115, 14, 15], "crop": [31, 112, 20, 20] } },
+    "tower": { "name": "主機", "w": 50, "h": 54, "room": { "at": [371, 213, 50, 54], "crop": [384, 220, 24, 49] } },
+    "note": { "name": "索引簿", "w": 57, "h": 36, "room": { "at": [25, 224.5, 57, 36], "crop": [21, 201, 90, 69], "out": 3, "doors": [[26, 204, 39.5, 57], [65.5, 204, 38.5, 57]], "inside": { "img": "cabinet-in", "at": [26, 204, 78, 57] } } }
+  }
+}
