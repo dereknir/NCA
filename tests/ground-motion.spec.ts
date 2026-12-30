@@ -277,6 +277,7 @@ test('換頁途中下一頁一直沒回, 按了停止: 八秒後把這一頁還�
   };
   await stopped('.rm-hs[data-k="radio"]');
   await expect(radio).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('gd-via')), '沒帶成的不留著, 之後開船去同一頁才會停著船').toBeNull();
   stuck = false;
   await press(page, '.rm-hs[data-k="radio"]', isMobile);
   await page.waitForURL('**/extras/', { timeout: T });
