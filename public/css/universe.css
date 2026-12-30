@@ -62,11 +62,8 @@
 .uv-x i, html.universe-on .sh-corner-uni i { background: url(/icons/x.webp) 0 0 / 100% 100% no-repeat; animation: none; }
 .uv-x:focus-visible i { box-shadow: 0 4px 0 #0a0b14, 0 6px 0 #e8c94a; }
 
-/* 開著的時候: 頁面不能捲, 頁首只留字, 換頁不把底下那一頁的標題拿來接 */
+/* 開著的時候頁面不能捲; 頁首、標題那些在 site-shell.css */
 html.universe-on { overflow: hidden !important; }
-html.universe-on .sh-hd { background: none; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html.universe-on .sh-prog { visibility: hidden; }
-html.universe-on :is(.sh-hero-bg, .sh-title, .sh-orb, .sh-hd, .sh-corner) { view-transition-name: none !important; }
 @media (max-width: 860px) { #universe .uv-x { --p: 2px; padding: 0 16px; } }
 @media (max-width: 359px) { #universe .uv-x { padding: 0 10px; } }
 @media (max-width: 819px) { #universe { --u: 3px; } html.universe-on .sh-cli { visibility: hidden; } }
