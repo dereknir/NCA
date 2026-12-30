@@ -117,6 +117,34 @@ test('年表頁的鬧鐘: 數字是現在的時間, 會走; 停著船的時候�
   await expect.poll(lit, { timeout: 4000 }).not.toBe(first);   // 冒號一秒亮、一秒暗
 });
 
+test('標題底下的說明只折在標點和空格, 不把一個詞切成兩半', async ({ page, isMobile }) => {
+  test.slow();
+  const split: string[] = [];
+  for (const path of [...STAND.map(p => p.path), '/live/partial/', '/404.html']) {
+    await page.goto(path);
+    for (const width of isMobile ? [390, 360] : [1440, 820]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(() => document.fonts.ready);
+      // 每一行從第幾個字開始: 看每個字的上緣
+      const cuts = await page.evaluate(() => [...document.querySelectorAll('.sh-desc:not(.off)')].flatMap(e => {
+        const text = e.firstChild as Text, one = document.createRange(), out: string[][] = [];
+        let y = -1;
+        for (let i = 0; i < text.length; i++) {
+          one.setStart(text, i); one.setEnd(text, i + 1);
+          const r = one.getClientRects()[0];
+          if (!r?.width) continue;
+          if (y >= 0 && r.top > y + 8) out.push([text.data.slice(0, i), text.data.slice(i)]);
+          y = r.top;
+        }
+        return out;
+      }));
+      const word = /[\p{L}\p{N}]/u;
+      for (const [a, b] of cuts) if ((word.test(a.at(-1)!) && word.test(b[0])) || /^.[、，。]/u.test(b)) split.push(`${path} ${width}: ${a.slice(-6)}／${b.slice(0, 6)}`);
+    }
+  }
+  expect(split).toEqual([]);
+});
+
 test.describe('沒有 JS', () => {
   test.use({ javaScriptEnabled: false });
   for (const { path } of STAND) test(`${path} 地面和船都看得到, 整艘在畫面裡`, async ({ page }) => {

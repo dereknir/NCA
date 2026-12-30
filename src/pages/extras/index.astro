@@ -56,7 +56,7 @@ function formatViews(n: number): string {
 
 <BaseLayout title="花絮" description="にしな 音樂之外的 shorts 內容分類展示" width="wide">
   <PageHero slot="hero" planet="phobos" title="花絮" cmd="ls shorts/"
-    desc="にしな 的 YouTube shorts 裡，歌曲以外的現場片段、MC、廣告、節目和翻唱。"
+    desc="にしな 的 YouTube shorts 裡，歌曲以外的現場片段、MC、廣告、節目和翻唱。"
     chips={[[String(meta.total), '支'], [String(orderedCategories.length), '類']]} />
   <div>
     {meta.total === 0 ? (

@@ -23,7 +23,7 @@ html.gd .sh-hero-bg { top: -56px; }   /* 天空從頁首後面就開始 */
 html.gd-hero .sh-hero { background: none; min-height: calc(var(--gd-wide) * var(--gd-c)); }
 html.gd-hero .sh-hero-bg { overflow-x: clip; overflow-y: visible; }
 html.gd-hero .sh-hero-text { max-width: none; }
-html.gd-hero .sh-desc { max-width: 590px; text-wrap: balance; }
+html.gd-hero .sh-desc { max-width: 590px; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }   /* 只折在標點和空格, 不把一個詞切成兩半; 一段自己就比一行長的才從中間折 */
 html.gd-w-venus .sh-desc { color: #dde3f4; }   /* 後面是亮的雲 */
 html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼著標題區的頁: 讓開垂下來的那 8 格 */
 .gd-air, .gd-hero :is(.gd-land, .gd-far) { left: 50%; bottom: calc(-8 * var(--gd-c)); width: calc(640 * var(--gd-c)); height: calc(116 * var(--gd-c));

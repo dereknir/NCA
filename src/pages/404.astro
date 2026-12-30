@@ -29,6 +29,7 @@ import PageHero from '../components/PageHero.astro';
     @media (prefers-reduced-motion: no-preference) { .nf-orb { animation: nf-orb-out linear both; animation-timeline: scroll(root); animation-range: 0 300px; } }
   }
   @keyframes nf-orb-out { to { transform: translateY(60px) scale(.7); opacity: .2; } }
+  :global(.sh-desc) { word-break: keep-all; }   /* 只折在標點和空格, 跟有地面的頁一樣 (ground.css) */
   .nf { padding: 8px 0 64px; }
   .nf-err { font: 12px/24px var(--sh-px, monospace); color: rgb(var(--sh-accent)); margin: 0 0 32px; overflow-wrap: anywhere; }
   .nf-err b { color: var(--sh-ink); font-weight: normal; }
