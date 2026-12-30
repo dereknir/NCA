@@ -251,6 +251,22 @@ test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不�
   await expect(menu(page)).toHaveClass(/\bon\b/);
 });
 
+test('手機: 下一場離第一站遠一點, 比離自己上面那行遠; 兩行都不碰角落, 名稱折成兩行也一樣', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '電腦的兩行字在太陽和彗星旁邊');
+  for (const n of ['下一場, 公演', '名稱很長很長的一場公演, 一行放不下要折成兩行的那一種']) {
+    await openOn(page, DAY, [{ d: '2024-05-01', n: '五月的公演', s: '甲館' }, { d: '2028-05-04', n, s: '乙館' }]);
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const seen = () => page.evaluate(() => {
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), next = box('.uv-comet > a'), ago = box('.uv-flare > span');
+        return { below: box('.uv-at > span').top - next.bottom, above: next.top - ago.bottom, corner: ago.top - box('.sh-corner-home').bottom };
+      });
+      await expect.poll(async () => { const { below, above } = await seen(); return below > above && below >= 24; }, { message: `${width} ${n}` }).toBe(true);
+      expect((await seen()).corner, `${width} ${n}: 最上面那行離左上角的窗`).toBeGreaterThanOrEqual(0);
+    }
+  }
+});
+
 test('手機: 太陽邊的火圈點得到, 點最上面的空白會關掉選單', async ({ page, isMobile }) => {
   test.skip(!isMobile, '手機的排法');
   await openOn(page, DAY, EVENTS);

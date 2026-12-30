@@ -250,12 +250,12 @@
 
   // 兩行字。直的排法放不下一行就往左讓出位置、往上長, 日珥那行疊在彗星上面
   function placeSigns() {
-    const mid = Math.round(W * .5 - 60);
+    const mid = Math.round(W * .5 - 60), foot = W < 600 ? 128 : 148;   // 手機離第一站遠一點, 才不像年表底下的說明
     if (comet) {
       const put = left => box(comet, { left: `${left}px`, maxWidth: `${W - left - 8}px` });
       put(sp ? mid : Math.round(W * .46));
       if (sp && comet.offsetHeight > 16) put(32);
-      comet.style.top = sp ? `${148 - comet.offsetHeight}px` : px(V * .15);
+      comet.style.top = sp ? `${foot - comet.offsetHeight}px` : px(V * .15);
     }
     if (!flare) return;
     const name = sp ? 'flare-sp' : 'flare', [ox, oy] = ART.flare[name], [, , w, h] = ART.at[name], x = Math.round(center[0]) + ox * C, y = Math.round(center[1]) + oy * C;
@@ -264,7 +264,7 @@
     const beside = !sp || W >= 600, left = beside ? x + w * C + 8 : comet ? Math.min(mid, comet.offsetLeft) : mid;
     box(text, { left: `${left}px`, maxWidth: `${sp ? W - left - 12 : Math.min(300, comet ? comet.offsetLeft - 20 - left : 300)}px` });
     if (sp && !beside && text.offsetHeight > 16) box(text, { left: '32px', maxWidth: `${W - 44}px` });
-    let bottom = beside ? y + (sp ? h : 7) * C : Math.min(112, comet ? comet.offsetTop - 20 : 148);
+    let bottom = beside ? y + (sp ? h : 7) * C : Math.min(foot - 36, comet ? comet.offsetTop - 20 : foot);
     // 橫的排法: 碰到星球或名字就移到它們上面
     const long = text.offsetWidth, high = text.offsetHeight;
     const over = ([tx, ty, tw, th]) => tx - tw < left + long + 4 && tx + tw > left - 4 && ty - th < bottom + 2 && ty + th > bottom - high - 2;
