@@ -245,6 +245,8 @@ DATA.forEach(i => {
   if (td) i._t = td.text;
   const start = ev?.event_date || st?.[0] || td?.start, end = ev?.event_date ? null : st?.at(-1) || td?.end;
   if (start) { i._k = start; i._d = span(start, end); }
+  // 還沒定哪一天的: 行事曆只能放在第一天, 名稱後面接著公告的寫法
+  if (ev && !ev.event_date && ev.date_text) i._cal = `${i._t} ${ev.date_text}`;
 });
 DATA.sort((a, b) => b._k.localeCompare(a._k));   // 新到舊
 let q = new URLSearchParams(location.search).get('q') || '';
@@ -265,7 +267,7 @@ function renderNext() {
   // 巡演看還沒到的那一站 (不是只看第一站); 售票資料裡有、官方消息還沒有的場次也算
   const next = ds => ds.filter(d => d >= TODAY).sort()[0];
   const fut = [
-    ...DATA.filter(i => i.class === 'LIVE').map(i => ({ k: next(STOPS[i.url] || [i._k]), name: i._t, title: i.title, url: i.url })),
+    ...DATA.filter(i => i.class === 'LIVE').map(i => ({ k: next(STOPS[i.url] || [i._k]), name: i._t, title: i._cal || i.title, url: i.url })),
     ...PLANNED.filter(t => !t.news_url).map(t => ({ k: next(t.stops.map(s => s.date)), name: t.name, title: t.name, url: t.stops[0].url })),
   ].filter(x => x.k).sort((a, b) => a.k.localeCompare(b.k));
   if (!fut.length) return;
@@ -313,7 +315,7 @@ function render() {
     const sv = SLOOK[i.url];
     const sbadge = sv ? `<span class="sbadge" title="${esc(sv.name)}">回訪 ${sv.n}/${sv.total}</span>` : '';
     const ics = i._k > TODAY
-      ? `<button class="ics" data-k="${i._k}" data-t="${esc(i.title)}" data-u="${esc(i.url)}" aria-label="加入行事曆" title="加入行事曆"><img src="/icons/px/calendar.svg" width="16" height="16" alt=""></button>` : '';
+      ? `<button class="ics" data-k="${i._k}" data-t="${esc(i._cal || i.title)}" data-u="${esc(i.url)}" aria-label="加入行事曆" title="加入行事曆"><img src="/icons/px/calendar.svg" width="16" height="16" alt=""></button>` : '';
     el.innerHTML = `<div class="d">${esc(i._d)}</div>
       <div class="t"><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i._t)}</a>${badge}${sbadge}${ics}</div>`;
     yearWrap.appendChild(el);

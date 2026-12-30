@@ -55,3 +55,21 @@ test('只公告日期範圍的場次不算進宇宙選單的「N 年前的今天
   await expect(page.locator('.uv-comet')).toBeVisible();
   await expect(page.locator('.uv-flare')).toHaveCount(0);
 });
+
+test('還沒定哪一天的場次加進行事曆: 放在第一天, 名稱帶著公告的寫法, 年表和宇宙選單一樣', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '跟寬度無關, 桌機跑一次');
+  const open = pool.filter((e) => e.t);
+  test.skip(!open.length, '資料裡沒有只公告日期範圍的場次');
+  const summary = async (click: () => Promise<void>) => {
+    const [file] = await Promise.all([page.waitForEvent('download'), click()]);
+    return readFileSync((await file.path())!, 'utf8').match(/^SUMMARY:(.*)$/m)![1].trim();
+  };
+  for (const e of open) {
+    await openAt(page, new Date(Date.parse(e.d) - 864e5).toISOString().slice(0, 10), '/live/timeline/');
+    const mark = `${e.n} ${e.t}`.replace(/[,;\\]/g, ' ');
+    expect(await summary(() => page.locator('#next .ics').click())).toContain(mark);
+    expect(await summary(() => page.locator(`#tl .item:has(a[href="${(e as { u?: string }).u}"]) .ics`).click())).toContain(mark);
+    await page.locator('.sh-corner-uni').click();
+    expect(await summary(() => page.locator('.uv-cal').click())).toBe(mark);
+  }
+});

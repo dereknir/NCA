@@ -152,10 +152,10 @@
     if (state !== 'shut') layout();
   }
 
-  // 內容跟年表頁的「加入行事曆」同一種寫法 (live/timeline.template.html 的 icsFor), 多一行場地
+  // 內容跟年表頁的「加入行事曆」同一種寫法 (live/timeline.template.html 的 icsFor), 多一行場地。還沒定哪一天的 (t) 放在第一天, 名稱後面接著公告的寫法
   function calendar(e) {
     const day = e.d.replace(/-/g, ''), plain = s => s.replace(/[,;\\]/g, ' ');
-    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//timeline//JA', 'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${day}`, `SUMMARY:${plain(e.n)}`,
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//timeline//JA', 'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${day}`, `SUMMARY:${plain(e.t ? `${e.n} ${e.t}` : e.n)}`,
       ...(e.s ? [`LOCATION:${plain(e.s)}`] : []), ...(e.u ? [`URL:${e.u}`] : []), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const a = make('a'); a.download = `nishina-${day}.ics`; a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }));
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
