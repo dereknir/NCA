@@ -391,6 +391,13 @@ test('沒有 JS: 右上角連到 /galaxy/, 那裡列出每一頁', async ({ brow
 });
 
 /* ---------- 排版 ---------- */
+test('軌道的畫布不自成一層: 不然疊在上面的船, 在 WebKit 放大的時候會糊', async ({ page }) => {
+  await page.goto('/extras/');
+  await uni(page).click();
+  await opened(page);
+  expect(await page.locator('.uv-map > canvas').evaluate((e) => (e as HTMLCanvasElement).getContext('2d')!.getContextAttributes().willReadFrequently)).toBe(true);
+});
+
 // 放大到 300%、400% 的視窗, 橫放的小手機: 直的一排放不下, 改成往下捲
 for (const [w, h, scrolls] of [[427, 240, true], [320, 256, true], [568, 320, true], [599, 400, false]] as const) test(`矮視窗 ${w}×${h}: 名字互不相疊, ${scrolls ? '往下捲每一站都點得到' : '不用捲'}`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h });

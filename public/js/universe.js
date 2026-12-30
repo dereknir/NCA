@@ -271,8 +271,9 @@
   }
 
   /* ---------- 軌道、彗星的尾巴、航線 ---------- */
+  // willReadFrequently: 畫布留在一般的記憶體, 不自成一層。自成一層的話, 疊在它上面的小船也要另外一層, WebKit 放大的時候拿原本大小的圖去拉, 船和航線就糊了
   function draw() {
-    const g = orbits.getContext('2d'), dot = (x, y, n = 1) => g.fillRect(Math.round(x / C), Math.round(y / C), n, n);
+    const g = orbits.getContext('2d', { willReadFrequently: true }), dot = (x, y, n = 1) => g.fillRect(Math.round(x / C), Math.round(y / C), n, n);
     g.clearRect(0, 0, orbits.width, orbits.height);
     if (!sp) for (const b of STATIONS) {
       if (b.satellite) continue;
