@@ -353,6 +353,46 @@ test('開船來的: 降落完停在平常的地方; 打開選單先離地再出�
   await expect.poll(() => hull.boundingBox(), { timeout: T }).toEqual(parked);
   await expect(html(page)).not.toHaveClass(/universe-on/);
 });
+test('手機的 Live 頁: 飛過來、打開和關掉選單, 船都不從看得見的雷達後面穿過去; 停好以後雷達才淡入', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '電腦的雷達在桅杆上, 船碰不到');
+  await page.addInitScript(() => {
+    if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; sessionStorage.setItem('gd-land', '/live/'); }
+    const log: { fade?: number; meet?: boolean; seen?: number }[] = (window as any).__radar = [];
+    document.addEventListener('transitionrun', e => { if ((e.target as Element).matches('.lr') && e.propertyName === 'opacity') log.push({ fade: document.querySelector('.gd-burn') ? 0 : 1 }); });   // 1: 船停好以後淡入
+    const look = () => {
+      const radar = document.querySelector('.lr'), hull = document.querySelector('.gd-hull');
+      if (radar && hull) {
+        const a = radar.getBoundingClientRect(), b = hull.getBoundingClientRect(), shown = getComputedStyle(hull).visibility !== 'hidden';
+        log.push({ meet: shown && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, seen: +getComputedStyle(radar).opacity });
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.goto('/live/');
+  await expect(html(page)).toHaveClass(/gd-in/);
+  await settled(page);
+  const take = () => page.evaluate(() => (window as any).__radar.splice(0) as { fade?: number; meet?: boolean; seen?: number }[]);
+  const radar = page.locator('.lr'), ship = page.locator('.gd-ship');
+  const passed = (log: Awaited<ReturnType<typeof take>>, way: string) => {
+    expect(log.some(f => f.meet), `${way}: 船有經過雷達的位置`).toBe(true);
+    expect(log.filter(f => f.meet && f.seen).length, `${way}: 船碰到看得見的雷達的格`).toBe(0);
+  };
+  const faded = (log: Awaited<ReturnType<typeof take>>, way: string) => {
+    expect(log.some(f => f.fade === 1), `${way}: 船停好以後雷達淡入`).toBe(true);
+  };
+  await expect(radar).toHaveCSS('opacity', '1');
+  let log = await take();
+  passed(log, '飛過來'); faded(log, '飛過來');
+  await openMenu(page);
+  await expect(ship).toHaveClass(/gd-off/);
+  passed(await take(), '打開選單');
+  await uni(page).click();
+  await expect(ship).not.toHaveClass(/gd-(off|burn)/);
+  await expect(radar).toHaveCSS('opacity', '1');
+  log = await take();
+  passed(log, '關掉選單'); faded(log, '關掉選單');
+});
 test('帶著東西來的: 打開選單地面往下沉, 關掉升回來; 選一站再按上一頁, 東西還在', async ({ page, isMobile }) => {
   test.slow();
   await openRoom(page);

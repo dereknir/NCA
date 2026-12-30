@@ -158,12 +158,15 @@ html.gd.gd-by-room.universe-on .sh-hero-inner { opacity: 0; }
 }
 /* 手機的雷達在標題下面, 不在桅杆上: 跟著內容走 */
 @media (max-width: 760px) {
-  html.gd-fly .lr { animation-delay: .95s !important; }      /* 船先從旁邊落下來, 雷達再出現 */
   html.gd-carry .lr { visibility: hidden; }
   html.gd-show .lr { animation: gd-in .36s steps(5) both; }
   html.gd-leave .lr { opacity: 0; transition: opacity .14s steps(3); }
   html.gd-by-room.universe-on .lr { transform: none; opacity: 0; }
   @media (prefers-reduced-motion: no-preference) { html.gd-by-room:not(.universe-on, .gd-leave) .lr { transition: opacity .16s .37s steps(3); } }
+  /* 停著船的: 船起飛、降落都從雷達後面經過。船還沒停好 (火還在噴) 就先收著, 停好了才出現 */
+  html.gd-fly .lr { animation: none !important; }
+  html:not(.gd-by-room, .gd-leave) .lr { transition: opacity .16s steps(3); }
+  html.gd-fly:not(.gd-down) .lr, .sh-hero:has(.gd-burn) .lr { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gd-shade, html.gd-by-room :is(.gd-sky, .gd-land, .gd-far, .gd-air, .gd-mast, .lr, .gd-thing, .gd-front > .gd-prop) { transition: none; }
