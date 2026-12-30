@@ -32,7 +32,7 @@ const fullSongs = (fullLive.songs as FLSong[]).filter(s => summary(s).complete);
 ---
 
 <BaseLayout title="にしな 演出資料" description="にしな 公演史・出演足跡・年表" width="wide">
-  <PageHero slot="hero" planet="mars" title="Live 演出" cmd="ls" orb={false}
+  <PageHero slot="hero" planet="mars" title="Live 演出" cmd="ls"
     desc="にしな 的公演史、出演足跡與年表。"
     chips={[[String(total), '條 news', '/live/timeline/'], [String(oneman), '場個人公演', '/live/concerts/'], [String(app), '場音樂祭出演', '/live/footprint/']]}>
     {next && (

@@ -1223,7 +1223,7 @@ test('兩欄: 標題區只有提示列一行, 頁名留給讀螢幕的人、同�
   const dock = page.locator('.sh-hd .sh-dock');
   await expect(dock).toHaveText('／ 小物ガチャ');
   await expect(dock).toHaveCSS('opacity', '1');
-  await expect(hero.locator('.sh-orb')).toBeHidden();
+  await expect(hero.locator('.sh-orb')).toHaveCount(0);
 });
 
 test('兩欄: 收藏冊夠寬就把歌排成兩排, 不夠寬一排; 縮圖一樣大', async ({ page }, info) => {
@@ -1305,7 +1305,7 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
     await page.setViewportSize({ width, height });
     await page.goto(PAGE);
     await loaded(page);
-    await expect(page.locator('.sh-hero .sh-orb')).toBeHidden();
+    await expect(page.locator('.sh-hero .sh-orb')).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1, name: '小物ガチャ' })).toHaveCount(1);
     const m = await page.evaluate(() => {
       const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();

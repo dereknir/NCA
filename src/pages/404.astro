@@ -10,7 +10,9 @@ import PageHero from '../components/PageHero.astro';
 <BaseLayout title="迷航了" description="找不到這一頁" width="wide">
   <PageHero slot="hero" planet="mercury" path="~/void" cmd="cd" title="404 迷航了"
             desc="這個座標沒有星球。可能是網址打錯, 或那一頁已經搬家了。"
-            actions={[{ label: '回首頁', href: '/', primary: true }, { label: '歌曲列表', href: '/translations' }]} />
+            actions={[{ label: '回首頁', href: '/', primary: true }, { label: '歌曲列表', href: '/translations' }]}>
+    <canvas slot="aside" class="nf-orb" width="48" height="48" aria-hidden="true"></canvas>
+  </PageHero>
   <div class="nf">
     <p class="nf-err"><span>bash: cd: <b id="nfPath">/</b>: No such file or directory</span></p>
     <h2 class="nf-h">你要找的可能是</h2>
@@ -20,6 +22,13 @@ import PageHero from '../components/PageHero.astro';
 </BaseLayout>
 
 <style>
+  .nf-orb { position: absolute; right: max(24px, calc((100vw - 1072px) / 2 + 24px)); top: 50%; translate: 0 -50%;
+    width: 192px; height: 192px; image-rendering: pixelated; filter: drop-shadow(0 0 40px rgb(var(--sh-accent) / .35)); pointer-events: none; }
+  @media (max-width: 760px) { .nf-orb { width: 72px; height: 72px; top: 20px; translate: 0 0; right: 16px; } }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) { .nf-orb { animation: nf-orb-out linear both; animation-timeline: scroll(root); animation-range: 0 300px; } }
+  }
+  @keyframes nf-orb-out { to { transform: translateY(60px) scale(.7); opacity: .2; } }
   .nf { padding: 8px 0 64px; }
   .nf-err { font: 12px/24px var(--sh-px, monospace); color: rgb(var(--sh-accent)); margin: 0 0 32px; overflow-wrap: anywhere; }
   .nf-err b { color: var(--sh-ink); font-weight: normal; }
@@ -86,4 +95,38 @@ import PageHero from '../components/PageHero.astro';
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     list.innerHTML = show.map(c => `<a href="${c.href}"><span${c.ja ? ' lang="ja"' : ''}>${esc(c.k)}</span><span>${esc(c.t)}</span></a>`).join('');
   })();
+</script>
+
+<script>
+  // 找不到的那顆星球: 48×48 的岩石行星, 四階 Bayer 抖色, 慢慢轉 (顏色是標題區的 data-palette)
+  const c = document.querySelector<HTMLCanvasElement>('.nf-orb')!, g = c.getContext('2d')!, N = 48, R = 20;
+  const pal: number[][] = JSON.parse(c.closest<HTMLElement>('[data-palette]')!.dataset.palette!);
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const hash = (x: number, y: number) => { let h = (x * 374761393 + y * 668265263) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const noise = (x: number, y: number) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), d = hash(xi, yi + 1), e = hash(xi + 1, yi + 1);
+    return a + (b - a) * u + (d - a) * v + (a - b - d + e) * u * v;
+  };
+  const img = g.createImageData(N, N);
+  function draw(t: number) {
+    const rot = t / 7000;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = (x - 24 + .5) / R, dy = (y - 24 + .5) / R, d = dx * dx + dy * dy;
+      if (d > 1) continue;
+      const z = Math.sqrt(1 - d), lon = Math.atan2(dx, z) + rot, lat = Math.asin(dy);
+      const tex = noise(lon * 5, lat * 5) * .5 - .25 - (noise(lon * 11 + 3, lat * 11) > .78 ? .35 : 0);
+      const v = Math.max(0, -.5 * dx - .45 * dy + .75 * z) * 1.05 + tex * .35 + BAYER[(y % 4) * 4 + x % 4] / 16 * .28 - .14;
+      img.data.set([...pal[v > .85 ? 0 : v > .6 ? 1 : v > .38 ? 2 : v > .18 ? 3 : 4], 255], (y * N + x) * 4);
+    }
+    g.putImageData(img, 0, 0);
+  }
+  draw(0);
+  // 一秒 15 格; 捲出畫面就停 (切到別的分頁瀏覽器自己會停), 不要動畫的人看定格的
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let raf = 0, last = 0;
+    const turn = (t: number) => { raf = requestAnimationFrame(turn); if (t - last >= 1000 / 15) { last = t; draw(t); } };
+    new IntersectionObserver(([e]) => { cancelAnimationFrame(raf); if (e.isIntersecting) raf = requestAnimationFrame(turn); }).observe(c);
+  }
 </script>

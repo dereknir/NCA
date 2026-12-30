@@ -1,6 +1,6 @@
 /* site-shell.js — 全站外殼的行為 (樣式在 /css/site-shell.css)
    - 頁首: Astro 頁由 BaseLayout 直接輸出; 靜態頁放一個空的 <header data-sh-header>, 這裡依 /site-index.json 補上
-   - hero: 星空 + 右側像素行星 (data-planet), 歌曲頁改畫封面馬賽克 (data-cover)
+   - hero: 星空 (data-planet 的顏色), 歌曲頁改畫封面馬賽克 (data-cover)
    - 指令列: 按 / 叫出, 搜歌名 / 頁面 / 指令
    - 單鍵換頁: 選單上的 [T] [K] …, 輸入框裡、按著修飾鍵、或有 overlay 開著時不觸發
    - 按 ? (或頁尾狀態列的 ?): 鍵盤快捷鍵說明, 從選單設定自己長出來, 不用另外維護
@@ -194,63 +194,6 @@
     const im = new Image();
     im.onload = () => c.getContext('2d').drawImage(im, 0, 0, 24, 24);
     im.src = src;
-  }
-
-  // 48×48 像素行星: 四階 Bayer 抖色 + 依類型的紋理 (氣態帶 / 岩石坑 / 海陸 / 土星環 / 小行星帶)
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const vnoise = (x, y) => {
-    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
-    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-  };
-  function orb(hero, planet) {
-    const c = document.createElement('canvas');
-    c.className = 'sh-orb';
-    c.setAttribute('aria-hidden', 'true');
-    hero.append(c);
-    const N = c.width = c.height = 48, g = c.getContext('2d'), pal = planet.palette, kind = planet.kind;
-    const ring = kind === 'ring', R = ring ? 15 : 20, img = g.createImageData(N, N);
-    const put = (x, y, col) => { const i = (y * N + x) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255; };
-    const rocks = [[14, 30, 7], [31, 17, 9], [36, 34, 5], [22, 12, 4]];
-    loop(c, t => {
-      img.data.fill(0);
-      const rot = t / 7000;
-      if (kind === 'belt') {
-        for (const [cx, cy, rr] of rocks) for (let y = cy - rr; y <= cy + rr; y++) for (let x = cx - rr; x <= cx + rr; x++) {
-          const dx = (x - cx) / rr, dy = (y - cy) / rr, wob = .75 + .3 * vnoise(Math.atan2(dy, dx) * 2 + cx, cy);
-          if (dx * dx + dy * dy > wob * wob || x < 0 || y < 0 || x >= N || y >= N) continue;
-          const lit = .6 - .5 * dx - .4 * dy + vnoise(x * .5 + rot * 6, y * .5) * .4 + BAYER[(y % 4) * 4 + x % 4] / 40;
-          put(x, y, pal[Math.max(0, Math.min(4, 4 - Math.floor(lit * 3.2)))]);
-        }
-        g.putImageData(img, 0, 0);
-        return;
-      }
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        const dx = (x - 24 + .5) / R, dy = (y - 24 + .5) / R, d = dx * dx + dy * dy;
-        if (d > 1) continue;
-        const z = Math.sqrt(1 - d), lon = Math.atan2(dx, z) + rot, lat = Math.asin(dy);
-        let lit = Math.max(0, -.5 * dx - .45 * dy + .75 * z);
-        let tex = 0, land = false;
-        if (kind === 'gas' || ring) tex = Math.sin(lat * 9 + vnoise(lon * 2, lat * 3) * 2) * .5 + vnoise(lon * 4, lat * 12) * .3 - .15;
-        else if (kind === 'wet') { const n = vnoise(lon * 2.6 + 9, lat * 3) * .7 + vnoise(lon * 6, lat * 6) * .3; land = n > .55; tex = land ? .1 : -.05; }
-        else if (kind === 'star') tex = vnoise(lon * 5, lat * 5 + rot * 4) * .4;
-        else tex = vnoise(lon * 5, lat * 5) * .5 - .25 - (vnoise(lon * 11 + 3, lat * 11) > .78 ? .35 : 0);
-        if (kind === 'star') lit = .55 + z * .5;
-        const v = lit * 1.05 + tex * .35 + BAYER[(y % 4) * 4 + x % 4] / 16 * .28 - .14;
-        let i = v > .85 ? 0 : v > .6 ? 1 : v > .38 ? 2 : v > .18 ? 3 : 4;
-        if (kind === 'wet') i = land ? (v > .5 ? 2 : 3) : (v > .62 ? 0 : v > .3 ? 1 : 4);
-        put(x, y, pal[i]);
-      }
-      if (ring) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        const dx = (x - 24 + .5), dy = (y - 24 + .5) * 3.2 + dx * .35, e = Math.sqrt(dx * dx + dy * dy);
-        if (e < 18 || e > 23.5 || (e > 20.2 && e < 20.9)) continue;
-        const front = dy > 0 || Math.hypot((x - 24 + .5) / R, (y - 24 + .5) / R) > 1;
-        if (front) put(x, y, pal[(BAYER[(y % 4) * 4 + x % 4] > 8 ? 1 : 2) + (e > 21.5 ? 1 : 0)]);
-      }
-      g.putImageData(img, 0, 0);
-    }, 15);
   }
 
   /* ---------- 用到才載的樣式和程式 (N247i、宇宙選單) ---------- */
@@ -670,7 +613,7 @@
 
     const cur = idx && currentItem(idx);
     const pkey = hero?.dataset.planet || cur?.planet;
-    const planet = hero?.dataset.palette ? { palette: JSON.parse(hero.dataset.palette), kind: hero.dataset.kind }
+    const planet = hero?.dataset.palette ? { palette: JSON.parse(hero.dataset.palette) }
       : idx && pkey ? idx.planets[pkey] : null;
     if (planet) document.documentElement.style.setProperty('--sh-accent', planet.palette[0].join(' '));
 
@@ -685,8 +628,6 @@
       if (hero.dataset.cover) mosaic(bg, hero.dataset.cover);
       else starfield(bg, pkey ? pkey.length * 7.3 : 3);
     }
-    // 行星不跟星空綁在一起: 靜態頁的配色要靠選單資料, 資料 8 秒後才到的話星空已經畫了, 行星這時候補
-    if (hero && planet && !hero.dataset.cover && hero.dataset.orb !== 'off' && !hero.querySelector('.sh-orb')) orb(hero, planet);
     if (idx) { buildCli(idx); buildHelp(idx); }   // ClientRouter 換頁會換掉 body, 指令列、說明要重建 (自己防重複)
     if (idx && !window.__shellKeys) {
       window.__shellKeys = true;

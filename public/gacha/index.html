@@ -205,7 +205,6 @@ addEventListener('hashchange', takeArrived);
   .sh-hero--line .sh-hero-text{display:flex;align-items:center;gap:24px;height:100%;max-width:none}
   .sh-hero--line .sh-prompt{flex:0 1 auto;min-width:0;margin-right:auto;padding-right:0}
   .sh-hero--line .sh-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;view-transition-name:none}
-  .sh-hero--line .sh-orb{display:none}
   /* 頁名平常是往下捲才出現在頁首; 標題區沒有看得見的頁名, 所以一直顯示 (860px 以下頁首放不下, 站殼不顯示) */
   .sh-hd .sh-dock{animation:none;opacity:1}
   /* 手機: 提示列一行; 頁面最下面多留一段, 捲到底時左下的浮動鈕不壓到收藏冊 */
@@ -267,7 +266,7 @@ addEventListener('hashchange', takeArrived);
 <script>document.documentElement.classList.add('gd-measure');</script>
 <!-- ground:scene -->
 <header class="sh-hd" data-sh-header></header>
-<div role="region" class="sh-hero sh-hero--tool sh-hero--line" data-sh-hero data-planet="jupiter" data-orb="off" aria-labelledby="sh-title">
+<div role="region" class="sh-hero sh-hero--tool sh-hero--line" data-sh-hero data-planet="jupiter" aria-labelledby="sh-title">
   <div class="sh-hero-bg" aria-hidden="true"></div>
   <div class="sh-wrap sh-hero-inner">
     <div class="sh-hero-text">

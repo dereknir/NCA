@@ -108,7 +108,7 @@ export async function compose(buf, texts, { palette = true } = {}) {
   return sharp(flat).resize(W * SCALE, H * SCALE, { kernel: 'nearest' }).png({ palette }).toBuffer();
 }
 
-// 48×48 像素行星, 跟 public/js/site-shell.js 的 orb() 同一套 (定格在 rot=0)
+// 48×48 像素行星, 定格; 找不到頁面時會轉的那顆在 src/pages/404.astro
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const vnoise = (x, y) => {

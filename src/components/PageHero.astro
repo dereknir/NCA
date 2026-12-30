@@ -1,23 +1,19 @@
 ---
 /**
- * PageHero — 全站統一的頁頂 (樣式 /css/site-shell.css, 星空 / 行星由 /js/site-shell.js 畫)
+ * PageHero — 全站統一的頁頂 (樣式 /css/site-shell.css, 星空由 /js/site-shell.js 畫)
  *
- * 骨架固定: shell 提示 (路徑) / 標題 / 一句說明 / 一行資訊 / 動作 / 右側像素行星。
+ * 骨架固定: shell 提示 (路徑) / 標題 / 一句說明 / 一行資訊 / 動作。右邊要放東西 (Live 頁的雷達、找不到頁面時的行星) 用 slot="aside"。
  * 提示列的路徑就是麵包屑: 有對應頁面的那一段可以點 (~ 是首頁), 這一頁自己、星球名不能點; 所以動作那排不放「‹ 列表」這種回上一層的。
  * 資訊 (chips) 不加框, 排成一行淡色字, 才看得出跟按鈕不一樣; 動作那排只放要去別頁的, 主按鈕永遠排第一個。
  * 用法: <PageHero slot="hero" planet="earth" title="日文歌翻譯" desc="…" chips={[['51/51', '已翻譯']]} />
  * variant: page (預設) / tool (收成一條, 工具頁) / song (封面 + 資訊, 背景是封面馬賽克)
- * compact: 內容才是主角的頁 (完整 Live 播放) 標題區壓矮, 一打開就看得到內容; 其他頁保留大的星空跟行星
- * line: 再收成一行, 只剩提示列、資訊和動作, 沒有行星 (播放頁: 歌名在舞台上, 樣式在 HallStage.astro)。標題和說明還在, 給讀螢幕的人。
+ * line: 再收成一行, 只剩提示列、資訊和動作 (播放頁: 歌名在舞台上, 樣式在 HallStage.astro)。標題和說明還在, 給讀螢幕的人。
  * 標題區的寬度每一頁都跟頁首一樣 (樣式固定), width 只有播放器頁的 stage 有作用 (頁首跟著變寬)。
- * orb={false} 不畫行星, 改用 slot="aside" 放自己的東西 (Live 頁的雷達)。
- * 站在星球上的頁 (src/data/ground.json) 背景是那顆星球的地面, 天上的東西畫在風景裡, 也不畫行星。
+ * 站在星球上的頁 (src/data/ground.json) 背景是那顆星球的地面。
  */
 import { PLANETS, NAV_GROUPS } from '../config';
 import { coverAt } from '../lib/covers';
 import PageGround from './PageGround.astro';
-import ground from '../data/ground.json';
-import { groundOf } from '../lib/ground.mjs';
 
 interface Props {
   planet: keyof typeof PLANETS | string;
@@ -33,21 +29,18 @@ interface Props {
   cover?: string;
   coverAlt?: string;
   coverTransition?: string;            // 跟列表頁縮圖同名, 換頁時封面接續
-  orb?: boolean;
-  compact?: boolean;
   line?: boolean;
   tags?: string[];                       // 一格一格的標籤 (例如作品的技術棧), 排在資訊那行下面
 }
 
 const {
   planet, title, titleLang, desc, cmd = 'cat README', chips = [], actions = [], tags = [],
-  variant = 'page', width = 'wide', cover, coverAlt = '', coverTransition, compact = false, line = false, orb = !line,
+  variant = 'page', width = 'wide', cover, coverAlt = '', coverTransition, line = false,
 } = Astro.props;
 const p = PLANETS[planet];
 const navPath = NAV_GROUPS.flatMap(g => g.items).find(it => it.planet === planet)?.path;
 const path = Astro.props.path ?? navPath ?? '~';
 const isSong = variant === 'song';
-const standing = groundOf(ground, Astro.url.pathname)?.layout === 'hero';
 
 // 路徑一段一段: 選單裡有這個路徑的就連過去; 手機只留最後兩段, 前面收成「…/」
 // 一項有兩個清單頁的 (完整 Live 的另一邊是留席, site-nav.json 的 also): 在哪一個底下就連回哪一個
@@ -63,14 +56,12 @@ const acts = actions.toSorted((a, b) => Number(!!b.primary) - Number(!!a.primary
 ---
 
 <section
-  class={`sh-hero sh-hero--${variant}${compact ? ' sh-hero--compact' : ''}${line ? ' sh-hero--line' : ''}`}
+  class={`sh-hero sh-hero--${variant}${line ? ' sh-hero--line' : ''}`}
   aria-labelledby={isSong ? 'songTitle' : 'sh-title'}
   data-sh-hero
   data-planet={planet}
-  data-kind={p?.kind}
   data-palette={p ? JSON.stringify(p.palette) : undefined}
   data-cover={isSong ? coverAt(cover, 80) : undefined}
-  data-orb={orb && !standing ? undefined : 'off'}
   data-title={title}
   style={p ? `--sh-accent:${p.palette[0].join(' ')}` : undefined}
 >

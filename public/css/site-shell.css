@@ -313,16 +313,16 @@ html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) .sh-hero-bg { background
 #gd-hand .held { display: block; max-width: none; transform-origin: 0 0; image-rendering: pixelated; }
 html.gd-leave :is(.sh-hd, .sh-corner, .sh-hero-text, .sh-hero--line, main:not(#app, #star-main), #star-main > :not([class*="gd-"]), #bookPanel, #status, #hint, footer, .sh-cli) { opacity: 0; transition: opacity .14s steps(3); pointer-events: none; }
 html.universe-on :is(#app, main:not(#star-main), #star-main > :not([class*="gd-"]), .sh-hero-text, .toc-btn) { opacity: 0; transition: opacity .18s; }
-html:is(.gd-leave, .universe-on) :is(.sh-hero-bg, .sh-title, .sh-orb, .sh-hd, .sh-corner) { view-transition-name: none !important; }
+html:is(.gd-leave, .universe-on) :is(.sh-hero-bg, .sh-title, .sh-hd, .sh-corner) { view-transition-name: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .sh-corner, .sh-corner ~ .sh-hd, .sh-corner ~ .sh-hd .sh-wrap, html.universe-on :is(#app, main, #star-main > *, .sh-hero-text, .toc-btn) { transition: none !important; }
   .sh-corner-uni i::before { animation: none; }
 }
 
 /* ---------- hero ----------
-   骨架固定: shell 提示 (路徑) / 標題 / 一句說明 / 數字 chip / 動作。右邊一顆像素行星。
+   骨架固定: shell 提示 (路徑) / 標題 / 一句說明 / 數字 chip / 動作。
    內容從上往下排, 上緣固定: 提示列、標題在每一頁都落在同一個高度, 說明多寡只影響下面 (切頁時標題不會跳)。
-   兩種高度: 一般 (上緣 64px, 標題 36px; 手機 72px / 24px) 跟矮版 (--compact / --slim, 上緣 28px, 標題 24px; 手機 20px / 24px)。
+   兩種高度: 一般 (上緣 64px, 標題 36px; 手機 72px / 24px) 跟矮版 (--slim, 上緣 28px, 標題 24px; 手機 20px / 24px)。
    標題字級只用 36 / 24 (12 格像素字的整數倍) */
 .sh-hero { position: relative; overflow: hidden; isolation: isolate; color: var(--sh-ink);
   display: flex; flex-direction: column;
@@ -384,43 +384,22 @@ a.sh-chip:hover { border-color: var(--sh-gold); }
 .sh-btn:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -6px; }
 .sh-btn--pri:focus-visible { outline-color: var(--sh-bg); }   /* 金框壓在亮藍底上只有 1.5:1, 主按鈕的焦點框改深色 (8:1) */
 .sh-btn:active { transform: translate(3px, 3px); filter: none; }
-.sh-orb { position: absolute; right: max(24px, calc((100vw - 1072px) / 2 + 24px)); top: 50%; translate: 0 -50%;
-  width: 192px; height: 192px; image-rendering: pixelated; filter: drop-shadow(0 0 40px rgb(var(--sh-accent) / .35));
-  view-transition-name: sh-orb; pointer-events: none; }
-.sh-hero--tool .sh-orb { width: 120px; height: 120px; }
-.sh-hero:has(.sh-wrap--stage) .sh-orb { right: max(24px, calc((100vw - 1328px) / 2 + 24px)); }   /* 播放器頁: 行星跟著 1280 寬的右緣 */
-/* 矮版: 內容才是主角的頁 (完整 Live 的播放頁), 標題區只留一小條 (路徑、標題、說明、按鈕都在, 字小一點、行星小一顆) */
-.sh-hero--compact { min-height: 0; }
-.sh-hero--compact .sh-hero-inner { padding-top: 28px; padding-bottom: 20px; }
-.sh-hero--compact .sh-title { font-size: 24px; margin: 14px 0 10px; }   /* 壓矮只縮外面的留白, 行與行之間照樣留呼吸 */
-.sh-hero--compact .sh-desc { font-size: 1rem; line-height: 1.75; }
-.sh-hero--compact .sh-hero-text { max-width: calc(100% - 140px); }   /* 小行星縮成 96px, 不用再讓出 220px */
-body:has(.sh-hero--compact) .sh-main { padding-top: 12px; }   /* 壓矮的標題區下面直接接內容, 不要再空一大段 */
-.sh-hero--compact .sh-desc { max-width: none; }   /* 副標放得下就一行, 不要在中間折 */
-.sh-hero--compact .sh-facts { margin-top: 18px; }
-.sh-hero--compact .sh-row { margin-top: 20px; }
 .sh-hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
-.sh-hero--compact .sh-orb { width: 96px; height: 96px; }
-/* 滿版工具頁 (星圖) 的矮版: 上緣、標題的位置跟 --compact 一樣 */
+/* 滿版工具頁 (星圖) 的矮版: 標題區只留一小條, 字小一點 */
 .sh-hero--slim { min-height: 0; }
 .sh-hero--slim .sh-hero-inner { padding-top: 28px; padding-bottom: 20px; }
 .sh-hero--slim .sh-title { font-size: 24px; margin: 14px 0 10px; }
-.sh-hero--slim .sh-orb { width: 96px; height: 96px; }
 @media (max-width: 760px) {
   .sh-hero, .sh-hero--tool { min-height: 0; }   /* 手機: 標題區多高由內容決定, 只有標題的頁下面不留一段空的 */
   .sh-hero-inner { flex: none; padding-top: 72px; }
   .sh-hero-text { max-width: none; }
-  .sh-orb { width: 72px; height: 72px; top: 20px; translate: 0 0; right: 16px; }
-  .sh-prompt { padding-right: 84px; }   /* 右上角的小行星: 路徑長的時候先換行, 不要壓到 */
+  .sh-prompt { padding-right: 84px; }   /* 路徑長的時候先換行, 右上角留空 */
   .sh-prompt .sh-far { display: none; }   /* 路徑只留最後兩段 */
   .sh-prompt .sh-more { display: inline; }
-  .sh-hero--tool .sh-orb { width: 64px; height: 64px; }
   .sh-title { font-size: 24px; }
   .sh-desc { font-size: 1rem; }
-  .sh-hero--compact .sh-hero-inner, .sh-hero--slim .sh-hero-inner { padding-top: 20px; padding-bottom: 16px; }
-  .sh-hero--compact .sh-hero-text { max-width: none; }
-  .sh-hero--compact .sh-orb, .sh-hero--slim .sh-orb { width: 48px; height: 48px; top: 14px; }
-  .sh-hero--compact .sh-prompt, .sh-hero--slim .sh-prompt { padding-right: 60px; }
+  .sh-hero--slim .sh-hero-inner { padding-top: 20px; padding-bottom: 16px; }
+  .sh-hero--slim .sh-prompt { padding-right: 60px; }
 }
 
 /* 歌曲內頁: 封面 + 資訊, 背景是封面縮成 24×24 的馬賽克 */
@@ -577,13 +556,11 @@ label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     .sh-hero-inner > * { animation: sh-lift linear both; animation-timeline: scroll(root); animation-range: 0 260px; }
-    .sh-orb { animation: sh-orb-out linear both; animation-timeline: scroll(root); animation-range: 0 300px; }
     .sh-dock { animation: sh-dock-in linear both; animation-timeline: scroll(root); animation-range: 180px 280px; }
     .sh-prog { animation: sh-grow linear both; animation-timeline: scroll(root); }
   }
 }
 @keyframes sh-lift { to { opacity: 0; transform: translateY(-28px); } }
-@keyframes sh-orb-out { to { transform: translateY(60px) scale(.7); opacity: .2; } }
 @keyframes sh-dock-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes sh-grow { to { transform: scaleX(1); } }
 @supports not (animation-timeline: scroll()) { .sh-dock { opacity: 1; } .sh-dock:empty { display: none; } }
@@ -593,7 +570,7 @@ label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
 /* 不要動畫的人: 換頁直接換, 不淡入淡出 */
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(sh-title), ::view-transition-group(sh-orb) {
+  ::view-transition-group(sh-title) {
     animation-duration: 420ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
 }
 @media (prefers-reduced-motion: reduce) { .sh-prompt .cmd::after { animation: none; } }
