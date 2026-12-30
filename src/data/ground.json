@@ -33,7 +33,7 @@
       { "img": "mars", "x": 44, "y": -15, "w": 112, "h": 112, "cut": 20 }
     ] },
     "station": { "air": false, "top": 27, "dust": [], "bodies": [
-      { "img": "earth", "x": -24, "y": -42, "w": 674, "h": 150, "cut": 46, "land": true }
+      { "img": "earth", "x": -24, "y": -42, "w": 674, "h": 158, "cut": 46, "land": true }
     ] },
     "triton": { "air": false, "top": 75, "dust": ["#a88d99", "#7a6b83", "#f4dcd4"], "bodies": [
       { "img": "neptune", "x": 50, "y": 2, "w": 100, "h": 100, "cut": 16, "narrow": { "x": 46, "y": 8 } },

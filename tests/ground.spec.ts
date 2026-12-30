@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
+import sharp from 'sharp';
 import { groundOf, groundParts, headHTML, roomCarry, rootAttrs } from '../src/lib/ground.mjs';
 import { putGround } from '../src/integrations/static-ground.mjs';
 import { hallRows } from '../src/lib/liveHall';
@@ -7,7 +8,7 @@ import { isMoved } from './moved';
 
 // 每一頁站在一顆星球上: 地面在 HTML 裡就有, 停著船; 從房間點東西來的換成那樣東西 (src/data/ground.json)。
 // 停好的樣子在這裡擋; 房間怎麼把目的地交過來 (sessionStorage 的 gd-via) 這裡直接填。
-const ground = JSON.parse(readFileSync('src/data/ground.json', 'utf8')) as { pages: Record<string, { world: string; thing?: { id: string } }>; things: Record<string, { name: string }> };
+const ground = JSON.parse(readFileSync('src/data/ground.json', 'utf8')) as { worlds: Record<string, any>; pages: Record<string, { world: string; thing?: { id: string } }>; things: Record<string, { name: string }> };
 const REAL: Record<string, string> = { '/translations/tags/*': '/translations/tags/city', '/live/full/*': '/live/full/nishina-1999' };
 const HELD = hallRows().partial.find(r => r.playable)?.href;   // 留席裡播得了的 (都湊齊了就沒有)
 if (HELD) REAL['/live/partial/*'] = HELD.replace(/\/$/, '');
@@ -249,6 +250,15 @@ test('湊齊的歌的留席舊網址只負責轉址: 沒有地面', async ({ isM
     expect(isMoved(file), file).toBe(true);
     expect(readFileSync(file, 'utf8'), file).not.toMatch(/ground\.(css|js)|class="gd-/);
   }
+});
+
+test('太空站後面的地球: 圖跟寫的一樣大, 弧線在圖裡面收完, 上緣沒有切平', async ({ isMobile }) => {
+  test.skip(isMobile, '不開頁面, 跑一次就好');
+  const { w, h } = ground.worlds.station.bodies.find((b: { img: string }) => b.img === 'earth');
+  const { data, info } = await sharp('public/img/ground/station/earth.webp').ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  expect([info.width, info.height]).toEqual([w, h]);
+  const lit = Array.from({ length: w }, (_, x) => data[x * 4 + 3]).filter(Boolean).length;
+  expect(lit, '第一列有顏色的格').toBe(0);
 });
 
 test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', async ({ isMobile }) => {
