@@ -246,6 +246,26 @@ test('扭蛋: 木星不碰到兩個角落, 兩張只抓一張; 船的腳踩在�
   expect(gap).toBeGreaterThanOrEqual(0);
 });
 
+test('扭蛋: 提示列的暗底只墊在字後面, 不把木星橫切成兩半; 手機整條都墊', async ({ page, isMobile }) => {
+  for (const [width, height] of isMobile ? [[390, 844], [360, 740]] : [[1728, 996], [1440, 789], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/gacha/');
+    const row = await page.evaluate(() => {
+      const line = document.querySelector('.sh-hero--line')!, prompt = line.querySelector('.sh-prompt')!, text = document.createRange();
+      text.selectNodeContents(prompt);
+      const alpha = (e: Element) => +(getComputedStyle(e).backgroundColor.match(/[\d.]+(?=\)$)/)?.[0] ?? 1);
+      const { borderImageSource, borderImageOutset } = getComputedStyle(prompt), box = prompt.getBoundingClientRect();
+      return { line: alpha(line), prompt: +(borderImageSource.match(/rgba\(10, 11, 20, ([\d.]+)\)/)?.[1] ?? 0), out: borderImageOutset, spare: box.width - text.getBoundingClientRect().width };
+    });
+    expect(row.line > 0, `${width} 整條的底`).toBe(isMobile);
+    if (!isMobile) {
+      expect(row.prompt, `${width} 字後面的底`).toBeGreaterThan(.8);
+      expect(row.spare, `${width} 比字寬多少`).toBeLessThanOrEqual(12);
+      expect(row.out, `${width} 左右各多墊一點`).toBe('0 12px');
+    }
+  }
+});
+
 /* ---------- 資料、圖、靜態頁 ---------- */
 test('靜態子站放進去的跟一般頁面同一支程式印的一樣', async ({ request, isMobile }) => {
   test.skip(isMobile, '只看 HTML, 跑一次就好');

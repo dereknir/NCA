@@ -243,7 +243,9 @@ addEventListener('hashchange', takeArrived);
   .gd-gacha.gd-measure .gd-sky{background-image:none}
   /* 頁面的東西站在風景前面: 舞台的面板拿掉, 次數列墊一塊底才看得清楚 */
   html.gd.gd-gacha .sh-hero-bg{top:0}   /* 這一頁的星星畫在風景那一層, 標題區的不用往上蓋到頁首 */
+  /* 提示列後面是木星: 電腦、平板只墊在那幾個字後面, 整條都墊的話會把木星切成兩半 (或切平它的頂端); 手機的字從左到右都是, 整條墊。左右多 12px 用 border-image 畫, 框的位置不變, 照樣跟面板的左緣切齊 */
   html.gd-gacha .sh-hero--line{background:rgb(10 11 20/.86)}
+  @media (min-width:761px){html.gd-gacha .sh-hero--line{background:none} .gd-gacha .sh-hero--line .sh-prompt{padding:8px 0;border-image:linear-gradient(rgb(10 11 20/.86) 0 0) fill 0/0/0 12px}}
   .gd-gacha #stagePanel{background:none;border-color:transparent;box-shadow:none}
   .gd-gacha #status{background:#0c1020;border:2px solid #2b385f;padding:8px 16px}
   /* 兩欄、機台 3 倍 (舞台內寬 464): 左右少留 8px 才排得成一行 */
