@@ -3,7 +3,7 @@
  *
  * 用法 (repo root):  node scripts/og-pages.mjs [歌曲 id …] [year-<年> …] [靜態頁名稱 (gacha …) …]
  *   → public/og/song/<id>.png   左上封面馬賽克 + 歌手 + 歌名 + 專輯 + 第一句歌詞 (日 / 中)
- *   → public/og/<page>.png      歌詞宇宙 / 星圖 / ガチャ / 索引, 右側畫該頁的像素行星 (ガチャ是扭蛋機台, scripts/og-assets/)
+ *   → public/og/<page>.png      歌詞宇宙 / 星圖 / ガチャ / 索引, 右側畫該頁的像素行星 (歌詞宇宙是月亮的圖, ガチャ是扭蛋機台)
  *   → public/og/year-<年>.png   年度回顧 (數字跟 /year/<年>/ 同一份資料算)
  *   → public/images/about/how-nca-works.png   運作方式頁: 標題 + 七個步驟的圖示
  *   → public/og/live-full/<id>.jpg  完整 Live: 底片條, 每一格是用到的一段現場畫面 (畫法在 og-live.mjs, 不是像素風)
@@ -135,13 +135,15 @@ async function assertLayout(id, texts, x0) {
 }
 
 // ---------- 靜態頁 ----------
-// planet: 框的顏色 (palette[1]) + 右側的行星; 有 art 的改貼那張像素圖, 不畫行星
+// planet: 框的顏色 (palette[1]) + 右側的行星, 跟那一頁在選單上的星球 (site-nav.json) 同一顆; 有 art 的改貼那張像素圖 (repo 裡的路徑), 不畫行星
 // ガチャ的機台: art/gacha/og_machine.aseprite 'machine' 圖層匯出;
 //   標題 24px 會壓到機台, 改用 10px 字 ×2
 const PAGES = {
-  'lyric-universe': { planet: 'venus', title: '歌詞宇宙', lines: [['用資料回答：', 'TC12'], ['她的歌詞世界是由什麼構成的。', 'TC12']], tag: 'IMAGERY・COLOR・WORDS' },
+  // 月亮用翻譯頁天上那一張: 看得出月海, 不是一顆灰色的球
+  'lyric-universe': { planet: 'moon', title: '歌詞宇宙', art: { file: 'public/img/ground/earth/moon.webp', x: 180, y: 10 },
+                      lines: [['用資料回答：', 'TC12'], ['她的歌詞世界是由什麼構成的。', 'TC12']], tag: 'IMAGERY・COLOR・WORDS' },
   'star-map': { planet: 'uranus', title: '歌詞星圖', lines: [['每一句歌詞都是一顆星', 'TC12'], ['意思相近的句子聚在一起', 'TC12']], tag: 'UMAP・LYRICS' },
-  'gacha': { planet: 'jupiter', title: '小物ガチャ', titleFont: [20, 'JP10'], art: { file: 'og_machine.png', x: 150, y: 4 },
+  'gacha': { planet: 'jupiter', title: '小物ガチャ', titleFont: [20, 'JP10'], art: { file: 'scripts/og-assets/og_machine.png', x: 150, y: 4 },
              lines: [['每天轉三次', 'TC12'], ['收集歌曲中的小物', 'TC12']], tag: 'GACHA' },
   'kwic': { planet: 'orbit', title: '歌詞索引', lines: [['Key Word In Context', 'JP12'], ['以原形檢索，包含各種活用形', 'TC12']], tag: 'KWIC' },
 };
@@ -160,7 +162,7 @@ async function page(name) {
   else drawOrb(px, 178, 8, planet);
   save(`${name}.png`, await compose(buf, texts));
 }
-// 像素圖 (scripts/og-assets/, 讀 raw RGBA) 原尺寸貼在框內 (x 4..235, y 4..120)。貼之前星星多清三處:
+// 像素圖 (讀 raw RGBA) 原尺寸貼在框內 (x 4..235, y 4..120)。貼之前星星多清三處:
 // 字左邊 x 4..13 (行首的像項目符號)、每段字筆畫周圍 2 格 (像標點 / 變音符號)、圖周圍 2 格 (黏在圖的外框線上像髒點)
 async function drawArt(px, rect, { file, x: ox, y: oy }, texts) {
   const inFrame = (x, y) => x >= 4 && x <= 235 && y >= 4 && y <= 120;
@@ -170,7 +172,7 @@ async function drawArt(px, rect, { file, x: ox, y: oy }, texts) {
   rect(4, 10, 10, 106, P.bg);
   const glyph = await textLayer(texts);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glyph[(y * W + x) * 4 + 3]) clearAround(x, y);
-  const { data, info } = await sharp(path.join(ROOT, 'scripts/og-assets', file)).ensureAlpha().raw()
+  const { data, info } = await sharp(path.join(ROOT, file)).ensureAlpha().raw()
     .toBuffer({ resolveWithObject: true });
   const at = (x, y) => (y * info.width + x) * 4;
   for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++)
