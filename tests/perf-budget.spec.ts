@@ -38,7 +38,7 @@ const held = hallRows().partial.filter(r => r.playable);
 export const BUDGETS: Record<string, Budget> = {
   // CLS 見下面 HOME_CLS 的說明
   home: budget('/',                              { js: 28,  font: 50,  total: 400,  cls: 0.05 }), // 23.6 / 298 / 438~516 / 0 → N74 像素字每頁小檔後 32 / 263 → 房間和窗外的圖換成兩倍細的 WebP 後 21 / 262 (換之前量到 170, 多的都是圖; 這裡 1440 寬用的是 x2/ 那套) → 房間照東京的太陽換圖, 白天那套比較重: 晚上 285 / 白天 322 (今日の一曲輪一圈, 最重的那天), 上限放寬到 400, 什麼時候跑都過
-  translations: budget('/translations/',                 { js: 21,  font: 230,  total: 370,  cls: 0.05 }), // 16.3 / 557 / 683 / 0 → N74 像素字每頁小檔後 197 / 329
+  translations: budget('/translations/',                 { js: 23,  font: 230,  total: 370,  cls: 0.05 }), // 16.3 / 557 / 683 / 0 → N74 像素字每頁小檔後 197 / 329 → 宇宙選單的入口 (site-shell.js 9.4 → 10.6) 和地面會動的部分合起來: JS 21.5, 上限 21 → 23
   // 歌詞頁字型含自己放的 DotGothic16 (N25, 168 KB; 以前從 Google Fonts 載, 外部請求這裡擋掉不算)。
   // 粉圓改成「第 0 片 + 每首歌自己的小檔」(N17) 之後: わをん 1175 → 758、真白 1103 → 755, 上限照 × 1.12 收緊。
   'song-wawon': budget('/translations/nishina-wawon/',   { js: 37,  font: 475,  total: 640, cls: 0.05 }, TARGET_LYRIC), // 30.8 / 758 / 894 / 0 → N74 像素字每頁小檔後 421 / 568 → 票根 (第二個按了才載的模組) 讓共用的預載小工具獨立成一支, 多一個請求: 35.4
@@ -56,17 +56,17 @@ export const BUDGETS: Record<string, Budget> = {
   //   播放頁只有從房間帶海報來才載 ground.js, 不算在開頁
   'hall-full': budget('/live/full/',               { ...measured(14.8, 197.5, 367.8), js: 23 }),
   'hall-partial': budget('/live/partial/',         { ...measured(14.8, 197.5, 367.8), js: 23 }),
-  'live-full': budget('/live/full/nishina-1999/',  measured(35.5, 62.7, 203.4)),
+  'live-full': budget('/live/full/nishina-1999/',  measured(38.8, 64.4, 231.6)),   // 角落、選單入口、海報的樣式加進來之前 35.5 / 62.7 / 203.4
   ...Object.fromEntries(held.map(r => [`live-partial/${r.song.id}`, budget(r.href, measured(33.7, 70.0, 210.3))])),
-  setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 330,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286 → 地面和角落的圖、樣式、會動的部分加進來 (JS 15 / 總量 321.5), 總量上限 320 → 330
+  setlists: budget('/setlists/',                     { js: 18,  font: 230,  total: 330,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286 → 地面和角落的圖、樣式、會動的部分加進來 (JS 15 / 總量 321.5), 總量上限 320 → 330 → 宇宙選單的入口 (site-shell.js 9.4 → 10.6) 和地面會動的部分合起來: JS 15.7, 上限 15 → 18
   about: budget('/about/',                        { js: 18,  font: 250,  total: 315,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258 → 改成「關於本站」後 13 / 224 / 281
   how: budget('/about/how-nca-works/',          { js: 19,  font: 320,  total: 510,  cls: 0.05 }), // 14 / 282 / 451 / 0 (流程圖與標注工具截圖都在這頁)
   // 星圖: HTML 原檔 ~300 KB (星點資料直接內嵌)。d3 只留用到部分之後 JS 102 → 41、總量 424 → 363 (N27)。
   // 內容的字 (星座名、圖例、歌詞) 從系統字改成站上的像素字: 資料放 application/json, 裡面的字收進這頁的小檔 (2000 字左右, 76 KB),
   // 滑過星星、釘選都不用再抓別的字型。
-  'star-map': budget('/star-map/',                   { js: 46,  font: 90,  total: 270,  cls: 0.05 }), // 41 / 222 / 363 / 0.003 → N74 像素字每頁小檔後 26 / 179 → 內容改像素字後 77 / 236
+  'star-map': budget('/star-map/',                   { js: 48,  font: 90,  total: 270,  cls: 0.05 }), // 41 / 222 / 363 / 0.003 → N74 像素字每頁小檔後 26 / 179 → 內容改像素字後 77 / 236 → 宇宙選單的入口 (site-shell.js 9.4 → 10.6) 和地面會動的部分合起來: JS 46.1, 上限 46 → 48
   // 內容改成站上的像素字 (輸入框是 16 格的點陣字, 多一個小檔)。語料的字不收進小檔: 搜尋出結果時才從全站大檔補 (這裡量的是剛開頁)
-  kwic: budget('/kwic/',                         { js: 15,  font: 210,  total: 390,  cls: 0.05 }), // 10.5 / 370 / 524 / 0 → N74 像素字每頁小檔後 174 / 334 → 內容改像素字後 183 / 348
+  kwic: budget('/kwic/',                         { js: 18,  font: 210,  total: 390,  cls: 0.05 }), // 10.5 / 370 / 524 / 0 → N74 像素字每頁小檔後 174 / 334 → 內容改像素字後 183 / 348 → 宇宙選單的入口 (site-shell.js 9.4 → 10.6) 和地面會動的部分合起來: JS 15.7, 上限 15 → 18
   // d3 只留這頁用到的部分 (力導向 + 拖曳 + select + max): JS 102 → 23 KB
   // 內容改成站上的像素字: 資料放 application/json, 專輯名、詞、例句的字收進這頁的小檔 (16 → 44 KB)
   'lyric-universe': budget('/lyric-universe/',               { js: 28,  font: 220,  total: 310,  cls: 0.05 }), // 22.9 / 370 / 437 / 0 → N74 像素字每頁小檔後 182 / 257 → 內容改像素字後 195 / 272

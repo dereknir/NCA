@@ -2,12 +2,16 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { groundOf, groundParts, headHTML, roomCarry, rootAttrs } from '../src/lib/ground.mjs';
 import { putGround } from '../src/integrations/static-ground.mjs';
+import { hallRows } from '../src/lib/liveHall';
+import { isMoved } from './moved';
 
 // 每一頁站在一顆星球上: 地面在 HTML 裡就有, 停著船; 從房間點東西來的換成那樣東西 (src/data/ground.json)。
 // 停好的樣子在這裡擋; 房間怎麼把目的地交過來 (sessionStorage 的 gd-via) 這裡直接填。
 const ground = JSON.parse(readFileSync('src/data/ground.json', 'utf8')) as { pages: Record<string, { world: string; thing?: { id: string } }>; things: Record<string, { name: string }> };
 const REAL: Record<string, string> = { '/translations/tags/*': '/translations/tags/city', '/live/full/*': '/live/full/nishina-1999' };
-const PAGES = Object.entries(ground.pages).map(([key, p]) => ({ path: `${REAL[key] ?? key}/`, world: p.world, thing: p.thing?.id }));
+const HELD = hallRows().partial.find(r => r.playable)?.href;   // 留席裡播得了的 (都湊齊了就沒有)
+if (HELD) REAL['/live/partial/*'] = HELD.replace(/\/$/, '');
+const PAGES = Object.entries(ground.pages).filter(([key]) => !key.endsWith('/*') || REAL[key]).map(([key, p]) => ({ path: `${REAL[key] ?? key}/`, world: p.world, thing: p.thing?.id }));
 const STAND = PAGES.filter(p => p.world !== 'hall');
 const STATIC = ['/lyric-universe/', '/kwic/', '/star-map/', '/live/timeline/', '/live/concerts/', '/live/footprint/', '/gacha/'];
 
@@ -80,8 +84,8 @@ test('重新整理還是同一種; 從別頁點過來的是船, 按上一頁回�
   await expect(page.locator('html')).not.toHaveClass(/gd-by-room/);
 });
 
-test('播放頁: 從房間帶來的海報靠在舞台前緣; 直接打開的、手機畫面用的那種 (?embed=1) 沒有', async ({ page, isMobile }) => {
-  const path = '/live/full/nishina-1999/', poster = page.locator('.gd-thing');
+for (const path of ['/live/full/nishina-1999/', ...(HELD ? [HELD] : [])]) test(`${path} 播放頁: 從房間帶來的海報靠在舞台前緣; 直接打開的、手機畫面用的那種 (?embed=1) 沒有`, async ({ page, isMobile }) => {
+  const poster = page.locator('.gd-thing');
   await page.goto(path);
   await expect(poster).toBeHidden();
   await page.evaluate(([p, print]) => { sessionStorage.setItem('gd-via', p); sessionStorage.setItem('gd-print:poster', print); }, [path, PRINT]);
@@ -210,6 +214,15 @@ test('靜態頁少了放地面的位置, 建置會停下來', async ({ isMobile 
   expect(put(page, '/nowhere/')).toThrow(/沒有這一頁/);
 });
 
+test('湊齊的歌的留席舊網址只負責轉址: 沒有地面', async ({ isMobile }) => {
+  test.skip(isMobile, '不開頁面, 跑一次就好');
+  for (const { song } of hallRows().full) {
+    const file = `dist/live/partial/${song.id}/index.html`;
+    expect(isMoved(file), file).toBe(true);
+    expect(readFileSync(file, 'utf8'), file).not.toMatch(/ground\.(css|js)|class="gd-/);
+  }
+});
+
 test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', async ({ isMobile }) => {
   test.skip(isMobile, '不開頁面, 跑一次就好');
   const files = (readdirSync('public/img/ground', { recursive: true }) as string[]).filter(f => f.endsWith('.webp')).map(f => f.replaceAll('\\', '/'));
@@ -220,7 +233,7 @@ test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', asy
   for (const n of ['ship', 'ship-far']) used.add(`${n}-fire.webp`).add(`${n}-glow.webp`);
   for (const p of PAGES) { const act = groundOf(ground, p.path)!.thing?.act; for (const a of act ? [act, ...act.idle] : []) used.add(`things/${a.img}.webp`); }
   const { pages, things } = roomCarry(ground);
-  for (const { id, img } of Object.values(pages)) {
+  for (const { id, img } of Object.values(pages).filter(p => p !== null)) {
     used.add(`things/${img ?? id}.webp`);
     if (!things[id].plain) used.add(`things/${id}-mask.webp`);
     if (things[id].inside) used.add(`things/${things[id].inside.img}.webp`);

@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { groundOf } from '../src/lib/ground.mjs';
+import { PARTIAL_NAME } from '../src/lib/liveHall';
+import { todaySongs } from '../src/lib/todaySongs';
+import { bare, CARRIED, ground, thingAt } from './stations';
 
 // 地面會動的部分: 房間的東西帶過去、放回來, 頁首和兩個角落的收放, 點窗回房間。
 // 只等「停好了」的樣子, 不等固定的秒數。停好以後各頁長什麼樣子在 ground.spec.ts。
-const ground = JSON.parse(readFileSync('src/data/ground.json', 'utf8'));
 const html = (page: Page) => page.locator('html');
 const MOVING = /\bgd-(carry|show|fly|leave|back|take)\b/;
 const T = 15_000;
@@ -16,17 +16,21 @@ test.beforeEach(async ({ page }) => {
     for (const k of ['pointermove', 'mousemove']) addEventListener(k, e => { const m = e as MouseEvent; if (!m.clientX && !m.clientY) e.stopImmediatePropagation(); }, true);
   });
 });
-/** 這次瀏覽已經推過窗, 直接在房間裡; 今日の一曲固定是有完整 Live 的歌 */
-async function openRoom(page: Page) {
-  await page.addInitScript(() => sessionStorage.setItem('rm-intro', '1'));
-  await page.route('**/n247i.json', async route => {
-    const res = await route.fetch(), data = await res.json();
-    data.songs = data.songs.filter((s: { page: string }) => s.page.startsWith('/live/full/'));
-    await route.fulfill({ response: res, json: data });
-  });
+/** 今日の一曲 (room.js 照日本時間的日期一天輪一首) 下一次輪到這一種歌的那一天, 中午 */
+const FULL = '完整 Live', SONGS = todaySongs();
+function dayOf(kind: string) {
+  const first = Date.UTC(2026, 11, 31) / 864e5;
+  for (let day = first; day < first + SONGS.length; day++) if (SONGS[day % SONGS.length].kind === kind) return { day: new Date(day * 864e5 + 3 * 36e5), song: SONGS[day % SONGS.length] };
+}
+/** 這次瀏覽已經推過窗, 直接在房間裡 */
+async function openRoom(page: Page, kind = FULL) {
+  const { day, song } = dayOf(kind) ?? dayOf(PARTIAL_NAME)!;
+  // 只換今天的日期: page.clock 會連 performance 一起換掉, 頁面就認不出重新整理和上一頁
+  await page.addInitScript(t => { const now = Date.now, off = t - now(); Date.now = () => now() + off; sessionStorage.setItem('rm-intro', '1'); }, day.getTime());
   await page.goto('/');
   await expect(page.locator('.rm-poster')).toHaveClass(/\bon\b/, { timeout: T });
-  await expect(page.locator('.rm-hs[data-k="poster"]')).toHaveAttribute('href', /^\/live\/full\/./);
+  await expect(page.locator('.rm-hs[data-k="poster"]')).toHaveAttribute('href', song.page);
+  return song;
 }
 /** 飛回房間的那樣東西最後停在房間圖的哪裡 (480×270 的座標): [左, 上, 寬] */
 const LANDING = () => {
@@ -50,8 +54,7 @@ const press = (page: Page, q: string, touch: boolean) => touch ? page.locator(q)
 const shellTop = (page: Page) => page.locator('.sh-corner-home').evaluate(e => e.getBoundingClientRect().top);
 
 /* ---------- 帶過去、放回來 ---------- */
-const CARRY = ['poster', 'sky', 'moon', 'clock', 'photo', 'shelf', 'cabinet', 'drawer', 'about', 'how', 'tower', 'radio', 'calendar', 'corkboard'];
-for (const k of CARRY) test(`房間的 ${k}: 帶到那一頁, 點它放回房間`, async ({ page, isMobile }) => {
+for (const { k } of CARRIED) test(`房間的 ${k}: 帶到那一頁, 點它放回房間`, async ({ page, isMobile }) => {
   test.slow();
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -59,24 +62,62 @@ for (const k of CARRY) test(`房間的 ${k}: 帶到那一頁, 點它放回房間
   await openRoom(page);
   const spot = page.locator(`.rm-hs[data-k="${k}"]`);
   await spot.scrollIntoViewIfNeeded();
-  const to = new URL((await spot.getAttribute('href'))!, page.url()).pathname.replace(/\/$/, ''), g = groundOf(ground, to);
+  const to = bare(new URL((await spot.getAttribute('href'))!, page.url()).pathname), carried = thingAt(to)!;
   await press(page, `.rm-hs[data-k="${k}"]`, isMobile);
-  await page.waitForURL(u => u.pathname.replace(/\/$/, '') === to, { timeout: T });
+  await page.waitForURL(u => bare(u.pathname) === to, { timeout: T });
   await settled(page);
   const thing = page.locator('.gd-thing');
   await expect(html(page)).toHaveClass(/gd-by-room/);
   await expect(thing).toBeInViewport({ ratio: .99 });
-  await expect(thing).toHaveAccessibleName(`${ground.things[g!.thing.id].name}：放回房間`);
-  if (g!.thing.printed) expect(await thing.evaluate(e => getComputedStyle(e).backgroundImage), '房間畫好的字或封面').toContain('url("data:image/png');
-  if (g!.thing.act) await expect(thing).toHaveAttribute('data-open', 'alive', { timeout: T });
+  await expect(thing).toHaveAccessibleName(`${ground.things[carried.id].name}：放回房間`);
+  if (carried.printed) expect(await thing.evaluate(e => getComputedStyle(e).backgroundImage), '房間畫好的字或封面').toContain('url("data:image/png');
+  if (carried.act) await expect(thing).toHaveAttribute('data-open', 'alive', { timeout: T });
   await press(page, '.gd-thing', isMobile);
   await page.waitForURL(u => u.pathname === '/', { timeout: T });
   await settled(page);
   await expect(page.locator('.rm-out')).toHaveCount(0);
   await expect(spot).toBeInViewport();
-  const { at, out = 0, doors } = ground.things[g!.thing.id].room, landed = await page.evaluate(() => (window as any).__landed as number[]);
+  const { at, out = 0, doors } = ground.things[carried.id].room, landed = await page.evaluate(() => (window as any).__landed as number[]);
   [at[0], at[1] + (doors ? 0 : out), at[2]].forEach((v, i) => expect(Math.abs(landed[i] - v), `飛回去停在 ${landed}, 應該是 ${at}`).toBeLessThan(1.5));
   expect(errors).toEqual([]);
+});
+
+// 牆上的海報每天換一首: 輪到完整 Live 的、輪到留席的各走一趟
+for (const kind of [FULL, PARTIAL_NAME]) test(`輪到${kind}的那一天: 海報帶到播放頁, 重新整理還在, 放回來, 再按上一頁`, async ({ page, isMobile }) => {
+  test.skip(!dayOf(kind), '沒有這一種歌');
+  test.slow();
+  const song = await openRoom(page, kind), poster = page.locator('.gd-thing');
+  const there = async () => {
+    await settled(page);
+    await expect(html(page)).toHaveClass(/gd-by-room/);
+    await expect.poll(() => poster.evaluate(e => e.getAnimations().length)).toBe(0);
+    await expect(poster).toBeInViewport({ ratio: .99 });
+    expect(await poster.evaluate(e => getComputedStyle(e).backgroundImage), '今天的封面').toContain('url("data:image/png');
+    // 靠在舞台前緣, 不壓到歌名、影片、歌詞和按鈕
+    expect(await poster.evaluate(e => {
+      const p = e.getBoundingClientRect(), out: string[] = [];
+      for (const q of ['.sh-cli', '.sh-hero .sh-fact', '.sh-hero .sh-row a', '.hl-title span', '.flp-stage', '.flp-list', '.flp-lyr', '.flp-ctl', '.flp-aux']) for (const n of document.querySelectorAll(q)) {
+        const text = document.createRange();
+        text.selectNodeContents(n);
+        for (const r of n.matches('.sh-fact') ? text.getClientRects() : [n.getBoundingClientRect()]) if (r.width && r.height && getComputedStyle(n).visibility !== 'hidden' && r.left < p.right && r.right > p.left && r.top < p.bottom - 1 && r.bottom > p.top + 1) out.push(q);
+      }
+      return out;
+    })).toEqual([]);
+    return poster.boundingBox();
+  };
+  await page.locator('.rm-hs[data-k="poster"]').scrollIntoViewIfNeeded();
+  await press(page, '.rm-hs[data-k="poster"]', isMobile);
+  await page.waitForURL(u => u.pathname === song.page, { timeout: T });
+  const at = await there();
+  await page.reload();
+  expect(await there(), '重新整理').toEqual(at);
+  await press(page, '.gd-thing', isMobile);
+  await page.waitForURL(u => u.pathname === '/', { timeout: T });
+  await settled(page);
+  await expect(page.locator('.rm-hs[data-k="poster"]')).toHaveAttribute('href', song.page);
+  await page.goBack({ waitUntil: 'commit' });
+  await page.waitForURL(u => u.pathname === song.page, { timeout: T });
+  expect(await there(), '上一頁').toEqual(at);
 });
 
 test('月曆、海報沒有房間畫好的那一層: 不放空白的, 停著船', async ({ page }) => {
@@ -86,25 +127,103 @@ test('月曆、海報沒有房間畫好的那一層: 不放空白的, 停著船'
   await expect(page.locator('.gd-hull')).toBeVisible();
 });
 
-/* ---------- 船 ---------- */
-test('開船來的: 降落完停在平常的地方; 選單打開起飛, 關掉降回來', async ({ page }) => {
+/* ---------- 船和宇宙選單 ---------- */
+const uni = (page: Page) => page.locator('.sh-corner-uni');
+const openMenu = async (page: Page) => { await uni(page).click(); await expect(page.locator('#universe')).toHaveClass(/\bon\b/); };
+test('開船來的: 降落完停在平常的地方; 打開選單先離地再出現, 關掉降回來; 選一站到了那頁再降下來', async ({ page }) => {
+  test.slow();
+  await page.goto('/setlists/');
+  const hull = page.locator('.gd-hull'), next = await hull.boundingBox();
   await page.goto('/extras/');
-  const hull = page.locator('.gd-hull'), parked = await hull.boundingBox();
+  const parked = await hull.boundingBox();
   await page.evaluate(() => sessionStorage.setItem('gd-land', '/extras/'));
   await page.goto('/extras/?land');
   await expect(html(page)).toHaveClass(/gd-in/);
   await settled(page);
   await expect.poll(() => hull.boundingBox(), { timeout: T }).toEqual(parked);
-  const delay = await page.evaluate(() => {
-    const detail = { group: '', keyboard: false, delay: 0 };
-    document.dispatchEvent(new CustomEvent('universe:open', { detail }));
-    return detail.delay;
+  // 選單出現的那一刻, 船已經離地
+  await uni(page).hover();
+  await page.waitForFunction(() => document.querySelector('#universe'));
+  await page.evaluate(() => {
+    const ship = document.querySelector('.gd-hull')!, y = ship.getBoundingClientRect().top;
+    new MutationObserver((_, o) => { if (document.querySelector('#universe.on')) { o.disconnect(); (window as any).__gone = document.querySelector('.gd-off') ? 1e4 : y - ship.getBoundingClientRect().top; } })
+      .observe(document.querySelector('#universe')!, { attributes: true });
   });
-  expect(delay, '選單等船先離地').toBe(300);
+  await openMenu(page);
+  expect(await page.evaluate(() => (window as any).__gone)).toBeGreaterThan(4);
   await expect(page.locator('.gd-ship')).toHaveClass(/gd-off/);
-  await page.evaluate(() => document.dispatchEvent(new CustomEvent('universe:close')));
+  await uni(page).click();
+  await expect(page.locator('#universe')).not.toHaveClass(/\bon\b/);
   await expect.poll(() => hull.boundingBox(), { timeout: T }).toEqual(parked);
   await expect(page.locator('.gd-ship')).not.toHaveClass(/gd-(off|burn)/);
+  // 開到一半按 Esc、連點: 最後都停回原處
+  await uni(page).click();
+  await page.keyboard.press('Escape');
+  for (let i = 0; i < 4; i++) await uni(page).click();
+  await expect(html(page)).not.toHaveClass(/universe-on/);
+  await expect.poll(() => hull.boundingBox(), { timeout: T }).toEqual(parked);
+  await expect(page.locator('.gd-ship')).not.toHaveClass(/gd-(off|burn)/);
+  await openMenu(page);
+  await page.locator('.uv-at[href="/setlists/"] .uv-hit').click();
+  await page.waitForURL('**/setlists/', { timeout: T });
+  await expect(html(page)).toHaveClass(/gd-in/);
+  await settled(page);
+  await expect.poll(() => hull.boundingBox(), { timeout: T }).toEqual(next);
+  await page.goBack({ waitUntil: 'commit' });
+  await page.waitForURL('**/extras/?land', { timeout: T });
+  await settled(page);
+  await expect.poll(() => hull.boundingBox(), { timeout: T }).toEqual(parked);
+  await expect(html(page)).not.toHaveClass(/universe-on/);
+});
+test('帶著東西來的: 打開選單地面往下沉, 關掉升回來; 選一站再按上一頁, 東西還在', async ({ page, isMobile }) => {
+  test.slow();
+  await openRoom(page);
+  await page.locator('.rm-hs[data-k="radio"]').scrollIntoViewIfNeeded();
+  await press(page, '.rm-hs[data-k="radio"]', isMobile);
+  await page.waitForURL('**/extras/', { timeout: T });
+  await settled(page);
+  const thing = page.locator('.gd-thing'), stood = (await thing.boundingBox())!;
+  await openMenu(page);
+  await expect.poll(async () => (await thing.boundingBox())!.y).toBeGreaterThan(stood.y + 100);
+  await uni(page).click();
+  await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
+  await openMenu(page);
+  await page.locator('.uv-at[href="/setlists/"] .uv-hit').click();
+  await page.waitForURL('**/setlists/', { timeout: T });
+  await settled(page);
+  await expect(html(page)).not.toHaveClass(/gd-by-room/);
+  await page.goBack({ waitUntil: 'commit' });
+  await page.waitForURL('**/extras/', { timeout: T });
+  await settled(page);
+  await expect(html(page)).toHaveClass(/gd-by-room/);
+  await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
+});
+test('星圖: 選單開著時改了視窗大小, 關掉以後地面還是原來的大小', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機的地面只有一種大小');
+  test.slow();
+  await openRoom(page);
+  await page.locator('.rm-hs[data-k="sky"]').click();
+  await page.waitForURL('**/star-map/', { timeout: T });
+  await settled(page);
+  const thing = page.locator('.gd-thing'), { width, height } = page.viewportSize()!;
+  await expect.poll(() => thing.evaluate(e => e.getAnimations().length)).toBe(0);
+  const stood = await thing.boundingBox();
+  await openMenu(page);
+  // 沉下去以後才改: 這時候量, 窗不會碰到任何一顆星
+  await expect.poll(async () => (await thing.boundingBox())!.y).toBeGreaterThan(stood!.y + 100);
+  await page.setViewportSize({ width: width - 40, height });
+  await page.setViewportSize({ width, height });
+  await page.waitForTimeout(200);   // 視窗大小變了以後 60 毫秒才量
+  await uni(page).click();
+  await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
+});
+test('手機的歌曲頁: 選單打開時「目錄」不會蓋在上面', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '電腦的目錄在選單底下');
+  await page.goto('/translations/nishina-1999/');
+  await openMenu(page);
+  await expect(page.locator('.toc-btn')).toHaveCSS('opacity', '0');
+  await uni(page).click();
+  await expect(page.locator('.toc-btn')).toHaveCSS('opacity', '1');
 });
 
 /* ---------- 頁首 ---------- */
@@ -158,13 +277,13 @@ test('滑鼠點過角落不留焦點, 之後按鍵盤沒有框; 鍵盤走到才�
   test.skip(isMobile, '看滑鼠和鍵盤');
   await page.goto('/extras/');
   await page.evaluate(() => addEventListener('click', e => e.preventDefault()));   // 不換頁, 只看焦點
-  const uni = page.locator('.sh-corner-uni'), line = () => uni.locator('i').evaluate(e => getComputedStyle(e).boxShadow);
-  await uni.click();
+  const corner = uni(page), line = () => corner.locator('i').evaluate(e => getComputedStyle(e).boxShadow);
+  await corner.click();
   await page.keyboard.press('Shift');
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
   expect(await line()).toBe('none');
   await page.keyboard.press('Shift+Tab');   // 從剛剛點的地方往回走一步就是它
-  await expect(uni).toBeFocused();
+  await expect(corner).toBeFocused();
   expect(await line()).not.toBe('none');
 });
 
