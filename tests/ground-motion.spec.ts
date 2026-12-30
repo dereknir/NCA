@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PARTIAL_NAME } from '../src/lib/liveHall';
+import { groundOf } from '../src/lib/ground.mjs';
 import { todaySongs } from '../src/lib/todaySongs';
 import { bare, CARRIED, ground, thingAt } from './stations';
 
@@ -185,6 +186,45 @@ for (const [k, when] of [['cabinet', 'turning'], ['tower', 'turning'], ['cabinet
   expect(back.length, '看得到收起來的動作').toBeGreaterThan(5);
   expect(back[0], '從開到的那一格開始收').toBeLessThanOrEqual(from + 15);
   expect(back).toEqual([...back].sort((a, b) => b - a));
+});
+
+// 沉在地平線後面的星球 (年表的太陽、花絮的火星、關於的海王星): 地面升上來、沉下去的每一格, 剪的線都跟著地平線
+const SUNK = CARRIED.filter(({ href }) => { const g = groundOf(ground, bare(href)); return g?.layout === 'hero' && g.world.bodies.some((b: { cut?: number; land?: boolean }) => b.cut && !b.land); });
+for (const { k } of SUNK) test(`房間的 ${k}: 過去和放回來, 天上的星球不會從地面底下露出來`, async ({ page, isMobile }) => {
+  test.slow();
+  await page.addInitScript(() => {
+    if (location.pathname === '/') return;
+    const log: { way: string; under: number; above: number }[] = [];
+    const look = () => {
+      const root = document.documentElement, land = document.querySelector('.gd-land'), way = root?.className.match(/\bgd-(carry|show|leave)\b/)?.[1];
+      if (land && way) {
+        const ground = land.getBoundingClientRect(), rim = ground.top + JSON.parse(root.dataset.gdMotion!).top * parseFloat(getComputedStyle(land).getPropertyValue('--gd-c'));
+        for (const e of document.querySelectorAll<HTMLElement>('.gd-sky > .gd-body')) {
+          if (!+e.style.getPropertyValue('--cut')) continue;
+          const px = getComputedStyle(e).clipPath.match(/-?[\d.]+(?=px)/g)!, cut = Math.max(0, +(px[2] ?? px[0])), foot = e.getBoundingClientRect().bottom - cut;
+          log.push({ way: way === 'leave' ? 'back' : 'there', under: Math.min(foot, innerHeight) - ground.bottom, above: cut ? rim - foot : 0 });   // 剪過以後的下緣: 比地面圖的下緣低多少、比地面最高的地方高多少
+        }
+        sessionStorage.setItem('__sunk', JSON.stringify(log));
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await openRoom(page);
+  await page.locator(`.rm-hs[data-k="${k}"]`).scrollIntoViewIfNeeded();
+  await press(page, `.rm-hs[data-k="${k}"]`, isMobile);
+  await page.waitForURL(u => u.pathname !== '/', { timeout: T });
+  await settled(page);
+  await expect.poll(() => page.locator('.gd-thing').evaluate(e => e.getAnimations().length)).toBe(0);
+  await press(page, '.gd-thing', isMobile);
+  await page.waitForURL(u => u.pathname === '/', { timeout: T });
+  const log = JSON.parse((await page.evaluate(() => sessionStorage.getItem('__sunk')))!) as { way: string; under: number; above: number }[];
+  for (const way of ['there', 'back']) {
+    const frames = log.filter(f => f.way === way);
+    expect(frames.length, way).toBeGreaterThan(5);
+    expect(Math.max(...frames.map(f => f.under)), `${way}: 從地面底下露出來幾 px`).toBeLessThan(1);
+    expect(Math.max(...frames.map(f => f.above)), `${way}: 平的切口比地面高幾 px`).toBeLessThan(1);
+  }
 });
 
 /* ---------- 網路不順 ---------- */

@@ -34,6 +34,8 @@
     at.mast && getComputedStyle(at.mast).display !== 'none' ? [at.mast, one('.lr')] : null);
   // 沉在地平線後面的星球: 地面不在的時候要看得到整顆
   const cuts = () => all([...at.sky?.children || []]).filter(e => +e.style.getPropertyValue('--cut'));
+  // 剪的那條線跟著地平線走: 地面比天空多沉了 more px 的時候剪在哪 (負的是地面還沒蓋到, 整顆都看得到)
+  const horizon = (e, more) => `inset(0px 0px ${getComputedStyle(e).clipPath.match(/-?[\d.]+(?=px)/g)?.[2] - more}px)`;
   // 地面要沉多深才剛好出畫面
   const depth = () => {
     const u = cell(), top = at.machine ? at.machine.getBoundingClientRect().top : at.land.getBoundingClientRect().top + (at.top - 1) * u;
@@ -127,7 +129,7 @@
     near?.animate({ opacity: [1, 1, 0, 0], offset: [0, .55, .8, 1] }, { duration: T, easing: 'steps(12)' });
     if (at.land) for (const e of risers()) e.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], move);
     at.sky?.animate([{ transform: `translateY(${34 * u}px)`, opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none', opacity: 1 }], move);
-    for (const e of cuts()) e.animate([{ clipPath: 'inset(0px)' }, { clipPath: 'inset(0px)', offset: .6 }, { clipPath: getComputedStyle(e).clipPath }], { duration: T, fill: 'backwards' });
+    for (const e of cuts()) e.animate([{ clipPath: horizon(e, y - 34 * u) }, { clipPath: horizon(e, 0) }], move);
     for (const e of all([...document.querySelectorAll('.sh-hero-bg > canvas, .gd-scene canvas')], at.air)) e.animate({ opacity: [0, getComputedStyle(e).opacity] }, { duration: 500, easing: 'steps(5)', fill: 'backwards' });
     box.remove();
     setTimeout(dust, T - 160);
@@ -205,10 +207,10 @@
   /* ---------- 回房間 ---------- */
   function sink(list) {
     if (!at) return;
-    const move = { duration: 440, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'both' };
-    if (at.land) { const y = depth(); for (const e of list) e.animate([{ transform: 'none' }, { transform: `translateY(${y}px)` }], move); }
-    at.sky?.animate([{ transform: 'none' }, { transform: `translateY(${30 * cell()}px)` }], move);
-    for (const e of cuts()) e.animate([{ clipPath: getComputedStyle(e).clipPath }, { clipPath: 'inset(0px)', offset: .4 }, { clipPath: 'inset(0px)' }], { duration: 440, fill: 'both' });
+    const move = { duration: 440, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'both' }, low = 30 * cell(), y = at.land && list.length ? depth() : 0;   // 選單開著的時候 list 是空的, 地面不動
+    if (y) for (const e of list) e.animate([{ transform: 'none' }, { transform: `translateY(${y}px)` }], move);
+    at.sky?.animate([{ transform: 'none' }, { transform: `translateY(${low}px)` }], move);
+    for (const e of cuts()) e.animate([{ clipPath: horizon(e, 0) }, { clipPath: horizon(e, y - low) }], move);
   }
   // 手上拿著的 (held) 蓋在最上面, 後面的燈暗下來; 地面沉到底就換頁, 房間接著演 (room-carry.js)
   function homeward(hand, held) {
