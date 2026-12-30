@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 // 宇宙選單 (public/js/universe.js): 每一頁右上角、頁首的組名、地上的船、房間的望遠鏡、按 O 都打開它。
 type Item = { name: string; href: string; key: string; planet: string; also?: Item[]; sub?: Item[] };
-const nav = JSON.parse(readFileSync('src/data/site-nav.json', 'utf8')) as { groups: { name: string; items: Item[] }[] };
+const nav = JSON.parse(readFileSync('src/data/site-nav.json', 'utf8')) as { universe: Item; groups: { name: string; items: Item[] }[] };
 const items = nav.groups.flatMap((g) => g.items.map((it) => ({ ...it, group: g.name, under: [...(it.also ?? []), ...(it.sub ?? [])] })));
 const bare = (href: string) => href.replace(/\/$/, '');
 const menu = (page: Page) => page.locator('#universe');
@@ -189,6 +189,20 @@ test('鍵盤: O 打開、焦點在現在這一站, Tab 不走到底下的頁面,
   await opened(page);
   await page.keyboard.press('y');
   await page.waitForURL('**/live/timeline/');
+});
+
+test('開關選單的鍵只寫在 site-nav.json: 換一個鍵, 打開和關掉都跟著換', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機的鍵盤');
+  const swap = (s: string) => s.replace(new RegExp(`"key":"${nav.universe.key}"`), '"key":"Q"');
+  for (const file of ['**/site-index.json', '**/js/universe-data.js*']) await page.route(file, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: swap(await res.text()) }); });
+  await page.goto('/extras/');
+  await expect(page.locator('.sh-cli')).toBeAttached();
+  await page.keyboard.press('q');
+  await opened(page);
+  await page.keyboard.press(nav.universe.key.toLowerCase());
+  await expect(menu(page)).toHaveClass(/\bon\b/);
+  await page.keyboard.press('q');
+  await closed(page);
 });
 
 test('滑鼠點過的不留焦點: 之後按任何鍵都沒有焦點的線, 用鍵盤走到才有', async ({ page, isMobile }) => {

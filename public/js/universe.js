@@ -415,7 +415,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
     const k = e.key.toLowerCase(), b = !e.shiftKey && STATIONS.find(o => o.key.toLowerCase() === k);
     if (k === '/' || k === '?') return close();     // 指令列、快捷鍵說明: 先收起來, 接著照常打開
-    if (k === 'escape' || k === 'o') { if (!e.repeat) { e.preventDefault(); close(); } }
+    if (k === 'escape' || k === DATA.key.toLowerCase()) { if (!e.repeat) { e.preventDefault(); close(); } }
     else if (b) { e.preventDefault(); go(b, b.href); }
     else if (k === 'tab') return;
     e.stopImmediatePropagation();
