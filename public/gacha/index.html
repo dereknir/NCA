@@ -216,13 +216,58 @@ addEventListener('hashchange', takeArrived);
     body{padding-bottom:72px}
   }
 </style>
+<style>
+  /* ---------- 地面: 機台站在木衛二的冰原上, 後面是木星 ----------
+     (零件的樣式在 /css/ground.css, 站著什麼在 src/data/ground.json)
+     一格跟機台的一格一樣大, 位置照機台的腳: --gx、--gy 是地面圖的左上角 (機台的腳落在圖的 275, 174 那一格), 由 <main> 後面那段 script 量。
+     這裡的數字是沒有 JS 的時候用的, 照機台的大小估 */
+  html.gd.gd-gacha{--gd-c:3px;--left:calc(max(24px,50vw - 512px) + 250px);--gx:calc(var(--left) - 275*var(--gd-c));--gy:calc(50vh - 220px)}
+  @media (min-width:1072px) and (min-height:816px){html.gd.gd-gacha{--gd-c:4px;--left:calc(max(24px,50vw - 512px) + 330px);--gy:calc(50vh - 414px)}}
+  @media (max-width:900px){html.gd.gd-gacha{--left:50vw;--gy:30px}}
+  @media (max-width:507px){html.gd.gd-gacha{--gd-c:2px;--gy:80px;--jy:28}}
+  html.gd-gacha body{position:relative;overflow-x:hidden}
+  .gd-gacha .gd-scene{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .gd-scene canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
+  .gd-gacha .gd-sky{left:calc(var(--gx) + 145*var(--gd-c));top:calc(var(--gy) + (var(--jy,0) - 40)*var(--gd-c));width:calc(196*var(--gd-c));height:calc(196*var(--gd-c));
+    background:url(/img/ground/europa/jupiter.webp) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+  .gd-gacha.gd-low .gd-sky{background-image:url(/img/ground/europa/jupiter-low.webp)}   /* 往下移過的木星: 大紅斑在上半邊, 不會沉到地平線下 */
+  .gd-gacha .gd-land{left:var(--gx);top:var(--gy);width:calc(640*var(--gd-c));height:calc(300*var(--gd-c));background-image:url(/img/ground/europa/ground.webp)}
+  /* 船停在遠遠的冰原上, 影子往右拉。--ds 左邊放不下的時候往右挪幾格 */
+  .gd-gacha :is(.gd-ship,.gd-go){left:calc(var(--gx) + (199 + var(--ds,0))*var(--gd-c));top:calc(var(--gy) + 77*var(--gd-c));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
+  .gd-gacha .gd-ship::before{content:'';position:absolute;left:calc(8*var(--gd-c));top:calc(39*var(--gd-c));width:calc(34*var(--gd-c));height:var(--gd-c);background:#2c365c}
+  /* 房間的抽屜放在機台左邊, 放不下 (手機、窄視窗) 就往右挪 --dx、放到前面一點 --dy。兩條是它的影子 */
+  .gd-gacha .gd-thing{left:calc(var(--gx) + (167 + var(--dx,0))*var(--gd-c));top:calc(var(--gy) + (143 + var(--dy,0))*var(--gd-c));width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
+  .gd-gacha .gd-thing::before{content:'';position:absolute;left:0;top:100%;width:calc(66*var(--gd-c));height:var(--gd-c);background:#0f111f}
+  .gd-gacha .gd-thing::after{content:'';position:absolute;left:100%;bottom:0;width:calc(7*var(--gd-c));height:var(--gd-c);background:#0f111f}
+  /* 還沒量好: 先不露出來, 也先不抓木星 (兩張只會用到一張) */
+  .gd-measure :is(.gd-scene,.gd-spot){visibility:hidden}
+  .gd-gacha.gd-measure .gd-sky{background-image:none}
+  /* 頁面的東西站在風景前面: 舞台的面板拿掉, 次數列墊一塊底才看得清楚 */
+  html.gd.gd-gacha .sh-hero-bg{top:0}   /* 這一頁的星星畫在風景那一層, 標題區的不用往上蓋到頁首 */
+  html.gd-gacha .sh-hero--line{background:rgb(10 11 20/.86)}
+  .gd-gacha #stagePanel{background:none;border-color:transparent;box-shadow:none}
+  .gd-gacha #status{background:#0c1020;border:2px solid #2b385f;padding:8px 16px}
+  /* 兩欄、機台 3 倍 (舞台內寬 464): 左右少留 8px 才排得成一行 */
+  @container stage (450px <= width < 466px){.gd-gacha #status{padding-inline:8px}}
+  /* 視窗剛好放得下機台的時候, 墊的底和上面的間距收緊, 次數列一樣佔 44: 整頁才還是一個畫面 (視窗高 668、816 起) */
+  @media not all and (max-width:900px){@media (max-height:687px){.gd-gacha #status{padding-block:0;margin-top:8px}}}
+  @media (min-width:1072px) and (min-height:816px) and (max-height:835px){.gd-gacha #status{padding-block:0;margin-top:8px}}
+  /* 更窄就排成兩行。次數是 script 填的: 先把兩行的高度留好, 填上去機台才不會往上跳 */
+  @container stage (width < 450px){.gd-gacha #status{min-height:86px}}
+  @container stage (width < 324px){.gd-gacha #status{min-height:82px}}
+  .gd-gacha #hint{text-shadow:0 0 4px #000}
+  .gd-gacha #hero{position:relative;z-index:2}
+  .gd-gacha #hero.show{background:#0c1020;border:2px solid #2b385f;padding:20px 28px;align-self:center;justify-self:center}
+</style>
 <link rel="stylesheet" href="/css/scrollbar.css">
 <link rel="stylesheet" href="/css/site-shell.css">
 <script src="/js/site-shell.js" defer></script>
 </head>
 <body data-sh-foot>
+<script>document.documentElement.classList.add('gd-measure');</script>
+<!-- ground:scene -->
 <header class="sh-hd" data-sh-header></header>
-<div role="region" class="sh-hero sh-hero--tool sh-hero--line" data-sh-hero data-planet="jupiter" aria-labelledby="sh-title">
+<div role="region" class="sh-hero sh-hero--tool sh-hero--line" data-sh-hero data-planet="jupiter" data-orb="off" aria-labelledby="sh-title">
   <div class="sh-hero-bg" aria-hidden="true"></div>
   <div class="sh-wrap sh-hero-inner">
     <div class="sh-hero-text">
@@ -257,6 +302,66 @@ addEventListener('hashchange', takeArrived);
     <div id="book"></div>
   </aside>
 </main>
+<!-- ground:spot -->
+<script>
+// 地面照機台的位置擺: 機台的大小、位置看視窗, 只有排好版才知道, 所以在第一次畫出來之前量一次, 之後跟著變
+(() => {
+  const page = document.documentElement, machine = document.getElementById('machine'), scene = document.querySelector('.gd-scene');
+  const set = (name, v) => page.style.setProperty(name, v);
+  const CORNER = 56;   // 兩個角落的高度
+
+  // 木星 (圓, 直徑 196 格) 碰到左上或右上的角落: 要往下移幾格才會整顆在角落底下
+  function jupiterDrop(cell, gx, gy) {
+    const r = 98 * cell, x = gx + 145 * cell + r, y = gy - 40 * cell + r;
+    const hit = [...document.querySelectorAll('.sh-corner > a')].some(a => {
+      const near = Math.max(a.offsetLeft, Math.min(x, a.offsetLeft + a.offsetWidth));
+      return Math.hypot(near - x, Math.min(y, CORNER) - y) < r;
+    });
+    return hit ? Math.max(0, Math.ceil((CORNER + 4 - (y - r)) / cell)) : 0;
+  }
+
+  // 天上的星星: 一顆一格, 亂數固定, 每次打開都在同樣的位置; 兩個角落後面不放
+  let drawn = '';
+  function stars(cell, bottom) {
+    const w = Math.ceil(innerWidth / cell), h = Math.ceil(bottom / cell), key = `${w}x${h}`;
+    if (key === drawn || h < 4) return;
+    drawn = key;
+    const c = scene.querySelector('canvas');
+    c.width = w; c.height = h;
+    c.style.width = `${w * cell}px`; c.style.height = `${h * cell}px`;
+    const g = c.getContext('2d');
+    let seed = 77;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < w * h / 330; i++) {
+      const a = rnd(), x = rnd() * w | 0, y = rnd() * h | 0;
+      if (y * cell < CORNER && (x * cell < 176 || x * cell > innerWidth - 176)) continue;
+      g.fillStyle = a > .9 ? 'rgba(232,201,74,.6)' : `rgba(205,214,238,${.2 + a * .6})`;
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+
+  function fit() {
+    const r = machine.getBoundingClientRect(), moved = new DOMMatrix(getComputedStyle(machine).transform);   // 轉的時候機台會抖, 量它原本的位置
+    if (!r.width) return;
+    const cell = r.width / machine.width;
+    const footX = Math.round(r.left - moved.e + scrollX + r.width / 2), footY = Math.round(r.top - moved.f + scrollY + r.height * 143 / 148);
+    const gx = footX - 275 * cell, gy = footY - 174 * cell;
+    const edge = Math.ceil((8 - gx) / cell);   // 畫面左邊留 8px 是地面圖的第幾格
+    const aside = Math.max(0, edge - 167), drop = jupiterDrop(cell, gx, gy);
+    set('--gd-c', `${cell}px`); set('--gx', `${gx}px`); set('--gy', `${gy}px`);
+    set('--dx', aside); set('--dy', aside ? 9 : 0);
+    set('--ds', Math.min(18, Math.max(0, edge - 199)));
+    set('--jy', drop); page.classList.toggle('gd-low', drop > 0);
+    page.classList.remove('gd-measure');
+    stars(cell, gy + 116 * cell);
+  }
+  fit();
+  addEventListener('resize', fit);
+  const watch = new ResizeObserver(fit);
+  for (const el of [document.body, machine, ...['hint', 'play', 'status'].map(id => document.getElementById(id))]) watch.observe(el);
+  document.fonts?.ready.then(fit);
+})();
+</script>
 
 <dialog id="itemDlg" aria-labelledby="itemName">
   <button class="btn x sh-x" type="button" data-close aria-label="關閉">esc</button>

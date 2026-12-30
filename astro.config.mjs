@@ -8,6 +8,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import siteUrl, { siteFromEnv, shareBaseFromEnv } from './src/integrations/site-url.mjs';
 import pageFonts from './src/integrations/page-fonts.mjs';
 import staticFooter from './src/integrations/static-footer.mjs';
+import staticGround from './src/integrations/static-ground.mjs';
 import minifyPublicJs from './src/integrations/minify-public-js.mjs';
 
 // 網站的正式網址: 環境變數 SITE_URL (規則在 site-url.mjs)。
@@ -98,6 +99,8 @@ export default defineConfig({
     siteUrl({ site: SITE, shareBase: shareBaseFromEnv(process.env), staticPages: STATIC_PAGES }),
     // 靜態子站的頁尾: 跟一般頁面同一份 (src/components/SiteFooter.astro)。要排在 pageFonts 前面: 頁尾的字要一起切進那頁的字型
     staticFooter({ pages: STATIC_PAGES }),
+    // 靜態子站的地面和兩個角落: 跟一般頁面同一支程式印的 (src/lib/ground.mjs)。銀河整頁是 3D, 沒有地面。一樣排在 pageFonts 前面
+    staticGround({ pages: STATIC_PAGES.filter(p => p !== '/galaxy/') }),
     // 這幾頁只抓自己用到的粉圓字 (build 時從共用切片切, 資料每天更新也跟得上)。
     // 年度回顧、作品集、關於、日記、主題標籤頁: 粉圓原本 250~670 KB, 切完都剩 ~160 KB。
     // 完整 Live、留席的清單頁只切那兩頁本身: 粉圓只有頁首那一句說明, 其中五個字各在一片共用切片裡 (170 KB → 9 KB)。

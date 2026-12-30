@@ -101,6 +101,46 @@
   /* 直放的手機: 搜尋框自己一排 */
   @media(max-width:520px){input[type=search]{flex:1 0 100%;order:3;width:auto}}
 
+  /* ---------- 地面: 整頁是天空, 人站在天衛五上 ----------
+     (圖和零件的樣式在 /css/ground.css, 哪顆星球、站著什麼在 src/data/ground.json)
+     地貼著星圖的最下面, 圖例寫在地上; 星圖往上收 4 格。--gd-fx 船 / 窗的左邊, --gd-lift 星圖再往上收多少 (蓋到星星的時候)。
+     --legend 圖例多高: 比地面露出來的 17 格高, 地就往上抬 --gd-lo, 下面補同一個顏色 */
+  html.gd.gd-floor{--gd-c:4px;--gd-mid:0;--gd-fx:24px}
+  html.gd-floor body{background:#0a0b14}
+  html.gd-floor .sh-hero{background:none}
+  html.gd-floor #star-main{--gd-lo:max(0px,calc(var(--legend,66px) - 17*var(--gd-c)));position:relative;overflow:visible;clip-path:inset(-100vh 0 0)}
+  html.gd-floor #sky{position:relative;height:calc(100% - 4*var(--gd-c) - var(--gd-lift,0px))}
+  html.gd-floor :is(#star-main>header,#stage){position:relative}
+  .gd-floor .gd-scene{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .gd-floor .gd-sky{left:50%;bottom:calc(8*var(--gd-c) + var(--gd-lo));width:0;height:0;margin-left:calc(var(--gd-mid)*var(--gd-c))}
+  .gd-floor .gd-front{position:absolute;left:0;right:0;bottom:0;z-index:1;height:calc(116*var(--gd-c) + var(--gd-lo));overflow-x:clip;overflow-y:visible;pointer-events:none}
+  .gd-floor .gd-front::after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--gd-lo);background:#0a0b14}
+  .gd-floor .gd-land{left:50%;bottom:var(--gd-lo);width:calc(640*var(--gd-c));height:calc(116*var(--gd-c));margin-left:calc((var(--gd-mid) - 320)*var(--gd-c))}
+  .gd-floor .gd-shade{inset:auto;left:calc(var(--gd-fx) - 146*var(--gd-c));bottom:var(--gd-lo);width:calc(640*var(--gd-c));height:calc(116*var(--gd-c))}   /* 影子的圖裡, 東西的左邊在第 146 欄 */
+  .gd-floor :is(.gd-ship,.gd-spot){left:var(--gd-fx);bottom:calc(22*var(--gd-c) + var(--gd-lo));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
+  .gd-floor .gd-spot{z-index:2}
+  .gd-floor .gd-thing{width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
+  .gd-floor .gd-prop{left:calc(var(--gd-fx) + var(--x)*var(--gd-c));bottom:calc((22 + var(--y))*var(--gd-c) + var(--gd-lo));width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
+  html.gd-floor :is(#legend,#side){position:relative;z-index:2}
+  html.gd-floor #legend{border-top:0}
+  html.gd-floor #side{background:none;border-image:linear-gradient(#243154 35%,rgba(36,49,84,0) 62%) 1}
+  html.gd-floor #side .pin{background:#0b0e1c;border:2px solid #243154;padding:14px 16px}
+  /* 地面多大要等星星畫好才量得出來 (fitGround): 量好之前先不露出來 */
+  .gd-wait :is(.gd-scene,.gd-front,.gd-spot){visibility:hidden}
+  @media(max-width:820px){
+    html.gd.gd-floor{--gd-c:2px;--gd-mid:-50;--gd-fx:10px}
+    html.gd-floor #star-main{--gd-lo:max(0px,calc(var(--legend,36px) - 17*var(--gd-c)))}
+    html.gd-floor body{min-height:100svh}
+    html.gd-floor #stage{flex:1 0 auto}
+    html.gd-floor #legend{padding:6px 16px}
+    html.gd-floor #side{position:fixed;z-index:8;background:rgba(10,11,20,.97);border-image:none}
+    html.gd-floor #side .pin{background:none;border:0;padding:0 40px 0 0}
+  }
+  /* 手機橫放: 星圖不要壓扁, 頁面可以往下捲 */
+  @media(min-width:821px) and (max-height:560px){
+    html.gd-floor body{height:auto;min-height:100vh;overflow:visible}
+    html.gd-floor #stage{flex:none;height:max(320px,60vh)}
+  }
 </style>
 <link rel="stylesheet" href="/css/scrollbar.css">
 <link rel="stylesheet" href="/css/site-shell.css">
@@ -108,7 +148,7 @@
 </head>
 <body data-sh-pill="off" data-sh-foot>
 <header class="sh-hd" data-sh-header></header>
-<div role="region" class="sh-hero sh-hero--slim" data-sh-hero data-planet="uranus" aria-labelledby="sh-title">
+<div role="region" class="sh-hero sh-hero--slim" data-sh-hero data-planet="uranus" data-orb="off" aria-labelledby="sh-title">
   <div class="sh-hero-bg" aria-hidden="true"></div>
   <div class="sh-wrap sh-hero-inner sh-wrap--full">
     <div class="sh-hero-text">
@@ -118,6 +158,7 @@
   </div>
 </div>
 <main id="star-main">
+<!-- ground:back -->
 <header>
   <span class="meta" id="meta"></span>
   <span class="spacer"></span>
@@ -137,6 +178,10 @@
 <div id="legend" tabindex="0" role="group" aria-label="圖例: 顏色代表的星座或專輯 (手機可左右滑)"></div>
 <div id="tip"></div>
 <div id="sky-live" class="sr-only" aria-live="polite"></div>
+<!-- ground:front -->
+<!-- ground:spot -->
+<!-- 地面量好才露出來 (主程式最後的 fitGround); 量不到的話 (圖表元件沒載到、程式壞了) 五秒後照平常的大小出現 -->
+<script>document.documentElement.classList.add('gd-wait'); setTimeout(() => document.documentElement.classList.remove('gd-wait'), 5000);</script>
 </main>
 
 <!-- 資料放 application/json: 這頁的像素字小檔會把裡面的字一起收進去 (星座名、歌詞都是 JS 畫的) -->
@@ -162,6 +207,7 @@ document.getElementById('meta').textContent = `${DATA.meta.lines} 句・${DATA.m
 const side = document.getElementById('side'), tip = document.getElementById('tip');
 if (typeof d3 === 'undefined') {
   side.innerHTML = '<div class="ph">圖表元件載入失敗，請重新整理。</div>';
+  document.documentElement.classList.remove('gd-wait');
 } else {
 
 // 圖例先填好再量星圖的大小: 桌機的圖例在星圖下面占一兩排, 量完才填的話星圖被擠矮、整張圖連字一起縮小 (像素字不在整數倍上)
@@ -534,6 +580,67 @@ document.getElementById('filter').addEventListener('input', e => {
 const bC = document.getElementById('m-cluster'), bA = document.getElementById('m-album');
 bC.onclick = () => { mode = 'cluster'; bC.classList.add('on'); bA.classList.remove('on'); paint(); placeNohit(); };
 bA.onclick = () => { mode = 'album'; bA.classList.add('on'); bC.classList.remove('on'); paint(); placeNohit(); };
+
+/* ---------- 地面多大 ----------
+   船 (或帶來的窗和小屋) 不能蓋住任何一顆星、任何一個星座的名字。星星在哪裡看資料和畫面大小, 所以畫好才量:
+   一格先試 4px, 蓋到就 3px、2px; 還是蓋到就把星圖往上收, 一次 12px。放大來看的時候不量, 按「重置視角」回來再補 */
+const page = document.documentElement, main = document.getElementById('star-main');
+const byRoom = page.classList.contains('gd-by-room');
+const standing = main.querySelector(byRoom ? '.gd-thing' : '.gd-go'), hut = byRoom ? main.querySelector('.gd-prop') : null;
+let hutPixels = null;   // 小屋的圖 (斜的屋頂旁邊是空的, 要看那一格有沒有東西, 不能只看外框)
+
+const touches = (r, box) => r.right > box.left - 2 && r.left < box.right + 2 && r.bottom > box.top - 2 && r.top < box.bottom + 2;
+function touchesHut(r, box, cell) {
+  if (!hutPixels) return false;
+  const { width: w, height: h, data } = hutPixels;
+  const x0 = Math.max(0, Math.floor((r.left - box.left) / cell) - 1), x1 = Math.min(w - 1, (r.right - box.left) / cell + 1);
+  const y0 = Math.max(0, Math.floor((r.top - box.top) / cell) - 1), y1 = Math.min(h - 1, (r.bottom - box.top) / cell + 1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (data[(y * w + x) * 4 + 3]) return true;
+  return false;
+}
+function covered() {
+  const cell = parseFloat(getComputedStyle(page).getPropertyValue('--gd-c')), box = standing.getBoundingClientRect(), hutBox = hut?.getBoundingClientRect();
+  const names = clabel.filter(d => !d.off).nodes();
+  return [...star.nodes(), ...names].map(el => el.getBoundingClientRect()).some(r => touches(r, box) || touchesHut(r, hutBox, cell));
+}
+let owed = false;   // 放大的時候改過視窗大小, 還沒量
+function fitGround() {
+  owed = view.k !== 1;
+  if (owed) return;
+  const put = (cell, lift) => {
+    page.style.setProperty('--gd-c', `${cell}px`);
+    main.style.setProperty('--gd-lift', `${lift}px`);
+    placeLabels(view);
+    return !covered();
+  };
+  for (const cell of innerWidth > 820 ? [4, 3, 2] : [2]) if (put(cell, 0)) return;
+  for (let lift = 12; lift <= 132; lift += 12) if (put(2, lift)) return;
+}
+async function readHut() {
+  if (!hut) return;
+  const im = new Image();
+  im.src = getComputedStyle(hut).backgroundImage.slice(5, -2);
+  try { await im.decode(); } catch { return; }   // 圖沒載到: 只看窗的外框
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d');
+  g.drawImage(im, 0, 0);
+  hutPixels = g.getImageData(0, 0, c.width, c.height);
+}
+if (standing) {
+  let timer;
+  const refit = () => { clearTimeout(timer); timer = setTimeout(fitGround, 60); };
+  const legendBox = document.getElementById('legend');
+  const legendHeight = () => main.style.setProperty('--legend', `${legendBox.offsetHeight}px`);
+  legendHeight();
+  Promise.all([readHut(), document.fonts?.ready]).then(() => {
+    legendHeight(); fitGround();
+    page.classList.remove('gd-wait');
+    new ResizeObserver(() => { legendHeight(); refit(); }).observe(legendBox);
+    addEventListener('resize', refit);
+    zoom.on('end.ground', () => { if (owed) refit(); });
+  });
+}
 }
 });
 </script>
