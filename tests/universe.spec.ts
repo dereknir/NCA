@@ -296,28 +296,46 @@ test('減少動態: 不自轉、不抓那些圖、一按就換頁', async ({ pag
 });
 
 /* ---------- 載不到的時候 ---------- */
-test('平常不載選單; 碰到才載。載不到: 頁首退回下拉的清單, 右上角照連結走', async ({ page, isMobile }) => {
+/** 手機: 還在原本的頁, 清單攤開, 每一站都看得到、點得到 */
+async function listed(page: Page, path: string) {
+  await expect(page.locator('.sh-nav')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(path);
+  const links = page.locator('.sh-nav .sh-menu a');
+  expect((await links.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).sort()).toEqual(items.map((it) => it.href).sort());
+  for (const a of await links.all()) {
+    await a.scrollIntoViewIfNeeded();
+    expect(await a.evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })).toBe(true);
+  }
+}
+test('平常不載選單; 碰到才載。載不到: 電腦的頁首退回下拉的清單, 右上角照連結走; 手機留在這一頁, 角落打開清單', async ({ page, isMobile }) => {
   const got: string[] = [];
   page.on('request', (r) => { if (/\/(js|css|img)\/universe/.test(r.url())) got.push(r.url()); });
   await page.route('**/js/universe.js*', (r) => r.abort());
   await page.goto('/extras/');
   await page.waitForLoadState('networkidle');
   expect(got).toEqual([]);
-  if (!isMobile) {   // 手機沒有頁首那一排
-    await header(page);
-    const grp = page.locator('.sh-grp', { hasText: '演出' }).first();
-    await grp.locator(':scope > button').click();
-    await expect(grp.locator('.sh-menu a').first()).toBeVisible();
-    await expect(grp.locator('.sh-menu a')).toHaveText(items.filter((it) => it.group === '演出').map((it) => new RegExp(`${it.name}\\s*$`)));
-    await page.keyboard.press('Escape');
+  if (isMobile) {
+    await uni(page).click();
+    await listed(page, '/extras/');
+    expect(got.length).toBeGreaterThan(0);
+    await uni(page).click();   // 再按一次收起來
+    await expect(page.locator('.sh-nav')).toBeHidden();
+    await uni(page).click();
+    await page.locator('.sh-nav a[href="/live/"]').click();
+    return page.waitForURL('**/live/');
   }
+  await header(page);
+  const grp = page.locator('.sh-grp', { hasText: '演出' }).first();
+  await grp.locator(':scope > button').click();
+  await expect(grp.locator('.sh-menu a').first()).toBeVisible();
+  await expect(grp.locator('.sh-menu a')).toHaveText(items.filter((it) => it.group === '演出').map((it) => new RegExp(`${it.name}\\s*$`)));
+  await page.keyboard.press('Escape');
   await uni(page).click();
   await page.waitForURL((u) => u.pathname === '/');
   expect(got.length).toBeGreaterThan(0);   // /galaxy/ 帶著轉到首頁
 });
 
 test('程式卡住不回: 等 8 秒退回原本的走法, 再按一次重抓就打開; 兩支程式誰先到都可以', async ({ page, isMobile }) => {
-  test.skip(isMobile, '手機沒有頁首那一排; 右上角載不到就照連結換頁, 看上一條');
   await page.clock.install();
   let asked = 0, stuck = true;
   await page.route('**/js/universe-data.js*', async (r) => {
@@ -326,9 +344,9 @@ test('程式卡住不回: 等 8 秒退回原本的走法, 再按一次重抓就�
     await expect.poll(() => page.evaluate(() => !!(window as any).__universeStart)).toBe(true);   // 等選單的程式先到
     return r.continue();
   });
-  await page.goto('/extras/');
-  await header(page);
-  await page.locator('.sh-nav .sh-grp > button').first().click();
+  await page.goto('/translations/nishina-1999/');
+  if (isMobile) await uni(page).click();
+  else { await header(page); await page.locator('.sh-nav .sh-grp > button').first().click(); }
   await expect.poll(() => asked).toBe(1);
   await page.clock.runFor(200);
   await expect(uni(page).locator('i')).toHaveCSS('opacity', '0.5');   // 還在載: 右上角變暗
@@ -336,10 +354,17 @@ test('程式卡住不回: 等 8 秒退回原本的走法, 再按一次重抓就�
   await expect(uni(page).locator('i')).toHaveCSS('opacity', '1');
   await expect(page.locator('html')).toHaveClass(/universe-off/);
   await expect(menu(page)).toHaveCount(0);
+  if (isMobile) {   // 歌曲頁的「目錄」讓開, 「選單」按得到
+    await listed(page, '/translations/nishina-1999/');
+    const [toc, burger] = [(await page.locator('.toc-btn').boundingBox())!, (await page.locator('.sh-burger').boundingBox())!];
+    expect(toc.x + toc.width).toBeLessThanOrEqual(burger.x);
+    expect(burger.x + burger.width).toBeLessThanOrEqual((await uni(page).boundingBox())!.x);
+  }
   stuck = false;
   await uni(page).click();
   await opened(page);
   expect(asked).toBe(2);
+  await expect(page.locator('.sh-nav')).toBeVisible({ visible: !isMobile });   // 手機的清單收起來了
   await expect(menu(page).locator('.uv-at')).toHaveCount(items.length);
 });
 

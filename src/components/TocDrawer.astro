@@ -136,6 +136,9 @@
     html.hd-away:not(.hd-on) .toc-btn { transform: translateY(-56px); }
   }
   @media (max-width: 359px) { .toc-btn { right: 72px; } }
+  /* 宇宙選單載不到的時候, 右邊多一顆「選單」: 讓開 */
+  @media (max-width: 860px) { html.universe-off .toc-btn { right: 140px; } }
+  @media (max-width: 359px) { html.universe-off .toc-btn { right: 128px; } }
   @media (max-width: 860px) and (prefers-reduced-motion: reduce) { .toc-btn { transition: none; } }
   @media (scripting: none) { .toc-btn { display: none; } }   /* 沒有 JavaScript 就打不開, 那個位置是頁首的「選單」 */
 </style>

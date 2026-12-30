@@ -276,7 +276,7 @@
   }
 
   /* ---------- 宇宙選單 ---------- */
-  // 這些都打開它 (N247i 裡的「宇宙」由手機自己開: 第一下只是選到)。沒有 JS、或載不到 (斷線) 的時候照原本的走: 連結去 /galaxy/, 頁首的組名和「選單」打開底下的清單
+  // 這些都打開它 (N247i 裡的「宇宙」由手機自己開: 第一下只是選到)。沒有 JS 就照連結去 /galaxy/。載不到 (斷線) 的時候: 頁首的組名打開底下的清單; 手機沒有那一排, 從角落打開同一份清單, 不換頁
   const root = document.documentElement;
   const DOOR = 'a[href="/galaxy/"], .sh-burger, .sh-nav .sh-grp > button';
   const door = e => { const n = e.target.closest?.(DOOR); return n && !n.closest('#universe, .n2') && !(n.matches('button') && root.classList.contains('universe-off')) ? n : null; };
@@ -288,9 +288,17 @@
     if (uniBusy) return;
     uniBusy = true;
     const slow = setTimeout(() => root.classList.add('universe-wait'), 150);
-    loadUniverse().then(() => window.__universe.toggle(opt), orElse).finally(() => { uniBusy = false; clearTimeout(slow); root.classList.remove('universe-wait'); });
+    loadUniverse().then(() => { noList(); window.__universe.toggle(opt); }, orElse).finally(() => { uniBusy = false; clearTimeout(slow); root.classList.remove('universe-wait'); });
   }
-  const goUniverse = keyboard => openUniverse({ keyboard }, () => { location.href = '/galaxy/'; });
+  // 載得到了: 手機攤開的清單收起來, 入口換回宇宙選單
+  const noList = () => { if (document.querySelector('.sh-nav.open')) document.querySelector('.sh-burger').click(); root.classList.remove('universe-off'); };
+  const listOr = go => () => {
+    const burger = innerWidth <= 860 && document.querySelector('.sh-hd .sh-burger');
+    if (!burger) return go();
+    root.classList.add('universe-off'); burger.click();
+  };
+  // 房間自己就是一張選單: 載不到就留在房間
+  const goUniverse = keyboard => openUniverse({ keyboard }, listOr(() => { if (norm(location.pathname) !== '/') location.href = '/galaxy/'; }));
   window.__shellUniverse = { open: goUniverse, phone: () => openPhone(() => window.__shellCli?.open()) };
   // 游標滑到、手指碰到、鍵盤走到就先載
   for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, e => { if (door(e)) loadUniverse().then(() => window.__universe.warm(), () => {}); }, { passive: true });
@@ -304,12 +312,11 @@
     e.preventDefault(); e.stopImmediatePropagation();
     const keyboard = !e.detail || !pressed;
     if (!keyboard) n.blur();   // 滑鼠、手指點的不留焦點: 不然之後碰到任何一個鍵, 焦點的線就跑出來
-    openUniverse({ group: n.closest('.sh-grp') ? n.textContent.trim() : '', keyboard }, () => {
-      if (n.matches('a')) location.href = n.href;
-      else { root.classList.add('universe-off'); n.click(); }   // 清單出不出現在 site-shell.css
-    });
+    openUniverse({ group: n.closest('.sh-grp') ? n.textContent.trim() : '', keyboard }, n.matches('a')
+      ? listOr(() => { if (norm(location.pathname) !== '/') location.href = n.href; })
+      : () => { root.classList.add('universe-off'); n.click(); });   // 清單出不出現在 site-shell.css
   }, true);
-  addEventListener('online', () => root.classList.remove('universe-off'));
+  addEventListener('online', () => { if (!document.querySelector('.sh-nav.open')) root.classList.remove('universe-off'); });   // 正在看清單的不收
   // 舊網址 /galaxy/ 轉到 /?universe: 網址先還原, 再打開選單
   {
     const u = new URL(location.href);

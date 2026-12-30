@@ -273,7 +273,15 @@ html.universe-on .sh-corner ~ .sh-hd { background-color: transparent; border-col
 html.universe-on .sh-prog { visibility: hidden; }
 .sh-corner { transition: transform .24s cubic-bezier(.2, .7, .3, 1); }
 html.hd-away:not(.hd-on) .sh-corner { transform: translateY(-100%); }
-@media (max-width: 860px) { .sh-corner ~ .sh-hd .sh-wrap { display: none; } }
+@media (max-width: 860px) {
+  .sh-corner ~ .sh-hd .sh-wrap { display: none; padding: 0 84px 0 126px; }
+  /* 選單載不到: 「選單」按鈕和底下的清單回來, 跟著角落一起收 */
+  html.universe-off .sh-corner ~ .sh-hd .sh-wrap { display: flex; opacity: 1; transform: none; }
+  html.universe-off.hd-away:not(.hd-on) .sh-corner ~ .sh-hd .sh-wrap { transform: translateY(-100%); }
+  html.universe-off .sh-corner ~ .sh-hd .sh-burger { display: block; }
+  html.universe-off .sh-hd :is(.sh-burger, .sh-nav) { pointer-events: auto; }
+}
+@media (max-width: 359px) { .sh-corner ~ .sh-hd .sh-wrap { padding: 0 72px 0 114px; } }
 /* 沒有 JS: 頁首一直都在, 內容往中間讓, 不壓到角落。寫成「沒有」才改回來: 不認得這個條件的瀏覽器 (iOS 16) 都有 JS, 要拿到上面那一種 */
 @media (scripting: none) {
   .sh-corner ~ .sh-hd { background-color: rgb(10 10 21 / .8); border-color: rgb(255 255 255 / .06); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: auto; }
