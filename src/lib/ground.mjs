@@ -21,6 +21,8 @@
 //           (形狀是 things/<id>-mask; plain 方方正正的, 不用遮), ink 房間自己畫上去的那一層, out 先往外拉幾格, sky 看得到窗外,
 //           doors 櫃子的兩扇門, inside 門後面的圖
 // 帶 * 的路徑是底下的每一頁。
+//
+// 影子是整張畫好的圖 (<世界>/shade-<東西>.webp), 跟地面一樣大, 不跟著數字走: 改了東西或船的 x、narrowX, 或換了東西的大小, 那一張要照新的位置重畫。
 
 const IMG = '/img/ground/';
 const url = (/** @type {string} */ name) => `url(${IMG}${name}.webp)`;
