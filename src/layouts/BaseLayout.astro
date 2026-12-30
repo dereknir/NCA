@@ -122,6 +122,13 @@ const fullTitle = title === SITE_CONFIG.title || title.startsWith(`${SITE_CONFIG
   {ground && <Fragment set:html={headHTML(ground)} />}
 
   {viewTransitions && <ClientRouter />}
+  {/* 圈內換頁是不是上一頁、下一頁: 地面 (src/lib/ground.mjs) 要記得當初是怎麼來的 */}
+  {viewTransitions && <script is:inline>
+    if (!window.__navWired) {
+      window.__navWired = true;
+      document.addEventListener('astro:before-preparation', (e) => { window.__navBack = e.navigationType === 'traverse'; });
+    }
+  </script>}
   {/* 滑鼠停在站內連結上 (手機是手指按下去) 就先把那頁抓好, 點下去幾乎是瞬間打開。
       翻譯頁圈內是 ClientRouter 自己換頁 (用 fetch, 吃不到這種預抓), 所以只在其他頁放。
       後台、標注工具、資料檔不抓 */}

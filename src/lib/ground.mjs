@@ -84,7 +84,8 @@ const HAND = `const hold = h => {
 //   gd-hand   手上那樣東西的圖和在畫面上的位置 (to 要去哪一頁), 地面升上來接它
 //   gd-print:<東西>  房間畫好的字、封面。拿不到就當成開船來的, 不放一張空白的
 //   gd-land   開船來的 (目的地的路徑), 要播降落。都沒有就是直接打開的, 船已經停好
-// 翻譯頁圈內 (ClientRouter) 換頁時 <html> 的 class 會整組換掉, 換完再決定一次
+// 翻譯頁圈內 (ClientRouter) 換頁時 <html> 的 class 會整組換掉, 換完再決定一次。是不是上一頁、下一頁由 BaseLayout 記在 __navBack:
+// 歌曲頁沒有地面、不載這一段, 從那裡按上一頁也要知道
 const WAY = `(() => {
   if (window.__gdWay) return;
   const root = document.documentElement, norm = p => (p || '-').replace(/\\/$/, '') || '/';
@@ -95,7 +96,7 @@ const WAY = `(() => {
       const s = sessionStorage, here = norm(location.pathname), kept = 'gd-via:' + here, thing = root.dataset.gdThing;
       const via = norm(once('gd-via')) === here, land = norm(once('gd-land')) === here, hand = JSON.parse(once('gd-hand') || '{}');
       const print = thing && s.getItem('gd-print:' + thing);
-      const room = !!thing && (via || back && s.getItem(kept) === '1') && (!!print || !('gdPrinted' in root.dataset));
+      const room = !!thing && (via || (back || !!window.__navBack) && s.getItem(kept) === '1') && (!!print || !('gdPrinted' in root.dataset));
       if (room) s.setItem(kept, '1'); else s.removeItem(kept);
       root.classList.toggle('gd-by-room', room);
       if (room && print) root.style.setProperty('--gd-print', 'url(' + print + ')');
@@ -104,7 +105,6 @@ const WAY = `(() => {
     } catch (e) {}
     back = false;
   };
-  document.addEventListener('astro:before-preparation', e => { back = e.navigationType === 'traverse'; });
   document.addEventListener('astro:after-swap', decide);
   decide();
   setTimeout(() => { if (window.__ground) return; root.classList.remove('gd-carry', 'gd-fly'); document.getElementById('gd-hand')?.remove(); }, 6000);

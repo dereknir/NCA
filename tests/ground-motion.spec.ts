@@ -318,6 +318,29 @@ test('帶著東西來的: 打開選單地面往下沉, 關掉升回來; 選一�
   await expect(html(page)).toHaveClass(/gd-by-room/);
   await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
 });
+test('翻譯頁圈內: 從房間帶書來, 進一首歌、在那裡重新整理、按上一頁, 書還在; 點一般連結回來的是船', async ({ page, isMobile }) => {
+  test.slow();
+  await openRoom(page);
+  await page.locator('.rm-hs[data-k="shelf"]').scrollIntoViewIfNeeded();
+  await press(page, '.rm-hs[data-k="shelf"]', isMobile);
+  await page.waitForURL(u => bare(u.pathname) === '/translations', { timeout: T });
+  await settled(page);
+  await page.locator('main a[href^="/translations/nishina-"]').first().click();
+  await page.waitForURL('**/translations/nishina-*', { timeout: T });
+  await page.reload();
+  await page.goBack({ waitUntil: 'commit' });
+  await page.waitForURL(u => bare(u.pathname) === '/translations', { timeout: T });
+  await expect(html(page)).toHaveClass(/gd-by-room/);
+  await expect(page.locator('.gd-thing')).toBeVisible();
+  await page.reload();
+  await expect(html(page)).toHaveClass(/gd-by-room/);
+  await page.locator('main a[href^="/translations/nishina-"]').first().click();
+  await page.waitForURL('**/translations/nishina-*', { timeout: T });
+  await page.locator('.sh-back').click();
+  await page.waitForURL(u => bare(u.pathname) === '/translations', { timeout: T });
+  await expect(page.locator('.gd-hull')).toBeVisible();
+  await expect(html(page)).not.toHaveClass(/gd-by-room/);
+});
 test('星圖: 選單開著時改了視窗大小, 關掉以後地面還是原來的大小', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機的地面只有一種大小');
   test.slow();
