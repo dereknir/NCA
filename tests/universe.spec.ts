@@ -298,6 +298,22 @@ test('手機: 下一場離第一站遠一點, 比離自己上面那行遠; 兩�
   }
 });
 
+test('橫的排法: 火圈那行字不頂到左上角的窗、不碰下一場那行; 長的名稱最多兩行, 很矮的畫面除外', async ({ page }) => {
+  for (const n of ['COUNTDOWN JAPAN 23/24', 'FM NORTH WAVE & WESS PRESENTS IMPACT！XIX supported by アルキタ']) {
+    await openOn(page, DAY, [{ d: '2024-05-01', n, s: '' }, { d: '2028-05-04', n: '浮現祭 EMERGE FEST 2027', s: '' }]);
+    for (const [w, h] of [[667, 320], [640, 360], [844, 340], [844, 390], [820, 1180], [1440, 789]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await expect(menu(page)).toHaveJSProperty('clientWidth', w);
+      const near = () => page.evaluate(() => {
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), a = box('.uv-flare > span');
+        return ['.sh-corner-home', '.uv-comet > a'].filter(q => { const b = box(q); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; });
+      });
+      await expect.poll(near, { message: `${w}×${h} ${n}` }).toEqual([]);
+      if (h > 360) await expect.poll(() => page.locator('.uv-flare > span').evaluate(e => (e as HTMLElement).offsetHeight / 16), { message: `${w}×${h} ${n} 幾行` }).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
 test('手機: 太陽邊的火圈點得到, 點最上面的空白會關掉選單', async ({ page, isMobile }) => {
   test.skip(!isMobile, '手機的排法');
   await openOn(page, DAY, EVENTS);

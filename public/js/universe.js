@@ -261,15 +261,24 @@
     const name = sp ? 'flare-sp' : 'flare', [ox, oy] = ART.flare[name], [, , w, h] = ART.at[name], x = Math.round(center[0]) + ox * C, y = Math.round(center[1]) + oy * C;
     const pic = flare.firstChild, text = flare.lastChild;
     sprite(pic, name); box(pic, { left: `${x}px`, top: `${y}px` });
-    const beside = !sp || W >= 600, left = beside ? x + w * C + 8 : comet ? Math.min(mid, comet.offsetLeft) : mid;
-    box(text, { left: `${left}px`, maxWidth: `${sp ? W - left - 12 : Math.min(300, comet ? comet.offsetLeft - 20 - left : 300)}px` });
-    if (sp && !beside && text.offsetHeight > 16) box(text, { left: '32px', maxWidth: `${W - 44}px` });
-    let bottom = beside ? y + (sp ? h : 7) * C : Math.min(foot - 36, comet ? comet.offsetTop - 20 : foot);
-    // 橫的排法: 碰到星球或名字就移到它們上面
-    const long = text.offsetWidth, high = text.offsetHeight;
-    const over = ([tx, ty, tw, th]) => tx - tw < left + long + 4 && tx + tw > left - 4 && ty - th < bottom + 2 && ty + th > bottom - high - 2;
-    for (let hit; !sp && (hit = taken().filter(over)).length;) bottom = Math.min(...hit.map(([, ty, , th]) => ty - th)) - 6;
-    text.style.top = `${bottom - high}px`;
+    const beside = !sp || W >= 600, start = beside ? x + w * C + 8 : comet ? Math.min(mid, comet.offsetLeft) : mid;
+    let left, top;
+    const put = (at, wide) => {
+      left = at; box(text, { left: `${left}px`, maxWidth: `${wide}px` });
+      let bottom = beside ? y + (sp ? h : 7) * C : Math.min(foot - 36, comet ? comet.offsetTop - 20 : foot);
+      // 橫的排法: 碰到星球或名字就移到它們上面
+      const long = text.offsetWidth, high = text.offsetHeight;
+      const over = ([tx, ty, tw, th]) => tx - tw < left + long + 4 && tx + tw > left - 4 && ty - th < bottom + 2 && ty + th > bottom - high - 2;
+      for (let hit; !sp && (hit = taken().filter(over)).length;) bottom = Math.min(...hit.map(([, ty, , th]) => ty - th)) - 6;
+      top = bottom - high; text.style.top = `${top}px`;
+    };
+    put(start, sp ? W - start - 12 : 300);
+    if (sp) { if (!beside && text.offsetHeight > 16) put(32, W - 44); return; }
+    // 碰到彗星 (和它往上的尾巴) 才縮窄; 很矮的畫面會頂到左上角的窗, 就讓到它右邊
+    const hits = (l, t, r, b) => left < r && left + text.offsetWidth > l && top < b && top + text.offsetHeight > t, room = () => Math.min(300, comet ? comet.offsetLeft - 20 - left : 300);
+    if (comet && hits(comet.offsetLeft - 20, comet.offsetTop - 16 * C - 4, W, comet.offsetTop + comet.offsetHeight + 4)) put(left, room());
+    const home = document.querySelector('.sh-corner-home')?.getBoundingClientRect();
+    if (home && hits(0, 0, home.right + 4, home.bottom + 4)) { left = Math.ceil(home.right) + 10; put(left, room()); }
   }
 
   /* ---------- 軌道、彗星的尾巴、航線 ---------- */
