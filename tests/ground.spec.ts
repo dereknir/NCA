@@ -142,7 +142,7 @@ test('兩個角落: 每一頁都在左上和右上, 不疊到頁首的東西; �
     const hit = await page.evaluate(() => {
       const r = (e: Element) => e.getBoundingClientRect(), W = document.documentElement.clientWidth;
       const [h, u] = ['.sh-corner-home', '.sh-corner-uni'].map(q => r(document.querySelector(q)!));
-      const bad = [...document.querySelectorAll('.sh-hd :is(.sh-logo, .sh-burger, .sh-grp > button)')].map(r).filter(b => b.width && (b.left < h.right || b.right > u.left));
+      const bad = [...document.querySelectorAll('.sh-hd :is(.sh-burger, .sh-grp > button)')].map(r).filter(b => b.width && (b.left < h.right || b.right > u.left));
       return { left: h.left, right: W - u.right, top: [h.top, u.top], tall: Math.min(h.height, u.height), bad: bad.length };
     });
     expect(hit, path).toEqual({ left: 0, right: 0, top: [0, 0], tall: 56, bad: 0 });

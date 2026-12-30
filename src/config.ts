@@ -68,7 +68,6 @@ export const NAV_GROUPS: NavGroup[] = siteNav.groups;
 /** 宇宙選單本身 (右上角的小太陽系打開的): 每一站的位置在 src/data/universe.json */
 export const UNIVERSE = siteNav.universe;
 export const PLANETS = siteNav.planets as Record<string, Planet>;
-export const NAVIGATION = NAV_GROUPS.flatMap(g => g.items.map(({ name, href }) => ({ name, href })));
 
 export interface NavPage { name: string; href: string }
 export interface NavItem extends NavPage { key: string; planet: string; path: string; also?: NavPage[]; sub?: NavPage[] }

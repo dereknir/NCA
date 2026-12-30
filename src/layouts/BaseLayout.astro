@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
-import { SITE_CONFIG, NAVIGATION, NAV_GROUPS, PLANETS } from '../config';
+import { SITE_CONFIG, NAV_GROUPS, PLANETS } from '../config';
 import { planetIcon } from '../lib/planetIcon';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteCorners from '../components/SiteCorners.astro';
@@ -156,7 +156,6 @@ const fullTitle = title === SITE_CONFIG.title || title.startsWith(`${SITE_CONFIG
   <!-- 頁首: 4 組, 按了打開宇宙選單 (沒有 JS 時是下拉) + 單鍵 [X]; 捲動後標題縮進 .sh-dock (樣式/行為在 site-shell) -->
   <header class="sh-hd">
     <div class="sh-wrap">
-      <a class="sh-logo" href="/">{SITE_CONFIG.title}</a>
       <span class="sh-dock"></span>
       <button class="sh-burger" type="button" aria-expanded="false" aria-controls="sh-nav">選單</button>
       <nav class="sh-nav" id="sh-nav" aria-label="全站">
