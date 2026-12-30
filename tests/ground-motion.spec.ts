@@ -240,6 +240,24 @@ test('那件東西的圖一直沒回: 照樣換頁, 不會停在空的房間或�
   await expect(page.locator('.rm-stage')).toBeVisible();
 });
 
+test('扭蛋機的圖抓不到: 船照樣降下來, 之後不再一直去看機台畫好了沒', async ({ page }) => {
+  await page.route('**/gacha/art/**', r => r.abort());
+  await page.addInitScript(() => {
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    (window as any).__reads = 0;
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) { (window as any).__reads++; return read.apply(this, args); };
+    sessionStorage.setItem('gd-land', '/gacha/');
+  });
+  await page.goto('/gacha/');
+  const reads = () => page.evaluate(() => (window as any).__reads as number);
+  await expect.poll(reads, '先等機台').toBeGreaterThan(5);
+  await expect(html(page)).not.toHaveClass(MOVING, { timeout: T });
+  await expect(page.locator('.gd-hull')).toBeVisible();
+  const before = await reads();
+  await page.waitForTimeout(500);
+  expect(await reads() - before).toBe(0);
+});
+
 test('月曆、海報沒有房間畫好的那一層: 不放空白的, 停著船', async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; sessionStorage.setItem('gd-via', '/live/'); } });
   await page.goto('/live/');

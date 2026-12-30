@@ -49,9 +49,11 @@
   async function settled(limit, more = []) {
     const seen = document.querySelectorAll('.gd-air, .gd-sky, .gd-body, .gd-land, .gd-prop, .gd-thing, .gd-fit, .gd-hull');
     const urls = [...new Set([...seen].filter(e => e.offsetParent).map(e => inUrl(getComputedStyle(e).backgroundImage)))].filter(Boolean);
-    const measured = async () => { while (root.matches('.gd-wait, .gd-measure')) await wait(30); };
-    const painted = async m => { while (m && !m.getContext('2d').getImageData(m.width >> 1, m.height >> 1, 1, 1).data[3]) await wait(50); };
+    let late = false;   // 時間到了就不再看 (圖抓不到的時候, 機台一直是空的)
+    const measured = async () => { while (!late && root.matches('.gd-wait, .gd-measure')) await wait(30); };
+    const painted = async m => { while (!late && m && !m.getContext('2d').getImageData(m.width >> 1, m.height >> 1, 1, 1).data[3]) await wait(50); };
     await Promise.race([Promise.all([...urls.map(picture), ...more, document.fonts?.ready, measured(), painted(at.machine).catch(() => {})]), wait(limit)]);
+    late = true;
     await frame();
   }
 
