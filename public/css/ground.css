@@ -30,9 +30,9 @@ html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼
   margin-left: calc((var(--gd-mid) - 320) * var(--gd-c)); }
 .gd-hero .gd-sky { left: 50%; bottom: 0; width: 0; height: 0; margin-left: calc(var(--gd-mid) * var(--gd-c)); }
 .gd-far > i { position: absolute; left: 50%; bottom: calc(8 * var(--gd-c)); width: 0; height: 0; }
-/* 天上的星球、遠方的地形。底下 --cut 格剪掉: 沉在地平線後面的那一段 */
+/* 天上的星球、遠方的地形。底下 --cut 格剪掉: 沉在地平線後面的那一段。地面比天空多沉了 --gd-sunk 格 (打開選單), 剪的線就跟著低下去 */
 .gd-body { left: calc(var(--x) * var(--gd-c)); bottom: calc(var(--y) * var(--gd-c)); width: calc(var(--w) * var(--gd-c)); height: calc(var(--h) * var(--gd-c));
-  clip-path: inset(0 0 calc(var(--cut, 0) * var(--gd-c)) 0); }
+  clip-path: inset(0 0 calc((var(--cut, 0) - var(--gd-sunk, 0)) * var(--gd-c)) 0); }
 .gd-shade { inset: 0; }
 :is(.gd-shade, .gd-prop, .gd-thing, .gd-fit, .gd-open) { background-image: var(--img); }
 
@@ -65,7 +65,7 @@ html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼
   html.gd-hero .sh-hero-inner { padding-top: 28px; }
   .gd-body { left: calc(var(--xn, var(--x)) * var(--gd-c)); bottom: calc(var(--yn, var(--y)) * var(--gd-c)); }
   .gd-hero .gd-sky .gd-body { bottom: calc((var(--yn, var(--y)) - var(--gd-down, 0)) * var(--gd-c));
-    clip-path: inset(0 0 calc(min(var(--cut, 0) * 999, var(--cut, 0) + var(--gd-down, 0)) * var(--gd-c)) 0); }
+    clip-path: inset(0 0 calc((min(var(--cut, 0) * 999, var(--cut, 0) + var(--gd-down, 0)) - var(--gd-sunk, 0)) * var(--gd-c)) 0); }
   .gd-hero :is(.gd-ship, .gd-go) { margin-left: calc((var(--gd-mid) + var(--xn, var(--x, -12))) * var(--gd-c)); }
   .gd-hero .gd-thing { margin-left: calc((var(--gd-mid) + var(--xn, var(--x, 0))) * var(--gd-c)); }
   .gd-hero .gd-shade { background-image: var(--img-n, var(--img)); }
@@ -86,7 +86,7 @@ html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼
   html.gd-hero .sh-hero-text { max-width: calc(50vw + 24px); }
   html.gd-hero .sh-title { margin: 8px 0 6px; font-size: 24px; }
   html.gd-hero .sh-desc { font-size: 1rem; line-height: 1.6; }
-  .gd-hero .gd-body, .gd-hero .gd-sky .gd-body { left: calc(var(--xs, var(--x)) * var(--gd-c)); bottom: calc(var(--y) * var(--gd-c)); clip-path: inset(0 0 calc(var(--cut, 0) * var(--gd-c)) 0); }
+  .gd-hero .gd-body, .gd-hero .gd-sky .gd-body { left: calc(var(--xs, var(--x)) * var(--gd-c)); bottom: calc(var(--y) * var(--gd-c)); clip-path: inset(0 0 calc((var(--cut, 0) - var(--gd-sunk, 0)) * var(--gd-c)) 0); }
   .gd-hero :is(.gd-ship, .gd-go) { margin-left: calc((var(--gd-mid) + var(--x, -12)) * var(--gd-c)); }
   .gd-hero .gd-thing { margin-left: calc((var(--gd-mid) + var(--x, 0)) * var(--gd-c)); }
   .gd-hero .gd-shade { background-image: var(--img); }
@@ -146,9 +146,9 @@ html.gd-in:is(.gd-hall, :not(.gd-show, .gd-fly)) .fade-in { animation: none; }
 @keyframes gd-in { from { opacity: 0; } }
 html:is(.gd-carry, .gd-show, .gd-fly) :is(.sh-hero-bg, .sh-title, .sh-hd, .sh-corner) { view-transition-name: none !important; }
 /* 宇宙選單打開: 從房間來的, 整片地面往下沉 (開船來的地面不動, 船飛走) */
-html.gd-by-room :is(.gd-sky, .gd-land, .gd-far, .gd-air, .gd-mast, .lr, .gd-thing, .gd-front > .gd-prop) { transition: transform .42s cubic-bezier(.5, 0, .9, .5); }
+html.gd-by-room :is(.gd-sky, .gd-sky > .gd-body, .gd-land, .gd-far, .gd-air, .gd-mast, .lr, .gd-thing, .gd-front > .gd-prop) { transition: transform .42s, clip-path .42s; transition-timing-function: cubic-bezier(.5, 0, .9, .5); }
 html.gd-by-room.universe-on :is(.gd-land, .gd-far, .gd-air, .gd-mast, .lr, .gd-thing, .gd-front > .gd-prop) { transform: translateY(calc(60 * var(--gd-c))); }
-html.gd-by-room.universe-on .gd-sky { transform: translateY(calc(14 * var(--gd-c))); }
+html.gd-by-room.universe-on .gd-sky { transform: translateY(calc(14 * var(--gd-c))); --gd-sunk: 46; }
 /* 關掉選單: 地面升回來 (.42 秒) 以後內容才出現, 不會先疊在還沒到位的地面上。收起來的那一邊 (.universe-on、.gd-leave) 在 site-shell.css;
    標題的字身上有跟著捲動的動畫 (sh-lift), 瀏覽器不會再幫它做轉場, 所以連外面那層一起收放 */
 html.gd.gd-by-room.universe-on .sh-hero-inner { opacity: 0; }
@@ -169,5 +169,5 @@ html.gd.gd-by-room.universe-on .sh-hero-inner { opacity: 0; }
   html.gd-fly:not(.gd-down) .lr, .sh-hero:has(.gd-burn) .lr { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gd-shade, html.gd-by-room :is(.gd-sky, .gd-land, .gd-far, .gd-air, .gd-mast, .lr, .gd-thing, .gd-front > .gd-prop) { transition: none; }
+  .gd-shade, html.gd-by-room :is(.gd-sky, .gd-sky > .gd-body, .gd-land, .gd-far, .gd-air, .gd-mast, .lr, .gd-thing, .gd-front > .gd-prop) { transition: none; }
 }
