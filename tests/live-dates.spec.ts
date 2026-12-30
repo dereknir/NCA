@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-// 年表的「下一場」、足跡的「即將演出」、宇宙頁的彗星要指同一場: 只公告日期範圍的取第一天,
+// 年表的「下一場」、足跡的「即將演出」、宇宙選單的彗星要指同一場: 只公告日期範圍的取第一天,
 // 還沒登記站點的公演看售票資料。期望值從 events.json 算, 排程更新資料之後照樣成立。
 type Ev = { d: string; n: string; t?: string };
 const pool: Ev[] = JSON.parse(readFileSync('public/live/events.json', 'utf8'));
@@ -23,8 +23,9 @@ for (const day of ['2026-12-25', '2026-12-28', '2026-12-31', '2027-02-21', '2027
     const first = page.locator('#sideList .sgh', { hasText: '即將演出' }).locator('+ .ev .d');
     const [y, m, d] = (await first.innerText()).match(/\d+/g)!.map((n) => n.padStart(2, '0'));
     expect(`${y}-${m}-${d}`).toBe(next.d);
-    await openAt(page, day, '/galaxy/');
-    await expect.poll(() => page.evaluate('COMETS[0] && COMETS[0].date')).toBe(next.d);
+    await page.locator('.sh-corner-uni').click();
+    const days = Math.round((Date.parse(next.d) - Date.parse(day)) / 864e5);
+    await expect(page.locator('.uv-comet > a')).toHaveText(`${days ? `${days} 天後` : '今天'}　${next.n}`);
   });
 }
 
@@ -45,11 +46,12 @@ test('年表: 公演的日期是演出日, 不是公告日; 新到舊沒有排�
   }
 });
 
-test('只公告日期範圍的場次不算進宇宙頁的「N 年前的今天」', async ({ page }, info) => {
+test('只公告日期範圍的場次不算進宇宙選單的「N 年前的今天」', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '跟寬度無關, 桌機跑一次');
   await page.route('**/live/events.json', (r) => r.fulfill({ json: [
     { d: '2026-02-20', n: '日期未定', s: '', t: '2026.2.20–21（擇一）' }, { d: '2028-05-01', n: '下一場', s: '' }] }));
-  await openAt(page, '2027-02-20', '/galaxy/');
-  await expect.poll(() => page.evaluate('COMETS.length')).toBe(1);
-  expect(await page.evaluate('FLARE_TEXT')).toBeNull();
+  await openAt(page, '2027-02-20', '/live/');
+  await page.locator('.sh-corner-uni').click();
+  await expect(page.locator('.uv-comet')).toBeVisible();
+  await expect(page.locator('.uv-flare')).toHaveCount(0);
 });

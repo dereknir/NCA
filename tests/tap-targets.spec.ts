@@ -1,35 +1,20 @@
 import { test, expect } from '@playwright/test';
 
-// 手機點擊區至少 24px (WCAG 2.5.8)。11/27 用 390 寬把 20 頁掃一遍找到的: 宇宙頁彗星卡的 ✕ 只有 11×15,
-// 左上「← 西窗」只有 15 高。(kwic 勾選框在整個 label 裡、公演史「U+」那行只有它一個連結, 不算)
+// 手機點擊區至少 24px (WCAG 2.5.8)。11/27 用 390 寬把 20 頁掃一遍找到的 (kwic 勾選框在整個 label 裡、公演史「U+」那行只有它一個連結, 不算)
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.fulfill({ status: 204, body: '' }));
 });
 
-test('/galaxy/ 彗星卡 ✕ 與回首頁連結夠大, ✕ 有名稱、按了會收起', async ({ page }) => {
-  await page.goto('/galaxy/');
-  const card = page.locator('#cometCard');
-  await card.evaluate((el) => el.classList.add('show'));
-  const x = card.locator('.cc-x');
-  await expect(x).toHaveAccessibleName('收起');
-  const xb = (await x.boundingBox())!;
-  expect(Math.min(xb.width, xb.height)).toBeGreaterThanOrEqual(24);
-  // ✕ 不能蓋到卡片標題的字
-  await card.locator('.cc-n').evaluate((el) => { el.textContent = 'ほうき星 長い名前のテストですよ'; });
-  const textRight = await card.locator('.cc-n').evaluate((el) => {
-    const r = document.createRange(); r.selectNodeContents(el);
-    return Math.max(...[...r.getClientRects()].map((q) => q.right));
-  });
-  // 桌機卡片依內容變寬, ✕ 會跟著移 → 換完標題再量一次
-  const xb2 = (await x.boundingBox())!;
-  expect(textRight).toBeLessThanOrEqual(xb2.x + 1);
-  await x.click();
-  await expect(card).not.toHaveClass(/show/);
-
-  const back = page.locator('#title a[href="/"]');
-  const bb = (await back.boundingBox())!;
-  expect(bb.height).toBeGreaterThanOrEqual(24);
+test('宇宙選單: 月曆的圖示、底下的頁、房間的叉都夠大', async ({ page, isMobile }) => {
+  await page.addInitScript(() => { try { sessionStorage.setItem('rm-intro', '1'); } catch {} });
+  await page.route('**/live/events.json', (r) => r.fulfill({ json: [{ d: '2099-05-04', n: '乙', s: '' }] }));
+  await page.goto('/');
+  await page.locator('.rm-hs[data-k=telescope]').click();
+  await expect(page.locator('.uv-cal')).toBeVisible();
+  await expect.poll(() => page.locator('.uv-map').evaluate((e) => getComputedStyle(e).transform)).toBe('none');
+  const small = await page.locator(isMobile ? '.uv-cal, .uv-x, .uv-sub > *' : '.uv-cal, .uv-x').evaluateAll((els) => els.map((e) => ({ n: e.textContent || e.getAttribute('aria-label'), r: e.getBoundingClientRect() })).filter(({ r }) => Math.min(r.width, r.height) < 24).map(({ n }) => n));
+  expect(small).toEqual([]);
 });
 
 // 內文頁文章最底下的「← 返回」只有 16 高, 而且是單獨一個連結 (不在句子裡), 不適用行內例外

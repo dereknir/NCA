@@ -8,19 +8,22 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
 });
 
-test('選單資料卡住: 頁首的組照樣按得開、再按收起來', async ({ page, isMobile }) => {
-  test.skip(isMobile, '手機沒有頁首那一排');
+test('選單資料卡住: 頁首的組名、手機的右上角照樣打開宇宙選單、再按收起來', async ({ page, isMobile }) => {
   let asked = 0;
   await page.route('**/site-index.json', () => { asked++; });   // 不回
   await page.goto(PAGE);
-  const group = page.locator('.sh-hd .sh-grp > button').first();
+  const door = page.locator(isMobile ? '.sh-corner-uni' : '.sh-hd .sh-grp > button').first();
   await expect.poll(() => asked).toBe(1);
-  await group.focus();   // 頁首平常收著, 鍵盤走到就出來
-  await expect(page.locator('.sh-hd .sh-wrap')).toHaveCSS('opacity', '1');
-  await group.press('Enter');
-  await expect(group).toHaveAttribute('aria-expanded', 'true');
-  await group.press('Enter');   // 只綁一次: 按一下只切一次
-  await expect(group).toHaveAttribute('aria-expanded', 'false');
+  if (!isMobile) {
+    await door.focus();   // 頁首平常收著, 鍵盤走到就出來
+    await expect(page.locator('.sh-hd .sh-wrap')).toHaveCSS('opacity', '1');
+  }
+  await door.click();
+  await expect(door).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#universe')).toHaveClass(/\bon\b/);
+  await door.click();   // 只綁一次: 按一下只切一次
+  await expect(door).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#universe')).not.toHaveClass(/\bon\b/);
 });
 
 test('選單資料卡住: 8 秒後先往下走, 星空照畫; 之前不畫 (還在等)', async ({ page }) => {

@@ -125,7 +125,7 @@ test.describe('沒有 JS', () => {
 });
 
 /* ---------- 兩個角落 ---------- */
-test('兩個角落: 每一頁都在左上和右上, 不疊到頁首的東西; 房間和銀河沒有', async ({ page }) => {
+test('兩個角落: 每一頁都在左上和右上, 不疊到頁首的東西; 房間沒有', async ({ page }) => {
   for (const path of [...PAGES.map(p => p.path), '/translations/nishina-1999/', '/404.html']) {
     await page.goto(path);
     const home = page.locator('.sh-corner-home'), uni = page.locator('.sh-corner-uni');
@@ -143,10 +143,8 @@ test('兩個角落: 每一頁都在左上和右上, 不疊到頁首的東西; �
     });
     expect(hit, path).toEqual({ left: 0, right: 0, top: [0, 0], tall: 56, bad: 0 });
   }
-  for (const path of ['/', '/galaxy/']) {
-    await page.goto(path);
-    await expect(page.locator('.sh-corner'), path).toHaveCount(0);
-  }
+  await page.goto('/');
+  await expect(page.locator('.sh-corner')).toHaveCount(0);
 });
 
 /* ---------- 版面自己量的兩頁 ---------- */

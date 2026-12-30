@@ -43,7 +43,7 @@ const covered = (page: Page) => page.evaluate(() => [...document.querySelectorAl
     return !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
   }).map((e) => e.getAttribute('aria-label') || e.textContent));
 
-test('頁尾跟一般頁面是同一份, 每頁一個; 銀河不放', async ({ request }, info) => {
+test('頁尾跟一般頁面是同一份, 每頁一個; 只負責轉址的 /galaxy/ 不放', async ({ request }, info) => {
   test.skip(info.project.name !== 'desktop', '只看 HTML, 跑一次就好');
   const footers = async (path: string) => (await (await request.get(path)).text()).match(FOOTER) ?? [];
   const about = await footers('/about/');

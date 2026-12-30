@@ -9,7 +9,7 @@ import { isMoved } from './moved';
 const STATIC_PAGES = [
   '/', '/about/', '/about/how-nca-works/', '/translations/', '/translations/tags/', '/extras/', '/setlists/',
   '/live/', '/live/full/', '/live/partial/', '/live/timeline/', '/live/concerts/', '/live/footprint/',
-  '/lyric-universe/', '/kwic/', '/star-map/', '/gacha/', '/galaxy/',
+  '/lyric-universe/', '/kwic/', '/star-map/', '/gacha/',
   '/annotate/', '/admin/', '/year/2026/',
 ];
 
@@ -29,10 +29,8 @@ function sample(route: string): string[] {
 const DYNAMIC_PAGES = ['/translations/', '/live/full/', '/live/partial/'].flatMap(sample);
 
 // 主要區塊預設是 h1 + main; 版面特殊的頁面另外指定
-//   /galaxy/   全畫面 canvas, 子元素都是 fixed, main 本身高度 0
 //   /annotate/ 手機版刻意把 h1 收起來 (一欄版面)
 const READY: Record<string, string[]> = {
-  '/galaxy/': ['canvas#space', '#title'],
   '/annotate/': ['#gate'],   // 內部工具: 一般訪客 (沒有 token) 只看得到門
 };
 

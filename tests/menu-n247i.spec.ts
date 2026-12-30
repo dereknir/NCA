@@ -1,39 +1,34 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-// 觸控裝置的選單: 「遊樂」最後一行是 N247i, 隨時打得開。版型頁、靜態頁的頁首來源不同, 各看一頁 (首頁沒有頁首, 手機在房間裡)。
-// 手機沒有頁首那一排 (N247i 在左下角), 所以用平板的寬度看: 點一下最上面, 頁首出來。
-const openPlay = async (page: Page) => {
-  await page.touchscreen.tap(400, 20);
-  await expect(page.locator('html')).toHaveClass(/hd-on/);
-  await page.locator('.sh-grp > button', { hasText: '遊樂' }).tap();
-};
-test.use({ viewport: { width: 1024, height: 768 } });
-for (const path of ['/live/', '/gacha/']) {
-  test(`${path} 選單裡的 N247i: 打開手機, 關掉回到「遊樂」`, async ({ page, isMobile }) => {
+// 觸控裝置的宇宙選單: 小物ガチャ旁邊是 N247i, 隨時打得開。版型頁、靜態頁的角落來源不同, 房間沒有角落, 各看一頁。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => { try { sessionStorage.setItem('rm-intro', '1'); } catch {} });
+});
+
+for (const [path, door] of [['/live/', '.sh-corner-uni'], ['/gacha/', '.sh-corner-uni'], ['/', '.rm-hs[data-k=telescope]']]) {
+  test(`${path} 選單裡的 N247i: 打開手機, 關掉以後選單已經收起來`, async ({ page, isMobile }) => {
     await page.goto(path);
-    const nav = page.locator('.sh-nav'), item = nav.locator('.sh-n2');
+    const item = page.locator('.uv-sub > button', { hasText: 'N247i' });
     if (!isMobile) {
-      await page.waitForLoadState('networkidle');
+      await page.locator('.sh-corner-uni, .rm-hs[data-k=telescope]').click();
+      await expect(page.locator('.uv-at')).toHaveCount(12);
       return expect(item, '有滑鼠鍵盤的不放').toHaveCount(0);
     }
-    await openPlay(page);
-    await expect(item).toHaveCount(1);
+    await page.locator(door).click();
     await expect(item).toBeVisible();
-    const group = nav.locator('.sh-grp', { has: page.locator('.sh-n2') });
-    await expect(group.locator(':scope > button')).toHaveText('遊樂');
-    // 跟上面的連結對齊、一樣高
-    const [a, b] = [(await group.locator('a').last().boundingBox())!, (await item.boundingBox())!];
-    expect(Math.abs(a.x - b.x)).toBeLessThan(1);
-    expect(Math.abs(a.height - b.height)).toBeLessThan(1.5);
-    expect(await item.evaluate((e) => getComputedStyle(e).fontSize + getComputedStyle(e).color)).toBe(await group.locator('a').last().evaluate((e) => getComputedStyle(e).fontSize + getComputedStyle(e).color));
+    await expect.poll(() => page.locator('.uv-map').evaluate((e) => getComputedStyle(e).transform)).toBe('none');
+    // 跟小物ガチャ同一列、同一種字
+    const row = page.locator('.uv-at[data-id=jupiter] > span');
+    const [a, b] = [(await row.boundingBox())!, (await item.boundingBox())!];
+    expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2)).toBeLessThan(1.5);
+    expect(await item.evaluate((e) => getComputedStyle(e).fontSize + getComputedStyle(e).fontFamily)).toBe(await row.evaluate((e) => getComputedStyle(e).fontSize + getComputedStyle(e).fontFamily));
 
     await item.click();
     const phone = page.locator('dialog.n2-overlay');
     await expect(phone).toBeVisible();
-    await expect(group).not.toHaveClass(/open/);
+    await expect(page.locator('html')).not.toHaveClass(/universe-on/);
     await page.mouse.click(4, 400);   // 點手機外面
     await expect(phone).toHaveCount(0);
-    await expect(group.locator(':scope > button')).toBeFocused();
   });
 }
 
@@ -41,7 +36,20 @@ test('選單裡的 N247i: 手機載不到就改開指令列', async ({ page, isM
   test.skip(!isMobile, '只有觸控裝置有這一行');
   await page.route('**/js/n247i.js*', (r) => r.abort());
   await page.goto('/live/');
-  await openPlay(page);
-  await page.locator('.sh-n2').click();
+  await page.locator('.sh-corner-uni').click();
+  await page.locator('.uv-sub > button').click();
   await expect(page.locator('.sh-cli')).toHaveClass(/open/);
+});
+
+test('手機裡的「宇宙」打開選單, 手機收起來', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '指令列的手機只有觸控裝置有');
+  await page.goto('/translations/tags/ambient/');
+  await page.locator('.sh-cli-pill').click();
+  const app = page.locator('dialog.n2-overlay .n2-menu a[href="/galaxy/"]');
+  await app.click();   // 第一下選到
+  await expect(page.locator('#universe.on')).toHaveCount(0);
+  await app.click();   // 第二下打開
+  await expect(page.locator('#universe')).toHaveClass(/\bon\b/);
+  await expect(page.locator('dialog.n2-overlay')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/tags\/ambient\/$/);
 });

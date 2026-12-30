@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readdirSync, statSync } from 'node:fs';
 import { hallRows } from '../src/lib/liveHall';
 
 // 效能預算: 每頁實際傳輸的 JS / 字型 / 總量 (KB) + CLS。
@@ -64,9 +65,6 @@ export const BUDGETS: Record<string, Budget> = {
   // 內容的字 (星座名、圖例、歌詞) 從系統字改成站上的像素字: 資料放 application/json, 裡面的字收進這頁的小檔 (2000 字左右, 76 KB),
   // 滑過星星、釘選都不用再抓別的字型。
   'star-map': budget('/star-map/',                   { js: 46,  font: 90,  total: 270,  cls: 0.05 }), // 41 / 222 / 363 / 0.003 → N74 像素字每頁小檔後 26 / 179 → 內容改像素字後 77 / 236
-  // CLS 以前桌機 0.079: 天體 canvas 的 left/top 要等第一個 rAF frame() 才設, 在那之前先被排版在 (0,0)。
-  // 現在 script 結尾先 placeBodies() 一次, 第一次排版就在定位上。剩下的是行星每幀公轉 (left/top) 的零頭。
-  galaxy: budget('/galaxy/',                       { js: 5,   font: 460,  total: 500,  cls: 0.05 }), // 0 / 409 / 439 / 0.001
   // 內容改成站上的像素字 (輸入框是 16 格的點陣字, 多一個小檔)。語料的字不收進小檔: 搜尋出結果時才從全站大檔補 (這裡量的是剛開頁)
   kwic: budget('/kwic/',                         { js: 15,  font: 210,  total: 390,  cls: 0.05 }), // 10.5 / 370 / 524 / 0 → N74 像素字每頁小檔後 174 / 334 → 內容改像素字後 183 / 348
   // d3 只留這頁用到的部分 (力導向 + 拖曳 + select + max): JS 102 → 23 KB
@@ -200,3 +198,23 @@ for (const [name, b] of Object.entries(BUDGETS)) {
     expect(over, `超出效能預算:\n${lines.join('\n')}`).toEqual([]);
   });
 }
+
+// 宇宙選單: 平常的頁一個檔都不載, 第一次打開才載 (程式、樣式、圖、演出名稱的字型、自轉的圖)。上限 = 量到的 (電腦 73 KB、手機 61 KB) × 1.12 進位
+test('budget 宇宙選單: 平常不載, 第一次打開 ≤ 85 KB, 圖全部 ≤ 150 KB', async ({ page, context }) => {
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
+  const cdp = await context.newCDPSession(page), urls = new Map<string, string>();
+  let bytes = 0;
+  await cdp.send('Network.enable');
+  cdp.on('Network.responseReceived', (e) => { urls.set(e.requestId, new URL(e.response.url).pathname); });
+  cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
+  await page.goto('/extras/', { waitUntil: 'networkidle' });
+  expect([...urls.values()].filter((u) => /\/(js|css|img)\/universe|events\.json/.test(u))).toEqual([]);
+  bytes = 0;
+  await page.locator('.sh-corner-uni').click();
+  await expect(page.locator('#universe [data-turning]')).toHaveCount(9);
+  await page.waitForLoadState('networkidle');
+  console.log(`[perf] 選單第一次打開 ${(bytes / 1024).toFixed(1)}KB`);
+  expect(bytes / 1024).toBeLessThanOrEqual(85);
+  const dir = 'public/img/universe/';
+  expect(readdirSync(dir).reduce((n, f) => n + statSync(dir + f).size, 0) / 1024).toBeLessThanOrEqual(150);
+});

@@ -53,9 +53,11 @@ for (const path of PAGES) {
     await expect(burger).toBeHidden();   // 有 JS 的時候手機沒有頁首那一排, 右上角就是宇宙
     if (!isMobile) {
       const group = hd.locator('.sh-grp > button').first();
+      await group.focus();   // 頁首平常收著, 鍵盤走到就出來
+      await expect(hd.locator('.sh-wrap')).toHaveCSS('opacity', '1');
       await group.press('Enter');
       await expect(group).toHaveAttribute('aria-expanded', 'true');
-      await expect(hd.locator('.sh-wrap')).toHaveCSS('opacity', '1');
+      await expect(page.locator('#universe')).toHaveClass(/\bon\b/);
     }
   });
 }
