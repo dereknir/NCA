@@ -301,7 +301,7 @@
     if (!at) return;
     if (at.ship) calm();
     for (const el of all(at.spot, risers(), at.sky, cuts(), at.ship)) el.getAnimations().forEach(a => a.cancel());
-    if (at.spot) { at.spot.style.visibility = ''; at.spot.classList.remove('gd-aloft'); if (turn) { turns++; alive(); } }
+    if (at.spot) { at.spot.style.visibility = ''; at.spot.classList.remove('gd-aloft'); at.spot.querySelector('.gd-near')?.remove(); if (turn) { turns++; alive(); } }
   }
   addEventListener('pageshow', e => { if (e.persisted) restore(); });
   window.__ground = { byWindow: link => byWindow(link).catch(leave) };

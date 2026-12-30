@@ -325,6 +325,21 @@ test('房間剛出來就點海報: 等今天那首歌挑好, 帶的是海報, �
   await expect(html(page)).not.toHaveClass(/gd-by-room/);
   expect(await page.evaluate(() => sessionStorage.getItem('__held')), '不會拿起別的東西').toBeNull();
 });
+for (const k of ['tower', 'photo']) test(`房間的 ${k}: 飛到一半離開, 整頁留著再回來: 停好的樣子, 路上那張圖不留著`, async ({ page, isMobile }) => {
+  await page.addInitScript(() => {
+    if (location.pathname === '/') return;
+    const look = () => document.querySelector('.gd-aloft .gd-near') ? ((window as any).__cut = 1, dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))) : requestAnimationFrame(look);
+    look();
+  });
+  await openRoom(page);
+  await page.locator(`.rm-hs[data-k="${k}"]`).scrollIntoViewIfNeeded();
+  await press(page, `.rm-hs[data-k="${k}"]`, isMobile);
+  await page.waitForURL(u => u.pathname !== '/', { timeout: T });
+  await page.waitForFunction(() => (window as any).__cut);
+  await settled(page);
+  await expect(page.locator('.gd-aloft, .gd-near')).toHaveCount(0);
+  if (k === 'tower') await expect(page.locator('.gd-thing')).toHaveAttribute('data-open', 'alive');
+});
 test('那件東西的圖一直沒回: 照樣換頁, 不會停在空的房間或空的地面', async ({ page, isMobile }) => {
   test.slow();
   await openRoom(page);
