@@ -102,7 +102,7 @@ html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼
 /* ---------- 播放頁: 帶來的海報靠在舞台前緣上 (HallStage 的 back 裡, 所以算得到舞台多高) ---------- */
 .gd-hall .gd-thing { position: absolute; z-index: 5; width: 72px; height: 71px; margin: calc(var(--top) + var(--open) - 71px) 0 0 28px; background-size: 100% 100%; box-shadow: 4px 2px 0 rgb(6 6 16 / .5); image-rendering: auto; }
 @media (max-width: 1199px) { .gd-hall .gd-thing { left: calc(50% - 240px); margin-left: 0; } }
-@media (max-width: 760px) { .gd-hall .gd-thing { left: 16px; width: 48px; height: 47px; margin-top: -38px; } }
+@media (max-width: 760px) { .gd-hall .gd-thing { left: 16px; width: 48px; height: 47px; margin-top: -38px; } .gd-hall.gd-by-room .sh-hero .sh-facts { margin-left: 40px; } }   /* 標題區的小字讓到海報右邊 */
 .flp-embed .gd-spot { display: none; }
 
 /* ---------- 會動的部分 ----------

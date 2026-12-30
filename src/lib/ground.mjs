@@ -136,13 +136,13 @@ export function headHTML(g) {
 }
 
 /**
- * 房間點了會帶走什麼 (room-carry.js): pages 去哪一頁帶哪一樣 (img 帶出來就換一張圖的), things 在房間圖上的位置
+ * 房間點了會帶走什麼 (room-carry.js): pages 去哪一頁帶哪一樣 (img 帶出來就換一張圖的; 有地面但不帶東西的是 null), things 在房間圖上的位置
  * @param {any} data ground.json
- * @returns {{ pages: Record<string, { id: string, img?: string }>, things: Record<string, any> }}
+ * @returns {{ pages: Record<string, { id: string, img?: string } | null>, things: Record<string, any> }}
  */
 export function roomCarry(data) {
-  const pages = Object.entries(data.pages).filter(([, p]) => p.thing)
-    .map(([path, p]) => [path, { id: p.thing.id, img: p.thing.carried ? p.thing.img : undefined }]);
+  const pages = Object.entries(data.pages)
+    .map(([path, p]) => [path, p.thing ? { id: p.thing.id, img: p.thing.carried ? p.thing.img : undefined } : null]);
   return { pages: Object.fromEntries(pages), things: Object.fromEntries(Object.entries(data.things).map(([id, t]) => [id, { ...t.room, printed: t.printed }])) };
 }
 

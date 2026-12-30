@@ -71,7 +71,7 @@
   // 要去的那一頁帶什麼。海報的網址是載入以後才換成今天那首歌, 所以點的時候才看
   function wanted(href) {
     const to = new URL(href, location.href).pathname.replace(/\/$/, ''), { pages, things } = carry();
-    const page = pages[to] || (to.startsWith('/live/full/') ? pages['/live/full/*'] : null);
+    const page = pages[to in pages ? to : Object.keys(pages).find(k => k.endsWith('/*') && `${to}/`.startsWith(k.slice(0, -1)))];   // 跟 ground.mjs 的 groundOf 同一種找法
     return page && { to, id: page.id, img: page.img || page.id, t: things[page.id] };
   }
   async function take(link) {
@@ -157,7 +157,7 @@
   const start = () => {
     if (root.classList.contains('gd-back') && window.__gdHeld) back(window.__gdHeld).catch(done);
     // 會帶出去的圖先備著, 點的時候不用等
-    (window.requestIdleCallback || setTimeout)(() => { for (const [, p] of Object.entries(carry().pages)) asData(p.img || p.id); });
+    (window.requestIdleCallback || setTimeout)(() => { for (const p of Object.values(carry().pages)) if (p) asData(p.img || p.id); });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

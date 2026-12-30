@@ -89,6 +89,8 @@
     "/translations/tags/*": { "world": "earth", "height": { "wide": 108, "tablet": 72, "phone": 72 } },
     "/year/2026": { "world": "triton", "height": { "wide": 108, "tablet": 72, "phone": 72 }, "down": 24, "gap": true, "hide": ["plume"] },
     "/live/full/*": { "world": "hall",
+      "thing": { "id": "poster", "join": "lean" } },
+    "/live/partial/*": { "world": "hall",
       "thing": { "id": "poster", "join": "lean" } }
   },
   "things": {
