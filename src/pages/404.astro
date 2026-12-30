@@ -91,7 +91,7 @@ import PageHero from '../components/PageHero.astro';
     }).sort((a, b) => a.s - b.s);
     // 只列跟最像那筆差不多像的, 短 id (bugs / plum) 編輯距離天生小, 不設上限會被帶進來
     const near = scored.filter(c => c.s < 0.5 && c.s <= Math.max(scored[0].s * 2, 0.1)).slice(0, 5);
-    const show = near.length ? near : cands.filter(c => c.t === '頁面').slice(0, 6);
+    const show = near.length ? near : cands.filter(c => c.t === '頁面').slice(0, 7);
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     list.innerHTML = show.map(c => `<a href="${c.href}"><span${c.ja ? ' lang="ja"' : ''}>${esc(c.k)}</span><span>${esc(c.t)}</span></a>`).join('');
   })();

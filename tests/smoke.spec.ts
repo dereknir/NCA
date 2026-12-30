@@ -101,5 +101,7 @@ test('404 頁', async ({ page }) => {
   const res = await page.goto('/no-such-page/');
   expect(res?.status()).toBe(404);
   await expect(page.locator('h1').first()).toBeVisible();
+  // 沒有像的網址就列主要頁面, 演出的三頁都在
+  await expect(page.locator('#nfList a')).toContainText(['Live 演出', '年表', '完整 Live']);
   expect(await horizontalOverflow(page)).toBeNull();
 });
