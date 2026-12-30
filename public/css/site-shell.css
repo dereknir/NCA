@@ -198,7 +198,7 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
 .sh-grp { position: relative; }
 .sh-grp > button { font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink); background: none; border: 0;
   padding: 10px 12px; cursor: pointer; position: relative; }
-.universe-off .sh-grp > button::after { content: ' ▾'; color: var(--sh-ink3); }   /* 組名打開的是宇宙選單 (/js/universe.js): 底下的清單和箭頭, 選單載不到 (universe-off) 和沒有 JS 的時候才有 */
+.universe-off .sh-grp > button::after { content: '▾'; position: absolute; right: 0; color: var(--sh-ink3); }   /* 組名打開的是宇宙選單 (/js/universe.js): 底下的清單和箭頭, 選單載不到 (universe-off) 和沒有 JS 的時候才有。箭頭不佔寬度: 按下去才載不到的話, 組名一移, 游標就停在隔壁那組上 */
 .sh-grp.on > button { color: rgb(var(--sh-accent)); }
 .sh-grp.on > button::before { content: ''; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2px;
   background: rgb(var(--sh-accent)); }

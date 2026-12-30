@@ -425,9 +425,11 @@ test('平常不載選單; 碰到才載。載不到: 留在這一頁, 右上角�
     return page.waitForURL('**/live/');
   }
   await header(page);
-  const grp = page.locator('.sh-grp', { hasText: '演出' }).first();
+  const grp = page.locator('.sh-grp', { hasText: '演出' }).first(), stood = await grp.locator(':scope > button').boundingBox();
   await grp.locator(':scope > button').click();
   await expect(grp.locator('.sh-menu a').first()).toBeVisible();
+  expect(await grp.locator(':scope > button').boundingBox(), '箭頭冒出來, 組名不移').toEqual(stood);
+  await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(1);
   await expect(grp.locator('.sh-menu a')).toHaveText(items.filter((it) => it.group === '演出').map((it) => new RegExp(`${it.name}\\s*$`)));
   await page.keyboard.press('Escape');
   for (const go of [() => uni(page).click(), () => page.keyboard.press('o'), () => page.locator('.gd-go').click()]) {
