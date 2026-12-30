@@ -134,7 +134,9 @@ export function headHTML(g) {
   const move = g.layout === 'hall'
     ? inline(`if (document.documentElement.classList.contains('gd-by-room')) document.head.append(Object.assign(document.createElement('script'), { src: '/js/ground.js' }))`)
     : '<script src="/js/ground.js" defer></script>';
-  return `<link rel="stylesheet" href="/css/ground.css">${inline(WAY)}${move}`;
+  // 天色是一整片亮的: 地面先抓, 不然網路慢的時候, 地面的位置會先露出一大片天色
+  const first = g.world.air ? `<link rel="preload" as="image" href="${IMG}${g.id}/ground.webp">` : '';
+  return `${first}<link rel="stylesheet" href="/css/ground.css">${inline(WAY)}${move}`;
 }
 
 /**

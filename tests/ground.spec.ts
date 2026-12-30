@@ -327,6 +327,19 @@ test('換頁的時候, 標題區的風景跟整頁一起淡: 自己一層會蓋�
 });
 
 /* ---------- 資料、圖、靜態頁 ---------- */
+test('有一整片天色的頁先抓地面: 天色先到的話, 地面的位置會露出一大片亮的', async ({ page, isMobile }) => {
+  test.skip(isMobile, '同一份 HTML, 跑一次就好');
+  for (const { path, world } of STAND) {
+    const asked: string[] = [], hear = (r: { url(): string }) => { if (/\/img\/ground\/\w+\/(ground|air)\.webp/.test(r.url())) asked.push(new URL(r.url()).pathname); };
+    page.on('request', hear);
+    await page.goto(path, { waitUntil: 'networkidle' });
+    page.off('request', hear);
+    const land = `/img/ground/${world}/ground.webp`;
+    expect(await page.locator('link[rel="preload"][as="image"][href*="/img/ground/"]').evaluateAll(l => l.map(e => e.getAttribute('href'))), path).toEqual(ground.worlds[world].air ? [land] : []);
+    if (ground.worlds[world].air) expect(asked, `${path} 各抓一次, 地面在前`).toEqual([land, `/img/ground/${world}/air.webp`]);
+  }
+});
+
 test('靜態子站放進去的跟一般頁面同一支程式印的一樣', async ({ request, isMobile }) => {
   test.skip(isMobile, '只看 HTML, 跑一次就好');
   const corners = (await (await request.get('/about/')).text()).match(/<nav class="sh-corner"[\s\S]*?<\/nav>/)![0];
