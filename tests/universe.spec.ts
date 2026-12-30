@@ -266,7 +266,26 @@ test('年表用登記的演出名稱也搜得到: 每一個「N 年前的今天�
   expect(none).toEqual([]);
 });
 
-/* ---------- 自轉、減少動態 ---------- */
+/* ---------- 出發、自轉、減少動態 ---------- */
+test('出發: 換頁以前就全黑了, 不會暗到一半亮回來', async ({ page }) => {
+  await page.goto('/extras/');
+  await uni(page).click();
+  await opened(page);
+  await page.route('**/live/', () => {});   // 換不過去, 停在出發的畫面
+  await page.evaluate(() => {
+    const u = document.querySelector('#universe')!;
+    new MutationObserver((_, o) => {
+      if (!u.classList.contains('go')) return;
+      o.disconnect();
+      (window as any).__dark = document.getAnimations().find((a) => (a as CSSAnimation).animationName === 'uv-dark')!.effect!.getComputedTiming().endTime;
+    }).observe(u, { attributes: true });
+  });
+  await menu(page).locator('.uv-at[data-id=mars] .uv-hit').click({ noWaitAfter: true });
+  await expect.poll(() => page.evaluate(() => (window as any).__dark)).toBeGreaterThan(0);
+  const fly = Number(readFileSync('public/js/universe.js', 'utf8').match(/FLY = (\d+)/)![1]);
+  expect(await page.evaluate(() => (window as any).__dark)).toBeLessThanOrEqual(fly - 30);   // 留兩格的時間
+});
+
 test('停好以後行星才開始自轉 (第一格跟靜的圖一樣大), 關掉就停; 小行星、太空站不轉', async ({ page }) => {
   await page.goto('/extras/');
   await uni(page).click();

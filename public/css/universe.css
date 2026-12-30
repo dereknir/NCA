@@ -14,7 +14,8 @@
 .uv-map { position: absolute; inset: 0; transform-origin: var(--ox) var(--oy); transform: scale(6); transition: transform .7s cubic-bezier(.16, .8, .24, 1); }
 #universe.on .uv-map { transform: none; }
 #universe.go .uv-map { transform: scale(9); transition: transform .55s cubic-bezier(.6, 0, .9, .5); }
-#universe.go::after { content: ''; position: absolute; inset: 0; background: #0a0b14; animation: uv-dark .55s .05s both cubic-bezier(.7, 0, 1, .6); }
+/* 一格一格暗, 在換頁 (universe.js 的 FLY, 560 毫秒) 以前暗完: 還沒暗完就換, WebKit 會亮回來一下 */
+#universe.go::after { content: ''; position: absolute; inset: 0; background: #0a0b14; animation: uv-dark .48s .04s both steps(12); }
 @keyframes uv-dark { from { opacity: 0; } to { opacity: 1; } }
 @keyframes uv-turn { to { background-position-x: var(--turn); } }
 
