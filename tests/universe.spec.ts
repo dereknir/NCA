@@ -93,7 +93,7 @@ test('指令列: /galaxy 打開選單, 指令列收起來', async ({ page }) => 
 });
 
 test('舊網址 /galaxy/ 轉到首頁並打開選單: 網址乾淨, 上一頁回到原本的地方, 不進站台地圖', async ({ page }) => {
-  for (const url of ['/galaxy/', '/galaxy/index.html', '/?universe']) {
+  for (const url of ['/galaxy', '/galaxy/', '/galaxy/index.html', '/?universe']) {
     await page.goto('/live/');
     await page.goto(url).catch(() => {});   // 轉址會把這一次載入蓋掉
     await opened(page);
@@ -101,8 +101,9 @@ test('舊網址 /galaxy/ 轉到首頁並打開選單: 網址乾淨, 上一頁回
     await page.goBack({ waitUntil: 'commit' });
     await expect(page, url).toHaveURL(/\/live\/$/);
   }
-  const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as { redirects: { source: string; destination: string; permanent: boolean }[] };
-  for (const source of ['/galaxy', '/galaxy/', '/galaxy/index.html']) expect(vercel.redirects).toContainEqual({ source, destination: '/?universe', permanent: false });
+  // 主機不先轉址: 沒有 JS 的人看得到清單, 貼出去的連結有自己的分享圖
+  const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as { redirects: { source: string }[] };
+  expect(vercel.redirects.filter((r) => r.source.includes('galaxy'))).toEqual([]);
 });
 
 /* ---------- 每一站 ---------- */
@@ -133,7 +134,7 @@ test('就在這一頁: 選自己的星球是關掉選單', async ({ page }) => {
 
 /* ---------- 約定: 三個事件和 delay ---------- */
 test('打開、關掉、出發各發一次事件; 聽的人把 delay 設成幾毫秒, 選單就晚那麼久才出現', async ({ page }) => {
-  await page.goto('/extras/');
+  await page.goto('/translations/nishina-1999/');   // 地上沒有船的頁: 沒有別人會改 delay
   await page.evaluate(() => {
     const log: unknown[] = ((window as any).__log = []);
     document.addEventListener('universe:open', (e) => {

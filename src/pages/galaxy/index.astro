@@ -1,8 +1,8 @@
 ---
 /**
  * /galaxy/ — 宇宙選單的舊網址, 也是每一頁右上角那個連結在沒有 JS 時的去處
- * 正式站由 vercel.json 直接轉到首頁並打開選單; 沒有那一層的地方 (本機、測試) 由這頁帶著轉, 底色一開始就是深的。
- * 沒有 JS 的時候停在這頁, 列出每一站和底下的頁。
+ * 這一頁自己轉到首頁並打開選單 (site-shell.js 看到 ?universe 就打開, 網址還原成 /)。主機那邊不設轉址: 沒有 JS 的人才看得到下面那份清單,
+ * 以前貼出去的連結也還有自己的分享圖。底色一開始就是深的, 轉的時候不會閃一下白的。
  */
 import { SITE_CONFIG, NAV_GROUPS, UNIVERSE } from '../../config';
 import { shareBaseFromEnv } from '../../integrations/site-url.mjs';
