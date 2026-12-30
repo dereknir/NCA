@@ -318,6 +318,7 @@
     box.innerHTML = `${pillHTML}
       <div class="sh-cli-panel"><div class="sh-wrap"><div class="sh-cli-out" id="sh-cli-out" role="listbox" aria-label="搜尋結果"></div>
       <label class="sh-cli-line"><span class="u">guest@nishina</span><span class="gt">&gt;</span><input type="text" role="combobox" aria-expanded="false" aria-controls="sh-cli-out" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="/help" aria-label="指令列"><span class="sh-cli-keys" aria-hidden="true"><kbd>↑↓</kbd> 選 <kbd>↵</kbd> 開</span><button class="esc sh-x" type="button" aria-label="關閉">esc</button></label></div></div>`;
+    if (coarse) box.dataset.away = '';   // 手機的按鈕一開始先收著, 看過底下是空的才出來 (下面的 rest): 不會先閃一下再收起來
     document.body.append(box);
     const pill = box.querySelector('.sh-cli-pill'), out = box.querySelector('.sh-cli-out'), input = box.querySelector('input');
     let hits = [], sel = 0, back = null;
@@ -342,12 +343,18 @@
           }
         return false;
       };
+      // 指令列、手機、說明開著的時候, 按鈕底下的不是這一頁的內容, 先不看
+      const busy = () => top() >= 8 || box.classList.contains('open') || document.querySelector(':modal');
+      // 內容還沒停好 (從房間帶東西過來的路上還沒出現、淡入的時候往上移): 等停好再看
+      const moving = () => document.documentElement.classList.contains('gd-carry') || [...document.querySelectorAll('.fade-in')].some(e => e.getAnimations?.().some(a => a.playState === 'running'));
+      let later;
       const rest = () => {
-        // 指令列、手機、說明開著的時候, 按鈕底下的不是這一頁的內容, 先不看
-        if (!box.isConnected || top() >= 8 || box.classList.contains('open') || document.querySelector(':modal')) return;
+        if (!box.isConnected || busy()) return;
+        clearTimeout(later);
+        if (moving()) { later = setTimeout(rest, 60); return; }
         if (covers()) box.dataset.away = ''; else delete box.dataset.away;
       };
-      requestAnimationFrame(rest);
+      requestAnimationFrame(() => busy() ? delete box.dataset.away : rest());
       addEventListener('load', rest, { signal });
       addEventListener('resize', rest, { signal });
       document.fonts?.ready.then(rest);

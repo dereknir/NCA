@@ -509,6 +509,33 @@ test('手機的歌曲頁: 「目錄」排在宇宙左邊, 跟著角落一起收'
   await expect(page.locator('.toc-btn')).not.toBeInViewport();
 });
 
+test('手機的 N247i 鈕: 底下有字的頁一開始就收著, 不會先閃一下; 底下是空的頁照樣出來', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '只有觸控裝置有');
+  test.slow();
+  await page.addInitScript(() => {   // 從第一次出現起, 每一格看得見多少
+    const seen: number[] = (window as any).__pill = [];
+    const look = () => {
+      const pill = document.querySelector('.sh-cli-pill');
+      if (pill) seen.push(getComputedStyle(pill).visibility === 'hidden' ? 0 : +getComputedStyle(pill).opacity);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  const flashed: string[] = [];
+  let hidden = 0, shown = 0;
+  for (const path of ['/about/', '/setlists/', '/extras/', '/live/', '/live/full/', '/live/footprint/', '/lyric-universe/']) for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(700);   // 內容淡入 .5 秒, 停好以後才決定
+    const seen = await page.evaluate(() => (window as any).__pill as number[]);
+    expect(seen.length, path).toBeGreaterThan(0);
+    if (seen.at(-1)) shown++; else { hidden++; if (seen.some(Boolean)) flashed.push(`${path} ${width}: ${seen.filter(Boolean).length} 格`); }
+  }
+  expect(flashed).toEqual([]);
+  expect([hidden > 0, shown > 0]).toEqual([true, true]);
+});
+
 test('滑鼠點過角落不留焦點, 之後按鍵盤沒有框; 鍵盤走到才有線', async ({ page, isMobile }) => {
   test.skip(isMobile, '看滑鼠和鍵盤');
   await page.goto('/extras/');
