@@ -11,8 +11,8 @@
 
 | | |
 |---|---|
-| ![首頁: 像素風的屋頂房間](docs/img/home.png) | ![歌詞頁: 歌曲資訊與介紹](docs/img/song.png) |
-| ![宇宙選單: 每顆行星對應一個區塊](docs/img/galaxy.png) | ![出演足跡: 依都道府縣標在日本地圖上](docs/img/footprint.png) |
+| ![首頁: 像素風的房間,房間裡的東西通往各個頁面](docs/img/home.png) | ![歌詞頁: 歌曲資訊與介紹](docs/img/song.png) |
+| ![宇宙選單: 主要頁面排成一張星圖](docs/img/galaxy.png) | ![出演足跡: 站在火星上的頁面,演出地點依都道府縣標在日本地圖上](docs/img/footprint.png) |
 
 ## 功能
 
@@ -21,6 +21,7 @@
 - **完整 Live**: 把多場演出的 shorts 依歌詞位置接成整首,缺的前奏、間奏、尾奏以官方長片或錄音室版補上,接點對準原曲的拍子。
 - **演出資料**: 年表、公演史、出演足跡地圖、歷年巡演 setlist,以及每首歌在各次巡演中的演唱紀錄。
 - **歌詞分析**: 意象 / 色彩 / 詞彙統計 (歌詞宇宙)、KWIC 索引、以句向量繪製的歌詞星圖。
+- **站內導覽**: 首頁是一間像素風的房間,點房間裡的東西會帶著它到對應的頁面;主要頁面各自站在一顆星球上,從內頁右上角或房間的望遠鏡打開宇宙選單,可以前往其他頁面。
 - **其他**: 主題標籤、年度回顧、小物扭蛋;支援加到手機主畫面,看過的頁面離線也能開啟。
 
 ## 運作方式
@@ -108,6 +109,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 
 | 路徑 | 內容 | 來源 |
 |---|---|---|
+| `/` | 首頁: 像素風的房間 | `src/components/RoomScene.astro`、`public/js/room.js` |
 | `/translations/` | 歌詞翻譯與歌曲頁 (內嵌 Live Stage、現場履歷) | `src/content/translations/*.md` + `src/data/shorts_by_song.json` |
 | `/translations/tags/` | 主題標籤總覽與各主題歌單 | 翻譯檔 frontmatter 的 `tags` |
 | `/live/` → `timeline` `concerts` `footprint` | 年表 / 公演史 / 出演足跡 | `live/inject.py` + `live/data/*.json` |
@@ -120,7 +122,8 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 | `/extras/` | 音樂以外的 shorts | `src/data/shorts_extras.json` |
 | `/year/2026/` | 年度回顧 | 巡演、setlist、翻譯日期 |
 | `/gacha/` | 小物扭蛋 | `public/gacha/` |
-| 宇宙選單 | 每一頁右上角打開的星圖,各區塊的入口 (`/galaxy/` 會轉過來) | `src/data/site-nav.json`、`src/data/universe.json`、`public/js/universe.js` |
+| 宇宙選單 | 從內頁右上角或房間的望遠鏡打開的星圖,各頁面的入口 (`/galaxy/` 會轉過來) | `src/data/site-nav.json`、`src/data/universe.json`、`public/js/universe.js` |
+| 頁面的地面 | 主要頁面站在哪顆星球上,地上停著船或從房間帶來的東西 | `src/data/ground.json`、`src/lib/ground.mjs`、`public/js/ground.js` |
 | `/about` `/about/how-nca-works/` | 關於本站、運作方式 | `src/pages/about/`、`src/docs/` |
 
 另有兩個需要 GitHub token 的內部工具 (shorts 標注、內容編輯),不對外開放。
@@ -139,9 +142,12 @@ src/
   content/translations/*.md   歌詞翻譯 (source of truth; schema 在 src/content.config.ts)
   docs/how-nca-works.mdx      「運作方式」頁的內文
   pages/  components/  layouts/  lib/
+  integrations/               建置步驟 (字型子集、JS 壓縮、靜態子站的頁尾與地面)
   data/*.json                 建置時讀取的衍生資料 (shorts_by_song、full_live、setlists、kwic_index、star_map …)
+                              與手寫的設定 (site-nav 選單、universe 星圖位置、ground 每一頁的地面)
 public/
   annotate/ gacha/ kwic/ lyric-universe/ star-map/ live/   不經 Astro 的靜態子站 (由腳本注入資料)
+  css/ js/ img/               共用外殼、房間、地面與宇宙選單的樣式、程式與像素圖
   covers/ fonts/ og/          封面、字型子集、分享圖
 data/                         管線中繼檔 (lyrics.json、nishina_shorts*.json、site_charset.txt …)
 scripts/                      Python 管線、HTML 模板、本機執行器 (runner/)
@@ -213,6 +219,7 @@ scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型�
 | [jf open 粉圓](https://github.com/justfont/open-huninn-font) (justfont),改作自 [Kosugi Maru](https://github.com/googlefonts/kosugi-maru) 與 [Varela Round](https://github.com/alefalefalef/Varela-Round-Hebrew) | 內文 | OFL-1.1 (Kosugi Maru 為 Apache-2.0) |
 | [DotGothic16](https://github.com/fontworks-fonts/DotGothic16) (Fontworks) | 演出頁、指令列的日文像素字 | OFL-1.1 |
 | [dataofjapan/land](https://github.com/dataofjapan/land) (源自 [Natural Earth](https://www.naturalearthdata.com/)) | 出演足跡的日本地圖 | 公有領域 |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:50m land | 歌詞宇宙與歌詞索引天上的地球 (海岸線) | 公有領域 |
 
 站上的字型檔是依用字切出的子集。各套字型的授權全文與上游的著作權聲明跟字型檔放在一起: `public/fonts/<套>/OFL.txt`,合併或改作的來源在 `public/fonts/<套>/LICENSES/<來源>/`。jf open 粉圓和像素字型合併的幾套來源保留了字型名稱,所以字型檔內部和樣式裡用的都是另外取的名稱。
 
