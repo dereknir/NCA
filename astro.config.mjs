@@ -18,7 +18,10 @@ const SITE = siteFromEnv(process.env);
 
 // public/ 下不經 Astro 路由的靜態子站, sitemap 掃不到, 手動列 (與 NAVIGATION 對齊)
 const STATIC_PAGES = ['/lyric-universe/', '/kwic/', '/star-map/', '/live/timeline/', '/live/concerts/',
-  '/live/footprint/', '/gacha/', '/galaxy/'];
+  '/live/footprint/', '/gacha/'];
+
+// 宇宙選單裡演出那兩行會出現的字 (public/js/universe.js 的 signs)
+const eventText = (/** @type {{ n: string }[]} */ list) => list.map(e => e.n).join('') + '天後今天年前的　' + Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
 
 // 只負責轉到別的網址的頁 (歌湊齊之後, 留席的舊網址: src/pages/live/partial/[moved].astro)
 /** @param {string} page */
@@ -92,15 +95,15 @@ export default defineConfig({
     // sitemap-index.xml + sitemap-0.xml (要有網址才產得出來)
     ...(SITE ? [sitemap({
       // 內部工具 (robots.txt 也 Disallow)、轉址用的頁不進 sitemap
-      filter: (page) => !page.includes('/admin') && !isMoved(page),
+      filter: (page) => !page.includes('/admin') && !page.endsWith('/galaxy/') && !isMoved(page),
       customPages: STATIC_PAGES.map(p => new URL(p, SITE).href),
     })] : []),
     // 靜態子站的 og:image / canonical、robots.txt 的 Sitemap (沒網址時不動)
     siteUrl({ site: SITE, shareBase: shareBaseFromEnv(process.env), staticPages: STATIC_PAGES }),
     // 靜態子站的頁尾: 跟一般頁面同一份 (src/components/SiteFooter.astro)。要排在 pageFonts 前面: 頁尾的字要一起切進那頁的字型
     staticFooter({ pages: STATIC_PAGES }),
-    // 靜態子站的地面和兩個角落: 跟一般頁面同一支程式印的 (src/lib/ground.mjs)。銀河整頁是 3D, 沒有地面。一樣排在 pageFonts 前面
-    staticGround({ pages: STATIC_PAGES.filter(p => p !== '/galaxy/') }),
+    // 靜態子站的地面和兩個角落: 跟一般頁面同一支程式印的 (src/lib/ground.mjs)。一樣排在 pageFonts 前面
+    staticGround({ pages: STATIC_PAGES }),
     // 這幾頁只抓自己用到的粉圓字 (build 時從共用切片切, 資料每天更新也跟得上)。
     // 年度回顧、作品集、關於、日記、主題標籤頁: 粉圓原本 250~670 KB, 切完都剩 ~160 KB。
     // 完整 Live、留席的清單頁只切那兩頁本身: 粉圓只有頁首那一句說明, 其中五個字各在一片共用切片裡 (170 KB → 9 KB)。
@@ -117,6 +120,10 @@ export default defineConfig({
         pages: ['live/full', 'live/partial'], data: ['live/full/words.json', 'live/partial/words.json'],
         faces: [{ family: 'HL-JA', from: 'PX-JA', text: d => Object.values(d).flat().map(l => l[0]).join('') },
           { family: 'HL-ZH', from: 'PX-ZH', text: d => Object.values(d).flat().map(l => l.slice(1).join('')).join('') }],
+      }, {
+        // 宇宙選單: 下一場、N 年前的今天的演出名稱, 每一頁都打得開, 所以寫在選單自己的樣式裡
+        css: 'css/universe.css', data: ['live/events.json'],
+        faces: [{ family: 'UV-ZH', from: 'PX-ZH', text: eventText }, { family: 'UV-JA', from: 'PX-JA', text: eventText }],
       }],
     }),
     // public/js/ 的外殼 JS 送出去前壓過 (原始檔註解照寫)。要排在 pageFonts 後面: 它從 dist 的 site-shell.js 收字

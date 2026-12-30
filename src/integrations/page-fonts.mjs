@@ -297,11 +297,12 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
 /**
  * 滑過去才浮出來的字 (清單頁的歌詞): 字在另外抓的 json 裡, 頁面上沒有。收進那頁的小檔的話一開頁就多抓一百 KB, 不收的話為了一句歌詞要抓兩個全站大檔 (226 KB)。
  * 所以另外切一份、宣告成自己的 family 名 (樣式裡排在 PX-JA / PX-ZH 前面), 真的畫到才會抓。切不成就沒有這個宣告, 照舊用大檔。
- * @typedef {{ pages: string[], data: string[], faces: { family: string, from: string, text: (json: any) => string }[] }} Later
+ * css = 寫進那個樣式檔的最前面 (哪一頁都可能用到的), 不寫進頁面。這時候附 unicode-range: 兩種字各抓各的, 都沒有的字不會白抓。
+ * @typedef {{ pages?: string[], css?: string, data: string[], faces: { family: string, from: string, text: (json: any) => string }[] }} Later
  * @param {string} root dist @param {Later[]} list @param {any} logger @param {ReturnType<typeof createSubsetCache>} cache
  */
 async function laterFonts(root, list, logger, cache) {
-  for (const { pages, data, faces } of list) try {
+  for (const { pages = [], css: sheet, data, faces } of list) try {
     const json = await Promise.all(data.map(async f => JSON.parse(await readFile(join(root, f), 'utf-8'))));
     const css = [];
     for (const { family, from, text } of faces) {
@@ -309,14 +310,15 @@ async function laterFonts(root, list, logger, cache) {
       const mine = [...new Set([...json.map(text).join('')].map(c => /** @type {number} */ (c.codePointAt(0))))].filter(c => cps.has(c));
       const buf = await cache.get(src, mine), name = createHash('sha1').update(buf).digest('hex').slice(0, 12) + '.woff2';
       await writeFile(join(root, 'fonts', 'pixel', 'page', name), buf);
-      css.push(`@font-face { font-family: '${family}'; src: url('/fonts/pixel/page/${name}') format('woff2'); font-display: swap; }`);
-      logger.info(`${pages.join('、')}: ${family} ${mine.length} 字 ${Math.round(buf.length / 1024)}KB, 畫到才抓`);
+      css.push(`@font-face { font-family: '${family}'; src: url('/fonts/pixel/page/${name}') format('woff2'); font-display: swap;${sheet ? ` unicode-range: ${toRange(mine)};` : ''} }`);
+      logger.info(`${sheet ?? pages.join('、')}: ${family} ${mine.length} 字 ${Math.round(buf.length / 1024)}KB, 畫到才抓`);
     }
+    if (sheet) await writeFile(join(root, sheet), css.join('\n') + '\n' + await readFile(join(root, sheet), 'utf-8'));
     for (const dir of pages) {
       const file = join(root, dir, 'index.html');
       await writeFile(file, (await readFile(file, 'utf-8')).replace('</head>', `<style data-page-px-later>${css.join('')}</style></head>`));
     }
-  } catch (e) { logger.warn(`${pages.join('、')}: 浮出來的字切不成小檔, 照舊用全站大檔 (${e})`); }
+  } catch (e) { logger.warn(`${sheet ?? pages.join('、')}: 浮出來的字切不成小檔, 照舊用全站大檔 (${e})`); }
 }
 
 /**
@@ -325,7 +327,7 @@ async function laterFonts(root, list, logger, cache) {
  *   pageField = 只有內嵌資料的一個欄位用粉圓的資料夾 → 欄位名 (例 { kwic: 'zh' } 歌詞索引的中譯)
  *   pixelSkip = 不切像素字小檔的資料夾
  *   pixelData = 內容是 JS 抓資料畫的資料夾: 頁面 script 裡的字、script 抓的站內 json / js 的字也收進小檔
- *   pixelLater = 滑過去才浮出來的字: 哪幾頁 (資料夾)、字在哪幾個 json、從哪一個像素字切、叫什麼名字
+ *   pixelLater = 滑過去才浮出來的字: 哪幾頁 (資料夾) 或哪個樣式檔、字在哪幾個 json、從哪一個像素字切、叫什麼名字
  */
 export default function pageFonts({ pages, pageField = {}, pixelSkip = [], pixelData = [], pixelLater = [] }) {
   return {

@@ -2,9 +2,9 @@
 /**
  * SiteCorners — 每一頁固定的兩個角落: 左上亮著的窗是房間 (首頁), 右上的小太陽系是宇宙
  *
- * 窗和旁邊的站名是同一個連結; 小太陽系只有圖, 名稱給讀螢幕的人。樣式在 /css/site-shell.css 的「兩個角落」, 圖在 /img/ground/corner-*.webp。
+ * 窗和旁邊的站名是同一個連結; 小太陽系只有圖, 名稱給讀螢幕的人; 按了打開宇宙選單 (public/js/site-shell.js), 沒有 JS 時連到 /galaxy/。樣式在 /css/site-shell.css 的「兩個角落」, 圖在 /img/ground/corner-*.webp。
  * public/ 底下自己一份 HTML 的頁由 src/integrations/static-ground.mjs 把這裡印出來的那一段原封不動放過去。
  */
-import { SITE_CONFIG } from '../config';
+import { SITE_CONFIG, UNIVERSE } from '../config';
 ---
-<nav class="sh-corner" aria-label="房間與宇宙"><a class="sh-corner-home" href="/" aria-label={`${SITE_CONFIG.title}：房間`}><i></i><b>{SITE_CONFIG.title}</b></a><a class="sh-corner-uni" href="/galaxy/" aria-label="宇宙"><i></i></a></nav>
+<nav class="sh-corner" aria-label="房間與宇宙"><a class="sh-corner-home" href="/" aria-label={`${SITE_CONFIG.title}：房間`}><i></i><b>{SITE_CONFIG.title}</b></a><a class="sh-corner-uni" href={UNIVERSE.href} aria-label={UNIVERSE.name} aria-expanded="false"><i></i></a></nav>

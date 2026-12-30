@@ -4,6 +4,7 @@
    - 指令列: 按 / 叫出, 搜歌名 / 頁面 / 指令
    - 單鍵換頁: 選單上的 [T] [K] …, 輸入框裡、按著修飾鍵、或有 overlay 開著時不觸發
    - 按 ? (或頁尾狀態列的 ?): 鍵盤快捷鍵說明, 從選單設定自己長出來, 不用另外維護
+   - 宇宙選單 (/js/universe.js): 右上角的小太陽系、頁首的組名、手機的「選單」、按 O 都打開它, 第一次用到才載
    冪等: DOMContentLoaded 跟 astro:page-load (翻譯頁圈內的 ClientRouter 換頁) 都會呼叫 init */
 (() => {
   if (window.__shell) return;
@@ -252,6 +253,75 @@
     }, 15);
   }
 
+  /* ---------- 用到才載的樣式和程式 (N247i、宇宙選單) ---------- */
+  // 兩種都到了才算好 (跟 room.js 的 loadPhone 一樣, 說明在那裡): 回 200 但不是樣式 / 程式的也當失敗。失敗或 8 秒沒回就 reject, 下次再叫重抓一份
+  // 幾支程式各自執行, 不排順序 (async = false 的話, 卡住的那一支會連重抓的也一起擋住)
+  function lazy(css, srcs, ready) {
+    const cssOk = () => [...document.styleSheets].some(ss => { try { return ss.href && ss.href.includes(css) && ss.cssRules.length > 0; } catch (e) { return false; } });
+    let p = null, tries = 0;
+    return () => p && (!ready() || cssOk()) ? p : (p = new Promise((res, rej) => {
+      const q = tries ? `?r=${tries}` : '', added = [];
+      let left = 1 + srcs.length, link = document.querySelector(`link[href^="${css}"]`), done = false;
+      const t = setTimeout(() => { tries++; fail(new Error('timeout')); }, 8000);
+      const ok = () => { if (!done && --left === 0) { done = true; clearTimeout(t); ready() ? res() : rej(p = null); } };
+      const fail = e => { if (done) return; done = true; clearTimeout(t); p = null; if (!ready()) added.forEach(x => x.remove()); if (!cssOk()) link?.remove(); rej(e); };
+      if (cssOk()) ok();
+      else {
+        if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.href = css + q; document.head.append(link); }
+        link.addEventListener('load', () => cssOk() ? ok() : fail(new Error('not css'))); link.addEventListener('error', fail);
+      }
+      if (ready()) return srcs.forEach(ok);
+      for (const src of srcs) { const s = document.createElement('script'); s.src = src + q; s.onload = ok; s.onerror = fail; added.push(s); document.head.append(s); }
+    }));
+  }
+
+  /* ---------- 宇宙選單 ---------- */
+  // 這些都打開它 (N247i 裡的「宇宙」由手機自己開: 第一下只是選到)。沒有 JS、或載不到 (斷線) 的時候照原本的走: 連結去 /galaxy/, 頁首的組名和「選單」打開底下的清單
+  const root = document.documentElement;
+  const DOOR = 'a[href="/galaxy/"], .sh-burger, .sh-nav .sh-grp > button';
+  const door = e => { const n = e.target.closest?.(DOOR); return n && !n.closest('#universe, .n2') && !(n.matches('button') && root.classList.contains('universe-off')) ? n : null; };
+  const fetchUniverse = lazy('/css/universe.css', ['/js/universe-data.js', '/js/universe.js'], () => window.__universe);
+  // 第一眼看得到的圖跟程式一起抓, 不等程式跑起來才開始
+  const loadUniverse = () => { if (!window.__universe) for (const f of ['sky', 'sun', 'planets']) new Image().src = `/img/universe/${f}.webp`; return fetchUniverse(); };
+  let uniBusy = false;
+  function openUniverse(opt, orElse) {
+    if (uniBusy) return;
+    uniBusy = true;
+    const slow = setTimeout(() => root.classList.add('universe-wait'), 150);
+    loadUniverse().then(() => window.__universe.toggle(opt), orElse).finally(() => { uniBusy = false; clearTimeout(slow); root.classList.remove('universe-wait'); });
+  }
+  const goUniverse = keyboard => openUniverse({ keyboard }, () => { location.href = '/galaxy/'; });
+  window.__shellUniverse = { open: goUniverse, phone: () => openPhone(() => window.__shellCli?.open()) };
+  // 游標滑到、手指碰到、鍵盤走到就先載
+  for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, e => { if (door(e)) loadUniverse().then(() => window.__universe.warm(), () => {}); }, { passive: true });
+  // 用鍵盤按的 (打開以後焦點要進選單): Firefox 在連結上按 Enter 的 detail 是 1, 所以也看有沒有真的按下去過
+  let pressed = false;
+  document.addEventListener('pointerdown', () => { pressed = true; }, { capture: true, passive: true });
+  document.addEventListener('keydown', () => { pressed = false; }, true);
+  document.addEventListener('click', e => {
+    const n = door(e);
+    if (!n || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const keyboard = !e.detail || !pressed;
+    if (!keyboard) n.blur();   // 滑鼠、手指點的不留焦點: 不然之後碰到任何一個鍵, 焦點的線就跑出來
+    openUniverse({ group: n.closest('.sh-grp') ? n.textContent.trim() : '', keyboard }, () => {
+      if (n.matches('a')) location.href = n.href;
+      else { root.classList.add('universe-off'); n.click(); }
+    });
+  }, true);
+  addEventListener('online', () => root.classList.remove('universe-off'));
+  // 有了選單, 頁首底下的清單和組名後面的箭頭就不出現 (滑過去也不出現); 載不到的時候才回來。還在載的時候游標換成等待、右上角的小太陽系變暗。版型頁的 <head> 裡已經有這一段, 這裡補給自己一份 HTML 的頁
+  if (!document.querySelector('style[data-sh-uni]')) document.head.appendChild(Object.assign(document.createElement('style'), {
+    textContent: 'html:not(.universe-off) .sh-hd .sh-menu{display:none}html:not(.universe-off) .sh-hd .sh-grp>button::after{content:none}html.universe-wait *{cursor:progress}html.universe-wait .sh-corner-uni i{opacity:.5}' }));
+  // 舊網址 /galaxy/ 轉到 /?universe: 網址先還原, 再打開選單
+  {
+    const u = new URL(location.href);
+    if (u.searchParams.has('universe')) {
+      u.searchParams.delete('universe'); history.replaceState(history.state, '', u);
+      addEventListener('DOMContentLoaded', () => openUniverse({}, () => {}));
+    }
+  }
+
   /* ---------- N247i (觸控裝置的指令列按鈕) ---------- */
   // 12×16 的小折疊機, 像素畫成 SVG
   const PHONE_ICON = '<svg class="sh-cli-phone" viewBox="0 0 12 16" width="12" height="16" shape-rendering="crispEdges" aria-hidden="true">'
@@ -260,27 +330,7 @@
     + '<rect x="2" y="8" width="8" height="1" fill="#3b335f"/>'
     + '<rect x="3" y="10" width="2" height="1" fill="#3b335f"/><rect x="7" y="10" width="2" height="1" fill="#3b335f"/>'
     + '<rect x="3" y="12" width="2" height="1" fill="#3b335f"/><rect x="7" y="12" width="2" height="1" fill="#3b335f"/></svg>';
-  // 跟 room.js 的 loadPhone 一樣 (說明在那裡); 失敗或 8 秒沒回 = 叫的人退回指令列
-  const PHONE_CSS = '/css/n247i.css';
-  const phoneCssOk = () => [...document.styleSheets].some(ss => { try { return ss.href && ss.href.includes(PHONE_CSS) && ss.cssRules.length > 0; } catch (e) { return false; } });
-  let phoneP = null, phoneTry = 0;
-  function loadPhone() {
-    return phoneP || (phoneP = new Promise((res, rej) => {
-      let left = 2, sc = null, link = document.querySelector(`link[href^="${PHONE_CSS}"]`);
-      const q = phoneTry ? `?r=${phoneTry}` : '';
-      const t = setTimeout(() => { phoneTry++; fail(new Error('timeout')); }, 8000);
-      let done = false;
-      const ok = () => { if (done) return; if (--left === 0) { done = true; clearTimeout(t); res(); } };
-      const fail = e => { if (done) return; done = true; clearTimeout(t); phoneP = null; if (!window.N247i) sc?.remove(); if (!phoneCssOk()) link?.remove(); rej(e); };
-      if (phoneCssOk()) ok();
-      else {
-        if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.href = PHONE_CSS + q; document.head.append(link); }
-        link.addEventListener('load', () => phoneCssOk() ? ok() : fail(new Error('not css'))); link.addEventListener('error', fail);
-      }
-      if (window.N247i) ok();
-      else { sc = document.createElement('script'); sc.src = '/js/n247i.js' + q; sc.onload = () => window.N247i ? ok() : fail(new Error('not js')); sc.onerror = fail; document.head.append(sc); }
-    }));
-  }
+  const loadPhone = lazy('/css/n247i.css', ['/js/n247i.js'], () => window.N247i);
 
   // 手機還在載的時候 (最多等 8 秒) 再按不要再排一次: 不然載好時一次開出兩支疊在一起
   let phoneBusy = false;
@@ -366,7 +416,7 @@
       }, { passive: true, signal });
     }
 
-    const items = allItems(idx).flatMap(it => [it, ...(it.also || [])]);
+    const items = [...allItems(idx).flatMap(it => [it, ...(it.also || []), ...(it.sub || [])]), idx.universe];
     // 頁面指令就是整段路徑 (/live、/live/full 各一個); 同一個路徑只留第一個
     const seen = new Set();
     const cmds = [
@@ -407,7 +457,7 @@
       if (hits.length) input.setAttribute('aria-activedescendant', 'sh-cli-o' + sel); else input.removeAttribute('aria-activedescendant');
       out.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
     }
-    const go = h => { if (!h) return; if (h.run) h.run(); else location.href = h.href; };
+    const go = h => { if (!h) return; if (h.run) h.run(); else if (h.href === idx.universe.href) goUniverse(true); else location.href = h.href; };
     function open(seed = '') {
       // 關掉的時候焦點回到打開前的地方 (膠囊按鈕、或按 / 之前停的那個)
       if (!box.classList.contains('open')) back = document.activeElement !== document.body ? document.activeElement : null;
@@ -441,6 +491,7 @@
     });
     // 點外面關掉: 焦點留在點下去的地方, 不拉回去
     document.addEventListener('pointerdown', e => { if (!box.contains(e.target)) close(false); }, { signal });
+    document.addEventListener('universe:open', () => close(), { signal });
     window.__shellCli = { open };
   }
 
@@ -462,7 +513,7 @@
         <button type="button" class="x sh-x" aria-label="關閉">esc</button></div>
       <div class="sh-help-grid">${groups}<!--page-->
         <section><h2>指令列</h2><dl>${row(k('/'), '打開, 搜歌名、跳頁')}${row(k('↑') + k('↓'), '選')}${row(k('Enter'), '前往')}${row(k('Esc'), '關掉')}</dl></section>
-        <section><h2>其他</h2><dl>${row(k('?'), '這份說明')}${row(k('Esc'), '關掉跳出來的東西')}</dl></section>
+        <section><h2>其他</h2><dl>${row(k(idx.universe.key), esc(idx.universe.name))}${row(k('?'), '這份說明')}${row(k('Esc'), '關掉跳出來的東西')}</dl></section>
       </div>
       <p class="sh-help-ft">在輸入框裡打字、或按著 ⌘ / Ctrl 的時候不會觸發</p>`;
     document.body.append(d);
@@ -485,6 +536,7 @@
       if (window.__shellNoKeys || document.querySelector('dialog:modal')) return;   // 嵌在 N247i 電視裡的完整 Live 不吃站上的快捷鍵
       if (e.key === '/') { e.preventDefault(); window.__shellCli?.open(); return; }
       if (e.key === '?') { e.preventDefault(); window.__shellHelp?.open(); return; }
+      if (!e.shiftKey && !e.repeat && e.key.toLowerCase() === idx.universe.key.toLowerCase()) { e.preventDefault(); goUniverse(true); return; }
       const href = !e.shiftKey && byKey[e.key.toLowerCase()];
       if (href && norm(href) !== norm(location.pathname)) location.href = href;
     });

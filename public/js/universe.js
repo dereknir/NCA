@@ -1,0 +1,402 @@
+/* universe.js — 全站的選單: 一張太陽系的星圖, 每一顆是一頁
+   由 site-shell.js 在第一次用到的時候載 (連同 /css/universe.css、/js/universe-data.js), 平常的頁不載。
+   - 資料: window.__universeData (src/pages/js/universe-data.js.ts): 每一站的名字、網址、分組、位置, 和圖在 /img/universe/planets.webp 的哪一格
+   - 圖都是元素的背景: 斷線抓不到的時候名字照樣看得到、點得到
+   - 打開 / 關掉 / 出發各在 document 上發 universe:open、universe:close、universe:go, 開著的時候 <html> 有 universe-on
+   - 換頁以後那一頁要不要播降落, 看 sessionStorage 的 gd-land (目的地的路徑) */
+(function start() {
+  if (window.__universe) return;
+  // 兩支同時載, 誰先到都可以: 這支先到就等資料那支來叫
+  const DATA = window.__universeData;
+  if (!DATA) { window.__universeStart = start; return; }
+
+  const H = document.documentElement, IMG = '/img/universe/';
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
+  const norm = p => p.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+  const ART = DATA.art, STATIONS = DATA.stations;
+  // 轉一圈幾秒: 氣體行星快、岩石慢。小行星、太空站、火衛一不轉
+  const TURN = { jupiter: 60, saturn: 64, neptune: 76, uranus: 78, earth: 96, mars: 98, venus: 140, mercury: 180, moon: 200 };
+  const FLY = 560;   // 拉近那一段 (和 universe.css 的 .go 一樣長)
+
+  let U, map, orbits, sun, ship, comet, flare;
+  let C = 4, sp = false, W = 0, V = 0;              // 一格幾 px、直的一排 (手機)、畫面大小
+  let center = [0, 0], shipAt = [0, 0];
+  const pos = new Map();                             // 每一站的中心
+  let state = 'shut', cur = null, hot = null, from = null, shut = [], timer = 0, group = '', signed = false, settled = false, label = '';
+
+  /* ---------- 現在在哪一頁 ---------- */
+  const here = href => norm(location.pathname) === norm(href);
+  const locate = () => {
+    const path = norm(location.pathname) + '/';
+    return STATIONS.flatMap(b => [b, ...b.sub].map(p => ({ b, at: norm(p.href) + '/' }))).filter(x => path.startsWith(x.at))
+      .sort((p, q) => q.at.length - p.at.length)[0]?.b || null;
+  };
+
+  /* ---------- 圖 ---------- */
+  // 大張裡的一格。位置、大小照現在一格幾 px 算
+  function sprite(el, name) {
+    const [x, y, w, h] = ART.at[name], [sw, sh] = ART.sheet;
+    el.style.cssText += `;width:${w * C}px;height:${h * C}px;background:url(${IMG}planets.webp) ${-x * C}px ${-y * C}px/${sw * C}px ${sh * C}px no-repeat;animation:none`;
+  }
+  const small = id => sp && (id === 'jupiter' || id === 'saturn') ? id + '-sp' : id;   // 手機的木星、土星另外畫了小的
+  const picture = url => { const i = new Image(); i.src = url; return i.decode(); };
+
+  // 自轉: 一條圖一格一格換, 第一格跟大張裡的一樣, 換上去看不出來。打開的動畫停好以後才抓; 減少動態、開了節省數據的不抓
+  const strips = {};
+  function spin() {
+    settled = true;
+    if (still || state !== 'open' || navigator.connection?.saveData) return;
+    for (const b of STATIONS) {
+      const name = small(b.id);
+      if (!TURN[b.id]) continue;
+      (strips[name] ||= picture(`${IMG}spin-${name}.webp`)).then(() => {
+        const el = b.link.querySelector('.uv-ball');
+        if (name !== small(b.id) || el.dataset.turning === name + C) return;
+        el.dataset.turning = name + C;
+        const [, , w, h] = ART.at[name], n = ART.frames[name], wide = w * n * C;
+        el.style.background = `url(${IMG}spin-${name}.webp) 0 0/${wide}px ${h * C}px no-repeat`;
+        el.style.setProperty('--turn', `${-wide}px`);
+        el.style.animation = `uv-turn ${TURN[b.id]}s steps(${n}) infinite`;
+      }).catch(() => { delete strips[name]; });
+    }
+  }
+
+  /* ---------- 建起來 ---------- */
+  function build() {
+    U = make('nav'); U.id = 'universe'; U.setAttribute('aria-label', '全站');
+    map = make('div', 'uv-map'); orbits = make('canvas'); sun = make('i', 'uv-sun'); ship = make('i', 'uv-ship');
+    U.append(make('div', 'uv-sky'), map); map.append(orbits, sun);
+    STATIONS.forEach(addStation);
+    map.append(ship);
+    comet = flare = null; signed = false;
+    // 有角落的頁: 右上角的小太陽系會換成叉。沒有角落的 (房間) 自己放一個, 同一個位置、同一張圖
+    const corner = document.querySelector('.sh-corner');
+    if (corner) U.style.setProperty('--uv-z', (parseInt(getComputedStyle(document.querySelector('.sh-hd') || corner).zIndex) || 50) - 1);
+    else {
+      const x = make('button', 'uv-x'); x.type = 'button'; x.setAttribute('aria-label', '關閉');
+      x.append(make('i')); x.addEventListener('click', () => close()); U.append(x);
+    }
+    U.addEventListener('click', e => { if (e.target === U || e.target === map || e.target.matches('.uv-sky')) close(); });
+    document.body.append(U);
+    signs();
+  }
+
+  function addStation(b) {
+    const a = b.link = make('a', 'uv-at'); a.href = b.href; a.dataset.id = b.id;
+    if (b.id === 'belt') for (const [x, y, i] of DATA.belt) { const s = make('i', 'uv-ball'); Object.assign(s.dataset, { x, y, i }); a.append(s); }
+    else a.append(make('i', 'uv-ball'));
+    a.append(make('i', 'uv-hit'), make('span', '', b.name));
+    const point = () => { if (state === 'open') { hot = b; draw(); showSub(b); } }, leave = () => { if (state === 'open') { hot = null; draw(); hideSub(); } };
+    a.addEventListener('mouseenter', point); a.addEventListener('focus', point);
+    a.addEventListener('mouseleave', leave); a.addEventListener('blur', leave);
+    a.addEventListener('click', e => travel(e, b, b.href));
+    map.append(a);
+
+    // 底下還有的頁; 觸控裝置的扭蛋機那一站多一支 N247i
+    const pages = coarse && b.href === '/gacha/' ? [...b.sub, { name: 'N247i' }] : b.sub;
+    b.box = null;
+    if (!pages.length) return;
+    b.box = make('div', 'uv-sub');
+    for (const p of pages) {
+      const s = make(p.href ? 'a' : 'button', '', p.name);
+      if (p.href) { s.href = p.href; s.addEventListener('click', e => travel(e, b, p.href)); }
+      else { s.type = 'button'; s.addEventListener('click', () => { close(); window.__shellUniverse?.phone(); }); }
+      s.addEventListener('focus', point);
+      b.box.append(s);
+    }
+    b.box.addEventListener('mouseenter', () => showSub(b)); b.box.addEventListener('mouseleave', hideSub);
+    map.append(b.box);
+  }
+  // 滑到星球就出來; 離開以後等一下才收, 斜著滑過去也點得到
+  let subTimer;
+  const showSub = b => { clearTimeout(subTimer); STATIONS.forEach(o => o.box?.classList.toggle('on', o === b)); };
+  const hideSub = () => { clearTimeout(subTimer); subTimer = setTimeout(() => showSub(null), 420); };
+  const travel = (e, b, href) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(b, href); };
+
+  /* ---------- 下一場 (彗星) 和 N 年前的今天 (太陽邊緣的日珥) ---------- */
+  // 演出都在日本, 日期照日本時間
+  const today = () => new Date(Date.now() + 324e5).toISOString().slice(0, 10);
+  let events = null;
+  const loadEvents = () => events ||= fetch('/live/events.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => (events = null));
+
+  async function signs() {
+    const mine = U, list = await loadEvents();
+    if (!Array.isArray(list) || signed || mine !== U) return;
+    signed = true;
+    const now = today(), days = d => Math.round((Date.parse(d) - Date.parse(now)) / 864e5);
+    const next = list.filter(e => e.d >= now).sort((p, q) => p.d < q.d ? -1 : 1)[0];
+    // 只公告日期範圍的 (t) 不算; 同一天有好幾場就照今天是一年的第幾天輪流
+    const past = list.filter(e => !e.t && e.d.slice(5) === now.slice(5) && e.d < now && e.d.slice(0, 4) < now.slice(0, 4));
+    const then = past[Math.round((Date.parse(now) - Date.UTC(+now.slice(0, 4), 0, 0)) / 864e5) % past.length];
+    const when = next && (days(next.d) ? `${days(next.d)} 天後` : '今天'), ago = then && `${now.slice(0, 4) - then.d.slice(0, 4)} 年前的今天`;
+    // 名稱的字型小檔這時候才抓: 等到了再放上去, 不會先閃一下別的字
+    const text = [when, next?.n, ago, then?.n].join('');
+    await Promise.race([Promise.all(['UV-ZH', 'UV-JA'].map(f => document.fonts.load(`12px ${f}`, text))), new Promise(r => setTimeout(r, 3000))]).catch(() => {});
+    if (mine !== U) return;
+    const line = (a, b) => { const s = make('span'), n = make('span', '', b); n.lang = 'ja'; s.append(`${a}　`, n); return s; };
+    if (next) {
+      comet = make('div', 'uv-comet');
+      const a = make('a'), cal = make('button', 'uv-cal'); a.href = '/live/'; a.append(line(when, next.n));
+      a.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/'), '/live/'));
+      cal.type = 'button'; cal.setAttribute('aria-label', '加進行事曆'); cal.append(make('i')); cal.addEventListener('click', () => calendar(next));
+      comet.append(a, cal); map.append(comet);
+    }
+    if (then) {
+      flare = make('a', 'uv-flare'); flare.href = `/live/timeline/?q=${encodeURIComponent(then.n)}#y${then.d.slice(0, 4)}`;
+      flare.append(make('i'), line(ago, then.n));
+      flare.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/timeline/'), flare.getAttribute('href')));
+      sun.before(flare);
+    }
+    if (state !== 'shut') layout();
+  }
+
+  // 內容跟年表頁的「加入行事曆」同一種寫法 (live/timeline.template.html 的 icsFor), 多一行場地
+  function calendar(e) {
+    const day = e.d.replace(/-/g, ''), plain = s => s.replace(/[,;\\]/g, ' ');
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//timeline//JA', 'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${day}`, `SUMMARY:${plain(e.n)}`,
+      ...(e.s ? [`LOCATION:${plain(e.s)}`] : []), ...(e.u ? [`URL:${e.u}`] : []), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = make('a'); a.download = `nishina-${day}.ics`; a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }));
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+
+  /* ---------- 排版 ---------- */
+  const px = n => `${Math.round(n)}px`, box = (el, s) => { for (const k in s) el.style[k] = s[k]; };
+  const wide = b => b.id === 'belt' ? 20 : ART.at[b.id][2], tall = b => b.id === 'belt' ? 45 : ART.at[b.id][3];
+
+  function layout() {
+    W = U.clientWidth; V = U.clientHeight;
+    // 矮的畫面 (手機橫放) 照橫的排、東西小一半; 窄的畫面改成直的一排, 太陽在最上面
+    const low = V < 560; sp = W < (low ? 600 : 820); C = sp || low ? 2 : 4;
+    U.classList.toggle('sp', sp);
+    orbits.width = Math.ceil(W / C); orbits.height = Math.ceil(V / C);
+    box(orbits, { width: `${orbits.width * C}px`, height: `${orbits.height * C}px` });
+    center = sp ? [W * .5, W < 600 ? -100 : -40] : [-30, V * .53];
+    const D = 150 * C;
+    box(sun, { width: `${D}px`, height: `${D}px`, left: px(center[0] - D / 2), top: px(center[1] - D / 2) });
+    const top = 168, gap = Math.min(62, (V - top - 24) / 11.4), narrow = W < 350;
+    STATIONS.forEach((b, row) => {
+      const x = sp ? (narrow ? (b.satellite ? 92 : 54) : b.satellite ? 118 : 74) : Math.round(b.at[0] / 1440 * W), y = Math.round(sp ? top + row * gap : b.at[1] / 900 * V);
+      pos.set(b.id, [x, y]);
+      place(b, x, y, gap, narrow);
+    });
+    placeShip(); placeSigns();
+    draw(); if (settled) spin();
+  }
+
+  function place(b, x, y, gap, narrow) {
+    const w = wide(b) * C, saturn = b.id === 'saturn', r = (saturn ? 25 : tall(b)) * C / 2;   // 土星斜著的環不算
+    box(b.link, { left: `${x}px`, top: `${y}px` });
+    b.link.querySelectorAll('.uv-ball').forEach((s, i) => {
+      delete s.dataset.turning;
+      sprite(s, b.id === 'belt' ? `belt${s.dataset.i}` : small(b.id));
+      if (b.id === 'belt') box(s, { left: `${s.dataset.x * C / 4}px`, top: `${s.dataset.y * C / 4}px`, display: sp && ![0, 1, 3].includes(i) ? 'none' : '' });
+    });
+    // 名字: 橫的擺在星球底下 (衛星擺上面或右邊), 直的一排全部在右邊對齊
+    const mid = { left: '0', transform: 'translateX(-50%)' };
+    box(b.link.lastChild, sp ? { left: `${narrow ? (b.satellite ? 20 : 58) : b.satellite ? 34 : 78}px`, top: '-8px', transform: 'none' }
+      : b.label === 'right' ? { left: `${w / 2 + 10}px`, top: '-8px', transform: 'none' }
+      : { ...mid, top: `${b.label === 'above' ? -r - 24 : r + (saturn ? 10 : 8)}px` });
+    if (b.box) box(b.box, sp ? { left: 'auto', right: '12px', top: `${y}px`, transform: 'translateY(-50%)' } : { left: `${x}px`, right: 'auto', top: `${y + r + 24}px`, transform: 'translateX(-50%)' });
+    // 按得到的範圍: 橫的至少 48px 但不蓋到隔壁那顆, 直的整列都是
+    const near = Math.min(...STATIONS.filter(o => o !== b).map(o => Math.hypot((o.at[0] - b.at[0]) / 1440 * W, (o.at[1] - b.at[1]) / 900 * V)));
+    const s = Math.max(Math.min(48, near * .92), saturn ? 55 * C : w + 8);
+    box(b.link.querySelector('.uv-hit'), sp ? { width: `${W - x + 32}px`, height: `${gap}px`, left: `${(W - x - 8) / 2 - 20}px`, borderRadius: '0' }
+      : { width: `${s}px`, height: `${saturn ? 32.5 * C : b.id === 'belt' ? 47.5 * C : s}px`, left: '0', borderRadius: '50%' });
+  }
+
+  function placeShip() {
+    const c = cur ? pos.get(cur.id) : null, out = cur && { saturn: 88, jupiter: 46 }[cur.id];
+    shipAt = !c ? [W / 2, V * .8] : sp ? [Math.max(12, c[0] - (out || wide(cur) * C) / 2 - 14), c[1]] : [c[0] + wide(cur) * C / 2 + 22, c[1] - tall(cur) * C / 2 - 6];
+    sprite(ship, 'ship'); steer(shipAt, 0); aim(c || [W / 2, V / 2]);
+  }
+  const steer = ([x, y], angle) => { ship.style.transform = `translate(${px(x - 3.5 * C)},${px(y - 4 * C)}) rotate(${angle}rad)`; };
+  const aim = ([x, y]) => { map.style.setProperty('--ox', `${x}px`); map.style.setProperty('--oy', `${y}px`); };   // 放大縮小的中心
+
+  // 兩行字。窄的畫面放不下一行就往左讓出位置、往上長, 日珥那行疊在彗星上面
+  function placeSigns() {
+    const mid = Math.round(W * .5 - 60);
+    if (comet) {
+      const put = left => box(comet, { left: `${left}px`, maxWidth: `${W - left - 8}px` });
+      put(sp ? mid : Math.round(W * .46));
+      if (sp && comet.offsetHeight > 16) put(32);
+      comet.style.top = sp ? `${148 - comet.offsetHeight}px` : px(V * .15);
+    }
+    if (!flare) return;
+    const name = sp ? 'flare-sp' : 'flare', [ox, oy] = ART.flare[name], [, , w, h] = ART.at[name], x = Math.round(center[0]) + ox * C, y = Math.round(center[1]) + oy * C;
+    const pic = flare.firstChild, text = flare.lastChild;
+    sprite(pic, name); box(pic, { left: `${x}px`, top: `${y}px` });
+    const beside = !sp || W >= 600, left = beside ? x + w * C + 8 : comet ? Math.min(mid, comet.offsetLeft) : mid;
+    box(text, { left: `${left}px`, maxWidth: `${sp ? W - left - 12 : Math.min(300, Math.round(W * (V < 560 ? .3 : .25)))}px` });
+    if (sp && !beside && text.offsetHeight > 16) box(text, { left: '32px', maxWidth: `${W - 44}px` });
+    const bottom = beside ? y + (sp ? h : 7) * C : Math.min(112, comet ? comet.offsetTop - 20 : 148);
+    text.style.top = `${bottom - text.offsetHeight}px`;
+  }
+
+  /* ---------- 軌道、彗星的尾巴、航線 ---------- */
+  function draw() {
+    const g = orbits.getContext('2d'), dot = (x, y, n = 1) => g.fillRect(Math.round(x / C), Math.round(y / C), n, n);
+    g.clearRect(0, 0, orbits.width, orbits.height);
+    if (!sp) for (const b of STATIONS) {
+      if (b.satellite) continue;
+      const [x, y] = pos.get(b.id), r = Math.hypot(x - center[0], y - center[1]), n = Math.round(r * 2.7 / (C * 4));
+      g.fillStyle = hot === b ? 'rgba(232,201,74,.6)' : 'rgba(110,130,190,.26)';
+      for (let i = 0; i < n; i++) { const t = -1.35 + 2.7 * i / n; dot(center[0] + Math.cos(t) * r, center[1] + Math.sin(t) * r); }
+    }
+    if (comet) {
+      const x = comet.offsetLeft - 16, y = comet.offsetTop + 8;
+      for (let i = 1; i < 16; i++) {
+        g.fillStyle = `rgba(120,230,215,${(1 - i / 16) * .85})`;
+        dot(x - i * .9 * C / 4, y - i * C * .92);
+        if (i > 3 && i % 3 === 0) dot(x + C - i * .5, y - i * C * .8);
+      }
+      g.fillStyle = '#e8fffb'; dot(x - C, y - C / 2, 2);
+    }
+    if (hot && hot !== cur) { g.fillStyle = '#e8c94a'; route(shipAt, pos.get(hot.id)).forEach(([x, y], i) => { if (i && i % (3 * C) === 0) dot(x, y); }); }
+  }
+  // 從船到星球的弧線, 大約一點 1px
+  function route([ax, ay], [bx, by]) {
+    const d = Math.hypot(bx - ax, by - ay), n = Math.max(12, Math.round(d)), mx = (ax + bx) / 2, my = (ay + by) / 2 - d * .16;
+    return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * ax + 2 * u * t * mx + t * t * bx, u * u * ay + 2 * u * t * my + t * t * by]; });
+  }
+  const dim = name => { group = name; STATIONS.forEach(b => b.link.classList.toggle('dim', !!name && b.group !== name)); };
+
+  /* ---------- 打開、關掉 ---------- */
+  // 打得開選單的東西: 名稱和展開的狀態跟著換
+  function doors(open) {
+    document.querySelectorAll('.sh-corner-uni, .sh-burger, .sh-nav .sh-grp > button').forEach(e => e.setAttribute('aria-expanded', open));
+    const corner = document.querySelector('.sh-corner-uni');
+    if (!corner) return;
+    if (open) label = corner.getAttribute('aria-label');
+    if (label) corner.setAttribute('aria-label', open ? '關閉' : label);
+  }
+  const tell = (name, detail) => document.dispatchEvent(new CustomEvent(`universe:${name}`, { detail }));
+
+  function open({ group = '', keyboard = false } = {}) {
+    if (state !== 'shut') return;
+    if (!U?.isConnected) build();
+    else if (!signed) signs();   // 上次沒抓到演出資料: 再試一次
+    state = 'wait';
+    const detail = { group, keyboard, delay: 0 };
+    const bar = innerWidth - H.clientWidth;
+    H.classList.add('universe-on');
+    if (bar > 0) H.style.scrollbarGutter = 'stable';   // 捲軸收起來, 位置留著: 右上角的叉不會移動
+    tell('open', detail);
+    from = document.activeElement;
+    // 底下的內容讀不到、按不到; 頁首和角落照常 (再按一次就關掉), 指令列的按鈕也是
+    shut = [...document.body.children].filter(e => e !== U && !e.matches('.sh-hd, .sh-corner, .sh-cli, script, style') && !e.inert);
+    shut.forEach(e => { e.inert = true; });
+    doors(true);
+    timer = setTimeout(show, still ? 0 : detail.delay, group, keyboard);
+    if (still || !detail.delay) { clearTimeout(timer); show(group, keyboard); }
+  }
+  function show(name, keyboard) {
+    state = 'open'; hot = null;
+    cur = locate() || (norm(location.pathname) === '/' ? STATIONS.find(b => b.id === 'earth') : null);
+    for (const b of STATIONS) {
+      const at = b === cur && norm(location.pathname) !== '/';
+      b.link.classList.toggle('here', at);
+      if (at) b.link.setAttribute('aria-current', here(b.href) ? 'page' : 'true'); else b.link.removeAttribute('aria-current');
+      b.box?.querySelectorAll('a').forEach(a => here(a.getAttribute('href')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    }
+    U.classList.remove('go'); layout();
+    void U.offsetWidth;
+    U.classList.add('on'); dim(name);
+    timer = setTimeout(spin, 800);
+    if (keyboard) (STATIONS.find(b => name ? b.group === name : b === cur) || STATIONS[0]).link.focus({ preventScroll: true });
+  }
+
+  // 把頁面還回去 (關掉、換頁以後又回到這一頁)
+  function release() {
+    clearTimeout(timer); clearTimeout(subTimer); state = 'shut'; hot = null; settled = false;
+    H.classList.remove('universe-on'); H.style.scrollbarGutter = '';
+    U?.classList.remove('on'); showSub(null);
+    shut.forEach(e => { e.inert = false; }); shut = [];
+    doors(false);
+  }
+  function close() {
+    if (state !== 'open' && state !== 'wait') return;
+    const inside = U.contains(document.activeElement) || document.activeElement === document.body;
+    tell('close'); release();
+    if (inside && from?.isConnected) from.focus({ preventScroll: true });
+  }
+
+  /* ---------- 出發 ---------- */
+  function go(b, href) {
+    if (state !== 'open') return;
+    const to = new URL(href, location);
+    if (norm(to.pathname) === norm(location.pathname) && (to.search === location.search || !to.search)) return close();   // 已經在這一頁
+    state = 'go'; dim(''); hot = b; draw();
+    tell('go', { href });
+    try { sessionStorage.setItem('gd-land', to.pathname); } catch {}
+    if (!document.querySelector('script[type=speculationrules]')) { const l = make('link'); l.rel = 'prefetch'; l.href = href; document.head.append(l); }
+    const path = route(shipAt, pos.get(b.id)), long = still ? 0 : Math.min(900, 380 + path.length * .55), t0 = performance.now();
+    const step = t => {
+      if (state !== 'go') return;
+      const k = long ? Math.max(0, Math.min(1, (t - t0) / long)) : 1, ease = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
+      const i = Math.min(path.length - 2, Math.floor(ease * (path.length - 1))), [x, y] = path[i], [nx, ny] = path[i + 1];
+      steer(path[i], Math.round((Math.atan2(ny - y, nx - x) + Math.PI / 2) / (Math.PI / 8)) * Math.PI / 8);   // 一次轉 1/16 圈, 像素的邊才不會糊
+      if (k < 1) return requestAnimationFrame(step);
+      dive(b);
+      setTimeout(() => { if (state === 'go') location.href = href; }, still ? 0 : FLY);
+      setTimeout(() => { if (state === 'go') release(); }, 20000);   // 一直換不過去: 把這一頁還回來
+    };
+    requestAnimationFrame(step);
+  }
+  // 往那顆星球拉近, 畫面暗下來, 背景的星星從那裡往外散
+  function dive(b) {
+    map.style.transition = 'none'; aim(pos.get(b.id)); void map.offsetWidth; map.style.transition = '';
+    U.classList.add('go');
+    if (!still) streak(pos.get(b.id));
+  }
+  function streak([cx, cy]) {
+    const cv = make('canvas', 'uv-streak'), g = cv.getContext('2d'), P = 4, far = Math.hypot(W, V), t0 = performance.now();
+    cv.width = Math.ceil(W / P); cv.height = Math.ceil(V / P); box(cv, { width: `${cv.width * P}px`, height: `${cv.height * P}px` }); map.before(cv);   // 在星球後面
+    const stars = Array.from({ length: Math.min(90, Math.round(W * V / 9000)) }, (_, i) => ({ a: i * 2.39996, r: far * (.06 + .5 * ((i * 37) % 90) / 90), s: .5 + ((i * 53) % 90) / 90, c: i % 3 ? '#56628e' : '#9aa7cc' }));
+    const frame = t => {
+      const k = Math.min(1, Math.max(0, (t - t0) / FLY));
+      if (!cv.isConnected || state !== 'go') { cv.remove(); return; }
+      g.clearRect(0, 0, cv.width, cv.height);
+      for (const s of stars) {
+        const head = s.r + far * s.s * k * k, tail = s.r + far * s.s * Math.max(0, k - .16) ** 2, n = Math.max(1, Math.round((head - tail) / P));
+        g.fillStyle = s.c;
+        for (let i = 0; i <= n; i++) { const r = tail + (head - tail) * i / n; g.fillRect(Math.round((cx + Math.cos(s.a) * r) / P), Math.round((cy + Math.sin(s.a) * r) / P), 1, 1); }
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 鍵盤、滑鼠、換頁 ---------- */
+  // 排在最前面接 (capture): 開著的時候, 底下那一頁自己的快捷鍵都不動
+  addEventListener('keydown', e => {
+    if (state === 'shut' || document.querySelector('dialog:modal, .sh-cli.open')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    const k = e.key.toLowerCase(), b = !e.shiftKey && STATIONS.find(o => o.key.toLowerCase() === k);
+    if (k === '/' || k === '?') return close();     // 指令列、快捷鍵說明: 先收起來, 接著照常打開
+    if (k === 'escape' || k === 'o') { if (!e.repeat) { e.preventDefault(); close(); } }
+    else if (b) { e.preventDefault(); go(b, b.href); }
+    else if (k === 'tab') return;
+    e.stopImmediatePropagation();
+  }, true);
+  document.addEventListener('click', e => { if (state !== 'shut' && e.target.closest?.('.sh-cli')) close(); }, true);
+  // 游標在頁首的組名上: 別組的星球變暗
+  document.addEventListener('pointerover', e => {
+    if (state !== 'open' || e.pointerType !== 'mouse') return;
+    const name = e.target.closest?.('.sh-hd .sh-grp')?.querySelector('button').textContent.trim() || '';
+    if (name !== group) dim(name);
+  });
+  addEventListener('resize', () => { if (state === 'open') layout(); });
+  // 按上一頁回來, 瀏覽器把離開時的畫面原封不動放回來: 收起來
+  addEventListener('pageshow', e => { if (e.persisted && state !== 'shut') { U.style.transition = 'none'; release(); U.classList.remove('go'); void U.offsetWidth; U.style.transition = ''; } });
+  document.addEventListener('astro:before-swap', () => { if (state !== 'shut') release(); });
+
+  window.__universe = {
+    open, close,
+    toggle: opt => state === 'shut' ? open(opt) : close(),
+    get state() { return state; },
+    // 還沒按下去之前先準備好: 元素、第一眼看得到的圖
+    warm: () => { if (U?.isConnected) return; build(); for (const f of ['sky', 'sun', 'planets', 'x']) picture(`${IMG}${f}.webp`).catch(() => {}); },
+  };
+})();

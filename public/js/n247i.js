@@ -96,7 +96,7 @@
     return c;
   }
 
-  /* 鍵盤 12 顆 = 網站選單的 12 個地方, 順序照 src/data/site-nav.json; 改選單時兩邊一起看 */
+  /* 鍵盤 12 顆 = 選單上的 11 頁 (年表在 Live 底下) 加宇宙選單, 順序照 src/data/site-nav.json; 改選單時兩邊一起看 */
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
   const KANA = { 1: 'あ', 2: 'に', 3: 'さ', 4: 'し', 5: 'な', 6: 'は', 7: 'な', 8: 'や', 9: 'ら', 0: 'わ', '*': '', '#': '' };   // 2 4 7 = に し な
   const APPS = [
@@ -274,6 +274,7 @@
     function launch(i) {
       if (i === 0) return openUta();
       if (i === 1) return openSegList();
+      if (APPS[i][0] === 'orbit' && window.__shellUniverse) { if (overlay) close(); return window.__shellUniverse.open(false); }
       connect(APPS[i][2], i >= 3 && i <= 5);
     }
 

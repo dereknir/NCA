@@ -128,6 +128,10 @@ def collect(scheduled: bool = True) -> str:
         f = ROOT / rel
         if f.exists():
             chars |= set(strip_markup(f.read_text(encoding="utf-8"), keep_script=True))
+    # 宇宙選單: 只收字串, 註解裡的字不會畫出來
+    menu = ROOT / "public" / "js" / "universe.js"
+    if menu.exists():
+        chars |= set(re.sub(r"/\*[\s\S]*?\*/|//.*", " ", menu.read_text(encoding="utf-8")))
 
     chars |= set(BUFFER)
     chars |= {chr(c) for c in range(0x20, 0x7F)}          # ASCII 可見
