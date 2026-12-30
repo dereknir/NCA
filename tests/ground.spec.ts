@@ -281,6 +281,21 @@ test('扭蛋: 木星不碰到兩個角落, 兩張只抓一張; 船的腳踩在�
   expect(gap).toBeGreaterThanOrEqual(0);
 });
 
+test('扭蛋: 往下移過的木星整顆在提示列底下, 頂端不會被墊的底切平; 大紅斑不沉到地平線下', async ({ page, isMobile }) => {
+  for (const [width, height] of isMobile ? [[390, 844], [360, 740], [320, 640]] : [[1512, 861], [1440, 789], [1280, 720], [1024, 768], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/gacha/');
+    await expect(page.locator('html')).toHaveClass(/gd-low/);
+    const at = await page.evaluate(() => {
+      const box = (c: string) => document.querySelector(c)!.getBoundingClientRect(), sky = box('.gd-sky');
+      return { gap: sky.top - box('.sh-hero--line').bottom, cell: sky.width / 196, spot: sky.top + sky.height * 70 / 196, land: box('.gd-land').top + box('.gd-land').height * 107 / 300 };   // 圖上的列: 大紅斑到第 70 列, 地面最高的石頭從第 107 列開始
+    });
+    expect(at.gap, `${width} 木星的頂端離提示列`).toBeGreaterThanOrEqual(-.5);
+    expect(at.gap, `${width} 不多移`).toBeLessThan(at.cell);
+    expect(at.spot, `${width} 大紅斑的下緣`).toBeLessThan(at.land);
+  }
+});
+
 test('扭蛋: 提示列的暗底只墊在字後面, 不把木星橫切成兩半; 手機整條都墊', async ({ page, isMobile }) => {
   for (const [width, height] of isMobile ? [[390, 844], [360, 740]] : [[1728, 996], [1440, 789], [820, 1180]]) {
     await page.setViewportSize({ width, height });

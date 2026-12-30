@@ -223,7 +223,7 @@ addEventListener('hashchange', takeArrived);
   html.gd.gd-gacha{--gd-c:3px;--left:calc(max(24px,50vw - 512px) + 250px);--gx:calc(var(--left) - 275*var(--gd-c));--gy:calc(50vh - 220px)}
   @media (min-width:1072px) and (min-height:816px){html.gd.gd-gacha{--gd-c:4px;--left:calc(max(24px,50vw - 512px) + 330px);--gy:calc(50vh - 414px)}}
   @media (max-width:900px){html.gd.gd-gacha{--left:50vw;--gy:30px}}
-  @media (max-width:507px){html.gd.gd-gacha{--gd-c:2px;--gy:80px;--jy:28}}
+  @media (max-width:507px){html.gd.gd-gacha{--gd-c:2px;--gy:80px;--jy:48}}
   html.gd-gacha body{position:relative;overflow-x:clip}   /* 不用 hidden: 選單鎖住捲動的時候 body 會變成自己捲的一塊, Safari 關掉選單以後就捲不到頁尾 */
   .gd-gacha .gd-scene{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
   .gd-scene canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
@@ -307,18 +307,18 @@ addEventListener('hashchange', takeArrived);
 <script>
 // 地面照機台的位置擺: 機台的大小、位置看視窗, 只有排好版才知道, 所以在第一次畫出來之前量一次, 之後跟著變
 (() => {
-  const page = document.documentElement, machine = document.getElementById('machine'), scene = document.querySelector('.gd-scene');
+  const page = document.documentElement, machine = document.getElementById('machine'), scene = document.querySelector('.gd-scene'), line = document.querySelector('.sh-hero--line');
   const set = (name, v) => page.style.setProperty(name, v);
   const CORNER = 56;   // 兩個角落的高度
 
-  // 木星 (圓, 直徑 196 格) 碰到左上或右上的角落: 要往下移幾格才會整顆在角落底下
+  // 木星 (圓, 直徑 196 格) 碰到左上或右上的角落: 要往下移幾格才會整顆在提示列底下。那幾個字後面墊著底, 只移到角落底下的話頂端會被切平
   function jupiterDrop(cell, gx, gy) {
     const r = 98 * cell, x = gx + 145 * cell + r, y = gy - 40 * cell + r;
     const hit = [...document.querySelectorAll('.sh-corner > a')].some(a => {
       const near = Math.max(a.offsetLeft, Math.min(x, a.offsetLeft + a.offsetWidth));
       return Math.hypot(near - x, Math.min(y, CORNER) - y) < r;
     });
-    return hit ? Math.max(0, Math.ceil((CORNER + 4 - (y - r)) / cell)) : 0;
+    return hit ? Math.max(0, Math.ceil((line.offsetTop + line.offsetHeight - (y - r)) / cell)) : 0;
   }
 
   // 天上的星星: 一顆一格, 亂數固定, 每次打開都在同樣的位置; 兩個角落後面不放
