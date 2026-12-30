@@ -176,16 +176,18 @@
     map.style.height = U.matches('.tall') ? `${V}px` : '';
     orbits.width = Math.ceil(W / C); orbits.height = Math.ceil(V / C);
     box(orbits, { width: `${orbits.width * C}px`, height: `${orbits.height * C}px` });
-    center = sp ? [W * .5, W < 600 ? -100 : -40] : [-30, V * .53];
+    // 橫的排法變窄, 太陽就往左收: 跟水星至少隔這麼遠, 年表、完整 Live 才不會壓在太陽上
+    center = sp ? [W * .5, W < 600 ? -100 : -40] : [Math.min(-30, Math.round(STATIONS.find(b => b.id === 'mercury').at[0] / 1440 * W) - 71 * C), V * .53];
     const D = 150 * C;
     box(sun, { width: `${D}px`, height: `${D}px`, left: px(center[0] - D / 2), top: px(center[1] - D / 2) });
     const gap = Math.min(62, rows(V)), narrow = W < 350;
     STATIONS.forEach((b, row) => {
-      const x = sp ? (narrow ? (b.satellite ? 92 : 54) : b.satellite ? 118 : 74) : Math.round(b.at[0] / 1440 * W), y = Math.round(sp ? top + row * gap : b.at[1] / 900 * V);
+      const dip = b.id === 'saturn' && !low && W < 1160 ? 36 : 0;   // 窄的時候土星低一點, 環不壓到海王星的名字
+      const x = sp ? (narrow ? (b.satellite ? 92 : 54) : b.satellite ? 118 : 74) : Math.round(b.at[0] / 1440 * W), y = Math.round(sp ? top + row * gap : b.at[1] / 900 * V + dip);
       pos.set(b.id, [x, y]);
       place(b, x, y, gap, narrow);
     });
-    placeShip(); placeSigns();
+    placeSigns(); placeShip();
     draw(); if (settled) spin();
   }
 
@@ -210,15 +212,41 @@
       : { width: `${s}px`, height: `${saturn ? 32.5 * C : b.id === 'belt' ? 47.5 * C : s}px`, left: '0', borderRadius: '50%' });
   }
 
+  /* 橫的排法, 每一站佔的地方: [中心 x, 中心 y, 半寬, 半高, 哪一顆]。名字和底下的頁是一條字, 沒有最後那一格 */
+  const taken = () => STATIONS.flatMap(b => {
+    const [x, y] = pos.get(b.id), name = b.link.lastChild, half = name.offsetWidth / 2;
+    return [
+      b.id === 'belt' ? [x + C, y - 3 * C, 9 * C, 23 * C, b] : [x, y, wide(b) * C / 2, tall(b) * C / 2, b],
+      [b.label === 'right' ? x + name.offsetLeft + half : x, y + name.offsetTop + 8, half, 8],
+      ...(b.box ? [[x, b.box.offsetTop + 10, b.box.offsetWidth / 2, 10]] : []),
+    ];
+  });
+  const signBoxes = () => [comet, flare?.lastChild].filter(Boolean).map(e => [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2, e.offsetWidth / 2, e.offsetHeight / 2]);
+
+  // 船停在現在這一站旁邊的空處: 先試右上, 會碰到別的東西或畫面的邊就換下一個位置; 太擠就靠近一點再試一輪。不在任何一站的頁停在下面中間
+  // 直的一排停在左邊; 不在任何一站的停在兩顆衛星左邊的空位
   function placeShip() {
-    const c = cur ? pos.get(cur.id) : null, out = cur && { saturn: 88, jupiter: 46 }[cur.id];
-    shipAt = !c ? [W / 2, V * .8] : sp ? [Math.max(12, c[0] - (out || wide(cur) * C) / 2 - 14), c[1]] : [c[0] + wide(cur) * C / 2 + 22, c[1] - tall(cur) * C / 2 - 6];
+    const c = cur ? pos.get(cur.id) : null;
+    if (sp) {
+      const out = cur && { saturn: 88, jupiter: 46 }[cur.id], [, y] = pos.get('orbit'), [, z] = pos.get('moon');
+      shipAt = c ? [Math.max(12, c[0] - (out || wide(cur) * C) / 2 - 14), c[1] - (W < 350 && cur.id === 'saturn' ? 14 : 0)] : [W < 350 ? 40 : 56, (y + z) / 2];
+    } else {
+      const w = c && wide(cur) * C / 2 + 22, h = c && tall(cur) * C / 2 + 6, up = h + 4 * C;
+      const spots = c ? [[w, -h], [w, 0], [-w, -h], [-w, 0], [0, -up], [w, h], [-w, h], [0, up]].map(([x, y]) => [c[0] + x, c[1] + y]) : [[W / 2, V * .9]];
+      const things = [[...center, 65 * C, 65 * C, sun], ...taken(), ...signBoxes()];
+      // 星球是圓的, 照橢圓算: 框的四個角是空的
+      const free = gap => ([x, y]) => x > 5 * C && x < W - 5 * C && !things.some(([tx, ty, tw, th, ball]) => {
+        const far = ball === cur ? 2 : ball ? gap * 2 : gap, p = Math.abs(x - tx) / (tw + 3.5 * C + far), q = Math.abs(y - ty) / (th + 4 * C + far);
+        return ball ? p * p + q * q < 1 : p < 1 && q < 1;
+      });
+      shipAt = spots.find(free(2 * C)) || spots.find(free(2)) || spots[0];
+    }
     sprite(ship, 'ship'); steer(shipAt, 0); aim(c || [W / 2, V / 2]);
   }
   const steer = ([x, y], angle) => { ship.style.transform = `translate(${px(x - 3.5 * C)},${px(y - 4 * C)}) rotate(${angle}rad)`; };
   const aim = ([x, y]) => { map.style.setProperty('--ox', `${x}px`); map.style.setProperty('--oy', `${y}px`); };   // 放大縮小的中心
 
-  // 兩行字。窄的畫面放不下一行就往左讓出位置、往上長, 日珥那行疊在彗星上面
+  // 兩行字。直的排法放不下一行就往左讓出位置、往上長, 日珥那行疊在彗星上面
   function placeSigns() {
     const mid = Math.round(W * .5 - 60);
     if (comet) {
@@ -232,10 +260,14 @@
     const pic = flare.firstChild, text = flare.lastChild;
     sprite(pic, name); box(pic, { left: `${x}px`, top: `${y}px` });
     const beside = !sp || W >= 600, left = beside ? x + w * C + 8 : comet ? Math.min(mid, comet.offsetLeft) : mid;
-    box(text, { left: `${left}px`, maxWidth: `${sp ? W - left - 12 : Math.min(300, Math.round(W * (V < 560 ? .3 : .25)))}px` });
+    box(text, { left: `${left}px`, maxWidth: `${sp ? W - left - 12 : Math.min(300, comet ? comet.offsetLeft - 20 - left : 300)}px` });
     if (sp && !beside && text.offsetHeight > 16) box(text, { left: '32px', maxWidth: `${W - 44}px` });
-    const bottom = beside ? y + (sp ? h : 7) * C : Math.min(112, comet ? comet.offsetTop - 20 : 148);
-    text.style.top = `${bottom - text.offsetHeight}px`;
+    let bottom = beside ? y + (sp ? h : 7) * C : Math.min(112, comet ? comet.offsetTop - 20 : 148);
+    // 橫的排法: 碰到星球或名字就移到它們上面
+    const long = text.offsetWidth, high = text.offsetHeight;
+    const over = ([tx, ty, tw, th]) => tx - tw < left + long + 4 && tx + tw > left - 4 && ty - th < bottom + 2 && ty + th > bottom - high - 2;
+    for (let hit; !sp && (hit = taken().filter(over)).length;) bottom = Math.min(...hit.map(([, ty, , th]) => ty - th)) - 6;
+    text.style.top = `${bottom - high}px`;
   }
 
   /* ---------- 軌道、彗星的尾巴、航線 ---------- */

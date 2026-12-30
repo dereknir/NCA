@@ -216,10 +216,10 @@ const EVENTS = [
   { d: '2024-05-01', n: '五月的公演', s: '甲館' },
   { d: '2028-05-04', n: '下一場, 公演', s: '乙館（東京）', u: 'https://nishina247.jp/news/1/' },
 ];
-async function openOn(page: Page, day: string, events: unknown) {
+async function openOn(page: Page, day: string, events: unknown, path = '/extras/') {
   await page.clock.setFixedTime(new Date(`${day}T03:00:00Z`));
   await page.route('**/live/events.json', (r) => (events === null ? r.abort() : r.fulfill({ json: events })));
-  await page.goto('/extras/');
+  await page.goto(path);
   await uni(page).click();
   await opened(page);
 }
@@ -439,4 +439,58 @@ for (const [w, h] of [[1440, 900], [1024, 768], [844, 390], [390, 844], [320, 64
     return out;
   });
   expect(bad).toEqual([]);
+});
+
+// 電腦的寬度用滑鼠, 平板和手機用手指 (底下的頁一直列著)
+const SIZES = { desktop: [[1440, 789], [1366, 650], [1280, 720], [1024, 768]], mobile: [[820, 1180], [834, 1194], [390, 844], [320, 640]] } as const;
+for (const here of ['/no-such-page/', ...items.map((it) => it.href)]) test(`人在 ${here}: 船、火圈那行字、下一場、太陽、星球、名字兩兩不重疊`, async ({ page }, info) => {
+  await openOn(page, '2026-12-31', [{ d: '2023-12-31', n: 'COUNTDOWN JAPAN 23/24', s: '' }, { d: '2027-02-20', n: '浮現祭 EMERGE FEST 2027', s: '' }], here);
+  await expect(page.locator('.uv-flare > span')).toBeVisible();
+  for (const [w, h] of SIZES[info.project.name as keyof typeof SIZES]) {
+    await page.setViewportSize({ width: w, height: h });
+    await expect(menu(page)).toHaveJSProperty('clientWidth', w);
+    await expect.poll(() => overlaps(page), { message: `${w}×${h}` }).toEqual([]);
+  }
+});
+/** 選單上疊在一起的東西。圖只算看得見的格子 (土星的框四個角是空的), 字算整個框; 圖和字一格一格登記, 登記到同一格就是疊到 */
+const overlaps = (page: Page) => page.evaluate(async () => {
+  const W = innerWidth, V = innerHeight, owner: string[] = Array(W * V), out = new Set<string>();
+  const bitmap = async (url: string) => {
+    const i = new Image(), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
+    i.src = url; await i.decode(); c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0);
+    return (x: number, y: number) => g.getImageData(x, y, 1, 1).data[3] > 20;
+  };
+  const cache = ((window as any).__solid ??= {}) as Record<string, [number, number][]>;
+  const { at } = (window as any).__universeData.art as { at: Record<string, number[]> };
+  const solid = async (name: string) => cache[name] ??= await (async () => {
+    const see = await bitmap(name === 'sun' ? '/img/universe/sun.webp' : '/img/universe/planets.webp'), [x, y, w, h] = at[name] ?? [0, 0, 150, 150];
+    return Array.from({ length: w * h }, (_, i) => [i % w, Math.floor(i / w)] as [number, number]).filter(([i, j]) => see(x + i, y + j));
+  })();
+  const sp = !!document.querySelector('#universe.sp');
+  const put = (who: string, l: number, t: number, w: number, h: number) => {
+    if (who !== '太陽' && (l < 0 || t < 0 || l + w > W || t + h > V)) out.add(`${who} 出畫面`);
+    for (let y = Math.max(0, Math.round(t)); y < Math.min(V, t + h); y++) for (let x = Math.max(0, Math.round(l)); x < Math.min(W, l + w); x++) {
+      const o = owner[y * W + x];
+      // 手機直的一排, 星球一顆接一顆, 矮的螢幕會碰在一起
+      if (o && o !== who && !(sp && o[0] === '●' && who[0] === '●')) out.add(`${o} 疊到 ${who}`);
+      owner[y * W + x] = who;
+    }
+  };
+  const art = async (who: string, el: Element, name: string) => {
+    const r = el.getBoundingClientRect(), k = r.width / (at[name]?.[2] ?? 150);
+    if (k) for (const [i, j] of await solid(name)) put(who, r.left + i * k, r.top + j * k, k, k);
+  };
+  const words = (who: string, el: Element) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); put(who, r.left, r.top + 1, r.width, r.height - 2); };
+  await art('太陽', document.querySelector('.uv-sun')!, 'sun');
+  for (const a of document.querySelectorAll<HTMLElement>('.uv-at')) {
+    const id = a.dataset.id!, name = a.querySelector('span')!;
+    for (const b of a.querySelectorAll<HTMLElement>('.uv-ball')) await art(`●${id}`, b, id === 'belt' ? `belt${b.dataset.i}` : sp && at[`${id}-sp`] ? `${id}-sp` : id);
+    words(name.textContent!, name);
+  }
+  for (const s of document.querySelectorAll('.uv-sub')) if (getComputedStyle(s).opacity !== '0') for (const p of s.children) words(p.textContent!, p);
+  const flare = document.querySelector<HTMLElement>('.uv-flare > span')!;
+  if (flare.offsetHeight > 16) out.add('火圈那行字折成兩行');
+  words('火圈那行字', flare); words('下一場', document.querySelector('.uv-comet > a')!);
+  await art('船', document.querySelector('.uv-ship')!, 'ship');
+  return [...out];
 });
