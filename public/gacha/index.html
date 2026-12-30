@@ -225,7 +225,7 @@ addEventListener('hashchange', takeArrived);
   @media (min-width:1072px) and (min-height:816px){html.gd.gd-gacha{--gd-c:4px;--left:calc(max(24px,50vw - 512px) + 330px);--gy:calc(50vh - 414px)}}
   @media (max-width:900px){html.gd.gd-gacha{--left:50vw;--gy:30px}}
   @media (max-width:507px){html.gd.gd-gacha{--gd-c:2px;--gy:80px;--jy:28}}
-  html.gd-gacha body{position:relative;overflow-x:hidden}
+  html.gd-gacha body{position:relative;overflow-x:clip}   /* 不用 hidden: 選單鎖住捲動的時候 body 會變成自己捲的一塊, Safari 關掉選單以後就捲不到頁尾 */
   .gd-gacha .gd-scene{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
   .gd-scene canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
   .gd-gacha .gd-sky{left:calc(var(--gx) + 145*var(--gd-c));top:calc(var(--gy) + (var(--jy,0) - 40)*var(--gd-c));width:calc(196*var(--gd-c));height:calc(196*var(--gd-c));

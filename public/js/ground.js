@@ -184,16 +184,16 @@
   // 開船來的: 場景先亮起來, 圖都到了船再下來, 內容不等它
   async function flyIn() {
     setTimeout(() => root.classList.remove('gd-fly', 'gd-down'), 1700);
-    const size = at.ship.classList.contains('gd-small') ? 'ship-far' : 'ship';
+    const size = at.ship.classList.contains('gd-small') ? 'ship-far' : 'ship', mine = burn;
     await settled(1500, ['-fire', '-glow'].map(n => picture(`/img/ground/${size}${n}.webp`)));
-    if (!root.classList.contains('gd-fly') || root.classList.contains('universe-on')) return;
+    if (!root.classList.contains('gd-fly') || mine !== burn) return;   // 等圖的時候選單開過了: 船跟著選單起降
     reveal();
     root.classList.add('gd-down');
     land();
   }
   // 宇宙選單: 船先離地, 選單晚一點出現。從房間帶來的東西是整片地面往下沉, 在 ground.css
   document.addEventListener('universe:open', e => { if (!at?.ship || still) return; lift(); if (e.detail) e.detail.delay = 300; });
-  document.addEventListener('universe:close', () => { if (at?.ship && !still) land(620, 60); });
+  document.addEventListener('universe:close', () => { if (at?.ship && !still) { root.classList.toggle('gd-down', root.classList.contains('gd-fly')); land(620, 60); } });
 
   /* ---------- 回房間 ---------- */
   function sink(list) {

@@ -340,7 +340,7 @@
       if (k < 1) return requestAnimationFrame(step);
       dive(b);
       setTimeout(() => { if (state === 'go') location.href = href; }, still ? 0 : FLY);
-      setTimeout(() => { if (state === 'go') release(); }, 20000);   // 一直換不過去: 把這一頁還回來
+      setTimeout(() => { if (state === 'go') { tell('close'); release(); } }, 20000);   // 一直換不過去: 把這一頁還回來, 船也降回來
     };
     requestAnimationFrame(step);
   }

@@ -629,8 +629,8 @@ async function readHut() {
 }
 if (standing) {
   let timer;
-  // 窗和小屋還在升上來、沉下去的時候量到的位置不對, 等停好再量
-  const moving = () => page.matches('.gd-carry, .gd-show, .gd-leave');
+  // 窗和小屋還在升上來、沉下去的時候 (宇宙選單打開時也沉下去) 量到的位置不對, 等停好再量
+  const moving = () => page.matches('.gd-carry, .gd-show, .gd-leave, .universe-on') || standing.getAnimations().length > 0;
   const refit = () => { clearTimeout(timer); timer = setTimeout(() => moving() ? refit() : fitGround(), 60); };
   const legendBox = document.getElementById('legend');
   const legendHeight = () => main.style.setProperty('--legend', `${legendBox.offsetHeight}px`);
