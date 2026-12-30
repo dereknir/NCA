@@ -110,6 +110,7 @@ html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼
    gd-fly 開船來的, 場景正要亮 → gd-down 船開始降; gd-in 是這兩種來的 (一直留著, <main> 自己的淡入不再播一次);
    gd-leave 要回房間 (在 site-shell.css, 沒有地面的頁也有); universe-on 宇宙選單開著 */
 .gd-near { inset: 0; }                                       /* 路上還是房間裡的樣子, 慢慢換成那裡的光 */
+.gd-spot.gd-aloft { transform-origin: 0 0; }                 /* 路上的位置從左上角算, 才接得上手上那一件 */
 .gd-thing.gd-aloft .gd-fit { opacity: 0; }                   /* 接上去以後才有的零件 */
 .gd-shade { transition: opacity .16s steps(3); }
 html:is(.gd-carry, .gd-leave) .gd-shade, html.gd-carry .gd-thing:is(::before, ::after) { opacity: 0; }   /* 還沒落地就沒有影子 */

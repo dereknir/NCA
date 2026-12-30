@@ -45,6 +45,21 @@ const LANDING = () => {
   };
   look();
 };
+/** 帶到那一頁以後: 手上那件換成地上那件的那一格, 兩件各在哪裡 */
+const JOIN = () => {
+  if (location.pathname === '/') return;
+  const w = window as any, animate = Element.prototype.animate;
+  const box = (e: Element) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+  Element.prototype.animate = function (...args) {
+    const made = animate.apply(this, args), held = document.querySelector('#gd-hand .held');
+    if (held && !w.__join && this.matches('.gd-thing')) w.__join = { held: box(held), thing: box(this) };   // 動畫停在第 0 格的樣子
+    return made;
+  };
+};
+async function joined(page: Page) {
+  const { held, thing } = await page.evaluate(() => (window as any).__join as Record<'held' | 'thing', number[]>);
+  held.forEach((v, i) => expect(Math.abs(thing[i] - v), `手上的在 ${held}, 地上那件從 ${thing} 出發`).toBeLessThan(1));
+}
 /** 換場的東西都收掉了 */
 async function settled(page: Page) {
   await expect(html(page)).not.toHaveClass(MOVING, { timeout: T });
@@ -59,6 +74,7 @@ for (const { k } of CARRIED) test(`房間的 ${k}: 帶到那一頁, 點它放回
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(LANDING);
+  await page.addInitScript(JOIN);
   await openRoom(page);
   const spot = page.locator(`.rm-hs[data-k="${k}"]`);
   await spot.scrollIntoViewIfNeeded();
@@ -66,6 +82,7 @@ for (const { k } of CARRIED) test(`房間的 ${k}: 帶到那一頁, 點它放回
   await press(page, `.rm-hs[data-k="${k}"]`, isMobile);
   await page.waitForURL(u => bare(u.pathname) === to, { timeout: T });
   await settled(page);
+  await joined(page);
   const thing = page.locator('.gd-thing');
   await expect(html(page)).toHaveClass(/gd-by-room/);
   await expect(thing).toBeInViewport({ ratio: .99 });
@@ -86,6 +103,7 @@ for (const { k } of CARRIED) test(`房間的 ${k}: 帶到那一頁, 點它放回
 for (const kind of [FULL, PARTIAL_NAME]) test(`輪到${kind}的那一天: 海報帶到播放頁, 重新整理還在, 放回來, 再按上一頁`, async ({ page, isMobile }) => {
   test.skip(!dayOf(kind), '沒有這一種歌');
   test.slow();
+  await page.addInitScript(JOIN);
   const song = await openRoom(page, kind), poster = page.locator('.gd-thing');
   const there = async () => {
     await settled(page);
@@ -109,6 +127,7 @@ for (const kind of [FULL, PARTIAL_NAME]) test(`輪到${kind}的那一天: 海報
   await press(page, '.rm-hs[data-k="poster"]', isMobile);
   await page.waitForURL(u => u.pathname === song.page, { timeout: T });
   const at = await there();
+  await joined(page);
   await page.reload();
   expect(await there(), '重新整理').toEqual(at);
   await press(page, '.gd-thing', isMobile);
