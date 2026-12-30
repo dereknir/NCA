@@ -12,7 +12,7 @@
 | | |
 |---|---|
 | ![首頁: 像素風的屋頂房間](docs/img/home.png) | ![歌詞頁: 歌曲資訊與介紹](docs/img/song.png) |
-| ![宇宙 hub: 每顆行星對應一個區塊](docs/img/galaxy.png) | ![出演足跡: 依都道府縣標在日本地圖上](docs/img/footprint.png) |
+| ![宇宙選單: 每顆行星對應一個區塊](docs/img/galaxy.png) | ![出演足跡: 依都道府縣標在日本地圖上](docs/img/footprint.png) |
 
 ## 功能
 
@@ -120,7 +120,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 | `/extras/` | 音樂以外的 shorts | `src/data/shorts_extras.json` |
 | `/year/2026/` | 年度回顧 | 巡演、setlist、翻譯日期 |
 | `/gacha/` | 小物扭蛋 | `public/gacha/` |
-| `/galaxy/` | 各區塊入口 (shader 行星) | `public/galaxy/` |
+| 宇宙選單 | 每一頁右上角打開的星圖,各區塊的入口 (`/galaxy/` 會轉過來) | `src/data/site-nav.json`、`src/data/universe.json`、`public/js/universe.js` |
 | `/about` `/about/how-nca-works/` | 關於本站、運作方式 | `src/pages/about/`、`src/docs/` |
 
 另有兩個需要 GitHub token 的內部工具 (shorts 標注、內容編輯),不對外開放。
@@ -141,7 +141,7 @@ src/
   pages/  components/  layouts/  lib/
   data/*.json                 建置時讀取的衍生資料 (shorts_by_song、full_live、setlists、kwic_index、star_map …)
 public/
-  annotate/ gacha/ galaxy/ kwic/ lyric-universe/ star-map/ live/   不經 Astro 的靜態子站 (由腳本注入資料)
+  annotate/ gacha/ kwic/ lyric-universe/ star-map/ live/   不經 Astro 的靜態子站 (由腳本注入資料)
   covers/ fonts/ og/          封面、字型子集、分享圖
 data/                         管線中繼檔 (lyrics.json、nishina_shorts*.json、site_charset.txt …)
 scripts/                      Python 管線、HTML 模板、本機執行器 (runner/)
@@ -209,7 +209,6 @@ scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型�
 
 | 素材 | 用在 | 授權 |
 |---|---|---|
-| [PixelPlanets](https://github.com/Deep-Fold/PixelPlanets) (Deep-Fold),經 Unity 移植版 [UniPixelPlanet](https://github.com/hmcGit/UniPixelPlanet) (hmcGit) 改編 | `/galaxy/` 的行星 shader | MIT |
 | [fusion-pixel-font](https://github.com/TakWolf/fusion-pixel-font) (TakWolf),合併自 [Ark Pixel](https://github.com/TakWolf/ark-pixel-font)、[俐方體11號](https://github.com/ACh-K/Cubic-11)、[BoutiqueBitmap9x9](https://github.com/scott0107000/BoutiqueBitmap9x9)、[BoutiqueBitmap7x7](https://github.com/scott0107000/BoutiqueBitmap7x7)、[MisekiBitmap](https://github.com/ItMarki/MisekiBitmap)、[Galmuri](https://github.com/quiple/galmuri)、[Misaki](https://littlelimit.net/misaki.htm) | 標題與介面的像素字 | OFL-1.1 (Misaki 為作者自訂授權) |
 | [jf open 粉圓](https://github.com/justfont/open-huninn-font) (justfont),改作自 [Kosugi Maru](https://github.com/googlefonts/kosugi-maru) 與 [Varela Round](https://github.com/alefalefalef/Varela-Round-Hebrew) | 內文 | OFL-1.1 (Kosugi Maru 為 Apache-2.0) |
 | [DotGothic16](https://github.com/fontworks-fonts/DotGothic16) (Fontworks) | 演出頁、指令列的日文像素字 | OFL-1.1 |

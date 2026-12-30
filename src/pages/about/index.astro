@@ -128,7 +128,6 @@ const PIXEL_SOURCES: Array<[string, string, string, string]> = [
       <div>
         <h3 class="sh-label" style="margin-bottom: 12px">素材與致謝</h3>
         <ul class="ab-credits">
-          <li>行星 shader — 改編自 <a href="https://github.com/Deep-Fold/PixelPlanets" target="_blank" rel="noopener noreferrer" class="sh-link">Deep-Fold「PixelPlanets」</a>(Godot, MIT)之 Unity 移植版 <a href="https://github.com/hmcGit/UniPixelPlanet" target="_blank" rel="noopener noreferrer" class="sh-link">hmcGit/UniPixelPlanet</a>(MIT, © Harry Kilian);WebGL 移植為本站自製。</li>
           <li>像素字型 — <a href="https://github.com/TakWolf/fusion-pixel-font" target="_blank" rel="noopener noreferrer" class="sh-link">fusion-pixel-font</a>(TakWolf, <a href="/fonts/pixel/OFL.txt" target="_blank" rel="noopener" class="sh-link">OFL-1.1</a>),合併自 {PIXEL_SOURCES.map(([name, url, license, text], i) => (
             <>{i > 0 && '、'}<a href={url} target="_blank" rel="noopener noreferrer" class="sh-link">{name}</a>(<a href={text} target="_blank" rel="noopener" class="sh-link">{license}</a>)</>
           ))}。</li>

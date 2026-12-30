@@ -1,0 +1,51 @@
+---
+/**
+ * /galaxy/ — 宇宙選單的舊網址, 也是每一頁右上角那個連結在沒有 JS 時的去處
+ * 正式站由 vercel.json 直接轉到首頁並打開選單; 沒有那一層的地方 (本機、測試) 由這頁帶著轉, 底色一開始就是深的。
+ * 沒有 JS 的時候停在這頁, 列出每一站和底下的頁。
+ */
+import { SITE_CONFIG, NAV_GROUPS, UNIVERSE } from '../../config';
+import { shareBaseFromEnv } from '../../integrations/site-url.mjs';
+
+const shareBase = shareBaseFromEnv(process.env);
+const image = shareBase ? new URL('/og/galaxy.png', shareBase) : '/og/galaxy.png';
+---
+<!DOCTYPE html>
+<html lang="zh-TW" style="background:#08080f">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#08080f">
+  <meta name="robots" content="noindex">
+  <title>{UNIVERSE.name} | {SITE_CONFIG.title}</title>
+  <meta property="og:title" content={UNIVERSE.name}>
+  <meta property="og:image" content={image}>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content={SITE_CONFIG.title}>
+  <script is:inline>location.replace('/?universe');</script>
+  <style is:inline>
+    body { margin: 0; background: #08080f; color: #c8d2ee; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 24px; }
+    h1 { margin: 0 0 24px; font-size: 24px; font-weight: 400; }
+    h2 { margin: 24px 0 4px; font-size: 16px; font-weight: 400; color: #9aa7cc; }
+    a { display: inline-block; padding: 8px 16px 8px 0; color: #c8d2ee; }
+    ul { margin: 0; padding: 0; list-style: none; }
+  </style>
+</head>
+<body>
+  <noscript>
+    <main>
+      <h1>{UNIVERSE.name}</h1>
+      <a href="/">{SITE_CONFIG.title}：房間</a>
+      {NAV_GROUPS.map(g => (
+        <section>
+          <h2>{g.name}</h2>
+          <ul>{g.items.map(it => <li>{[it, ...(it.also ?? []), ...(it.sub ?? [])].map(p => <a href={p.href}>{p.name}</a>)}</li>)}</ul>
+        </section>
+      ))}
+    </main>
+  </noscript>
+</body>
+</html>
