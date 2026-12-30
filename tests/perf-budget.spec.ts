@@ -51,11 +51,13 @@ export const BUDGETS: Record<string, Budget> = {
   //           YouTube 播放器也是按了才載 (外站本來就不算在這裡, 開頁不碰 YouTube 由 full-live-lazy.spec.ts 擋)。改成廳之前 23.3 / 211 / 294;
   //           頁首那一句說明只留給讀螢幕的人之後不再為它抓粉圓, 字型從 211 降到 63。28 首的總量在 191~210 之間。
   //           留席每一首都量, 填的是裡面最大的數字 (字型最大和總量最大的不是同一首): 只量其中一首的話, 量到的不一定是算上限的那一首
-  'hall-full': budget('/live/full/',               measured(14.8, 197.5, 367.8)),
-  'hall-partial': budget('/live/partial/',         measured(14.8, 197.5, 367.8)),
+  //   清單頁站在星球上: 地面會動的部分 (ground.js 4.8) 和頁首、角落收放 (site-shell.js +1.3) 讓 JS 14.8 → 20.9, 上限 19 → 23。
+  //   播放頁只有從房間帶海報來才載 ground.js, 不算在開頁
+  'hall-full': budget('/live/full/',               { ...measured(14.8, 197.5, 367.8), js: 23 }),
+  'hall-partial': budget('/live/partial/',         { ...measured(14.8, 197.5, 367.8), js: 23 }),
   'live-full': budget('/live/full/nishina-1999/',  measured(35.5, 62.7, 203.4)),
   ...Object.fromEntries(held.map(r => [`live-partial/${r.song.id}`, budget(r.href, measured(33.7, 70.0, 210.3))])),
-  setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 320,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286
+  setlists: budget('/setlists/',                     { js: 15,  font: 230,  total: 330,  cls: 0.05 }), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286 → 地面和角落的圖、樣式、會動的部分加進來 (JS 15 / 總量 321.5), 總量上限 320 → 330
   about: budget('/about/',                        { js: 18,  font: 250,  total: 315,  cls: 0.05 }), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258 → 改成「關於本站」後 13 / 224 / 281
   how: budget('/about/how-nca-works/',          { js: 19,  font: 320,  total: 510,  cls: 0.05 }), // 14 / 282 / 451 / 0 (流程圖與標注工具截圖都在這頁)
   // 星圖: HTML 原檔 ~300 KB (星點資料直接內嵌)。d3 只留用到部分之後 JS 102 → 41、總量 424 → 363 (N27)。
@@ -78,8 +80,8 @@ export const BUDGETS: Record<string, Budget> = {
   // 12/18 換成小物ガチャ: 卡面不再用 canvas 畫字, 像素字改切這頁自己的小檔 (689 → 42); 收藏冊縮圖一張 atlas 186 KB 算在 other。
   // 轉盤 (每個小物一張) 抽到才載, 不算在開頁
   // 12/21 小物 164 → 185 個: atlas 每多一個小物約 +1.4 KB, 總量上限照現況 × 1.12 放寬到 395
-  gacha: budget('/gacha/',                         { js: 16,  font: 56,   total: 395,  cls: 0.05 }), // 21.8 / 689 / 789 / 0 → 套像素圖後 29.2 → 小物版 10.5 / 42.4 / 306 / 0.005 → 185 個 10.5 / 49.7 / 350
-  year: budget('/year/2026/',                      { js: 16,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
+  gacha: budget('/gacha/',                         { js: 20,  font: 56,   total: 395,  cls: 0.05 }), // 21.8 / 689 / 789 / 0 → 套像素圖後 29.2 → 小物版 10.5 / 42.4 / 306 / 0.005 → 185 個 10.5 / 49.7 / 350 → 地面會動的部分和頁首、角落收放 (+6.1): JS 17.9, 上限 16 → 20
+  year: budget('/year/2026/',                      { js: 18,  font: 240,  total: 300,  cls: 0.05 }), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262 → 地面會動的部分和頁首、角落收放 (+6.1): JS 16.3, 上限 16 → 18
   tags: budget('/translations/tags/',              { js: 22,  font: 250,  total: 310,  cls: 0.05 }), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
   'tag-city': budget('/translations/tags/city/',   { js: 22,  font: 230,  total: 300,  cls: 0.05 }), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265
   // N80: 牌一首歌一個 json, 選到才抓 (HTML 73 → 12 KB); 粉圓只抓這頁用到的字 (歌名下拉選單原本多抓 3 片 ~100 KB)。776 → 623
@@ -99,6 +101,8 @@ for (const [name, b] of Object.entries(BUDGETS)) {
     await context.route('**/*', (route) =>
       route.request().url().startsWith(origin) ? route.continue() : route.abort('blockedbyclient'),
     );
+    // 沒有開視窗的瀏覽器有時候會補一個停在左上角 (0,0) 的滑鼠事件, 剛好落在左上的窗上, 就會先去載 ground.js (4.8 KB)。那不算開頁載的
+    await page.addInitScript(() => addEventListener('pointerover', e => { if (!e.clientX && !e.clientY) e.stopImmediatePropagation(); }, true));
     // CLS 照 web-vitals 的定義: layout-shift 分 session window (跟前一筆間隔 <1s、整個視窗 ≤5s), 取最大的那個視窗。
     // 每筆順便記下是哪些元素動了, 超標時印出來。
     await page.addInitScript(() => {

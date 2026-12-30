@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { groundOf, groundParts, headHTML, rootAttrs } from '../src/lib/ground.mjs';
+import { groundOf, groundParts, headHTML, roomCarry, rootAttrs } from '../src/lib/ground.mjs';
 import { putGround } from '../src/integrations/static-ground.mjs';
 
 // 每一頁站在一顆星球上: 地面在 HTML 裡就有, 停著船; 從房間點東西來的換成那樣東西 (src/data/ground.json)。
@@ -11,7 +11,13 @@ const PAGES = Object.entries(ground.pages).map(([key, p]) => ({ path: `${REAL[ke
 const STAND = PAGES.filter(p => p.world !== 'hall');
 const STATIC = ['/lyric-universe/', '/kwic/', '/star-map/', '/live/timeline/', '/live/concerts/', '/live/footprint/', '/gacha/'];
 
-const fromRoom = (page: Page, path: string) => page.addInitScript(p => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; sessionStorage.setItem('gd-via', p); } }, path);
+// 月曆的日期、海報的封面是房間畫好交過來的 (gd-print), 這裡給一張空的圖
+const PRINT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const fromRoom = (page: Page, path: string) => page.addInitScript(([p, print]) => {
+  if (sessionStorage.seeded) return;
+  sessionStorage.seeded = '1'; sessionStorage.setItem('gd-via', p);
+  for (const id of ['calendar', 'poster']) sessionStorage.setItem(`gd-print:${id}`, print);
+}, [path, PRINT]);
 /** 抓了哪些地面的圖 (不含每一頁都有的兩個角落) */
 function groundImages(page: Page) {
   const got: string[] = [], failed: string[] = [];
@@ -55,7 +61,7 @@ for (const { path, thing } of STAND) {
     await expect(page.locator('.gd-if-ship').filter({ visible: true })).toHaveCount(0);
     await page.waitForLoadState('networkidle');
     expect(img.failed).toEqual([]);
-    expect(img.got.some(n => n.startsWith('things/'))).toBe(true);
+    if (thing !== 'calendar') expect(img.got.some(n => n.startsWith('things/'))).toBe(true);   // 月曆的圖是房間交過來的
     expect(img.got.filter(n => /ship/.test(n))).toEqual([]);
   });
 }
@@ -78,7 +84,7 @@ test('播放頁: 從房間帶來的海報靠在舞台前緣; 直接打開的、�
   const path = '/live/full/nishina-1999/', poster = page.locator('.gd-thing');
   await page.goto(path);
   await expect(poster).toBeHidden();
-  await page.evaluate(p => sessionStorage.setItem('gd-via', p), path);
+  await page.evaluate(([p, print]) => { sessionStorage.setItem('gd-via', p); sessionStorage.setItem('gd-print:poster', print); }, [path, PRINT]);
   await page.goto(`${path}?room`);
   await expect(poster).toBeVisible();
   await expect(poster).toHaveAccessibleName('海報：放回房間');
@@ -190,7 +196,7 @@ test('靜態子站放進去的跟一般頁面同一支程式印的一樣', async
     expect(html, path).toContain(headHTML(g));
     expect(html, path).toContain(corners);
     expect(html, path).not.toContain('<!-- ground:');
-    for (const v of Object.values(rootAttrs(g)).filter(Boolean)) expect(html.match(/<html[^>]*>/)![0], path).toContain(`"${v}"`);
+    for (const v of Object.values(rootAttrs(g)).filter(Boolean)) expect(html.match(/<html[^>]*>/)![0], path).toContain(`"${v!.replaceAll('"', '&quot;')}"`);
     for (const piece of Object.values(groundParts(g))) expect(html, path).toContain(piece);
   }
 });
@@ -212,6 +218,16 @@ test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', asy
   const source = ['public/css/ground.css', 'public/css/site-shell.css', 'public/gacha/index.html'].map(f => readFileSync(f, 'utf8')).join('')
     + PAGES.map(p => Object.values(groundParts(groundOf(ground, p.path))).join('')).join('');
   const used = new Set([...source.matchAll(/\/img\/ground\/([\w/-]+\.webp)/g)].map(m => m[1]));
+  // 動起來才用到的: 船的火和光、打開的動作、房間裁下來的那一塊的形狀、帶在路上的圖、櫃子裡面、名牌前面的星球
+  for (const n of ['ship', 'ship-far']) used.add(`${n}-fire.webp`).add(`${n}-glow.webp`);
+  for (const p of PAGES) { const act = groundOf(ground, p.path)!.thing?.act; for (const a of act ? [act, ...act.idle] : []) used.add(`things/${a.img}.webp`); }
+  const { pages, things } = roomCarry(ground);
+  for (const { id, img } of Object.values(pages)) {
+    used.add(`things/${img ?? id}.webp`);
+    if (!things[id].plain) used.add(`things/${id}-mask.webp`);
+    if (things[id].inside) used.add(`things/${things[id].inside.img}.webp`);
+  }
+  for (const [, planet] of readFileSync('dist/index.html', 'utf8').matchAll(/data-planet="(\w+)"/g)) used.add(`planets/${planet}.webp`);
   expect(files.filter(f => !used.has(f)), '沒有人用的圖').toEqual([]);
   expect([...used].filter(f => !files.includes(f)), '缺圖').toEqual([]);
 });

@@ -22,7 +22,13 @@ const ART = 'public/img/hall/list/';
 const art: { person: Record<'w' | 'h' | 'low' | 'x', number>; chairs: Record<'n' | 'h' | 'feet', number> } = JSON.parse(readFileSync('src/data/hall_list_art.json', 'utf-8'));
 
 const outside = /^https?:\/\/(?!127\.0\.0\.1|localhost)/;
-test.beforeEach(async ({ page }) => { await page.route(outside, r => r.abort('blockedbyclient')); });
+test.beforeEach(async ({ page }, info) => {
+  await page.route(outside, r => r.abort('blockedbyclient'));
+  // 沒有開視窗的瀏覽器, 畫面一捲就補一個停在左上角 (0,0) 的滑鼠事件。頁首收起來以後那裡就是內容, 手機上沒有滑鼠, 擋掉
+  if (info.project.name === 'mobile') await page.addInitScript(() => {
+    for (const t of ['pointerenter', 'pointerover', 'pointermove', 'pointerout', 'pointerleave']) addEventListener(t, e => { const p = e as PointerEvent; if (p.pointerType === 'mouse' && !p.clientX && !p.clientY) e.stopImmediatePropagation(); }, true);
+  });
+});
 /** 開一頁, 等到圖和字型都到。先等 load: 電腦很忙的時候, 頁面才讀到一半 networkidle 就可能算數了 */
 const open = async (page: Page, path: string) => {
   await page.goto(path);
