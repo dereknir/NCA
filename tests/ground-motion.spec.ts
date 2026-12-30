@@ -152,6 +152,40 @@ for (const kind of [FULL, PARTIAL_NAME]) test(`輪到${kind}的那一天: 海報
   expect(await there(), '上一頁').toEqual(at);
 });
 
+// 會打開的 (索引簿、主機): 還在打開的時候就點它回去, 從開到的那一格收起來再飛, 不會先跳成全開的樣子
+for (const [k, when] of [['cabinet', 'turning'], ['tower', 'turning'], ['cabinet', 'shut']]) test(`${k}: ${when === 'shut' ? '還沒落地' : '打開到一半'}就點它回去`, async ({ page, isMobile }) => {
+  test.slow();
+  await page.addInitScript(when => {
+    if (location.pathname === '/') return;
+    const log: string[] = [];
+    const look = () => {
+      const thing = document.querySelector<HTMLElement>('.gd-thing'), turn = thing?.querySelector('.gd-turn');
+      if (thing && turn) {
+        const root = document.documentElement, open = thing.dataset.open!, at = parseFloat(getComputedStyle(turn).backgroundPositionX);
+        if (root.classList.contains('gd-leave')) log.push(`${open} ${open === 'turning' ? at : ''}`);
+        else if (open === when && !root.classList.contains('gd-carry') && (when === 'shut' || at > 30)) { (window as any).__from = at; thing.click(); }
+        sessionStorage.setItem('__log', JSON.stringify({ from: (window as any).__from, log }));
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  }, when);
+  await openRoom(page);
+  await page.locator(`.rm-hs[data-k="${k}"]`).scrollIntoViewIfNeeded();
+  await press(page, `.rm-hs[data-k="${k}"]`, isMobile);
+  await page.waitForURL(u => u.pathname !== '/', { timeout: T });
+  await page.waitForURL(u => u.pathname === '/', { timeout: T });
+  await settled(page);
+  const { from, log } = JSON.parse((await page.evaluate(() => sessionStorage.getItem('__log')))!) as { from: number; log: string[] };
+  expect(log.filter(s => s.startsWith('alive')), '不會先全開').toEqual([]);
+  expect(log.at(-1)).toMatch(/^shut/);
+  const back = log.filter(s => s.startsWith('turning')).map(s => +s.split(' ')[1]);
+  if (when === 'shut') return expect(back, '本來就闔著, 直接飛').toEqual([]);
+  expect(back.length, '看得到收起來的動作').toBeGreaterThan(5);
+  expect(back[0], '從開到的那一格開始收').toBeLessThanOrEqual(from + 15);
+  expect(back).toEqual([...back].sort((a, b) => b - a));
+});
+
 /* ---------- 網路不順 ---------- */
 test('換頁途中下一頁一直沒回: 八秒後把這一頁還回來, 房間和有地面的頁都是', async ({ page, isMobile }) => {
   test.slow();

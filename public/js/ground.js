@@ -61,7 +61,7 @@
   const strip = (q, cls) => add(at.spot, 'gd-strip ' + cls,
     `left:calc(${q.x}*var(--gd-c));bottom:calc(${q.y}*var(--gd-c));width:calc(${q.w}*var(--gd-c));height:calc(${q.h}*var(--gd-c));--n:${q.n};background-image:url(/img/ground/things/${q.img}.webp)`);
   const play = (e, q, back, opts) => e.animate({ backgroundPositionX: back ? ['100%', '0%'] : ['0%', '100%'] }, { easing: `steps(${q.n},jump-none)`, fill: 'both', ...opts });
-  let turn = null, idles = [];
+  let turn = null, idles = [], turns = 0;   // turns: 每次打開、收回換一個號碼, 做到一半又有新的, 前一次的收尾就不算
   function prepare() {
     const { act } = at;
     at.spot.querySelectorAll('.gd-strip').forEach(e => e.remove());
@@ -71,9 +71,13 @@
   }
   const alive = () => { idles.forEach(a => { a.currentTime = 0; }); at.spot.dataset.open = 'alive'; };
   async function open(back, ms) {
+    const mine = ++turns, half = at.spot.dataset.open === 'turning' && turn.getAnimations()[0], part = half ? half.currentTime / half.effect.getTiming().duration : 1;
     at.spot.dataset.open = 'turning';
     turn.getAnimations().forEach(a => a.cancel());
-    await play(turn, at.act, back, { duration: ms }).finished.catch(() => {});
+    const now = play(turn, at.act, back, { duration: ms });
+    if (back) now.currentTime = ms * (1 - part);   // 還沒全開就要收: 從開到的那一格收回去
+    await now.finished.catch(() => {});
+    if (mine !== turns) return;
     if (back) at.spot.dataset.open = 'shut'; else alive();
   }
 
@@ -117,7 +121,7 @@
     else if (spot.style.getPropertyValue('--near')) { near = add(spot, 'gd-near'); near.style.backgroundImage = `url(${hand.src})`; }
     spot.classList.add('gd-aloft');
     spot.animate([{ transform: `translate(${hand.rect[0] - r.left}px,${hand.rect[1] - r.top}px) scale(${hand.rect[2] / r.width})` }, { transform: 'none' }], move)
-      .onfinish = () => { spot.classList.remove('gd-aloft'); near?.remove(); if (act) open(false, act.ms); };
+      .onfinish = () => { spot.classList.remove('gd-aloft'); near?.remove(); if (act && !root.classList.contains('gd-leave')) open(false, act.ms); };
     near?.animate({ opacity: [1, 1, 0, 0], offset: [0, .55, .8, 1] }, { duration: T, easing: 'steps(12)' });
     if (at.land) for (const e of risers()) e.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], move);
     at.sky?.animate([{ transform: `translateY(${34 * u}px)`, opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none', opacity: 1 }], move);
@@ -244,7 +248,7 @@
     const { spot, act } = at, digits = spot.querySelector('.gd-digits');
     let [take, lit] = await within(1500, at.wares ||= wares());
     if (digits) [take, lit] = await Promise.all([take, lit].map(im => stamped(im, digits)));
-    if (act && turn) await open(true, Math.min(640, act.ms * .46));   // 先收回原來的樣子, 再飛回去
+    if (act && turn && spot.dataset.open !== 'shut') await open(true, Math.min(640, act.ms * .46));   // 先收回原來的樣子, 再飛回去
     if (!root.classList.contains('gd-leave')) return;
     const r = spot.getBoundingClientRect();
     spot.classList.add('gd-aloft');
@@ -292,7 +296,7 @@
     if (!at) return;
     if (at.ship) calm();
     for (const el of all(at.spot, risers(), at.sky, cuts(), at.ship)) el.getAnimations().forEach(a => a.cancel());
-    if (at.spot) { at.spot.style.visibility = ''; at.spot.classList.remove('gd-aloft'); if (turn) alive(); }
+    if (at.spot) { at.spot.style.visibility = ''; at.spot.classList.remove('gd-aloft'); if (turn) { turns++; alive(); } }
   }
   addEventListener('pageshow', e => { if (e.persisted) restore(); });
   window.__ground = { byWindow: link => byWindow(link).catch(leave) };
