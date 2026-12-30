@@ -3,9 +3,9 @@
     "belt": { "air": false, "top": 73, "dust": ["#d1bb8a", "#a79168", "#f5e4b8"], "bodies": [
       { "img": "ida", "x": 77, "y": 52, "w": 58, "h": 42 },
       { "img": "dactyl", "x": 145, "y": 62, "w": 4, "h": 4, "narrow": { "x": 139, "y": 62 } },
-      { "img": "kleopatra", "x": -172, "y": 63, "w": 25, "h": 11, "narrow": { "x": -40, "y": 67 } },
+      { "img": "kleopatra", "x": -172, "y": 63, "w": 25, "h": 11, "narrow": { "x": -40, "y": 67 }, "side": { "x": 3 } },
       { "img": "steins", "x": 157, "y": 81, "w": 15, "h": 11, "narrow": { "x": 47, "y": 39 } },
-      { "img": "itokawa", "x": -146, "y": 40, "w": 11, "h": 6 }
+      { "img": "itokawa", "x": -146, "y": 40, "w": 11, "h": 6, "side": { "x": -6 } }
     ] },
     "earth": { "air": true, "top": 34, "dust": ["#326150", "#204441", "#588c64"], "bodies": [
       { "img": "moon", "x": 72, "y": 35, "w": 44, "h": 44 }
