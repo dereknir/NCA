@@ -629,7 +629,9 @@ async function readHut() {
 }
 if (standing) {
   let timer;
-  const refit = () => { clearTimeout(timer); timer = setTimeout(fitGround, 60); };
+  // 窗和小屋還在升上來、沉下去的時候量到的位置不對, 等停好再量
+  const moving = () => page.matches('.gd-carry, .gd-show, .gd-leave');
+  const refit = () => { clearTimeout(timer); timer = setTimeout(() => moving() ? refit() : fitGround(), 60); };
   const legendBox = document.getElementById('legend');
   const legendHeight = () => main.style.setProperty('--legend', `${legendBox.offsetHeight}px`);
   legendHeight();

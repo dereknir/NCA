@@ -70,6 +70,16 @@
 .rm-tip.below { transform: translate(-50%, 0); margin-top: 4px; }
 .rm-tip.show { opacity: 1; }
 
+/* 前面那顆星球: 點了會去的地方 */
+.rm-tip.planet::before { content: ''; display: inline-block; width: var(--pw); height: var(--ph); margin: -4px 7px -4px 0; vertical-align: middle;
+  background: var(--planet) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+
+/* 把東西帶走、放回來 (room-carry.js): #gd-hand 蓋在最上面, .cut 是從房間圖裁下來的那一塊 */
+#gd-hand .cut, #gd-hand .cut > * { position: absolute; image-rendering: pixelated; }
+.rm-soft #gd-hand .cut, .rm-soft #gd-hand .cut > * { image-rendering: auto; }
+.gd-take .rm-hs { visibility: hidden; }
+.gd-back.rm-intro #gd-hand { pointer-events: auto; }   /* 小窗還在飛的時候點不到窗 */
+
 /* 直的螢幕要左右滑才看得完, 一開始提示一下就淡掉 */
 .rm-swipe { display: none; position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); margin: 0; padding: 2px 8px; pointer-events: none;
   font: 12px var(--sh-px, monospace); color: #c9c3e6; background: rgb(14 11 29 / .7); animation: rm-fade 4s steps(8) forwards; }

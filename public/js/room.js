@@ -48,8 +48,21 @@
     if (cur && cur !== el) cur.classList.remove('on');
     cur = el; el.classList.add('on');
     tip.textContent = el.dataset.sub;
+    planet(el.dataset.planet);
     if (!el.dataset.sub) return tip.classList.remove('show');   // しっぽ 只框不寫
     place(el); tip.classList.add('show');
+  }
+  // 名牌前面那顆星球: 圖到了才放 (放大兩倍)
+  function planet(name) {
+    tip.classList.remove('planet');
+    if (!name) return;
+    const i = new Image(), who = cur;
+    i.onload = () => {
+      if (cur !== who) return;
+      tip.style.setProperty('--pw', i.naturalWidth * 2 + 'px'); tip.style.setProperty('--ph', i.naturalHeight * 2 + 'px'); tip.style.setProperty('--planet', `url(${i.src})`);
+      tip.classList.add('planet'); place(who);
+    };
+    i.src = `/img/ground/planets/${name}.webp`;
   }
   function hideTip() { if (cur) cur.classList.remove('on'); cur = null; tip.classList.remove('show'); }
 
@@ -62,12 +75,29 @@
     el.addEventListener('blur', () => { if (cur === el) hideTip(); });
     el.addEventListener('click', e => {
       const act = el.dataset.act;
-      if (!act) return;   // 連結照常走
+      if (!act) { if ('carry' in el.dataset && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { e.preventDefault(); take(el); } return; }
       e.preventDefault();
       ACTS[act](el);
     });
   });
   document.addEventListener('pointerdown', e => { if (cur && !e.target.closest('.rm-hs')) hideTip(); });
+
+  // 連結: 帶著那件東西過去 (room-carry.js)。那支滑到東西上、碰到螢幕、或閒下來才載; 載不到就直接換頁
+  let carryP = null;
+  const loadCarry = () => window.__roomCarry ? Promise.resolve() : carryP ||= new Promise((ok, no) => {
+    const sc = document.createElement('script');
+    sc.src = '/js/room-carry.js'; sc.onload = ok; sc.onerror = () => { carryP = null; no(); };
+    document.head.append(sc);
+  });
+  const readyCarry = () => loadCarry().catch(() => {});
+  function take(el) {
+    hideTip();
+    const late = new Promise((_, no) => setTimeout(no, 2000));
+    Promise.race([loadCarry(), late]).then(() => window.__roomCarry.take(el)).catch(() => { location.href = el.href; });
+  }
+  stage.addEventListener('pointerover', readyCarry, { once: true });
+  addEventListener('touchstart', readyCarry, { once: true, passive: true });
+  addEventListener('load', () => (window.requestIdleCallback || setTimeout)(readyCarry));
 
   function swing() {
     shippo.classList.remove('swing'); void shippo.offsetWidth; shippo.classList.add('swing');

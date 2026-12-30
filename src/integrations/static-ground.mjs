@@ -30,7 +30,7 @@ export function putGround(html, { page, ground, corners }) {
   if (!g) throw new Error(`${page}: src/data/ground.json 沒有這一頁`);
   const root = html.match(/<html\b[^>]*>/)?.[0];
   if (!root || /\s(class|style)=/.test(root)) throw new Error(`${page}: 找不到 <html>, 或上面已經有 class / style`);
-  const attrs = Object.entries(rootAttrs(g)).filter(([, v]) => v !== undefined).map(([k, v]) => ` ${k}="${v}"`).join('');
+  const attrs = Object.entries(rootAttrs(g)).filter(([, v]) => v !== undefined).map(([k, v]) => ` ${k}="${String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
   let out = swapOnce(html, root, root.replace(/>$/, `${attrs}>`), page);
   out = swapOnce(out, '</head>', `${headHTML(g)}\n</head>`, page);
   out = swapOnce(out, HEADER, `${corners}\n${HEADER}`, page);

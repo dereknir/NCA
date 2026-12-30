@@ -572,6 +572,21 @@
     document.fonts?.ready.then(later);
   }
 
+  /* 左上的窗: 地面沉下去, 小窗飛去變成房間的窗 (ground.js; 沒有地面的頁, 碰到那扇窗的時候才載)。載不到、不要動畫的直接去房間 */
+  let groundP = null;
+  const loadGround = () => window.__ground ? Promise.resolve() : groundP ||= new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = '/js/ground.js'; s.onload = ok; s.onerror = () => { groundP = null; s.remove(); no(); };
+    document.head.append(s);
+  });
+  const homeLink = e => e.target.closest?.('.sh-corner-home');
+  for (const type of ['pointerover', 'focusin', 'touchstart']) document.addEventListener(type, e => { if (!still && homeLink(e)) loadGround().catch(() => {}); }, { passive: true });
+  document.addEventListener('click', e => {
+    const link = homeLink(e);
+    if (!link || still || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    Promise.race([loadGround(), new Promise((_, no) => setTimeout(no, 1500))]).then(() => window.__ground.byWindow(link)).catch(() => { location.href = '/'; });
+  }, true);
   // 滑鼠、手指點的不留焦點, 之後按鍵盤才不會突然跳出一個框 (鍵盤按的 detail 是 0)
   document.addEventListener('click', e => { if (e.detail) e.target.closest?.('.sh-corner a, .gd-spot')?.blur(); }, true);
 

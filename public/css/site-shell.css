@@ -289,6 +289,15 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
 html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) { background: none; }
 html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) .sh-hero-bg { background: radial-gradient(110% 90% at 85% 40%, rgb(var(--sh-accent) / .16), transparent 62%); }
 
+/* ---------- 換到房間、打開宇宙選單 (ground.js、room-carry.js) ----------
+   #gd-hand 手上拿著的東西: 後面的燈暗下來, 蓋在最上面一路帶到下一頁 */
+#gd-hand { position: fixed; inset: 0; z-index: 9999; overflow: hidden; pointer-events: none; }
+#gd-hand > * { position: absolute; }
+#gd-hand .dark { inset: 0; background: #0a0b14; }
+#gd-hand .held { display: block; max-width: none; transform-origin: 0 0; image-rendering: pixelated; }
+html.gd-leave :is(.sh-hd, .sh-corner, .sh-hero-text, .sh-hero--line, main:not(#app, #star-main), #star-main > :not([class*="gd-"]), #bookPanel, #status, #hint, footer, .sh-cli) { opacity: 0; transition: opacity .14s steps(3); pointer-events: none; }
+html.universe-on :is(#app, main:not(#star-main), #star-main > :not([class*="gd-"]), .sh-hero-text) { opacity: 0; transition: opacity .18s; }
+html:is(.gd-leave, .universe-on) :is(.sh-hero-bg, .sh-title, .sh-orb, .sh-hd, .sh-corner) { view-transition-name: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .sh-corner, .sh-corner ~ .sh-hd, .sh-corner ~ .sh-hd .sh-wrap, html.universe-on :is(#app, main, #star-main > *, .sh-hero-text) { transition: none !important; }
   .sh-corner-uni i::before { animation: none; }

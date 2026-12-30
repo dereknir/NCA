@@ -3,7 +3,8 @@
  * 首頁的房間: 2005 年我的房間 (/img/room/room*.webp, 960×540 的像素畫; 原檔不進 repo)。
  * 首頁就只有這間房間, 房間裡的東西就是網站的入口; 座標全部用 480×270 的單位寫 (一個單位是圖上兩格), 螢幕上的大小交給 /js/room.js 算倍率。
  * 熱區疊的順序有意義: 後面的蓋在前面上面 (月亮、望遠鏡在窗戶上; 桌面資料夾在電腦上; しっぽ在軟木板上)。
- * 名牌只寫點了會去哪, 東西本身是什麼看圖就知道。
+ * 名牌只寫點了會去哪, 東西本身是什麼看圖就知道; 前面那顆小星球是那一頁所在的星球。
+ * 連到別頁的東西點了就帶著一起過去, 那一頁點它就放回來 (/js/room-carry.js; 哪一頁帶什麼在 src/data/ground.json)。
  * 房間跟著東京現在的天色: 白天、薄明 (太陽在地平線下、天還亮)、傍晚、晚上四種光, 檯燈開關各一張;
  * 窗外的天空自己一層 (/img/room/sky/, 照東京灣直播抄的天色, 太陽高度一格一套), 從房間的窗、窗外都是透明的玻璃那塊看出去。
  * 凌晨 2:47 那一分鐘是原本那片夜空 (前後一小時慢慢接回去)。
@@ -15,6 +16,8 @@
  * 每次打開網站演一次 (sessionStorage), 把窗拉開才進來, 所以房間裡的窗是開著的。
  */
 import { getCollection } from 'astro:content';
+import ground from '../data/ground.json';
+import { groundOf, homeHead, roomCarry } from '../lib/ground.mjs';
 
 interface Spot { k: string; sub: string; x: number; y: number; w: number; h: number; href?: string; act?: string }
 
@@ -24,6 +27,8 @@ const SPOTS: Spot[] = [
   { k: 'moon', sub: '歌詞宇宙', x: 285, y: 25, w: 29, h: 29, href: '/lyric-universe/' },   // 白天也看得到, 淡淡的
   { k: 'telescope', sub: 'にしなの宇宙', x: 163, y: 100, w: 37, h: 28, href: '/galaxy/' },
   { k: 'lamp', sub: '關燈', x: 124, y: 134, w: 64, h: 24, act: 'lamp' },
+  { k: 'clock', sub: '活動年表', x: 52, y: 113, w: 29, h: 17, href: '/live/timeline/' },
+  { k: 'photo', sub: '完整 Live', x: 32, y: 111, w: 18, h: 19, href: '/live/full/' },
   { k: 'shelf', sub: '日文歌翻譯', x: 22, y: 128, w: 86, h: 74, href: '/translations' },
   { k: 'cabinet', sub: '歌詞索引', x: 22, y: 202, w: 86, h: 66, href: '/kwic/' },
   { k: 'drawer', sub: '小物ガチャ', x: 121, y: 223, w: 82, h: 20, href: '/gacha/' },
@@ -32,6 +37,7 @@ const SPOTS: Spot[] = [
   { k: 'crt', sub: '指令列', x: 258, y: 118, w: 98, h: 88, act: 'cli' },
   { k: 'about', sub: '關於本站', x: 325, y: 137, w: 16, h: 16, href: '/about' },
   { k: 'how', sub: '運作方式', x: 325, y: 153, w: 16, h: 16, href: '/about/how-nca-works/' },
+  { k: 'tower', sub: '運作方式', x: 384, y: 220, w: 24, h: 48, href: '/about/how-nca-works/' },
   { k: 'radio', sub: '花絮', x: 366, y: 146, w: 50, h: 60, href: '/extras/' },
   { k: 'calendar', sub: 'Live 演出', x: 393, y: 14, w: 48, h: 68, href: '/live/' },
   { k: 'corkboard', sub: '巡演 Setlist', x: 385, y: 87, w: 64, h: 43, href: '/setlists/' },
@@ -49,10 +55,17 @@ const PX = [
   { c: 'rm-led-hdd', x: 394, y: 257, w: 3, h: 3 },    // 主機的硬碟燈 (395,258)
   { c: 'rm-cursor', x: 282, y: 162, w: 5, h: 6 },     // 終端機游標 (283,163 3×4)
 ];
+// 那一頁在哪顆星球 (繞著它轉的衛星、太空站也算它的): 名牌前面放那顆
+const PLANET: Record<string, string> = { station: 'orbit', europa: 'jupiter', iapetus: 'saturn', miranda: 'uranus', triton: 'neptune', hall: 'venus' };
+const at = (href?: string) => {
+  const g = href && groundOf(ground, href);
+  return g ? { 'data-carry': g.thing ? '' : undefined, 'data-planet': PLANET[g.id] ?? g.id } : {};
+};
 const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};--y:${o.y};--w:${o.w};--h:${o.h}`;
 ---
 
 <link rel="stylesheet" href="/css/room.css">
+<Fragment set:html={homeHead} />
 <!-- 在畫面出來之前先決定房間的樣子 (晚一點才換會先閃一下別的房間):
      現在是哪一種光 (東京的太陽高度)、檯燈開著沒、這次打開網站從窗外進來過沒有 (分享出去的 ?n2= 連結直接進房間) -->
 <script is:inline>
@@ -159,7 +172,7 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
       <div class="rm-sky" style={pos({ x: 152, y: 20, w: 87, h: 51 })} aria-hidden="true"></div>
       <div class="rm-sky" style={pos({ x: 241, y: 20, w: 87, h: 51 })} aria-hidden="true"></div>
       {SPOTS.map(s => s.href
-        ? <a class="rm-hs" href={s.href} data-k={s.k} data-sub={s.sub} style={pos(s)} aria-label={LABEL[s.k] || s.sub}></a>
+        ? <a class="rm-hs" href={s.href} data-k={s.k} data-sub={s.sub} {...at(s.href)} style={pos(s)} aria-label={LABEL[s.k] || s.sub}></a>
         : <button class="rm-hs" type="button" data-k={s.k} data-act={s.act} data-sub={s.sub} style={pos(s)} aria-label={LABEL[s.k] || s.sub}></button>)}
       <div class="rm-tip" aria-hidden="true"></div>
     </div>
@@ -175,6 +188,7 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
       <button class="rm-st-x" type="button">闔上</button>
     </div>
   </dialog>
+  <script type="application/json" id="rm-carry" set:html={JSON.stringify(roomCarry(ground))}></script>
   <script type="application/json" id="rm-songs" set:html={JSON.stringify(SONGS)}></script>
 
   <!-- 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫, 看得到窗下書桌上螢幕、手機、檯燈的背面。
