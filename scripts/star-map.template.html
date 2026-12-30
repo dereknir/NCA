@@ -113,6 +113,7 @@
   html.gd-floor :is(#star-main>header,#stage){position:relative}
   .gd-floor .gd-scene{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
   .gd-floor .gd-sky{left:50%;bottom:calc(8*var(--gd-c) + var(--gd-lo));width:0;height:0;margin-left:calc(var(--gd-mid)*var(--gd-c))}
+  .gd-floor .gd-sky .gd-body{clip-path:inset(calc(var(--gd-trim,0)*var(--gd-c)) 0 0)}   /* 天王星的環上端少畫幾格, 由 script 量 */
   .gd-floor .gd-front{position:absolute;left:0;right:0;bottom:0;z-index:1;height:calc(116*var(--gd-c) + var(--gd-lo));overflow-x:clip;overflow-y:visible;pointer-events:none}
   .gd-floor .gd-front::after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--gd-lo);background:#0a0b14}
   .gd-floor .gd-land{left:50%;bottom:var(--gd-lo);width:calc(640*var(--gd-c));height:calc(116*var(--gd-c));margin-left:calc((var(--gd-mid) - 320)*var(--gd-c))}
@@ -617,6 +618,17 @@ function fitGround() {
   for (const cell of innerWidth > 820 ? [4, 3, 2] : [2]) if (put(cell, 0)) return;
   for (let lift = 12; lift <= 132; lift += 12) if (put(2, lift)) return;
 }
+// 天王星的環是一條細線, 從圖的最上面 (左邊數來第 8 格) 斜斜往右下, 每一列往右 0.42 格。畫面矮的時候會穿過右上角的提示: 改成從提示底下才開始
+function trimRing() {
+  const hint = side.querySelector('.ph'), planet = main.querySelector('.gd-body');
+  if (!hint || !planet) return;
+  const text = document.createRange();
+  text.selectNodeContents(hint);
+  const t = text.getBoundingClientRect(), box = planet.getBoundingClientRect(), cell = parseFloat(getComputedStyle(page).getPropertyValue('--gd-c'));
+  const ring = y => box.left + (8 + Math.max(0, y - box.top) / cell * .42) * cell;
+  const meet = t.width && box.top < t.bottom + 4 && ring(t.top) < t.right + 8 && ring(t.bottom) + 2 * cell > t.left - 8;
+  main.style.setProperty('--gd-trim', meet ? Math.min(36, Math.ceil((t.bottom + 8 - box.top) / cell)) : 0);   // 第 36 列以下是星球
+}
 async function readHut() {
   if (!hut) return;
   const im = new Image();
@@ -632,12 +644,12 @@ if (standing) {
   let timer;
   // 窗和小屋還在升上來、沉下去的時候 (宇宙選單打開時也沉下去) 量到的位置不對, 等停好再量
   const moving = () => page.matches('.gd-carry, .gd-show, .gd-leave, .universe-on') || standing.getAnimations().length > 0;
-  const refit = () => { clearTimeout(timer); timer = setTimeout(() => moving() ? refit() : fitGround(), 60); };
+  const refit = () => { clearTimeout(timer); timer = setTimeout(() => { if (moving()) return refit(); fitGround(); trimRing(); }, 60); };
   const legendBox = document.getElementById('legend');
   const legendHeight = () => main.style.setProperty('--legend', `${legendBox.offsetHeight}px`);
   legendHeight();
   Promise.all([readHut(), document.fonts?.ready]).then(() => {
-    legendHeight(); fitGround();
+    legendHeight(); fitGround(); trimRing();
     page.classList.remove('gd-wait');
     new ResizeObserver(() => { legendHeight(); refit(); }).observe(legendBox);
     addEventListener('resize', refit);
