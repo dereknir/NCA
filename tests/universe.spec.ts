@@ -439,6 +439,9 @@ test('平常不載選單; 碰到才載。載不到: 留在這一頁, 右上角�
   }
   await uni(page).click();
   await dropped(page, '/extras/');
+  await grp.locator(':scope > button').hover();   // 開著一組, 滑過別組不會兩張疊在一起
+  await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(1);
+  await dropped(page, '/extras/');
   await page.unroute('**/js/universe.js*');
   await page.keyboard.press('o');   // 清單還開著
   await opened(page);
