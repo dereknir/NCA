@@ -138,8 +138,8 @@ html.gd-carry :is(.sh-hd, .sh-corner, .sh-hero-text, .sh-hero--line, main:not(#s
 html.gd-carry #machine, html.gd-carry.gd-hall .gd-thing { visibility: visible; }   /* 扭蛋機跟著地面一起升上來; 海報在 <main> 裡面, 路上要看得到 */
 html.gd-show :is(.sh-hd, .sh-corner, .sh-hero-text, .sh-hero--line, #star-main > :not([class*="gd-"]), #bookPanel, #status, #hint, footer, .sh-cli),
 html.gd-show:not(.gd-hall) main:not(#app, #star-main), html.gd-show.gd-hall :is(main > :not(.flp), .flp > :not(.gd-thing)) { animation: gd-in .36s steps(5) both; }   /* 播放頁: 海報以外的才淡入 */
-/* 開船來: 場景先亮起來, 船再下來, 內容不等它 */
-html.gd-fly :is(.gd-air, .gd-sky, .gd-land, .gd-far, .gd-mast, .lr, .gd-scene canvas, #machine) { animation: gd-in .3s steps(4) both; }
+/* 開船來: 場景先亮起來, 船再下來, 內容不等它。標題區的風景整塊一起亮 (各自半透明的話, 透過地面看得到後面的太陽和星星) */
+html.gd-fly.gd-hero .sh-hero-bg, html.gd-fly:not(.gd-hero) :is(.gd-sky, .gd-land), html.gd-fly :is(.gd-mast, .lr, .gd-scene canvas, #machine) { animation: gd-in .3s steps(4) both; }
 html.gd-fly :is(.sh-hero-text, main:not(#app, #star-main), #star-main > :not([class*="gd-"]), #bookPanel, #status, #hint) { animation: gd-in .4s .32s steps(5) both; }
 html.gd-fly:not(.gd-down) :is(.gd-ship, .gd-shade) { visibility: hidden; }
 html.gd-in:is(.gd-hall, :not(.gd-show, .gd-fly)) .fade-in { animation: none; }

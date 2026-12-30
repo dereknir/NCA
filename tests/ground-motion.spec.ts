@@ -393,6 +393,32 @@ test('手機的 Live 頁: 飛過來、打開和關掉選單, 船都不從看得�
   log = await take();
   passed(log, '關掉選單'); faded(log, '關掉選單');
 });
+for (const path of ['/live/timeline/', '/live/', '/translations/', '/star-map/', '/gacha/']) test(`${path} 開船來的: 風景${/star|gacha/.test(path) ? '照樣淡入' : '整塊一起亮, 透過地面看不到後面的太陽和星星'}, 最後跟直接打開的一樣`, async ({ page }) => {
+  const LAYERS = ['.sh-hero-bg', '.sh-hero-bg > canvas', '.gd-scene canvas', '.gd-air', '.gd-sky', '.gd-land', '.gd-far', '.gd-mast', '.lr', '.gd-shade.gd-if-ship', '#machine'];
+  const read = (list: string[]) => page.evaluate(list => list.map(q => { const e = document.querySelector(q); return e && +getComputedStyle(e).opacity; }), list);
+  await page.goto(path);
+  await expect(html(page)).not.toHaveClass(/gd-(wait|measure)/);
+  await expect.poll(async () => (await read(['.sh-hero-bg > canvas, .gd-scene canvas']))[0]).not.toBeNull();
+  const still = await read(LAYERS);
+  await page.evaluate(p => sessionStorage.setItem('gd-land', p), path);
+  await page.addInitScript(() => {
+    const log: number[][] = (window as any).__light = [];
+    const look = () => {
+      const block = document.querySelector('.gd-hero .sh-hero-bg'), parts = [...document.querySelectorAll('.gd-air, .gd-sky, .gd-land, .gd-far')];
+      if (parts.length && document.documentElement.classList.contains('gd-fly')) log.push([block ? +getComputedStyle(block).opacity : 1, Math.min(...parts.map(e => +getComputedStyle(e).opacity))]);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.goto(`${path}?land`);
+  await expect(html(page)).toHaveClass(/gd-in/);
+  const light = () => page.evaluate(() => (window as any).__light as number[][]);
+  await settled(page);
+  const log = await light(), hero = !/star|gacha/.test(path);
+  expect(log.filter(([block, part]) => (hero ? part : block) < 1).length, hero ? '地面自己是半透明的格' : '標題區跟著淡入的格').toBe(0);
+  expect(log.some(([block, part]) => (hero ? block : part) < 1), '看得到亮起來').toBe(true);
+  await expect.poll(() => read(LAYERS)).toEqual(still);
+});
 test('帶著東西來的: 打開選單地面往下沉, 關掉升回來; 選一站再按上一頁, 東西還在', async ({ page, isMobile }) => {
   test.slow();
   await openRoom(page);
