@@ -223,7 +223,7 @@
   }
 
   /* ---------- 宇宙選單 ---------- */
-  // 這些都打開它 (N247i 裡的「宇宙」由手機自己開: 第一下只是選到)。沒有 JS 就照連結去 /galaxy/。載不到 (斷線) 的時候: 頁首的組名打開底下的清單; 手機沒有那一排, 從角落打開同一份清單, 不換頁
+  // 這些都打開它 (N247i 裡的「宇宙」由手機自己開: 第一下只是選到)。沒有 JS 就照連結去 /galaxy/。載不到 (斷線) 的時候留在這一頁, 改開頁首的清單: 電腦是組名底下那一串, 手機是整份
   const root = document.documentElement;
   const DOOR = 'a[href="/galaxy/"], .sh-burger, .sh-nav .sh-grp > button';
   const door = e => { const n = e.target.closest?.(DOOR); return n && !n.closest('#universe, .n2') && !(n.matches('button') && root.classList.contains('universe-off')) ? n : null; };
@@ -237,12 +237,14 @@
     const slow = setTimeout(() => root.classList.add('universe-wait'), 150);
     loadUniverse().then(() => { noList(); window.__universe.toggle(opt); }, orElse).finally(() => { uniBusy = false; clearTimeout(slow); root.classList.remove('universe-wait'); });
   }
-  // 載得到了: 手機攤開的清單收起來, 入口換回宇宙選單
-  const noList = () => { if (document.querySelector('.sh-nav.open')) document.querySelector('.sh-burger').click(); root.classList.remove('universe-off'); };
+  // 載得到了: 打開的清單收起來, 入口換回宇宙選單
+  const noList = () => { document.querySelector('.sh-nav.open') ? document.querySelector('.sh-burger').click() : document.querySelector('.sh-grp.open > button')?.click(); root.classList.remove('universe-off'); };
   const listOr = go => () => {
-    const burger = innerWidth <= 860 && document.querySelector('.sh-hd .sh-burger');
-    if (!burger) return go();
-    root.classList.add('universe-off'); burger.click();
+    const phone = innerWidth <= 860, n = document.querySelector(phone ? '.sh-hd .sh-burger' : '.sh-hd .sh-grp > button');
+    if (!n) return go();   // 頁首還沒補上的靜態頁
+    root.classList.add('universe-off');
+    if (!phone) n.focus();   // 焦點在頁首裡, 平常收著的那一排才會出來
+    n.click();
   };
   // 房間自己就是一張選單: 載不到就留在房間
   const goUniverse = keyboard => openUniverse({ keyboard }, listOr(() => { if (norm(location.pathname) !== '/') location.href = '/galaxy/'; }));
@@ -263,7 +265,7 @@
       ? listOr(() => { if (norm(location.pathname) !== '/') location.href = n.href; })
       : () => { root.classList.add('universe-off'); n.click(); });   // 清單出不出現在 site-shell.css
   }, true);
-  addEventListener('online', () => { if (!document.querySelector('.sh-nav.open')) root.classList.remove('universe-off'); });   // 正在看清單的不收
+  addEventListener('online', () => { if (!document.querySelector('.sh-nav.open, .sh-grp.open')) root.classList.remove('universe-off'); });   // 正在看清單的不收
   // 舊網址 /galaxy/ 轉到 /?universe: 網址先還原, 再打開選單
   {
     const u = new URL(location.href);

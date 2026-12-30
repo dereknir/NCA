@@ -328,6 +328,13 @@ test('減少動態: 不自轉、不抓那些圖、一按就換頁', async ({ pag
 });
 
 /* ---------- 載不到的時候 ---------- */
+/** 電腦: 還在原本的頁, 頁首第一組的清單打開 */
+async function dropped(page: Page, path: string) {
+  const first = page.locator('.sh-nav .sh-grp').first();
+  await expect(first.locator('.sh-menu')).toBeVisible();
+  await expect(first.locator('.sh-menu a')).toHaveText(items.filter((it) => it.group === nav.groups[0].name).map((it) => new RegExp(`${it.name}\\s*$`)));
+  expect(new URL(page.url()).pathname).toBe(path);
+}
 /** 手機: 還在原本的頁, 清單攤開, 每一站都看得到、點得到 */
 async function listed(page: Page, path: string) {
   await expect(page.locator('.sh-nav')).toBeVisible();
@@ -339,7 +346,7 @@ async function listed(page: Page, path: string) {
     expect(await a.evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })).toBe(true);
   }
 }
-test('平常不載選單; 碰到才載。載不到: 電腦的頁首退回下拉的清單, 右上角照連結走; 手機留在這一頁, 角落打開清單', async ({ page, isMobile }) => {
+test('平常不載選單; 碰到才載。載不到: 留在這一頁, 右上角、按 O、地上的船都改開頁首的清單; 載得到了再按就是宇宙選單', async ({ page, isMobile }) => {
   const got: string[] = [];
   page.on('request', (r) => { if (/\/(js|css|img)\/universe/.test(r.url())) got.push(r.url()); });
   await page.route('**/js/universe.js*', (r) => r.abort());
@@ -362,9 +369,20 @@ test('平常不載選單; 碰到才載。載不到: 電腦的頁首退回下拉�
   await expect(grp.locator('.sh-menu a').first()).toBeVisible();
   await expect(grp.locator('.sh-menu a')).toHaveText(items.filter((it) => it.group === '演出').map((it) => new RegExp(`${it.name}\\s*$`)));
   await page.keyboard.press('Escape');
+  for (const go of [() => uni(page).click(), () => page.keyboard.press('o'), () => page.locator('.gd-go').click()]) {
+    await page.mouse.move(700, 500);
+    await go();
+    await dropped(page, '/extras/');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(0);
+  }
   await uni(page).click();
-  await page.waitForURL((u) => u.pathname === '/');
-  expect(got.length).toBeGreaterThan(0);   // /galaxy/ 帶著轉到首頁
+  await dropped(page, '/extras/');
+  await page.unroute('**/js/universe.js*');
+  await page.keyboard.press('o');   // 清單還開著
+  await opened(page);
+  await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/extras\/$/);
 });
 
 test('程式卡住不回: 等 8 秒退回原本的走法, 再按一次重抓就打開; 兩支程式誰先到都可以', async ({ page, isMobile }) => {
