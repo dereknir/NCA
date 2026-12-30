@@ -826,6 +826,46 @@ test('唱歌的時候點時間軸跳到 MV 或錄音室版: 等影片的時候�
   }
 });
 
+test('還沒出聲又點另一支 MV 或錄音室版: 從第一次點下去開始算, 不重新等', async ({ page, isMobile }) => {
+  const sings = (g: Seg) => !g.live && !g.fill && intro(g) < .1, r = most(full.filter(r => segs(r).some(g => g.live && !g.fill && g.to > g.from)), r => segs(r).filter(sings).length);
+  test.skip(!r || segs(r).filter(sings).length < 2 || !!isMobile, '沒有這樣的歌, 或跟版面無關');
+  const S = segs(r!), from = S.find(g => g.live && !g.fill && g.to > g.from)!, [a, b] = S.filter(sings), LOAD = 2.5, seg = (g: Seg) => page.evaluate(i => document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.click(), g.i);
+  await open(page, r!, { q: `&load=${LOAD * 1000}` });
+  await play(page, from.to);
+  await until(page, '幕落完', s => s.curtain === 'open', LOAD + lead(from, from.to) + DROP + 1, .2);
+  await seg(from);
+  await until(page, '唱歌', s => s.seg === from.i && s.v === from.v && s.line >= from.from && !s.rest, LOAD + lead(from), .2);
+  await run(page, .7);
+  const log = await lights(page);
+  await seg(a); await run(page, .4);
+  expect(await look(page), '點第一支之後 0.4 秒').toMatchObject({ seg: a.i, light: 'live', rest: false });
+  await seg(b); await run(page, .35);
+  expect(await look(page), '點第一支之後 0.75 秒, 第二支之後 0.35 秒').toMatchObject({ seg: b.i, light: 'live', rest: true });
+  await until(page, '第二支出聲', s => s.light === 'studio', LOAD + 1);
+  expect(await log(), '亮、背光、全暗, 只各換一次').toEqual(['live true', 'studio false']);
+});
+
+test('留席唱歌的時候點載得慢的錄音室版: 沒有背光, 幕後的燈亮到出聲才關', async ({ page, isMobile }) => {
+  const sings = (g: Seg) => !g.live && !g.fill && intro(g) < .1, r = held.find(r => segs(r).some(g => g.live && !g.fill && g.to > g.from) && segs(r).some(sings));
+  test.skip(!r || !!isMobile, '沒有這樣的歌, 或跟版面無關');
+  const S = segs(r!), from = S.find(g => g.live && !g.fill && g.to > g.from)!, to = S.find(sings)!, LOAD = 2.5, seg = (g: Seg) => page.evaluate(i => document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.click(), g.i);
+  await open(page, r!, { q: `&load=${LOAD * 1000}` });
+  await play(page, from.to);
+  await until(page, '現場出聲', s => s.light === 'live', LOAD + lead(from, from.to), .2);
+  await run(page, DROP + .3);                              // 換成完整 Live, 這時候幕落完了, 可以轉背光
+  await seg(from);
+  await until(page, '唱歌', s => s.seg === from.i && s.v === from.v && s.line >= from.from && s.light === 'live', LOAD + lead(from), .2);
+  await run(page, .7);
+  const log = await lights(page);
+  await seg(to);
+  for (let s = .2; s < LOAD - .1; s += .2) {
+    await run(page, .2);
+    expect(await look(page), `點下去 ${s.toFixed(1)} 秒, 還沒出聲`).toMatchObject({ seg: to.i, light: 'live', curtain: 'closed', rest: false });
+  }
+  await until(page, '出聲', s => s.light === 'studio', 1, .02);
+  expect(await log(), '亮著直接全關').toEqual(['studio false']);
+});
+
 test('現場自己接到 MV 或錄音室版: 現場還聽得到的時候燈一直亮著; 停了還在等影片才轉背光', async ({ page, isMobile }) => {
   test.skip(!!isMobile, '跟版面無關');
   const joins = full.flatMap(r => segs(r).flatMap((g, k, a) => k && !g.live && a[k - 1].live && !a[k - 1].fill ? [{ r, g, a: a[k - 1] }] : [])), j = most(joins, j => j.g.xf ?? 0);
