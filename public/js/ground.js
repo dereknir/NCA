@@ -15,6 +15,7 @@
   const picture = src => { const i = new Image(); i.src = src; return i.decode().then(() => i, () => i); };
   const inUrl = css => css?.match(/url\(["']?(.*?)["']?\)/)?.[1];
   const store = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
+  const within = (ms, job) => Promise.race([job, wait(ms).then(() => { throw new Error('late'); })]);   // 網路卡住的不一直等
   const add = (parent, cls, css = '') => { const e = document.createElement('i'); e.className = cls; e.style.cssText = css; parent.append(e); return e; };
 
   /* ---------- 這一頁有什麼 ---------- */
@@ -213,8 +214,12 @@
     root.classList.add('gd-leave');
     store('gd-hand', JSON.stringify({ to: '/', ...hand }));
     addEventListener('pageswap', e => { if (!e.viewTransition) return; e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); }, { once: true });
-    setTimeout(() => { location.href = '/'; }, 440);
+    setTimeout(leave, 440);
   }
+  // 換頁。按了停止、下一頁一直沒回: 八秒後把這一頁還回來
+  let stuck = 0;
+  const leave = () => { location.href = '/'; clearTimeout(stuck); stuck = setTimeout(restore, 8000); };
+  addEventListener('pagehide', () => clearTimeout(stuck));
   const asData = async src => {
     if (src.startsWith('data:')) return src;
     const blob = await (await fetch(src)).blob();
@@ -237,7 +242,7 @@
     if (root.matches('.gd-leave, .gd-carry')) return;
     root.classList.add('gd-leave');
     const { spot, act } = at, digits = spot.querySelector('.gd-digits');
-    let [take, lit] = await (at.wares ||= wares());
+    let [take, lit] = await within(1500, at.wares ||= wares());
     if (digits) [take, lit] = await Promise.all([take, lit].map(im => stamped(im, digits)));
     if (act && turn) await open(true, Math.min(640, act.ms * .46));   // 先收回原來的樣子, 再飛回去
     if (!root.classList.contains('gd-leave')) return;
@@ -252,7 +257,7 @@
   async function byWindow(link) {
     if (root.classList.contains('gd-leave')) return;
     root.classList.add('gd-leave');
-    const icon = link.firstElementChild, im = await picture('/img/ground/corner-window.webp'), c = Object.assign(document.createElement('canvas'), { width: 18, height: 11 });
+    const icon = link.firstElementChild, im = await within(1500, picture('/img/ground/corner-window.webp')), c = Object.assign(document.createElement('canvas'), { width: 18, height: 11 });
     c.getContext('2d').drawImage(im, 18, 0, 18, 11, 0, 0, 18, 11);   // 第二格是開著一點的
     const held = await picture(c.toDataURL()), r = icon.getBoundingClientRect();
     if (!root.classList.contains('gd-leave')) return;
@@ -265,10 +270,10 @@
     const spot = e.target.closest?.('.gd-thing');
     if (!spot || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    takeBack().catch(() => { location.href = '/'; });
+    takeBack().catch(leave);
   }, true);
 
-  /* ---------- 開始, 和瀏覽器把整頁留著的上一頁 ---------- */
+  /* ---------- 開始, 和把頁面還回去 (瀏覽器把整頁留著的上一頁、換不過去的時候) ---------- */
   function start() {
     at = look();
     turn = null; idles = [];
@@ -278,8 +283,8 @@
     else if (at.act && at.room && !still) { const now = at; prepare().then(() => { if (at === now && !at.spot.dataset.open) alive(); }); }
     if (at.room && at.spot && !still) { const now = at; (window.requestIdleCallback || setTimeout)(() => { if (at === now) (now.wares ||= wares()).catch(() => { now.wares = null; }); }); }
   }
-  addEventListener('pageshow', e => {
-    if (!e.persisted) return;
+  function restore() {
+    try { sessionStorage.removeItem('gd-hand'); } catch (e) {}
     one('#gd-hand')?.remove();
     root.classList.remove('gd-carry', 'gd-show', 'gd-fly', 'gd-down', 'gd-leave');
     const icon = one('.sh-corner-home i');
@@ -288,8 +293,9 @@
     if (at.ship) calm();
     for (const el of all(at.spot, risers(), at.sky, cuts(), at.ship)) el.getAnimations().forEach(a => a.cancel());
     if (at.spot) { at.spot.style.visibility = ''; at.spot.classList.remove('gd-aloft'); if (turn) alive(); }
-  });
-  window.__ground = { byWindow };
+  }
+  addEventListener('pageshow', e => { if (e.persisted) restore(); });
+  window.__ground = { byWindow: link => byWindow(link).catch(leave) };
   let body = null;
   const first = () => { body = document.body; start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', first, { once: true }); else first();

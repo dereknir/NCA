@@ -152,6 +152,55 @@ for (const kind of [FULL, PARTIAL_NAME]) test(`輪到${kind}的那一天: 海報
   expect(await there(), '上一頁').toEqual(at);
 });
 
+/* ---------- 網路不順 ---------- */
+test('換頁途中下一頁一直沒回: 八秒後把這一頁還回來, 房間和有地面的頁都是', async ({ page, isMobile }) => {
+  test.slow();
+  await openRoom(page);
+  const radio = page.locator('.rm-hs[data-k="radio"]'), thing = page.locator('.gd-thing');
+  await radio.scrollIntoViewIfNeeded();
+  let stuck = true;
+  await page.route(u => /^\/(extras\/)?$/.test(u.pathname), r => stuck ? undefined : r.continue());   // 不回
+  const restored = async () => {
+    await expect(page.locator('#gd-hand')).toBeAttached({ timeout: T });
+    await expect(page.locator('#gd-hand')).toHaveCount(0, { timeout: T });
+    await expect(html(page)).not.toHaveClass(MOVING);
+  };
+  await press(page, '.rm-hs[data-k="radio"]', isMobile);
+  await restored();
+  await expect(radio).toBeVisible();
+  stuck = false;
+  await press(page, '.rm-hs[data-k="radio"]', isMobile);
+  await page.waitForURL('**/extras/', { timeout: T });
+  await settled(page);
+  const stood = await thing.boundingBox();
+  stuck = true;
+  await press(page, '.gd-thing', isMobile);
+  await restored();
+  await expect(page.locator('main')).toHaveCSS('opacity', '1');
+  await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
+  stuck = false;
+  await press(page, '.gd-thing', isMobile);
+  await page.waitForURL(u => u.pathname === '/', { timeout: T });
+});
+test('那件東西的圖一直沒回: 照樣換頁, 不會停在空的房間或空的地面', async ({ page, isMobile }) => {
+  test.slow();
+  await openRoom(page);
+  // 沒有先備好的圖: 重新整理以後才抓的都不回
+  await page.route('**/img/ground/things/{radio,clock}*.webp', () => {});
+  await page.reload();
+  await page.locator('.rm-hs[data-k="radio"]').scrollIntoViewIfNeeded();
+  await press(page, '.rm-hs[data-k="radio"]', isMobile);
+  await page.waitForURL('**/extras/', { timeout: T });
+  await expect(html(page)).not.toHaveClass(/gd-by-room/);
+  await page.evaluate(() => sessionStorage.setItem('gd-via', '/live/timeline/'));
+  await page.goto('/live/timeline/', { waitUntil: 'domcontentloaded' });
+  await expect(html(page)).toHaveClass(/gd-by-room/);
+  await page.waitForFunction(() => (window as any).__ground);
+  await page.locator('.gd-thing').dispatchEvent('click');
+  await page.waitForURL(u => u.pathname === '/', { timeout: T });
+  await expect(page.locator('.rm-stage')).toBeVisible();
+});
+
 test('月曆、海報沒有房間畫好的那一層: 不放空白的, 停著船', async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; sessionStorage.setItem('gd-via', '/live/'); } });
   await page.goto('/live/');

@@ -68,6 +68,11 @@
   });
 
   /* ---------- 帶出去 ---------- */
+  // 換頁。按了停止、下一頁一直沒回: 八秒後把房間還回來
+  let stuck = 0;
+  const leave = href => { location.href = href; clearTimeout(stuck); stuck = setTimeout(restore, 8000); };
+  const restore = () => { try { sessionStorage.removeItem('gd-hand'); } catch (e) {} done(); root.classList.remove('gd-take'); };
+  addEventListener('pagehide', () => clearTimeout(stuck));
   // 要去的那一頁帶什麼。海報的網址是載入以後才換成今天那首歌, 所以點的時候才看
   function wanted(href) {
     const to = new URL(href, location.href).pathname.replace(/\/$/, ''), { pages, things } = carry();
@@ -75,13 +80,13 @@
     return page && { to, id: page.id, img: page.img || page.id, t: things[page.id] };
   }
   async function take(link) {
-    const go = () => { location.href = link.href; };
+    const go = () => leave(link.href);
     if (root.classList.contains('gd-take')) return;
     const w = wanted(link.href);
     if (!w) return go();
     root.classList.add('gd-take');
-    const { id, t } = w, base = await picture(await asData(w.img)), print = printed(t, base);
-    if (t.printed && !print) { root.classList.remove('gd-take'); return go(); }   // 還沒畫好的不帶空白的過去
+    const { id, t } = w, base = await Promise.race([asData(w.img).then(picture), wait(1500)]), print = base && printed(t, base);
+    if (!base || t.printed && !print) { root.classList.remove('gd-take'); return go(); }   // 圖卡住不回、還沒畫好的: 不帶東西直接過去
     store('gd-via', w.to);
     if (print) store('gd-print:' + id, print);
     if (still) { root.classList.remove('gd-take'); return go(); }
@@ -152,7 +157,7 @@
     setTimeout(() => { done(); removeEventListener('keydown', hold, true); }, 1120);
   }
 
-  addEventListener('pageshow', e => { if (e.persisted) { done(); root.classList.remove('gd-take'); } });   // 瀏覽器把整頁留著的上一頁
+  addEventListener('pageshow', e => { if (e.persisted) restore(); });   // 瀏覽器把整頁留著的上一頁
   window.__roomCarry = { take };
   const start = () => {
     if (root.classList.contains('gd-back') && window.__gdHeld) back(window.__gdHeld).catch(done);
