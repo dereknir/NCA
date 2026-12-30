@@ -56,7 +56,7 @@ test('只公告日期範圍的場次不算進宇宙選單的「N 年前的今天
   await expect(page.locator('.uv-flare')).toHaveCount(0);
 });
 
-test('還沒定哪一天的場次加進行事曆: 放在第一天, 名稱帶著公告的寫法, 年表、出演足跡和宇宙選單一樣', async ({ page }, info) => {
+test('還沒定哪一天的場次加入行事曆: 放在第一天, 名稱帶著公告的寫法, 年表、出演足跡和宇宙選單一樣', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '跟寬度無關, 桌機跑一次');
   const open = pool.filter((e) => e.t);
   test.skip(!open.length, '資料裡沒有只公告日期範圍的場次');
@@ -76,7 +76,7 @@ test('還沒定哪一天的場次加進行事曆: 放在第一天, 名稱帶著�
   }
 });
 
-test('同一場不管從哪裡加進行事曆都是同一個 UID (再加一次是更新), 不同場不會一樣; 帶著 UTC 的時間戳記', async ({ page }, info) => {
+test('同一場不管從哪裡加入行事曆都是同一個 UID (再加一次是更新), 不同場不會一樣; 帶著 UTC 的時間戳記', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '跟寬度無關, 桌機跑一次');
   const seen = new Map<string, string>();
   const add = async (click: () => Promise<void>, day: string) => {

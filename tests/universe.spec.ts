@@ -243,7 +243,7 @@ test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不�
   await expect(page.locator('.uv-comet > a')).toHaveText('3 天後　下一場, 公演');
   await expect(page.locator('.uv-flare')).toHaveText('4 年前的今天　五月的公演');
   await expect(page.locator('.uv-flare')).toHaveAttribute('href', `/live/timeline/?q=${encodeURIComponent('五月的公演')}#y2024`);
-  const cal = page.getByRole('button', { name: '加進行事曆' });
+  const cal = page.getByRole('button', { name: '加入行事曆' });
   const [file] = await Promise.all([page.waitForEvent('download'), cal.click()]);
   expect(file.suggestedFilename()).toBe('nishina-20280504.ics');
   expect(readFileSync((await file.path())!, 'utf8').split('\r\n')).toEqual(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//timeline//JA',

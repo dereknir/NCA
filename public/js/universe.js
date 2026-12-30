@@ -140,7 +140,7 @@
       comet = make('div', 'uv-comet');
       const a = make('a'), cal = make('button', 'uv-cal'); a.href = '/live/'; a.append(line(when, next.n));
       a.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/'), '/live/'));
-      cal.type = 'button'; cal.setAttribute('aria-label', '加進行事曆'); cal.append(make('i')); cal.addEventListener('click', () => calendar(next));
+      cal.type = 'button'; cal.setAttribute('aria-label', '加入行事曆'); cal.append(make('i')); cal.addEventListener('click', () => calendar(next));
       comet.append(a, cal); map.append(comet);
     }
     if (then) {
