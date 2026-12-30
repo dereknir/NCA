@@ -42,7 +42,7 @@ const fullSongs = (fullLive.songs as FLSong[]).filter(s => summary(s).complete);
         </a>
       </div>
     )}
-    <LiveRadar slot="aside" />
+    <Fragment slot="aside"><LiveRadar /><i class="gd-mast" aria-hidden="true"><i></i></i></Fragment>
   </PageHero>
   <div>
 

@@ -8,6 +8,7 @@
  * 用法: <HallStage row={row}>放在時間軸上面那一行的說明</HallStage>
  */
 import FullLivePlayer from './FullLivePlayer.astro';
+import PageGround from './PageGround.astro';
 import { planOf, type PLSong } from '../lib/partialLive';
 import type { HallRow } from '../lib/liveHall';
 import { castOf, PEOPLE, reserveCss } from '../lib/hallStageSeats';
@@ -30,6 +31,7 @@ const big = titleAt(36), title = big ?? titleAt(24) ?? [song.title], px = big ? 
 
 <FullLivePlayer song={song} {...player} class="hall" data-hall={JSON.stringify(hall)} data-title data-light="pre" data-curtain="closed" style={`--title:${title.length * px * 1.25 + 18}px;--spill:${complete ? 1 : .35}`}>
   <Fragment slot="back">
+    <PageGround part="hall" />
     <script is:inline>if (document.documentElement.classList.contains('flp-embed')) document.currentScript.parentElement.classList.remove('hall');</script>
     <style is:inline set:html={reserveCss(seats.length, '.flp.hall')}></style>
     <div class="hl-bg" aria-hidden="true">

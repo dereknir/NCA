@@ -2,13 +2,13 @@
   "groups": [
     { "name": "歌詞", "items": [
       { "name": "日文歌翻譯", "href": "/translations", "key": "T", "planet": "earth", "path": "~/earth/translations" },
-      { "name": "歌詞宇宙", "href": "/lyric-universe/", "key": "U", "planet": "venus", "path": "~/venus/lyric-universe" },
+      { "name": "歌詞宇宙", "href": "/lyric-universe/", "key": "U", "planet": "moon", "path": "~/earth/moon/lyric-universe" },
       { "name": "歌詞索引", "href": "/kwic/", "key": "K", "planet": "orbit", "path": "~/earth/orbit/kwic" },
       { "name": "歌詞星圖", "href": "/star-map/", "key": "M", "planet": "uranus", "path": "~/uranus/star-map" }
     ] },
     { "name": "演出", "items": [
       { "name": "Live 演出", "href": "/live/", "key": "L", "planet": "mars", "path": "~/mars/live" },
-      { "name": "完整 Live", "href": "/live/full/", "key": "F", "planet": "deimos", "path": "~/mars/deimos/full-live",
+      { "name": "完整 Live", "href": "/live/full/", "key": "F", "planet": "venus", "path": "~/venus/full-live",
         "also": [{ "name": "留席", "href": "/live/partial/" }] },
       { "name": "巡演 Setlist", "href": "/setlists/", "key": "S", "planet": "saturn", "path": "~/saturn/setlists" },
       { "name": "花絮", "href": "/extras/", "key": "X", "planet": "phobos", "path": "~/mars/phobos/extras" }

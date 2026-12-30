@@ -54,7 +54,7 @@ const STAGES = [['stage', '(min-width: 1260px)'], ['stage-n', '(min-width: 1024p
 
 <BaseLayout title={me.name} description={me.desc} image={`/og/list-${me.id}.png`} width="stage" noPrefetch={SIDES.map(s => s.href)}>
   <Fragment slot="head">{STAGES.map(([name, media]) => <link rel="preload" as="image" type="image/webp" href={`${IMG}${name}.webp`} media={media} fetchpriority="high">)}</Fragment>
-  <PageHero slot="hero" planet="deimos" title={me.name} cmd={me.cmd} width="stage">
+  <PageHero slot="hero" planet="venus" title={me.name} cmd={me.cmd} width="stage">
     <div class="hl-desc">{SIDES.map(s => <p class:list={['sh-desc', { off: !s.here }]}>{s.desc}</p>)}</div>
   </PageHero>
   <div class="hl" data-art={IMG}>
@@ -97,11 +97,8 @@ const STAGES = [['stage', '(min-width: 1260px)'], ['stage-n', '(min-width: 1024p
   .hl-desc { display: grid; }
   .hl-desc > .sh-desc { grid-area: 1 / 1; max-width: none; word-break: keep-all; text-wrap: balance; line-height: round(1.7em, 1px); }      /* 行高取整數: 手機的 27.2 會讓底下的廳落在半格上 */
   .hl-desc > .off { visibility: hidden; }
-  /* 視窗不高的時候頁首收短, 第一個畫面才看得到三排觀眾: 標題的位置不動, 霧和行星跟著頁首縮, 最下面 22 px 淡掉, 行星的光暈才不會在舞台上緣切出一條線 */
-  @media (min-width: 761px) and (max-height: 854px) {
-    body:has(.hl) .sh-hero { min-height: max(238px, round(down, 100vh - 530px, 1px)); mask: linear-gradient(#000 calc(100% - 22px), #0000); }
-    body:has(.hl) .sh-hero-inner { padding-bottom: 22px; }
-  }
+  /* 視窗不高的時候說明下面少留一點, 第一個畫面多露出一點舞台 */
+  @media (min-width: 761px) and (max-height: 854px) { body:has(.hl) .sh-hero-inner { padding-bottom: 22px; } }
   /* 左下角的搜尋提示不蓋到封面和歌名: 左邊的留白放得下整條 (256 寬) 才整條, 放得下一格 (36) 就縮成一格, 再窄就收起來。按 / 都照樣打開。
      只有這一頁的左欄貼著邊, 別頁的門檻不動 */
   @media (pointer: fine) and (max-width: 1855px) {

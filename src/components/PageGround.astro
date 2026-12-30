@@ -1,0 +1,16 @@
+---
+/**
+ * PageGround — 這一頁站在哪顆星球上: 風景、停著的船或從房間帶來的東西 (資料 src/data/ground.json, HTML 由 src/lib/ground.mjs 印, 樣式 /css/ground.css)
+ *
+ * 看網址決定, 沒有地面的頁什麼都不印。part 是哪一塊, 放的地方不一樣 (見 ground.mjs 的 groundParts):
+ *   scene 風景, 放在 .sh-hero-bg 裡面; spot 點得到的那一塊 (船、帶來的東西), 放在標題區最後; hall 播放頁靠在舞台上的海報
+ * public/ 底下自己一份 HTML 的頁 (歌詞索引、星圖…) 由 src/integrations/static-ground.mjs 放。
+ */
+import ground from '../data/ground.json';
+import { groundOf, groundParts } from '../lib/ground.mjs';
+
+interface Props { part: 'scene' | 'spot' | 'hall' }
+const g = groundOf(ground, Astro.url.pathname);
+const html = (g?.layout === 'hall') === (Astro.props.part === 'hall') ? groundParts(g)[Astro.props.part === 'hall' ? 'spot' : Astro.props.part] : '';
+---
+{html && <Fragment set:html={html} />}

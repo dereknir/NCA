@@ -231,6 +231,36 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
   .sh-nav.open .sh-menu kbd { display: none; }
 }
 
+/* ---------- 兩個角落 ----------
+   每一頁都在同樣的位置: 左上亮著的窗 (房間) 和站名是一個連結, 右上的小太陽系是宇宙, 只有圖示 (src/components/SiteCorners.astro)。
+   圖一格 4px, 手機 2px。窗的圖兩格: 平常、滑過去開一點。頁首的內容往中間讓, 不壓到角落 */
+.sh-corner { --p: 4px; position: fixed; inset: 0 0 auto; z-index: 51; height: 56px; pointer-events: none; view-transition-name: sh-corner; }
+.sh-corner > a { position: absolute; top: 0; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px; pointer-events: auto;
+  font: 12px/16px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink); text-decoration: none; outline: 2px solid transparent; outline-offset: -2px; -webkit-tap-highlight-color: transparent; }
+.sh-corner-home { left: 0; }
+.sh-corner-uni { right: 0; }
+.sh-corner i { display: block; width: calc(18 * var(--p)); height: calc(11 * var(--p)); background: url(/img/ground/corner-window.webp) 0 0 / 200% 100% no-repeat; image-rendering: pixelated; }
+.sh-corner-uni i { width: calc(21 * var(--p)); background: url(/img/ground/corner-planets.webp) 0 0 / 2400% 100% no-repeat; }
+.sh-corner b { font-weight: 400; white-space: nowrap; }
+.sh-corner-home b { font-size: 24px; line-height: 24px; letter-spacing: 0; }
+.sh-corner-home:is(:hover, :focus-visible) i { background-position-x: 100%; }
+.sh-corner-uni:is(:hover, :focus-visible) i { filter: brightness(1.18); }
+.sh-corner :focus-visible i { box-shadow: 0 4px 0 #0a0b14, 0 6px 0 var(--sh-gold); }   /* 用鍵盤走到: 底下一條線, 跟頁首「目前這一區」那條一樣 (高對比模式看外框) */
+.sh-corner ~ .sh-hd .sh-logo { display: none; }   /* 站名在角落, 頁首那排不再放一次 */
+/* --side 內容欄兩邊本來就空著多寬; 除不盡的那 1px 留在外面 (跟 .sh-wrap 同一招), 選單的字才落在整數位置 */
+.sh-corner ~ .sh-hd .sh-wrap { --side: max(0px, (100% - var(--sh-w) - 48px) / 2); padding-inline: max(24px, 176px - var(--side)) max(24px, 144px - var(--side)); }
+@supports (width: mod(3px, 2px)) { .sh-corner ~ .sh-hd .sh-wrap { --side: max(0px, (100% - var(--sh-w) - 48px - mod(100% - var(--sh-w) - 48px, 2px)) / 2); } }
+@media (max-width: 860px) {
+  .sh-corner { --p: 2px; }
+  .sh-corner > a { padding: 0 16px; }
+  .sh-corner ~ .sh-hd .sh-wrap { padding-inline: 126px 84px; }
+}
+@media (max-width: 359px) {   /* 最窄的手機: 歌曲頁的「目錄」也在這一排 */
+  .sh-corner > a { padding: 0 10px; }
+  .sh-corner ~ .sh-hd .sh-wrap { padding-inline: 114px 72px; }
+}
+.flp-embed .sh-corner { display: none; }
+
 /* ---------- hero ----------
    骨架固定: shell 提示 (路徑) / 標題 / 一句說明 / 數字 chip / 動作。右邊一顆像素行星。
    內容從上往下排, 上緣固定: 提示列、標題在每一頁都落在同一個高度, 說明多寡只影響下面 (切頁時標題不會跳)。
@@ -483,7 +513,7 @@ label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
 .sh-cli-keys kbd { font: inherit; color: var(--sh-ink2); padding: 0 4px; border: 1px solid var(--sh-line); }
 @media (pointer: coarse), (max-width: 640px) { .sh-cli-keys { display: none; } }
 @media (max-width: 640px) { .sh-cli { left: 12px; bottom: 12px; } .sh-cli-pill .hint { display: none; } }
-@media print { .sh-cli, .sh-hd { display: none; } }
+@media print { .sh-cli, .sh-hd, .sh-corner { display: none; } }
 
 /* ---------- 滾動驅動 (純 CSS; 不支援的瀏覽器就是靜態, 不會壞) ---------- */
 @supports (animation-timeline: scroll()) {

@@ -11,9 +11,13 @@
  * line: 再收成一行, 只剩提示列、資訊和動作, 沒有行星 (播放頁: 歌名在舞台上, 樣式在 HallStage.astro)。標題和說明還在, 給讀螢幕的人。
  * 標題區的寬度每一頁都跟頁首一樣 (樣式固定), width 只有播放器頁的 stage 有作用 (頁首跟著變寬)。
  * orb={false} 不畫行星, 改用 slot="aside" 放自己的東西 (Live 頁的雷達)。
+ * 站在星球上的頁 (src/data/ground.json) 背景是那顆星球的地面, 天上的東西畫在風景裡, 也不畫行星。
  */
 import { PLANETS, NAV_GROUPS } from '../config';
 import { coverAt } from '../lib/covers';
+import PageGround from './PageGround.astro';
+import ground from '../data/ground.json';
+import { groundOf } from '../lib/ground.mjs';
 
 interface Props {
   planet: keyof typeof PLANETS | string;
@@ -43,6 +47,7 @@ const p = PLANETS[planet];
 const navPath = NAV_GROUPS.flatMap(g => g.items).find(it => it.planet === planet)?.path;
 const path = Astro.props.path ?? navPath ?? '~';
 const isSong = variant === 'song';
+const standing = groundOf(ground, Astro.url.pathname)?.layout === 'hero';
 
 // 路徑一段一段: 選單裡有這個路徑的就連過去; 手機只留最後兩段, 前面收成「…/」
 // 一項有兩個清單頁的 (完整 Live 的另一邊是留席, site-nav.json 的 also): 在哪一個底下就連回哪一個
@@ -65,11 +70,11 @@ const acts = actions.toSorted((a, b) => Number(!!b.primary) - Number(!!a.primary
   data-kind={p?.kind}
   data-palette={p ? JSON.stringify(p.palette) : undefined}
   data-cover={isSong ? coverAt(cover, 80) : undefined}
-  data-orb={orb ? undefined : 'off'}
+  data-orb={orb && !standing ? undefined : 'off'}
   data-title={title}
   style={p ? `--sh-accent:${p.palette[0].join(' ')}` : undefined}
 >
-  <div class="sh-hero-bg" aria-hidden="true"></div>
+  <div class="sh-hero-bg" aria-hidden="true"><PageGround part="scene" /></div>
   <div class={`sh-wrap sh-hero-inner${width === 'read' ? ' sh-wrap--read' : width === 'stage' ? ' sh-wrap--stage' : ''}`}>
     {isSong && cover && (
       <img class="sh-cover" src={coverAt(cover, 448)} alt={coverAlt} width="224" height="224" fetchpriority="high"
@@ -98,4 +103,5 @@ const acts = actions.toSorted((a, b) => Number(!!b.primary) - Number(!!a.primary
     </div>
   </div>
   <slot name="aside" />
+  <PageGround part="spot" />
 </section>

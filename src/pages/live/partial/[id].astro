@@ -22,7 +22,7 @@ const desc = `${seats.length} 句裡 ${seats.filter(s => s === 'live').length} �
 ---
 
 <BaseLayout title={`${song.title} ${PARTIAL_NAME}`} description={desc} image={image} width="stage" jaTitle>
-  <PageHero slot="hero" planet="deimos" width="stage" line title={song.title} titleLang="ja"
+  <PageHero slot="hero" planet="venus" width="stage" line title={song.title} titleLang="ja"
     cmd={`./play --partial "${song.title}"`} desc={desc} chips={need ? [[needText(need)]] : []}
     actions={[{ label: '歌詞翻譯', href: `/translations/${song.id}/` }]} />
   <!-- ?embed=1: N247i 的ワンセグ用 iframe 開這頁, 只留舞台和歌詞 (跟 /live/full/<id>/ 一樣) -->

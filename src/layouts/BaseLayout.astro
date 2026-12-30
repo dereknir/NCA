@@ -4,6 +4,9 @@ import { ClientRouter } from 'astro:transitions';
 import { SITE_CONFIG, NAVIGATION, NAV_GROUPS, PLANETS } from '../config';
 import { planetIcon } from '../lib/planetIcon';
 import SiteFooter from '../components/SiteFooter.astro';
+import SiteCorners from '../components/SiteCorners.astro';
+import groundData from '../data/ground.json';
+import { groundOf, headHTML, rootAttrs } from '../lib/ground.mjs';
 import { shareBaseFromEnv } from '../integrations/site-url.mjs';
 
 interface Props {
@@ -51,6 +54,10 @@ const current = navItems.flatMap(it => [it, ...(it.also ?? [])].map(x => ({ it, 
 const mainClass = width === 'legacy' ? 'container mx-auto px-4 py-8 fade-in'
   : `sh-wrap${width === 'read' ? ' sh-wrap--read' : width === 'stage' ? ' sh-wrap--stage' : ''} sh-main fade-in`;
 
+// 站在哪顆星球上 (src/data/ground.json): <html> 的 class 和變數、地面的樣式在這裡, 風景本身在 PageHero / HallStage
+const ground = groundOf(groundData, Astro.url.pathname);
+const { class: groundClass, ...groundAttrs } = rootAttrs(ground);
+
 // 沒設正式網址 (SITE_URL) 時不輸出 canonical / og:url / sitemap / RSS。
 // 分享圖要完整網址社群平台才抓得到: 沒設 SITE_URL 就用平台建置時給的網址, 也沒有 (本機) 才用站內路徑
 const canonicalURL = Astro.site && new URL(Astro.url.pathname, Astro.site);
@@ -60,7 +67,7 @@ const fullTitle = title === SITE_CONFIG.title || title.startsWith(`${SITE_CONFIG
 ---
 
 <!DOCTYPE html>
-<html lang="zh-TW" class="dark">
+<html lang="zh-TW" class={`dark${groundClass ? ` ${groundClass}` : ''}`} {...groundAttrs}>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -112,6 +119,7 @@ const fullTitle = title === SITE_CONFIG.title || title.startsWith(`${SITE_CONFIG
 
   <link rel="stylesheet" href="/css/site-shell.css">
   <script is:inline src="/js/site-shell.js" defer></script>
+  {ground && <Fragment set:html={headHTML(ground)} />}
 
   {viewTransitions && <ClientRouter />}
   {/* 滑鼠停在站內連結上 (手機是手指按下去) 就先把那頁抓好, 點下去幾乎是瞬間打開。
@@ -136,6 +144,8 @@ const fullTitle = title === SITE_CONFIG.title || title.startsWith(`${SITE_CONFIG
   {!immersive && <>
   <!-- 鍵盤使用者按 Tab 第一個到這裡, 直接跳過頁首選單 -->
   <a class="sh-skip" href="#main">跳到主要內容</a>
+  <!-- 兩個角落: 左上是房間, 右上是宇宙 (src/components/SiteCorners.astro) -->
+  <SiteCorners />
   <!-- 頁首: 4 組下拉 + 單鍵 [X]; 捲動後標題縮進 .sh-dock (樣式/行為在 site-shell) -->
   <header class="sh-hd">
     <div class="sh-wrap">
