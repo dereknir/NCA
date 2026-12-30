@@ -5,7 +5,7 @@
  * 只有背光會看上一刻: 轉過去以後就留著, 到唱歌詞才亮回來, 換到另一段沒有歌詞的音樂不會先亮一下; 所以同一段短的尾奏, 從唱歌的地方播過來是亮的, 從背光的間奏跳過來還是背光。
  *   燈: 正在播現場, 舞台的燈就亮; MV 和錄音室版, 舞台的燈全關, 只剩影片的光
  *       完整 Live 的現場播到沒有歌詞的音樂 (前奏、間奏、尾奏), 舞台轉成背光: 台上的燈關掉, 只剩後面幾圈光, 樂手是剪影; 一唱歌詞就亮回來。
- *       從背光跳到 MV 或錄音室版, 等影片的時候還是背光, 出聲才全關: 中間不亮
+ *       換到 MV 或錄音室版, 現場停了、等影片的時候也是背光, 出聲才全關: 燈只會越來越暗, 中間不亮。影片很快就出聲的 (WAIT) 不經過背光, 直接全關
  *   幕: 完整 Live 在第一段現場出聲的那一刻落下, 之後一直開著; 留席從頭到尾掛著, 播現場的時候樂手的影子映在幕上
  *       完整 Live 開演前幕後就打著光, 樂手的影子映在幕上: 客席的燈還亮著的時候淡一點, 客席一暗就最清楚 (照真的順序: 客席先暗, 影子在幕上, 出聲才落幕);
  *       開頭是 MV 或錄音室版的歌, 影片一出聲幕後的燈就關掉, 等現場
@@ -34,6 +34,8 @@ const OFF = .15, GO = .45, FADE = .3;                      // 按下去 .15 秒�
 /** 沒有歌詞的音樂多長才轉背光 (秒)。補的前奏、間奏、尾奏在時間軸上看得到多長: LONG 以上的一出聲就轉, 比它短的不轉 (轉過去馬上又要亮回來)。
  *  影片自己帶的前奏不知道多長: 播了 REST 秒還沒唱才轉。換段、換氣的空檔最長一秒半, 不會閃 */
 const REST = 3, LONG = 6;
+/** 換到不是現場的一段, 過了幾秒還沒出聲才轉背光: 太快轉的話, 影片馬上出聲會閃一下; 自己接下去的時候, 上一段現場還有一點尾巴在淡出 (最多 .4 秒), 也要等它完全停 */
+const WAIT = .6;
 /** 背光的時候照到客席的光少了多少 */
 const DUSK = .42;
 /** 完整 Live 的幕還掛著的時候, 幕後的燈透過來多少 */
@@ -93,8 +95,8 @@ export function mountHall(root: HTMLElement) {
 
   /* ---------- 現在怎麼樣 ---------- */
   // t 按了播放之後第幾秒 (-1 還沒按); line 唱到第幾句 (-1 沒有); on 最後出聲的那一段是不是現場 (null 還沒有聲音); tLive 第一段現場幾秒出聲, back 那一刻幕後的燈有多亮; sung 唱過歌詞了沒; end 幾秒唱完
-  // heard 排到的這一段出聲了沒, fill 它是不是補的純音樂, len 它多長, quiet 它播了幾秒 (時間軸真的往前走的才算, 暫停、轉圈都不算); rest 舞台現在是不是背光, B.since 幾秒換的
-  const S = { t: -1, line: -1, on: null as 'live' | 'studio' | null, tLive: -1, back: 0, sung: false, end: -1, heard: false, fill: false, len: 0, quiet: 0, rest: false }, L = { from: 'pre' as Light, to: 'pre' as Light, since: -99 }, B = { since: -99 };
+  // heard 排到的這一段出聲了沒, fill 它是不是補的純音樂, len 它多長, quiet 它播了幾秒 (時間軸真的往前走的才算, 暫停、轉圈都不算); rest 舞台現在是不是背光, B.since 幾秒換的; cut 幾秒的時候換到不是現場的一段 (還沒出聲又換到另一段不是現場的, 從第一次算)
+  const S = { t: -1, line: -1, on: null as 'live' | 'studio' | null, tLive: -1, back: 0, sung: false, end: -1, heard: false, fill: false, len: 0, quiet: 0, rest: false, cut: -1 }, L = { from: 'pre' as Light, to: 'pre' as Light, since: -99 }, B = { since: -99 };
   let t0 = -1, singing = -1, point = -1;                   // singing 上一次畫的時候唱到誰; point 指到的那個座位
   const clock = () => t0 < 0 ? -1 : (performance.now() - t0) / 1000;
   /** 燈一格一格變, 不做平滑的漸層 */
@@ -108,9 +110,9 @@ export function mountHall(root: HTMLElement) {
     }
     if (L.to === 'live' && S.on === 'live' && S.tLive < 0 && S.end < 0) { S.tLive = t; S.back = BACK[L.from]; reach(); if (!tip.hidden) showTip(point); }      // 大家要站起來了: 按鈕跟著變高, 浮著的那一句往上讓
     // 沒有歌詞的音樂: 幕落完才算; 轉過去以後一直到唱歌詞 (或換成不是現場的、唱完) 才亮回來, 中間換段不閃。
-    // 排到的下一段不是現場、還沒出聲 (next): 播放器先報了它的第一句, 可是還沒開始唱, 背光留著
+    // 排到的下一段不是現場、還沒出聲 (next): 播放器先報了它的第一句, 可是還沒開始唱, 背光留著; 原本亮著的, 等了 WAIT 秒也轉過去
     const lull = D.complete && L.to === 'live' && S.on === 'live' && (S.line < 0 || next === 'studio') && S.end < 0 && S.tLive >= 0 && (still.matches || t - S.tLive > DROP_TIME);
-    const rest = lull && (S.rest || (S.heard && (S.fill ? S.len >= LONG : S.quiet >= REST)));
+    const rest = lull && (S.rest || (next === 'studio' && t - S.cut >= WAIT) || (S.heard && (S.fill ? S.len >= LONG : S.quiet >= REST)));
     if (rest !== S.rest) { S.rest = rest; B.since = t; root.toggleAttribute('data-rest', rest); }
   }
   const touch = () => { advance(); wake(); };
@@ -350,7 +352,7 @@ export function mountHall(root: HTMLElement) {
   let next: 'live' | 'studio' | null = null, x = NaN, moved = 0;
   root.addEventListener('flp:seg', e => {
     const { gap, live, fill, line } = (e as CustomEvent<{ gap: boolean; live: boolean; fill?: string; line?: number }>).detail;
-    begin(); if (t0 < 0) t0 = performance.now(); if (S.end >= 0) { S.end = -1; S.on = 'live'; } x = NaN; moved = 0; next = live ? 'live' : 'studio'; S.heard = false; S.fill = !!fill; S.len = S.quiet = 0;
+    begin(); if (t0 < 0) t0 = performance.now(); if (S.end >= 0) { S.end = -1; S.on = 'live'; } x = NaN; moved = 0; if (next !== 'studio') S.cut = clock(); next = live ? 'live' : 'studio'; S.heard = false; S.fill = !!fill; S.len = S.quiet = 0;
     // 沒有任何版本的那一段不會另外報句子。完整 Live 的幕還掛著就輪到這種段落 (影片都播不了): 當成還沒出聲, 暗場, 幕上是樂手的影子
     if (fill) S.line = -1; else if (gap) { S.line = line!; S.sung = true; S.on = D.complete && S.tLive < 0 ? null : next; next = null; } touch();
   });

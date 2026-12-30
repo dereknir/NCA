@@ -658,6 +658,8 @@ const house = (page: Page) => page.evaluate(() => {
 });
 /** 舞台每換一次背光記一筆 */
 const turns = async (page: Page) => { await page.evaluate(() => { const w = window as any, root = document.querySelector<HTMLElement>('[data-flp]')!; w.__rest = []; new MutationObserver(() => w.__rest.push(root.hasAttribute('data-rest'))).observe(root, { attributeFilter: ['data-rest'] }); }); return () => page.evaluate(() => (window as any).__rest as boolean[]); };
+/** 之後燈和背光每換一次記一筆; 重複叫就重新記 */
+const lights = async (page: Page) => { await page.evaluate(() => { const w = window as any, root = document.querySelector<HTMLElement>('[data-flp]')!; w.__turn = []; w.__eye?.disconnect(); (w.__eye = new MutationObserver(() => w.__turn.push([root.dataset.light, root.hasAttribute('data-rest')].join(' ')))).observe(root, { attributeFilter: ['data-light', 'data-rest'] }); }); return async () => once(await page.evaluate(() => (window as any).__turn as string[])); };
 
 test('完整 Live 的前奏、間奏夠長: 幕落完舞台轉成背光, 台上的燈關掉、樂手是剪影、客席也暗一點; 一格一格換, 一唱歌詞就亮回來, 中間不閃', async ({ page }) => {
   const r = full.find(r => segs(r)[0].live && segs(r).some((g, k) => k && g.fill === 'inter' && g.live && long(g) >= LONG + 2));
@@ -767,10 +769,7 @@ test('網路慢, 背光的時候點時間軸跳到 MV 或錄音室版: 等影片
     await run(page, .5);
     await expect.poll(() => layers(page), '背光').toEqual({ '.hl-live': 0, '.hl-back': 1, '.hl-rig.on': 0 });
     const dark = (await house(page)).mean;
-    await page.evaluate(() => {                            // 之後燈和背光每換一次記一筆
-      const w = window as any, root = document.querySelector<HTMLElement>('[data-flp]')!; w.__turn = []; w.__eye?.disconnect();
-      (w.__eye = new MutationObserver(() => w.__turn.push([root.dataset.light, root.hasAttribute('data-rest')].join(' ')))).observe(root, { attributeFilter: ['data-light', 'data-rest'] });
-    });
+    const log = await lights(page);
     await seg(to);
     for (let s = 0; s < SLOW - .2; s += .2) {
       await run(page, .2);
@@ -783,7 +782,71 @@ test('網路慢, 背光的時候點時間軸跳到 MV 或錄音室版: 等影片
     await until(page, '出聲', s => s.light === 'studio', SLOW + 2);
     expect(await look(page)).toMatchObject({ rest: false, light: 'studio', seg: to.i });
     await expect.poll(() => layers(page), '出聲以後').toEqual({ '.hl-live': 0, '.hl-back': 0, '.hl-rig.on': 0 });
-    expect(once(await page.evaluate(() => (window as any).__turn as string[])), '只換一次: 背光直接到全暗').toEqual(['studio false']);
+    expect(await log(), '只換一次: 背光直接到全暗').toEqual(['studio false']);
+  }
+});
+
+test('唱歌的時候點時間軸跳到 MV 或錄音室版: 等影片的時候轉成背光, 出聲才全關, 燈只會越來越暗; 很快就出聲的直接全關, 不閃', async ({ page }) => {
+  const sings = (g: Seg) => !g.live && !g.fill && intro(g) < .1, r = full.find(r => segs(r).some(g => g.live && !g.fill && g.to > g.from) && segs(r).some(sings));
+  test.skip(!r, '沒有這樣的歌');
+  const S = segs(r!), from = S.find(g => g.live && !g.fill && g.to > g.from)!, to = S.find(sings)!, WAIT = .6, seg = (g: Seg) => page.evaluate(i => document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.click(), g.i);
+  for (const [load, still] of [[2.5, false], [2.5, true], [.3, false]] as const) {
+    const what = `載入 ${load} 秒${still ? ', 減少動態' : ''}`;
+    await open(page, r!, { q: `&load=${load * 1000}`, still });
+    await play(page, from.to);
+    await until(page, `${what}: 幕落完`, s => s.curtain === 'open', load + lead(from, from.to) + DROP + 1, .2);
+    await seg(from);
+    await until(page, `${what}: 唱歌`, s => s.seg === from.i && s.v === from.v && s.line >= from.from && !s.rest, load + lead(from), .2);
+    await run(page, .7);
+    const log = await lights(page); let last = (await house(page)).mean;
+    await seg(to);
+    if (load < WAIT) {
+      await until(page, `${what}: 出聲`, s => s.light === 'studio', load + 1, .02);
+      expect(await log(), `${what}: 直接全關`).toEqual(['studio false']);
+      continue;
+    }
+    for (let s = .2; s < load - .1; s += .2) {
+      await run(page, .2);
+      const now = await look(page), { mean } = await house(page), at = `${what}: 點下去 ${s.toFixed(1)} 秒, 還沒出聲`;
+      expect(now, at).toMatchObject({ seg: to.i, light: 'live' });
+      if (Math.abs(s - WAIT) > .1) expect(now.rest, at).toBe(s > WAIT);
+      expect(mean, `${at}: 客席 ${last} → ${mean}`).toBeLessThan(last * 1.03); last = mean;
+    }
+    await expect.poll(() => layers(page), `${what}: 快要出聲`).toEqual({ '.hl-live': 0, '.hl-back': 1, '.hl-rig.on': 0 });
+    expect((await look(page)).line, '播放器已經報了那一段的第一句').toBe(to.from);
+    await until(page, `${what}: 出聲`, s => s.light === 'studio', 1, .02);
+    expect(await log(), `${what}: 亮、背光、全暗, 中間不亮回來`).toEqual(['live true', 'studio false']);
+    if (still) continue;
+    await seg(from);                                       // 等到一半又點回現場: 照現場的樣子, 一報歌詞就亮
+    await until(page, `${what}: 回到唱歌`, s => s.seg === from.i && s.light === 'live' && s.line >= from.from && !s.rest, load + lead(from), .2);
+    await seg(to); await run(page, WAIT + .3);
+    expect((await look(page)).rest, `${what}: 又在等影片`).toBe(true);
+    await seg(from);
+    await until(page, `${what}: 點回現場`, s => s.line === from.from && !s.rest && s.light === 'live', .5 + intro(from), .02);
+  }
+});
+
+test('現場自己接到 MV 或錄音室版: 現場還聽得到的時候燈一直亮著; 停了還在等影片才轉背光', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '跟版面無關');
+  const joins = full.flatMap(r => segs(r).flatMap((g, k, a) => k && !g.live && a[k - 1].live && !a[k - 1].fill ? [{ r, g, a: a[k - 1] }] : [])), j = most(joins, j => j.g.xf ?? 0);
+  test.skip(!j, '沒有這樣的歌');
+  const { r, g, a } = j!, live = segs(r).filter(g => g.live).map(g => g.v), sound = (s: State) => !!s.v && live.includes(s.v);
+  for (const load of [.4, 4]) {                            // 來得及先載好, 兩段疊一點點; 來不及, 現場停了還要等
+    const what = `${r.song.id} 第 ${g.i + 1} 格, 載入 ${load} 秒`;
+    await open(page, r, { q: `&load=${load * 1000}` });
+    await play(page, a.to);
+    await until(page, `${what}: 幕落完`, s => s.curtain === 'open', load + lead(a, a.to) + DROP + 1, .2);
+    await goto(page, a.to);
+    await until(page, `${what}: 前一段的最後一句`, s => s.seg === a.i && s.line === a.to && sound(s) && s.light === 'live' && !s.rest, load + lead(a, a.to));
+    const log = await lights(page); let left = 0, wait = 0;
+    for (let s = 0; ; s += .02) {
+      const now = await look(page), on = await page.evaluate(live => (window as any).__flpMock.probe().some((p: any) => p.on && p.vol > 0 && live.includes(p.v)), live);
+      if (now.light === 'studio') break;
+      expect(s, `${what}: 一直沒換過去`).toBeLessThan(long(a) + load + 5);
+      if (on) { left = s; expect(now, `${what}: 現場還聽得到`).toMatchObject({ light: 'live', rest: false }); } else wait = s - left;
+      await run(page, .02);
+    }
+    expect(await log(), `${what}: 現場停了 ${wait.toFixed(2)} 秒才出聲`).toEqual(load > 1 ? ['live true', 'studio false'] : ['studio false']);
   }
 });
 
