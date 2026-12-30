@@ -319,6 +319,13 @@ test('扭蛋: 提示列的暗底只墊在字後面, 不把木星橫切成兩半;
   }
 });
 
+test('換頁的時候, 標題區的風景跟整頁一起淡: 自己一層會蓋在標題區的字上面', async ({ page }) => {
+  for (const { path } of STAND) {
+    await page.goto(path);
+    expect(await page.locator('.sh-hero-bg').evaluateAll(l => l.map(e => getComputedStyle(e).viewTransitionName)), path).toEqual(await page.locator('.sh-hero-bg').count() ? ['none'] : []);
+  }
+});
+
 /* ---------- 資料、圖、靜態頁 ---------- */
 test('靜態子站放進去的跟一般頁面同一支程式印的一樣', async ({ request, isMobile }) => {
   test.skip(isMobile, '只看 HTML, 跑一次就好');
