@@ -129,7 +129,8 @@
   .gd-wait :is(.gd-scene,.gd-front,.gd-spot){visibility:hidden}
   @media(max-width:820px){
     html.gd.gd-floor{--gd-c:2px;--gd-mid:-50;--gd-fx:10px}
-    html.gd-floor #star-main{--gd-lo:max(0px,calc(var(--legend,36px) - 17*var(--gd-c)))}
+    html.gd-floor #star-main{--gd-lo:max(0px,calc(var(--legend,36px) - 17*var(--gd-c)));clip-path:none}   /* 釘在畫面下緣的卡片不能跟著地面一起裁掉 */
+    .gd-floor .gd-front{clip-path:inset(-100vh 0 0)}
     html.gd-floor body{min-height:100svh}
     html.gd-floor #stage{flex:1 0 auto}
     html.gd-floor #legend{padding:6px 16px}

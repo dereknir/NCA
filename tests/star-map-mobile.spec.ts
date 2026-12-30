@@ -53,6 +53,28 @@ test('手機: 點星 → 底部卡片出現那句歌詞, 整張卡在畫面內; 
   expect(errors).toEqual([]);
 });
 
+for (const [w, h] of [[390, 844], [360, 640], [320, 568]]) test(`手機 ${w}×${h}: 釘選以後往下捲到底, 卡片整張看得到、歌名點得到`, async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '只測窄版');
+  await page.setViewportSize({ width: w, height: h });
+  await open(page);
+  const s = await visibleStar(page), link = page.locator('#side .pin a[href^="/translations/"]').first();
+  await page.touchscreen.tap(s.x, s.y);
+  await expect(link).toBeVisible();
+  await page.evaluate(() => scrollTo({ top: 1e5, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  // 卡片裡每一行字的中間, 最上層都是卡片自己
+  expect(await page.locator('#side .pin').evaluate(pin => {
+    const lost: string[] = [], walk = document.createTreeWalker(pin, NodeFilter.SHOW_TEXT), range = document.createRange();
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue!.trim()) {
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) if (r.width > 1 && !pin.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) lost.push(n.nodeValue!.trim());
+    }
+    return lost;
+  })).toEqual([]);
+  const box = (await link.boundingBox())!;
+  expect(await link.evaluate((a, [x, y]) => a.contains(document.elementFromPoint(x, y)), [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);
+});
+
 test('手機: 鍵盤 Enter 釘選也看得到卡片, Esc 收起、焦點回到那顆星', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', '只測窄版');
   const errors = await open(page);
