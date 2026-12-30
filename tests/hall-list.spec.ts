@@ -219,7 +219,7 @@ for (const s of SEATED) test(`${s.name}: 每一個斷點的前後: 座位在歌�
       const g = document.createRange(), px = (v: string) => parseFloat(v), stage = document.querySelector('.hl-stage')!;
       return {
         wide: document.documentElement.scrollWidth, view: document.documentElement.clientWidth, below: getComputedStyle(document.querySelector('.hl-s:not([hidden])')!).getPropertyValue('--below').trim() === '1',
-        stage: getComputedStyle(stage).backgroundImage, first: [...document.querySelectorAll<HTMLLinkElement>('link[rel=preload][as=image]')].filter(l => matchMedia(l.media).matches).map(l => l.href),
+        stage: getComputedStyle(stage).backgroundImage, first: [...document.querySelectorAll<HTMLLinkElement>('link[rel=preload][as=image][href^="/img/hall/"]')].filter(l => matchMedia(l.media).matches).map(l => l.href),
         aisles: [...document.querySelectorAll('.hl-s:not([hidden]) .hl-x')].map(e => e.getBoundingClientRect().height),
         songs: [...document.querySelectorAll<HTMLElement>('.hl-s:not([hidden]) .hl-a')].map(a => {
           const c = a.querySelector('canvas')!.getBoundingClientRect(), b = a.querySelector('b')!, play = getComputedStyle(a, '::after'), x = a.getBoundingClientRect().left;
