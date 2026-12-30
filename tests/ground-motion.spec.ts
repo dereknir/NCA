@@ -733,6 +733,26 @@ test('手機的 N247i 鈕: 底下有字的頁一開始就收著, 不會先閃一
   expect([hidden > 0, shown > 0]).toEqual([true, true]);
 });
 
+test('手機的 N247i 鈕: 宇宙選單開著的時候轉手機, 關掉以後照樣是底下有字就收著, 沒有就出來', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '只有觸控裝置有');
+  const [w, h] = [390, 844], away = () => page.locator('.sh-cli').evaluate(e => 'away' in (e as HTMLElement).dataset);
+  await page.setViewportSize({ width: w, height: h });
+  for (const [path, hidden] of [['/live/', true], ['/kwic/', false]] as const) {
+    await page.goto(path);
+    await expect.poll(away, path).toBe(hidden);
+    await page.waitForLoadState('networkidle');
+    await openMenu(page);
+    await page.setViewportSize({ width: h, height: w });
+    await page.waitForTimeout(200);
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(200);
+    await uni(page).click();
+    await expect(page.locator('#universe')).toBeHidden();
+    await page.waitForTimeout(300);   // 收掉以後才重新看一次
+    expect(await away(), path).toBe(hidden);
+  }
+});
+
 test('滑鼠點過角落不留焦點, 之後按鍵盤沒有框; 鍵盤走到才有線', async ({ page, isMobile }) => {
   test.skip(isMobile, '看滑鼠和鍵盤');
   await page.goto('/extras/');
