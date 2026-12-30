@@ -180,6 +180,41 @@ test('兩個角落: 每一頁都在左上和右上, 不疊到頁首的東西; �
   await expect(page.locator('.sh-corner')).toHaveCount(0);
 });
 
+test('標題區的星星: 兩個角落周圍沒有, 天色的圖上緣沒有只剩半顆的; 捲下去再改大小也一樣', async ({ page, isMobile }) => {
+  test.slow();
+  // 星星在畫布的哪幾格。閃得最暗也看得到 (濃度 .35), 所以看一次就好
+  const look = () => page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('.sh-hero-bg > canvas')!, bg = c.parentElement!, b = bg.getBoundingClientRect(), k = b.height / c.height, w = b.width / c.width;
+    const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height), top = b.top + scrollY, air = bg.querySelector<HTMLElement>('.gd-air')?.offsetTop ?? -99;
+    const corners = [...document.querySelectorAll<HTMLElement>('.sh-corner > a')].map(a => [a.offsetLeft, a.offsetLeft + a.offsetWidth, a.offsetHeight]);
+    const out = { all: 0, near: [] as number[][], half: [] as number[][] };
+    for (let i = 3; i < data.length; i += 4) if (data[i]) {
+      const n = i >> 2, x = b.left + n % c.width * w, y = (n / c.width | 0) * k;
+      out.all++;
+      if (corners.some(([l, r, h]) => x + w > l && x < r && top + y < h)) out.near.push([x, y]);
+      if (y < air - 1 && y + k > air + 1) out.half.push([x, y]);
+    }
+    return out;
+  });
+  const bad: string[] = [];
+  for (const path of ['/live/', '/live/full/', '/translations/', '/setlists/', '/about/how-nca-works/', '/404.html']) for (const [width, height] of isMobile ? [[390, 844], [844, 390]] : [[1440, 789], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    await expect(page.locator('.sh-hero-bg > canvas')).toBeAttached();
+    await expect.poll(async () => (await look()).all).toBeGreaterThan(10);
+    await page.evaluate(() => document.fonts.ready);
+    const now = await look();
+    if (now.near.length || now.half.length) bad.push(`${path} ${width}: 角落 ${now.near.length} 顆, 半顆 ${now.half.length} 顆`);
+    if (path !== '/setlists/') continue;
+    await page.evaluate(() => scrollTo(0, 300));
+    await page.setViewportSize({ width: width - 40, height });
+    await page.waitForTimeout(300);
+    const later = (await look()).near.length;
+    if (later) bad.push(`${path} ${width - 40}, 捲下去以後: 角落 ${later} 顆`);
+  }
+  expect(bad).toEqual([]);
+});
+
 /* ---------- 版面自己量的兩頁 ---------- */
 test('星圖: 船 (和帶來的窗) 不蓋住任何一顆星和星座的名字', async ({ page, isMobile }) => {
   test.slow();

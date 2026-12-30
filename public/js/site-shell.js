@@ -178,7 +178,11 @@
         for (const q of rg.getClientRects()) add(q);
       }
       inner.querySelectorAll('.sh-btn, .sh-chip, .sh-tag, .sh-cover, button, input, select, img').forEach(el => add(el.getBoundingClientRect()));
-      for (const p of st) p.off = boxes.some(m => p.x >= m[0] && p.x < m[2] && p.y >= m[1] && p.y < m[3]);
+      // 左上的窗和「西窗」、右上的圖示周圍也不放。它們釘在畫面上 (往下捲還會收上去), 用排版的位置算: 捲到最上面的時候會在哪裡
+      document.querySelectorAll('.sh-corner > a').forEach(a => { const x = a.offsetLeft, y = a.offsetTop - scrollY; add({ left: x, right: x + a.offsetWidth, top: y, bottom: y + a.offsetHeight, width: a.offsetWidth, height: a.offsetHeight }); });
+      // 有整片天色的頁 (火星、金星、地球), 那張圖蓋在星星上面: 剛好壓在它上緣的會只剩半顆, 不畫
+      const air = bg.querySelector('.gd-air'), edge = air ? air.offsetTop * sy : -9;
+      for (const p of st) p.off = boxes.some(m => p.x >= m[0] && p.x < m[2] && p.y >= m[1] && p.y < m[3]) || (p.y < edge && p.y + 1 > edge);
       if (still) draw(0);
     };
     mask();
