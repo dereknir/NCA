@@ -4,7 +4,7 @@
  * 頁首要從這裡拿選單; 指令列搜尋歌名也查這份。
  */
 import { getCollection } from 'astro:content';
-import { NAV_GROUPS, PLANETS } from '../config';
+import { NAV_GROUPS, PLANETS, UNIVERSE } from '../config';
 import { planetIcon } from '../lib/planetIcon';
 
 export async function GET() {
@@ -23,7 +23,7 @@ export async function GET() {
 
   // icon = 選單右邊的小行星
   const planets = Object.fromEntries(Object.entries(PLANETS).map(([id, p]) => [id, { ...p, icon: planetIcon(id, p) }]));
-  return new Response(JSON.stringify({ groups: NAV_GROUPS, planets, songs }), {
+  return new Response(JSON.stringify({ universe: UNIVERSE, groups: NAV_GROUPS, planets, songs }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
   });
 }

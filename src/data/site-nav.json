@@ -1,24 +1,28 @@
 {
+  "universe": { "name": "宇宙", "href": "/galaxy/", "key": "O" },
   "groups": [
     { "name": "歌詞", "items": [
-      { "name": "日文歌翻譯", "href": "/translations", "key": "T", "planet": "earth", "path": "~/earth/translations" },
+      { "name": "日文歌翻譯", "href": "/translations", "key": "T", "planet": "earth", "path": "~/earth/translations",
+        "sub": [{ "name": "主題標籤", "href": "/translations/tags/" }] },
       { "name": "歌詞宇宙", "href": "/lyric-universe/", "key": "U", "planet": "moon", "path": "~/earth/moon/lyric-universe" },
       { "name": "歌詞索引", "href": "/kwic/", "key": "K", "planet": "orbit", "path": "~/earth/orbit/kwic" },
       { "name": "歌詞星圖", "href": "/star-map/", "key": "M", "planet": "uranus", "path": "~/uranus/star-map" }
     ] },
     { "name": "演出", "items": [
-      { "name": "Live 演出", "href": "/live/", "key": "L", "planet": "mars", "path": "~/mars/live" },
+      { "name": "Live 演出", "href": "/live/", "key": "L", "planet": "mars", "path": "~/mars/live",
+        "sub": [{ "name": "公演史", "href": "/live/concerts/" }, { "name": "出演足跡", "href": "/live/footprint/" }] },
+      { "name": "年表", "href": "/live/timeline/", "key": "Y", "planet": "mercury", "path": "~/mercury/live/timeline" },
       { "name": "完整 Live", "href": "/live/full/", "key": "F", "planet": "venus", "path": "~/venus/full-live",
         "also": [{ "name": "留席", "href": "/live/partial/" }] },
       { "name": "巡演 Setlist", "href": "/setlists/", "key": "S", "planet": "saturn", "path": "~/saturn/setlists" },
       { "name": "花絮", "href": "/extras/", "key": "X", "planet": "phobos", "path": "~/mars/phobos/extras" }
     ] },
     { "name": "遊樂", "items": [
-      { "name": "小物ガチャ", "href": "/gacha/", "key": "G", "planet": "jupiter", "path": "~/jupiter/gacha" },
-      { "name": "にしなの宇宙", "href": "/galaxy/", "key": "O", "planet": "sun", "path": "~/galaxy" }
+      { "name": "小物ガチャ", "href": "/gacha/", "key": "G", "planet": "jupiter", "path": "~/jupiter/gacha" }
     ] },
     { "name": "本站", "items": [
-      { "name": "關於本站", "href": "/about", "key": "A", "planet": "neptune", "path": "~/neptune/about" },
+      { "name": "關於本站", "href": "/about", "key": "A", "planet": "neptune", "path": "~/neptune/about",
+        "sub": [{ "name": "2026 年度回顧", "href": "/year/2026/" }] },
       { "name": "運作方式", "href": "/about/how-nca-works/", "key": "P", "planet": "belt", "path": "~/belt/how-nca-works" }
     ] }
   ],

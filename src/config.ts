@@ -62,10 +62,17 @@ export const SITE_CONFIG = {
 /**
  * 導航選單配置 — 來源是 src/data/site-nav.json (靜態頁的頁首也讀同一份, 經 /site-index.json)
  * also: 選單上不另外列、但算在這一項裡的清單頁 (完整 Live 的另一邊是留席): 底下的頁都標在這一項, 指令列找得到它
+ * sub: 這一頁底下還有的頁, 宇宙選單列在那顆星球旁邊, 指令列也找得到
  */
-export const NAV_GROUPS = siteNav.groups;
+export const NAV_GROUPS: NavGroup[] = siteNav.groups;
+/** 宇宙選單本身 (右上角的小太陽系打開的): 每一站的位置在 src/data/universe.json */
+export const UNIVERSE = siteNav.universe;
 export const PLANETS = siteNav.planets as Record<string, Planet>;
 export const NAVIGATION = NAV_GROUPS.flatMap(g => g.items.map(({ name, href }) => ({ name, href })));
+
+export interface NavPage { name: string; href: string }
+export interface NavItem extends NavPage { key: string; planet: string; path: string; also?: NavPage[]; sub?: NavPage[] }
+export interface NavGroup { name: string; items: NavItem[] }
 
 export interface Planet {
   ja: string;

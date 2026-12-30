@@ -1,0 +1,45 @@
+{
+  "stations": [
+    {"id": "mercury", "at": [262, 566], "label": "below"},
+    {"id": "venus", "at": [352, 366], "label": "below"},
+    {"id": "earth", "at": [482, 612], "label": "below"},
+    {"id": "orbit", "at": [572, 556], "label": "right", "satellite": true},
+    {"id": "moon", "at": [500, 500], "label": "above", "satellite": true},
+    {"id": "mars", "at": [646, 380], "label": "below"},
+    {"id": "phobos", "at": [574, 312], "label": "above", "satellite": true},
+    {"id": "belt", "at": [770, 596], "label": "below"},
+    {"id": "jupiter", "at": [938, 420], "label": "below"},
+    {"id": "saturn", "at": [1112, 650], "label": "below"},
+    {"id": "uranus", "at": [1196, 326], "label": "below"},
+    {"id": "neptune", "at": [1336, 516], "label": "below"}
+  ],
+  "belt": [[0, 0, 0], [22, -34, 1], [-20, -56, 2], [14, 30, 3], [-12, 46, 4], [26, 72, 1], [-4, -96, 3]],
+  "art": {
+    "sheet": [160, 101],
+    "at": {
+      "jupiter": [0, 0, 49, 49],
+      "saturn": [50, 0, 75, 41],
+      "jupiter-sp": [126, 0, 27, 27],
+      "uranus": [0, 50, 27, 27],
+      "neptune": [28, 50, 27, 27],
+      "flare-sp": [56, 50, 25, 27],
+      "saturn-sp": [82, 50, 47, 26],
+      "flare": [130, 50, 28, 24],
+      "earth": [0, 78, 23, 23],
+      "venus": [24, 78, 21, 21],
+      "mars": [46, 78, 19, 19],
+      "mercury": [66, 78, 13, 13],
+      "moon": [80, 78, 11, 11],
+      "phobos": [92, 78, 11, 9],
+      "ship": [104, 78, 7, 8],
+      "belt0": [112, 78, 8, 6],
+      "orbit": [121, 78, 11, 5],
+      "belt2": [133, 78, 6, 5],
+      "belt1": [140, 78, 5, 4],
+      "belt3": [146, 78, 4, 3],
+      "belt4": [151, 78, 3, 3]
+    },
+    "flare": {"flare": [34, -58], "flare-sp": [22, 41]},
+    "frames": {"mercury": 48, "venus": 66, "earth": 72, "moon": 36, "mars": 60, "jupiter": 144, "jupiter-sp": 84, "uranus": 84, "neptune": 84, "saturn": 84, "saturn-sp": 54}
+  }
+}
