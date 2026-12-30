@@ -26,7 +26,7 @@ build_full_live.py — 完整 Live 的素材 → src/data/full_live.json
                                  留席 (湊不齊的歌用錄音室版當底) 的接法和切點 (scripts/experiments/partial_live)
                                  切點裡「最後一句唱完的時間」也會放進 full_live.json (→ shorts[].vt), 見 partial_tail()
 寫:
-  src/data/partial_live.json     { songs: { id: { ref, at, wait, no, vocals, tl } } }: 上面兩個併成一份, 欄位說明見 src/lib/partialLive.ts
+  src/data/partial_live.json     { songs: { id: { ref, at, rate, wait, no, vocals, tl } } }: 上面兩個併成一份, 欄位說明見 src/lib/partialLive.ts
   src/data/full_live.json        { songs: [{ id, title, lines, L, shorts, skip, tl, lv, keep }] }
     L       每句大概多長 (秒): 只用 live 量 (同一支 short 相鄰兩句的時間差取中位數),
             錄音室版速度不同不拿來算; 量不到的句子用整首的中位數
@@ -103,7 +103,7 @@ def build_partial():
     vocals = json.loads(PARTIAL_VOCALS.read_text(encoding="utf-8")) if PARTIAL_VOCALS.exists() else {}
     out = {}
     for sid, s in sorted(json.loads(PARTIAL_TL.read_text(encoding="utf-8"))["songs"].items()):
-        x = {k: s[k] for k in ("ref", "at", "wait", "no") if s.get(k)}
+        x = {k: s[k] for k in ("ref", "at", "rate", "wait", "no") if s.get(k)}
         cut = {v: {k: c[k] for k in ("on", "tail") if c.get(k)} for v, c in vocals.get(sid, {}).items()}
         if cut:
             x["vocals"] = cut

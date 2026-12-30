@@ -258,6 +258,7 @@ class Song:
                 if ta > hi: hole += max(0.0, ta - hi); ta = hi                    # 影片不夠長: 後一段早一點進來
                 if hole: back = min(hole, tb); tb -= back; hole -= back
                 if tb < 0: ext = min(-tb, hi - ta); ta += max(0.0, ext); hole += max(0.0, -tb - ext); tb = 0.0
+            tb = AL.SONGS[self.sid].get('in', {}).get(str(i + 1), tb)                 # 量不準的接點: 後一段從第幾秒進來, 直接寫在 songs.json
             E[i]['t1'], E[i + 1]['t0'] = ta, tb
             oa = A.offset(la) if la is not None else None; ob = B.onset(lb) if lb is not None else None; f1 = lambda x: round(float(x), 2)
             r = {'i': i + 1, 'tau': f1(tau), 'A': ia, 'B': ib, 'after': la, 'before': lb, 'hole': round(float(hole), 3), 'same': (A.v, B.v) in self.same,
@@ -271,9 +272,10 @@ class Song:
             rep.append(r)
         # 音量: 跟錄音室版同一段音樂比
         lv = np.array([0.0 if e['src'].studio else (LD.loud(e['src'].v, e['t0'], e['t1']) + LD.norm(e['src'].v)) - (LD.loud(self.ref, max(0.0, float(e['src'].S(e['t0']))), float(e['src'].S(e['t1']))) + LD.norm(self.ref)) for e in E])
-        low = float(max(lv.min(), np.median(lv) - 3.0, lv.max() - G_MAX)); segs = []
+        low = float(max(lv.min(), np.median(lv) - 3.0, lv.max() - G_MAX)); segs = []; rate = AL.SONGS[self.sid].get('rate', 1.0)
         for i, e in enumerate(E):
-            X = e['src']; p0 = rep[i - 1]['xf'] / 2 if i and not rep[i - 1]['hole'] >= 0.05 else 0.0; p1 = rep[i]['xf'] / 2 if i < len(E) - 1 and not rep[i]['hole'] >= 0.05 else 0.0
+            X = e['src']; r = rate if X.studio else 1.0                              # 重疊是實際聽到的秒數, 換算成影片的秒數
+            p0 = rep[i - 1]['xf'] / 2 * r if i and not rep[i - 1]['hole'] >= 0.05 else 0.0; p1 = rep[i]['xf'] / 2 * r if i < len(E) - 1 and not rep[i]['hole'] >= 0.05 else 0.0
             g = {'v': X.v, 's': round(max(0.0, float(e['t0']) - p0), 2), 'e': round(float(e['t1']) + p1, 2)}
             if 'b' in e: g['b'] = [e['b'], e['b']]; g['c'] = [round(float(X.onset(l)), 2) for l in range(e['from'], e['to'] + 1)]
             else: g['f'] = e['f']
@@ -281,7 +283,7 @@ class Song:
             gain = round(min(0.0, low - float(lv[i])), 1)
             if gain <= -0.5: g['g'] = gain
             segs.append(g)
-        base = [[X.v, a, b] for X, a, b in P]; total = sum(g['e'] - g['s'] - g.get('x', 0) + g.get('p', 0) for g in segs); live = sum(g['e'] - g['s'] for g, e in zip(segs, E) if not e['src'].studio)
+        base = [[X.v, a, b] for X, a, b in P]; total = sum((g['e'] - g['s']) / (rate if g['v'] == self.ref else 1.0) - g.get('x', 0) + g.get('p', 0) for g in segs); live = sum(g['e'] - g['s'] for g, e in zip(segs, E) if not e['src'].studio)
         lit = [False] * self.n
         for X, a, b in P:
             for l in range(a, b + 1): lit[l] = not X.studio
@@ -318,5 +320,5 @@ if __name__ == '__main__':
         with lock():
             tl = J(TL, {'songs': {}}); voc = J(VOC, {}); t = tl['songs'][sid]; used = {b[0] for b in q['base']}
             t['base'], t['segs'] = q['base'], q['segs']; t['known'] = sorted(x['v'] for x in fl[sid]['shorts'] if x['live'])
-            t.pop('hold', None); t.update({'hold': True} if AL.SONGS[sid].get('hold') else {})
+            t.pop('hold', None); t.pop('rate', None); t.update({k: AL.SONGS[sid][k] for k in ('hold', 'rate') if AL.SONGS[sid].get(k)})
             voc[sid] = {v: M['cut'][v] for v in sorted(used & set(M['cut']))}; save(VOC, voc); save_tl(tl); rebuild()

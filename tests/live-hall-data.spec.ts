@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { basePlan, KIND, summary, type FLSong } from '../src/lib/fullLive';
-import { liveLines, partialSongs, planOf, playable, usable, type PLExtra, type PLSong } from '../src/lib/partialLive';
+import { liveLines, partialSongs, planOf, playable, segDur, usable, type PLExtra, type PLSong } from '../src/lib/partialLive';
 import { hallRows, needText, type HallRow, type Seat } from '../src/lib/liveHall';
 
 // 座位表 (src/lib/liveHall.ts): 一首歌一排, 一句一個座位, 分成完整 Live 和留席兩邊。
@@ -73,7 +73,7 @@ test('連結: 完整 Live 和能播的留席連到播放頁, 其他連到歌詞�
     expect(r.need > 0, id).toBe(!r.complete && r.seats.includes('none'));
     if (r.playable) expect([r.segs, Math.round(r.duration)], id).toEqual([
       planOf(r.song).filter(g => !g.gap && !g.fill).length,
-      Math.round(planOf(r.song).reduce((a, g) => a + (g.gap ? g.len : g.end - g.start - (g.xf ?? 0) + (g.pause ?? 0)), 0))]);
+      Math.round(planOf(r.song).reduce((a, g) => a + (g.gap ? g.len : segDur(g) - (g.xf ?? 0) + (g.pause ?? 0)), 0))]);
   }
 });
 

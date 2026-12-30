@@ -26,14 +26,14 @@ const DIM = [34, 36, 50], LIT = [104, 110, 134];            // 還沒顯影的�
 
 /** 能播的留席, 每首列出它的段落。v / start = 哪支影片、從第幾秒; studio = 錄音室版唱的, pic = 那一格用的畫面; sec = 唱幾秒 */
 export async function partialSongs() {
-  const [{ hallRows }, { planOf }] = await Promise.all([import('../src/lib/liveHall.ts'), import('../src/lib/partialLive.ts')]);
+  const [{ hallRows }, { planOf, segDur }] = await Promise.all([import('../src/lib/liveHall.ts'), import('../src/lib/partialLive.ts')]);
   const faint = JSON.parse(readFileSync(FAINT, 'utf-8'));
   return hallRows().partial.filter(r => r.playable).map(({ song }) => {
     let k = 0;
     return {
       id: song.id, title: song.title,
       segs: planOf(song).filter(g => !g.gap && g.to >= g.from).map(g => ({
-        v: g.v, start: g.start, end: g.end, live: g.live, sec: +(g.end - g.start).toFixed(1),
+        v: g.v, start: g.start, end: g.end, live: g.live, sec: +segDur(g).toFixed(1),
         ...(g.studio ? { studio: true, pic: faint[song.id]?.[k++] ?? null } : { studio: false }),
       })),
     };
