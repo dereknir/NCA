@@ -162,20 +162,20 @@
         g.fillRect(p.x, p.y, 1, 1);
       }
     };
-    // 落在字上的星星不畫: 跟字一樣亮, 疊上去像多出來的標點 (「1,025」的 0 上多一點)。
+    // 落在字上的星星不畫: 跟字一樣亮, 疊上去像多出來的標點 (「1,025」的 0 上多一點)。緊跟在一行字左右的也不畫: 標題後面多一顆, 讀起來像句點。
     // 量標題區裡每一段字、每顆按鈕實際佔的範圍 (多留一格), 換算成畫布的格子; 字型到了、標題區大小變了再量一次
     const hero = bg.parentElement;
     const mask = () => {
       const b = bg.getBoundingClientRect();
       if (!b.width || !b.height) return;
       const sx = W / b.width, sy = H / b.height, boxes = [], rg = document.createRange();
-      const add = q => { if (q.width && q.height) boxes.push([(q.left - b.left) * sx - 1, (q.top - b.top) * sy - 1, (q.right - b.left) * sx + 1, (q.bottom - b.top) * sy + 1]); };
+      const add = (q, side = 0) => { if (q.width && q.height) boxes.push([(q.left - side - b.left) * sx - 1, (q.top - b.top) * sy - 1, (q.right + side - b.left) * sx + 1, (q.bottom - b.top) * sy + 1]); };
       const inner = hero.querySelector('.sh-hero-inner') || hero;
       const tw = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
       for (let n; (n = tw.nextNode());) {
         if (!n.nodeValue.trim()) continue;
         rg.selectNodeContents(n);
-        for (const q of rg.getClientRects()) add(q);
+        for (const q of rg.getClientRects()) add(q, 28);
       }
       inner.querySelectorAll('.sh-btn, .sh-chip, .sh-tag, .sh-cover, button, input, select, img').forEach(el => add(el.getBoundingClientRect()));
       // 左上的窗和「西窗」、右上的圖示周圍也不放。它們釘在畫面上 (往下捲還會收上去), 用排版的位置算: 捲到最上面的時候會在哪裡
