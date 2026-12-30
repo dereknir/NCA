@@ -550,7 +550,7 @@
      頁首那排字平常收著, 游標移到最上面、鍵盤走到、往上捲、宇宙選單打開才出現 (<html> 的 hd-on)。
      內容會從角落底下經過的頁, 往下捲角落也收起來, 往上捲一點就回來 (hd-away); 不會經過的一直放著 (hd-stay) */
   // 不算內容的: 外殼、地面、停在頁首底下跟著一起動的那幾條
-  const NOT_CONTENT = '.sh-corner,.sh-hd,.sh-hero-bg,.sh-cli,.sh-skip,.gd-scene,.gd-front,.gd-spot,.lid,.toc-btn,.wv-stick,#gd-hand,dialog,script,style,noscript';
+  const NOT_CONTENT = '.sh-corner,.sh-hd,.sh-hero-bg,.sh-cli,.sh-skip,.gd-scene,.gd-front,.gd-spot,.lid,.toc-btn,.wv-stick,#gd-hand,.astro-route-announcer,dialog,script,style,noscript';
   const SOLID = 'a,button,input,select,textarea,summary,img,video,iframe,canvas,svg,[role=button]';
   // 這一頁在這個寬度, 看得到的字、圖、按鈕、有框或有底的塊有沒有伸進兩個角落那兩欄。整條滿版的底不算
   function under(home, uni) {
@@ -583,7 +583,7 @@
     if (!box || !hd || box.dataset.wired) return;
     box.dataset.wired = '1';
     const signal = fresh('roll'), quiet = { passive: true, signal }, root = document.documentElement, [home, uni] = box.children;
-    let over = false, up = false, stay = false, y0 = scrollY, t, mt;
+    let over = false, up = false, stay = null, y0 = scrollY, t, mt;
     // 角落收起來的時候鍵盤走到角落 (或「目錄」): 整排先出來
     const byKey = () => root.classList.contains('hd-away') && !!document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
     const show = () => over || up || byKey() || hd.contains(document.activeElement) || root.classList.contains('universe-on');
@@ -612,7 +612,7 @@
     const later = () => { clearTimeout(mt); mt = setTimeout(measure, 160); };
     function measure() {
       if (root.matches('.gd-carry, .gd-show, .gd-fly, .gd-leave, .universe-on')) return later();   // 地面還在動, 停了再量
-      const now = !under(home, uni);
+      const now = !under(home, uni);   // stay 一開始是 null: 第一次量完一定往下走, 停在頁面中間打開的才會收
       if (now === stay) return;
       stay = now; root.classList.toggle('hd-stay', stay);
       if (stay) return roll();
@@ -621,7 +621,7 @@
     }
     addEventListener('resize', later, { signal });
     addEventListener('load', later, { signal });
-    addEventListener('pageshow', e => { if (e.persisted) roll(); }, { signal });
+    addEventListener('pageshow', e => { if (e.persisted) { roll(); set(0); } }, { signal });
     const ro = new ResizeObserver(later);
     ro.observe(document.body);
     signal.addEventListener('abort', () => { ro.disconnect(); clearTimeout(mt); clearTimeout(t); });

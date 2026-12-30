@@ -428,6 +428,60 @@ test('內容碰不到角落的頁, 捲到哪都在', async ({ page, isMobile }) 
   await expect(html(page)).not.toHaveClass(/hd-away/);
   expect(await shellTop(page)).toBe(0);
 });
+test('捲到中間去別頁再按上一頁: 角落照樣收著, 不壓在字上; 寬的畫面照樣一直放著', async ({ page, isMobile }) => {
+  await page.goto('/translations/');
+  if (!isMobile) await expect(html(page)).toHaveClass(/hd-stay/);
+  await page.evaluate(() => { (window as any).__same = 0; document.addEventListener('astro:page-load', () => (window as any).__same++); scrollTo({ top: 1200, behavior: 'instant' }); });
+  if (isMobile) await expect.poll(() => shellTop(page)).toBe(-56);
+  await expect.poll(() => page.evaluate(() => history.state?.scrollY)).toBe(1200);   // 捲到哪記下來了, 按上一頁才回得到這裡
+  const link = page.locator('main a[href^="/translations/"]').filter({ visible: true });
+  await link.evaluateAll(els => (els.find(e => { const r = e.getBoundingClientRect(); return r.top > 300 && r.bottom < innerHeight; }) as HTMLElement).click());   // 直接按, 不讓測試工具先捲到別的地方
+  await expect.poll(() => page.evaluate(() => (window as any).__same), '這兩頁之間不重新載入').toBe(1);
+  await expect(html(page)).not.toHaveAttribute('data-astro-transition');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack({ waitUntil: 'commit' });
+  await expect.poll(() => page.evaluate(() => (window as any).__same)).toBe(2);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1100);
+  await expect(html(page)).toHaveClass(isMobile ? /hd-away/ : /hd-stay/);
+  await expect.poll(() => shellTop(page)).toBe(isMobile ? -56 : 0);
+});
+test('瀏覽器把整頁留著的時候, 從選單去別頁再按上一頁: 頁首收回去', async ({ playwright, baseURL, isMobile }) => {
+  test.skip(isMobile, '手機沒有頁首那一排');
+  // 只有完整的 Chromium 會把整頁留著, 平常測試用的那種 (headless shell) 不會
+  const b = await playwright.chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+  try {
+    const page = await b.newPage({ baseURL, viewport: { width: 1000, height: 800 } });   // 角落會收起來的寬度
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
+    await page.addInitScript(() => addEventListener('pageshow', e => { (window as any).__kept = e.persisted; }));
+    await page.goto('/setlists/');
+    await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+    await expect(html(page)).toHaveClass(/hd-away/);
+    await page.mouse.move(700, 500);
+    await page.keyboard.press('o');
+    await expect(page.locator('#universe')).toHaveClass(/\bon\b/);
+    await expect(html(page)).toHaveClass(/hd-on/);
+    await page.locator('.uv-at[data-id=venus] .uv-hit').click();
+    await page.waitForURL('**/live/full/');
+    await page.goBack({ waitUntil: 'commit' });
+    await expect.poll(() => page.evaluate(() => location.pathname + (window as any).__kept), '整頁留著').toBe('/setlists/true');
+    await expect(page.locator('#universe')).not.toHaveClass(/\bon\b/);
+    await expect(html(page)).not.toHaveClass(/hd-on/);
+  } finally { await b.close(); }
+});
+test('選了星球一直換不過去: 選單自己收掉, 地上的船降回來, 頁首也收回去', async ({ page }) => {
+  await page.addInitScript(() => { const real = setTimeout; (window as any).setTimeout = (f: TimerHandler, ms?: number, ...a: unknown[]) => real(f, ms === 20000 ? 3000 : ms, ...a); });   // 不真的等 20 秒
+  await page.goto('/extras/');
+  await page.evaluate(() => document.querySelectorAll('script[type=speculationrules]').forEach(e => e.remove()));   // 先抓好的頁攔不到
+  await page.route(u => u.pathname === '/live/', () => {});   // 不回
+  await openMenu(page);
+  await Promise.all([page.waitForRequest(r => r.isNavigationRequest()), page.locator('.uv-at[data-id=mars] .uv-hit').click()]);
+  await (await page.context().newCDPSession(page)).send('Page.stopLoading');   // 還在等下一頁的時候讀不到這一頁
+  await expect(html(page)).toHaveClass(/universe-on/);
+  await expect(page.locator('#universe')).not.toHaveClass(/\bon\b/);
+  await expect(page.locator('.gd-ship')).not.toHaveClass(/gd-off|gd-burn/);
+  await expect(page.locator('.gd-hull')).toHaveCSS('visibility', 'visible');
+  await expect(html(page)).not.toHaveClass(/hd-on|universe-on/);
+});
 test('手機的歌曲頁: 「目錄」排在宇宙左邊, 跟著角落一起收', async ({ page, isMobile }) => {
   test.skip(!isMobile, '電腦的目錄在左邊');
   await page.goto('/translations/nishina-1999/');
