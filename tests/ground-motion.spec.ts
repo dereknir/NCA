@@ -402,6 +402,18 @@ test('滑鼠點過角落不留焦點, 之後按鍵盤沒有框; 鍵盤走到才�
   expect(await line()).not.toBe('none');
 });
 
+test('高對比模式: 鍵盤走到地上的船, 看得到外框', async ({ page, isMobile }) => {
+  test.skip(isMobile, '看鍵盤');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/extras/');
+  const ship = page.locator('.gd-go');
+  await page.locator('.sh-corner-uni').focus();
+  for (let i = 0; i < 40 && !await ship.evaluate(e => e === document.activeElement); i++) await page.keyboard.press('Tab');
+  await expect(ship).toBeFocused();
+  await expect(ship).toHaveCSS('outline-style', 'solid');
+  expect(await ship.evaluate(e => getComputedStyle(e).outlineColor), '強制顏色下是系統色').not.toMatch(/, 0\)$/);
+});
+
 /* ---------- 左上的窗 ---------- */
 test('點窗回房間: 這次還沒推過窗的停在屋子外面, 推開以後再點就直接在房間裡', async ({ page, isMobile }) => {
   await page.goto('/kwic/');

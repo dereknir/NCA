@@ -42,8 +42,9 @@ html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼
 .gd-hero .gd-prop { left: calc((320 + var(--x)) * var(--gd-c)); bottom: calc((16 + var(--y)) * var(--gd-c)); width: calc(var(--w) * var(--gd-c)); height: calc(var(--h) * var(--gd-c)); }
 .gd-hull { inset: 0; background-image: url(/img/ground/ship.webp); }
 .gd-ship.gd-small .gd-hull { background-image: url(/img/ground/ship-far.webp); }   /* 停在遠處的船: 小一號的圖 */
-.gd-spot { position: absolute; z-index: 1; display: block; outline: none; -webkit-tap-highlight-color: transparent; }
-.gd-spot:focus-visible { box-shadow: 0 0 0 2px var(--sh-gold); }
+.gd-spot { position: absolute; z-index: 1; display: block; -webkit-tap-highlight-color: transparent; }
+.gd-spot:not(:focus-visible) { outline: none; }
+.gd-spot:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 2px var(--sh-gold); }   /* 高對比模式沒有陰影, 看外框 */
 .gd-digits { left: calc(2 * var(--gd-c)); top: calc(5 * var(--gd-c)); width: calc(50 * var(--gd-c)); height: calc(16 * var(--gd-c)); }   /* 鬧鐘的面板 */
 
 /* ---------- 火星: 演出頁的雷達架在桅杆上, 說明是桿子上的牌子 ---------- */
