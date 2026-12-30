@@ -1,0 +1,217 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync, readdirSync } from 'node:fs';
+import { groundOf, groundParts, headHTML, rootAttrs } from '../src/lib/ground.mjs';
+import { putGround } from '../src/integrations/static-ground.mjs';
+
+// 每一頁站在一顆星球上: 地面在 HTML 裡就有, 停著船; 從房間點東西來的換成那樣東西 (src/data/ground.json)。
+// 停好的樣子在這裡擋; 房間怎麼把目的地交過來 (sessionStorage 的 gd-via) 這裡直接填。
+const ground = JSON.parse(readFileSync('src/data/ground.json', 'utf8')) as { pages: Record<string, { world: string; thing?: { id: string } }>; things: Record<string, { name: string }> };
+const REAL: Record<string, string> = { '/translations/tags/*': '/translations/tags/city', '/live/full/*': '/live/full/nishina-1999' };
+const PAGES = Object.entries(ground.pages).map(([key, p]) => ({ path: `${REAL[key] ?? key}/`, world: p.world, thing: p.thing?.id }));
+const STAND = PAGES.filter(p => p.world !== 'hall');
+const STATIC = ['/lyric-universe/', '/kwic/', '/star-map/', '/live/timeline/', '/live/concerts/', '/live/footprint/', '/gacha/'];
+
+const fromRoom = (page: Page, path: string) => page.addInitScript(p => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; sessionStorage.setItem('gd-via', p); } }, path);
+/** 抓了哪些地面的圖 (不含每一頁都有的兩個角落) */
+function groundImages(page: Page) {
+  const got: string[] = [], failed: string[] = [];
+  page.on('response', r => {
+    const name = r.url().split('/img/ground/')[1];
+    if (!name || name.startsWith('corner-')) return;
+    got.push(name);
+    if (r.status() >= 400) failed.push(name);
+  });
+  return { got, failed };
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
+});
+
+for (const { path, thing } of STAND) {
+  test(`${path} 直接打開: 停著船, 點下去是宇宙, 只抓船用到的圖`, async ({ page }) => {
+    const img = groundImages(page);
+    await page.goto(path);
+    const go = page.locator('.gd-go');
+    await expect(go).toBeVisible();
+    await expect(go).toHaveAttribute('href', '/galaxy/');
+    await expect(page.locator('.gd-hull')).toBeVisible();
+    await expect(page.locator('.gd-land')).toBeVisible();
+    await expect(page.locator('.gd-if-room').filter({ visible: true })).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
+    expect(img.failed).toEqual([]);
+    expect(img.got.some(n => /^ship/.test(n)), `沒抓到船: ${img.got}`).toBe(true);
+    expect(img.got.filter(n => n.startsWith('things/') || (n.includes('shade-') && !n.includes('shade-ship'))), '沒站著的東西不用抓').toEqual([]);
+  });
+
+  if (thing) test(`${path} 從房間來: 站著帶來的東西, 點下去回房間, 不抓船的圖`, async ({ page }) => {
+    const img = groundImages(page);
+    await fromRoom(page, path);
+    await page.goto(path);
+    const spot = page.locator('.gd-thing');
+    await expect(spot).toBeVisible();
+    await expect(spot).toHaveAttribute('href', '/');
+    await expect(spot).toHaveAccessibleName(`${ground.things[thing].name}：放回房間`);
+    await expect(page.locator('.gd-if-ship').filter({ visible: true })).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
+    expect(img.failed).toEqual([]);
+    expect(img.got.some(n => n.startsWith('things/'))).toBe(true);
+    expect(img.got.filter(n => /ship/.test(n))).toEqual([]);
+  });
+}
+
+test('重新整理還是同一種; 從別頁點過來的是船, 按上一頁回來又是帶來的東西', async ({ page }) => {
+  await fromRoom(page, '/extras/');
+  await page.goto('/extras/');
+  await expect(page.locator('html')).toHaveClass(/gd-by-room/);
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/gd-by-room/);
+  await page.goto('/setlists/');
+  await expect(page.locator('html')).not.toHaveClass(/gd-by-room/);
+  await page.goBack();
+  await expect(page.locator('html')).toHaveClass(/gd-by-room/);
+  await page.goto('/extras/?again');
+  await expect(page.locator('html')).not.toHaveClass(/gd-by-room/);
+});
+
+test('播放頁: 從房間帶來的海報靠在舞台前緣; 直接打開的、手機畫面用的那種 (?embed=1) 沒有', async ({ page, isMobile }) => {
+  const path = '/live/full/nishina-1999/', poster = page.locator('.gd-thing');
+  await page.goto(path);
+  await expect(poster).toBeHidden();
+  await page.evaluate(p => sessionStorage.setItem('gd-via', p), path);
+  await page.goto(`${path}?room`);
+  await expect(poster).toBeVisible();
+  await expect(poster).toHaveAccessibleName('海報：放回房間');
+  if (!isMobile) {   // 腳在舞台前緣的線上: 觀眾席再往上 48px
+    const [b, seats] = [await poster.boundingBox(), await page.locator('.hl-seats').boundingBox()];
+    expect(Math.abs(b!.y + b!.height - (seats!.y - 48))).toBeLessThanOrEqual(1);
+  }
+  await page.evaluate(p => sessionStorage.setItem('gd-via', p), path);
+  await page.goto(`${path}?embed=1`);
+  await expect(poster).toBeHidden();
+  await expect(page.locator('.sh-corner')).toBeHidden();
+});
+
+test('年表頁的鬧鐘: 數字是現在的時間, 會走; 停著船的時候不載那支程式', async ({ page }) => {
+  let asked = 0;
+  page.on('request', r => { if (r.url().endsWith('/js/clock.js')) asked++; });
+  await page.goto('/live/timeline/');
+  await page.waitForLoadState('networkidle');
+  expect(asked).toBe(0);
+  await page.evaluate(() => sessionStorage.setItem('gd-via', '/live/timeline/'));
+  await page.goto('/live/timeline/?room');
+  const lit = () => page.locator('.gd-digits').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, 50, 16).data.join().length);
+  const inked = () => page.locator('.gd-digits').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, 50, 16).data.some(v => v > 0));
+  await expect.poll(inked).toBe(true);
+  const first = await lit();
+  await expect.poll(lit, { timeout: 4000 }).not.toBe(first);   // 冒號一秒亮、一秒暗
+});
+
+test.describe('沒有 JS', () => {
+  test.use({ javaScriptEnabled: false });
+  for (const { path } of STAND) test(`${path} 地面和船都看得到, 整艘在畫面裡`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('.gd-land')).toBeVisible();
+    const box = (await page.locator('.gd-hull').boundingBox())!, w = page.viewportSize()!.width;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(w);
+  });
+});
+
+/* ---------- 兩個角落 ---------- */
+test('兩個角落: 每一頁都在左上和右上, 不疊到頁首的東西; 房間和銀河沒有', async ({ page }) => {
+  for (const path of [...PAGES.map(p => p.path), '/translations/nishina-1999/', '/404.html']) {
+    await page.goto(path);
+    const home = page.locator('.sh-corner-home'), uni = page.locator('.sh-corner-uni');
+    await expect(home, path).toBeVisible();
+    await expect(home, path).toHaveAccessibleName('西窗：房間');
+    await expect(home, path).toHaveAttribute('href', '/');
+    await expect(uni, path).toHaveAccessibleName('宇宙');
+    await expect(uni, path).toHaveAttribute('href', '/galaxy/');
+    await expect(page.locator('.sh-hd .sh-grp').first(), path).toBeAttached();   // 靜態頁的頁首等資料到才補
+    const hit = await page.evaluate(() => {
+      const r = (e: Element) => e.getBoundingClientRect(), W = document.documentElement.clientWidth;
+      const [h, u] = ['.sh-corner-home', '.sh-corner-uni'].map(q => r(document.querySelector(q)!));
+      const bad = [...document.querySelectorAll('.sh-hd :is(.sh-logo, .sh-burger, .sh-grp > button)')].map(r).filter(b => b.width && (b.left < h.right || b.right > u.left));
+      return { left: h.left, right: W - u.right, top: [h.top, u.top], tall: Math.min(h.height, u.height), bad: bad.length };
+    });
+    expect(hit, path).toEqual({ left: 0, right: 0, top: [0, 0], tall: 56, bad: 0 });
+  }
+  for (const path of ['/', '/galaxy/']) {
+    await page.goto(path);
+    await expect(page.locator('.sh-corner'), path).toHaveCount(0);
+  }
+});
+
+/* ---------- 版面自己量的兩頁 ---------- */
+test('星圖: 船 (和帶來的窗) 不蓋住任何一顆星和星座的名字', async ({ page, isMobile }) => {
+  test.slow();
+  const sizes = isMobile ? [[390, 844], [360, 740], [844, 390]] : [[1440, 900], [1024, 768], [1920, 1080]];
+  for (const room of [false, true]) for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/star-map/');
+    if (room) { await page.evaluate(() => sessionStorage.setItem('gd-via', '/star-map/')); await page.goto('/star-map/?room'); }
+    await expect(page.locator('html')).not.toHaveClass(/gd-wait/);
+    const covered = await page.evaluate(() => {
+      const b = document.querySelector(document.documentElement.classList.contains('gd-by-room') ? '.gd-thing' : '.gd-go')!.getBoundingClientRect();
+      return [...document.querySelectorAll('#sky circle[aria-label], #sky text.cl')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect())
+        .filter(r => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom).length;
+    });
+    expect(covered, `${width}×${height} ${room ? '窗' : '船'}`).toBe(0);
+  }
+});
+
+test('星圖: 圖表元件沒載到, 地面照樣看得到', async ({ page }) => {
+  await page.route('**/js/d3-star-map.min.js', route => route.abort());
+  await page.goto('/star-map/');
+  await expect(page.locator('#side')).toContainText('載入失敗');
+  await expect(page.locator('html')).not.toHaveClass(/gd-wait/);
+});
+
+test('扭蛋: 木星不碰到兩個角落, 兩張只抓一張; 船的腳踩在地面圖的同一列', async ({ page }) => {
+  const img = groundImages(page);
+  await page.goto('/gacha/');
+  await expect(page.locator('html')).not.toHaveClass(/gd-measure/);
+  await page.waitForLoadState('networkidle');
+  expect(img.got.filter(n => /jupiter/.test(n))).toHaveLength(1);
+  const gap = await page.evaluate(() => {
+    const j = document.querySelector('.gd-sky')!.getBoundingClientRect(), r = j.width / 2, x = j.left + r, y = j.top + r;
+    return Math.min(...[...document.querySelectorAll('.sh-corner > a')].map(a => { const b = a.getBoundingClientRect(); return Math.hypot(Math.max(b.left, Math.min(x, b.right)) - x, Math.max(b.top, Math.min(y, b.bottom)) - y) - r; }));
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+});
+
+/* ---------- 資料、圖、靜態頁 ---------- */
+test('靜態子站放進去的跟一般頁面同一支程式印的一樣', async ({ request, isMobile }) => {
+  test.skip(isMobile, '只看 HTML, 跑一次就好');
+  const corners = (await (await request.get('/about/')).text()).match(/<nav class="sh-corner"[\s\S]*?<\/nav>/)![0];
+  for (const path of STATIC) {
+    const html = await (await request.get(path)).text(), g = groundOf(ground, path);
+    expect(html, path).toContain(headHTML(g));
+    expect(html, path).toContain(corners);
+    expect(html, path).not.toContain('<!-- ground:');
+    for (const v of Object.values(rootAttrs(g)).filter(Boolean)) expect(html.match(/<html[^>]*>/)![0], path).toContain(`"${v}"`);
+    for (const piece of Object.values(groundParts(g))) expect(html, path).toContain(piece);
+  }
+});
+
+test('靜態頁少了放地面的位置, 建置會停下來', async ({ isMobile }) => {
+  test.skip(isMobile, '不開頁面, 跑一次就好');
+  const page = '<!DOCTYPE html><html lang="zh-Hant"><head></head><body><header class="sh-hd" data-sh-header></header><!-- ground:scene --><!-- ground:spot --></body></html>';
+  const put = (html: string, at = '/kwic/') => () => putGround(html, { page: at, ground, corners: '<nav></nav>' });
+  expect(put(page)()).toContain('gd-land');
+  expect(put(page.replace('<!-- ground:spot -->', ''))).toThrow(/ground:spot/);
+  expect(put(page.replace('<header class="sh-hd" data-sh-header></header>', ''))).toThrow(/sh-hd/);
+  expect(put(`${page}<!-- ground:front -->`)).toThrow(/ground:front/);
+  expect(put(page, '/nowhere/')).toThrow(/沒有這一頁/);
+});
+
+test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', async ({ isMobile }) => {
+  test.skip(isMobile, '不開頁面, 跑一次就好');
+  const files = (readdirSync('public/img/ground', { recursive: true }) as string[]).filter(f => f.endsWith('.webp')).map(f => f.replaceAll('\\', '/'));
+  const source = ['public/css/ground.css', 'public/css/site-shell.css', 'public/gacha/index.html'].map(f => readFileSync(f, 'utf8')).join('')
+    + PAGES.map(p => Object.values(groundParts(groundOf(ground, p.path))).join('')).join('');
+  const used = new Set([...source.matchAll(/\/img\/ground\/([\w/-]+\.webp)/g)].map(m => m[1]));
+  expect(files.filter(f => !used.has(f)), '沒有人用的圖').toEqual([]);
+  expect([...used].filter(f => !files.includes(f)), '缺圖').toEqual([]);
+});

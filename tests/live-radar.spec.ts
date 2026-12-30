@@ -10,7 +10,7 @@ import { test, expect, type Page } from '@playwright/test';
 //       觸控點一下小雷達 → 展開成大雷達, 在裡面兩指縮放; 小雷達本身不擋手勢。
 // 外部請求一律擋掉 (跟 smoke.spec.ts 一樣), 測試不吃網路; 會開新分頁的測試連新分頁一起擋。
 
-const HERO_SHARE_MAX = 0.62;
+const HERO_SHARE_MAX = 0.76;   // 標題下面還有雷達和火星的地面。390×844 量到: 下一場的名稱一行 71.2%、兩行 73.1%, 留到三行
 
 async function stubExternal(page: Page) {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) =>
@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('.lr-box')).toBeVisible();
 });
 
-test('手機: 雷達是標題下面的橫列, 標題區不超過第一屏 62%', async ({ page }, info) => {
+test('手機: 雷達是標題下面的橫列, 標題區不超過第一屏 76%', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', '只看手機版面');
   const b = await boxes(page);
 
@@ -92,8 +92,8 @@ test('桌機: 雷達還是在 hero 右側, 跟標題同一列', async ({ page },
   // 說明置中在雷達下方
   expect(b.caption.top).toBeGreaterThanOrEqual(b.box.bottom);
   expect(await page.locator('.lr figcaption').evaluate((e) => getComputedStyle(e).textAlign)).toBe('center');
-  // hero 高度沒有因為雷達變高 (原本 342px)
-  expect(b.hero.height).toBeLessThanOrEqual(360);
+  // 標題區的高度是火星的地面定的 (108 格 × 4px), 沒有因為雷達變高
+  expect(b.hero.height).toBe(432);
 });
 
 // ───────── 連結、縮放、展開 ─────────

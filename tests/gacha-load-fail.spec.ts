@@ -1352,7 +1352,7 @@ test('單欄 768×1024: 舞台再寬機台也只放大 3 倍, 面板不撐到視
   });
   expect([m.w, m.h]).toEqual([480, 444]);
   expect(m.stage.width).toBeGreaterThan(640 + 36);
-  expect(m.stage.height).toBeLessThan(560);
+  expect(m.stage.height).toBeLessThan(580);   // 機台 444 + 提示 + 次數列 (墊了底) + 面板的框和內距 = 568
   expect(m.bookTop).toBeGreaterThanOrEqual(m.stage.bottom);
 });
 
