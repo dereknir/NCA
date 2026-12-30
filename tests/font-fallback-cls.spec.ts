@@ -220,7 +220,8 @@ test('替身只在 WebKit 以外登記 (CSS 有 @supports 擋)', async ({ reques
   const css = (await (await request.get('/css/site-shell.css')).text()).replace(/\r\n/g, '\n');   // Windows 上 checkout 出來是 CRLF
   const start = css.indexOf(GUARD + ' {');
   expect(start, 'site-shell.css 找不到 WebKit 的 @supports').toBeGreaterThan(-1);
-  const end = css.indexOf('\n}\n/* 字型替身結束 */', start);
+  let depth = 0;   // 送出去的樣式沒有註解: 數大括號找到那一段的結尾
+  const end = start + [...css.slice(start)].findIndex((c) => (c === '{' && depth++, c === '}' && --depth === 0));
   expect(end).toBeGreaterThan(start);
   const fams = [...css.matchAll(/@font-face\s*\{\s*font-family:\s*'([^']+)'/g)].filter((m) => FB.test(m[1]));
   expect(fams.length).toBeGreaterThan(50);

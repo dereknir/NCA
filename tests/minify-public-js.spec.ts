@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { FILES, minifyScript } from '../src/integrations/minify-public-js.mjs';
+import { FILES, minifyScript, stripCss } from '../src/integrations/minify-public-js.mjs';
 
 // N127: public/js/ 的外殼 JS build 完在 dist/ 裡壓過 (src/integrations/minify-public-js.mjs)。
 // 原始檔註解照寫, 送出去的是壓過的; 壓失敗時保留原檔不擋 build。
@@ -19,6 +19,28 @@ for (const name of FILES) {
     expect(gzipSync(out).length, '壓完 gzip 後沒有小到 7 成以下').toBeLessThan(gzipSync(src).length * 0.7);
   });
 }
+
+test('dist/css/ 沒有註解; 拿掉以後瀏覽器讀到的規則跟原檔一條不差', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '跟寬度無關, 跑一次就好');
+  const names = (await readdir('public/css')).filter((f) => f.endsWith('.css'));
+  expect(names).toContain('site-shell.css');
+  for (const name of names) {
+    const [src, out] = await Promise.all([readFile(`public/css/${name}`, 'utf-8'), readFile(`dist/css/${name}`, 'utf-8')]);
+    expect(out, name).not.toContain('/*');
+    const [a, b] = await page.evaluate((both) => both.map((css) => {
+      const s = document.createElement('style'); s.textContent = css; document.head.append(s);
+      const rules = [...s.sheet!.cssRules].map((r) => r.cssText); s.remove(); return rules;
+    }), [src, stripCss(src)]);   // dist 那份還改過字型的部分 (page-fonts.mjs), 所以自己拿一次來比
+    expect(a.length, name).toBeGreaterThan(0);
+    // 自訂變數的值瀏覽器照原文留著, 換行後面的縮排不一樣是同一個值
+    const flat = (rules: string[]) => rules.map((r) => r.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' '));
+    expect(flat(b), name).toEqual(flat(a));
+  }
+});
+
+test('字串和 url() 裡面像註解的字不動', () => {
+  expect(stripCss('/* a */\n  .x::before { content: "/* 留著 */"; } /* b */\n\n.y { background: url(/a/*.png); }')).toBe('.x::before { content: "/* 留著 */"; }\n.y { background: url(/a/*.png); }');
+});
 
 test('一般 script 最外層的名字不被改 (window.N247i 之類照舊), 字串原樣保留', async () => {
   const out = await minifyScript('t.js', 'var keepMe = 1; window.N247i = { mount() { return "選單 MENU" } };');

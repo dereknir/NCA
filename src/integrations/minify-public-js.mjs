@@ -7,7 +7,9 @@
 // - 這幾支都是一般 <script> (不是 module), 最外層名字不會被改名 (window.N247i 之類照舊)
 // 用的是 Vite 自帶的壓縮器 (Astro 本來就裝了 Vite), 不多裝套件。Vite 之後改版拿掉這個 export 的話只是不壓, 不會擋 build。
 // 輸出語法鎖在 es2022, 不讓壓縮器自己換成比原始檔更新的寫法。
-import { readFile, writeFile } from 'node:fs/promises';
+// public/css/ 也一樣是手寫的, 註解佔了傳輸量將近三成: 只拿掉註解和行首的空白, 規則一個字都不改 (不合併、不改寫,
+// 給舊瀏覽器的備用寫法才不會被當成重複的刪掉)。
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -23,13 +25,18 @@ export async function minifyScript(name, src) {
   return out.code;
 }
 
+/** 拿掉註解和行首行尾的空白; 字串和 url() 裡面的不動 @param {string} src */
+export const stripCss = (src) => src
+  .replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|url\([^)"']*\))|\/\*[\s\S]*?\*\//g, (_, keep) => keep ?? '')
+  .split('\n').map((line) => line.trim()).filter(Boolean).join('\n');
+
 export default function minifyPublicJs() {
   return {
     name: 'minify-public-js',
     hooks: {
       'astro:build:done': async (/** @type {{ dir: URL, logger: any }} */ { dir, logger }) => {
         const root = fileURLToPath(dir);
-        const done = [];
+        const done = [], kb = (/** @type {string} */ s) => (gzipSync(s).length / 1024).toFixed(1);
         for (const name of FILES) {
           const file = join(root, 'js', name);
           let src;
@@ -37,13 +44,17 @@ export default function minifyPublicJs() {
           try {
             const code = await minifyScript(name, src);
             await writeFile(file, code);
-            const kb = (/** @type {string} */ s) => (gzipSync(s).length / 1024).toFixed(1);
             done.push(`${name} ${kb(src)} → ${kb(code)} KB`);
           } catch (e) {
             logger.warn(`${name} 壓縮失敗, 保留原檔: ${e instanceof Error ? e.message : e}`);
           }
         }
-        logger.info(`外殼 JS 壓縮 (gzip 後): ${done.join(', ') || '沒有檔案'}`);
+        for (const name of (await readdir(join(root, 'css')).catch(() => [])).filter((f) => f.endsWith('.css'))) {
+          const file = join(root, 'css', name), src = await readFile(file, 'utf-8'), css = stripCss(src);
+          await writeFile(file, css);
+          done.push(`${name} ${kb(src)} → ${kb(css)} KB`);
+        }
+        logger.info(`外殼的 JS 和 CSS 壓縮 (gzip 後): ${done.join(', ') || '沒有檔案'}`);
       },
     },
   };
