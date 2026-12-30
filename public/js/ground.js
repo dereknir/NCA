@@ -117,7 +117,7 @@
     spot.classList.add('gd-aloft');
     spot.animate([{ transform: `translate(${hand.rect[0] - r.left}px,${hand.rect[1] - r.top}px) scale(${hand.rect[2] / r.width})` }, { transform: 'none' }], move)
       .onfinish = () => { spot.classList.remove('gd-aloft'); near?.remove(); if (act) open(false, act.ms); };
-    near?.animate({ opacity: [1, 1, 0], offset: [0, .55, .8] }, { duration: T, easing: 'steps(12)' });
+    near?.animate({ opacity: [1, 1, 0, 0], offset: [0, .55, .8, 1] }, { duration: T, easing: 'steps(12)' });
     if (at.land) for (const e of risers()) e.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], move);
     at.sky?.animate([{ transform: `translateY(${34 * u}px)`, opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none', opacity: 1 }], move);
     for (const e of cuts()) e.animate([{ clipPath: 'inset(0px)' }, { clipPath: 'inset(0px)', offset: .6 }, { clipPath: getComputedStyle(e).clipPath }], { duration: T, fill: 'backwards' });
