@@ -277,11 +277,18 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
   html.hd-on .sh-corner ~ .sh-hd .sh-wrap { opacity: 1; transform: none; }
   html.universe-on .sh-corner ~ .sh-hd { background-color: transparent; border-color: transparent; }
   html.universe-on .sh-prog { visibility: hidden; }
-  html.universe-on .sh-corner-uni i::before { content: none; }   /* 選單打開時這裡換成叉 */
   .sh-corner { transition: transform .24s cubic-bezier(.2, .7, .3, 1); }
   html.hd-away:not(.hd-on) .sh-corner { transform: translateY(-100%); }
   @media (max-width: 860px) { .sh-corner ~ .sh-hd .sh-wrap { display: none; } }
 }
+/* 頁首的組名打開的是宇宙選單 (/js/universe.js): 底下的清單和箭頭只給沒有 JS 的時候, 選單載不到 (universe-off) 也會回來 */
+@media (scripting: enabled) {
+  html:not(.universe-off) .sh-hd .sh-menu, html:not(.universe-off) .sh-hd .sh-grp > button::after { display: none; }
+}
+html.universe-on .sh-corner-uni i::before { content: none; animation: none; }   /* 選單打開時換成叉 (universe.css) */
+/* 選單還在載: 游標換成等待, 小太陽系變暗 */
+html.universe-wait * { cursor: progress; }
+html.universe-wait .sh-corner-uni i { opacity: .5; }
 /* 停在頁首底下的 (年表的篩選、歌曲頁的熱度、手機的「目錄」) 跟著角落一起收、一起讓開, 寫在各自的地方 */
 /* 頁首讓出來的那一條給天空: 背景從畫面最上面開始 */
 .sh-corner ~ .sh-hero { overflow-x: clip; overflow-y: visible; }
@@ -296,10 +303,10 @@ html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) .sh-hero-bg { background
 #gd-hand .dark { inset: 0; background: #0a0b14; }
 #gd-hand .held { display: block; max-width: none; transform-origin: 0 0; image-rendering: pixelated; }
 html.gd-leave :is(.sh-hd, .sh-corner, .sh-hero-text, .sh-hero--line, main:not(#app, #star-main), #star-main > :not([class*="gd-"]), #bookPanel, #status, #hint, footer, .sh-cli) { opacity: 0; transition: opacity .14s steps(3); pointer-events: none; }
-html.universe-on :is(#app, main:not(#star-main), #star-main > :not([class*="gd-"]), .sh-hero-text) { opacity: 0; transition: opacity .18s; }
+html.universe-on :is(#app, main:not(#star-main), #star-main > :not([class*="gd-"]), .sh-hero-text, .toc-btn) { opacity: 0; transition: opacity .18s; }
 html:is(.gd-leave, .universe-on) :is(.sh-hero-bg, .sh-title, .sh-orb, .sh-hd, .sh-corner) { view-transition-name: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .sh-corner, .sh-corner ~ .sh-hd, .sh-corner ~ .sh-hd .sh-wrap, html.universe-on :is(#app, main, #star-main > *, .sh-hero-text) { transition: none !important; }
+  .sh-corner, .sh-corner ~ .sh-hd, .sh-corner ~ .sh-hd .sh-wrap, html.universe-on :is(#app, main, #star-main > *, .sh-hero-text, .toc-btn) { transition: none !important; }
   .sh-corner-uni i::before { animation: none; }
 }
 

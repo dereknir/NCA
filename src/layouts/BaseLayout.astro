@@ -119,8 +119,6 @@ const fullTitle = title === SITE_CONFIG.title || title.startsWith(`${SITE_CONFIG
 
   <link rel="stylesheet" href="/css/site-shell.css">
   <script is:inline src="/js/site-shell.js" defer></script>
-  {/* 頁首的組名打開的是宇宙選單: 底下的清單和箭頭只給沒有 JS 的時候, 第一次畫出來就不放。載不到選單的時候 (universe-off) 也會回來。選單還在載的時候 (universe-wait) 游標換成等待、右上角的小太陽系變暗 */}
-  <style is:inline data-sh-uni>@media (scripting: enabled) { html:not(.universe-off) .sh-hd .sh-menu { display: none; } html:not(.universe-off) .sh-hd .sh-grp > button::after { content: none; } html.universe-wait * { cursor: progress; } html.universe-wait .sh-corner-uni i { opacity: .5; } }</style>
   {ground && <Fragment set:html={headHTML(ground)} />}
 
   {viewTransitions && <ClientRouter />}

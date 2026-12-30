@@ -306,13 +306,10 @@
     if (!keyboard) n.blur();   // 滑鼠、手指點的不留焦點: 不然之後碰到任何一個鍵, 焦點的線就跑出來
     openUniverse({ group: n.closest('.sh-grp') ? n.textContent.trim() : '', keyboard }, () => {
       if (n.matches('a')) location.href = n.href;
-      else { root.classList.add('universe-off'); n.click(); }
+      else { root.classList.add('universe-off'); n.click(); }   // 清單出不出現在 site-shell.css
     });
   }, true);
   addEventListener('online', () => root.classList.remove('universe-off'));
-  // 有了選單, 頁首底下的清單和組名後面的箭頭就不出現 (滑過去也不出現); 載不到的時候才回來。還在載的時候游標換成等待、右上角的小太陽系變暗。版型頁的 <head> 裡已經有這一段, 這裡補給自己一份 HTML 的頁
-  if (!document.querySelector('style[data-sh-uni]')) document.head.appendChild(Object.assign(document.createElement('style'), {
-    textContent: 'html:not(.universe-off) .sh-hd .sh-menu{display:none}html:not(.universe-off) .sh-hd .sh-grp>button::after{content:none}html.universe-wait *{cursor:progress}html.universe-wait .sh-corner-uni i{opacity:.5}' }));
   // 舊網址 /galaxy/ 轉到 /?universe: 網址先還原, 再打開選單
   {
     const u = new URL(location.href);
