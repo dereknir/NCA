@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
 // 字型上限照 perf-budget 的算法: 現況 × 1.12 進位到 10。
 const FONT_KB = 550;
 
-// N59: 關於本站、運作方式、主題標籤頁也照同一套 (astro.config.mjs 的 pageFonts pages)。
+// N59: 關於本站、運作方式、歌曲標籤頁也照同一套 (astro.config.mjs 的 pageFonts pages)。
 // 每頁都只該抓第 0 片 + 自己的小檔; 多抓共用切片 = 那頁的小檔漏收字。
 const PAGES: [string, number | null][] = [
   ['/year/2026/', FONT_KB],

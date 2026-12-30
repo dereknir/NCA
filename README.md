@@ -22,7 +22,7 @@
 - **演出資料**: 年表、公演史、出演足跡地圖、歷年巡演 setlist,以及每首歌在各次巡演中的演唱紀錄。
 - **歌詞分析**: 意象 / 色彩 / 詞彙統計 (歌詞宇宙)、KWIC 索引、以句向量繪製的歌詞星圖。
 - **站內導覽**: 首頁是一間像素風的房間,點房間裡的東西會帶著它到對應的頁面;主要頁面各自站在一顆星球上,從內頁右上角或房間的望遠鏡打開宇宙選單,可以前往其他頁面。
-- **其他**: 主題標籤、年度回顧、小物扭蛋;支援加到手機主畫面,看過的頁面離線也能開啟。
+- **其他**: 歌曲標籤、年度回顧、小物扭蛋;支援加到手機主畫面,看過的頁面離線也能開啟。
 
 ## 運作方式
 
@@ -111,7 +111,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 |---|---|---|
 | `/` | 首頁: 像素風的房間 | `src/components/RoomScene.astro`、`public/js/room.js` |
 | `/translations/` | 歌詞翻譯與歌曲頁 (內嵌 Live Stage、現場履歷) | `src/content/translations/*.md` + `src/data/shorts_by_song.json` |
-| `/translations/tags/` | 主題標籤總覽與各主題歌單 | 翻譯檔 frontmatter 的 `tags` |
+| `/translations/tags/` | 歌曲標籤總覽與各主題歌單 | 翻譯檔 frontmatter 的 `tags` |
 | `/live/` → `timeline` `concerts` `footprint` | 年表 / 公演史 / 出演足跡 | `live/inject.py` + `live/data/*.json` |
 | `/live/full/` | 完整 Live | `src/data/full_live.json` (`scripts/build_full_live.py`) |
 | `/live/partial/` | 留席: 現場短片還沒有湊齊的歌,缺的句子以錄音室版補上 | `src/data/partial_live.json` (`scripts/build_full_live.py`) |

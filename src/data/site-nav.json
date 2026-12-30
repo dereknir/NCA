@@ -3,7 +3,7 @@
   "groups": [
     { "name": "歌詞", "items": [
       { "name": "日文歌翻譯", "href": "/translations", "key": "T", "planet": "earth", "path": "~/earth/translations",
-        "sub": [{ "name": "主題標籤", "href": "/translations/tags/" }] },
+        "sub": [{ "name": "歌曲標籤", "href": "/translations/tags/" }] },
       { "name": "歌詞宇宙", "href": "/lyric-universe/", "key": "U", "planet": "moon", "path": "~/earth/moon/lyric-universe" },
       { "name": "歌詞索引", "href": "/kwic/", "key": "K", "planet": "orbit", "path": "~/earth/orbit/kwic" },
       { "name": "歌詞星圖", "href": "/star-map/", "key": "M", "planet": "uranus", "path": "~/uranus/star-map" }

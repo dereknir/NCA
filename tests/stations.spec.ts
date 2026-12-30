@@ -26,6 +26,12 @@ test.describe('資料', () => {
     for (const p of PLACES) expect(readFileSync(pageFile(p.href), 'utf8'), `${p.href} 沒有印出地面`).toMatch(/<html[^>]*class="[^"]*\bgd\b[\s\S]*class="gd-(land|scene)"/);
   });
 
+  test('歌曲標籤: 選單、日文歌翻譯的按鈕和那一頁的標題, 寫的是同一個名字', () => {
+    const name = NAMES.get('/translations/tags')!;
+    expect(readFileSync(pageFile('/translations/tags/'), 'utf8').match(/<h1[^>]*>\s*([^<]*?)\s*</)![1]).toBe(name);
+    expect(readFileSync(pageFile('/translations'), 'utf8').match(/<a[^>]*href="\/translations\/tags\/"[^>]*>\s*([^<]*?)\s*<\/a>/)![1]).toBe(name);
+  });
+
   test('帶過去的就是點的那一件: 點的地方和帶走的那一塊在房間圖上疊在一起', () => {
     const over = (s: typeof CARRIED[number]) => {
       const [x, y, w, h] = ground.things[thingAt(s.href)!.id].room.crop;
