@@ -105,6 +105,8 @@ const PX_FACES = [
   { family: 'DotGothic16', url: '/fonts/dotgothic16/dg16-site.woff2', extra: ' font-weight: 400; font-style: normal;' },
 ];
 
+/** 程式的註解不會畫到畫面上 */
+const noComment = (/** @type {string} */ js) => js.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/.*$/gm, ' ');
 const INLINE_MAX = 600;   // 一段 script 裡不同的非英數字超過這個數 = 資料, 不是介面文字
 
 /**
@@ -117,13 +119,14 @@ async function scriptData(/** @type {string} */ html, /** @type {string} */ root
   // 不是 follow 的頁: 字很多的 script 是整包資料 (星圖的星點、KWIC 的語料, 滑過去 / 搜尋才會畫其中幾個字), 全收的話小檔比大檔還大 → 不收,
   // 真的畫到再從大檔補。type="application/json" 的內嵌資料 (完整 Live 歌單) 是整包都會畫的, 照收。
   const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/\bsrc=|ld\+json/.test(m[1]))
-    .map(m => /application\/json/.test(m[1]) ? m[2] : m[2].replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/.*$/gm, ' '))
+    .map(m => /application\/json/.test(m[1]) ? m[2] : noComment(m[2]))
     .filter(t => follow || /^\s*[[{]/.test(t) || new Set(t.replace(/[\x00-\x7f]/g, '')).size <= INLINE_MAX).join('\n');
   let out = unesc(inline);
   if (follow) for (const ref of new Set([...inline.matchAll(/['"`](\/[\w\-./]+\.(?:json|js))['"`]/g)].map(m => m[1]))) {
     if (ref === '/js/site-shell.js' || ref === '/site-index.json') continue;   // shellText 收過了
     // 讀不到就丟出去: 這頁整個不切 (照舊用大檔), 比切一個漏字的小檔好
-    out += unesc(await readFile(join(root, ref), 'utf-8'));
+    const t = await readFile(join(root, ref), 'utf-8');
+    out += unesc(ref.endsWith('.js') ? noComment(t) : t);
   }
   return out.replace(/[\x00-\x7f]/g, '');
 }
@@ -163,7 +166,7 @@ function baseRange(/** @type {Set<number>} */ cps, /** @type {Set<number>} */ si
 
 /** 外殼 JS 會畫出來的字: site-shell.js 的字串 (註解拿掉) + site-index.json (選單、頁名) */
 async function shellText(/** @type {string} */ root) {
-  const js = (await readFile(join(root, 'js', 'site-shell.js'), 'utf-8')).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/.*$/gm, ' ');
+  const js = noComment(await readFile(join(root, 'js', 'site-shell.js'), 'utf-8'));
   const idx = await readFile(join(root, 'site-index.json'), 'utf-8').catch(() => '');
   return (js + idx.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))).replace(/[\x00-\x7f]/g, '');
 }
