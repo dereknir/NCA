@@ -259,6 +259,7 @@ class Song:
                 if hole: back = min(hole, tb); tb -= back; hole -= back
                 if tb < 0: ext = min(-tb, hi - ta); ta += max(0.0, ext); hole += max(0.0, -tb - ext); tb = 0.0
             tb = AL.SONGS[self.sid].get('in', {}).get(str(i + 1), tb)                 # 量不準的接點: 後一段從第幾秒進來, 直接寫在 songs.json
+            if hole: hole = AL.SONGS[self.sid].get('gap', {}).get(str(i + 1), hole)   # 空白照錄音室版的速度算的, 現場比較慢的歌會短一點: 量過的直接寫在 songs.json
             E[i]['t1'], E[i + 1]['t0'] = ta, tb
             oa = A.offset(la) if la is not None else None; ob = B.onset(lb) if lb is not None else None; f1 = lambda x: round(float(x), 2)
             r = {'i': i + 1, 'tau': f1(tau), 'A': ia, 'B': ib, 'after': la, 'before': lb, 'hole': round(float(hole), 3), 'same': (A.v, B.v) in self.same,

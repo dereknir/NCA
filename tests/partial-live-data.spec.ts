@@ -41,6 +41,18 @@ test('完整 Live 的歌走同一個入口, 排法跟原本一樣', () => {
   for (const s of full.filter(s => summary(s).complete)) expect(planOf(s), s.id).toEqual(plan(s));
 });
 
+test('頁面用的資料跟來源一致: 改了接法要重跑 build_full_live.py', () => {
+  type Src = Record<string, unknown> & { hold?: boolean; segs?: unknown[] };
+  const src = J('data/partial_live_timeline.json').songs as Record<string, Src>, out = extra as unknown as Record<string, Record<string, unknown>>;
+  const pick = (s: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter(k => k in s).map(k => [k, s[k]]));
+  expect(Object.keys(out).sort()).toEqual(Object.keys(src).sort());
+  for (const [id, s] of Object.entries(src)) {
+    const has = ['ref', 'at', 'rate', 'wait', 'no'].filter(k => s[k] && Object.keys(Object(s[k])).length + (typeof s[k] === 'number' ? 1 : 0));
+    expect(pick(out[id], ['ref', 'at', 'rate', 'wait', 'no']), id).toEqual(pick(s, has));
+    expect(out[id].tl, `${id} 的接法`).toEqual(s.segs?.length && !s.hold ? pick(s, ['base', 'segs', 'src', 'known']) : undefined);
+  }
+});
+
 test('可以播的歌 = 接好了、沒有先壓著、還沒進完整 Live 的', () => {
   const made = J('data/partial_live_timeline.json').songs as Record<string, { segs?: unknown[]; hold?: boolean }>;
   const want = full.filter(s => made[s.id]?.segs?.length && !made[s.id].hold && !summary(s).complete).map(s => s.id);
