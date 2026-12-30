@@ -224,25 +224,12 @@
   }).catch(() => { if (!hung) hang(); });
 
   /* ---------- 書櫃上的鬧鐘: 黑底綠字, 跟著現在的時間走 ---------- */
-  // 50×16 格, 只畫字 (黑色的面板在房間的圖上)。七段數字 6×10, 跟收音機的 247 同一套: 外緣亮一格, 沒亮的段看得到一點點
+  // 數字怎麼畫在 clock.js (年表頁的鬧鐘也用); 那支沒載到就只是一塊暗的面板
   const clock = stage.querySelector('.rm-clock');
-  const SEG = [[1, 0, 4, 2], [4, 1, 2, 4], [4, 5, 2, 4], [1, 8, 4, 2], [0, 5, 2, 4], [0, 1, 2, 4], [1, 4, 4, 2]];   // a b c d e f g: x y 寬 高
-  const DIG = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];   // 第幾位是 1 就是第幾段亮
   function tickClock() {
-    const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-    const [col, rim, off] = mm === '47' && (hh === '02' || hh === '14') ? ['#d9507a', '#f07a9c', '#21101d'] : ['#5fc797', '#8ef0c0', '#0e1c1c'];   // にしな = 2:47
     const cx = sheet(clock, 50, 16);
-    const box = (c, x, y, w, h) => { cx.fillStyle = c; cx.fillRect(x, y, w, h); };
-    [...hh, ':', ...mm].forEach((ch, i) => {
-      const x0 = 8 + i * 8 - (i > 2 ? 4 : 0), y0 = 3;
-      if (ch === ':') { if (d.getSeconds() % 2 === 0) { box(rim, x0, y0 + 2, 2, 2); box(rim, x0, y0 + 6, 2, 2); } return; }
-      for (const lit of [0, 1]) SEG.forEach(([x, y, w, h], n) => {
-        if ((DIG[ch] >> n & 1) !== lit) return;
-        box(lit ? col : off, x0 + x, y0 + y, w, h);
-        if (!lit) return;
-        if (x !== 1) box(rim, x0 + (x ? 5 : 0), y0 + y, 1, h); else if (y !== 4) box(rim, x0 + x, y0 + (y ? 9 : 0), w, 1);
-      });
-    });
+    if (!window.paintClock) return;
+    paintClock(cx);
     clock.classList.add('on');
   }
   setInterval(tickClock, 1000);

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-export const FILES = ['site-shell.js', 'n247i.js', 'room.js'];
+export const FILES = ['site-shell.js', 'n247i.js', 'room.js', 'clock.js'];
 
 /** @param {string} name @param {string} src */
 export async function minifyScript(name, src) {
