@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { groundOf } from '../src/lib/ground.mjs';
 import { todaySongs } from '../src/lib/todaySongs';
-import { bare, CARRIED, ground, SPOTS, STATIONS, thingAt } from './stations';
+import { bare, CARRIED, ground, NAMES, SPOTS, STATIONS, thingAt } from './stations';
 import { isMoved } from './moved';
 
 // 每一站都通: 選單的每一站在房間都有一樣東西通過去, 通到的頁都有地面, 帶過去的就是點的那一件, 每一頁都有兩條回去的路。
@@ -73,9 +73,15 @@ const hits = (page: Page, q: string) => page.locator(q).evaluate(e => {
 test('房間裡看得到每一件入口, 名牌前面有那一頁的星球', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('rm-intro', '1'));
   await page.goto('/');
-  const real = await page.locator('.rm-hs').evaluateAll(els => els.map(e => ({ k: (e as HTMLElement).dataset.k, planet: (e as HTMLElement).dataset.planet })));
+  await expect(page.locator('.rm-poster')).toHaveClass(/\bon\b/);   // 海報和月曆的名牌這時候換好了
+  const real = await page.locator('.rm-hs').evaluateAll(els => els.map(e => { const { k, planet, sub } = (e as HTMLElement).dataset; return { k, planet, sub, href: e.getAttribute('href') }; }));
   expect(real.map(r => r.k)).toEqual(SPOTS.map(s => s.k));
   expect(real.filter(r => CARRIED.some(s => s.k === r.k) && !r.planet).map(r => r.k)).toEqual([]);
+  // 海報寫的是「歌名 · 那一頁的名字」, 月曆寫的是「那一頁的名字 · 下一場的日期」
+  const [poster, calendar] = ['poster', 'calendar'].map(k => real.find(r => r.k === k)!);
+  expect(poster.sub!.split(' · ').pop()).toBe(NAMES.get(poster.href!.startsWith('/live/partial/') ? '/live/partial' : '/live/full'));
+  expect(calendar.sub!.split(' · ')[0]).toBe(NAMES.get('/live'));
+  expect(real.filter(r => r.href && r !== poster && r !== calendar && r.sub !== NAMES.get(bare(r.href))).map(r => `${r.k}: ${r.sub}`), '名牌要跟選單 (site-nav.json) 寫的一樣').toEqual([]);
 });
 
 for (const s of STATIONS) test(`${s.name} 和底下的頁: 兩個角落、地上的船都按得到`, async ({ page }) => {

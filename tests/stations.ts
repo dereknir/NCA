@@ -13,6 +13,10 @@ const nav = JSON.parse(readFileSync('src/data/site-nav.json', 'utf8')) as { grou
 /** 選單上的星球, 一顆一頁; under = 底下還有的頁 */
 export const STATIONS = nav.groups.flatMap(g => g.items.map(it => ({ name: it.name, href: it.href, under: [...(it.also ?? []), ...(it.sub ?? [])].map(p => ({ name: p.name, href: p.href })) })));
 
+const { name, href } = (nav as unknown as { universe: Item }).universe;
+/** 選單上每一頁叫什麼, 包括宇宙自己 */
+export const NAMES = new Map([{ name, href }, ...STATIONS.flatMap(s => [s, ...s.under])].map(p => [bare(p.href), p.name]));
+
 /** RoomScene.astro 的 SPOTS */
 export const SPOTS: Spot[] = (() => {
   const list = readFileSync('src/components/RoomScene.astro', 'utf8').match(/const SPOTS: Spot\[\] = (\[[\s\S]*?\n\]);/)?.[1];
