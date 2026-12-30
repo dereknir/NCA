@@ -363,6 +363,27 @@ test('頁首平常收著, 游標移到最上面、鍵盤走到才出來', async 
   await expect(row).toHaveCSS('opacity', '1');
 });
 
+test('不認得 scripting 條件的瀏覽器 (iOS 16) 拿到的是有 JS 的樣子: 沒有第二個「選單」、舊的清單不掉出來', async ({ page, isMobile }) => {
+  // 換成沒有瀏覽器認得的條件: 不管寫 enabled 還是 none 都不成立
+  await page.route(u => /\.css$/.test(u.pathname) || !/\.\w+$/.test(u.pathname), async route => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace(/\(\s*scripting\s*:/g, '(nobody-knows:') });
+  });
+  await page.goto('/translations/nishina-1999/');
+  if (isMobile) {
+    await expect(page.locator('.toc-btn')).toBeVisible();
+    await expect(page.locator('.sh-burger')).toBeHidden();
+  } else {
+    await page.mouse.move(700, 20);
+    await expect(page.locator('.sh-hd .sh-wrap')).toHaveCSS('opacity', '1');
+    await page.locator('.sh-grp > button').nth(1).hover();
+    await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(0);
+  }
+  await openMenu(page);
+  expect(await uni(page).locator('i').evaluate(e => getComputedStyle(e, '::before').content), '太陽系換成叉').toBe('none');
+  await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(0);
+});
+
 /* ---------- 兩個角落 ---------- */
 test('內容會從角落底下經過的頁, 往下捲收起來, 往上捲回來; 停在底下的那一條跟著走', async ({ page, isMobile }) => {
   test.skip(!isMobile, '寬的畫面內容碰不到角落, 看下一條');
