@@ -68,7 +68,8 @@ const JOIN = () => {
 };
 async function joined(page: Page) {
   const { held, thing, seen, again, shade } = await page.evaluate(() => (window as any).__join as { held: number[]; thing: number[]; seen: number; again: number; shade: number });
-  held.forEach((v, i) => expect(Math.abs(thing[i] - v), `手上的在 ${held}, 地上那件從 ${thing} 出發`).toBeLessThan(1));
+  // 高度跟著寬度等比縮放: 兩張圖的比例差不到半格, 給 1%
+  held.forEach((v, i) => expect(Math.abs(thing[i] - v), `手上的在 ${held}, 地上那件從 ${thing} 出發`).toBeLessThan(i === 3 ? v / 100 : 1));
   expect(seen, '一路上都看得見').toBe(1);
   expect(again, '房間裡的樣子換掉以後不會又回來').toBe(0);
   expect(shade, '還在空中就沒有影子').toBe(0);
@@ -187,29 +188,33 @@ for (const [k, when] of [['cabinet', 'turning'], ['tower', 'turning'], ['cabinet
 });
 
 /* ---------- 網路不順 ---------- */
-test('換頁途中下一頁一直沒回: 八秒後把這一頁還回來, 房間和有地面的頁都是', async ({ page, isMobile }) => {
+test('換頁途中下一頁一直沒回, 按了停止: 八秒後把這一頁還回來, 房間和有地面的頁都是', async ({ page, isMobile }) => {
   test.slow();
   await openRoom(page);
   const radio = page.locator('.rm-hs[data-k="radio"]'), thing = page.locator('.gd-thing');
   await radio.scrollIntoViewIfNeeded();
   let stuck = true;
+  const noPrefetch = () => page.evaluate(() => document.querySelectorAll('script[type=speculationrules]').forEach(e => e.remove()));   // 先抓好的頁攔不到
+  await noPrefetch();
   await page.route(u => /^\/(extras\/)?$/.test(u.pathname), r => stuck ? undefined : r.continue());   // 不回
-  const restored = async () => {
-    await expect(page.locator('#gd-hand')).toBeAttached({ timeout: T });
+  const cdp = await page.context().newCDPSession(page);
+  const stopped = async (q: string) => {
+    await Promise.all([page.waitForRequest(r => r.isNavigationRequest(), { timeout: T }), press(page, q, isMobile)]);
+    await cdp.send('Page.stopLoading');
+    await expect(page.locator('#gd-hand')).toBeAttached();
     await expect(page.locator('#gd-hand')).toHaveCount(0, { timeout: T });
     await expect(html(page)).not.toHaveClass(MOVING);
   };
-  await press(page, '.rm-hs[data-k="radio"]', isMobile);
-  await restored();
+  await stopped('.rm-hs[data-k="radio"]');
   await expect(radio).toBeVisible();
   stuck = false;
   await press(page, '.rm-hs[data-k="radio"]', isMobile);
   await page.waitForURL('**/extras/', { timeout: T });
   await settled(page);
+  await noPrefetch();
   const stood = await thing.boundingBox();
   stuck = true;
-  await press(page, '.gd-thing', isMobile);
-  await restored();
+  await stopped('.gd-thing');
   await expect(page.locator('main')).toHaveCSS('opacity', '1');
   await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
   stuck = false;
