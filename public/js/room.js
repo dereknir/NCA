@@ -90,10 +90,11 @@
     document.head.append(sc);
   });
   const readyCarry = () => loadCarry().catch(() => {});
+  // 海報要等今天那首歌挑好、封面貼好 (picked) 才知道帶什麼、去哪; 挑不到就不帶東西, 直接去完整 Live
   function take(el) {
     hideTip();
-    const late = new Promise((_, no) => setTimeout(no, 2000));
-    Promise.race([loadCarry(), late]).then(() => window.__roomCarry.take(el)).catch(() => { location.href = el.href; });
+    const late = new Promise((_, no) => setTimeout(no, 2000)), known = el.dataset.k === 'poster' && picked.then(song => song || Promise.reject());
+    Promise.race([Promise.all([loadCarry(), known]), late]).then(() => window.__roomCarry.take(el)).catch(() => { location.href = el.href; });
   }
   stage.addEventListener('pointerover', readyCarry, { once: true });
   addEventListener('touchstart', readyCarry, { once: true, passive: true });
@@ -177,18 +178,18 @@
     const spot = stage.querySelector('[data-k="poster"]');
     spot.href = song.page; spot.dataset.sub = `${song.title} · ${song.kind}`;
     spot.setAttribute('aria-label', `今日の一曲：${song.title} 的${song.kind}`);
-    hang(song.poster);
+    return hang(song.poster);
   }
-  function hang(name) { hung = name || SPARE; paintPoster(); }
+  function hang(name) { hung = name || SPARE; return paintPoster(); }
   function paintPoster() {
     const name = hung, t = tone(set);
     if (!name) return;
-    pick(name, t).then(i => {
+    return pick(name, t).then(i => {
       if (name !== hung || t !== tone(set)) return;   // 等圖的時候換了別張
       const x = sheet(wall, PN, PN); x.drawImage(i, 0, 0);
       if (LIGHT[set]) { x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgb(${LIGHT[set]})`; x.fillRect(0, 0, PN, PN); x.globalCompositeOperation = 'source-over'; }
       wall.classList.add('on');
-    }, () => { if (name === hung && name !== SPARE) hang(); });
+    }, () => { if (name === hung && name !== SPARE) return hang(); });
   }
 
   // 月曆: 畫這個月 (88×108 格)。今天塗黃、過去的日子變淡、下一場用粉紅筆圈起來。
@@ -244,13 +245,15 @@
     c.classList.add('on');
   }
 
-  fetch('/n247i.json').then(r => r.json()).then(d => {
+  const picked = fetch('/n247i.json').then(r => r.json()).then(async d => {
     next = (d.upcoming || []).find(e => e.date >= today) || null;
     const cal = stage.querySelector('[data-k="calendar"]');
     if (next) cal.dataset.sub = `Live 演出 · 下一場 ${+next.date.slice(5, 7)}/${+next.date.slice(8)}`;
     drawCal();
     const song = d.songs.length ? d.songs[jstDay % d.songs.length] : null;   // N247i 的今日の一曲也是這樣挑
-    if (song) drawPoster(song); else hang();
+    if (!song) return void hang();
+    await drawPoster(song);
+    return song;
   }).catch(() => { if (!hung) hang(); });
 
   /* ---------- 書櫃上的鬧鐘: 黑底綠字, 跟著現在的時間走 ---------- */

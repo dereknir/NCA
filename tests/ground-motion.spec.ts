@@ -291,6 +291,39 @@ test('換頁途中下一頁一直沒回, 按了停止: 八秒後把這一頁還�
   await press(page, '.gd-thing', isMobile);
   await page.waitForURL(u => u.pathname === '/', { timeout: T });
 });
+test('房間剛出來就點海報: 等今天那首歌挑好, 帶的是海報, 到那首歌的頁; 挑不到就什麼都不帶, 去完整 Live', async ({ page, isMobile }) => {
+  test.slow();
+  const { day, song } = dayOf(FULL)!, poster = page.locator('.rm-hs[data-k="poster"]');
+  await page.addInitScript(t => {
+    const now = Date.now, off = t - now(), set = Storage.prototype.setItem;
+    Date.now = () => now() + off;
+    Storage.prototype.setItem = function (k, v) { if (k === 'gd-hand') set.call(this, '__held', JSON.parse(v).id); return set.call(this, k, v); };
+    sessionStorage.setItem('rm-intro', '1');
+  }, day.getTime());
+  let answer = () => {};
+  await page.route('**/n247i.json', async r => { await new Promise<void>(ok => { answer = ok; }); return r.continue(); });
+  await page.goto('/');
+  await page.waitForFunction(() => (window as any).__roomCarry);
+  await expect(poster).toHaveAttribute('href', '/live/full/');
+  await press(page, '.rm-hs[data-k="poster"]', isMobile);
+  await page.waitForTimeout(300);
+  await expect(page.locator('#gd-hand'), '還不知道是哪一首').toHaveCount(0);
+  answer();
+  await page.waitForURL(u => bare(u.pathname) === bare(song.page), { timeout: T });
+  await settled(page);
+  await expect(html(page)).toHaveClass(/gd-by-room/);
+  expect(await page.evaluate(() => sessionStorage.getItem('__held'))).toBe('poster');
+  await page.unroute('**/n247i.json');
+  await page.route('**/n247i.json', r => r.abort());
+  await page.evaluate(() => sessionStorage.removeItem('__held'));
+  await page.goto('/');
+  await expect(page.locator('.rm-poster')).toHaveClass(/\bon\b/, { timeout: T });
+  await page.waitForFunction(() => (window as any).__roomCarry);
+  await press(page, '.rm-hs[data-k="poster"]', isMobile);
+  await page.waitForURL('**/live/full/', { timeout: T });
+  await expect(html(page)).not.toHaveClass(/gd-by-room/);
+  expect(await page.evaluate(() => sessionStorage.getItem('__held')), '不會拿起別的東西').toBeNull();
+});
 test('那件東西的圖一直沒回: 照樣換頁, 不會停在空的房間或空的地面', async ({ page, isMobile }) => {
   test.slow();
   await openRoom(page);
