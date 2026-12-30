@@ -67,12 +67,11 @@
       .sort((a, b) => b.at.length - a.at.length)[0]?.it || null;
   };
 
-  const LOGO = `<a class="sh-logo" href="/">西窗</a>`;
   function headerHTML(idx, cur) {
     const groups = idx.groups.map((g, gi) => `<div class="sh-grp${cur && cur.group === g.name ? ' on' : ''}">
       <button type="button" aria-expanded="false" aria-controls="sh-menu-${gi}">${esc(g.name)}</button><div class="sh-menu" id="sh-menu-${gi}">${g.items.map(it =>
         `<a href="${it.href}"${cur && cur.href === it.href ? ' class="cur" aria-current="page"' : ''}><kbd>[${it.key}]</kbd>${esc(it.name)}${(idx.planets[it.planet] || {}).icon || ''}</a>`).join('')}</div></div>`).join('');
-    return `<div class="sh-wrap">${LOGO}<span class="sh-dock"></span>
+    return `<div class="sh-wrap"><span class="sh-dock"></span>
       <button class="sh-burger" type="button" aria-expanded="false" aria-controls="sh-nav">選單</button><nav class="sh-nav" id="sh-nav" aria-label="全站">${groups}</nav></div><div class="sh-prog"></div>`;
   }
 
@@ -491,13 +490,97 @@
     });
   }
 
+  /* ---------- 頁首和兩個角落的收放 (樣式在 site-shell.css) ----------
+     頁首那排字平常收著, 游標移到最上面、鍵盤走到、往上捲、宇宙選單打開才出現 (<html> 的 hd-on)。
+     內容會從角落底下經過的頁, 往下捲角落也收起來, 往上捲一點就回來 (hd-away); 不會經過的一直放著 (hd-stay) */
+  // 不算內容的: 外殼、地面、停在頁首底下跟著一起動的那幾條
+  const NOT_CONTENT = '.sh-corner,.sh-hd,.sh-hero-bg,.sh-cli,.sh-skip,.gd-scene,.gd-front,.gd-spot,.lid,.toc-btn,.wv-stick,#gd-hand,dialog,script,style,noscript';
+  const SOLID = 'a,button,input,select,textarea,summary,img,video,iframe,canvas,svg,[role=button]';
+  // 這一頁在這個寬度, 看得到的字、圖、按鈕、有框或有底的塊有沒有伸進兩個角落那兩欄。整條滿版的底不算
+  function under(home, uni) {
+    const root = document.documentElement, V = innerWidth, L = home.offsetLeft + home.offsetWidth - 8, R = uni.offsetLeft + 8;
+    const end = root.scrollHeight - innerHeight + 56;   // 再下面的捲不到角落那裡
+    const out = (a, b) => b > a && (a < L || b > R);
+    if (end < 96) return false;
+    for (const e of document.body.querySelectorAll('*')) {
+      const r = e.getBoundingClientRect();
+      if (!r.width || !r.height || !out(r.left, r.right) || r.right <= 0 || r.left >= V || r.top + scrollY > end) continue;
+      const words = [...e.childNodes].filter(n => n.nodeType === 3 && n.data.trim()), full = r.width >= V - 2;
+      if (full && !words.length || e.closest(NOT_CONTENT)) continue;
+      const s = getComputedStyle(e), boxed = e.matches(SOLID) || parseFloat(s.borderLeftWidth) + parseFloat(s.borderRightWidth) > 0 || s.boxShadow !== 'none' || s.backgroundImage !== 'none' || !/, 0\)$|^transparent$/.test(s.backgroundColor);
+      const spans = boxed && !full ? [[r.left, r.right]] : [];
+      for (const n of words) { const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) if (q.width > 1) spans.push([q.left, q.right]); }
+      if (!spans.some(q => out(...q))) continue;
+      // 被外層裁掉的、釘在畫面上的、看不見的不算
+      let lo = 0, hi = V, seen = s.visibility !== 'hidden';
+      for (let x = e; seen && x && x !== document.body; x = x.parentElement) {
+        const c = getComputedStyle(x);
+        if (c.position === 'fixed') seen = false;
+        else if (x !== e && c.overflowX !== 'visible') { const q = x.getBoundingClientRect(); lo = Math.max(lo, q.left); hi = Math.min(hi, q.right); }
+      }
+      if (seen && spans.some(([a, b]) => out(Math.max(a, lo), Math.min(b, hi)))) return true;
+    }
+    return false;
+  }
+  function wireRoll() {
+    const box = document.querySelector('.sh-corner'), hd = document.querySelector('.sh-hd');
+    if (!box || !hd || box.dataset.wired) return;
+    box.dataset.wired = '1';
+    const signal = fresh('roll'), quiet = { passive: true, signal }, root = document.documentElement, [home, uni] = box.children;
+    let over = false, up = false, stay = false, y0 = scrollY, t, mt;
+    // 角落收起來的時候鍵盤走到角落 (或「目錄」): 整排先出來
+    const byKey = () => root.classList.contains('hd-away') && !!document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
+    const show = () => over || up || byKey() || hd.contains(document.activeElement) || root.classList.contains('universe-on');
+    const set = ms => { clearTimeout(t); t = setTimeout(() => root.classList.toggle('hd-on', show()), ms); };
+    const peek = v => { if (v !== over) { over = v; set(v ? 50 : 380); } };
+    document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') peek(e.clientY < (over ? 72 : 56) || over && hd.contains(e.target)); }, quiet);
+    root.addEventListener('mouseleave', () => peek(false), { signal });
+    // 平板沒有游標: 點一下最上面, 出來 3 秒
+    document.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || innerWidth <= 860 || e.clientY >= 56 || box.contains(e.target)) return;
+      peek(true); setTimeout(() => peek(false), 3000);
+    }, quiet);
+    document.addEventListener('focusin', e => { if (hd.contains(e.target) || e.target.closest('.sh-corner, .toc-btn') && byKey()) set(0); }, { signal });
+    document.addEventListener('focusout', e => { if (e.target.closest?.('.sh-hd, .sh-corner, .toc-btn')) set(120); }, { signal });
+    document.addEventListener('universe:open', () => set(0), { signal });
+    document.addEventListener('universe:close', () => set(380), { signal });
+
+    const roll = () => {
+      const y = scrollY, d = y - y0;
+      if (stay || y < 40 || root.matches('.gd-carry, .gd-show, .gd-fly')) { up = !stay && y >= 40; root.classList.remove('hd-away'); }
+      else if (Math.abs(d) < 8) return;
+      else { up = d < 0; root.classList.toggle('hd-away', d > 0); }
+      y0 = y; set(0);
+    };
+    addEventListener('scroll', roll, quiet);
+    const later = () => { clearTimeout(mt); mt = setTimeout(measure, 160); };
+    function measure() {
+      if (root.matches('.gd-carry, .gd-show, .gd-fly, .gd-leave, .universe-on')) return later();   // 地面還在動, 停了再量
+      const now = !under(home, uni);
+      if (now === stay) return;
+      stay = now; root.classList.toggle('hd-stay', stay);
+      if (stay) return roll();
+      y0 = scrollY;
+      if (y0 >= 40 && !up) { root.classList.add('hd-away'); set(0); }
+    }
+    addEventListener('resize', later, { signal });
+    addEventListener('load', later, { signal });
+    addEventListener('pageshow', e => { if (e.persisted) roll(); }, { signal });
+    const ro = new ResizeObserver(later);
+    ro.observe(document.body);
+    signal.addEventListener('abort', () => { ro.disconnect(); clearTimeout(mt); clearTimeout(t); });
+    document.fonts?.ready.then(later);
+  }
+
+  // 滑鼠、手指點的不留焦點, 之後按鍵盤才不會突然跳出一個框 (鍵盤按的 detail 是 0)
+  document.addEventListener('click', e => { if (e.detail) e.target.closest?.('.sh-corner a, .gd-spot')?.blur(); }, true);
+
   /* ---------- init ---------- */
   async function init() {
     const hero = document.querySelector('[data-sh-hero]');
     let hd = document.querySelector('[data-sh-header]');
-    // 靜態頁的頁首是空的, 整條靠這裡補: 先放站名 (回首頁), 選單資料抓到再換成完整的。
-    // 抓不到的時候至少還有路回首頁, 不會只剩瀏覽器的上一頁
-    if (hd && !hd.children.length) hd.innerHTML = `<div class="sh-wrap">${LOGO}</div>`;
+    // 靜態頁的頁首是空的, 選單資料抓到才補上。抓不到也還有兩個角落 (回房間、去宇宙)
+    wireRoll();
     // 頁首已經在 HTML 裡的頁先綁按鈕, 不等選單資料 (它卡住的時候「選單」不能跟著按不動)
     const hd0 = hd?.children.length ? hd : document.querySelector('.sh-hd');
     if (hd0?.querySelector('.sh-burger')) wireHeader(hd0);
@@ -509,9 +592,7 @@
     }
     const idx = got || null;
     if (idx && hd && !hd.querySelector('.sh-burger')) {
-      const onLogo = document.activeElement?.matches('[data-sh-header] .sh-logo');
       hd.innerHTML = headerHTML(idx, currentItem(idx));
-      if (onLogo) hd.querySelector('.sh-logo').focus();   // 鍵盤正停在先放的站名上: 換完焦點還給新的, 不掉回頁首
     }
     hd = hd || document.querySelector('.sh-hd');
     if (hd) wireHeader(hd);

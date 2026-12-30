@@ -25,7 +25,7 @@ for (const path of PAGES) {
       await expect(logo).toBeVisible();
       await expect.poll(() => asked).toBeGreaterThan(0);
       await expect(logo).toHaveText("西窗");
-      await expect(hd.locator('.sh-logo')).toBeHidden();       // 同一個站名不放兩次
+      await expect(hd.locator('.sh-logo')).toHaveCount(0);     // 同一個站名不放兩次
       await expect(logo).toHaveAttribute('href', '/');
       await expect(hd.locator('.sh-burger')).toHaveCount(0);   // 沒資料就沒有選單, 不放一顆按不出東西的
       const box = (await logo.boundingBox())!;
@@ -50,10 +50,12 @@ for (const path of PAGES) {
     expect(await hd.locator('.sh-nav .sh-grp').count()).toBeGreaterThan(0);
     expect(await hd.locator('.sh-nav .sh-menu a').count()).toBeGreaterThan(5);
     expect((await hd.boundingBox())!.height).toBe(56);
-    if (isMobile) {
-      await burger.click();
-      await expect(burger).toHaveAttribute('aria-expanded', 'true');
-      await expect(hd.locator('.sh-nav')).toHaveClass(/open/);
+    await expect(burger).toBeHidden();   // 有 JS 的時候手機沒有頁首那一排, 右上角就是宇宙
+    if (!isMobile) {
+      const group = hd.locator('.sh-grp > button').first();
+      await group.press('Enter');
+      await expect(group).toHaveAttribute('aria-expanded', 'true');
+      await expect(hd.locator('.sh-wrap')).toHaveCSS('opacity', '1');
     }
   });
 }
@@ -79,11 +81,12 @@ test('靜態頁選單資料很慢 (9.5 秒才回): 晚到照樣補齊 — 頁首
   await expect(page.locator('.sh-cli')).toHaveCount(1);
   await expect(page.locator('.sh-help')).toHaveCount(1);
   expect(asked).toBe(1);
-  if (isMobile) {   // 只綁一次: 按一下只切一次
-    await burger.click();
-    await expect(burger).toHaveAttribute('aria-expanded', 'true');
-    await burger.click();
-    await expect(burger).toHaveAttribute('aria-expanded', 'false');
+  if (!isMobile) {   // 只綁一次: 按一下只切一次
+    const group = hd.locator('.sh-grp > button').first();
+    await group.press('Enter');
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+    await group.press('Enter');
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
   }
 });
 

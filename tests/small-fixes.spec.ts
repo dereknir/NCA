@@ -147,8 +147,7 @@ test('#10 /star-map/ 站名、選單跟其他靜態頁同一個位置', async ({
     await expect(page.locator('.sh-hd .sh-grp').first()).toBeAttached();
     return page.evaluate(() => {
       const r = (s: string) => { const b = document.querySelector(s)!.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round); };
-      const nav = getComputedStyle(document.querySelector('.sh-burger')!).display === 'none' ? '.sh-nav' : '.sh-burger';
-      return { hd: r('.sh-hd'), logo: r('.sh-corner-home'), nav: r(nav) };
+      return { hd: r('.sh-hd'), logo: r('.sh-corner-home'), nav: r('.sh-nav'), uni: r('.sh-corner-uni') };
     });
   };
   const ref = await boxes('/kwic/');

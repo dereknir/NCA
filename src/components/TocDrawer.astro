@@ -2,7 +2,7 @@
 /**
  * TocDrawer — YouTube 觀看頁式的目錄抽屜
  *
- * - 左上角的「目錄」鈕 (窄螢幕收進頁首, 排在「選單」左邊)
+ * - 左上角的「目錄」鈕 (窄螢幕在右上角, 排在宇宙左邊)
  * - 抽屜是瀏覽器內建的 <dialog>: 按鈕打開是 modal (背後的頁面整個 inert、Esc / 點旁邊關掉、焦點回到原處都是瀏覽器做的);
  *   桌機上次開著的話, 進頁面時用非 modal 的側欄還原 (不鎖捲動、不搶焦點)
  * - 目錄項目是真的連結 (#章節), 目前讀到的那節標 aria-current, 跳過去焦點也跟著到那一節
@@ -125,32 +125,25 @@
   .toc-item-num { display: inline-block; color: var(--sh-ink3); margin-right: 6px; }
   .toc-item[aria-current="true"] .toc-item-num { color: rgb(var(--sh-accent)); }
 
-  /* 窄螢幕 (頁首收成「選單」那顆的時候): 目錄鈕收進頁首, 排在「選單」左邊, 樣子跟它一樣;
-     浮在左上角會在捲動時蓋到標題、歌詞。位置由下面那段 script 對齊「選單」鈕 */
+  /* 窄螢幕: 目錄鈕排在右上角的宇宙左邊, 跟兩個角落一起收放 (浮在左上角會在捲動時蓋到標題、歌詞) */
   @media (max-width: 860px) {
     .toc-btn {
-      top: var(--toc-top, 12px); left: auto; right: var(--toc-right, 72px); z-index: 51;
+      top: 12px; left: auto; right: 84px; z-index: 51;
       gap: 6px; height: auto; padding: 6px 10px;
       background: none; backdrop-filter: none; filter: none; color: var(--sh-ink);
+      transition: transform .24s cubic-bezier(.2, .7, .3, 1);
     }
+    html.hd-away:not(.hd-on) .toc-btn { transform: translateY(-56px); }
   }
+  @media (max-width: 359px) { .toc-btn { right: 72px; } }
+  @media (max-width: 860px) and (prefers-reduced-motion: reduce) { .toc-btn { transition: none; } }
+  @media (scripting: none) { .toc-btn { display: none; } }   /* 沒有 JavaScript 就打不開, 那個位置是頁首的「選單」 */
 </style>
 
 <script is:inline>
   (function () {
     if (window.__toc) return;
     window.__toc = true;
-
-    /* 窄螢幕: 把目錄鈕對齊頁首的「選單」鈕 (同高、排在它左邊) */
-    function dock() {
-      var btn = document.getElementById('toc-btn'), menu = document.querySelector('.sh-burger');
-      if (!btn || !menu) return;
-      var r = menu.getBoundingClientRect();
-      if (!r.width) { btn.style.removeProperty('--toc-top'); btn.style.removeProperty('--toc-right'); return; }
-      btn.style.setProperty('--toc-top', Math.round(r.top + (r.height - btn.offsetHeight) / 2) + 'px');
-      btn.style.setProperty('--toc-right', Math.round(innerWidth - r.left + 8) + 'px');
-    }
-    addEventListener('resize', dock);
 
     var spy = null;   // 上一頁的 IntersectionObserver, 換頁時拆掉
     var heads = [];   // 這一頁的小節 (給 [ ] 跳節用)
@@ -203,7 +196,6 @@
     }
 
     function init() {
-      dock(); setTimeout(dock, 300);
       if (spy) { spy.disconnect(); spy = null; }
       var btn = document.getElementById('toc-btn'), drawer = document.getElementById('toc-drawer');
       var article = document.querySelector('article');

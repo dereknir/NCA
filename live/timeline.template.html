@@ -29,6 +29,14 @@
   .sub{color:var(--dim);font-size:13px;margin-top:6px}
   #chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;position:sticky;top:57px;
          background:var(--bg);padding:12px 0;z-index:5}
+  /* 頁首平常收著: 上面那 57px 墊一塊一樣的底, 捲過去的字不會露出來; 兩個角落收起來的時候這一排貼到最上面 */
+  .lid{display:none}
+  @media (scripting:enabled){
+    .lid{display:block;position:sticky;top:0;z-index:4;height:57px;margin-bottom:-57px;background:var(--bg);pointer-events:none}
+    #chips{transition:top .24s cubic-bezier(.2,.7,.3,1)}
+    html.hd-away:not(.hd-on) #chips{top:0}
+  }
+  @media (prefers-reduced-motion:reduce){#chips{transition:none}}
   .chip{border:1px solid var(--line);border-radius:99px;padding:5px 14px;font-size:12.5px;
         color:var(--dim);cursor:pointer;background:transparent;font-family:inherit}
   .chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
@@ -152,6 +160,7 @@
     <input id="q" type="search" placeholder="搜尋消息標題" autocomplete="off" aria-label="搜尋消息標題">
     <button type="button" id="clr" aria-label="清除" hidden>×</button>
   </div>
+  <i class="lid"></i>
   <div id="chips"></div>
   <div id="tl"></div>
   <footer>資料來源：nishina247.jp/news。僅收錄日期、標題與連結，內文請見官方網站。</footer>

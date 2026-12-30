@@ -240,7 +240,10 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
 .sh-corner-home { left: 0; }
 .sh-corner-uni { right: 0; }
 .sh-corner i { display: block; width: calc(18 * var(--p)); height: calc(11 * var(--p)); background: url(/img/ground/corner-window.webp) 0 0 / 200% 100% no-repeat; image-rendering: pixelated; }
-.sh-corner-uni i { width: calc(21 * var(--p)); background: url(/img/ground/corner-planets.webp) 0 0 / 2400% 100% no-repeat; }
+/* 太陽系是 24 格排成一條, 慢慢轉 */
+.sh-corner-uni i { position: relative; width: calc(21 * var(--p)); overflow: hidden; background: none; }
+.sh-corner-uni i::before { content: ''; position: absolute; left: 0; top: 0; width: 2400%; height: 100%; background: url(/img/ground/corner-planets.webp) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; animation: sh-orbit 9.6s steps(24) infinite; }
+@keyframes sh-orbit { to { transform: translateX(-100%); } }
 .sh-corner b { font-weight: 400; white-space: nowrap; }
 .sh-corner-home b { font-size: 24px; line-height: 24px; letter-spacing: 0; }
 .sh-corner-home:is(:hover, :focus-visible) i { background-position-x: 100%; }
@@ -260,6 +263,36 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
   .sh-corner ~ .sh-hd .sh-wrap { padding-inline: 114px 72px; }
 }
 .flp-embed .sh-corner { display: none; }
+
+/* ---------- 頁首和角落的收放 (site-shell.js 的 wireRoll 決定什麼時候) ----------
+   頁首那排字平常收在畫面上面: 游標移到最上面、鍵盤走到、往上捲、宇宙選單打開才出現 (<html> 有 hd-on)。
+   內容會從兩個角落底下經過的頁, 往下捲角落也收起來 (hd-away)。沒有 JS 就一直都在。
+   手機沒有頁首那一排, 右上角就是選單 */
+@media (scripting: enabled) {
+  .sh-corner ~ .sh-hd { background-color: transparent; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; transition: background-color .2s, border-color .2s; }
+  .sh-corner ~ .sh-hd .sh-wrap { max-width: none; margin: 0; padding: 0 144px 0 176px; opacity: 0; transform: translateY(-100%); transition: transform .24s cubic-bezier(.2, .7, .3, 1), opacity .2s; }
+  .sh-corner ~ .sh-hd .sh-burger { display: none; }
+  html:not(.hd-on) .sh-corner ~ .sh-hd .sh-prog { top: 0; bottom: auto; }
+  html.hd-on .sh-corner ~ .sh-hd { background-color: rgb(10 10 21 / .95); border-color: rgb(255 255 255 / .06); pointer-events: auto; }
+  html.hd-on .sh-corner ~ .sh-hd .sh-wrap { opacity: 1; transform: none; }
+  html.universe-on .sh-corner ~ .sh-hd { background-color: transparent; border-color: transparent; }
+  html.universe-on .sh-prog { visibility: hidden; }
+  html.universe-on .sh-corner-uni i::before { content: none; }   /* 選單打開時這裡換成叉 */
+  .sh-corner { transition: transform .24s cubic-bezier(.2, .7, .3, 1); }
+  html.hd-away:not(.hd-on) .sh-corner { transform: translateY(-100%); }
+  @media (max-width: 860px) { .sh-corner ~ .sh-hd .sh-wrap { display: none; } }
+}
+/* 停在頁首底下的 (年表的篩選、歌曲頁的熱度、手機的「目錄」) 跟著角落一起收、一起讓開, 寫在各自的地方 */
+/* 頁首讓出來的那一條給天空: 背景從畫面最上面開始 */
+.sh-corner ~ .sh-hero { overflow-x: clip; overflow-y: visible; }
+.sh-corner ~ .sh-hero .sh-hero-bg { top: -56px; }
+html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) { background: none; }
+html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) .sh-hero-bg { background: radial-gradient(110% 90% at 85% 40%, rgb(var(--sh-accent) / .16), transparent 62%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-corner, .sh-corner ~ .sh-hd, .sh-corner ~ .sh-hd .sh-wrap, html.universe-on :is(#app, main, #star-main > *, .sh-hero-text) { transition: none !important; }
+  .sh-corner-uni i::before { animation: none; }
+}
 
 /* ---------- hero ----------
    骨架固定: shell 提示 (路徑) / 標題 / 一句說明 / 數字 chip / 動作。右邊一顆像素行星。

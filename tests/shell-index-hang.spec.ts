@@ -1,26 +1,26 @@
 import { test, expect } from '@playwright/test';
 
 // 選單資料 (/site-index.json) 卡住不回的時候, 頁首不能跟著壞:
-// 以前 init() 先等它才綁「選單」, 手機上那顆就按不動, 星空也不畫。
+// 以前 init() 先等它才綁按鈕, 就按不動, 星空也不畫。
 const PAGE = '/translations/';
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
 });
 
-test('選單資料卡住: 手機「選單」照樣按得開、再按收起來', async ({ page, isMobile }) => {
-  test.skip(!isMobile, '桌機沒有這顆');
+test('選單資料卡住: 頁首的組照樣按得開、再按收起來', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機沒有頁首那一排');
   let asked = 0;
   await page.route('**/site-index.json', () => { asked++; });   // 不回
   await page.goto(PAGE);
-  const burger = page.locator('.sh-hd .sh-burger');
-  await expect(burger).toBeVisible();
+  const group = page.locator('.sh-hd .sh-grp > button').first();
   await expect.poll(() => asked).toBe(1);
-  await burger.click();
-  await expect(burger).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('.sh-hd .sh-nav')).toHaveClass(/open/);
-  await burger.click();   // 只綁一次: 按一下只切一次
-  await expect(burger).toHaveAttribute('aria-expanded', 'false');
+  await group.focus();   // 頁首平常收著, 鍵盤走到就出來
+  await expect(page.locator('.sh-hd .sh-wrap')).toHaveCSS('opacity', '1');
+  await group.press('Enter');
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await group.press('Enter');   // 只綁一次: 按一下只切一次
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('選單資料卡住: 8 秒後先往下走, 星空照畫; 之前不畫 (還在等)', async ({ page }) => {
@@ -88,18 +88,19 @@ test('靜態頁 (頁首靠 js 補): 選單資料抓不到時點頁面不丟錯; 
   await page.route('**/site-index.json', (route) => (fail ? route.abort() : route.continue()));
   await page.goto('/gacha/');
   await page.waitForLoadState('load');
-  // 點固定的空白處 (頁首那條的右半邊, 抓不到資料時那裡什麼都沒有), 事件照樣冒到 document
+  // 點固定的空白處 (最上面中間, 兩個角落之間什麼都沒有), 事件照樣冒到 document
   const hb = (await page.locator('[data-sh-header]').boundingBox())!;
-  await page.mouse.click(hb.x + hb.width - 30, hb.y + hb.height / 2);
-  await page.mouse.click(hb.x + hb.width - 40, hb.y + hb.height / 2);
+  await page.mouse.click(hb.x + hb.width * .6, hb.y + hb.height / 2);
+  await page.mouse.click(hb.x + hb.width * .65, hb.y + hb.height / 2);
   expect(errs).toEqual([]);
   fail = false;
   await page.reload();
   const burger = page.locator('[data-sh-header] .sh-burger');
   await expect(burger).toHaveCount(1);
-  if (isMobile) {
-    await burger.click();
-    await expect(burger).toHaveAttribute('aria-expanded', 'true');
+  if (!isMobile) {
+    const group = page.locator('[data-sh-header] .sh-grp > button').first();
+    await group.press('Enter');
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
   }
   expect(errs).toEqual([]);
 });
