@@ -109,6 +109,8 @@ test('舊網址 /galaxy/ 轉到首頁並打開選單: 網址乾淨, 上一頁回
 /* ---------- 每一站 ---------- */
 for (const it of items) test(`選「${it.name}」和底下的頁: 都到得了, 留下降落的記號`, async ({ page, isMobile }) => {
   test.slow();
+  // 到站的那一頁一打開就把記號收走: 在它的程式之前先讀
+  await page.addInitScript(() => { (window as any).__land = sessionStorage.getItem('gd-land'); });
   for (const to of [it, ...it.under]) {
     await page.goto(it.planet === 'phobos' ? '/setlists/' : '/extras/');
     await uni(page).click();
@@ -119,7 +121,7 @@ for (const it of items) test(`選「${it.name}」和底下的頁: 都到得了, 
       await menu(page).locator('.uv-sub > a', { hasText: to.name }).click();
     } else await station.locator('.uv-hit').click();
     await page.waitForURL((u) => bare(u.pathname) === bare(to.href), { waitUntil: 'commit' });
-    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('gd-land')).then((v) => bare(v ?? ''))).toBe(bare(to.href));
+    expect(bare(await page.evaluate(() => (window as any).__land ?? ''))).toBe(bare(to.href));
   }
 });
 
