@@ -366,6 +366,35 @@ test('沒有 JS: 右上角連到 /galaxy/, 那裡列出每一頁', async ({ brow
 });
 
 /* ---------- 排版 ---------- */
+// 放大到 300%、400% 的視窗, 橫放的小手機: 直的一排放不下, 改成往下捲
+for (const [w, h, scrolls] of [[427, 240, true], [320, 256, true], [568, 320, true], [599, 400, false]] as const) test(`矮視窗 ${w}×${h}: 名字互不相疊, ${scrolls ? '往下捲每一站都點得到' : '不用捲'}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  await page.goto('/extras/');
+  await uni(page).click();
+  await opened(page);
+  const box = await menu(page).evaluate((e) => ({ over: e.scrollHeight - e.clientHeight, touch: getComputedStyle(e).touchAction }));
+  expect(box.over > 0).toBe(scrolls);
+  if (scrolls) expect(box.touch).toContain('pan-y');
+  const bad = await page.evaluate(() => {
+    const out: string[] = [], names: [string, DOMRect][] = [], all = [...document.querySelectorAll<HTMLElement>('.uv-at')];
+    for (const a of all) {
+      const n = a.querySelector('span')!, r = n.getBoundingClientRect();
+      for (const [m, s] of names) if (r.left < s.right && r.right > s.left && r.top < s.bottom - 2 && r.bottom - 2 > s.top) out.push(`${n.textContent} 疊到 ${m}`);
+      names.push([n.textContent!, r]);
+    }
+    for (const a of all) {
+      const n = a.querySelector('span')!;
+      n.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = n.getBoundingClientRect();
+      if (document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.uv-at') !== a) out.push(`${n.textContent} 點不到`);
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+  await expect(uni(page)).toBeInViewport();   // 關掉的叉一直都在
+  await menu(page).locator('.uv-at').last().locator('span').click();
+  await page.waitForURL((u) => u.pathname !== '/extras/');
+});
 for (const [w, h] of [[1440, 900], [1024, 768], [844, 390], [390, 844], [320, 640]]) test(`${w}×${h}: 每一站的名字都在畫面裡、互不相疊, 中央點得到自己`, async ({ page, isMobile }) => {
   test.skip(isMobile !== w < 900, '跟裝置對得上的寬度');
   await page.setViewportSize({ width: w, height: h });

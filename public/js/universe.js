@@ -166,16 +166,20 @@
   const wide = b => b.id === 'belt' ? 20 : ART.at[b.id][2], tall = b => b.id === 'belt' ? 45 : ART.at[b.id][3];
 
   function layout() {
-    W = U.clientWidth; V = U.clientHeight;
+    U.classList.remove('tall'); W = U.clientWidth; V = U.clientHeight;
     // 矮的畫面 (手機橫放) 照橫的排、東西小一半; 窄的畫面改成直的一排, 太陽在最上面
     const low = V < 560; sp = W < (low ? 600 : 820); C = sp || low ? 2 : 4;
     U.classList.toggle('sp', sp);
+    // 直的一排放不下 (放很大的視窗): 名字會疊在一起, 改成固定的高度, 整張可以往下捲
+    const top = 168, rows = v => (v - top - 24) / 11.4;
+    if (sp && rows(V) < 18) { U.classList.add('tall'); W = U.clientWidth; V = Math.ceil(top + 24 * 11.4 + 24); }
+    map.style.height = U.matches('.tall') ? `${V}px` : '';
     orbits.width = Math.ceil(W / C); orbits.height = Math.ceil(V / C);
     box(orbits, { width: `${orbits.width * C}px`, height: `${orbits.height * C}px` });
     center = sp ? [W * .5, W < 600 ? -100 : -40] : [-30, V * .53];
     const D = 150 * C;
     box(sun, { width: `${D}px`, height: `${D}px`, left: px(center[0] - D / 2), top: px(center[1] - D / 2) });
-    const top = 168, gap = Math.min(62, (V - top - 24) / 11.4), narrow = W < 350;
+    const gap = Math.min(62, rows(V)), narrow = W < 350;
     STATIONS.forEach((b, row) => {
       const x = sp ? (narrow ? (b.satellite ? 92 : 54) : b.satellite ? 118 : 74) : Math.round(b.at[0] / 1440 * W), y = Math.round(sp ? top + row * gap : b.at[1] / 900 * V);
       pos.set(b.id, [x, y]);
@@ -301,6 +305,7 @@
       b.box?.querySelectorAll('a').forEach(a => here(a.getAttribute('href')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     }
     U.classList.remove('go'); layout();
+    U.scrollTop = cur ? pos.get(cur.id)[1] - U.clientHeight / 2 : 0;   // 要捲的時候, 現在這一站在畫面裡
     void U.offsetWidth;
     U.classList.add('on'); dim(name);
     timer = setTimeout(spin, 800);

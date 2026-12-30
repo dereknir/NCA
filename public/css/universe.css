@@ -2,6 +2,8 @@
    build 的時候 page-fonts.mjs 會在最前面加上 UV-ZH、UV-JA: 只收演出名稱用到的字, 畫到才抓 */
 #universe { --u: 4px; --uv-font: var(--sh-px, 'PX-ZH', 'PX-JA', sans-serif); position: fixed; inset: 0; z-index: var(--uv-z, 90); overflow: hidden; margin: 0; padding: 0;
   background: #08080f; visibility: hidden; opacity: 0; transition: opacity .22s steps(4), visibility 0s .5s; overscroll-behavior: contain; touch-action: pinch-zoom; -webkit-tap-highlight-color: transparent; }
+#universe.tall { overflow: hidden auto; touch-action: pan-y pinch-zoom; }   /* 視窗矮到一排放不下: 往下捲, 天空和叉不動 */
+#universe.tall :is(.uv-sky, .uv-x), #universe.tall.go::after { position: fixed; }
 #universe.on { visibility: visible; opacity: 1; transition: opacity .22s steps(4); }
 #universe :is(i, a, span, button, div, canvas) { box-sizing: content-box; margin: 0; font-style: normal; letter-spacing: normal; text-transform: none; }
 #universe i { display: block; image-rendering: pixelated; }
