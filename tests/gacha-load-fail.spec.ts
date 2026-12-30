@@ -57,22 +57,6 @@ const luck = (page: Page, at: number) => page.evaluate((v) => { Math.random = ()
 
 /* ---------- 載入失敗 ---------- */
 
-test('標題列的小物數量: 資料載好之前不顯示, 載好之後是資料裡的數量, 出現時版面不動', async ({ page }) => {
-  let release = () => {};
-  const gate = new Promise<void>((r) => { release = r; });
-  await page.route(DATA, async (r) => { await gate; await r.continue(); });
-  await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#hint')).toHaveText('載入中…');
-  const chip = page.locator('#objCount'), top = () => page.locator('#app').evaluate((e) => e.getBoundingClientRect().top + scrollY);
-  await expect(chip).toBeHidden();
-  await page.evaluate(() => document.fonts.ready);
-  const before = await top();
-  release();
-  await expect(chip).toBeVisible();
-  await expect(chip).toHaveText(`${(await objects(page)).objects.length} 個小物`);
-  expect(await top()).toBe(before);
-});
-
 test('正常情況: 載完能抽, 沒有「再試一次」; 抽一次扣一次, 收進收藏冊', async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.goto(PAGE);
@@ -1184,7 +1168,7 @@ for (const [width, height, scale] of LAYOUTS) {
       return {
         page: document.body.offsetHeight, foot: box('.site-footer').top, wide: document.documentElement.scrollWidth, view: innerHeight, vw: innerWidth,
         hero: box('.sh-hero').height, top: stage.top, bottom: stage.bottom, panel: stage.height,
-        left: stage.left, right: book.right, prompt: box('.sh-prompt').left, chip: box('#objCount').right,
+        left: stage.left, right: book.right, prompt: box('.sh-prompt').left, text: box('.sh-hero-text').right,
         w: machine.width, h: machine.height, px: getComputedStyle(document.getElementById('machine')!).getPropertyValue('--mpx').trim(),
         above: machine.top - stage.top, below: stage.bottom - status.bottom, side: [machine.left - stage.left, stage.right - machine.right],
       };
@@ -1195,7 +1179,7 @@ for (const [width, height, scale] of LAYOUTS) {
     expect(m.panel).toBe(Math.floor((height - 120) / 2) * 2);
     expect(m.bottom + 6).toBeLessThanOrEqual(m.view);
     // 面板的左右緣跟標題區的字 (= 頁首的站名、選單) 切齊, 落在整數 px
-    expect([m.left, m.right]).toEqual([m.prompt, m.chip]);
+    expect([m.left, m.right]).toEqual([m.prompt, m.text]);
     expect(m.left % 1).toBe(0);
     expect([m.w, m.h, m.px]).toEqual([160 * scale, 148 * scale, `${scale}px`]);
     expect(m.side).toEqual([10, 10]);
@@ -1227,13 +1211,13 @@ test('兩欄, 視窗比 668 矮: 不縮機台, 面板維持最矮的 548, 整頁
   await expectLevel(page, '剛載入');
 });
 
-test('兩欄: 標題區只有一行 (提示列和小物數), 頁名留給讀螢幕的人、同時一直顯示在頁首, 沒有行星', async ({ page }, info) => {
+test('兩欄: 標題區只有提示列一行, 頁名留給讀螢幕的人、同時一直顯示在頁首, 沒有行星', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '單欄的標題區另外看');
   await page.goto(PAGE);
   await loaded(page);
   const hero = page.locator('.sh-hero');
   await expect(hero.locator('.sh-prompt')).toBeVisible();
-  await expect(hero.locator('#objCount')).toBeVisible();
+  await expect(hero.getByText('個小物'), '數量收藏冊已經有了, 標題區不再寫一次').toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: '小物ガチャ' })).toHaveCount(1);
   expect(await hero.locator('.sh-title').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; })).toEqual([1, 1]);
   const dock = page.locator('.sh-hd .sh-dock');
@@ -1316,7 +1300,7 @@ test('引繼的 QR: 高對比模式下一樣是淺底深格, 掃得到', async (
 
 // 單欄的標題區跟完整 Live 播放頁在手機上的排法一樣: 提示列一行, 資訊折到下一行靠右
 for (const [width, height] of [[390, 844], [360, 740]]) {
-  test(`單欄 ${width}×${height}: 標題區是提示列一行、小物數在下一行靠右, 沒有行星; 量表整個在面板裡, 沒有橫向捲軸`, async ({ page }, info) => {
+  test(`單欄 ${width}×${height}: 標題區只有提示列一行, 沒有行星; 量表整個在面板裡, 沒有橫向捲軸`, async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', '自己開視窗大小, 跑一次就好');
     await page.setViewportSize({ width, height });
     await page.goto(PAGE);
@@ -1325,14 +1309,12 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
     await expect(page.getByRole('heading', { level: 1, name: '小物ガチャ' })).toHaveCount(1);
     const m = await page.evaluate(() => {
       const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
-      const prompt = box('.sh-prompt'), chip = box('#objCount'), gauge = box('#gauge'), stage = box('#stagePanel');
-      return { hero: box('.sh-hero').height, title: box('.sh-title').width, promptBottom: prompt.bottom, promptRight: prompt.right, chipTop: chip.top, chipRight: chip.right,
+      const gauge = box('#gauge'), stage = box('#stagePanel');
+      return { hero: box('.sh-hero').height, title: box('.sh-title').width,
         gauge: [gauge.left - stage.left, stage.right - gauge.right], wide: document.documentElement.scrollWidth, status: box('#status').bottom, view: innerHeight };
     });
-    expect(m.hero).toBeLessThanOrEqual(72);
+    expect(m.hero).toBe(40);
     expect(m.title).toBe(1);
-    expect(m.chipTop).toBeGreaterThanOrEqual(m.promptBottom);
-    expect(m.chipRight).toBe(m.promptRight);
     expect(Math.min(...m.gauge), '量表離面板左右緣').toBeGreaterThanOrEqual(18);
     expect(m.wide).toBe(width);
     expect(m.status, '次數列在第一個畫面裡').toBeLessThan(m.view);
