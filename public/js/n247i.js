@@ -274,7 +274,10 @@
     function launch(i) {
       if (i === 0) return openUta();
       if (i === 1) return openSegList();
-      if (APPS[i][0] === 'orbit' && window.__shellUniverse) { if (overlay) close(); return window.__shellUniverse.open(false); }
+      if (APPS[i][0] === 'orbit' && window.__shellUniverse) {   // 手機先收起來: 自己跳出來的關掉, 房間裡拿在手上的 (room.js 的 dialog) 放回桌上
+        if (overlay) close(); else root.closest('dialog')?.dispatchEvent(new Event('cancel', { cancelable: true }));
+        return window.__shellUniverse.open(false);
+      }
       connect(APPS[i][2], i >= 3 && i <= 5);
     }
 

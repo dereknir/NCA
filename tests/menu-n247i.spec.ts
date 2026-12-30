@@ -53,3 +53,27 @@ test('手機裡的「宇宙」打開選單, 手機收起來', async ({ page, isM
   await expect(page.locator('dialog.n2-overlay')).toHaveCount(0);
   await expect(page).toHaveURL(/\/tags\/ambient\/$/);
 });
+
+test('房間: 拿起書桌上的手機, 選「宇宙」, 手機放回桌上, 選單點得到', async ({ page }) => {
+  await page.goto('/');
+  const phone = page.locator('.rm-hs[data-k="phone"]');
+  await phone.scrollIntoViewIfNeeded();
+  await phone.click();
+  const held = page.locator('dialog.rm-pick');
+  await expect(held).toBeVisible();
+  await page.keyboard.press('Enter');   // 待受畫面 → MENU
+  const app = held.locator('.n2-menu a[href="/galaxy/"]');
+  await app.click();
+  await app.click();
+  await expect(page.locator('#universe')).toHaveClass(/\bon\b/);
+  await expect(held).toHaveCount(0);
+  await expect.poll(() => page.locator('.uv-map').evaluate((e) => getComputedStyle(e).transform)).toBe('none');
+  expect(await page.locator('.uv-at[data-id=mars] .uv-hit').evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.uv-at')?.getAttribute('data-id');
+  })).toBe('mars');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).not.toHaveClass(/universe-on/);
+  await expect(phone).toBeFocused();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe('hidden');
+});
