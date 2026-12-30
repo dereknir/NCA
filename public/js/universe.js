@@ -398,8 +398,11 @@
       const k = Math.min(1, Math.max(0, (t - t0) / FLY));
       if (!cv.isConnected || state !== 'go') { cv.remove(); return; }
       g.clearRect(0, 0, cv.width, cv.height);
+      const end = s => s.r + far * s.s * Math.max(0, k - .16) ** 2;
+      // 快換頁的時候大部分都飛出畫面了: 剩沒幾條就整批收掉, 不留一條孤單的橫在畫面上
+      if (k > .3 && stars.filter(s => { const x = cx + Math.cos(s.a) * end(s), y = cy + Math.sin(s.a) * end(s); return x > 0 && x < W && y > 0 && y < V; }).length < stars.length / 8) { cv.remove(); return; }
       for (const s of stars) {
-        const head = s.r + far * s.s * k * k, tail = s.r + far * s.s * Math.max(0, k - .16) ** 2, n = Math.max(1, Math.round((head - tail) / P));
+        const head = s.r + far * s.s * k * k, tail = end(s), n = Math.max(1, Math.round((head - tail) / P));
         g.fillStyle = s.c;
         for (let i = 0; i <= n; i++) { const r = tail + (head - tail) * i / n; g.fillRect(Math.round((cx + Math.cos(s.a) * r) / P), Math.round((cy + Math.sin(s.a) * r) / P), 1, 1); }
       }

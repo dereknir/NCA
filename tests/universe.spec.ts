@@ -161,6 +161,35 @@ test('打開、關掉、出發各發一次事件; 聽的人把 delay 設成幾�
 });
 
 /* ---------- 鍵盤 ---------- */
+for (const id of ['mercury', 'earth', 'mars', 'uranus']) test(`飛去 ${id}: 星線飛出畫面, 不剩一兩條橫在畫面上`, async ({ page }) => {
+  await page.goto('/about/');
+  await uni(page).click();
+  await opened(page);
+  await page.evaluate((id) => {
+    (window as any).navigation.addEventListener('navigate', (e: Event) => e.preventDefault());   // 不換頁, 飛完的畫面留著看
+    const seen: number[] = [], at = document.querySelector<HTMLElement>(`.uv-at[data-id=${id}]`)!, x = parseFloat(at.style.left), y = parseFloat(at.style.top);
+    let from = 0;
+    const look = () => {
+      const cv = document.querySelector<HTMLCanvasElement>('.uv-streak');
+      if (from && performance.now() - from > 800) { (window as any).__lines = seen; return; }   // 飛一趟 560 毫秒
+      if (cv?.width) {
+        from ||= performance.now();
+        // 線都從這顆星球往外, 看有幾個方向 (2 度算一個)
+        const { data } = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height), ways = new Set<number>();
+        for (let i = 3, p = 0; i < data.length; i += 4, p++) if (data[i]) ways.add(Math.round(Math.atan2(Math.floor(p / cv.width) * 4 + 2 - y, (p % cv.width) * 4 + 2 - x) / Math.PI * 90));
+        seen.push(ways.size);
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  }, id);
+  await page.locator(`.uv-at[data-id=${id}] .uv-hit`).click();
+  await page.waitForFunction(() => (window as any).__lines);
+  const seen = ((await page.evaluate(() => (window as any).__lines)) as number[]).filter(Boolean);
+  expect(seen.length).toBeGreaterThan(5);
+  expect(Math.min(...seen), `每一格有幾個方向的線: ${seen}`).toBeGreaterThan(3);
+});
+
 test('鍵盤: O 打開、焦點在現在這一站, Tab 不走到底下的頁面, Esc 關掉回到原處; 開著時按字母飛到那一站', async ({ page, isMobile }) => {
   test.skip(isMobile, '桌機的鍵盤');
   await page.goto('/live/');
