@@ -340,7 +340,8 @@
       b.box?.querySelectorAll('a').forEach(a => here(a.getAttribute('href')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     }
     U.classList.remove('go'); layout();
-    U.scrollTop = cur ? pos.get(cur.id)[1] - U.clientHeight / 2 : 0;   // 要捲的時候, 現在這一站在畫面裡
+    // 視窗矮到要捲的時候, 現在這一站在畫面裡。只捲到停好以後捲得到的地方, 不用捲的就是 0: 打開的那一下整張放大 6 倍, 多捲的停好以後會彈回來 (Safari 是一次跳回來)
+    U.scrollTop = cur && U.matches('.tall') ? Math.min(V - U.clientHeight, pos.get(cur.id)[1] - U.clientHeight / 2) : 0;
     void U.offsetWidth;
     U.classList.add('on'); dim(name);
     timer = setTimeout(spin, 800);

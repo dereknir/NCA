@@ -507,6 +507,28 @@ test('軌道的畫布不自成一層: 不然疊在上面的船, 在 WebKit 放�
   expect(await page.locator('.uv-map > canvas').evaluate((e) => (e as HTMLCanvasElement).getContext('2d')!.getContextAttributes().willReadFrequently)).toBe(true);
 });
 
+// 打開的那一下整張放大 6 倍, 從現在這一站往外退: 那一站從頭到尾不動。框跟著捲的話整張圖會先歪掉 (Safari 停好以後才一次跳回來)
+for (const [w, h, path] of [[1440, 789, '/setlists/'], [1440, 789, '/about/'], [390, 844, '/about/'], [427, 240, '/live/'], [427, 240, '/about/']] as const) test(`打開選單 ${w}×${h}, 人在 ${path}: 現在這一站從頭到尾不動`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  await page.goto(path);
+  const log = page.evaluate(() => new Promise<{ top: number; scroll: number }[]>((done) => {
+    const rows: { top: number; scroll: number }[] = [];
+    const look = () => {
+      const u = document.querySelector('#universe.on'), here = u?.querySelector('.uv-at.here');
+      if (here) rows.push({ top: Math.round(here.getBoundingClientRect().top), scroll: Math.round(u!.scrollTop) });
+      if (rows.length && !u!.querySelector('.uv-map')!.getAnimations().length) done(rows); else requestAnimationFrame(look);
+    };
+    look();
+  }));
+  await uni(page).click();
+  const rows = await log, last = rows.at(-1)!;
+  expect(rows.length).toBeGreaterThan(5);
+  expect(rows.filter((r) => Math.abs(r.top - last.top) > 1 || r.scroll !== last.scroll)).toEqual([]);
+  if (h > 300) expect(last.scroll, '不用捲的時候一格都不捲: 不然出發全黑以後, 最下面會留一條亮的').toBe(0);
+  expect(last.top, '在畫面裡').toBeGreaterThan(0);
+  expect(last.top, '在畫面裡').toBeLessThan(h);
+});
+
 // 放大到 300%、400% 的視窗, 橫放的小手機: 直的一排放不下, 改成往下捲
 for (const [w, h, scrolls] of [[427, 240, true], [320, 256, true], [568, 320, true], [599, 400, false]] as const) test(`矮視窗 ${w}×${h}: 名字互不相疊, ${scrolls ? '往下捲每一站都點得到' : '不用捲'}`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h });
