@@ -71,7 +71,7 @@
     at.spot.querySelectorAll('.gd-strip').forEach(e => e.remove());
     turn = strip(act, 'gd-turn');
     idles = act.idle.map(q => play(strip(q, 'gd-idle'), q, false, { duration: q.ms, iterations: Infinity }));
-    return Promise.all([act, ...act.idle].map(q => picture(`/img/ground/things/${q.img}.webp`)));
+    return Promise.all([inUrl(at.spot.style.getPropertyValue('--near')), ...[act, ...act.idle].map(q => `/img/ground/things/${q.img}.webp`)].map(picture));
   }
   const alive = () => { idles.forEach(a => { a.currentTime = 0; }); at.spot.dataset.open = 'alive'; };
   async function open(back, ms) {
@@ -119,14 +119,15 @@
     if (!root.classList.contains('gd-carry')) return;   // 等圖的時候已經走了又回來 (瀏覽器把整頁留著)
     if (!at.hall) reveal();
     const T = 940, move = { duration: T, easing: EASE, fill: 'backwards' }, r = spot.getBoundingClientRect(), u = cell(), y = at.land ? depth() : 0;
-    // 會打開的先是闔著的; 站在那裡是另一個樣子的 (照那裡的光), 路上慢慢換過去
+    // 會打開的先是闔著的; 站在那裡是另一個樣子的 (照那裡的光), 路上慢慢換過去。
+    // 兩種都先墊手上那張圖: 底下那張這時候才換上, 還沒畫出來的那幾格是空的
     let near = null;
     if (act) spot.dataset.open = 'shut';
-    else if (spot.style.getPropertyValue('--near')) { near = add(spot, 'gd-near'); near.style.backgroundImage = `url(${hand.src})`; }
+    if (spot.style.getPropertyValue('--near')) { near = add(spot, 'gd-near'); near.style.backgroundImage = `url(${hand.src})`; }
     spot.classList.add('gd-aloft');
     spot.animate([{ transform: `translate(${hand.rect[0] - r.left}px,${hand.rect[1] - r.top}px) scale(${hand.rect[2] / r.width})` }, { transform: 'none' }], move)
       .onfinish = () => { spot.classList.remove('gd-aloft'); near?.remove(); if (act && !root.classList.contains('gd-leave')) open(false, act.ms); };
-    near?.animate({ opacity: [1, 1, 0, 0], offset: [0, .55, .8, 1] }, { duration: T, easing: 'steps(12)' });
+    if (!act) near?.animate({ opacity: [1, 1, 0, 0], offset: [0, .55, .8, 1] }, { duration: T, easing: 'steps(12)' });
     if (at.land) for (const e of risers()) e.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], move);
     at.sky?.animate([{ transform: `translateY(${34 * u}px)`, opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none', opacity: 1 }], move);
     for (const e of cuts()) e.animate([{ clipPath: horizon(e, y - 34 * u) }, { clipPath: horizon(e, 0) }], move);

@@ -46,14 +46,14 @@ const LANDING = () => {
   };
   look();
 };
-/** 帶到那一頁以後: 手上那件換成地上那件的那一格, 兩件各在哪裡; 之後每一格, 地上那件看得見多少、路上的樣子 (.gd-near) 換掉以後有沒有又回來、在空中有沒有影子 */
+/** 帶到那一頁以後: 手上那件換成地上那件的那一格, 兩件各在哪裡, 底下要換圖的有沒有墊著手上那張 (bare); 之後每一格, 地上那件看得見多少、路上的樣子 (.gd-near) 換掉以後有沒有又回來、在空中有沒有影子 */
 const JOIN = () => {
   if (location.pathname === '/') return;
   const w = window as any, animate = Element.prototype.animate;
   const box = (e: Element) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
   Element.prototype.animate = function (...args) {
     const made = animate.apply(this, args), held = document.querySelector('#gd-hand .held');
-    if (held && !w.__join && this.matches('.gd-thing')) { w.__join = { held: box(held), thing: box(this), seen: 1, near: 1, again: 0, shade: 0 }; look(this); }   // 動畫停在第 0 格的樣子
+    if (held && !w.__join && this.matches('.gd-thing')) { w.__join = { held: box(held), thing: box(this), bare: +(!!(this as HTMLElement).style.getPropertyValue('--near') && !this.querySelector('.gd-near')), seen: 1, near: 1, again: 0, shade: 0 }; look(this); }   // 動畫停在第 0 格的樣子
     return made;
   };
   const look = (thing: Element) => {
@@ -68,9 +68,10 @@ const JOIN = () => {
   };
 };
 async function joined(page: Page) {
-  const { held, thing, seen, again, shade } = await page.evaluate(() => (window as any).__join as { held: number[]; thing: number[]; seen: number; again: number; shade: number });
+  const { held, thing, bare, seen, again, shade } = await page.evaluate(() => (window as any).__join as { held: number[]; thing: number[]; bare: number; seen: number; again: number; shade: number });
   // 高度跟著寬度等比縮放: 兩張圖的比例差不到半格, 給 1%
   held.forEach((v, i) => expect(Math.abs(thing[i] - v), `手上的在 ${held}, 地上那件從 ${thing} 出發`).toBeLessThan(i === 3 ? v / 100 : 1));
+  expect(bare, '地上那件這時候才換圖, 要墊著手上那張, 不然會空幾格').toBe(0);
   expect(seen, '一路上都看得見').toBe(1);
   expect(again, '房間裡的樣子換掉以後不會又回來').toBe(0);
   expect(shade, '還在空中就沒有影子').toBe(0);
