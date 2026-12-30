@@ -237,6 +237,19 @@ test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不�
   await expect(menu(page)).toHaveClass(/\bon\b/);
 });
 
+test('手機: 太陽邊的火圈點得到, 點最上面的空白會關掉選單', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '手機的排法');
+  await openOn(page, DAY, EVENTS);
+  await expect(page.locator('.uv-flare > span')).toBeVisible();
+  await page.mouse.click(page.viewportSize()!.width / 2 - 20, 50);   // 窗和叉的中間, 太陽底下
+  await closed(page);
+  await uni(page).click();
+  await opened(page);
+  const art = (await page.locator('.uv-flare > i').boundingBox())!;
+  await page.mouse.click(art.x + art.width * .75, 30);
+  await page.waitForURL('**/live/timeline/**');
+});
+
 test('下一場就在今天; 沒有下一場、沒有同月同日、演出資料抓不到都不會壞', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => { if (!/ViewTransition/.test(e.message)) errors.push(e.message); });

@@ -272,6 +272,7 @@ html.universe-on .sh-prog { visibility: hidden; }
 html.hd-away:not(.hd-on) .sh-corner { transform: translateY(-100%); }
 @media (max-width: 860px) {
   .sh-corner ~ .sh-hd .sh-wrap { display: none; padding: 0 84px 0 126px; }
+  html.universe-on .sh-corner ~ .sh-hd { pointer-events: none; }   /* 選單開著: 頁首裡沒有東西, 不要擋住底下太陽邊的火圈和空白 */
   /* 選單載不到: 「選單」按鈕和底下的清單回來, 跟著角落一起收 */
   html.universe-off .sh-corner ~ .sh-hd .sh-wrap { display: flex; opacity: 1; transform: none; }
   html.universe-off.hd-away:not(.hd-on) .sh-corner ~ .sh-hd .sh-wrap { transform: translateY(-100%); }
