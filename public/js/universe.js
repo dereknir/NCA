@@ -152,10 +152,12 @@
     if (state !== 'shut') layout();
   }
 
-  // 內容跟年表頁的「加入行事曆」同一種寫法 (live/timeline.template.html 的 icsFor), 多一行場地。還沒定哪一天的 (t) 放在第一天, 名稱後面接著公告的寫法
+  // 內容跟年表、出演足跡的「加入行事曆」同一種寫法 (live/timeline.template.html 的 icsFor), 多一行場地。還沒定哪一天的 (t) 放在第一天, 名稱後面接著公告的寫法
+  // UID 三個地方算出來要一樣 (日期 + 官方消息的編號, 沒有官方消息的用名稱): 同一場再加一次是更新, 不會多一筆
   function calendar(e) {
     const day = e.d.replace(/-/g, ''), plain = s => s.replace(/[,;\\]/g, ' ');
-    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//timeline//JA', 'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${day}`, `SUMMARY:${plain(e.t ? `${e.n} ${e.t}` : e.n)}`,
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//timeline//JA', 'BEGIN:VEVENT', `UID:${day}-${(e.u || '').match(/\/news\/(\d+)/)?.[1] || encodeURIComponent(e.n)}@nishina-fan`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
+      `DTSTART;VALUE=DATE:${day}`, `SUMMARY:${plain(e.t ? `${e.n} ${e.t}` : e.n)}`,
       ...(e.s ? [`LOCATION:${plain(e.s)}`] : []), ...(e.u ? [`URL:${e.u}`] : []), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const a = make('a'); a.download = `nishina-${day}.ics`; a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }));
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);

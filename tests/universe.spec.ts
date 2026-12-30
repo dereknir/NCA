@@ -233,7 +233,7 @@ test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不�
   const [file] = await Promise.all([page.waitForEvent('download'), cal.click()]);
   expect(file.suggestedFilename()).toBe('nishina-20280504.ics');
   expect(readFileSync((await file.path())!, 'utf8').split('\r\n')).toEqual(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//timeline//JA',
-    'BEGIN:VEVENT', 'DTSTART;VALUE=DATE:20280504', 'SUMMARY:下一場  公演', 'LOCATION:乙館（東京）', 'URL:https://nishina247.jp/news/1/', 'END:VEVENT', 'END:VCALENDAR']);
+    'BEGIN:VEVENT', 'UID:20280504-1@nishina-fan', 'DTSTAMP:20280501T030000Z', 'DTSTART;VALUE=DATE:20280504', 'SUMMARY:下一場  公演', 'LOCATION:乙館（東京）', 'URL:https://nishina247.jp/news/1/', 'END:VEVENT', 'END:VCALENDAR']);
   await expect(menu(page)).toHaveClass(/\bon\b/);
 });
 

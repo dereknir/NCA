@@ -251,11 +251,13 @@ DATA.forEach(i => {
 DATA.sort((a, b) => b._k.localeCompare(a._k));   // 新到舊
 let q = new URLSearchParams(location.search).get('q') || '';
 
-/* ① .ics 行事曆(全日事件,前端生成零後端) */
+/* ① .ics 行事曆(全日事件,前端生成零後端)
+   同一場的 UID 在年表、出演足跡、宇宙選單 (public/js/universe.js) 要算出一樣的 (日期 + 官方消息的編號, 沒有官方消息的用名稱): 再加一次是更新, 不會多一筆 */
 function icsFor(dateISO, title, url) {
   const d = dateISO.replace(/-/g, '');
   const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//timeline//JA',
-    'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${title.replace(/[,;\\]/g, ' ')}`,
+    'BEGIN:VEVENT', `UID:${d}-${url.match(/\/news\/(\d+)/)?.[1] || encodeURIComponent(title)}@nishina-fan`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
+    `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${title.replace(/[,;\\]/g, ' ')}`,
     `URL:${url}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');
   a.download = `nishina-${d}.ics`;

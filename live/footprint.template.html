@@ -451,7 +451,7 @@ const row = (e, pf) => `<div class="ev">
     <div class="body"><div class="d">${esc(dots(e.event_date || e.date_text))}${pfBtn(pf)}</div>
     <a href="${esc(e.news_url)}" target="_blank" rel="noopener">${esc(e.name)}</a>
     ${e.status ? '<span class="cx">中止</span>' : ''}
-    ${dayOf(e) > TODAY ? `<button class="icsb" data-k="${dayOf(e)}" data-t="${esc(e.name)}" data-u="${esc(e.news_url)}" aria-label="加入行事曆" title="加入行事曆"><img src="/icons/px/calendar.svg" width="16" height="16" alt=""></button>` : ''}</div></div>`;
+    ${dayOf(e) > TODAY ? `<button class="icsb" data-k="${dayOf(e)}" data-t="${esc(e.event_date ? e.name : `${e.name} ${e.date_text}`)}" data-u="${esc(e.news_url)}" aria-label="加入行事曆" title="加入行事曆"><img src="/icons/px/calendar.svg" width="16" height="16" alt=""></button>` : ''}</div></div>`;
 const oneRow = (e, pf) => `<div class="ev">
     <button class="stx${stopStamped(e) ? ' on' : ''}" data-stop="${esc(stopKey(e))}"${visited['oneman:' + e.tn] && !visited[stopKey(e)] ? ' title="已在公演史標記整場"' : ''}>${stopStamped(e) ? '参' : ''}</button>
     <div class="body"><div class="d">${esc(dots(e.date))}${pfBtn(pf)}・${esc(e.venue)}</div>
@@ -545,10 +545,11 @@ side.addEventListener('click', e => {
   if (pb) return openPref(pb.dataset.p);
   const ib = e.target.closest('.icsb');
   if (ib) {
-    const d = ib.dataset.k.replace(/-/g, '');
+    // UID 跟年表 (timeline.template.html 的 icsFor)、宇宙選單算出來一樣: 同一場再加一次是更新, 不會多一筆
+    const d = ib.dataset.k.replace(/-/g, ''), { t, u } = ib.dataset;
     const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//footprint//JA',
-      'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${ib.dataset.t.replace(/[,;\\]/g, ' ')}`,
-      `URL:${ib.dataset.u}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      'BEGIN:VEVENT', `UID:${d}-${u.match(/\/news\/(\d+)/)?.[1] || encodeURIComponent(t)}@nishina-fan`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
+      `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${t.replace(/[,;\\]/g, ' ')}`, `URL:${u}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const a = document.createElement('a');
     a.download = `nishina-${d}.ics`;
     a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }));

@@ -56,7 +56,7 @@ test('只公告日期範圍的場次不算進宇宙選單的「N 年前的今天
   await expect(page.locator('.uv-flare')).toHaveCount(0);
 });
 
-test('還沒定哪一天的場次加進行事曆: 放在第一天, 名稱帶著公告的寫法, 年表和宇宙選單一樣', async ({ page }, info) => {
+test('還沒定哪一天的場次加進行事曆: 放在第一天, 名稱帶著公告的寫法, 年表、出演足跡和宇宙選單一樣', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '跟寬度無關, 桌機跑一次');
   const open = pool.filter((e) => e.t);
   test.skip(!open.length, '資料裡沒有只公告日期範圍的場次');
@@ -71,5 +71,33 @@ test('還沒定哪一天的場次加進行事曆: 放在第一天, 名稱帶著�
     expect(await summary(() => page.locator(`#tl .item:has(a[href="${(e as { u?: string }).u}"]) .ics`).click())).toContain(mark);
     await page.locator('.sh-corner-uni').click();
     expect(await summary(() => page.locator('.uv-cal').click())).toBe(mark);
+    await page.goto('/live/footprint/');
+    expect(await summary(() => page.locator(`#sideList .icsb[data-u="${(e as { u?: string }).u}"]`).click())).toBe(mark);
   }
+});
+
+test('同一場不管從哪裡加進行事曆都是同一個 UID (再加一次是更新), 不同場不會一樣; 帶著 UTC 的時間戳記', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '跟寬度無關, 桌機跑一次');
+  const seen = new Map<string, string>();
+  const add = async (click: () => Promise<void>, day: string) => {
+    const [file] = await Promise.all([page.waitForEvent('download'), click()]);
+    const text = readFileSync((await file.path())!, 'utf8');
+    expect(text).toContain(`\r\nDTSTAMP:${day.replace(/-/g, '')}T030000Z\r\n`);
+    return text.match(/^UID:(.*)$/m)![1].trim();
+  };
+  for (const day of ['2026-12-25', '2026-12-28', '2026-12-31', '2027-02-22']) {
+    const next = pool.filter((e) => e.d > day).sort((a, b) => a.d.localeCompare(b.d))[0];
+    if (!next) continue;
+    await openAt(page, day, '/live/timeline/');
+    const uid = await add(() => page.locator('#next .ics').click(), day);
+    expect(uid).toMatch(/^[!-~]+@nishina-fan$/);
+    expect(await add(() => page.locator(`#tl .ics[data-k="${next.d}"]`).first().click(), day), '年表的清單').toBe(uid);
+    await page.locator('.sh-corner-uni').click();
+    expect(await add(() => page.locator('.uv-cal').click(), day), '宇宙選單').toBe(uid);
+    await page.goto('/live/footprint/');
+    expect(await add(() => page.locator(`#sideList .icsb[data-k="${next.d}"]`).click(), day), '出演足跡').toBe(uid);
+    expect([...seen].filter(([d, u]) => d !== next.d && u === uid)).toEqual([]);
+    seen.set(next.d, uid);
+  }
+  expect(seen.size).toBeGreaterThan(1);
 });
