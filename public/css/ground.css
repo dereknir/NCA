@@ -113,7 +113,7 @@ html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼
 .gd-spot.gd-aloft { transform-origin: 0 0; }                 /* 路上的位置從左上角算, 才接得上手上那一件 */
 .gd-thing.gd-aloft .gd-fit { opacity: 0; }                   /* 接上去以後才有的零件 */
 .gd-shade { transition: opacity .16s steps(3); }
-html:is(.gd-carry, .gd-leave) .gd-shade, html.gd-carry .gd-thing:is(::before, ::after) { opacity: 0; }   /* 還沒落地就沒有影子 */
+html:is(.gd-carry, .gd-leave) .gd-shade, .gd-thing.gd-aloft::before, .gd-thing.gd-aloft::after { opacity: 0; }   /* 還沒落地就沒有影子 (扭蛋的抽屜, 影子畫在自己身上) */
 /* 到了以後打開的 (主機、索引簿): 一條一格一格的圖, 三種狀態見 ground.js 的 data-open */
 .gd-strip { visibility: hidden; background-size: calc(var(--n) * 100%) 100%; }
 .gd-thing[data-open="shut"] { background-image: var(--near); }
