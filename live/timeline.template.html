@@ -232,6 +232,9 @@ const dot = k => k.replace(/-/g, '.');
 const span = (a, b) => !b || b === a ? dot(a) : `${dot(a)} – ${dot(b.slice(0, 4) === a.slice(0, 4) ? b.slice(5) : b)}`;
 const EVMAP = {}, STOPS = {};   // STOPS: 消息網址 → 各站的日期 (照順序)
 EVENTS.appearance.forEach(e => { if (e.news_url) EVMAP[e.news_url] = e; });
+// 消息標題的寫法跟登記的演出名稱不一定一樣, 兩種都搜得到 (宇宙選單的「N 年前的今天」帶著名稱連過來)
+const NAMES = {};
+[...EVENTS.appearance, ...TOURS.tours].forEach(e => { if (e.news_url) NAMES[e.news_url] = `${NAMES[e.news_url] || ''}\n${e.name}`.toLowerCase(); });
 [...TOURS.tours, ...PLANNED].forEach(t => { if (t.news_url && t.stops.length) STOPS[t.news_url] = [...(STOPS[t.news_url] || []), ...t.stops.map(s => s.date)].sort(); });
 DATA.forEach(i => {
   i._k = key(i.date);
@@ -281,7 +284,7 @@ function render() {
   let curYear = null, yearWrap = null, count = 0;
   for (const i of DATA) {
     if (!on.has(i.class)) continue;
-    if (q && !i.title.toLowerCase().includes(q.toLowerCase())) continue;
+    if (q && !i.title.toLowerCase().includes(q.toLowerCase()) && !NAMES[i.url]?.includes(q.toLowerCase())) continue;
     if (mineOnly && !isMine(i)) continue;
     const y = i._k.slice(0, 4);
     if (y !== curYear) {

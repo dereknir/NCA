@@ -142,20 +142,20 @@ for tpl, page, blobs in JOBS:
     emit(out, html)
     print(f'✓ {out.relative_to(HERE.parent)}({len(html)//1024}KB)')
 
-# galaxy 的太陽閃焰「N 年前的今天」吃這份輕量池 (fetch /live/events.json 前端計算;
-# 沒命中的日子閃焰隱藏), 彗星吃同一份 (今天以後的場次)。欄位: d=日期 n=名稱 s=副標(場地)
+# 宇宙選單 (public/js/universe.js) 的「N 年前的今天」吃這份輕量池 (fetch /live/events.json 前端計算;
+# 沒有同月同日的就不放), 彗星旁邊的下一場吃同一份 (今天以後的場次)。欄位: d=日期 n=名稱 s=副標(場地) u=官方消息的網址 (加進行事曆用)
 # t=公告的日期寫法, 只有還沒定哪一天的才有 (d 取第一天; 不算進「N 年前的今天」)
 ev_obj = json.load(open(D / 'nishina_live_events.json', encoding='utf-8'))
 tours_obj = json.load(open(D / 'tour_stops.json', encoding='utf-8'))
 pool = []
 for a in ev_obj['appearance']:
     if a.get('event_date'):
-        pool.append({'d': a['event_date'], 'n': a['name'], 's': a.get('venue') or ''})
+        pool.append({'d': a['event_date'], 'n': a['name'], 's': a.get('venue') or '', 'u': a.get('news_url') or ''})
     elif first_day(a.get('date_text')):
-        pool.append({'d': first_day(a['date_text']), 'n': a['name'], 's': a.get('venue') or '', 't': a['date_text']})
+        pool.append({'d': first_day(a['date_text']), 'n': a['name'], 's': a.get('venue') or '', 'u': a.get('news_url') or '', 't': a['date_text']})
 for t in tours_obj['tours'] + PLANNED:
     for st in t['stops']:
-        pool.append({'d': st['date'], 'n': t['name'], 's': f"{st['venue']}（{st['pref']}）"})
+        pool.append({'d': st['date'], 'n': t['name'], 's': f"{st['venue']}（{st['pref']}）", 'u': t.get('news_url') or st.get('url') or ''})
 pool.sort(key=lambda x: x['d'])
 ev_out = PUB / 'events.json'
 emit(ev_out, json.dumps(pool, ensure_ascii=False))
