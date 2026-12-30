@@ -8,7 +8,7 @@
 // 用的是 Vite 自帶的壓縮器 (Astro 本來就裝了 Vite), 不多裝套件。Vite 之後改版拿掉這個 export 的話只是不壓, 不會擋 build。
 // 輸出語法鎖在 es2022, 不讓壓縮器自己換成比原始檔更新的寫法。
 // public/css/ 也一樣是手寫的, 註解佔了傳輸量將近三成: 只拿掉註解和行首的空白, 規則一個字都不改 (不合併、不改寫,
-// 給舊瀏覽器的備用寫法才不會被當成重複的刪掉)。
+// 給舊瀏覽器的備用寫法才不會被當成重複的刪掉)。自己一份 HTML 的那幾頁 (扭蛋、年表…) 寫在 <head> 裡的樣式也是。
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -29,6 +29,12 @@ export async function minifyScript(name, src) {
 export const stripCss = (src) => src
   .replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|url\([^)"']*\))|\/\*[\s\S]*?\*\//g, (_, keep) => keep ?? '')
   .split('\n').map((line) => line.trim()).filter(Boolean).join('\n');
+
+/** <head> 裡的 <style> 也拿掉註解; <script> 裡的字不碰 @param {string} html */
+export const stripStyles = (html) => {
+  const at = html.indexOf('</head>');
+  return at < 0 ? html : html.slice(0, at).replace(/<script\b[\s\S]*?<\/script>|(<style\b[^>]*>)([\s\S]*?)<\/style>/g, (all, tag, css) => tag ? `${tag}${stripCss(css)}</style>` : all) + html.slice(at);
+};
 
 export default function minifyPublicJs() {
   return {
@@ -54,6 +60,14 @@ export default function minifyPublicJs() {
           await writeFile(file, css);
           done.push(`${name} ${kb(src)} → ${kb(css)} KB`);
         }
+        let saved = 0;
+        for (const name of (await readdir(root, { recursive: true })).filter((f) => f.endsWith('.html'))) {
+          const file = join(root, name), html = await readFile(file, 'utf-8'), out = stripStyles(html);
+          if (out === html) continue;
+          await writeFile(file, out);
+          saved += gzipSync(html).length - gzipSync(out).length;
+        }
+        done.push(`各頁 <head> 的樣式 -${(saved / 1024).toFixed(1)} KB`);
         logger.info(`外殼的 JS 和 CSS 壓縮 (gzip 後): ${done.join(', ') || '沒有檔案'}`);
       },
     },

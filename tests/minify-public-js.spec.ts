@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readdir, readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { FILES, minifyScript, stripCss } from '../src/integrations/minify-public-js.mjs';
+import { FILES, minifyScript, stripCss, stripStyles } from '../src/integrations/minify-public-js.mjs';
 
 // N127: public/js/ 的外殼 JS build 完在 dist/ 裡壓過 (src/integrations/minify-public-js.mjs)。
 // 原始檔註解照寫, 送出去的是壓過的; 壓失敗時保留原檔不擋 build。
@@ -40,6 +40,15 @@ test('dist/css/ 沒有註解; 拿掉以後瀏覽器讀到的規則跟原檔一�
 
 test('字串和 url() 裡面像註解的字不動', () => {
   expect(stripCss('/* a */\n  .x::before { content: "/* 留著 */"; } /* b */\n\n.y { background: url(/a/*.png); }')).toBe('.x::before { content: "/* 留著 */"; }\n.y { background: url(/a/*.png); }');
+});
+
+test('自己一份 HTML 的頁: <head> 的樣式沒有註解, 其他一個字都沒變', async () => {
+  expect(stripStyles('<head><script>const s = "<style>/* a */</style>";</script><style data-x>/* b */\n  .y { color: red; }</style></head><style>/* c */</style>'))
+    .toBe('<head><script>const s = "<style>/* a */</style>";</script><style data-x>.y { color: red; }</style></head><style>/* c */</style>');
+  for (const page of ['gacha', 'kwic', 'star-map', 'lyric-universe', 'live/timeline', 'live/concerts', 'live/footprint']) {
+    const head = (await readFile(`dist/${page}/index.html`, 'utf-8')).split('</head>')[0].replace(/<script\b[\s\S]*?<\/script>/g, '');
+    expect([...head.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join(''), page).not.toMatch(/\/\*/);
+  }
 });
 
 test('一般 script 最外層的名字不被改 (window.N247i 之類照舊), 字串原樣保留', async () => {
