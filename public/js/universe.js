@@ -25,7 +25,7 @@
   let C = 4, sp = false, W = 0, V = 0;              // 一格幾 px、直的一排 (手機)、畫面大小
   let center = [0, 0], shipAt = [0, 0];
   const pos = new Map();                             // 每一站的中心
-  let state = 'shut', cur = null, hot = null, from = null, shut = [], timer = 0, group = '', signed = false, settled = false, label = '';
+  let state = 'shut', cur = null, hot = null, from = null, shut = [], timer = 0, signed = false, settled = false, label = '';
 
   /* ---------- 現在在哪一頁 ---------- */
   const here = href => norm(location.pathname) === norm(href);
@@ -324,38 +324,37 @@
     const d = Math.hypot(bx - ax, by - ay), n = Math.max(12, Math.round(d)), mx = (ax + bx) / 2, my = (ay + by) / 2 - d * .16;
     return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * ax + 2 * u * t * mx + t * t * bx, u * u * ay + 2 * u * t * my + t * t * by]; });
   }
-  const dim = name => { group = name; STATIONS.forEach(b => b.link.classList.toggle('dim', !!name && b.group !== name)); };
 
   /* ---------- 打開、關掉 ---------- */
-  // 打得開選單的東西: 名稱和展開的狀態跟著換
+  // 右上角的小太陽系: 名稱和展開的狀態跟著換
   function doors(open) {
-    document.querySelectorAll('.sh-corner-uni, .sh-burger, .sh-nav .sh-grp > button').forEach(e => e.setAttribute('aria-expanded', open));
     const corner = document.querySelector('.sh-corner-uni');
     if (!corner) return;
+    corner.setAttribute('aria-expanded', open);
     if (open) label = corner.getAttribute('aria-label');
     if (label) corner.setAttribute('aria-label', open ? '關閉' : label);
   }
   const tell = (name, detail) => document.dispatchEvent(new CustomEvent(`universe:${name}`, { detail }));
 
-  function open({ group = '', keyboard = false } = {}) {
+  function open({ keyboard = false } = {}) {
     if (state !== 'shut') return;
     if (!U?.isConnected) build();
     else if (!signed) signs();   // 上次沒抓到演出資料: 再試一次
     state = 'wait';
-    const detail = { group, keyboard, delay: 0 };
+    const detail = { keyboard, delay: 0 };
     const bar = innerWidth - H.clientWidth;
     H.classList.add('universe-on');
     if (bar > 0) H.style.scrollbarGutter = 'stable';   // 捲軸收起來, 位置留著: 右上角的叉不會移動
     tell('open', detail);
     from = document.activeElement;
-    // 底下的內容讀不到、按不到; 頁首和角落照常 (再按一次就關掉), 指令列的按鈕也是
-    shut = [...document.body.children].filter(e => e !== U && !e.matches('.sh-hd, .sh-corner, .sh-cli, script, style') && !e.inert);
+    // 底下的內容讀不到、按不到; 角落照常 (再按一次就關掉), 指令列的按鈕也是
+    shut = [...document.body.children].filter(e => e !== U && !e.matches('.sh-corner, .sh-cli, script, style') && !e.inert);
     shut.forEach(e => { e.inert = true; });
     doors(true);
-    timer = setTimeout(show, still ? 0 : detail.delay, group, keyboard);
-    if (still || !detail.delay) { clearTimeout(timer); show(group, keyboard); }
+    timer = setTimeout(show, still ? 0 : detail.delay, keyboard);
+    if (still || !detail.delay) { clearTimeout(timer); show(keyboard); }
   }
-  function show(name, keyboard) {
+  function show(keyboard) {
     state = 'open'; hot = null;
     cur = locate() || (norm(location.pathname) === '/' ? STATIONS.find(b => b.id === 'earth') : null);
     for (const b of STATIONS) {
@@ -368,9 +367,9 @@
     // 視窗矮到要捲的時候, 現在這一站在畫面裡。只捲到停好以後捲得到的地方, 不用捲的就是 0: 打開的那一下整張放大 6 倍, 多捲的停好以後會彈回來 (Safari 是一次跳回來)
     U.scrollTop = cur && U.matches('.tall') ? Math.min(V - U.clientHeight, pos.get(cur.id)[1] - U.clientHeight / 2) : 0;
     void U.offsetWidth;
-    U.classList.add('on'); dim(name);
+    U.classList.add('on');
     timer = setTimeout(spin, 800);
-    if (keyboard) (STATIONS.find(b => name ? b.group === name : b === cur) || STATIONS[0]).link.focus({ preventScroll: true });
+    if (keyboard) (cur || STATIONS[0]).link.focus({ preventScroll: true });
   }
 
   // 把頁面還回去 (關掉、換頁以後又回到這一頁)
@@ -393,7 +392,7 @@
     if (state !== 'open') return;
     const to = new URL(href, location);
     if (norm(to.pathname) === norm(location.pathname) && (to.search === location.search || !to.search)) return close();   // 已經在這一頁
-    state = 'go'; dim(''); hot = b; draw();
+    state = 'go'; hot = b; draw();
     tell('go', { href });
     try { sessionStorage.setItem('gd-land', to.pathname); sessionStorage.removeItem('gd-via'); } catch {}   // 開船去的: 從房間帶東西沒帶成的記號不算
     if (!document.querySelector('script[type=speculationrules]')) { const l = make('link'); l.rel = 'prefetch'; l.href = href; document.head.append(l); }
@@ -450,12 +449,6 @@
     e.stopImmediatePropagation();
   }, true);
   document.addEventListener('click', e => { if (state !== 'shut' && e.target.closest?.('.sh-cli')) close(); }, true);
-  // 游標在頁首的組名上: 別組的星球變暗
-  document.addEventListener('pointerover', e => {
-    if (state !== 'open' || e.pointerType !== 'mouse') return;
-    const name = e.target.closest?.('.sh-hd .sh-grp')?.querySelector('button').textContent.trim() || '';
-    if (name !== group) dim(name);
-  });
   addEventListener('resize', () => { if (state === 'open') layout(); });
   // 按上一頁回來, 瀏覽器把離開時的畫面原封不動放回來: 收起來
   addEventListener('pageshow', e => { if (e.persisted && state !== 'shut') { U.style.transition = 'none'; release(); U.classList.remove('go'); void U.offsetWidth; U.style.transition = ''; } });

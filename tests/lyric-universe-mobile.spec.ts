@@ -41,7 +41,7 @@ const visibleWord = (page: Page) =>
 const sideInView = (page: Page) =>
   page.evaluate(() => {
     const s = document.getElementById('netside')!.getBoundingClientRect();
-    const hd = document.querySelector('[data-sh-header]')!.getBoundingClientRect();
+    const hd = document.querySelector('.sh-hd')!.getBoundingClientRect();
     // 左下角浮動的 N247i 鈕也不能蓋到側欄
     const cli = document.querySelector('.sh-cli')?.getBoundingClientRect();
     const floor = cli && cli.height ? Math.min(innerHeight, cli.top) : innerHeight;
@@ -102,7 +102,7 @@ test('歌詞宇宙手機: 點圖上方的詞再按 Esc, 那個詞捲回畫面內
   await graphAtBottom(page);
   // 圖上看得到的詞裡最上面那個: 點完頁面往下捲到側欄, 它最容易跑出畫面
   const name = await page.evaluate(() => {
-    const hd = document.querySelector('[data-sh-header]')!.getBoundingClientRect().bottom;
+    const hd = document.querySelector('.sh-hd')!.getBoundingClientRect().bottom;
     let best: Element | null = null, bestY = Infinity;
     for (const c of document.querySelectorAll('#net circle[data-name]')) {
       const r = c.getBoundingClientRect();
@@ -119,7 +119,7 @@ test('歌詞宇宙手機: 點圖上方的詞再按 Esc, 那個詞捲回畫面內
   expect(await page.evaluate(() => document.activeElement?.getAttribute('data-name'))).toBe(name);
   const r = await node.evaluate((el) => {
     const b = el.getBoundingClientRect();
-    return { top: b.top, bottom: b.bottom, hd: document.querySelector('[data-sh-header]')!.getBoundingClientRect().bottom, ih: innerHeight };
+    return { top: b.top, bottom: b.bottom, hd: document.querySelector('.sh-hd')!.getBoundingClientRect().bottom, ih: innerHeight };
   });
   expect(r.top).toBeGreaterThanOrEqual(r.hd);
   expect(r.bottom).toBeLessThanOrEqual(r.ih);

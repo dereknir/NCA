@@ -1,4 +1,4 @@
-/* site-shell.css — 全站外殼: 頁首 / hero / 指令列 / 表格清單
+/* site-shell.css — 全站外殼: 兩個角落 / hero / 指令列 / 表格清單
    Astro 頁 (BaseLayout) 跟 public/ 底下的靜態頁共用這一份, 所以放 public/ 不走 Tailwind。
    規則跟 global.css 一致: 像素字只用 12 / 24 / 36px, 內文 PX10 20px。
    像素字的字距一律整數 px: .06em 這種在 12px 是 0.72px, 後面每個字都落在小數位置上 (Chromium 照小數排字), 點陣就糊了。
@@ -165,7 +165,7 @@
 }
 
 /* 內容寬度: 列表/工具 1024, 閱讀 896, 播放器 1280 (只有完整 Live)。
-   標題區不跟內文走: 每一頁都跟頁首同寬 (1024; 播放器頁頁首、標題區都是 1280), 站名、路徑、標題的左緣在每一頁都是同一條線 */
+   標題區不跟內文走: 每一頁都是 1024 (播放器頁 1280), 路徑、標題的左緣在每一頁都是同一條線 */
 /* 置中: 外面的寬度跟內容寬度一奇一偶時, margin: auto 算出來是 .5px, 整頁像素字都落在半格上糊掉。
    內容寬度補 0~2px 跟外面同奇偶 → 左緣一定是整數 px。要包 @supports: 式子裡有 var(), 不認 mod() 的舊瀏覽器解析時不會丟掉這條,
    算值時才失效 → 退成 max-width: none (整頁撐滿), 不會用前面那條 */
@@ -183,52 +183,12 @@
 .sh-skip:focus-visible { translate: 0 0; outline: 2px solid #fff; outline-offset: 2px; }
 main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用框整塊 */
 
-/* ---------- 頁首 ---------- */
-.sh-hd { position: sticky; top: 0; z-index: 50; height: 56px; box-sizing: border-box;
-  background: rgb(10 10 21 / .8); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgb(255 255 255 / .06); view-transition-name: sh-header;
-  font-family: var(--sh-px); color: var(--sh-ink); }
-.sh-hd .sh-wrap { --sh-w: 1024px; display: flex; align-items: center; height: 100%; gap: 14px; }
-body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /* 播放器頁: 頁首跟舞台同寬 */
-.sh-hd a { color: inherit; text-decoration: none; }
-.sh-dock { font-size: 12px; letter-spacing: 1px; color: var(--sh-ink2); white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; opacity: 0; min-width: 0; }
-.sh-dock b { font-weight: 400; color: rgb(var(--sh-accent)); }
-.sh-nav { margin-left: auto; display: flex; gap: 2px; }
-.sh-grp { position: relative; }
-.sh-grp > button { font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink); background: none; border: 0;
-  padding: 10px 12px; cursor: pointer; position: relative; }
-.universe-off .sh-grp > button::after { content: '▾'; position: absolute; right: 0; color: var(--sh-ink3); }   /* 組名打開的是宇宙選單 (/js/universe.js): 底下的清單和箭頭, 選單載不到 (universe-off) 和沒有 JS 的時候才有。箭頭不佔寬度: 按下去才載不到的話, 組名一移, 游標就停在隔壁那組上 */
-.sh-grp.on > button { color: rgb(var(--sh-accent)); }
-.sh-grp.on > button::before { content: ''; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2px;
-  background: rgb(var(--sh-accent)); }
-.sh-menu { position: absolute; right: 0; top: 100%; min-width: 230px; padding: 8px; display: none;
-  background: var(--sh-bg2); border: 2px solid var(--sh-line); filter: drop-shadow(5px 5px 0 rgb(0 0 0 / .45)); }
-/* 滑鼠滑過去就開; 鍵盤要按組名才開 (Tab 經過不會每組都彈出來) */
-.universe-off .sh-grp:is(:hover, .open) .sh-menu { display: block; }
-.universe-off .sh-nav:has(.open) .sh-grp:not(.open) .sh-menu { display: none; }   /* 已經按開一組了, 滑過別組不再疊一張上來 */
-.sh-menu :is(a, .sh-n2) { display: flex; align-items: baseline; gap: 8px; padding: 9px 10px; font-size: 12px; letter-spacing: 1px; }
-.sh-menu .sh-n2 { width: 100%; border: 0; background: none; font-family: var(--sh-px); line-height: inherit; color: var(--sh-ink); text-align: left; cursor: pointer; }
-.sh-menu kbd { font: inherit; color: var(--sh-ink3); letter-spacing: 0; }
-.sh-menu a .sh-pl { flex: none; align-self: center; margin: -2px 0 -2px auto; }   /* 那一頁的行星 (src/lib/planetIcon.ts) */
-.sh-menu :is(a, .sh-n2):hover, .sh-menu a.cur { background: rgb(var(--sh-accent) / .14); color: #fff; }
-.sh-menu a:hover kbd, .sh-menu a.cur kbd { color: rgb(var(--sh-accent)); }
-.sh-burger { display: none; margin-left: auto; background: none; border: 2px solid var(--sh-line); color: var(--sh-ink);
-  font: 12px var(--sh-px); padding: 6px 10px; cursor: pointer; }
-.sh-prog { position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; background: rgb(var(--sh-accent));
+/* ---------- 最上面那一條 ----------
+   裡面只有閱讀進度線, 沒有字: 佔住兩個角落的高度, 內容從角落底下經過的時候是它們後面的底 (什麼時候出現見「角落的收放」) */
+.sh-hd { position: sticky; top: 0; z-index: 50; height: 56px; box-sizing: border-box; border-bottom: 1px solid transparent; pointer-events: none;
+  view-transition-name: sh-header; transition: background-color .2s, border-color .2s; }
+.sh-prog { position: absolute; left: 0; top: 0; width: 100%; height: 2px; background: rgb(var(--sh-accent));
   transform-origin: 0 50%; transform: scaleX(0); }
-@media (max-width: 860px) {
-  .sh-nav { display: none; }
-  .sh-burger { display: block; }
-  .sh-dock { display: none; }
-  /* 兩欄各 1fr: 寬度扣掉間距是奇數時 (393 / 375 寬) 第二欄整欄落在 .5px → 第一欄取整數寬 */
-  .sh-nav.open { display: grid; grid-template-columns: 1fr 1fr; grid-template-columns: round(down, (100% - 12px) / 2, 1px) 1fr; gap: 16px 12px; position: absolute; top: 56px; left: 0; right: 0;
-    padding: 14px 16px 22px; background: var(--sh-bg2); border-bottom: 2px solid var(--sh-line); max-height: calc(100dvh - 56px); overflow: auto; }
-  .sh-nav.open .sh-menu { display: block; position: static; border: 0; filter: none; padding: 0; background: none; min-width: 0; }
-  .sh-nav.open .sh-grp > button { padding: 4px 10px; color: var(--sh-ink3); cursor: default; }
-  .sh-nav.open .sh-grp > button::after, .sh-nav.open .sh-grp > button::before { display: none; }
-  .sh-nav.open .sh-menu kbd { display: none; }
-}
 
 /* ---------- 兩個角落 ----------
    每一頁都在同樣的位置: 左上亮著的窗 (房間) 和站名是一個連結, 右上的小太陽系是宇宙, 只有圖示 (src/components/SiteCorners.astro)。
@@ -248,7 +208,7 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
 .sh-corner-home b { font-size: 24px; line-height: 24px; letter-spacing: 0; }
 .sh-corner-home:is(:hover, :focus-visible) i { background-position-x: 100%; }
 .sh-corner-uni:is(:hover, :focus-visible) i { filter: brightness(1.18); }
-.sh-corner :focus-visible i { box-shadow: 0 4px 0 #0a0b14, 0 6px 0 var(--sh-gold); }   /* 用鍵盤走到: 底下一條線, 跟頁首「目前這一區」那條一樣 (高對比模式看外框) */
+.sh-corner :focus-visible i { box-shadow: 0 4px 0 #0a0b14, 0 6px 0 var(--sh-gold); }   /* 用鍵盤走到: 底下一條線 (高對比模式看外框) */
 @media (max-width: 860px) {
   .sh-corner { --p: 2px; }
   .sh-corner > a { padding: 0 16px; }
@@ -258,48 +218,26 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
 }
 .flp-embed .sh-corner { display: none; }
 
-/* ---------- 頁首和角落的收放 (site-shell.js 的 wireRoll 決定什麼時候) ----------
-   頁首那排字平常收在畫面上面: 游標移到最上面、鍵盤走到、往上捲、宇宙選單打開才出現 (<html> 有 hd-on)。
-   內容會從兩個角落底下經過的頁, 往下捲角落也收起來 (hd-away)。沒有 JS 就一直都在。
-   手機沒有頁首那一排, 右上角就是選單 */
-.sh-corner ~ .sh-hd { background-color: transparent; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; transition: background-color .2s, border-color .2s; }
-.sh-corner ~ .sh-hd .sh-wrap { max-width: none; margin: 0; padding: 0 144px 0 176px; opacity: 0; transform: translateY(-100%); transition: transform .24s cubic-bezier(.2, .7, .3, 1), opacity .2s; }
-.sh-corner ~ .sh-hd .sh-burger { display: none; }
-html:not(.hd-on) .sh-corner ~ .sh-hd .sh-prog { top: 0; bottom: auto; }
-html.hd-on .sh-corner ~ .sh-hd { background-color: rgb(10 10 21 / .95); border-color: rgb(255 255 255 / .06); pointer-events: auto; }
-html.hd-on .sh-corner ~ .sh-hd .sh-wrap { opacity: 1; transform: none; }
-html.universe-on .sh-corner ~ .sh-hd { background-color: transparent; border-color: transparent; }
+/* ---------- 角落的收放 (site-shell.js 的 wireRoll 決定什麼時候) ----------
+   內容會從兩個角落底下經過的頁, 往下捲就收起來 (<html> 有 hd-away); 往上捲、游標移到最上面、鍵盤走到就回來, 後面墊一條底 (hd-on)。
+   頁面最上面、宇宙選單開著的時候不墊。沒有 JS 就一直都在, 底也一直墊著 */
+html.hd-on .sh-hd { background-color: rgb(10 10 21 / .95); border-color: rgb(255 255 255 / .06); pointer-events: auto; }
+html.hd-on .sh-prog { top: auto; bottom: -1px; }
+html.universe-on .sh-hd { background-color: transparent; border-color: transparent; pointer-events: none; }
 html.universe-on .sh-prog { visibility: hidden; }
 .sh-corner { transition: transform .24s cubic-bezier(.2, .7, .3, 1); }
 html.hd-away:not(.hd-on) .sh-corner { transform: translateY(-100%); }
-@media (max-width: 860px) {
-  .sh-corner ~ .sh-hd .sh-wrap { display: none; padding: 0 84px 0 126px; }
-  html.universe-on .sh-corner ~ .sh-hd { pointer-events: none; }   /* 選單開著: 頁首裡沒有東西, 不要擋住底下太陽邊的火圈和空白 */
-  /* 選單載不到: 「選單」按鈕和底下的清單回來, 跟著角落一起收 */
-  html.universe-off .sh-corner ~ .sh-hd .sh-wrap { display: flex; opacity: 1; transform: none; }
-  html.universe-off.hd-away:not(.hd-on) .sh-corner ~ .sh-hd .sh-wrap { transform: translateY(-100%); }
-  html.universe-off .sh-corner ~ .sh-hd .sh-burger { display: block; }
-  html.universe-off .sh-hd :is(.sh-burger, .sh-nav) { pointer-events: auto; }
-}
-@media (max-width: 359px) { .sh-corner ~ .sh-hd .sh-wrap { padding: 0 72px 0 114px; } }
-/* 沒有 JS: 頁首一直都在, 內容往中間讓, 不壓到角落。寫成「沒有」才改回來: 不認得這個條件的瀏覽器 (iOS 16) 都有 JS, 要拿到上面那一種 */
+/* 寫成「沒有」才改回來: 不認得這個條件的瀏覽器 (iOS 16) 都有 JS, 要拿到上面那一種 */
 @media (scripting: none) {
-  .sh-corner ~ .sh-hd { background-color: rgb(10 10 21 / .8); border-color: rgb(255 255 255 / .06); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: auto; }
-  /* --side 內容欄兩邊本來就空著多寬; 除不盡的那 1px 留在外面 (跟 .sh-wrap 同一招), 選單的字才落在整數位置 */
-  .sh-corner ~ .sh-hd .sh-wrap { --side: max(0px, (100% - var(--sh-w) - 48px) / 2); display: flex; max-width: calc(var(--sh-w) + 48px); margin: 0 auto; padding: 0 max(24px, 144px - var(--side)) 0 max(24px, 176px - var(--side)); opacity: 1; transform: none; }
-  @supports (width: mod(3px, 2px)) { .sh-corner ~ .sh-hd .sh-wrap { --side: max(0px, (100% - var(--sh-w) - 48px - mod(100% - var(--sh-w) - 48px, 2px)) / 2); max-width: calc(var(--sh-w) + 48px + mod(100% - var(--sh-w) - 48px, 2px)); } }
-  html:not(.hd-on) .sh-corner ~ .sh-hd .sh-prog { top: auto; bottom: -1px; }
-  .sh-grp:hover .sh-menu { display: block; }
-  .sh-grp > button::after { content: ' ▾'; color: var(--sh-ink3); }
-  @media (max-width: 860px) { .sh-corner ~ .sh-hd .sh-wrap { padding-inline: 126px 84px; } .sh-corner ~ .sh-hd .sh-burger { display: block; } }
-  @media (max-width: 359px) { .sh-corner ~ .sh-hd .sh-wrap { padding-inline: 114px 72px; } }
+  .sh-hd { background-color: rgb(10 10 21 / .8); border-color: rgb(255 255 255 / .06); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: auto; }
+  .sh-prog { top: auto; bottom: -1px; }
 }
 html.universe-on .sh-corner-uni i::before { content: none; animation: none; }   /* 選單打開時換成叉 (universe.css) */
 /* 選單還在載: 游標換成等待, 小太陽系變暗 */
 html.universe-wait * { cursor: progress; }
 html.universe-wait .sh-corner-uni i { opacity: .5; }
-/* 停在頁首底下的 (年表的篩選、歌曲頁的熱度、手機的「目錄」) 跟著角落一起收、一起讓開, 寫在各自的地方 */
-/* 頁首讓出來的那一條給天空: 背景從畫面最上面開始 */
+/* 停在角落底下的 (年表的篩選、歌曲頁的熱度、手機的「目錄」) 跟著角落一起收、一起讓開, 寫在各自的地方 */
+/* 最上面那一條給天空: 背景從畫面最上面開始 */
 .sh-corner ~ .sh-hero { overflow-x: clip; overflow-y: visible; }
 .sh-corner ~ .sh-hero .sh-hero-bg { top: -56px; }
 html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) { background: none; }
@@ -315,7 +253,7 @@ html.gd-leave :is(.sh-hd, .sh-corner, .sh-hero-text, .sh-hero--line, main:not(#a
 html.universe-on :is(#app, main:not(#star-main), #star-main > :not([class*="gd-"]), .sh-hero-text, .toc-btn) { opacity: 0; transition: opacity .18s; }
 html:is(.gd-leave, .universe-on) :is(.sh-title, .sh-hd, .sh-corner) { view-transition-name: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .sh-corner, .sh-corner ~ .sh-hd, .sh-corner ~ .sh-hd .sh-wrap, html.universe-on :is(#app, main, #star-main > *, .sh-hero-text, .toc-btn) { transition: none !important; }
+  .sh-corner, .sh-hd, html.universe-on :is(#app, main, #star-main > *, .sh-hero-text, .toc-btn) { transition: none !important; }
   .sh-corner-uni i::before { animation: none; }
 }
 
@@ -556,14 +494,11 @@ label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     .sh-hero-inner > * { animation: sh-lift linear both; animation-timeline: scroll(root); animation-range: 0 260px; }
-    .sh-dock { animation: sh-dock-in linear both; animation-timeline: scroll(root); animation-range: 180px 280px; }
     .sh-prog { animation: sh-grow linear both; animation-timeline: scroll(root); }
   }
 }
 @keyframes sh-lift { to { opacity: 0; transform: translateY(-28px); } }
-@keyframes sh-dock-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes sh-grow { to { transform: scaleX(1); } }
-@supports not (animation-timeline: scroll()) { .sh-dock { opacity: 1; } .sh-dock:empty { display: none; } }
 
 /* ---------- 跨頁轉場: 瀏覽器原生 (MPA), 靜態頁也吃得到 ---------- */
 @view-transition { navigation: auto; }
@@ -587,7 +522,7 @@ label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
 /* 靜態頁: body 可能是置中的 flex 欄 (ガチャ) 或滿版工具 (星圖) */
 .sh-hd, .sh-hero { flex-shrink: 0; align-self: stretch; }
 .sh-wrap--full { max-width: none; }
-/* 內文滿版的頁, 標題區還是跟頁首同寬 */
+/* 內文滿版的頁, 標題區還是 1024 */
 .sh-hero-inner.sh-wrap--full { max-width: calc(var(--sh-w) + 48px); }
 @supports (width: mod(3px, 2px)) {
   .sh-hero-inner.sh-wrap--full { max-width: calc(var(--sh-w) + 48px + mod(100% - var(--sh-w) - 48px, 2px)); }

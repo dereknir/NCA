@@ -18,7 +18,7 @@
   :root{--bg:#0a0a15;--panel:#0f0f1d;--line:#243154;--text:#e8ecf6;--ink2:#b6c2e0;--dim:#7d89a8;
         --accent:#5ca8ff;--hl:#e8c94a;--px:var(--sh-px,'PX-ZH','PX-JA',sans-serif)}
   *{box-sizing:border-box;margin:0;padding:0}
-  /* body 的行高會傳進全站頁首 (logo 的框跟著變), 照舊不動; 內容的字級、行高寫在 main */
+  /* body 的行高會傳進全站的角落和頁尾, 照舊不動; 內容的字級、行高寫在 main */
   body{background:var(--bg);color:var(--text);font-family:var(--px);line-height:1.6}
   main{max-width:1072px;margin:0 auto;padding:8px 24px 120px;font:12px/2 var(--px)}
   main b{font-weight:400}   /* 像素字沒有粗體, 瀏覽器硬加粗會糊 */
@@ -95,7 +95,7 @@
 <script src="/js/site-shell.js" defer></script>
 </head>
 <body data-sh-foot>
-<header class="sh-hd" data-sh-header></header>
+<div class="sh-hd" aria-hidden="true"><div class="sh-prog"></div></div>
 <div role="region" class="sh-hero sh-hero--tool" data-sh-hero data-planet="orbit" aria-labelledby="sh-title">
   <div class="sh-hero-bg" aria-hidden="true"><!-- ground:scene --></div>
   <div class="sh-wrap sh-hero-inner">

@@ -209,7 +209,7 @@ export function hallList(root: HTMLElement) {
     tip.hidden = false;
     if (tip.offsetWidth && document.fonts.status === 'loading') await Promise.race([document.fonts.ready, new Promise(ok => setTimeout(ok, FONT_WAIT))]);
   }
-  /** 桌機: 放在座位上面, 會被頁首蓋住就放下面。
+  /** 桌機: 放在座位上面, 會被最上面那一條蓋住就放下面。
    *  窄的畫面歌名在座位上面, 所以放在這一首的下面: 手指和鍵盤的, 這一首自己往下撐開, 不蓋到下一首, 會開到畫面外就捲到看得到;
    *  滑鼠的不撐開也不捲, 指到的人才不會從滑鼠底下跑掉, 下面放不下就跟桌機一樣放上面。
    *  top = 這一首原本在畫面上的高度: 上面那一首收起來會少一塊, 捲回來讓這一首留在原地。null = 頁面不要動 */
@@ -335,14 +335,13 @@ export function hallList(root: HTMLElement) {
     say.textContent = `${to.name}，${$('small', to.tab).textContent}`;
     (window as unknown as { ncaView?: () => void }).ncaView?.();      // 流量統計: 換邊算看了一頁
   }
-  /** 頁首、分頁標題、正式網址跟著換。頁首捲上去之後縮在最上面那條的標題也是 */
+  /** 標題區、分頁標題、正式網址跟著換 */
   function header(from: Side, to: Side) {
     document.title = document.title.replace(from.name, to.name);
-    hero.dataset.title = $('.sh-title', hero).textContent = to.name;
+    $('.sh-title', hero).textContent = to.name;
     $('.cmd', hero).textContent = to.tab.dataset.cmd!;
     desc.forEach((p, i) => p.classList.toggle('off', sides[i] !== to));
-    const dock = document.querySelector('.sh-dock b'), canonical = document.querySelector<HTMLLinkElement>('link[rel=canonical]');
-    if (dock) dock.textContent = to.name;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel=canonical]');
     if (canonical) canonical.href = new URL(to.tab.pathname, canonical.href).href;
   }
   for (const s of sides) {

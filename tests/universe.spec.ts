@@ -1,19 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-// 宇宙選單 (public/js/universe.js): 每一頁右上角、頁首的組名、房間的望遠鏡、按 O 都打開它。
+// 宇宙選單 (public/js/universe.js): 每一頁右上角、房間的望遠鏡、按 O、手機裡的「宇宙」都打開它; 載不到的時候改用頁尾的連結。
 type Item = { name: string; href: string; key: string; planet: string; also?: Item[]; sub?: Item[] };
 const nav = JSON.parse(readFileSync('src/data/site-nav.json', 'utf8')) as { universe: Item; groups: { name: string; items: Item[] }[] };
 const items = nav.groups.flatMap((g) => g.items.map((it) => ({ ...it, group: g.name, under: [...(it.also ?? []), ...(it.sub ?? [])] })));
 const bare = (href: string) => href.replace(/\/$/, '');
 const menu = (page: Page) => page.locator('#universe');
 const uni = (page: Page) => page.locator('.sh-corner-uni');
-/** 頁首平常收著: 游標移到最上面才出來 */
-async function header(page: Page) {
-  await page.mouse.move(700, 20);
-  await expect(page.locator('.sh-hd .sh-wrap')).toHaveCSS('opacity', '1');
-}
-
 async function opened(page: Page) {
   await expect(menu(page)).toHaveClass(/\bon\b/);
   await expect(page.locator('html')).toHaveClass(/universe-on/);
@@ -47,19 +41,6 @@ test('右上角的小太陽系: 打開、再按一次關掉, 名稱和展開的�
   await closed(page);
   await expect(uni(page)).toHaveAccessibleName('宇宙');
   expect(await page.locator('main').evaluate((e) => (e as HTMLElement).inert)).toBe(false);
-});
-
-test('頁首的組名打開選單, 別組的星球變暗', async ({ page, isMobile }) => {
-  test.skip(isMobile, '手機沒有頁首那一排');
-  await page.goto('/extras/');
-  await header(page);
-  await page.locator('.sh-nav .sh-grp > button', { hasText: '歌詞' }).click();
-  await opened(page);
-  await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(0);
-  const dim = await menu(page).locator('.uv-at.dim > span').allTextContents();
-  expect(dim.sort()).toEqual(items.filter((it) => it.group !== '歌詞').map((it) => it.name).sort());
-  await page.keyboard.press('Escape');
-  await closed(page);
 });
 
 test('房間: 望遠鏡打開選單, 自己有一個叉可以關', async ({ page }) => {
@@ -169,7 +150,7 @@ test('打開、關掉、出發各發一次事件; 聽的人把 delay 設成幾�
   await opened(page);
   await menu(page).locator('.uv-at[data-id=mars] .uv-hit').click();
   await page.waitForURL('**/live/');
-  const open = ['open', { group: '', keyboard: false, delay: 0 }, true, false];
+  const open = ['open', { keyboard: false, delay: 0 }, true, false];
   expect(JSON.parse((await page.evaluate(() => sessionStorage.getItem('__log')))!)).toEqual([open, ['close', true], open, ['go', { href: '/live/' }, null]]);
 });
 
@@ -474,69 +455,92 @@ test('減少動態: 不自轉、不抓那些圖、一按就換頁', async ({ pag
 });
 
 /* ---------- 載不到的時候 ---------- */
-/** 電腦: 還在原本的頁, 頁首第一組的清單打開 */
-async function dropped(page: Page, path: string) {
-  const first = page.locator('.sh-nav .sh-grp').first();
-  await expect(first.locator('.sh-menu')).toBeVisible();
-  await expect(first.locator('.sh-menu a')).toHaveText(items.filter((it) => it.group === nav.groups[0].name).map((it) => new RegExp(`${it.name}\\s*$`)));
+/** 還在原本的頁, 頁尾整塊看得到, 連結打開, 每一頁都點得到 */
+async function footed(page: Page, path: string) {
+  const foot = page.locator('.site-footer');
+  await expect(foot.locator('.sf-more')).toBeInViewport({ ratio: .99 });
+  await expect(foot.locator('.sf-toggle')).toBeInViewport({ ratio: 1 });
+  await expect(foot.locator('.sf-toggle')).toHaveAttribute('aria-expanded', 'true');
   expect(new URL(page.url()).pathname).toBe(path);
+  const links = foot.locator('.sf-col a');
+  expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(items.map((it) => it.href));
+  expect(await links.evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }).length), '沒有被別的東西蓋住').toBe(0);
+  expect(await page.evaluate(() => localStorage.getItem('sh-foot')), '不記住').toBeNull();
 }
-/** 手機: 還在原本的頁, 清單攤開, 每一站都看得到、點得到 */
-async function listed(page: Page, path: string) {
-  await expect(page.locator('.sh-nav')).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe(path);
-  const links = page.locator('.sh-nav .sh-menu a');
-  expect((await links.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).sort()).toEqual(items.map((it) => it.href).sort());
-  for (const a of await links.all()) {
-    await a.scrollIntoViewIfNeeded();
-    expect(await a.evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })).toBe(true);
-  }
+/** 收回去、捲回最上面, 換下一種打開的方式 */
+async function again(page: Page) {
+  await page.locator('.sf-toggle').click();
+  await expect(page.locator('.sf-more')).toBeHidden();
+  await page.evaluate(() => { localStorage.removeItem('sh-foot'); (document.activeElement as HTMLElement)?.blur(); scrollTo({ top: 0, behavior: 'instant' }); });
+  await expect(page.locator('.sf-more')).not.toBeInViewport();
 }
-test('平常不載選單; 碰到才載。載不到: 留在這一頁, 右上角、按 O、地上的船都改開頁首的清單; 載得到了再按就是宇宙選單', async ({ page, isMobile }) => {
+const focused = (page: Page) => page.evaluate(() => { const e = document.activeElement as HTMLElement, s = getComputedStyle(e); return { at: e.matches('.sf-more') ? 'sf-more' : e.getAttribute('href'), ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 }; });
+
+test('平常不載選單; 碰到才載。載不到: 留在這一頁, 捲到頁尾、打開那裡的連結; 載得到了再按就是宇宙選單', async ({ page, isMobile }) => {
   const got: string[] = [];
   page.on('request', (r) => { if (/\/(js|css|img)\/universe/.test(r.url())) got.push(r.url()); });
   await page.route('**/js/universe.js*', (r) => r.abort());
   await page.goto('/extras/');
   await page.waitForLoadState('networkidle');
   expect(got).toEqual([]);
-  if (isMobile) {
-    await uni(page).click();
-    await listed(page, '/extras/');
-    expect(got.length).toBeGreaterThan(0);
-    await uni(page).click();   // 再按一次收起來
-    await expect(page.locator('.sh-nav')).toBeHidden();
-    await uni(page).click();
-    await page.locator('.sh-nav a[href="/live/"]').click();
-    return page.waitForURL('**/live/');
-  }
-  await header(page);
-  const grp = page.locator('.sh-grp', { hasText: '演出' }).first(), stood = await grp.locator(':scope > button').boundingBox();
-  await grp.locator(':scope > button').click();
-  await expect(grp.locator('.sh-menu a').first()).toBeVisible();
-  expect(await grp.locator(':scope > button').boundingBox(), '箭頭冒出來, 組名不移').toEqual(stood);
-  await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(1);
-  await expect(grp.locator('.sh-menu a')).toHaveText(items.filter((it) => it.group === '演出').map((it) => new RegExp(`${it.name}\\s*$`)));
-  await page.keyboard.press('Escape');
-  for (const go of [() => uni(page).click(), () => page.keyboard.press('o')]) {
-    await page.mouse.move(700, 500);
-    await go();
-    await dropped(page, '/extras/');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(0);
-  }
   await uni(page).click();
-  await dropped(page, '/extras/');
-  await grp.locator(':scope > button').hover();   // 開著一組, 滑過別組不會兩張疊在一起
-  await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(1);
-  await dropped(page, '/extras/');
+  await footed(page, '/extras/');
+  expect(got.length).toBeGreaterThan(0);
+  expect(await focused(page), '滑鼠、手指按的: 沒有框').toEqual({ at: 'sf-more', ring: false });
+  await page.keyboard.press('Tab');
+  expect((await focused(page)).at, '接著按 Tab 從那裡往下走').toBe('/');
+  if (isMobile) {   // 手機 N247i 裡的「宇宙」
+    await again(page);
+    await page.evaluate(() => (window as any).__shellUniverse.open(false));
+    await footed(page, '/extras/');
+  } else {
+    for (const go of [() => page.keyboard.press('o'), async () => { await uni(page).focus(); await page.keyboard.press('Enter'); },
+      async () => { await page.keyboard.press('/'); await page.keyboard.type('/galaxy'); await page.keyboard.press('Enter'); }]) {
+      await again(page);
+      await go();
+      await footed(page, '/extras/');
+      expect((await focused(page)).at, '鍵盤按的: 焦點在第一個連結').toBe('/');
+      await expect(page.locator('.sh-cli.open')).toHaveCount(0);
+    }
+  }
   await page.unroute('**/js/universe.js*');
-  await page.keyboard.press('o');   // 清單還開著
+  if (isMobile) { await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await uni(page).click(); } else await page.keyboard.press('o');
   await opened(page);
-  await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(0);
   await expect(page).toHaveURL(/\/extras\/$/);
 });
 
-test('程式卡住不回: 等 8 秒退回原本的走法, 再按一次重抓就打開; 兩支程式誰先到都可以', async ({ page, isMobile }) => {
+test('載不到選單: 很長的頁、換頁來的歌曲頁、靜態頁也一樣一下就到頁尾', async ({ page }) => {
+  test.slow();
+  await page.route('**/js/universe.js*', (r) => r.abort());
+  for (const path of ['/setlists/', '/star-map/', '/gacha/', '/live/timeline/', '/live/full/']) {
+    await page.goto(path);
+    await expect(page.locator('.sh-cli')).toBeAttached();
+    await uni(page).click();
+    await footed(page, path);
+  }
+  await page.goto('/translations/');
+  await page.evaluate(() => { (window as any).__same = true; });
+  await page.locator('main a[href^="/translations/nishina-"]').first().click();
+  await page.waitForURL('**/translations/nishina-*');
+  await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition');
+  await expect(page.locator('.sf-toggle')).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.evaluate(() => (window as any).__same), '這兩頁之間不重新載入').toBe(true);
+  await uni(page).click();
+  await footed(page, new URL(page.url()).pathname);
+});
+
+test('載不到選單: 房間沒有頁尾, 留在房間', async ({ page }) => {
+  let asked = 0;
+  await page.route('**/js/universe.js*', (r) => { asked++; return r.abort(); });
+  await page.goto('/');
+  await page.locator('.rm-hs[data-k=telescope]').click();
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await expect(page.locator('html')).not.toHaveClass(/universe-(wait|on)/);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('.rm-stage')).toBeVisible();
+});
+
+test('程式卡住不回: 等 8 秒改用頁尾的連結, 再按一次重抓就打開; 兩支程式誰先到都可以', async ({ page }) => {
   await page.clock.install();
   let asked = 0, stuck = true;
   await page.route('**/js/universe-data.js*', async (r) => {
@@ -546,26 +550,20 @@ test('程式卡住不回: 等 8 秒退回原本的走法, 再按一次重抓就�
     return r.continue();
   });
   await page.goto('/translations/nishina-1999/');
-  if (isMobile) await uni(page).click();
-  else { await header(page); await page.locator('.sh-nav .sh-grp > button').first().click(); }
+  await uni(page).click();
   await expect.poll(() => asked).toBe(1);
   await page.clock.runFor(200);
   await expect(uni(page).locator('i')).toHaveCSS('opacity', '0.5');   // 還在載: 右上角變暗
   await page.clock.runFor(8_300);
   await expect(uni(page).locator('i')).toHaveCSS('opacity', '1');
-  await expect(page.locator('html')).toHaveClass(/universe-off/);
   await expect(menu(page)).toHaveCount(0);
-  if (isMobile) {   // 歌曲頁的「目錄」讓開, 「選單」按得到
-    await listed(page, '/translations/nishina-1999/');
-    const [toc, burger] = [(await page.locator('.toc-btn').boundingBox())!, (await page.locator('.sh-burger').boundingBox())!];
-    expect(toc.x + toc.width).toBeLessThanOrEqual(burger.x);
-    expect(burger.x + burger.width).toBeLessThanOrEqual((await uni(page).boundingBox())!.x);
-  }
+  await footed(page, '/translations/nishina-1999/');
   stuck = false;
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.clock.runFor(400);
   await uni(page).click();
   await opened(page);
   expect(asked).toBe(2);
-  await expect(page.locator('.sh-nav')).toBeVisible({ visible: !isMobile });   // 手機的清單收起來了
   await expect(menu(page).locator('.uv-at')).toHaveCount(items.length);
 });
 

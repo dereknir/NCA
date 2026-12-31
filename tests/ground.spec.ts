@@ -168,7 +168,7 @@ test.describe('沒有 JS', () => {
 });
 
 /* ---------- 兩個角落 ---------- */
-test('兩個角落: 每一頁都在左上和右上, 不疊到頁首的東西; 房間沒有', async ({ page }) => {
+test('兩個角落: 每一頁都在左上和右上; 房間沒有', async ({ page }) => {
   for (const path of [...PAGES.map(p => p.path), '/translations/nishina-1999/', '/404.html']) {
     await page.goto(path);
     const home = page.locator('.sh-corner-home'), uni = page.locator('.sh-corner-uni');
@@ -177,14 +177,12 @@ test('兩個角落: 每一頁都在左上和右上, 不疊到頁首的東西; �
     await expect(home, path).toHaveAttribute('href', '/');
     await expect(uni, path).toHaveAccessibleName('宇宙');
     await expect(uni, path).toHaveAttribute('href', '/galaxy/');
-    await expect(page.locator('.sh-hd .sh-grp').first(), path).toBeAttached();   // 靜態頁的頁首等資料到才補
     const hit = await page.evaluate(() => {
       const r = (e: Element) => e.getBoundingClientRect(), W = document.documentElement.clientWidth;
       const [h, u] = ['.sh-corner-home', '.sh-corner-uni'].map(q => r(document.querySelector(q)!));
-      const bad = [...document.querySelectorAll('.sh-hd :is(.sh-burger, .sh-grp > button)')].map(r).filter(b => b.width && (b.left < h.right || b.right > u.left));
-      return { left: h.left, right: W - u.right, top: [h.top, u.top], tall: Math.min(h.height, u.height), bad: bad.length };
+      return { left: h.left, right: W - u.right, top: [h.top, u.top], tall: Math.min(h.height, u.height) };
     });
-    expect(hit, path).toEqual({ left: 0, right: 0, top: [0, 0], tall: 56, bad: 0 });
+    expect(hit, path).toEqual({ left: 0, right: 0, top: [0, 0], tall: 56 });
   }
   await page.goto('/');
   await expect(page.locator('.sh-corner')).toHaveCount(0);
@@ -395,11 +393,11 @@ test('靜態子站放進去的跟一般頁面同一支程式印的一樣', async
 
 test('靜態頁少了放地面的位置, 建置會停下來', async ({ isMobile }) => {
   test.skip(isMobile, '不開頁面, 跑一次就好');
-  const page = '<!DOCTYPE html><html lang="zh-Hant"><head></head><body><header class="sh-hd" data-sh-header></header><!-- ground:scene --><!-- ground:spot --></body></html>';
+  const page = '<!DOCTYPE html><html lang="zh-Hant"><head></head><body><div class="sh-hd" aria-hidden="true"><div class="sh-prog"></div></div><!-- ground:scene --><!-- ground:spot --></body></html>';
   const put = (html: string, at = '/kwic/') => () => putGround(html, { page: at, ground, corners: '<nav></nav>' });
   expect(put(page)()).toContain('gd-land');
   expect(put(page.replace('<!-- ground:spot -->', ''))).toThrow(/ground:spot/);
-  expect(put(page.replace('<header class="sh-hd" data-sh-header></header>', ''))).toThrow(/sh-hd/);
+  expect(put(page.replace('<div class="sh-hd" aria-hidden="true"><div class="sh-prog"></div></div>', ''))).toThrow(/sh-hd/);
   expect(put(`${page}<!-- ground:front -->`)).toThrow(/ground:front/);
   expect(put(page, '/nowhere/')).toThrow(/沒有這一頁/);
 });

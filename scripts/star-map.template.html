@@ -22,10 +22,10 @@
   html{background:var(--bg)}   /* 這裡有底色, body 的漸層才只畫在 body 上; 不寫的話會鋪到整頁, 位置跟著頁尾的高度跑 */
   body{background:radial-gradient(1200px 700px at 65% 20%, #10112a 0%, var(--bg) 60%);
        color:var(--text);font-family:var(--px);line-height:1.6;height:100vh;display:flex;flex-direction:column}
-  /* 主要內容 (工具列 + 星圖), 跟 body 一樣直向撐滿。字級、行高寫在這裡, 不寫在 body (會傳進全站頁首)。
+  /* 主要內容 (工具列 + 星圖), 跟 body 一樣直向撐滿。字級、行高寫在這裡, 不寫在 body (會傳進全站的角落和頁尾)。
      超出去的切在這裡, 不寫在 body: 寫在 body 整頁就不能捲, 捲不到下面的頁尾 */
   #star-main{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;font:12px/2 var(--px)}
-  /* 只管星圖自己的工具列; 寫成 header{} 會連全站頁首 .sh-hd 一起吃到 padding, logo、選單被往內推 */
+  /* 只管星圖自己的工具列; 不寫成 header{}, 免得以後別的 header 一起吃到 padding */
   #star-main>header{display:flex;align-items:center;gap:8px;padding:10px 24px;flex-wrap:wrap}
   /* 句數是 script 跑完才填 (資料在頁尾, 慢網路要等整頁到齊): 空著時搜尋框會先擠上去, 填了又掉下去, 工具列跟星圖整個往下跳。
      先照「1276 句・12 星座」的寬高把位子佔好, 任何寬度換行都跟填好之後一樣 */
@@ -148,7 +148,7 @@
 <script src="/js/site-shell.js" defer></script>
 </head>
 <body data-sh-pill="off" data-sh-foot>
-<header class="sh-hd" data-sh-header></header>
+<div class="sh-hd" aria-hidden="true"><div class="sh-prog"></div></div>
 <div role="region" class="sh-hero sh-hero--slim" data-sh-hero data-planet="uranus" aria-labelledby="sh-title">
   <div class="sh-hero-bg" aria-hidden="true"></div>
   <div class="sh-wrap sh-hero-inner sh-wrap--full">
@@ -554,7 +554,7 @@ star.on('keydown', function (e, p) {
 document.getElementById('sky').addEventListener('keydown', e => { if (e.key === 'Escape') unpin(); });
 side.addEventListener('keydown', e => { if (e.key === 'Escape') unpin(); });
 // 釘選後點了空白處 (或拖了一下圖), 焦點掉回 body, 上面兩個都收不到 Esc → 只在焦點是 body 時補收;
-// 焦點在搜尋框、頁首選單、對話框時照它們自己的 Esc, 不搶 (卡片裡的連結本來就由 side 收)
+// 焦點在搜尋框、對話框時照它們自己的 Esc, 不搶 (卡片裡的連結本來就由 side 收)
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || !pinned) return;
   if (document.activeElement && document.activeElement !== document.body) return;

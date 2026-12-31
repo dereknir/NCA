@@ -1,8 +1,7 @@
 ---
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
-import { SITE_CONFIG, NAV_GROUPS, PLANETS } from '../config';
-import { planetIcon } from '../lib/planetIcon';
+import { SITE_CONFIG } from '../config';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteCorners from '../components/SiteCorners.astro';
 import groundData from '../data/ground.json';
@@ -23,7 +22,7 @@ interface Props {
   /** 內容寬度: wide (列表/工具 1024) / read (閱讀 896) / legacy (舊 container, 還沒改版的頁)。
    *  跟 PageHero 的 width 一致, hero 左緣才會對齊內文。 */
   width?: 'wide' | 'read' | 'stage' | 'legacy';
-  /** 沉浸模式 (首頁的房間): 整頁只剩 hero, 沒有頁首、內文、頁尾;
+  /** 沉浸模式 (首頁的房間): 整頁只剩 hero, 沒有兩個角落、內文、頁尾;
    *  左下的指令列按鈕也收起來 (房間裡的電腦就是指令列, 手機就是 N247i), 按 / 照樣叫得出來。 */
   immersive?: boolean;
   /** 標題是日文的頁 (歌曲頁、完整 Live): 日文像素字也先抓, 不然標題先用備用字型畫、字型到了再換, 整塊會跳一下 */
@@ -45,13 +44,6 @@ const {
   noPrefetch = []
 } = Astro.props;
 
-// 目前頁面屬於哪個選單項 (路徑前綴最長者, also 的清單頁也算); site-shell.js 對靜態頁用同一套規則
-const norm = (p: string) => p.replace(/\/+$/, '') || '/';
-const here = norm(Astro.url.pathname);
-const navItems = NAV_GROUPS.flatMap(g => g.items.map(it => ({ ...it, group: g.name })));
-const current = navItems.flatMap(it => [it, ...(it.also ?? [])].map(x => ({ it, at: norm(x.href) })))
-  .filter(x => here === x.at || here.startsWith(x.at + '/'))
-  .sort((a, b) => b.at.length - a.at.length)[0]?.it;
 const mainClass = width === 'legacy' ? 'container mx-auto px-4 py-8 fade-in'
   : `sh-wrap${width === 'read' ? ' sh-wrap--read' : width === 'stage' ? ' sh-wrap--stage' : ''} sh-main fade-in`;
 
@@ -123,7 +115,7 @@ const fullTitle = title === SITE_CONFIG.title || title.startsWith(`${SITE_CONFIG
   {ground && <Fragment set:html={headHTML(ground)} />}
 
   {viewTransitions && <ClientRouter />}
-  {/* 圈內換頁會把網址一樣的樣式和程式留著不重抓。開著舊分頁的時候換了新版, 舊的頁首樣式會配到新的內容: 兩邊代號不一樣就整頁重載一次 */}
+  {/* 圈內換頁會把網址一樣的樣式和程式留著不重抓。開著舊分頁的時候換了新版, 舊的外殼樣式會配到新的內容: 兩邊代號不一樣就整頁重載一次 */}
   {viewTransitions && <script is:inline set:html={`if (window.__shell && window.__shellV !== '${shellVersion()}') location.reload(); window.__shellV = '${shellVersion()}';`} />}
   {/* 圈內換頁是不是上一頁、下一頁: 地面 (src/lib/ground.mjs) 要記得當初是怎麼來的 */}
   {viewTransitions && <script is:inline>
@@ -152,33 +144,12 @@ const fullTitle = title === SITE_CONFIG.title || title.startsWith(`${SITE_CONFIG
 
 <body class="min-h-screen bg-[#0a0a15] text-gray-100 font-sans" data-sh-pill={immersive ? 'off' : undefined}>
   {!immersive && <>
-  <!-- 鍵盤使用者按 Tab 第一個到這裡, 直接跳過頁首選單 -->
+  <!-- 鍵盤使用者按 Tab 第一個到這裡, 直接跳過兩個角落 -->
   <a class="sh-skip" href="#main">跳到主要內容</a>
   <!-- 兩個角落: 左上是房間, 右上是宇宙 (src/components/SiteCorners.astro) -->
   <SiteCorners />
-  <!-- 頁首: 4 組, 按了打開宇宙選單 (沒有 JS 時是下拉) + 單鍵 [X]; 捲動後標題縮進 .sh-dock (樣式/行為在 site-shell) -->
-  <header class="sh-hd">
-    <div class="sh-wrap">
-      <span class="sh-dock"></span>
-      <button class="sh-burger" type="button" aria-expanded="false" aria-controls="sh-nav">選單</button>
-      <nav class="sh-nav" id="sh-nav" aria-label="全站">
-        {NAV_GROUPS.map((g, gi) => (
-          <div class={`sh-grp${current?.group === g.name ? ' on' : ''}`}>
-            <button type="button" aria-expanded="false" aria-controls={`sh-menu-${gi}`}>{g.name}</button>
-            <div class="sh-menu" id={`sh-menu-${gi}`}>
-              {g.items.map(it => (
-                <a href={it.href} class={current?.href === it.href ? 'cur' : undefined}
-                   aria-current={current?.href === it.href ? 'page' : undefined}>
-                  <kbd>[{it.key}]</kbd>{it.name}{PLANETS[it.planet] && <Fragment set:html={planetIcon(it.planet, PLANETS[it.planet])} />}
-                </a>
-              ))}
-            </div>
-          </div>
-        ))}
-      </nav>
-    </div>
-    <div class="sh-prog"></div>
-  </header>
+  <!-- 角落後面的那一條: 閱讀進度線, 和內容從底下經過時的底 (樣式/行為在 site-shell) -->
+  <div class="sh-hd" aria-hidden="true"><div class="sh-prog"></div></div>
   </>}
 
   <!-- Optional 100vw hero (bleeds out of container) -->

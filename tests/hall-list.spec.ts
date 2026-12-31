@@ -182,7 +182,8 @@ test('兩頁各自的說明; 選單和播放頁的路徑都對到這一邊', asy
   for (const [path, back] of [[FULL.path, ''], [PARTIAL.path, ''], [hall.full[0]?.href, FULL.path], [hall.partial.find(r => r.playable)?.href, PARTIAL.path]] as const) {
     if (!path) continue;
     await page.goto(path);
-    await expect(page.locator('.sh-nav [aria-current="page"]'), path).toHaveAttribute('href', FULL.path);
+    await page.locator('.sh-corner-uni').click();
+    await expect(page.locator('#universe .uv-at[aria-current]'), `${path} 宇宙選單標在完整 Live`).toHaveAttribute('href', FULL.path);
     if (back) await expect(page.locator('.sh-hero .pa a').last(), path).toHaveAttribute('href', back);
   }
 });
@@ -969,7 +970,6 @@ test('換邊: 網址、標題、說明、指令列跟著換, 焦點留在按鈕�
     await expect(page).toHaveTitle(s.name + site);
     await expect(page.locator('h1')).toHaveText(s.name);
     await expect(page.locator('.sh-hero .cmd')).toHaveText(s.cmd);
-    await expect(page.locator('.sh-dock b')).toHaveText(s.name);
     await expect(page.locator('.sh-hero .sh-desc:visible')).toHaveText(readFileSync(`dist${s.path}index.html`, 'utf-8').match(/<meta name="description" content="([^"]+)"/)![1]);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', `https://hall.example${s.path}`);
     await expect(page.locator('.hl-tabs [aria-current="page"]')).toHaveCount(1);

@@ -461,7 +461,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   /* ② 捲進歌詞後: 導覽列下面一條細的 */
   .wv-stick { position: fixed; z-index: 45; padding: 6px 10px; background: #0b0b16; border: 2px solid #1f1838; border-top: 0; box-shadow: 0 4px 0 rgb(0 0 0 / .35); pointer-events: auto; }
   .wv-stick[hidden] { display: none; }
-  /* 頁首平常收著: 上面那 56px 接著一樣的底, 捲過去的字不會露出來; 兩個角落收起來的時候這一條貼到最上面 */
+  /* 上面 56px 是兩個角落的位置, 沒有底: 接著一樣的, 捲過去的字不會露出來; 兩個角落收起來的時候這一條貼到最上面 */
   .wv-stick { transition: translate .24s cubic-bezier(.2, .7, .3, 1); }
   html.hd-away:not(.hd-on) .wv-stick { translate: 0 -56px; }
   .wv-stick::before { content: ''; position: absolute; left: -2px; right: -2px; bottom: 100%; height: 56px; box-sizing: border-box; background: inherit; border: solid #1f1838; border-width: 0 2px; }

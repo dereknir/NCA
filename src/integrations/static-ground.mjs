@@ -2,7 +2,7 @@
 // 一般的頁由 BaseLayout / PageHero 在產生頁面的時候就寫好; 這幾頁不經過 Astro, 所以 build 完用同一支程式 (src/lib/ground.mjs)
 // 印出一樣的 HTML 放進去, 打開的時候就有, 不等 JS。
 // 放在哪裡由那幾頁自己標: <!-- ground:scene -->、<!-- ground:spot --> 這種註解, 各是哪一塊見 groundParts。
-// 兩個角落從一般頁面拿 SiteCorners.astro 印出來的那一段, 放在頁首前面 (跟頁尾同一招, 見 static-footer.mjs)。
+// 兩個角落從一般頁面拿 SiteCorners.astro 印出來的那一段, 放在 .sh-hd 前面 (跟頁尾同一招, 見 static-footer.mjs)。
 // 找不到位置、標了卻沒有東西可以放, 都讓 build 停下來, 不要少了地面還照樣上線。dev server 不經過這裡 → 這幾頁在 astro dev 沒有地面。
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ import { groundOf, groundParts, headHTML, rootAttrs } from '../lib/ground.mjs';
 
 const FROM = 'about/index.html';   // 兩個角落每一頁都一樣, 取哪一頁都可以
 const CORNERS = /<nav class="sh-corner"[\s\S]*?<\/nav>/;
-const HEADER = '<header class="sh-hd" data-sh-header></header>';
+const BAR = '<div class="sh-hd" aria-hidden="true"><div class="sh-prog"></div></div>';   // 角落後面的那一條
 const MARK = /<!-- ground:(\w+) -->/g;
 
 /** 換掉剛好出現一次的那一段 @param {string} html @param {string} from @param {string} to @param {string} page */
@@ -33,7 +33,7 @@ export function putGround(html, { page, ground, corners }) {
   const attrs = Object.entries(rootAttrs(g)).filter(([, v]) => v !== undefined).map(([k, v]) => ` ${k}="${String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
   let out = swapOnce(html, root, root.replace(/>$/, `${attrs}>`), page);
   out = swapOnce(out, '</head>', `${headHTML(g)}\n</head>`, page);
-  out = swapOnce(out, HEADER, `${corners}\n${HEADER}`, page);
+  out = swapOnce(out, BAR, `${corners}\n${BAR}`, page);
   for (const [part, piece] of Object.entries(groundParts(g))) out = swapOnce(out, `<!-- ground:${part} -->`, piece, page);
   const left = out.match(MARK);
   if (left) throw new Error(`${page}: 這種版面沒有 ${left.join('、')}`);

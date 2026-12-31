@@ -4,7 +4,7 @@ import { groundOf } from '../src/lib/ground.mjs';
 import { todaySongs } from '../src/lib/todaySongs';
 import { bare, CARRIED, ground, thingAt } from './stations';
 
-// 地面會動的部分: 房間的東西帶過去、按左上的窗放回來, 頁首和兩個角落的收放。
+// 地面會動的部分: 房間的東西帶過去、按左上的窗放回來, 兩個角落和後面那條底的收放。
 // 只等「停好了」的樣子, 不等固定的秒數。停好以後各頁長什麼樣子在 ground.spec.ts。
 const html = (page: Page) => page.locator('html');
 const MOVING = /\bgd-(carry|show|fly|leave|back|take)\b/;
@@ -13,7 +13,7 @@ const T = 15_000;
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
   await page.addInitScript(() => {
-    // 沒有視窗的瀏覽器換頁以後會自己送一個 (0,0) 的滑鼠事件, 頁首會以為游標在最上面
+    // 沒有視窗的瀏覽器換頁以後會自己送一個 (0,0) 的滑鼠事件, 角落會以為游標在最上面
     for (const k of ['pointermove', 'mousemove']) addEventListener(k, e => { const m = e as MouseEvent; if (!m.clientX && !m.clientY) e.stopImmediatePropagation(); }, true);
   });
 });
@@ -86,6 +86,8 @@ const press = (page: Page, q: string, touch: boolean) => touch ? page.locator(q)
 const HOME = '.sh-corner-home';
 /** 飛回房間的是哪一件: 帶來的東西, 或是左上那扇小窗 (window, 有 corner) */
 const flown = (page: Page) => page.evaluate(() => { const h = (window as any).__gdHeld; return h.corner ? '小窗' : h.id as string; });
+/** 角落後面那條底有多實 (0 = 沒有) */
+const band = (page: Page) => page.locator('.sh-hd').evaluate(e => { const c = getComputedStyle(e).backgroundColor.match(/[\d.]+/g)!; return c.length < 4 ? 1 : +c[3]; });
 const shellTop = (page: Page) => page.locator('.sh-corner-home').evaluate(e => e.getBoundingClientRect().top);
 
 /* ---------- 帶過去、放回來 ---------- */
@@ -620,42 +622,93 @@ test('星圖: 選單開著時改了視窗大小, 關掉以後地面還是原來�
   await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
 });
 
-/* ---------- 頁首 ---------- */
-test('頁首平常收著, 游標移到最上面、鍵盤走到才出來', async ({ page, isMobile }) => {
-  test.skip(isMobile, '手機沒有那一排');
+/* ---------- 最上面 ---------- */
+test('最上面只有兩個角落和進度線: 沒有組名、清單、「選單」、頁名, 讀螢幕也不會念到空的一條', async ({ page }) => {
+  for (const path of ['/extras/', '/translations/nishina-1999/', '/live/full/nishina-1999/', '/gacha/', '/live/timeline/', '/star-map/']) {
+    await page.goto(path);
+    await expect(page.locator('.sh-cli'), path).toBeAttached();   // 指令列放好了, 要補的都補完了
+    const bar = page.locator('.sh-hd');
+    await expect(bar, path).toHaveCount(1);
+    expect(await bar.evaluate(e => ({ text: e.textContent!.trim(), inside: [...e.children].map(x => x.className), h: e.getBoundingClientRect().height, quiet: e.getAttribute('aria-hidden') })), path)
+      .toEqual({ text: '', inside: ['sh-prog'], h: 56, quiet: 'true' });
+    await expect(page.locator('.sh-nav, .sh-burger, .sh-dock, .sh-grp'), path).toHaveCount(0);
+    await expect(page.getByRole('banner'), path).toHaveCount(0);
+  }
   await page.goto('/extras/');
-  const row = page.locator('.sh-hd .sh-wrap');
-  await expect(page.locator('.sh-hd .sh-grp').first()).toBeAttached();
-  await page.mouse.move(700, 500);
-  await expect(row).toHaveCSS('opacity', '0');
-  await page.mouse.move(700, 20);
-  await expect(row).toHaveCSS('opacity', '1');
-  await page.locator('.sh-grp > button').nth(1).hover();
-  await page.mouse.move(700, 500);
-  await expect(row).toHaveCSS('opacity', '0');
-  for (let i = 0; i < 6 && !await page.evaluate(() => !!document.activeElement?.closest('.sh-hd')); i++) await page.keyboard.press('Tab');
-  await expect(row).toHaveCSS('opacity', '1');
+  await openMenu(page);
+  await expect(page.locator('.sh-nav, .sh-burger, .sh-dock, .sh-grp')).toHaveCount(0);
 });
 
-test('不認得 scripting 條件的瀏覽器 (iOS 16) 拿到的是有 JS 的樣子: 沒有第二個「選單」、舊的清單不掉出來', async ({ page, isMobile }) => {
+test('角落後面的底: 往上捲、游標移到最上面、鍵盤走到才有; 頁面最上面、選單開著沒有', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1180, height: 800 });   // 內容會從角落底下經過的寬度
+  const to = (top: number) => page.evaluate(top => scrollTo({ top, behavior: 'instant' }), top);
+  await page.goto('/translations/');
+  await expect(page.locator('.sh-cli')).toBeAttached();
+  await page.mouse.move(600, 500);
+  expect(await band(page), '剛打開').toBe(0);
+  if (!isMobile) {
+    await page.mouse.move(600, 20);
+    await page.waitForTimeout(400);   // 等的是「沒有事發生」
+    expect(await band(page), '在最上面, 游標移上去也沒有').toBe(0);
+    await page.mouse.move(600, 500);
+  }
+  await to(900);
+  await expect.poll(() => shellTop(page)).toBe(-56);
+  await expect.poll(() => band(page), '收著').toBe(0);
+  await to(800);
+  await expect.poll(() => shellTop(page)).toBe(0);
+  await expect.poll(() => band(page), '往上捲').toBe(.95);
+  await openMenu(page);
+  await expect.poll(() => band(page), '選單開著').toBe(0);
+  await uni(page).click();
+  await expect.poll(() => band(page), '選單關掉').toBe(.95);
+  await to(0);
+  await expect.poll(() => band(page), '捲回最上面').toBe(0);
+  expect(await shellTop(page)).toBe(0);
+  if (isMobile) return;
+  await page.mouse.move(600, 500);   // 剛剛按右上角, 游標還停在那裡
+  await to(900);
+  await expect.poll(() => shellTop(page)).toBe(-56);
+  await page.mouse.move(600, 20);
+  await expect.poll(() => shellTop(page), '游標移到最上面').toBe(0);
+  await expect.poll(() => band(page)).toBe(.95);
+  await page.mouse.move(600, 500);
+  await expect.poll(() => shellTop(page)).toBe(-56);
+  await expect.poll(() => band(page)).toBe(0);
+  await page.locator('.sh-corner-uni').focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('.sh-corner-home')).toBeFocused();
+  await expect.poll(() => shellTop(page), '鍵盤走到').toBe(0);
+  await expect.poll(() => band(page)).toBe(.95);
+});
+
+test('內容碰不到角落的寬度: 往上捲、游標移到最上面都沒有底', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機的內容都是滿版');
+  await page.goto('/extras/');
+  await expect(html(page)).toHaveClass(/hd-stay/);
+  await page.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }));
+  await page.evaluate(() => scrollTo({ top: 700, behavior: 'instant' }));
+  await page.mouse.move(700, 20);
+  await page.waitForTimeout(400);   // 等的是「沒有事發生」
+  expect(await band(page)).toBe(0);
+  expect(await shellTop(page)).toBe(0);
+});
+
+test('不認得 scripting 條件的瀏覽器 (iOS 16) 拿到的是有 JS 的樣子: 最上面沒有底, 頁尾收著、按得開', async ({ page }) => {
   // 換成沒有瀏覽器認得的條件: 不管寫 enabled 還是 none 都不成立
   await page.route(u => /\.css$/.test(u.pathname) || !/\.\w+$/.test(u.pathname), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()).replace(/\(\s*scripting\s*:/g, '(nobody-knows:') });
   });
   await page.goto('/translations/nishina-1999/');
-  if (isMobile) {
-    await expect(page.locator('.toc-btn')).toBeVisible();
-    await expect(page.locator('.sh-burger')).toBeHidden();
-  } else {
-    await page.mouse.move(700, 20);
-    await expect(page.locator('.sh-hd .sh-wrap')).toHaveCSS('opacity', '1');
-    await page.locator('.sh-grp > button').nth(1).hover();
-    await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(0);
-  }
+  await expect(page.locator('.toc-btn')).toBeVisible();
+  expect(await band(page)).toBe(0);
+  await expect(page.locator('.sf-more')).toBeHidden();
   await openMenu(page);
   expect(await uni(page).locator('i').evaluate(e => getComputedStyle(e, '::before').content), '太陽系換成叉').toBe('none');
-  await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(0);
+  await uni(page).click();
+  await page.locator('.sf-toggle').click();
+  await expect(page.locator('.sf-more')).toBeVisible();
 });
 
 /* ---------- 兩個角落 ---------- */
@@ -696,8 +749,8 @@ test('捲到中間去別頁再按上一頁: 角落照樣收著, 不壓在字上;
   await expect(html(page)).toHaveClass(isMobile ? /hd-away/ : /hd-stay/);
   await expect.poll(() => shellTop(page)).toBe(isMobile ? -56 : 0);
 });
-test('瀏覽器把整頁留著的時候, 從選單去別頁再按上一頁: 頁首收回去', async ({ playwright, baseURL, isMobile }) => {
-  test.skip(isMobile, '手機沒有頁首那一排');
+test('瀏覽器把整頁留著的時候, 從選單去別頁再按上一頁: 角落收回去', async ({ playwright, baseURL, isMobile }) => {
+  test.skip(isMobile, '自己開視窗大小, 跑一次就好');
   // 只有完整的 Chromium 會把整頁留著, 平常測試用的那種 (headless shell) 不會
   const b = await playwright.chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] });
   try {
@@ -719,7 +772,7 @@ test('瀏覽器把整頁留著的時候, 從選單去別頁再按上一頁: 頁�
     await expect(html(page)).not.toHaveClass(/hd-on/);
   } finally { await b.close(); }
 });
-test('選了星球一直換不過去: 選單自己收掉, 地上的船降回來, 頁首也收回去', async ({ page }) => {
+test('選了星球一直換不過去: 選單自己收掉, 地上的船降回來, 角落後面沒有底', async ({ page }) => {
   await page.addInitScript(() => { const real = setTimeout; (window as any).setTimeout = (f: TimerHandler, ms?: number, ...a: unknown[]) => real(f, ms === 20000 ? 3000 : ms, ...a); });   // 不真的等 20 秒
   await page.goto('/extras/');
   await page.evaluate(() => document.querySelectorAll('script[type=speculationrules]').forEach(e => e.remove()));   // 先抓好的頁攔不到
@@ -917,10 +970,9 @@ test.describe('減少動態', () => {
 });
 test.describe('沒有 JS', () => {
   test.use({ javaScriptEnabled: false });
-  test('頁首和兩個角落都在, 角落是一般的連結', async ({ page, isMobile }) => {
+  test('兩個角落和後面的底一直都在, 角落是一般的連結', async ({ page }) => {
     await page.goto('/extras/');
-    await expect(page.locator('.sh-hd .sh-wrap')).toHaveCSS('opacity', '1');
-    await expect(isMobile ? page.locator('.sh-hd .sh-burger') : page.locator('.sh-hd .sh-grp').first()).toBeVisible();
+    expect(await band(page)).toBeGreaterThan(.7);
     await expect(page.locator('.sh-corner-home')).toHaveAttribute('href', '/');
     await expect(page.locator('.gd-hull')).toBeVisible();
   });

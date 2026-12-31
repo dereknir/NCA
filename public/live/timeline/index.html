@@ -29,7 +29,7 @@
   .sub{color:var(--dim);font-size:13px;margin-top:6px}
   #chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;position:sticky;top:57px;
          background:var(--bg);padding:12px 0;z-index:5}
-  /* 頁首平常收著: 上面那 57px 墊一塊一樣的底, 捲過去的字不會露出來; 兩個角落收起來的時候這一排貼到最上面 */
+  /* 上面 57px 是兩個角落的位置, 沒有底: 墊一塊一樣的, 捲過去的字不會露出來; 兩個角落收起來的時候這一排貼到最上面 */
   .lid{display:none}
   @media (scripting:enabled){
     .lid{display:block;position:sticky;top:0;z-index:4;height:57px;margin-bottom:-57px;background:var(--bg);pointer-events:none}
@@ -140,7 +140,7 @@
 <script src="/js/site-shell.js" defer></script>
 </head>
 <body data-sh-foot>
-<header class="sh-hd" data-sh-header></header>
+<div class="sh-hd" aria-hidden="true"><div class="sh-prog"></div></div>
 <div role="region" class="sh-hero sh-hero--page" data-sh-hero data-planet="mercury" aria-labelledby="sh-title">
   <div class="sh-hero-bg" aria-hidden="true"><!-- ground:scene --></div>
   <div class="sh-wrap sh-hero-inner sh-wrap--read">
@@ -370,7 +370,7 @@ qEl.addEventListener('input', search);
 clr.addEventListener('click', () => { qEl.value = ''; search(); qEl.focus(); });
 render();
 renderNext();
-// 頁首跟篩選列都黏在上面: Shift+Tab 往回走時焦點會躲在它們底下, 捲動預留它們的高度 (篩選列手機會折行, 跟著量)
+// 角落那一條跟篩選列都黏在上面: Shift+Tab 往回走時焦點會躲在它們底下, 捲動預留它們的高度 (篩選列手機會折行, 跟著量)
 {
   const pad = () => document.documentElement.style.scrollPaddingTop = `${chips.getBoundingClientRect().height + 57 + 8}px`;
   pad();
@@ -395,7 +395,7 @@ renderNext();
   if (pool.length) {
     let idx = 0;
     const paint = () => {
-      // 整塊重畫: 焦點原本在裡面的話, 畫完放回同一顆按鈕 (不然鍵盤按圓點焦點會掉回頁首)
+      // 整塊重畫: 焦點原本在裡面的話, 畫完放回同一顆按鈕 (不然鍵盤按圓點焦點會掉回最上面)
       const had = document.activeElement;
       const back = el.contains(had) ? (had.classList.contains('dot') ? `.dot[data-i="${idx}"]` : '.go') : null;
       const e = pool[idx];

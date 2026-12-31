@@ -1089,29 +1089,6 @@ test('頁首那一行的星星是方的', async ({ page, isMobile }) => {
   }
 });
 
-// 按了播放, 右邊那一面的歌名收起來; 指令列捲上去的話要由頁首接著寫, 頁首放不下歌名的寬度就不捲
-for (const [width, height] of [[1638, 768], [2560, 1440], [820, 1180]]) test(`按播放之後還看得到歌名 (${width}×${height})`, async ({ page, isMobile }) => {
-  test.skip(!!isMobile, '電腦的大小');
-  await page.setViewportSize({ width, height });
-  const r = most(all, r => r.seats.length)!, dock = page.locator('.sh-dock'), prompt = page.locator('.sh-hero .sh-prompt'), clear = () => dock.evaluate(e => +getComputedStyle(e).opacity);
-  for (const still of [false, true]) {
-    await open(page, r, { still });
-    if (height < 800) {                                     // 還沒播就往下捲也一樣: 指令列一捲掉, 頁首就有歌名
-      await page.evaluate(() => scrollTo({ top: 60, behavior: 'instant' }));
-      await expect.poll(clear, '還沒播, 往下捲 60').toBeGreaterThan(.9);
-      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    }
-    await play(page, sung(r).find(g => g.live)!.from);
-    await until(page, '開始唱', s => !s.title);
-    await expect(page.locator('.hl-title')).toBeHidden();
-    await page.waitForTimeout(600);                         // 按播放之後那一下捲動 (真的時間)
-    const what = still ? '減少動態' : '一般', named = await dock.isVisible(), at = await page.evaluate(() => document.querySelector('.sh-hero .sh-prompt')!.getBoundingClientRect().top - document.querySelector('.sh-hd')!.getBoundingClientRect().bottom);
-    expect(named, '這個寬度的頁首放不放歌名').toBe(width > 860);
-    await expect(named ? dock : prompt).toContainText(r.song.title);
-    if (named) await expect.poll(clear, what).toBeGreaterThan(.9); else expect(at, `${what}: 指令列`).toBeGreaterThanOrEqual(0);
-  }
-});
-
 test('每一首的每一句放大以後, 整句都放得進歌詞那一面, 不伸進淡掉的地方', async ({ page, isMobile }) => {
   test.setTimeout(60_000 + all.length * 4000);
   const bad: string[] = [];

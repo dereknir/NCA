@@ -53,7 +53,7 @@ const big = titleAt(36), title = big ?? titleAt(24) ?? [song.title], px = big ? 
 <style is:global>
   .hl-bg, .hl-pane, .hl-title, .hl-seats, .hl-note { display: none; }
 
-  /* ---------- 頁首: 收成一行 ---------- */
+  /* ---------- 標題區: 收成一行 ---------- */
   .sh-hero.sh-hero--line { min-height: 0; }
   .sh-hero--line .sh-hero-inner.sh-wrap { flex: none; height: 40px; padding-block: 0; }
   .sh-hero--line .sh-hero-text { display: flex; align-items: center; gap: 24px; height: 100%; max-width: none; }
@@ -64,13 +64,10 @@ const big = titleAt(36), title = big ?? titleAt(24) ?? [song.title], px = big ? 
   .sh-hero--line .sh-btn { padding: 6px 12px; }
   body:has(.sh-hero--line) .sh-main { padding-top: 0; animation-name: hl-in; }      /* 內容出現的動畫不要往上移: 移動的時候整間廳會跟著內容欄變窄 */
   @keyframes hl-in { from { opacity: 0; } }
-  body:has(.sh-hero--line) .sh-dock { animation-range: 0 40px; }      /* 按了播放頁面往下捲 40, 指令列捲上去, 歌名接著出現在頁首 */
-  body:has(.flp.hall:not([data-light='pre'])) .sh-dock { animation: none; opacity: 1; }      /* 視窗高到不用捲的, 開始播就出現 */
-  @media (prefers-reduced-motion: reduce) { body:has(.sh-hero--line) .sh-dock { opacity: 1; } }
 
   /* ---------- 大小 ----------
      --air 螢幕上面留的一段空, 吊索從這裡下來; 視窗矮的時候先縮這一段, 控制列才不會掉出第一個畫面
-     (686 = 頁首和指令列 96 + 台口上緣 18 + 螢幕最小 390 + 樂團 134 + 舞台前緣 48)。--flp-h 三面螢幕的高, --open 台口的高 */
+     (686 = 角落那一條和指令列 96 + 台口上緣 18 + 螢幕最小 390 + 樂團 134 + 舞台前緣 48)。--flp-h 三面螢幕的高, --open 台口的高 */
   .flp.hall { --top: 18px; --apron: 48px; --band: 134px; --pane: 368px; --gap: 16px; --in: 14px; --screens: var(--flp-h); --open: calc(var(--air) + var(--screens) + var(--band)); --mid: 50%;
     --air: clamp(40px, min(7.8svh, 100svh - 686px), 84px); --flp-h: clamp(390px, min(55svh - 10px, 100svh - 296px - var(--air)), 640px); --flp-stage: calc((var(--flp-h) - 34px) * 9 / 16 + 4px); margin-top: 0; }
   @supports (width: round(down, 1px, 1px)) {

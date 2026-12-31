@@ -60,7 +60,7 @@ export const SITE_CONFIG = {
 } as const;
 
 /**
- * 導航選單配置 — 來源是 src/data/site-nav.json (靜態頁的頁首也讀同一份, 經 /site-index.json)
+ * 導航選單配置 — 來源是 src/data/site-nav.json (指令列也讀同一份, 經 /site-index.json)
  * also: 選單上不另外列、但算在這一項裡的清單頁 (完整 Live 的另一邊是留席): 底下的頁都標在這一項, 指令列找得到它
  * sub: 這一頁底下還有的頁, 宇宙選單列在那顆星球旁邊, 指令列也找得到
  */

@@ -44,7 +44,7 @@ addEventListener('hashchange', takeArrived);
   .gap{height:12px}
   /* 兩欄 (扭蛋機 | 收藏冊): 整頁剛好一個畫面 (全站頁尾接在下面), 不用捲就看得到整台機台、次數和收藏冊。
      兩欄的規則都寫成「不是單欄」(not all and max-width:900px): 視窗寬落在 900 和 901 之間的小數時也是兩欄。
-     寬度: 內容區跟頁首同寬 (1024, 兩邊各留 24), 面板的左右緣對齊站名和選單; 補 0~1px 跟視窗同奇偶, 左緣才是整數 px (不認 mod() 的舊瀏覽器用前面那條)。
+     寬度: 內容區跟標題區同寬 (1024, 兩邊各留 24); 補 0~1px 跟視窗同奇偶, 左緣才是整數 px (不認 mod() 的舊瀏覽器用前面那條)。
      左欄只留機台的寬度: 畫布加 20 (面板的框 4 + 左右各 8; 畫布兩側本來就是空的, 機台本體離面板邊緣還有一百多), 其餘都給收藏冊。
      兩個面板一樣高、上下切齊 (stretch): 高度只由舞台決定, 收藏冊不算自己的內容 (contain:size)、整塊拉到跟舞台同高。
      舞台被抽到的東西撐高、收藏冊重畫, 兩邊都還是同一個高度, 放不下的在清單裡捲 */
@@ -61,7 +61,7 @@ addEventListener('hashchange', takeArrived);
   #stagePanel{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);container:stage/inline-size;scroll-margin:64px 0 12px}
   #play,#hero{grid-area:1/1}
   #play{display:flex;flex-direction:column;align-items:center}
-  /* 兩欄: 頁首 56 + 標題區 40 + 間距 12 + 面板 + 底下 12 (陰影 6 + 留空 6) = 視窗高, 所以面板 = 視窗高 - 120。
+  /* 兩欄: 角落那一條 56 + 標題區 40 + 間距 12 + 面板 + 底下 12 (陰影 6 + 留空 6) = 視窗高, 所以面板 = 視窗高 - 120。
      取偶數: 機台上下置中, 單數會落在 .5px (不認 round() 的舊瀏覽器用前面那條)。
      最矮 548 = 3 倍機台 444 + 提示 24 + 次數列 44 + 面板的框和內距 36: 視窗比 668 矮就不硬塞, 整頁可以捲 */
   @media not all and (max-width:900px){#stagePanel{min-height:max(548px,calc(100vh - 120px));min-height:max(548px,round(down,100dvh - 120px,2px))}}
@@ -159,7 +159,7 @@ addEventListener('hashchange', takeArrived);
   .th.own{cursor:pointer;background:var(--card)}
   .th.own:hover,.th.own:focus-visible{border-color:var(--gold);outline:none}
   .th.fresh{border-color:var(--gold)}
-  /* 收合的列 (手機上還沒抽到的歌): 不用瀏覽器的三角形, 跟頁首選單同一個 ▾, 打開時上下翻過來 */
+  /* 收合的列 (手機上還沒抽到的歌): 不用瀏覽器的三角形, 用 ▾, 打開時上下翻過來 */
   summary{list-style:none;cursor:pointer}
   summary::-webkit-details-marker{display:none}
   summary::after{content:'▾';display:inline-block;margin-left:6px;color:var(--dim)}
@@ -199,14 +199,12 @@ addEventListener('hashchange', takeArrived);
 <style>
   .sh-hd,.sh-hero{width:calc(100% + 28px);margin:0 -14px}
   /* 標題區收成一行 (.sh-hero--line), 跟完整 Live 播放頁同一套: 只留提示列, 頁名留給讀螢幕的人。
-     前六條和手機那四條照抄 src/components/HallStage.astro「頁首: 收成一行」(這一頁是靜態檔, 讀不到元件的樣式): 要改的話兩處一起改。 */
+     前六條和手機那四條照抄 src/components/HallStage.astro「標題區: 收成一行」(這一頁是靜態檔, 讀不到元件的樣式): 要改的話兩處一起改。 */
   .sh-hero.sh-hero--line{min-height:0}
   .sh-hero--line .sh-hero-inner.sh-wrap{flex:none;height:40px;padding-block:0}
   .sh-hero--line .sh-hero-text{display:flex;align-items:center;gap:24px;height:100%;max-width:none}
   .sh-hero--line .sh-prompt{flex:0 1 auto;min-width:0;margin-right:auto;padding-right:0}
   .sh-hero--line .sh-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;view-transition-name:none}
-  /* 頁名平常是往下捲才出現在頁首; 標題區沒有看得見的頁名, 所以一直顯示 (860px 以下頁首放不下, 站殼不顯示) */
-  .sh-hd .sh-dock{animation:none;opacity:1}
   /* 手機: 提示列一行; 頁面最下面多留一段, 捲到底時左下的浮動鈕不壓到收藏冊 */
   @media (max-width:760px){
     .sh-hero--line .sh-hero-inner.sh-wrap{height:auto;padding-block:12px}
@@ -242,7 +240,7 @@ addEventListener('hashchange', takeArrived);
   .gd-measure :is(.gd-scene,.gd-thing){visibility:hidden}
   .gd-gacha.gd-measure .gd-sky{background-image:none}
   /* 頁面的東西站在風景前面: 舞台的面板拿掉, 次數列墊一塊底才看得清楚 */
-  html.gd.gd-gacha .sh-hero-bg{top:0}   /* 這一頁的星星畫在風景那一層, 標題區的不用往上蓋到頁首 */
+  html.gd.gd-gacha .sh-hero-bg{top:0}   /* 這一頁的星星畫在風景那一層, 標題區的不用往上蓋到畫面最上面 */
   /* 提示列後面是木星: 電腦、平板只墊在那幾個字後面, 整條都墊的話會把木星切成兩半 (或切平它的頂端); 手機的字從左到右都是, 整條墊。左右多 12px 用 border-image 畫, 框的位置不變, 照樣跟面板的左緣切齊 */
   html.gd-gacha .sh-hero--line{background:rgb(10 11 20/.86)}
   @media (min-width:761px){html.gd-gacha .sh-hero--line{background:none} .gd-gacha .sh-hero--line .sh-prompt{padding:8px 0;border-image:linear-gradient(rgb(10 11 20/.86) 0 0) fill 0/0/0 12px}}
@@ -267,7 +265,7 @@ addEventListener('hashchange', takeArrived);
 <body data-sh-foot>
 <script>document.documentElement.classList.add('gd-measure');</script>
 <!-- ground:scene -->
-<header class="sh-hd" data-sh-header></header>
+<div class="sh-hd" aria-hidden="true"><div class="sh-prog"></div></div>
 <div role="region" class="sh-hero sh-hero--tool sh-hero--line" data-sh-hero data-planet="jupiter" aria-labelledby="sh-title">
   <div class="sh-hero-bg" aria-hidden="true"></div>
   <div class="sh-wrap sh-hero-inner">
@@ -704,7 +702,7 @@ function idle() {
   spinning.delete(heroSpin);
   busy = skip = false;
   renderStatus();
-  if (kb) mCv.focus({ preventScroll: true });   // 焦點不掉回頁首, 直接回到機台
+  if (kb) mCv.focus({ preventScroll: true });   // 焦點不掉回最上面, 直接回到機台
 }
 function closeHero() {
   if (!current) return;

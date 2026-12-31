@@ -1211,7 +1211,7 @@ test('兩欄, 視窗比 668 矮: 不縮機台, 面板維持最矮的 548, 整頁
   await expectLevel(page, '剛載入');
 });
 
-test('兩欄: 標題區只有提示列一行, 頁名留給讀螢幕的人、同時一直顯示在頁首, 沒有行星', async ({ page }, info) => {
+test('兩欄: 標題區只有提示列一行, 頁名留給讀螢幕的人, 沒有行星', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '單欄的標題區另外看');
   await page.goto(PAGE);
   await loaded(page);
@@ -1220,9 +1220,6 @@ test('兩欄: 標題區只有提示列一行, 頁名留給讀螢幕的人、同�
   await expect(hero.getByText('個小物'), '數量收藏冊已經有了, 標題區不再寫一次').toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: '小物ガチャ' })).toHaveCount(1);
   expect(await hero.locator('.sh-title').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; })).toEqual([1, 1]);
-  const dock = page.locator('.sh-hd .sh-dock');
-  await expect(dock).toHaveText('／ 小物ガチャ');
-  await expect(dock).toHaveCSS('opacity', '1');
   await expect(hero.locator('.sh-orb')).toHaveCount(0);
 });
 

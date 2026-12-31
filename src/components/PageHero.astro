@@ -8,7 +8,7 @@
  * 用法: <PageHero slot="hero" planet="earth" title="日文歌翻譯" desc="…" chips={[['51/51', '已翻譯']]} />
  * variant: page (預設) / tool (收成一條, 工具頁) / song (封面 + 資訊, 背景是封面馬賽克)
  * line: 再收成一行, 只剩提示列、資訊和動作 (播放頁: 歌名在舞台上, 樣式在 HallStage.astro)。標題和說明還在, 給讀螢幕的人。
- * 標題區的寬度每一頁都跟頁首一樣 (樣式固定), width 只有播放器頁的 stage 有作用 (頁首跟著變寬)。
+ * 標題區每一頁都是 1024 寬 (樣式固定), width 只有播放器頁的 stage 有作用 (1280)。
  * 站在星球上的頁 (src/data/ground.json) 背景是那顆星球的地面。
  */
 import { PLANETS, NAV_GROUPS } from '../config';
@@ -62,7 +62,6 @@ const acts = actions.toSorted((a, b) => Number(!!b.primary) - Number(!!a.primary
   data-planet={planet}
   data-palette={p ? JSON.stringify(p.palette) : undefined}
   data-cover={isSong ? coverAt(cover, 80) : undefined}
-  data-title={title}
   style={p ? `--sh-accent:${p.palette[0].join(' ')}` : undefined}
 >
   <div class="sh-hero-bg" aria-hidden="true"><PageGround part="scene" /></div>

@@ -29,7 +29,6 @@
 #universe .uv-at:is(:hover, :focus-visible) { color: #e8c94a; z-index: 3; }
 .uv-at:is(:hover, :focus-visible) .uv-ball { filter: brightness(1.14); }
 #universe .uv-at.here { color: #e8c94a; }
-#universe .uv-at.dim { opacity: .26; }
 
 /* 底下還有的頁: 滑到那顆星球才出現; 手機直接列在右邊, 用手指的平板一直列著 */
 .uv-sub { position: absolute; z-index: 3; display: flex; gap: 4px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
@@ -39,7 +38,6 @@
 @media (hover: none) { .uv-sub { opacity: 1; pointer-events: auto; } }
 #universe.sp .uv-sub { gap: 0; }
 #universe.sp .uv-sub > * { padding: 15px 7px; }
-#universe .uv-at.dim + .uv-sub { opacity: 0; pointer-events: none; }
 
 /* 彗星 + 下一場 + 月曆, 亮星 + N 年前的今天 */
 .uv-comet { position: absolute; display: flex; align-items: flex-end; min-height: 16px; color: #4dd0c4; }
@@ -63,7 +61,7 @@
 .uv-x i, html.universe-on .sh-corner-uni i { background: url(/icons/x.webp) 0 0 / 100% 100% no-repeat; animation: none; }
 .uv-x:focus-visible i { box-shadow: 0 4px 0 #0a0b14, 0 6px 0 #e8c94a; }
 
-/* 開著的時候頁面不能捲; 頁首、標題那些在 site-shell.css */
+/* 開著的時候頁面不能捲; 角落、標題那些在 site-shell.css */
 html.universe-on { overflow: hidden !important; }
 @media (max-width: 860px) { #universe .uv-x { --p: 2px; padding: 0 16px; } }
 @media (max-width: 359px) { #universe .uv-x { padding: 0 10px; } }

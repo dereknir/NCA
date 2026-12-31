@@ -1,10 +1,10 @@
 /* site-shell.js — 全站外殼的行為 (樣式在 /css/site-shell.css)
-   - 頁首: Astro 頁由 BaseLayout 直接輸出; 靜態頁放一個空的 <header data-sh-header>, 這裡依 /site-index.json 補上
+   - 兩個角落 (SiteCorners.astro) 和它們後面那條底 (.sh-hd) 的收放
    - hero: 星空 (data-planet 的顏色), 歌曲頁改畫封面馬賽克 (data-cover)
    - 指令列: 按 / 叫出, 搜歌名 / 頁面 / 指令
    - 單鍵換頁: 選單上的 [T] [K] …, 輸入框裡、按著修飾鍵、或有 overlay 開著時不觸發
    - 按 ? (或頁尾狀態列的 ?): 鍵盤快捷鍵說明, 從選單設定自己長出來, 不用另外維護
-   - 宇宙選單 (/js/universe.js): 右上角的小太陽系、頁首的組名、手機的「選單」、按 O 都打開它, 第一次用到才載
+   - 宇宙選單 (/js/universe.js): 右上角的小太陽系、按 O 都打開它, 第一次用到才載; 載不到就改用頁尾的連結
    冪等: DOMContentLoaded 跟 astro:page-load (翻譯頁圈內的 ClientRouter 換頁) 都會呼叫 init */
 (() => {
   if (window.__shell) return;
@@ -68,57 +68,9 @@
       .sort((a, b) => b.at.length - a.at.length)[0]?.it || null;
   };
 
-  function headerHTML(idx, cur) {
-    const groups = idx.groups.map((g, gi) => `<div class="sh-grp${cur && cur.group === g.name ? ' on' : ''}">
-      <button type="button" aria-expanded="false" aria-controls="sh-menu-${gi}">${esc(g.name)}</button><div class="sh-menu" id="sh-menu-${gi}">${g.items.map(it =>
-        `<a href="${it.href}"${cur && cur.href === it.href ? ' class="cur" aria-current="page"' : ''}><kbd>[${it.key}]</kbd>${esc(it.name)}${(idx.planets[it.planet] || {}).icon || ''}</a>`).join('')}</div></div>`).join('');
-    return `<div class="sh-wrap"><span class="sh-dock"></span>
-      <button class="sh-burger" type="button" aria-expanded="false" aria-controls="sh-nav">選單</button><nav class="sh-nav" id="sh-nav" aria-label="全站">${groups}</nav></div><div class="sh-prog"></div>`;
-  }
-
-  // 掛在 document / window 上的監聽: ClientRouter 換頁會換掉頁首、指令列, 舊的那批跟著拆掉, 不會越疊越多
+  // 掛在 document / window 上的監聽: ClientRouter 換頁會換掉角落、指令列, 舊的那批跟著拆掉, 不會越疊越多
   const scope = {};
   const fresh = k => { scope[k]?.abort(); return (scope[k] = new AbortController()).signal; };
-
-  // 頁首: 每組是一顆展開按鈕 (aria-expanded) + 一串連結。滑鼠滑過去照樣會開 (CSS :hover);
-  // 鍵盤是按 Enter / 空白鍵開, Esc 關回按鈕上, Tab 離開那組就收起來
-  function wireHeader(hd) {
-    if (hd.dataset.wired || !hd.querySelector('.sh-burger')) return;   // 空的頁首 (靜態頁還沒補上) 先不綁, 補上了再來
-    hd.dataset.wired = '1';
-    const signal = fresh('header');
-    const nav = hd.querySelector('.sh-nav'), burger = hd.querySelector('.sh-burger');
-    const setGrp = (g, open) => { g.classList.toggle('open', open); g.querySelector(':scope > button').setAttribute('aria-expanded', open); };
-    const closeGrps = except => hd.querySelectorAll('.sh-grp.open').forEach(g => { if (g !== except) setGrp(g, false); });
-    const setNav = open => { nav.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); };
-    burger?.addEventListener('click', () => setNav(!nav.classList.contains('open')));
-    // 選單先收起來, 焦點放回按鈕上: 手機關掉的時候會回到這裡
-    addPhoneItem(nav, () => {
-      (burger.offsetParent ? burger : nav.querySelector('.sh-grp.open > button'))?.focus({ preventScroll: true });
-      setNav(false); closeGrps();
-    });
-    hd.querySelectorAll('.sh-grp > button').forEach(b => b.addEventListener('click', () => {
-      if (nav.classList.contains('open')) return;   // 手機選單攤開的時候每組都是展開的, 組名只是標題
-      const g = b.parentElement;
-      closeGrps(g);
-      setGrp(g, !g.classList.contains('open'));
-    }));
-    hd.addEventListener('focusout', e => {
-      const g = e.target.closest('.sh-grp');
-      if (g && !g.contains(e.relatedTarget)) setGrp(g, false);
-    });
-    hd.addEventListener('keydown', e => {
-      if (e.key !== 'Escape') return;
-      const g = e.target.closest('.sh-grp.open');
-      if (g) { e.stopPropagation(); setGrp(g, false); g.querySelector(':scope > button').focus(); }
-      else if (nav.classList.contains('open')) { e.stopPropagation(); setNav(false); burger.focus(); }
-    });
-    // 點頁首外面: 開著的組、手機選單都收起來
-    document.addEventListener('click', e => {
-      if (hd.contains(e.target)) return;
-      closeGrps();
-      if (nav.classList.contains('open')) setNav(false);
-    }, { signal });
-  }
 
   /* ---------- 畫圖 ---------- */
   // rAF 迴圈: 滾出畫面、切到別的分頁就整個停掉 (不是空轉), 回來再接著跑; 元素離開 DOM (換頁) 就收工。
@@ -223,31 +175,31 @@
   }
 
   /* ---------- 宇宙選單 ---------- */
-  // 這些都打開它 (N247i 裡的「宇宙」由手機自己開: 第一下只是選到)。沒有 JS 就照連結去 /galaxy/。載不到 (斷線) 的時候留在這一頁, 改開頁首的清單: 電腦是組名底下那一串, 手機是整份
+  // 這些都打開它 (N247i 裡的「宇宙」由手機自己開: 第一下只是選到)。沒有 JS 就照連結去 /galaxy/
   const root = document.documentElement;
-  const DOOR = 'a[href="/galaxy/"], .sh-burger, .sh-nav .sh-grp > button';
-  const door = e => { const n = e.target.closest?.(DOOR); return n && !n.closest('#universe, .n2') && !(n.matches('button') && root.classList.contains('universe-off')) ? n : null; };
+  const door = e => { const n = e.target.closest?.('a[href="/galaxy/"]'); return n && !n.closest('#universe, .n2') ? n : null; };
   const fetchUniverse = lazy('/css/universe.css', ['/js/universe-data.js', '/js/universe.js'], () => window.__universe);
   // 第一眼看得到的圖跟程式一起抓, 不等程式跑起來才開始
   const loadUniverse = () => { if (!window.__universe) for (const f of ['sky', 'sun', 'planets']) new Image().src = `/img/universe/${f}.webp`; return fetchUniverse(); };
   let uniBusy = false;
-  function openUniverse(opt, orElse) {
+  function openUniverse(keyboard, orElse) {
     if (uniBusy) return;
     uniBusy = true;
     const slow = setTimeout(() => root.classList.add('universe-wait'), 150);
-    loadUniverse().then(() => { noList(); window.__universe.toggle(opt); }, orElse).finally(() => { uniBusy = false; clearTimeout(slow); root.classList.remove('universe-wait'); });
+    loadUniverse().then(() => window.__universe.toggle({ keyboard }), orElse).finally(() => { uniBusy = false; clearTimeout(slow); root.classList.remove('universe-wait'); });
   }
-  // 載得到了: 打開的清單收起來, 入口換回宇宙選單
-  const noList = () => { document.querySelector('.sh-nav.open') ? document.querySelector('.sh-burger').click() : document.querySelector('.sh-grp.open > button')?.click(); root.classList.remove('universe-off'); };
-  const listOr = go => () => {
-    const phone = innerWidth <= 860, n = document.querySelector(phone ? '.sh-hd .sh-burger' : '.sh-hd .sh-grp > button');
-    if (!n) return go();   // 頁首還沒補上的靜態頁
-    root.classList.add('universe-off');
-    if (!phone) n.focus();   // 焦點在頁首裡, 平常收著的那一排才會出來
-    n.click();
-  };
-  // 房間自己就是一張選單: 載不到就留在房間
-  const goUniverse = keyboard => openUniverse({ keyboard }, listOr(() => { if (norm(location.pathname) !== '/') location.href = '/galaxy/'; }));
+  // 載不到 (斷線) 的時候留在這一頁, 捲到頁尾, 打開那裡的連結。房間沒有頁尾, 留在房間。
+  // 鍵盤按的, 焦點到第一個連結; 滑鼠、手指按的, 焦點放在外面那一塊 (不畫框), 接著按 Tab 從那裡往下走
+  function toFoot(keyboard) {
+    const foot = document.querySelector('[data-foot]'), more = foot?.querySelector('.sf-more');
+    if (!more) return;
+    window.__shellCli?.close(false);   // 指令列開著會蓋住頁尾
+    foot.dispatchEvent(new Event('foot:open'));   // SiteFooter.astro
+    const tall = foot.offsetHeight > innerHeight;   // 一個畫面放不下 (手機橫著拿): 從連結的開頭看起
+    (tall ? more : foot).scrollIntoView({ block: tall ? 'start' : 'end', behavior: 'instant' });
+    (keyboard ? more.querySelector('a') : more).focus({ preventScroll: true });
+  }
+  const goUniverse = keyboard => openUniverse(keyboard, () => toFoot(keyboard));
   window.__shellUniverse = { open: goUniverse, phone: () => openPhone(() => window.__shellCli?.open()) };
   // 游標滑到、手指碰到、鍵盤走到就先載
   for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, e => { if (door(e)) loadUniverse().then(() => window.__universe.warm(), () => {}); }, { passive: true });
@@ -261,17 +213,14 @@
     e.preventDefault(); e.stopImmediatePropagation();
     const keyboard = !e.detail || !pressed;
     if (!keyboard) n.blur();   // 滑鼠、手指點的不留焦點: 不然之後碰到任何一個鍵, 焦點的線就跑出來
-    openUniverse({ group: n.closest('.sh-grp') ? n.textContent.trim() : '', keyboard }, n.matches('a')
-      ? listOr(() => { if (norm(location.pathname) !== '/') location.href = n.href; })
-      : () => { root.classList.add('universe-off'); n.click(); });   // 清單出不出現在 site-shell.css
+    goUniverse(keyboard);
   }, true);
-  addEventListener('online', () => { if (!document.querySelector('.sh-nav.open, .sh-grp.open')) root.classList.remove('universe-off'); });   // 正在看清單的不收
   // 舊網址 /galaxy/ 轉到 /?universe: 網址先還原, 再打開選單
   {
     const u = new URL(location.href);
     if (u.searchParams.has('universe')) {
       u.searchParams.delete('universe'); history.replaceState(history.state, '', u);
-      addEventListener('DOMContentLoaded', () => openUniverse({}, () => {}));
+      addEventListener('DOMContentLoaded', () => openUniverse(false, () => {}));
     }
   }
 
@@ -291,15 +240,6 @@
     if (phoneBusy) return;
     phoneBusy = true;
     loadPhone().then(() => window.N247i.overlay()).catch(orElse).finally(() => { phoneBusy = false; });
-  }
-  // 觸控裝置的選單: 「遊樂」最後多一行 N247i (左下的按鈕往下捲時會收起來, 從這裡隨時打得開)
-  function addPhoneItem(nav, before) {
-    const menu = matchMedia('(pointer: coarse)').matches && nav.querySelector('a[href="/gacha/"]')?.parentElement;
-    if (!menu) return;
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'sh-n2'; b.textContent = 'N247i';
-    b.addEventListener('click', () => { before(); openPhone(() => window.__shellCli?.open()); });
-    menu.append(b);
   }
 
   /* ---------- 指令列 ---------- */
@@ -453,11 +393,11 @@
     // 點外面關掉: 焦點留在點下去的地方, 不拉回去
     document.addEventListener('pointerdown', e => { if (!box.contains(e.target)) close(false); }, { signal });
     document.addEventListener('universe:open', () => close(), { signal });
-    window.__shellCli = { open };
+    window.__shellCli = { open, close };
   }
 
   /* ---------- 快捷鍵說明 (按 ?) ---------- */
-  // 跳頁那幾組直接從選單來 (跟頁首同一份); 這一頁自己標出來。用 <dialog>: Esc 關、焦點留在裡面都是瀏覽器做的
+  // 跳頁那幾組直接從選單來 (site-nav.json); 這一頁自己標出來。用 <dialog>: Esc 關、焦點留在裡面都是瀏覽器做的
   function buildHelp(idx) {
     if (document.querySelector('.sh-help')) return;
     const here = norm(location.pathname);
@@ -503,18 +443,18 @@
     });
   }
 
-  /* ---------- 頁首和兩個角落的收放 (樣式在 site-shell.css) ----------
-     頁首那排字平常收著, 游標移到最上面、鍵盤走到、往上捲、宇宙選單打開才出現 (<html> 的 hd-on)。
-     內容會從角落底下經過的頁, 往下捲角落也收起來, 往上捲一點就回來 (hd-away); 不會經過的一直放著 (hd-stay) */
-  // 不算內容的: 外殼、地面、停在頁首底下跟著一起動的那幾條
+  /* ---------- 兩個角落的收放 (樣式在 site-shell.css) ----------
+     內容會從角落底下經過的頁, 往下捲就收起來 (<html> 的 hd-away); 往上捲一點、游標移到最上面、鍵盤走到、宇宙選單打開就回來,
+     後面墊一條底 (hd-on), 不會跟底下的字疊在一起。頁面最上面、內容碰不到角落的寬度 (hd-stay) 一直放著, 不墊底 */
+  // 不算內容的: 外殼、地面、停在角落底下跟著一起動的那幾條
   const NOT_CONTENT = '.sh-corner,.sh-hd,.sh-hero-bg,.sh-cli,.sh-skip,.gd-scene,.gd-front,.gd-spot,.lid,.toc-btn,.wv-stick,#gd-hand,.astro-route-announcer,dialog,script,style,noscript';
   const SOLID = 'a,button,input,select,textarea,summary,img,video,iframe,canvas,svg,[role=button]';
   // 這一頁在這個寬度, 看得到的字、圖、按鈕、有框或有底的塊有沒有伸進兩個角落那兩欄。整條滿版的底不算
-  function under(home, uni) {
+  function under(home, uni, top) {
     const root = document.documentElement, V = innerWidth, L = home.offsetLeft + home.offsetWidth - 8, R = uni.offsetLeft + 8;
     const end = root.scrollHeight - innerHeight + 56;   // 再下面的捲不到角落那裡
     const out = (a, b) => b > a && (a < L || b > R);
-    if (end < 96) return false;
+    if (end < top + 56) return false;
     for (const e of document.body.querySelectorAll('*')) {
       const r = e.getBoundingClientRect();
       if (!r.width || !r.height || !out(r.left, r.right) || r.right <= 0 || r.left >= V || r.top + scrollY > end) continue;
@@ -536,31 +476,32 @@
     return false;
   }
   function wireRoll() {
-    const box = document.querySelector('.sh-corner'), hd = document.querySelector('.sh-hd');
-    if (!box || !hd || box.dataset.wired) return;
+    const box = document.querySelector('.sh-corner');
+    if (!box || box.dataset.wired) return;
     box.dataset.wired = '1';
     const signal = fresh('roll'), quiet = { passive: true, signal }, root = document.documentElement, [home, uni] = box.children;
     let over = false, up = false, stay = null, y0 = scrollY, t, mt;
-    // 角落收起來的時候鍵盤走到角落 (或「目錄」): 整排先出來
+    const top = 40;   // 捲不到這麼多, 內容還碰不到角落
+    // 角落收起來的時候鍵盤走到角落 (或「目錄」): 先出來
     const byKey = () => root.classList.contains('hd-away') && !!document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
-    const show = () => over || up || byKey() || hd.contains(document.activeElement) || root.classList.contains('universe-on');
+    const show = () => !stay && scrollY >= top && (up || over || byKey() || root.classList.contains('universe-on'));
     const set = ms => { clearTimeout(t); t = setTimeout(() => root.classList.toggle('hd-on', show()), ms); };
     const peek = v => { if (v !== over) { over = v; set(v ? 50 : 380); } };
-    document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') peek(e.clientY < (over ? 72 : 56) || over && hd.contains(e.target)); }, quiet);
+    document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') peek(e.clientY < (over ? 72 : 56)); }, quiet);
     root.addEventListener('mouseleave', () => peek(false), { signal });
     // 平板沒有游標: 點一下最上面, 出來 3 秒
     document.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'touch' || innerWidth <= 860 || e.clientY >= 56 || box.contains(e.target)) return;
       peek(true); setTimeout(() => peek(false), 3000);
     }, quiet);
-    document.addEventListener('focusin', e => { if (hd.contains(e.target) || e.target.closest('.sh-corner, .toc-btn') && byKey()) set(0); }, { signal });
-    document.addEventListener('focusout', e => { if (e.target.closest?.('.sh-hd, .sh-corner, .toc-btn')) set(120); }, { signal });
+    document.addEventListener('focusin', e => { if (e.target.closest('.sh-corner, .toc-btn') && byKey()) set(0); }, { signal });
+    document.addEventListener('focusout', e => { if (e.target.closest?.('.sh-corner, .toc-btn')) set(120); }, { signal });
     document.addEventListener('universe:open', () => set(0), { signal });
     document.addEventListener('universe:close', () => set(380), { signal });
 
     const roll = () => {
       const y = scrollY, d = y - y0;
-      if (stay || y < 40 || root.matches('.gd-carry, .gd-show, .gd-fly')) { up = !stay && y >= 40; root.classList.remove('hd-away'); }
+      if (stay || y < top || root.matches('.gd-carry, .gd-show, .gd-fly')) { up = !stay && y >= top; root.classList.remove('hd-away'); }
       else if (Math.abs(d) < 8) return;
       else { up = d < 0; root.classList.toggle('hd-away', d > 0); }
       y0 = y; set(0);
@@ -569,12 +510,12 @@
     const later = () => { clearTimeout(mt); mt = setTimeout(measure, 160); };
     function measure() {
       if (root.matches('.gd-carry, .gd-show, .gd-fly, .gd-leave, .universe-on')) return later();   // 地面還在動, 停了再量
-      const now = !under(home, uni);   // stay 一開始是 null: 第一次量完一定往下走, 停在頁面中間打開的才會收
+      const now = !under(home, uni, top);   // stay 一開始是 null: 第一次量完一定往下走, 停在頁面中間打開的才會收
       if (now === stay) return;
       stay = now; root.classList.toggle('hd-stay', stay);
       if (stay) return roll();
       y0 = scrollY;
-      if (y0 >= 40 && !up) { root.classList.add('hd-away'); set(0); }
+      if (y0 >= top && !up) { root.classList.add('hd-away'); set(0); }
     }
     addEventListener('resize', later, { signal });
     addEventListener('load', later, { signal });
@@ -601,17 +542,12 @@
     Promise.race([loadGround(), new Promise((_, no) => setTimeout(no, 1500))]).then(() => window.__ground.byWindow(link)).catch(() => { location.href = '/'; });
   }, true);
   // 滑鼠、手指點的不留焦點, 之後按鍵盤才不會突然跳出一個框 (鍵盤按的 detail 是 0)
-  document.addEventListener('click', e => { if (e.detail) e.target.closest?.('.sh-corner a, .gd-spot')?.blur(); }, true);
+  document.addEventListener('click', e => { if (e.detail) e.target.closest?.('.sh-corner a')?.blur(); }, true);
 
   /* ---------- init ---------- */
   async function init() {
     const hero = document.querySelector('[data-sh-hero]');
-    let hd = document.querySelector('[data-sh-header]');
-    // 靜態頁的頁首是空的, 選單資料抓到才補上。抓不到也還有兩個角落 (回房間、去宇宙)
     wireRoll();
-    // 頁首已經在 HTML 裡的頁先綁按鈕, 不等選單資料 (它卡住的時候「選單」不能跟著按不動)
-    const hd0 = hd?.children.length ? hd : document.querySelector('.sh-hd');
-    if (hd0?.querySelector('.sh-burger')) wireHeader(hd0);
     // 最多等 8 秒就先往下走 (星空照畫); 資料晚到再跑一次把指令列、快捷鍵補上
     const got = await Promise.race([loadIndex(), new Promise(r => setTimeout(r, 8000))]);
     if (got === undefined && !indexLate) {
@@ -619,22 +555,11 @@
       loadIndex().then(i => { indexLate = false; if (i) init(); });
     }
     const idx = got || null;
-    if (idx && hd && !hd.querySelector('.sh-burger')) {
-      hd.innerHTML = headerHTML(idx, currentItem(idx));
-    }
-    hd = hd || document.querySelector('.sh-hd');
-    if (hd) wireHeader(hd);
-
     const cur = idx && currentItem(idx);
     const pkey = hero?.dataset.planet || cur?.planet;
     const planet = hero?.dataset.palette ? { palette: JSON.parse(hero.dataset.palette) }
       : idx && pkey ? idx.planets[pkey] : null;
     if (planet) document.documentElement.style.setProperty('--sh-accent', planet.palette[0].join(' '));
-
-    // 歌曲頁的歌名有打字機入場, 這時候去讀畫面上的字只讀得到打到一半的 (「plum」讀成「p」): 先用頁面給的完整標題
-    const title = (hero?.dataset.title || hero?.querySelector('.sh-title')?.textContent || '').trim();
-    const dock = hd?.querySelector('.sh-dock');
-    if (dock && title && !dock.textContent) dock.innerHTML = `／ <b>${esc(title)}</b>`;
 
     if (hero && !hero.dataset.drawn) {
       hero.dataset.drawn = '1';
