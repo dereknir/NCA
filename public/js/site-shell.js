@@ -491,8 +491,9 @@
     const line = document.querySelector('.flp.hall') && document.querySelector('.sh-hero--line'), top = line ? 8 : 16;
     const busy = () => !!line && line.getBoundingClientRect().bottom > 0;
     // 角落收起來的時候鍵盤走到角落 (或「目錄」): 先出來
-    const byKey = () => root.classList.contains('hd-away') && !!document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
-    const show = () => !stay && scrollY >= top && (up || over && !busy() || byKey() || root.classList.contains('universe-on'));
+    const away = () => root.classList.contains('hd-away');
+    const byKey = () => away() && !!document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
+    const show = () => !stay && (scrollY >= top || away()) && (up || over && !busy() || byKey() || root.classList.contains('universe-on'));
     const set = ms => { clearTimeout(t); t = setTimeout(() => root.classList.toggle('hd-on', show()), ms); };
     const peek = v => { if (v !== over) { over = v; set(v ? 50 : 380); } };
     document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') peek(e.clientY < (over ? 72 : 56)); }, quiet);
@@ -509,8 +510,9 @@
 
     const roll = () => {
       const y = scrollY, d = y - (y0 < top ? 0 : y0);   // 一過最上面那段就收, 慢慢捲也一樣
-      if (stay || y < top || root.matches('.gd-carry, .gd-show, .gd-fly')) { up = !stay && y >= top; root.classList.remove('hd-away'); }
-      else if (Math.abs(d) < 8) return;
+      // 收了以後要往回多一點才出來: 手指停在那條線上, 角落才不會一直收放
+      if (stay || y < (away() ? top / 2 : top) || root.matches('.gd-carry, .gd-show, .gd-fly')) { up = !stay && y >= top; root.classList.remove('hd-away'); }
+      else if (Math.abs(d) < (y < top ? 12 : 8)) return;
       else { up = d < 0; root.classList.toggle('hd-away', d > 0); }
       y0 = y; set(0);
     };

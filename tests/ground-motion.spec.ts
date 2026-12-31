@@ -742,6 +742,40 @@ test('只往下捲一點點就停住: 角落看得到的時候, 沒有字從它�
     }
   }
 });
+test('在收起來的那條線上來回一點點: 角落收一次就好, 不會一直收放; 捲回最上面、鍵盤走到就出來', async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1024, height: 768 });
+  const to = (y: number) => page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y);
+  for (const [path, pairs, near] of [['/gacha/', [[13, 18], [15, 17], [10, 20]], 12], ['/translations/', [[13, 18], [15, 17], [10, 20]], 12], ['/live/full/nishina-1999/', [[7, 9], [5, 12]], 6]] as [string, number[][], number][]) {
+    await page.goto(path);
+    await expect(page.locator('.sh-cli'), path).toBeAttached();
+    await page.mouse.move(300, 500);
+    for (const pair of pairs) {
+      await to(0);
+      await expect(html(page), path).not.toHaveClass(/hd-away/);
+      expect(await page.evaluate(async pair => {
+        let times = 0, was = false;
+        for (let i = 0; i < 12; i++) {
+          scrollTo({ top: pair[i % 2], behavior: 'instant' });
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const now = document.documentElement.classList.contains('hd-away');
+          if (now !== was) times++;
+          was = now;
+        }
+        return times;
+      }, pair), `${path} 在 ${pair.join(' 和 ')} 之間來回, 收放幾次`).toBe(1);
+    }
+    // 停在那條線上面一點, 角落還收著: 鍵盤走到就出來, 捲回最上面也是
+    await to(near);
+    await expect.poll(() => shellTop(page), `${path} 停在 ${near}`).toBe(-56);
+    await page.keyboard.press('Shift');
+    await page.locator('.sh-corner-uni').focus();
+    await expect.poll(() => shellTop(page), `${path} 鍵盤走到`).toBe(0);
+    await page.locator('.sh-corner-uni').blur();
+    await expect.poll(() => shellTop(page), `${path} 走開`).toBe(-56);
+    await to(0);
+    await expect.poll(() => shellTop(page), `${path} 最上面`).toBe(0);
+  }
+});
 test('內容碰不到角落的頁, 捲到哪都在', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機的內容都是滿版');
   await page.goto('/extras/');
