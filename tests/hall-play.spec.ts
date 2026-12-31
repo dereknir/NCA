@@ -1,10 +1,12 @@
 import { test, expect, type Page, type Request, type Route } from '@playwright/test';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { hallRows, type HallRow } from '../src/lib/liveHall';
 import { planOf, type PLReal, type PLSong } from '../src/lib/partialLive';
 import { castOf, PEOPLE, perRow, rowsOf } from '../src/lib/hallStageSeats';
 import { lineBreaks, widthOf } from '../src/lib/lineBreaks';
 import { POOLS } from '../src/lib/hallCurtain';
+import { ARM_H, ARM_W, ARM_X, drawArm, joints, PEOPLE as ARMS } from '../src/lib/hallArm';
+import { atRest, lookOf, move, newArm, waveOf } from '../src/lib/hallWave';
 
 // 播放頁的音樂廳 (/live/full/<id>/、/live/partial/<id>/): 座位照資料坐, 燈、幕、觀眾跟著播放器走, 三面螢幕排得整齊,
 // 影片上面沒有別的東西, 廳壞掉的時候照樣能聽。
@@ -487,6 +489,116 @@ test('唱到哪一句, 那個座位的人就有反應 (站著的舉手、坐著�
       expect(moved.filter(i => !near(i, a) && !near(i, b)), `${r.song.id} ${kind} 不該動的也動了`).toEqual([]);
     }
   }
+});
+
+/* ---------- 揮手 ---------- */
+type Hand = { top: number; x: number; h: number; line: number; v: string | null; t: number };
+/** 某個座位上舉起來的手, 每 0.05 秒看一次。top 最高的一格離腳底多高, x 那附近 8 列的中間在哪 (從座位左邊算), h 這一塊的畫面湊成一個數字。
+ *  跟 rest() 記下的樣子比, 變了的格子才算: 燈照到的頭和身體也會變, 但是手在最上面 */
+const rest = (page: Page, i: number) => page.evaluate(i => {
+  const w = window as any, b = document.querySelectorAll<HTMLElement>('.hl-seats > button')[i], c = document.querySelector<HTMLCanvasElement>('.hl-crowd')!, X = b.offsetLeft - 6, Y = b.offsetTop + b.offsetHeight - 112, see = () => c.getContext('2d')!.getImageData(X, Y, 38, 64).data, was = see();
+  w.__hand = () => {
+    const d = see(), rows: number[][] = []; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0;
+    for (let y = 0; y < 64; y++) { const xs: number[] = []; for (let x = 0; x < 38; x++) { const k = (y * 38 + x) * 4; if (Math.abs(d[k] - was[k]) + Math.abs(d[k + 1] - was[k + 1]) + Math.abs(d[k + 2] - was[k + 2]) > 50) xs.push(x); } rows.push(xs); }
+    const top = rows.findIndex(r => r.length), near = rows.slice(Math.max(0, top), top + 8).flat(); return { top: top < 0 ? 0 : 112 - top, x: near.length ? near.reduce((a, x) => a + x, 0) / near.length : 0, h, wide: rows.map(r => r.length) };
+  };
+}, i);
+async function watch(page: Page, s: number): Promise<Hand[]> {
+  const out: Hand[] = [];
+  for (let k = 0; k < Math.round(s / .05); k++) { await run(page, .05); out.push(await page.evaluate(() => { const w = window as any, p = w.__flpMock.probe().find((p: any) => p.on && p.vol > 0), { top, x, h } = w.__hand(); return { top, x, h, line: [...document.querySelectorAll('.hl-seats > button')].findIndex(b => b.getAttribute('aria-current') === 'true'), v: p?.v ?? null, t: p?.t ?? -1 }; })); }
+  return out;
+}
+const span = (a: number[]) => Math.max(...a) - Math.min(...a);
+/** 現場的句子, 唱得久的在前面: 看得到揮好幾下 */
+const lasting = (r: HallRow) => segs(r).filter(g => g.live && !g.fill).flatMap(g => Array.from({ length: g.to - g.from + 1 }, (_, k) => ({ g, l: g.from + k, s: (g.cues[k + 1]?.[1] ?? g.end) - g.cues[k][1] }))).filter(q => r.seats[q.l] === 'live').sort((a, b) => b.s - a.s);
+/** 坐在最前面一排: 後面幾排的手舉在前一排的人身上, 前面的人換重心也會變, 分不出是誰在動 */
+const front = (r: HallRow, wide = 1440) => ({ l }: { l: number }) => l < rowsOf(r.seats.length, perRow(wide, wide < 761), wide < 761)[0];
+/** 先唱別的句子, 等大家站好, 再唱到第 l 句, 手舉好。l 那個人站著的樣子先記下來 */
+async function singing(page: Page, r: HallRow, l: number, from: number) {
+  await goto(page, from); await until(page, '別的句子', s => s.light === 'live' && s.seat === from, 40); await run(page, 3); await rest(page, l);
+  await goto(page, l); await until(page, `${r.song.id} 唱到第 ${l + 1} 句`, s => s.seat === l, 40); await run(page, .7);
+}
+
+test('唱到的那個人一直在揮手, 不是舉著定格; 一隻手的粗細像真的手', async ({ page }) => {
+  const wide = page.viewportSize()!.width;
+  for (const r of [early ?? full[0], keep].filter(r => !!r)) {
+    const all = lasting(r), list = all.filter(front(r, wide)).slice(0, 2);
+    await open(page, r); await play(page, list[0].g.from); await until(page, '現場', s => s.light === 'live', 40); await run(page, 3);
+    for (const { l, s } of list) {
+      await singing(page, r, l, all.find(q => Math.abs(q.l - l) > 3)!.l);
+      const rows = (await page.evaluate(() => (window as any).__hand().wide)) as number[], top = rows.findIndex(n => n);
+      expect(Math.max(...rows.slice(top, top + 9)), `${r.song.id} 第 ${l + 1} 句: 手掌`).toBeGreaterThanOrEqual(4);
+      const seen = (await watch(page, Math.min(3, s - 1))).filter(f => f.line === l), what = `${r.song.id} 第 ${l + 1} 句`;
+      expect(Math.max(span(seen.map(f => f.top)), span(seen.map(f => f.x))), `${what}: 手動了幾格`).toBeGreaterThanOrEqual(3);
+      expect(new Set(seen.map(f => f.h)).size / seen.length, `${what}: 有幾成的畫面跟別的不一樣`).toBeGreaterThan(.3);
+      expect(Math.max(...seen.map(f => f.top)), `${what}: 最高`).toBeLessThanOrEqual(HAND);
+      expect(Math.min(...seen.map(f => f.top)), `${what}: 一直舉著`).toBeGreaterThan(80);
+    }
+  }
+});
+
+test('揮手跟著正在播的那一支的拍子: 往下揮到底的那一刻落在拍子上', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '跟版面無關, 桌機測一次');
+  const beats: Record<string, { tempo: number; at: Record<string, [number, number]> }> = JSON.parse(readFileSync('data/live_beats.json', 'utf8')).songs;
+  // 上下揮的 (一拍一下) 才看得出最低在哪。三首歌各挑唱得最久的一句, 那支影片要量得到拍子
+  const list = full.flatMap(r => { const B = beats[r.song.id], cast = castOf(r.song.id, r.seats.length), q = B && lasting(r).filter(front(r)).find(q => B.at[q.g.v] && !q.g.rate && waveOf(cast[q.l], q.l, B.tempo) === 'nod'); return q ? [{ r, ...q }] : []; }).sort((a, b) => b.s - a.s).slice(0, 3);
+  expect(list.length).toBe(3);
+  for (const { r, g, l, s } of list) {
+    await open(page, r); await play(page, g.from); await until(page, '現場', s => s.light === 'live', 40); await singing(page, r, l, lasting(r).find(q => Math.abs(q.l - l) > 3)!.l);
+    const [bpm, first] = beats[r.song.id].at[g.v], seen = (await watch(page, Math.min(4, s - 1))).filter(f => f.line === l && f.v === g.v), mid = seen.reduce((a, f) => a + f.top, 0) / seen.length;
+    let c = 0, n = 0, p = 0; for (const f of seen) { const u = (f.t - first) * bpm / 60 * 2 * Math.PI; c -= (f.top - mid) * Math.cos(u); n -= (f.top - mid) * Math.sin(u); p += (f.top - mid) ** 2; }
+    const what = `${r.song.id} 第 ${l + 1} 句 (一分鐘 ${bpm} 拍)`;
+    expect(Math.hypot(c, n) / Math.sqrt(p * seen.length / 2 || 1), `${what}: 有多像一拍一下`).toBeGreaterThan(.7);
+    expect(Math.abs(Math.atan2(n, c) / 2 / Math.PI), `${what}: 最低的那一刻離拍子幾拍`).toBeLessThan(.15);
+  }
+});
+
+test('暫停: 手慢慢收住, 還舉著; 繼續播就接著揮', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '跟版面無關, 桌機測一次');
+  const r = early ?? full[0], list = lasting(r).filter(front(r)), { l } = list[0];
+  await open(page, r); await play(page, list[0].g.from); await until(page, '現場', s => s.light === 'live', 40);
+  await singing(page, r, l, lasting(r).find(q => Math.abs(q.l - l) > 3)!.l);
+  const toggle = () => page.evaluate(() => document.querySelector<HTMLElement>('[data-play]')!.click());
+  await toggle(); await run(page, 1.5);
+  const held = await watch(page, 1); expect(new Set(held.map(f => f.top)).size, '停了就不揮').toBe(1); expect(held[0].top, '手還舉著').toBeGreaterThan(84);
+  await toggle(); await run(page, .6);
+  const again = (await watch(page, 1.6)).filter(f => f.line === l); expect(Math.max(span(again.map(f => f.top)), span(again.map(f => f.x))), '接著揮').toBeGreaterThanOrEqual(3);
+});
+
+test('指到站著的人: 舉手揮一兩下就停在那裡, 移開就放下', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '手機沒有指到');
+  const r = early ?? full[0], list = lasting(r).filter(front(r)), now = list[0].l, i = r.seats.findIndex((s, i) => s === 'live' && Math.abs(i - now) > 3 && Math.abs(i - now) < 20);
+  await open(page, r); await play(page, list[0].g.from); await until(page, '現場', s => s.light === 'live', 40); await goto(page, now); await until(page, '唱最久的那一句', s => s.seat === now, 40); await run(page, 3); await rest(page, i);
+  await seats(page).nth(i).focus(); await run(page, .6);
+  const first = await watch(page, 1); expect(Math.max(span(first.map(f => f.top)), span(first.map(f => f.x))), '揮了').toBeGreaterThanOrEqual(3);
+  await run(page, 2.5);
+  const then = await watch(page, 1); expect(span(then.map(f => f.top)), '停著').toBeLessThanOrEqual(1); expect(then[0].top, '還舉著').toBeGreaterThan(84);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur()); await run(page, 1.6);
+  expect((await watch(page, .1))[0].top, '放下了').toBeLessThanOrEqual(PEOPLE[castOf(r.song.id, r.seats.length)[i]][3] + 1);
+});
+
+test('舉起來的手臂: 28 種人的粗細長短照真人, 一直連著身體, 不超過 104 格; 換人和打斷都不會跳一格', () => {
+  const out = new Uint32Array(ARM_W * ARM_H), got: string[] = [], kinds = new Set<string>();
+  ARMS.forEach((K, who) => {
+    const [ru, , rf, rw] = K.build, near = (what: string, v: number, lo: number, hi: number) => { if (v < lo || v > hi) got.push(`${who} ${what} ${v.toFixed(2)} 格, 要 ${lo}–${hi}`); };
+    // 日本人的尺寸 (1 格 2 公分, 平均加減兩個標準差)。女生的手腕 2.5 格, 圖上只能畫 2 或 3
+    near('上臂', ru * 2, ...(K.man ? [3.6, 5.4] : [3.3, 4.9]) as [number, number]); near('前臂', rf * 2, ...(K.man ? [3.4, 4.6] : [3.1, 4.1]) as [number, number]); near('手腕', rw * 2, ...(K.man ? [2.6, 3.2] : [2.3, 3]) as [number, number]);
+    near('肩到肘', K.up, 13.5, 18.8); near('肘到腕', K.fore, 11, 14);
+    for (const tempo of [70, 100, 140]) for (const seat of [who, who + 31, who + 62]) {
+      kinds.add(waveOf(who, seat, tempo)); expect(waveOf(who, seat, tempo)).toBe(waveOf(who, seat, tempo));
+      let a: ReturnType<typeof newArm> | null = null, was: readonly number[] | null = null;
+      for (let k = 0; k < 120; k++) {                      // 6 秒: 舉到一半放下、又舉起來、揮、音樂停、最後放下
+        const t = k * .05, up = !(t > .25 && t < .4) && t < 4.8; if (!a && up) a = newArm(t); if (!a) break; move(a, .05, up, !(t > 3 && t < 4)); if (!up && atRest(a)) { a = null; was = null; continue; }
+        const { q, body } = lookOf(a, who, seat, t * tempo / 60, tempo, t), W = joints(K, q)[2], at = [K.s * W[0] + body[0], W[1] + body[1]]; if (was && Math.hypot(at[0] - was[0], at[1] - was[1]) > 13) got.push(`${who} ${waveOf(who, seat, tempo)} ${t.toFixed(2)} 秒跳了 ${Math.hypot(at[0] - was[0], at[1] - was[1]).toFixed(0)} 格`); was = at;
+        if (k % 4) continue; drawArm(who, q, .7, ['live'], [out]);
+        const on = Array.from(out, v => v > 0), top = ARM_H - Math.floor(on.indexOf(true) / ARM_W); if (top + (body[1] < 0 ? 1 : 0) > HAND) got.push(`${who} 高 ${top}`);
+        K.body.forEach((h, r) => { for (let x = -h; x < h; x++) on[(K.neck + r) * ARM_W + ARM_X + x] = true; });      // 從脖子往外走, 走不到的就是飛出去的點
+        const go = [(K.neck + 4) * ARM_W + ARM_X]; on[go[0]] = false; while (go.length) { const i = go.pop()!; for (const d of [-1, 1, -ARM_W, ARM_W, -ARM_W - 1, -ARM_W + 1, ARM_W - 1, ARM_W + 1]) if (on[i + d]) { on[i + d] = false; go.push(i + d); } } if (on.some(v => v)) got.push(`${who} ${t.toFixed(2)} 秒有斷開的點`);
+      }
+    }
+  });
+  expect(got.slice(0, 20)).toEqual([]);
+  expect([...kinds].sort()).toEqual(['flick', 'nod', 'pump', 'sway']);
 });
 
 test('第一段現場以後, 有現場的那幾句站著, 不是現場的還是坐著; 浮著的那一句往上讓', async ({ page }) => {
