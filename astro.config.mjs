@@ -21,7 +21,7 @@ const STATIC_PAGES = ['/lyric-universe/', '/kwic/', '/star-map/', '/live/timelin
   '/live/footprint/', '/gacha/'];
 
 // 宇宙選單裡演出那兩行會出現的字 (public/js/universe.js 的 signs)
-const eventText = (/** @type {{ n: string }[]} */ list) => list.map(e => e.n).join('') + '下一場天後今天年前的　' + Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
+const eventText = (/** @type {{ d: string, n: string, s?: string, t?: string }[]} */ list) => list.map(e => e.n).join('') + list.filter(e => e.d >= new Date(Date.now() + 324e5).toISOString().slice(0, 10)).map(e => `${e.t ?? ''}${e.s ?? ''}`).join('') + '・下一場天後今天年前的　' + Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
 
 // 只負責轉到別的網址的頁 (歌湊齊之後, 留席的舊網址: src/pages/live/partial/[moved].astro)
 /** @param {string} page */

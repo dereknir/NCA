@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 for (const [path, door] of [['/live/', '.sh-corner-uni'], ['/gacha/', '.sh-corner-uni'], ['/', '.rm-hs[data-k=telescope]']]) {
   test(`${path} 選單裡的 N247i: 打開手機, 關掉以後選單已經收起來`, async ({ page, isMobile }) => {
     await page.goto(path);
-    const item = page.locator('.uv-sub > button', { hasText: 'N247i' });
+    const item = page.locator('.uv-phone > button', { hasText: 'N247i' });
     if (!isMobile) {
       await page.locator('.sh-corner-uni, .rm-hs[data-k=telescope]').click();
       await expect(page.locator('.uv-at')).toHaveCount(12);
@@ -37,7 +37,7 @@ test('選單裡的 N247i: 手機載不到就改開指令列', async ({ page, isM
   await page.route('**/js/n247i.js*', (r) => r.abort());
   await page.goto('/live/');
   await page.locator('.sh-corner-uni').click();
-  await page.locator('.uv-sub > button').click();
+  await page.locator('.uv-phone > button').click();
   await expect(page.locator('.sh-cli')).toHaveClass(/open/);
 });
 

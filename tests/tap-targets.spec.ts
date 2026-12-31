@@ -6,14 +6,14 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.fulfill({ status: 204, body: '' }));
 });
 
-test('宇宙選單: 月曆的圖示、底下的頁、房間的叉都夠大', async ({ page, isMobile }) => {
+test('宇宙選單: 月曆的圖示、手機的 N247i、房間的叉都夠大', async ({ page, isMobile }) => {
   await page.addInitScript(() => { try { sessionStorage.setItem('rm-intro', '1'); } catch {} });
   await page.route('**/live/events.json', (r) => r.fulfill({ json: [{ d: '2099-05-04', n: '乙', s: '' }] }));
   await page.goto('/');
   await page.locator('.rm-hs[data-k=telescope]').click();
   await expect(page.locator('.uv-cal')).toBeVisible();
   await expect.poll(() => page.locator('.uv-map').evaluate((e) => getComputedStyle(e).transform)).toBe('none');
-  const small = await page.locator(isMobile ? '.uv-cal, .uv-x, .uv-sub > *' : '.uv-cal, .uv-x').evaluateAll((els) => els.map((e) => ({ n: e.textContent || e.getAttribute('aria-label'), r: e.getBoundingClientRect() })).filter(({ r }) => Math.min(r.width, r.height) < 24).map(({ n }) => n));
+  const small = await page.locator(isMobile ? '.uv-cal, .uv-x, .uv-phone > *' : '.uv-cal, .uv-x').evaluateAll((els) => els.map((e) => ({ n: e.textContent || e.getAttribute('aria-label'), r: e.getBoundingClientRect() })).filter(({ r }) => Math.min(r.width, r.height) < 24).map(({ n }) => n));
   expect(small).toEqual([]);
 });
 

@@ -31,7 +31,7 @@
   const here = href => norm(location.pathname) === norm(href);
   const locate = () => {
     const path = norm(location.pathname) + '/';
-    return STATIONS.flatMap(b => [b, ...b.sub].map(p => ({ b, at: norm(p.href) + '/' }))).filter(x => path.startsWith(x.at))
+    return STATIONS.flatMap(b => [b.href, ...b.under].map(p => ({ b, at: norm(p) + '/' }))).filter(x => path.startsWith(x.at))
       .sort((p, q) => q.at.length - p.at.length)[0]?.b || null;
   };
 
@@ -98,34 +98,28 @@
     if (b.id === 'belt') for (const [x, y, i] of DATA.belt) { const s = make('i', 'uv-ball'); Object.assign(s.dataset, { x, y, i }); a.append(s); }
     else a.append(make('i', 'uv-ball'));
     a.append(make('i', 'uv-hit'), make('span', '', b.name));
-    const point = () => { if (state === 'open') { hot = b; draw(); showSub(b); } }, leave = () => { if (state === 'open') { hot = null; draw(); hideSub(); } };
+    const point = () => { if (state === 'open') { hot = b; draw(); } }, leave = () => { if (state === 'open') { hot = null; draw(); } };
     a.addEventListener('mouseenter', point); a.addEventListener('focus', point);
     a.addEventListener('mouseleave', leave); a.addEventListener('blur', leave);
     a.addEventListener('click', e => travel(e, b, b.href));
     map.append(a);
 
-    // 底下還有的頁; 觸控裝置的扭蛋機那一站多一支 N247i
-    const pages = coarse && b.href === '/gacha/' ? [...b.sub, { name: 'N247i' }] : b.sub;
+    // 觸控裝置的扭蛋機那一站旁邊多一支 N247i。底下的頁 (公演史、留席…) 不列: 各自在那一頁裡進去
     b.box = null;
-    if (!pages.length) return;
-    b.box = make('div', 'uv-sub');
-    for (const p of pages) {
-      const s = make(p.href ? 'a' : 'button', '', p.name);
-      if (p.href) { s.href = p.href; s.addEventListener('click', e => travel(e, b, p.href)); }
-      else { s.type = 'button'; s.addEventListener('click', () => { close(); window.__shellUniverse?.phone(); }); }
-      s.addEventListener('focus', point);
-      b.box.append(s);
-    }
-    b.box.addEventListener('mouseenter', () => showSub(b)); b.box.addEventListener('mouseleave', hideSub);
-    map.append(b.box);
+    if (!coarse || b.href !== '/gacha/') return;
+    b.box = make('div', 'uv-phone');
+    const phone = make('button', '', 'N247i');
+    phone.type = 'button'; phone.addEventListener('click', () => { close(); window.__shellUniverse?.phone(); });
+    b.box.append(phone); map.append(b.box);
   }
-  // 滑到星球就出來; 離開以後等一下才收, 斜著滑過去也點得到
-  let subTimer;
-  const showSub = b => { clearTimeout(subTimer); STATIONS.forEach(o => o.box?.classList.toggle('on', o === b)); for (const e of [comet, star]) e?.classList.toggle('on', e === b); };
-  const hideSub = () => { clearTimeout(subTimer); subTimer = setTimeout(() => showSub(null), 420); };
   const travel = (e, b, href) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(b, href); };
 
-  /* ---------- 下一場 (彗星) 和 N 年前的今天 (亮星: 看到的星光是好幾年前出發的) ---------- */
+  /* ---------- 下一場 (彗星) 和 N 年前的今天 (亮星: 看到的星光是好幾年前出發的) ----------
+     只是資訊, 不是入口: 年表、Live 演出在自己的星球進去。亮星走得到 (tabIndex), 鍵盤才看得到名稱; 彗星靠旁邊的月曆 */
+  // 名稱收著的時候 (.tuck) 滑過去才出現; 離開以後等一下才收, 斜著滑到月曆也點得到
+  let tipTimer;
+  const showTip = e => { clearTimeout(tipTimer); for (const o of [comet, star]) o?.classList.toggle('on', o === e); };
+  const hideTip = () => { clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(null), 420); };
   // 演出都在日本, 日期照日本時間
   const today = () => new Date(Date.now() + 324e5).toISOString().slice(0, 10);
   let events = null;
@@ -143,23 +137,21 @@
     if (!next && !then) return;
     const when = next && (days(next.d) ? `${days(next.d)} 天後` : '今天'), ago = then && `${now.slice(0, 4) - then.d.slice(0, 4)} 年前的今天`;
     // 圖和名稱的字型小檔這時候才抓: 等到了再放上去, 不會先空著、先閃一下別的字
-    const text = ['下一場', when, next?.n, ago, then?.n].join('');
+    // 滑過去才看得到的那幾個字: 哪一天、在哪裡 (場地後面括號裡的縣市, 沒有括號就是整句)
+    const more = next && [next.t || `${+next.d.slice(5, 7)}/${+next.d.slice(8)}`, next.s?.match(/（([^（）]+)）$/)?.[1] || next.s].filter(Boolean).join('・');
+    const text = ['下一場', when, next?.n, more, ago, then?.n].join('');
     await Promise.race([Promise.allSettled([picture(`${IMG}signs.webp`), ...['UV-ZH', 'UV-JA'].map(f => document.fonts.load(`12px ${f}`, text))]), new Promise(r => setTimeout(r, 3000))]);
     if (mine !== U) return;
     const line = (a, b) => { const s = make('span'), n = make('span', 'uv-name', `　${b}`); n.lang = 'ja'; s.append(make('span', 'uv-when', a), n); return s; };
-    // 名稱收著的時候 (.tuck) 滑過去才出現, 跟星球底下的頁同一套: 斜著滑到月曆也點得到
-    const reveal = e => { e.addEventListener('mouseenter', () => showSub(e)); e.addEventListener('mouseleave', hideSub); };
+    const reveal = e => { e.addEventListener('mouseenter', () => showTip(e)); e.addEventListener('mouseleave', hideTip); };
     if (next) {
       comet = make('div', 'uv-comet'); comet.dataset.when = when; reveal(comet);
-      const a = make('a'), cal = make('button', 'uv-cal'); a.href = '/live/'; a.append(make('i', 'uv-sign'), line(when, next.n));
-      a.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/'), '/live/'));
+      const what = make('div'), cal = make('button', 'uv-cal'); what.append(make('i', 'uv-sign'), line(when, next.n)); what.lastChild.lastChild.append(make('span', 'uv-where', `　${more}`));
       cal.type = 'button'; cal.setAttribute('aria-label', '加入行事曆'); cal.append(make('i')); cal.addEventListener('click', () => calendar(next));
-      comet.append(a, cal); map.append(comet);
+      comet.append(what, cal); map.append(comet);
     }
     if (then) {
-      star = make('a', 'uv-star'); reveal(star); star.href = `/live/timeline/?q=${encodeURIComponent(then.n)}#y${then.d.slice(0, 4)}`;
-      star.append(make('i', 'uv-sign'), line(ago, then.n));
-      star.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/timeline/'), star.getAttribute('href')));
+      star = make('div', 'uv-star'); star.tabIndex = 0; reveal(star); star.append(make('i', 'uv-sign'), line(ago, then.n));
       sun.before(star);
     }
     if (state !== 'shut') layout();
@@ -369,7 +361,6 @@
       const at = b === cur && norm(location.pathname) !== '/';
       b.link.classList.toggle('here', at);
       if (at) b.link.setAttribute('aria-current', here(b.href) ? 'page' : 'true'); else b.link.removeAttribute('aria-current');
-      b.box?.querySelectorAll('a').forEach(a => here(a.getAttribute('href')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     }
     U.classList.remove('go'); layout();
     // 視窗矮到要捲的時候, 現在這一站在畫面裡。只捲到停好以後捲得到的地方, 不用捲的就是 0: 打開的那一下整張放大 6 倍, 多捲的停好以後會彈回來 (Safari 是一次跳回來)
@@ -382,9 +373,9 @@
 
   // 把頁面還回去 (關掉、換頁以後又回到這一頁)
   function release() {
-    clearTimeout(timer); clearTimeout(subTimer); state = 'shut'; hot = null; settled = false;
+    clearTimeout(timer); clearTimeout(tipTimer); state = 'shut'; hot = null; settled = false;
     H.classList.remove('universe-on'); H.style.scrollbarGutter = '';
-    U?.classList.remove('on'); showSub(null);
+    U?.classList.remove('on'); showTip(null);
     shut.forEach(e => { e.inert = false; }); shut = [];
     doors(false);
   }

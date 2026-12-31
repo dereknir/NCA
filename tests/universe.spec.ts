@@ -82,21 +82,31 @@ test('舊網址 /galaxy/ 轉到首頁並打開選單: 網址乾淨, 上一頁回
 });
 
 /* ---------- 每一站 ---------- */
-for (const it of items) test(`選「${it.name}」和底下的頁: 都到得了, 留下降落的記號`, async ({ page, isMobile }) => {
-  test.slow();
+for (const it of items) test(`選「${it.name}」: 到得了, 留下降落的記號`, async ({ page }) => {
   // 到站的那一頁一打開就把記號收走: 在它的程式之前先讀
   await page.addInitScript(() => { (window as any).__land = sessionStorage.getItem('gd-land'); });
-  for (const to of [it, ...it.under]) {
-    await page.goto(it.planet === 'phobos' ? '/setlists/' : '/extras/');
+  await page.goto(it.planet === 'phobos' ? '/setlists/' : '/extras/');
+  await uni(page).click();
+  await opened(page);
+  await menu(page).locator(`.uv-at[data-id=${it.planet}] .uv-hit`).click();
+  await page.waitForURL((u) => bare(u.pathname) === bare(it.href), { waitUntil: 'commit' });
+  expect(bare(await page.evaluate(() => (window as any).__land ?? ''))).toBe(bare(it.href));
+});
+
+test('底下還有的頁 (公演史、留席…): 選單不列, 各自在一頁的內文裡有夠大的入口; 在那一頁打開選單, 船停在算它的那一站', async ({ page }) => {
+  const door: Record<string, string> = { '/year/2026/': '/live/timeline/' };      // 其他的都在上一層那一頁
+  for (const it of items) for (const p of it.under) {
+    await page.goto(door[p.href] ?? it.href);
+    const links = page.locator(`:is(.sh-hero, main) a[href="${p.href}"]`).filter({ visible: true });
+    await expect(links.first(), `${p.name} 的入口`).toBeVisible();
+    const tall = await links.evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetHeight)), most = Math.max(...tall);
+    expect(most, `${p.name} 的入口`).toBeGreaterThanOrEqual(38);      // Live 演出另外還有一行小字, 挑大的那個
+    await links.nth(tall.indexOf(most)).click();
+    await page.waitForURL((u) => bare(u.pathname) === bare(p.href), { waitUntil: 'commit' });
     await uni(page).click();
     await opened(page);
-    const station = menu(page).locator(`.uv-at[data-id=${it.planet}]`);
-    if (to !== it) {
-      if (!isMobile) await station.locator('.uv-hit').hover();
-      await menu(page).locator('.uv-sub > a', { hasText: to.name }).click();
-    } else await station.locator('.uv-hit').click();
-    await page.waitForURL((u) => bare(u.pathname) === bare(to.href), { waitUntil: 'commit' });
-    expect(bare(await page.evaluate(() => (window as any).__land ?? ''))).toBe(bare(to.href));
+    await expect(menu(page).locator('a')).toHaveCount(items.length);
+    await expect(menu(page).locator('.uv-at.here'), p.name).toHaveAttribute('data-id', it.planet);
   }
 });
 
@@ -263,13 +273,12 @@ async function openOn(page: Page, day: string, events: unknown, path = '/extras/
 // 電腦的寬畫面: 演出名稱和月曆平常收著, 前面多「下一場」三個字
 const lead = (isMobile: boolean) => isMobile ? '' : '下一場　';
 /** 兩行裡看得到的東西 */
-const shown = (page: Page) => page.locator('.uv-when, .uv-name, .uv-cal').evaluateAll(els => els.filter(e => getComputedStyle(e).opacity !== '0').map(e => e.textContent!.trim() || '月曆'));
+const shown = (page: Page) => page.locator('.uv-when, .uv-name, .uv-cal').evaluateAll(els => els.filter(e => getComputedStyle(e).opacity !== '0').map(e => (e as HTMLElement).innerText.trim() || '月曆'));
 
 test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不關', async ({ page, isMobile }) => {
   await openOn(page, DAY, EVENTS);
-  await expect(page.locator('.uv-comet > a')).toHaveText(`${lead(isMobile)}3 天後　下一場, 公演`);
+  await expect(page.locator('.uv-comet > div')).toHaveText(`${lead(isMobile)}3 天後　下一場, 公演　5/4・東京`);
   await expect(page.locator('.uv-star')).toHaveText('4 年前的今天　五月的公演');
-  await expect(page.locator('.uv-star')).toHaveAttribute('href', `/live/timeline/?q=${encodeURIComponent('五月的公演')}#y2024`);
   const cal = page.getByRole('button', { name: '加入行事曆' });
   if (!isMobile) await page.locator('.uv-comet .uv-sign').hover();
   const [file] = await Promise.all([page.waitForEvent('download'), cal.click()]);
@@ -289,7 +298,7 @@ test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空�
   // 亮星在看得到的那幾個字的正上方, 不是整行的中間
   expect(await page.evaluate(() => { const [i, w] = ['.uv-star .uv-sign', '.uv-star .uv-when'].map(q => document.querySelector(q)!.getBoundingClientRect()); return Math.abs((i.left + i.right - w.left - w.right) / 2); })).toBeLessThanOrEqual(2);
   const at = await place();
-  for (const [who, all] of [['.uv-comet', ['4 年前的今天', '下一場　3 天後', '下一場, 公演', '月曆']], ['.uv-star', ['4 年前的今天', '五月的公演', '下一場　3 天後']]] as const) {
+  for (const [who, all] of [['.uv-comet', ['4 年前的今天', '下一場　3 天後', '下一場, 公演　5/4・東京', '月曆']], ['.uv-star', ['4 年前的今天', '五月的公演', '下一場　3 天後']]] as const) {
     // 看不到的名稱和月曆: 滑過去不出現, 也按不到
     for (const hidden of ['.uv-name', '.uv-cal']) for (const { x, y, width, height } of await page.locator(`${who} ${hidden}`).evaluateAll(els => els.map(e => e.getBoundingClientRect().toJSON()))) {
       const spot = [x + width - 10, y + height / 2] as const;
@@ -326,21 +335,16 @@ test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空�
   await expect.poll(() => shown(page)).toEqual(short);
 });
 
-test('電腦: 按過右鍵 (或開新分頁) 再移開, 演出名稱和星球底下的頁一樣收起來', async ({ page, isMobile }) => {
+test('電腦: 按過右鍵再移開, 演出名稱一樣收起來', async ({ page, isMobile }) => {
   test.skip(isMobile, '用手指的全部寫出來');
   await openOn(page, DAY, EVENTS);
-  const lists = () => page.locator('.uv-sub').evaluateAll(els => els.filter(e => getComputedStyle(e).opacity !== '0').map(e => e.textContent)), away = () => page.mouse.move(720, 880);
+  const away = () => page.mouse.move(720, 880);
   for (const who of ['.uv-comet', '.uv-star']) {
     await page.locator(`${who} .uv-sign`).click({ button: 'right' });
     await expect.poll(() => shown(page), who).toHaveLength(who === '.uv-comet' ? 4 : 3);
     await away();
     await expect.poll(() => shown(page), `${who} 移開`).toEqual(['4 年前的今天', '下一場　3 天後']);
   }
-  await page.locator('.uv-at:has(+ .uv-sub) .uv-hit').first().hover();
-  await page.locator('.uv-sub.on > a').first().click({ button: 'right' });
-  expect(await lists()).toHaveLength(1);
-  await away();
-  await expect.poll(lists).toEqual([]);
 });
 
 test('電腦: 高對比模式 (系統換掉所有顏色) 下演出名稱和月曆一直都在, 不會留一條空白的底', async ({ page, isMobile }) => {
@@ -353,18 +357,13 @@ test('電腦: 高對比模式 (系統換掉所有顏色) 下演出名稱和月�
 test('電腦: 鍵盤走到也出現名稱, 走得到月曆; 報讀的名稱一直是完整的', async ({ page, isMobile }) => {
   test.skip(isMobile, '用手指的全部寫出來');
   await openOn(page, DAY, EVENTS);
-  const next = page.locator('.uv-comet > a'), ago = page.locator('.uv-star');
-  await expect(next).toHaveAccessibleName('下一場 3 天後 下一場, 公演');
-  await expect(ago).toHaveAccessibleName('4 年前的今天 五月的公演');
+  const next = page.locator('.uv-cal'), ago = page.locator('.uv-star');
+  await expect(page.locator('#universe')).toContainText('下一場　3 天後　下一場, 公演　5/4・東京');
+  await expect(ago).toHaveText('4 年前的今天　五月的公演');
   // 真的按鍵盤: 用程式指定的焦點, 瀏覽器不當成鍵盤走到的
   const tabTo = async (to: typeof next) => { for (let i = 0; i < 40 && !await to.evaluate(e => e === document.activeElement); i++) await page.keyboard.press('Tab'); await expect(to).toBeFocused(); };
   await tabTo(next);
-  await expect.poll(() => shown(page)).toEqual(['4 年前的今天', '下一場　3 天後', '下一場, 公演', '月曆']);
-  await page.keyboard.press('Tab');
-  await expect(page.locator('.uv-cal')).toBeFocused();
-  expect(await shown(page)).toContain('月曆');
-  await page.keyboard.press('Shift+Tab');
-  await expect(next).toBeFocused();
+  await expect.poll(() => shown(page)).toEqual(['4 年前的今天', '下一場　3 天後', '下一場, 公演　5/4・東京', '月曆']);
   await tabTo(ago);
   await expect.poll(() => shown(page)).toEqual(['4 年前的今天', '五月的公演', '下一場　3 天後']);
 });
@@ -375,7 +374,7 @@ test('用手指的: 橫放的平板和手機, 演出名稱和月曆一直都在'
   for (const [width, height] of [[1024, 768], [1180, 820], [844, 390], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await expect(menu(page)).toHaveJSProperty('clientWidth', width);
-    await expect(page.locator('.uv-comet > a')).toHaveText('3 天後　下一場, 公演');
+    await expect(page.locator('.uv-comet > div')).toHaveText('3 天後　下一場, 公演', { useInnerText: true });
     expect(await shown(page), `${width}×${height}`).toEqual(['4 年前的今天', '五月的公演', '3 天後', '下一場, 公演', '月曆']);
   }
 });
@@ -388,7 +387,7 @@ test('手機: 下一場離第一站遠一點, 比離自己上面那行遠; 兩�
     for (const width of [320, 360, 390, 430]) {
       await page.setViewportSize({ width, height: 844 });
       const seen = () => page.evaluate(() => {
-        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), next = box('.uv-comet > a'), ago = box('.uv-star > span');
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), next = box('.uv-comet > div'), ago = box('.uv-star > span');
         return { below: box('.uv-at > span').top - next.bottom, above: next.top - ago.bottom, corner: ago.top - box('.sh-corner-home').bottom };
       });
       await expect.poll(async () => { const { below, above } = await seen(); return below > above && below >= 24; }, { message: `${width} ${n} ${then}` }).toBe(true);
@@ -404,7 +403,7 @@ test('橫的排法: 亮星和它的字不頂到左上角的窗、不碰彗星和
       await page.setViewportSize({ width: w, height: h });
       await expect(menu(page)).toHaveJSProperty('clientWidth', w);
       const near = () => page.evaluate(() => {
-        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), mine = ['.uv-star > i', '.uv-star > span'], theirs = ['.uv-comet i', '.uv-comet > a'];
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), mine = ['.uv-star > i', '.uv-star > span'], theirs = ['.uv-comet i', '.uv-comet > div'];
         const hit = (p: string, q: string) => { const a = box(p), b = box(q); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; };
         return [...mine.flatMap(p => ['.sh-corner-home', ...theirs].filter(q => hit(p, q)).map(q => `${p} 碰到 ${q}`)),
           ...[...mine, ...theirs].filter(q => { const r = box(q); return r.left < 0 || r.top < 0 || r.right > innerWidth; }).map(q => `${q} 出畫面`)];
@@ -416,7 +415,7 @@ test('橫的排法: 亮星和它的字不頂到左上角的窗、不碰彗星和
   }
 });
 
-test('彗星和亮星的圖點得到, 跟旁邊的字去同一頁; 手機點最上面的空白會關掉選單', async ({ page, isMobile }) => {
+test('彗星和亮星只是資訊: 點圖、點字都留在這一頁, 選單開著; 手機點最上面的空白會關掉選單', async ({ page, isMobile }) => {
   await openOn(page, DAY, EVENTS);
   await expect(page.locator('.uv-star > span')).toBeVisible();
   if (isMobile) {
@@ -425,14 +424,13 @@ test('彗星和亮星的圖點得到, 跟旁邊的字去同一頁; 手機點最�
     await uni(page).click();
     await opened(page);
   }
-  for (const [art, to] of [['.uv-star > i', '**/live/timeline/**'], ['.uv-comet > a > i', '**/live/']]) {
-    const b = (await page.locator(art).boundingBox())!;
+  await expect(page.locator(':is(.uv-comet, .uv-star) a, a:is(.uv-comet, .uv-star)')).toHaveCount(0);
+  for (const what of ['.uv-star > i', '.uv-star .uv-when', '.uv-comet .uv-sign', '.uv-comet .uv-when']) {
+    const b = (await page.locator(what).boundingBox())!;
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-    await page.waitForURL(to);
-    await page.goto('/extras/');
-    await uni(page).click();
-    await opened(page);
-    await expect(page.locator('.uv-star > span')).toBeVisible();
+    await page.waitForTimeout(700);      // 出發的動畫 0.56 秒就換頁
+    await expect(page, what).toHaveURL(/\/extras\/$/);
+    await expect(menu(page), what).toHaveClass(/\bon\b/);
   }
 });
 
@@ -472,7 +470,7 @@ test('下一場就在今天; 沒有下一場、沒有同月同日、演出資料
   const errors: string[] = [];
   page.on('pageerror', (e) => { if (!/ViewTransition/.test(e.message)) errors.push(e.message); });
   await openOn(page, '2028-05-04', EVENTS);
-  await expect(page.locator('.uv-comet > a')).toHaveText(`${lead(isMobile)}今天　下一場, 公演`);
+  await expect(page.locator('.uv-comet > div')).toHaveText(`${lead(isMobile)}今天　下一場, 公演　5/4・東京`);
   await expect(page.locator('.uv-star')).toHaveCount(0);
   await page.unroute('**/live/events.json');
   for (const events of [EVENTS.filter((e) => e.d < '2028'), null]) {
@@ -489,12 +487,12 @@ test.describe('人在別的時區', () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
   test('「今天」照日本的日期, 不照訪客的時區', async ({ page, isMobile }) => {
     await openOn(page, DAY, EVENTS);   // 日本的中午, 洛杉磯還是前一天晚上
-    await expect(page.locator('.uv-comet > a')).toHaveText(`${lead(isMobile)}3 天後　下一場, 公演`);
+    await expect(page.locator('.uv-comet > div')).toHaveText(`${lead(isMobile)}3 天後　下一場, 公演　5/4・東京`);
     await expect(page.locator('.uv-star')).toHaveText('4 年前的今天　五月的公演');
   });
 });
 
-test('年表用登記的演出名稱也搜得到: 每一個「N 年前的今天」連過去都有那一筆', async ({ page }, info) => {
+test('年表用登記的演出名稱也搜得到', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '跟寬度無關, 桌機跑一次');
   const pool = JSON.parse(readFileSync('public/live/events.json', 'utf8')) as { n: string; t?: string; d: string }[];
   await page.goto('/live/timeline/');
@@ -949,16 +947,16 @@ const overlaps = (page: Page) => page.evaluate(async () => {
     for (const b of a.querySelectorAll<HTMLElement>('.uv-ball')) await art(`●${id}`, b, id === 'belt' ? `belt${b.dataset.i}` : sp && at[`${id}-sp`] ? `${id}-sp` : id);
     words(name.textContent!, name);
   }
-  for (const s of document.querySelectorAll('.uv-sub')) if (getComputedStyle(s).opacity !== '0') for (const p of s.children) words(p.textContent!, p);
+  for (const p of document.querySelectorAll('.uv-phone > button')) words(p.textContent!, p);
   // 彗星和亮星: 每一格畫到的地方都算
   const signs = (window as any).__universeData.art.signs as Record<string, number[]>, sheet = await bitmap('/img/universe/signs.webp');
-  for (const [who, name, q] of [['彗星', 'comet', '.uv-comet > a > i'], ['亮星', 'star', '.uv-star > i']]) {
+  for (const [who, name, q] of [['彗星', 'comet', '.uv-comet .uv-sign'], ['亮星', 'star', '.uv-star > i']]) {
     const r = document.querySelector(q)!.getBoundingClientRect(), [y, w, h, n] = [name, `${name}-sp`].map(k => signs[k]).find(s => [2, 4].includes(r.width / s[1]) && r.width / s[1] === r.height / s[2])!, k = r.width / w;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (Array.from({ length: n }, (_, f) => f).some(f => sheet(f * w + i, y + j))) put(who, r.left + i * k, r.top + j * k, k, k);
   }
   const ago = document.querySelector<HTMLElement>('.uv-star > span')!;
   if (ago.offsetHeight > 16) out.add('幾年前的今天那行折成兩行');
-  words('幾年前的今天', ago); words('下一場', document.querySelector('.uv-comet > a > span')!);
+  words('幾年前的今天', ago); words('下一場', document.querySelector('.uv-comet > div > span')!);
   await art('船', document.querySelector('.uv-ship')!, 'ship');
   return [...out];
 });

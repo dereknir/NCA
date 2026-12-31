@@ -37,7 +37,7 @@ test('宇宙選單的字對比 ≥ 4.5', async ({ page }) => {
   await page.locator('.sh-corner-uni').click();
   await expect(page.locator('.uv-star > span')).toBeVisible();
   const bg = parse(await page.evaluate(() => getComputedStyle(document.getElementById('universe')!).backgroundColor)).slice(0, 3);
-  for (const sel of ['.uv-at[data-id=earth]', '.uv-at.here', '.uv-sub > a', '.uv-comet > a', '.uv-star']) {
+  for (const sel of ['.uv-at[data-id=earth]', '.uv-at.here', '.uv-comet > div', '.uv-star']) {
     const fg = parse(await page.locator(sel).first().evaluate(el => getComputedStyle(el).color)).slice(0, 3);
     expect(ratio(fg, bg), sel).toBeGreaterThanOrEqual(4.5);
   }

@@ -25,7 +25,7 @@ for (const day of ['2026-12-25', '2026-12-28', '2026-12-31', '2027-02-21', '2027
     expect(`${y}-${m}-${d}`).toBe(next.d);
     await page.locator('.sh-corner-uni').click();
     const days = Math.round((Date.parse(next.d) - Date.parse(day)) / 864e5);
-    await expect(page.locator('.uv-comet > a')).toHaveText(`下一場　${days ? `${days} 天後` : '今天'}　${next.n}`);
+    await expect(page.locator('.uv-comet > div')).toContainText(`下一場　${days ? `${days} 天後` : '今天'}　${next.n}　`);
   });
 }
 
