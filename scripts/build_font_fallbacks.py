@@ -33,6 +33,7 @@ CSS = ROOT / "public" / "css" / "site-shell.css"
 MARK = ("/* 字型替身: scripts/build_font_fallbacks.py 產生, 別手改 */", "/* 字型替身結束 */")
 
 # local() 用字型的全名 / PostScript 名比對 (不是 family 名), 所以兩種都列。順序: Apple → Windows → Linux → Android
+# 蘋方不能寫 family 名 (PingFang TC): Mac 的 Firefox 找得到, 但字形整個對不上 (「天」畫成別的字), 全形空格也會多出一個字
 LAT = ("local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), "
        "local('Helvetica'), local('Roboto'), local('Roboto-Regular')")
 MONO = ("local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), "
@@ -40,16 +41,16 @@ MONO = ("local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('Co
         "local('DroidSansMono'), local('Roboto Mono')")
 _CJK = ("local('Noto Sans CJK TC'), local('NotoSansCJKtc-Regular'), local('Noto Sans TC'), local('Source Han Sans TC'), "
         "local('WenQuanYi Zen Hei'), local('Droid Sans Fallback')")
-CJK_TC = ("local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), "
+CJK_TC = ("local('PingFangTC-Regular'), local('PingFang TC Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), "
           + _CJK)
 CJK_JA = ("local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), "
           "local('Noto Sans CJK JP'), local('NotoSansCJKjp-Regular'), local('Microsoft JhengHei'), "
-          "local('MicrosoftJhengHeiRegular'), " + _CJK + ", local('PingFang TC'), local('PingFangTC-Regular')")
+          "local('MicrosoftJhengHeiRegular'), " + _CJK + ", local('PingFangTC-Regular'), local('PingFang TC Regular')")
 # 字型檔沒有空白時的空白替身 (以前的像素字子集): 跟後面的系統字堆疊 (PingFang TC / 正黑體 / sans-serif; 日文 Hiragino / Yu Gothic)
 # 拿到的同一套, 字到之後空白一樣寬。現在像素字都有空白, 走 family() 裡等寬字那條
 _SP = ("local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), "
        "local('Roboto'), local('Roboto-Regular')")
-SP_TC = ("local('PingFang TC'), local('PingFangTC-Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), "
+SP_TC = ("local('PingFangTC-Regular'), local('PingFang TC Regular'), local('Microsoft JhengHei'), local('MicrosoftJhengHeiRegular'), "
          + _SP)
 SP_JA = "local('Hiragino Sans W3'), local('HiraginoSans-W3'), local('Yu Gothic Regular'), local('YuGothic-Regular'), " + _SP
 # WebKit (iPhone / iPad 上所有瀏覽器、Mac Safari) 只吃 size-adjust、不認 ascent / descent / line-gap-override,

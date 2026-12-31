@@ -99,3 +99,11 @@ test('CSS 宣告的字型名稱沒有保留字', async ({}, info) => {
   const bad = [...families].filter(([name]) => reservedIn(name).length).map(([name, file]) => `${name} (${file})`);
   expect(bad).toEqual([]);
 });
+
+test('替身字型找蘋方時用全名和 PostScript 名, 不用 family 名', async ({}, info) => {
+  test.skip(info.project.name !== 'desktop', '跑一次就好');
+  // Mac 的 Firefox 用 family 名找得到蘋方, 但字形對不上: 網路字型到之前整頁中文變成別的字
+  const css = await readFile('dist/css/site-shell.css', 'utf-8');
+  const names = [...css.matchAll(/local\(["']?([^"')]*PingFang[^"')]*)["']?\)/g)].map((m) => m[1]);
+  expect(new Set(names)).toEqual(new Set(['PingFangTC-Regular', 'PingFang TC Regular']));
+});
