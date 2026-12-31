@@ -126,7 +126,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     if (!empty.length) return;
     for (const s of songs) { const d = between(s.slot.c, S.slot.c); if (s !== S && s.k !== hero && d > hidden && between(facing(s.slot.c, total() + psi), eye) > hidden) spare.push([d, s]); }
     empty.sort((a, b) => a[0] - b[0]); spare.sort((a, b) => b[0] - a[0]);
-    for (let i = 0; i < Math.min(empty.length, spare.length) && spare[i][0] > empty[i][0] + 5 * RAD; i++) { settle(spare[i][1], empty[i][1]); spare[i][1].fresh = 0; }
+    for (let i = 0; i < Math.min(empty.length, spare.length) && spare[i][0] > empty[i][0] + 5 * RAD; i++) { settle(spare[i][1], empty[i][1]); spare[i][1].fresh = spare[i][1].show = 0; }
   }
 
   // ---------- 聚和散 ----------
@@ -172,7 +172,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   function sweepOn(k) {
     const kept = new Set(songs.filter(s => inSight(s)).map(s => s.k)), least = picture() - 12 * RAD;
     const goal = MIDDLE.filter(p => ahead(p) > least && !inSight(songs[k], p)).sort((a, b) => ahead(a) - ahead(b))[0];
-    songs.forEach(s => { s.late = rest.x && kept.has(s.k) ? 0 : 1; });
+    songs.forEach(s => { s.late = rest.x && kept.has(s.k) ? 0 : 1; if (!kept.has(s.k)) s.show = 0; });
     ready(hero, .2); hero = k; staying = kept; arrange(k, goal, kept);
     for (const a of [line, ink, art, rest]) a.set(0);
   }
