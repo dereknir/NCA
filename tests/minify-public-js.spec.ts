@@ -27,10 +27,11 @@ test('dist/css/ 沒有註解; 拿掉以後瀏覽器讀到的規則跟原檔一�
   for (const name of names) {
     const [src, out] = await Promise.all([readFile(`public/css/${name}`, 'utf-8'), readFile(`dist/css/${name}`, 'utf-8')]);
     expect(out, name).not.toContain('/*');
+    // 送出去的那份還改過字型的部分 (page-fonts.mjs 換成每頁自己的小檔): @font-face 不比, 其他的規則一條一條比
     const [a, b] = await page.evaluate((both) => both.map((css) => {
       const s = document.createElement('style'); s.textContent = css; document.head.append(s);
-      const rules = [...s.sheet!.cssRules].map((r) => r.cssText); s.remove(); return rules;
-    }), [src, stripCss(src)]);   // dist 那份還改過字型的部分 (page-fonts.mjs), 所以自己拿一次來比
+      const rules = [...s.sheet!.cssRules].filter((r) => !(r instanceof CSSFontFaceRule)).map((r) => r.cssText); s.remove(); return rules;
+    }), [src, out]);
     expect(a.length, name).toBeGreaterThan(0);
     // 自訂變數的值瀏覽器照原文留著, 換行後面的縮排不一樣是同一個值
     const flat = (rules: string[]) => rules.map((r) => r.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' '));
