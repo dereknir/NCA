@@ -946,7 +946,7 @@ const overlaps = (page: Page) => page.evaluate(async () => {
     for (const b of a.querySelectorAll<HTMLElement>('.uv-ball')) await art(`●${id}`, b, id === 'belt' ? `belt${b.dataset.i}` : sp && at[`${id}-sp`] ? `${id}-sp` : id);
     words(name.textContent!, name);
   }
-  for (const p of document.querySelectorAll('.uv-phone > button')) words(p.textContent!, p);
+  for (const p of document.querySelectorAll('.uv-phone')) words(p.textContent!, p);
   // 彗星和亮星: 每一格畫到的地方都算
   const signs = (window as any).__universeData.art.signs as Record<string, number[]>, sheet = await bitmap('/img/universe/signs.webp');
   for (const [who, name, q] of [['彗星', 'comet', '.uv-comet .uv-sign'], ['亮星', 'star', '.uv-star > i']]) {

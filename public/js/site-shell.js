@@ -210,7 +210,7 @@
     (tall ? more : foot).scrollIntoView({ block: tall ? 'start' : 'end', behavior: 'instant' });
     (keyboard ? more.querySelector('a') : more).focus({ preventScroll: true });
   }
-  window.__shellUniverse = { open: goUniverse, phone: () => openPhone(() => window.__shellCli?.open()) };
+  window.__shellUniverse = { open: goUniverse, phone: () => openPhone(() => window.__shellCli?.open()), get icon() { return PHONE_ICON; } };
   // 游標滑到、手指碰到、鍵盤走到就先載
   for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, e => { if (door(e)) loadUniverse().then(() => window.__universe.warm(), () => {}); }, { passive: true });
   // 用鍵盤按的 (打開以後焦點要進選單): Firefox 在連結上按 Enter 的 detail 是 1, 所以也看有沒有真的按下去過

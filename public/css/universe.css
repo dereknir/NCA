@@ -30,11 +30,11 @@
 .uv-at:is(:hover, :focus-visible) .uv-ball { filter: brightness(1.14); }
 #universe .uv-at.here { color: #e8c94a; }
 
-/* 觸控裝置的 N247i: 在小物ガチャ底下, 手機在同一列的右邊 */
-.uv-phone { position: absolute; z-index: 3; white-space: nowrap; }
-#universe .uv-phone > button { padding: 2px 6px; font: 12px/16px var(--uv-font); color: #9aa7cc; background: none; border: 0; border-radius: 0; cursor: pointer; text-shadow: 0 0 4px #07070f, 0 0 4px #07070f; outline: none; }
-#universe .uv-phone > :is(:hover, :focus-visible) { color: #e8c94a; }
-#universe.sp .uv-phone > button { padding: 15px 7px; }
+/* 觸控裝置的 N247i: 圖跟每一頁左下角那顆一樣, 字跟星球的名字一樣 */
+#universe .uv-phone { position: absolute; right: 8px; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 6px 8px; font: 12px/16px var(--uv-font); color: #c8d2ee; background: none; border: 0; border-radius: 0; cursor: pointer; text-shadow: 0 0 4px #07070f, 0 0 4px #07070f; outline: none; }
+.uv-phone svg { width: 24px; height: 32px; }
+#universe .uv-phone:is(:hover, :focus-visible) { color: #e8c94a; }
+.uv-phone:is(:hover, :focus-visible) svg { filter: brightness(1.14); }
 
 /* 彗星 + 下一場 + 月曆, 亮星 + N 年前的今天 */
 .uv-comet { position: absolute; display: flex; align-items: flex-end; min-height: 16px; color: #4dd0c4; }

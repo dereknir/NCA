@@ -21,7 +21,7 @@
   const LOOP = { comet: 2.8, star: 4.8 };            // 彗星的尾巴、星星閃一輪幾秒
   const FLY = 560;   // 拉近那一段 (和 universe.css 的 .go 一樣長)
 
-  let U, map, orbits, sun, ship, comet, star;
+  let U, map, orbits, sun, ship, comet, star, phone;
   let C = 4, sp = false, tuck = false, W = 0, V = 0;   // 一格幾 px、直的一排 (手機)、演出名稱收著、畫面大小
   let center = [0, 0], shipAt = [0, 0];
   const pos = new Map();                             // 每一站的中心
@@ -80,7 +80,12 @@
     U.append(make('div', 'uv-sky'), map); map.append(orbits, sun);
     STATIONS.forEach(addStation);
     map.append(ship);
-    comet = star = null; signed = false;
+    comet = star = phone = null; signed = false;
+    // 觸控裝置多一支 N247i: 圖跟每一頁左下角那顆一樣, 自己放在右下角, 不算在哪一顆星球底下
+    if (coarse) {
+      phone = make('button', 'uv-phone'); phone.type = 'button'; phone.innerHTML = window.__shellUniverse?.icon || ''; phone.append(make('span', '', 'N247i'));
+      phone.addEventListener('click', () => { close(); window.__shellUniverse?.phone(); }); map.append(phone);
+    }
     // 有角落的頁: 右上角的小太陽系會換成叉。沒有角落的 (房間) 自己放一個, 同一個位置、同一張圖
     const corner = document.querySelector('.sh-corner');
     if (corner) U.style.setProperty('--uv-z', (parseInt(getComputedStyle(document.querySelector('.sh-hd') || corner).zIndex) || 50) - 1);
@@ -102,15 +107,7 @@
     a.addEventListener('mouseenter', point); a.addEventListener('focus', point);
     a.addEventListener('mouseleave', leave); a.addEventListener('blur', leave);
     a.addEventListener('click', e => travel(e, b, b.href));
-    map.append(a);
-
-    // 觸控裝置的扭蛋機那一站旁邊多一支 N247i。底下的頁 (公演史、留席…) 不列: 各自在那一頁裡進去
-    b.box = null;
-    if (!coarse || b.href !== '/gacha/') return;
-    b.box = make('div', 'uv-phone');
-    const phone = make('button', '', 'N247i');
-    phone.type = 'button'; phone.addEventListener('click', () => { close(); window.__shellUniverse?.phone(); });
-    b.box.append(phone); map.append(b.box);
+    map.append(a);   // 底下的頁 (公演史、留席…) 不列: 各自在那一頁裡進去
   }
   const travel = (e, b, href) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(b, href); };
 
@@ -196,6 +193,8 @@
       pos.set(b.id, [x, y]);
       place(b, x, y, gap, narrow);
     });
+    // N247i: 手機跟最後一站同一列, 大一點的畫面在角落
+    if (phone) box(phone, sp && W < 600 ? { top: `${pos.get(STATIONS.at(-1).id)[1]}px`, bottom: 'auto', transform: 'translateY(-50%)' } : { top: 'auto', bottom: '8px', transform: 'none' });
     placeSigns(); placeShip();
     draw(); if (settled) spin();
   }
@@ -213,7 +212,6 @@
     box(b.link.lastChild, sp ? { left: `${narrow ? (b.satellite ? 20 : 58) : b.satellite ? 34 : 78}px`, top: '-8px', transform: 'none' }
       : b.label === 'right' ? { left: `${w / 2 + 10}px`, top: '-8px', transform: 'none' }
       : { ...mid, top: `${b.label === 'above' ? -r - 24 : r + (saturn ? 10 : 8)}px` });
-    if (b.box) box(b.box, sp ? { left: 'auto', right: '12px', top: `${y}px`, transform: 'translateY(-50%)' } : { left: `${x}px`, right: 'auto', top: `${y + r + 24}px`, transform: 'translateX(-50%)' });
     // 按得到的範圍: 橫的至少 48px 但不蓋到隔壁那顆, 直的整列都是
     const near = Math.min(...STATIONS.filter(o => o !== b).map(o => Math.hypot((o.at[0] - b.at[0]) / 1440 * W, (o.at[1] - b.at[1]) / 900 * V)));
     const s = Math.max(Math.min(48, near * .92), saturn ? 55 * C : w + 8);
@@ -221,15 +219,14 @@
       : { width: `${s}px`, height: `${saturn ? 32.5 * C : b.id === 'belt' ? 47.5 * C : s}px`, left: '0', borderRadius: '50%' });
   }
 
-  /* 橫的排法, 每一站佔的地方: [中心 x, 中心 y, 半寬, 半高, 哪一顆]。名字和底下的頁是一條字, 沒有最後那一格 */
-  const taken = () => STATIONS.flatMap(b => {
+  /* 橫的排法, 每一站佔的地方: [中心 x, 中心 y, 半寬, 半高, 哪一顆]。名字是一條字、N247i 是一塊, 沒有最後那一格 */
+  const taken = () => [...(phone ? [[phone.offsetLeft + phone.offsetWidth / 2, phone.offsetTop + phone.offsetHeight / 2, phone.offsetWidth / 2, phone.offsetHeight / 2]] : []), ...STATIONS.flatMap(b => {
     const [x, y] = pos.get(b.id), name = b.link.lastChild, half = name.offsetWidth / 2;
     return [
       b.id === 'belt' ? [x + C, y - 3 * C, 9 * C, 23 * C, b] : [x, y, wide(b) * C / 2, tall(b) * C / 2, b],
       [b.label === 'right' ? x + name.offsetLeft + half : x, y + name.offsetTop + 8, half, 8],
-      ...(b.box ? [[x, b.box.offsetTop + 10, b.box.offsetWidth / 2, 10]] : []),
     ];
-  });
+  })];
   // 下一場、N 年前的今天的圖和字: [左, 上, 右, 下]
   const edges = (e, x = 0, y = 0) => [e.offsetLeft + x, e.offsetTop + y, e.offsetLeft + x + e.offsetWidth, e.offsetTop + y + e.offsetHeight];
   const cometBoxes = () => comet ? [edges(comet), edges(comet.querySelector('.uv-sign'), comet.offsetLeft, comet.offsetTop)] : [];
