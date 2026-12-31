@@ -674,6 +674,43 @@ test('程式卡住不回: 等的時候已經往下讀、按了別的、換到下
   }
 });
 
+// 換頁會拿掉下一頁沒有的樣式。選單的程式晚到, 樣式已經不在, 亮星怎麼擺都不動: 整頁停住
+for (const press of [false, true]) test(`選單還沒載好就換到下一首: ${press ? '在那裡又按了一次, 載好就打開' : '不自己跳出來, 按了才打開'}`, async ({ page }) => {
+  let go = () => {};
+  const late = new Promise<void>((r) => { go = r; });
+  await page.clock.setFixedTime(new Date(`${DAY}T03:00:00Z`));
+  await page.route('**/live/events.json', (r) => r.fulfill({ json: EVENTS }));
+  await page.route('**/js/universe.js*', async (r) => { await late; await r.continue(); });
+  await page.goto('/translations/nishina-1999/');
+  await page.evaluate(() => { (window as any).__same = true; });
+  await uni(page).click();
+  await expect.poll(() => page.evaluate(() => [...document.styleSheets].some((s) => s.href?.includes('/css/universe.css')))).toBe(true);
+  await page.evaluate(() => ([...document.querySelectorAll('.tr-adj')].at(-1) as HTMLElement).click());
+  await page.waitForURL((u) => !u.pathname.endsWith('/nishina-1999/'));
+  await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition');
+  expect(await page.evaluate(() => (window as any).__same), '這兩頁之間不重新載入').toBe(true);
+  if (press) await uni(page).click();
+  go();
+  await expect.poll(() => page.evaluate(() => !!(window as any).__universe)).toBe(true);
+  if (!press) {
+    await page.waitForTimeout(300);
+    await expect(page.locator('html')).not.toHaveClass(/universe-(wait|on)/);
+    await expect(page.locator('#universe.on')).toHaveCount(0);
+    await uni(page).click();
+  }
+  await opened(page);
+  await expect(menu(page)).toHaveCSS('position', 'fixed');
+  await expect(page.locator('.uv-star .uv-when')).toBeVisible();
+});
+
+test('選單的樣式不見了: 擺位置的時候不會停不下來', async ({ page }) => {
+  await openOn(page, DAY, EVENTS);
+  await uni(page).click();
+  await closed(page);
+  await page.evaluate(() => { document.querySelector('link[href^="/css/universe.css"]')!.remove(); (window as any).__universe.open(); });
+  await expect.poll(() => page.evaluate(() => (window as any).__universe.state)).toBe('open');
+});
+
 test('圖和演出資料都抓不到: 名字看得到、點得到', async ({ page }) => {
   await page.route(/\/img\/universe\/|\/live\/events\.json/, (r) => r.abort());
   await page.goto('/extras/');

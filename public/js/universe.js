@@ -303,8 +303,9 @@
       const words = tuck ? text.firstChild : text;   // 圖在看得到的那幾個字的正上方
       const lay = () => { const top = bottom - text.offsetHeight; text.style.top = `${top}px`; box(pic, { left: px(left + words.offsetWidth / 2 - w / 2), top: `${top - 2 - h}px` }); };
       box(text, { left: `${left}px`, maxWidth: `${wide}px` }); lay();
-      // 碰到星球或名字就移到它們上面
-      for (let hit; (hit = taken().filter(([x, y, tw, th]) => meets(x - tw - 4, y - th - 2, x + tw + 4, y + th + 2))).length;) { bottom = Math.min(...hit.map(([, y, , th]) => y - th)) - 6; lay(); }
+      // 碰到星球或名字就移到它們上面。移了也沒有更高 (樣式不見了, 怎麼擺都不動) 就停, 不然會一直算下去
+      const over = () => Math.min(...taken().filter(([x, y, tw, th]) => meets(x - tw - 4, y - th - 2, x + tw + 4, y + th + 2)).map(([, y, , th]) => y - th - 6));
+      for (let up; (up = over()) < bottom;) { bottom = up; lay(); }
     };
     // 碰到彗星才縮窄; 很矮的畫面會頂到左上角的窗, 就讓到它右邊
     const start = Math.round(center[0]) + 62 * C + 8, near = cometBoxes(), room = left => Math.min(300, ...near.map(b => b[0] - 12 - left));

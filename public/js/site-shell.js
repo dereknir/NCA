@@ -153,9 +153,16 @@
   }
 
   /* ---------- 用到才載的樣式和程式 (N247i、宇宙選單) ---------- */
+  // ClientRouter 換頁會拿掉下一頁沒有的樣式: 這裡載的放一份到下一頁的 head, 它就原地留著 (還在載的也不會斷)
+  const lazyCss = [];
+  document.addEventListener('astro:before-swap', e => lazyCss.forEach(css => {
+    const same = `link[href^="${css}"]`, link = document.querySelector(same), head = e.newDocument.head;
+    if (link && !head.querySelector(same)) head.append(link.cloneNode());
+  }));
   // 兩種都到了才算好 (跟 room.js 的 loadPhone 一樣, 說明在那裡): 回 200 但不是樣式 / 程式的也當失敗。失敗或 8 秒沒回就 reject, 下次再叫重抓一份
   // 幾支程式各自執行, 不排順序 (async = false 的話, 卡住的那一支會連重抓的也一起擋住)
   function lazy(css, srcs, ready) {
+    lazyCss.push(css);
     const cssOk = () => [...document.styleSheets].some(ss => { try { return ss.href && ss.href.includes(css) && ss.cssRules.length > 0; } catch (e) { return false; } });
     let p = null, tries = 0;
     return () => p && (!ready() || cssOk()) ? p : (p = new Promise((res, rej) => {
@@ -181,12 +188,13 @@
   const fetchUniverse = lazy('/css/universe.css', ['/js/universe-data.js', '/js/universe.js'], () => window.__universe);
   // 第一眼看得到的圖跟程式一起抓, 不等程式跑起來才開始
   const loadUniverse = () => { if (!window.__universe) for (const f of ['sky', 'sun', 'planets']) new Image().src = `/img/universe/${f}.webp`; return fetchUniverse(); };
-  let uniBusy = false;
+  let uniBusy = false, uniPage;
   function openUniverse(keyboard, orElse) {
+    uniPage = document.body;   // 還沒載好就換了頁: 不在下一頁自己跳出來 (在下一頁又按了, 就算下一頁的)
     if (uniBusy) return;
     uniBusy = true;
     const slow = setTimeout(() => root.classList.add('universe-wait'), 150);
-    loadUniverse().then(() => window.__universe.toggle({ keyboard }), orElse).finally(() => { uniBusy = false; clearTimeout(slow); root.classList.remove('universe-wait'); });
+    loadUniverse().then(() => { if (uniPage === document.body) window.__universe.toggle({ keyboard }); }, orElse).finally(() => { uniBusy = false; clearTimeout(slow); root.classList.remove('universe-wait'); });
   }
   // 載不到 (斷線) 的時候留在這一頁, 捲到頁尾, 打開那裡的連結。房間沒有頁尾, 留在房間。
   // 鍵盤按的, 焦點到第一個連結; 滑鼠、手指按的, 焦點放在外面那一塊 (不畫框), 接著按 Tab 從那裡往下走
