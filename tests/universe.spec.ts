@@ -287,6 +287,30 @@ test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不�
   await expect(menu(page)).toHaveClass(/\bon\b/);
 });
 
+test('只公告一段日期的場次: 照公告的寫, 年份不寫兩次; 月曆放在第一天, 名稱後面是公告的寫法', async ({ page, isMobile }) => {
+  await openOn(page, DAY, [{ d: '2028-05-04', n: '音樂祭 2028', s: '台灣・台中', t: '2028.5.4–5（擇一）' }]);
+  await expect(page.locator('.uv-comet > div')).toHaveText(`${lead(isMobile)}3 天後　音樂祭 2028　5/4–5（擇一）・台灣・台中`);
+  if (!isMobile) await page.locator('.uv-comet .uv-sign').hover();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '加入行事曆' }).click()]);
+  const ics = readFileSync((await file.path())!, 'utf8').split('\r\n');
+  expect(ics).toEqual(expect.arrayContaining(['DTSTART;VALUE=DATE:20280504', 'SUMMARY:音樂祭 2028 2028.5.4–5（擇一）', 'LOCATION:台灣・台中']));
+});
+
+test('演出名稱、哪一天、在哪裡用到的字, 都在選單自己的小字型裡', async ({ page, isMobile }) => {
+  test.skip(isMobile, '字型是同一份');
+  const covers = async (css: string, src: RegExp) => {
+    const faces = (await (await page.request.get(css)).text()).match(/@font-face\s*\{[^}]*\}/g)!.filter((f) => src.test(f));
+    const ranges = faces.flatMap((f) => [...f.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/gi)].map((m) => [parseInt(m[1], 16), parseInt(m[2] ?? m[1], 16)]));
+    expect(ranges.length, css).toBeGreaterThan(9);
+    return (c: string) => ranges.some(([a, b]) => c.codePointAt(0)! >= a && c.codePointAt(0)! <= b);
+  };
+  const small = await covers('/css/universe.css', /UV-(ZH|JA)/), all = await covers('/css/site-shell.css', /fp12-site-/), now = new Date(Date.now() + 324e5).toISOString().slice(0, 10);
+  const list = JSON.parse(readFileSync('public/live/events.json', 'utf8')) as { d: string; n: string; s?: string; t?: string }[];
+  // 名稱每一場都可能輪到 (N 年前的今天), 日期和地點只有還沒到的用得到
+  const text = new Set([...'下一場今天天後年前的今天　・/', ...list.flatMap((e) => [...e.n, ...(e.d >= now ? `${e.t ?? ''}${e.s ?? ''}` : '')])]);
+  expect([...text].filter((c) => all(c) && !small(c)), '全站的像素字有、選單的小檔沒收的字').toEqual([]);
+});
+
 test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空的那一段不算, 慢慢斜著滑到月曆按得到, 移開就收', async ({ page, isMobile }) => {
   test.skip(isMobile, '用手指的全部寫出來');
   await openOn(page, DAY, EVENTS);
@@ -430,6 +454,7 @@ test('彗星和亮星只是資訊: 點圖、點字都留在這一頁, 選單開�
     await page.waitForTimeout(700);      // 出發的動畫 0.56 秒就換頁
     await expect(page, what).toHaveURL(/\/extras\/$/);
     await expect(menu(page), what).toHaveClass(/\bon\b/);
+    expect(await page.locator(what).evaluate((e) => getComputedStyle(e).cursor), `${what} 的游標`).toBe('default');
   }
 });
 

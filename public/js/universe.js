@@ -135,7 +135,7 @@
     const when = next && (days(next.d) ? `${days(next.d)} 天後` : '今天'), ago = then && `${now.slice(0, 4) - then.d.slice(0, 4)} 年前的今天`;
     // 圖和名稱的字型小檔這時候才抓: 等到了再放上去, 不會先空著、先閃一下別的字
     // 滑過去才看得到的那幾個字: 哪一天、在哪裡 (場地後面括號裡的縣市, 沒有括號就是整句)
-    const more = next && [next.t || `${+next.d.slice(5, 7)}/${+next.d.slice(8)}`, next.s?.match(/（([^（）]+)）$/)?.[1] || next.s].filter(Boolean).join('・');
+    const more = next && [next.t?.replace(/^\d{4}\./, '').replaceAll('.', '/') || `${+next.d.slice(5, 7)}/${+next.d.slice(8)}`, next.s?.match(/（([^（）]+)）$/)?.[1] || next.s].filter(Boolean).join('・');
     const text = ['下一場', when, next?.n, more, ago, then?.n].join('');
     await Promise.race([Promise.allSettled([picture(`${IMG}signs.webp`), ...['UV-ZH', 'UV-JA'].map(f => document.fonts.load(`12px ${f}`, text))]), new Promise(r => setTimeout(r, 3000))]);
     if (mine !== U) return;
@@ -148,7 +148,7 @@
       comet.append(what, cal); map.append(comet);
     }
     if (then) {
-      star = make('div', 'uv-star'); star.tabIndex = 0; reveal(star); star.append(make('i', 'uv-sign'), line(ago, then.n));
+      star = make('div', 'uv-star'); star.tabIndex = 0; star.setAttribute('role', 'group'); star.setAttribute('aria-label', `${ago} ${then.n}`); reveal(star); star.append(make('i', 'uv-sign'), line(ago, then.n));
       sun.before(star);
     }
     if (state !== 'shut') layout();
