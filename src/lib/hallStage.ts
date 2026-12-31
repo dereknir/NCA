@@ -11,7 +11,7 @@
  *       開頭是 MV 或錄音室版的歌, 影片一出聲幕後的燈就關掉, 等現場
  *   人: 一句一個。第一段現場出聲以後站起來, 唱到的那一句舉手, 跟著拍子揮; 那一句不是現場的一直坐著, 唱到就抬頭; 沒有現場的是空椅
  */
-import { feetOf, heightOf, leftsOf, perRow, ROW, rowsOf, SEAT } from './hallStageSeats';
+import { feetOf, heightOf, leftsOf, perRow, RAISED, ROW, rowsOf, SEAT } from './hallStageSeats';
 import type { ArmTone } from './hallArm';
 import { Curtain, DROP_TIME, noise } from './hallCurtain';
 import type { Arm, Look } from './hallWave';
@@ -33,7 +33,7 @@ interface Waving { arm: Arm; beat: number; look: Look; key: string; art: Partial
 
 const ART = '/img/hall/play/';
 const [CW, CH, CHAIR, AISLE, FLAT, TREAD, LIP] = [36, 112, 48, 52, 84, 80, 22];   // 一個人的格子、椅子的高、走道的寬、第一階前面的平地、一階最多幾列、階緣在腳底上面幾格
-const [SITTING, RAISED] = [64, 104];                       // 坐著的人、舉到頂的手離腳底多高
+const SITTING = 64;                                        // 坐著的人離腳底多高
 const OFF = .15, GO = .45, FADE = .3;                      // 按下去 .15 秒客席開始暗, 最早 .45 秒開燈放幕; 一次換燈 .3 秒, 分五格
 /** 沒有歌詞的音樂多長才轉背光 (秒)。補的前奏、間奏、尾奏在時間軸上看得到多長: LONG 以上的一出聲就轉, 比它短的不轉 (轉過去馬上又要亮回來)。
  *  影片自己帶的前奏不知道多長: 播了 REST 秒還沒唱才轉。換段、換氣的空檔最長一秒半, 不會閃 */
@@ -149,7 +149,7 @@ export function mountHall(root: HTMLElement) {
   }
   /** 照現在的寬度排座位; 走道外面的人只有輪廓, 不是句子, 讓觀眾席橫跨整個視窗 */
   function seatAll() {
-    const phone = narrow.matches; rows = rowsOf(n, perRow(W, phone), phone); feet = feetOf(rows, phone); H = heightOf(rows, phone); root.style.setProperty('--seats', H + 'px');
+    const phone = narrow.matches; rows = rowsOf(n, perRow(W, phone), phone); feet = feetOf(rows); H = heightOf(rows); root.style.setProperty('--seats', H + 'px');
     const lefts = leftsOf(rows, W); let i = 0;
     rows.forEach((c, r) => { for (let k = 0; k < c; k++) {
       const s = people[i++], x = lefts[r] + k * SEAT, mid = x + 12 - W / 2;
