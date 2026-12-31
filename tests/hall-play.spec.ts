@@ -1,11 +1,12 @@
 import { test, expect, type Page, type Request, type Route } from '@playwright/test';
 import { readFileSync, statSync } from 'node:fs';
+import sharp from 'sharp';
 import { hallRows, type HallRow } from '../src/lib/liveHall';
 import { planOf, type PLReal, type PLSong } from '../src/lib/partialLive';
 import { castOf, PEOPLE, perRow, rowsOf } from '../src/lib/hallStageSeats';
 import { lineBreaks, widthOf } from '../src/lib/lineBreaks';
 import { POOLS } from '../src/lib/hallCurtain';
-import { ARM_H, ARM_W, ARM_X, drawArm, joints, PEOPLE as ARMS } from '../src/lib/hallArm';
+import { ARM_H, ARM_W, ARM_X, drawArm, joints, PEOPLE as ARMS, type Pose } from '../src/lib/hallArm';
 import { atRest, lookOf, move, newArm, waveOf } from '../src/lib/hallWave';
 
 // 播放頁的音樂廳 (/live/full/<id>/、/live/partial/<id>/): 座位照資料坐, 燈、幕、觀眾跟著播放器走, 三面螢幕排得整齊,
@@ -131,6 +132,7 @@ test('每一頁: 一句一個座位, 站著、坐著、空著都照座位表; �
     const rows = [...new Set(got.seats.map(s => s.foot))].map(y => got.seats.filter(s => s.foot === y));
     expect(rows.flat(), `${id} 由左到右、由前到後`).toEqual(got.seats);
     expect(rows.map(q => q[0].foot), id).toEqual(rows.map(q => q[0].foot).sort((a, b) => a - b));
+    expect(rows[0][0].foot, `${id} 第一排的手舉到頂, 指尖不能被舞台前緣切掉`).toBeGreaterThanOrEqual(HAND);
     for (const q of rows) {
       expect(q.length, `${id} 一排 ${q.length} 個`).toBeLessThanOrEqual(PER_ROW);
       q.slice(1).forEach((s, k) => expect(s.x - q[k].x, id).toBe(SEAT));
@@ -1026,6 +1028,102 @@ test('MV、錄音室版的前奏間奏, 還有留席: 舞台不轉背光', async
   await until(page, '留席的現場', s => s.light === 'live', lead(live));
   await run(page, 5);
   expect(await log()).toEqual([]);
+});
+
+/** 28 種人各坐三個座位、三種快慢, 揮到 cut 秒放下: 每 0.05 秒的臂彎、手腕 (x 往外, y 往下, 從脖子根算) 和身體、頭挪了幾格 */
+const lifes = (cut: number, len: number) => ARMS.flatMap((K, who) => [70, 100, 140].flatMap(tempo => [who, who + 31, who + 62].map(seat => {
+  const a = newArm(0), at: { t: number; up: boolean; S: number[]; E: number[]; W: number[]; body: number; head: number }[] = [];
+  for (let k = 1; k * .05 < len; k++) { const t = k * .05, up = t < cut; move(a, .05, up, true); if (!up && atRest(a)) break; const { q, body, head } = lookOf(a, who, seat, t * tempo / 60, tempo, t), [S, E, W] = joints(K, q); at.push({ t, up, S: [...S], E: [...E], W: [W[0] + body[0] * K.s, W[1]], body: body[0] * K.s, head: (body[0] + head[0]) * K.s }); }
+  return { what: `${who} 號第 ${seat} 個座位 ${waveOf(who, seat, tempo)} (一分鐘 ${tempo} 拍)`, kind: waveOf(who, seat, tempo), at };
+})));
+test('放下手: 手肘先掉, 手還留在頭旁邊, 大約 .4 秒才收到肩膀, 一秒多垂好; 不甩下來, 也不往外伸', () => {
+  const got: string[] = [];
+  for (const cut of [2.8, 3.1, 3.4]) for (const { what, at } of lifes(cut, 6)) {
+    const k = at.findIndex(p => !p.up), top = at[k - 1], fall = at.slice(k), end = fall.at(-1)!, when = (ok: (p: typeof top) => boolean) => fall.find(ok)!.t - top.t, half = (j: 'E' | 'W') => when(p => p[j][1] >= (top[j][1] + end[j][1]) / 2);
+    const near = (name: string, v: number, lo: number, hi: number) => { if (v < lo - 1e-6 || v > hi + 1e-6) got.push(`${what} ${name} ${v.toFixed(2)}, 要 ${lo}–${hi}`); };
+    near('幾秒到肩膀', when(p => p.W[1] >= 5), .35, .6); near('幾秒垂好', end.t - top.t, .95, 1.45);
+    near('手比手肘晚幾秒掉到一半', half('W') - half('E'), .05, .2);
+    near('比揮的時候多往外伸幾格', Math.max(...fall.map(p => p.W[0])) - Math.max(...at.filter(p => p.up && p.t > .9).map(p => p.W[0])), -99, 0);
+    near('一步最多幾格', Math.max(...fall.map((p, i) => Math.hypot(p.W[0] - (fall[i - 1] ?? top).W[0], p.W[1] - (fall[i - 1] ?? top).W[1]))), 0, 6);
+  }
+  expect(got.slice(0, 20)).toEqual([]);
+});
+test('小幅度揮的人: 看得到手肘, 前臂不是直接從肩膀長出來; 身體跟著靠過去一格, 頭晚一點', () => {
+  const flick = lifes(9, 9).filter(p => p.kind === 'flick'), got: string[] = []; expect(flick.length).toBeGreaterThan(20);
+  for (const { what, at } of flick) {
+    const on = at.filter(p => p.t > 1.2), span = (f: (p: (typeof on)[number]) => number) => Math.max(...on.map(f)) - Math.min(...on.map(f));
+    const arm = Math.min(...on.map(p => Math.hypot(p.E[0] - p.S[0], p.E[1] - p.S[1]))); if (arm < 9.5) got.push(`${what} 肩到手肘只看得到 ${arm.toFixed(1)} 格`);
+    if (span(p => p.W[0]) < 2 || span(p => p.W[0]) > 5) got.push(`${what} 手左右 ${span(p => p.W[0])} 格`);
+    if (span(p => p.body) !== 1 || span(p => p.head) !== 1) got.push(`${what} 身體動 ${span(p => p.body)} 格、頭動 ${span(p => p.head)} 格`);
+    const turns = (f: (p: (typeof on)[number]) => number) => on.flatMap((p, i) => i && f(p) !== f(on[i - 1]) ? [p.t] : []), late = turns(p => p.body).filter(t => t < 8).map(t => turns(p => p.head).find(h => h >= t)! - t); if (late.some(v => !(v >= .05 && v < .6))) got.push(`${what} 頭比身體晚 ${late.map(v => v.toFixed(2))} 秒`);
+  }
+  expect(got.slice(0, 20)).toEqual([]);
+});
+test('被燈照到的人: 黑頭髮、黑衣服、黑袖子都比後面的牆亮一點, 還是黑的', async () => {
+  const WALL = 32.5, luma = (r: number, g: number, b: number) => .2126 * r + .7152 * g + .0722 * b, mid = (a: number[]) => a.sort((a, b) => a - b)[a.length >> 1];      // 牆在頭那個高度是 #221e36
+  const { data: d, info: { width: w, height: h } } = await sharp('public/img/hall/play/crowd-hot.webp').ensureAlpha().raw().toBuffer({ resolveWithObject: true }), out = new Uint32Array(ARM_W * ARM_H), pose: Pose = [1, 115, 54, 174, 96, 6];
+  expect([w, h]).toEqual([6 * 112, PEOPLE.length * 36]);      // 三種側光, 各一張身體、一張頭; 圖是轉過來存的, 橫的是由上往下
+  const cell = (who: number, c: number, to: number) => { const a: number[] = []; for (let y = who * 36; y < who * 36 + 36; y++) for (let x = c * 112; x < c * 112 + to; x++) { const k = (y * w + x) * 4; if (d[k + 3]) a.push(luma(d[k], d[k + 1], d[k + 2])); } return mid(a); };
+  const all = PEOPLE.map((_, who) => { drawArm(who, pose, 0, ['hot'], [out]); return { who, head: cell(who, 3, 112), body: cell(who, 2, 62), arm: mid(Array.from(out).filter(v => v).map(v => luma(v & 255, v >> 8 & 255, v >> 16 & 255))) }; });
+  expect(all.filter(p => Math.min(p.head, p.body, p.arm) < WALL + 9)).toEqual([]);
+  const black = all.filter(p => p.body < 60); expect(black.length, '穿黑衣服的').toBeGreaterThanOrEqual(3); expect(Math.max(...black.map(p => p.body)), '還是黑的').toBeLessThan(55);
+});
+test('真的頁面上, 舉手和放手都看得到過程, 不是一下子換一張圖', async ({ page }) => {
+  const r = early ?? full[0], wide = page.viewportSize()!.width, all = lasting(r), { l, g } = all.filter(front(r, wide)).find(q => q.s < 5)!, far = all.find(q => Math.abs(q.l - l) > 3)!.l;
+  await open(page, r); await play(page, g.from); await until(page, '現場', s => s.light === 'live', 40);
+  await goto(page, far); await until(page, '別的句子', s => s.seat === far, 40); await run(page, 3); await rest(page, l);
+  await goto(page, l); await until(page, `唱到第 ${l + 1} 句`, s => s.seat === l, 40);
+  const up = (await watch(page, .8)).map(f => f.top); await goto(page, far); await until(page, '換人', s => s.seat !== l, 40);
+  const down = (await watch(page, 1.5)).map(f => f.top), head = PEOPLE[castOf(r.song.id, r.seats.length)[l]][3], top = Math.max(...up);      // 手低過頭以後, 變了的格子裡最高的可能是頭 (換重心), 看不出手在哪
+  expect(new Set(up.filter(v => v < top - 3)).size, `舉起來: ${up}`).toBeGreaterThanOrEqual(3);
+  expect(down.filter(v => v > head + 3).length, `手比頭高幾格: ${down}`).toBeGreaterThanOrEqual(6); expect(down.at(-1), `放到底: ${down}`).toBeLessThanOrEqual(head + 1);
+});
+test('暫停很久以後滑鼠移開: 手一樣慢慢放下來, 不是一格就不見', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '手機沒有指到');
+  const r = early ?? full[0], all = lasting(r), now = all.filter(front(r))[0], i = r.seats.findIndex((s, i) => s === 'live' && Math.abs(i - now.l) > 3 && Math.abs(i - now.l) < 20), head = PEOPLE[castOf(r.song.id, r.seats.length)[i]][3];
+  await open(page, r); await play(page, now.g.from); await until(page, '現場', s => s.light === 'live', 40); await goto(page, now.l); await until(page, '唱最久的那一句', s => s.seat === now.l, 40); await run(page, 3);
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-play]')!.click()); await run(page, 1); await rest(page, i);
+  await seats(page).nth(i).focus(); await run(page, .1); await art(page); await run(page, 9);      // 7 秒沒有新的事 (指到才抓的圖也到了) 就不畫了
+  expect(await page.evaluate(() => (window as any).__hand().top), '舉著').toBeGreaterThan(84);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur()); const down = (await watch(page, 1.5)).map(f => f.top);
+  expect(new Set(down).size, `經過幾個高度: ${down}`).toBeGreaterThanOrEqual(6); expect(down.at(-1), `放到底: ${down}`).toBeLessThanOrEqual(head + 1);
+});
+test('唱到的那個人: 身體、手臂、頭三層照順序疊好, 跟算出來的一格都不差', async ({ page }) => {
+  const r = early ?? full[0], wide = page.viewportSize()!.width, cast = castOf(r.song.id, r.seats.length), list = lasting(r).filter(front(r, wide)), pick = [1, -1].flatMap(s => list.filter(q => ARMS[cast[q.l]].s === s).slice(0, 2));
+  const { data: d, info: { width: w } } = await sharp('public/img/hall/play/crowd-hot.webp').ensureAlpha().raw().toBuffer({ resolveWithObject: true }), tempo = JSON.parse(readFileSync('data/live_beats.json', 'utf8')).songs[r.song.id]?.tempo ?? 98, arm = new Uint32Array(ARM_W * ARM_H), TALL = 62;      // TALL 椅背以上
+  await open(page, r, { still: true }); await play(page, pick[0].g.from); await until(page, '現場', s => s.light === 'live', 40);      // 減少動態: 手停在自然的位置, 是哪個姿勢算得出來
+  for (const { l } of pick) {
+    await goto(page, l); await until(page, `唱到第 ${l + 1} 句`, s => s.seat === l, 40); await run(page, .5);
+    const { x, foot, W } = await page.evaluate(l => { const b = document.querySelectorAll<HTMLElement>('.hl-seats > button')[l]; return { x: b.offsetLeft + 1, foot: b.offsetTop + b.offsetHeight, W: document.querySelector<HTMLCanvasElement>('.hl-crowd')!.width }; }, l);
+    const seen = await page.evaluate(([x, y, w, h]) => [...document.querySelector<HTMLCanvasElement>('.hl-crowd')!.getContext('2d')!.getImageData(x, y, w, h).data], [x + 12 - ARM_X, foot - 112, ARM_W, TALL]);
+    const mid = x + 12 - W / 2, side = mid < -170 ? 0 : mid > 170 ? 2 : 1, { q, body, head } = lookOf(newArm(0, 1), cast[l], l, 0, tempo, 0), want: number[][] = []; drawArm(cast[l], q, [.7, 0, -.7][side], ['hot'], [arm]);
+    const put = (to: number, c: number[]) => { if (c[3]) want[to] = c; }, layer = (part: number, dx: number, dy: number) => { for (let v = 0; v < 36; v++) for (let u = 0; u < 66; u++) { const X = v + ARM_X - 18 + dx, Y = u + dy, k = ((cast[l] * 36 + v) * w + (side * 2 + part) * 112 + u) * 4; if (Y >= 0 && Y < TALL) put(Y * ARM_W + X, [...d.subarray(k, k + 4)]); } };
+    layer(0, body[0], body[1]); arm.forEach((v, k) => { const to = k + body[0] + body[1] * ARM_W; if (to < ARM_W * TALL) put(to, [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24]); }); layer(1, body[0] + head[0], body[1] + head[1]);
+    const bad = want.flatMap((c, k) => Math.max(...[0, 1, 2].map(j => Math.abs(seen[k * 4 + j] - c[j]))) > 1 ? [`${k % ARM_W},${Math.floor(k / ARM_W)}`] : []);
+    expect(want.filter(c => c).length, `第 ${l + 1} 句的人有多大`).toBeGreaterThan(400); expect(bad.length, `第 ${l + 1} 句的人 (${cast[l]} 號) 跟算出來的不一樣的格子: ${bad.slice(0, 12).join(' ')}`).toBe(0);
+  }
+});
+/** 某個座位椅背以上的畫面 (38 × 60, 身體中線在第 19 格) 每一格多亮 */
+const lit = (page: Page, i: number) => page.evaluate(i => { const b = document.querySelectorAll<HTMLElement>('.hl-seats > button')[i], d = document.querySelector<HTMLCanvasElement>('.hl-crowd')!.getContext('2d')!.getImageData(b.offsetLeft - 6, b.offsetTop + b.offsetHeight - 112, 38, 60).data; return Array.from({ length: d.length / 4 }, (_, k) => .2126 * d[k * 4] + .7152 * d[k * 4 + 1] + .0722 * d[k * 4 + 2]); }, i);
+test('影片照著觀眾席的時候指過再移開: 手放下來的一路上都照得到影片的光, 也沒有多一隻手', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '手機沒有指到');
+  const r = most(held.filter(r => r.seats.includes('live')), others)!, g = sung(r).filter(g => !g.live).sort((a, b) => b.end - b.start - a.end + a.start)[0], cast = castOf(r.song.id, r.seats.length);
+  await open(page, r); await play(page, sung(r).find(g => g.live)!.from); await until(page, '現場', s => s.light === 'live', 40); await run(page, 2);
+  await goto(page, g.from); await until(page, '不是現場', s => s.light === 'studio' && s.line === g.from, 40); await run(page, 2);
+  // 影片的光正中間最亮: 挑第一排站著的、離中間最近的淺色衣服
+  const mid = page.viewportSize()!.width / 2, at = await seats(page).evaluateAll((a: HTMLElement[]) => a.map(b => [b.offsetLeft + 12, b.offsetTop + b.offsetHeight])), pick = (a: number[], x0: number, x1: number, y0: number) => a.filter((_, k) => k % 38 >= x0 && k % 38 < x1 && k >= y0 * 38), mean = (a: number[]) => pick(a, 11, 27, 40).reduce((s, v) => s + v, 0) / (16 * 20);
+  const near = at.map(([x, y], i) => ({ i, y, d: Math.abs(x - mid) })).filter(p => r.seats[p.i] === 'live' && p.i !== g.from && p.y === at[0][1]).sort((a, b) => a.d - b.d).slice(0, 5), all = await Promise.all(near.map(async p => ({ i: p.i, still: await lit(page, p.i) }))), { i, still } = most(all, p => mean(p.still))!, side = ARMS[cast[i]].s > 0 ? [28, 31] : [7, 10];
+  await seats(page).nth(i).focus(); await run(page, 1); const high = await lit(page, i), was = pick(still, side[0], side[1], 46), now = pick(high, side[0], side[1], 46);
+  expect(was.filter((v, k) => v - now[k] > 12).length, `手舉起來, 原本垂在旁邊的那隻手就不在了 (第 ${i + 1} 個座位, ${was.length} 格裡)`).toBeGreaterThan(was.length / 2);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur()); const seen: number[] = []; for (let k = 0; k < 30; k++) { await run(page, .05); seen.push(mean(await lit(page, i)) / mean(still)); }
+  expect(Math.min(...seen), `放下來的時候是站著的幾成亮: ${seen.map(v => v.toFixed(2))}`).toBeGreaterThan(.88); expect(Math.abs(seen.at(-1)! - 1), '放好了跟原本一樣亮').toBeLessThan(.05);
+});
+
+test('揮手的程式抓不到: 沒有人舉手, 唱到的那個人還是會亮起來', async ({ page }) => {
+  const r = early ?? full[0], all = lasting(r), { l, g } = all.filter(front(r, page.viewportSize()!.width))[0], far = all.find(q => Math.abs(q.l - l) > 3)!.l, mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+  await open(page, r, { broken: /\/_astro\/hallWave\.[^/]*\.js/ }); await play(page, g.from); await until(page, '現場', s => s.light === 'live', 40); await goto(page, far); await until(page, '別的句子', s => s.seat === far, 40); await run(page, 3);
+  const was = mean(await lit(page, l)); await goto(page, l); await until(page, `唱到第 ${l + 1} 句`, s => s.seat === l, 40); await run(page, .5);
+  expect(mean(await lit(page, l)) / was, '亮了幾倍').toBeGreaterThan(1.1);
 });
 
 test('減少動態: 幕直接打開, 換燈不漸變, 觀眾站好不晃', async ({ page }) => {
