@@ -75,9 +75,9 @@ export function mountHall(root: HTMLElement) {
   const art: Record<string, HTMLImageElement | HTMLCanvasElement> = {}, asked: Record<string, Promise<void>> = {}, settled = new Set<string>();
   /** 揮手的程式, 按了播放才抓 (開頁用不到) */
   let hand: typeof import('./hallWave') | null = null;
-  /** 抓圖 (和揮手的程式)。抓不到的也算到了: 那一層不畫, 其他照常 */
+  /** 抓圖 (和揮手的程式)。抓不到的也算到了: 那一層不畫, 其他照常。揮手的程式抓不到就沒有人舉手, 唱到的那個人改用影片的光照亮 */
   const load = (names: string[]) => Promise.all(names.map(f => asked[f] ??= (async () => {
-    const im = new Image(); try { if (f === 'wave') hand = await import('./hallWave'); else { im.src = `${ART}${f}.webp`; await im.decode(); art[f] = im; } } catch (e) {}
+    const im = new Image(); try { if (f === 'wave') hand = await import('./hallWave'); else { im.src = `${ART}${f}.webp`; await im.decode(); art[f] = im; } } catch (e) { if (f === 'wave') load(['crowd-tv']); }
     settled.add(f); drawn = around = ''; touch();
   })()));
   /** 這種燈要用到的圖 */
@@ -221,7 +221,7 @@ export function mountHall(root: HTMLElement) {
       if (tv) R.forEach((s, j) => { if (s.state !== 'none' && s.glow && near(s) && (s.wave || s.pose === 'sit' || s.pose === 'stand')) { g.globalAlpha = s.glow * tv; one(g, 'tv', s, sway[i0 + j]); } });
       for (const [j, s] of R.entries()) {                  // 正在唱的那一個: 現場是舞台的光掃過來, 不是現場的是影片的光照到
         if (s.state === 'none' || (s !== me && s !== people[point])) continue; g.globalAlpha = s === me ? 1 : .5;
-        if (s.pose === 'look' || s.pose === 'nod') man(g, 'tv', s.pose, s); else if (s.wave && near(s) && (s !== me || (b !== 'dim' && k === 1))) one(g, 'hot', s, sway[i0 + j]);
+        if (s.pose === 'look' || s.pose === 'nod' || (!hand && s.pose === 'stand')) man(g, 'tv', s.pose, s, sway[i0 + j]); else if (s.wave && near(s) && (s !== me || (b !== 'dim' && k === 1))) one(g, 'hot', s, sway[i0 + j]);
       }
       g.globalAlpha = 1; both(l => R.forEach(s => { if (near(s)) chair(g, l, s, s.state === 'none'); }));
       if (tv) for (const s of R) if (s.glow && near(s)) { g.globalAlpha = s.glow * tv; chair(g, 'tv', s, s.state === 'none'); }
@@ -265,7 +265,7 @@ export function mountHall(root: HTMLElement) {
   function gesture(s: Person, i: number, dt: number) {
     if (!hand) return; const { newArm, move, atRest, lookOf } = hand, { t } = S, sung = i === S.line, up = s.state === 'live' && S.end < 0 && risen(s) >= .56 && (sung || i === point || t - s.off < .12);      // 唱完了晚一點點才放
     if (!up && !s.wave) return; const fresh = !s.wave, w = s.wave ??= { arm: newArm(t, still.matches ? 1 : 0), beat: sung ? M.beat : .5, look: null!, key: '', art: {} };
-    if (still.matches || dt > .5) { if (!up) return void (s.wave = null); if (!fresh) w.arm = newArm(t, 1); }      // 減少動態: 直接舉著, 不揮; 分頁切走再回來也是
+    if (still.matches) { if (!up) return void (s.wave = null); if (!fresh) w.arm = newArm(t, 1); }      // 減少動態: 直接舉著, 不揮
     else if (!fresh) move(w.arm, dt, up, sung ? M.moving : t - s.aim < Math.max(1.6, 150 / M.tempo));
     if (!up && atRest(w.arm)) return void (s.wave = null);
     // 每個人自己數拍子, 唱到的往影片的拍子靠過去; 還沒開始揮的直接對上
@@ -335,12 +335,15 @@ export function mountHall(root: HTMLElement) {
 
   /* 有東西要動才畫: 燈在換、幕在落的時候每一格都畫, 其他一秒 20 次; 7 秒沒有新的事 (暫停了) 就停。分頁不在畫面上、廳捲出畫面也停, 回來再補畫 */
   let raf = 0, nap = 0, until = 0, seen = true;
-  function wake() { until = performance.now() + 7000; if (!raf && !nap && seen && !document.hidden) raf = requestAnimationFrame(frame); }
+  function wake(again = false) {
+    until = performance.now() + 7000; if (raf || nap || !seen || document.hidden) return;
+    if (!again) painted = Math.max(painted, clock() - .05); raf = requestAnimationFrame(frame);      // 停著沒畫的那段時間什麼都沒動: 從停下來的樣子接著動, 手才不會一格就放完。切走分頁、捲出去再回來 (again) 的照真的過了多久算, 一回來就在拍子上
+  }
   function frame() {
     raf = 0; render(); if (t0 < 0 || !seen || document.hidden || performance.now() > until) return;
     if (S.t - L.since < FADE || S.t - B.since < FADE || root.dataset.curtain === 'falling') raf = requestAnimationFrame(frame); else nap = window.setTimeout(() => { nap = 0; raf = requestAnimationFrame(frame); }, 40);
   }
-  new IntersectionObserver(es => { seen = es.at(-1)!.isIntersecting; if (seen) wake(); }).observe(back); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  new IntersectionObserver(es => { seen = es.at(-1)!.isIntersecting; if (seen) wake(true); }).observe(back); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(true); });
 
   /* ---------- 指到座位: 浮出那一句 ---------- */
   const tip = document.createElement('div'); tip.className = 'hl-tip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true'); box.append(tip);
