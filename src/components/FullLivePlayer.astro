@@ -11,6 +11,7 @@
  * 播放頁的音樂廳是外面的一層 (HallStage.astro), 從這幾個地方放進來: slot 跟舞台、歌詞、清單排在同一個格線裡;
  * back / front 在格線的前面、後面; note 在時間軸上面那一行的左邊。其他屬性 (class、style、data-*) 照樣放在最外層。
  * 對外的事件都在 [data-flp] 這個元素上, 段落和句子從 0 起算:
+ *   flp:clip 緊接著 flp:seg 之前: 這一段播哪一支 { v, start, rate }, 從那支影片的第 start 秒開始, 幾倍速; gap 是 null
  *   flp:seg  換到某一段 { seg, gap, live, fill, line }: gap = 沒有影片可以播 (line = 空著的那一句), live = 這一段取自現場影片
  *            (MV、錄音室版和 gap 是 false), fill = 補的前奏 / 間奏 / 尾奏
  *   flp:line 唱到第幾句 (播放中每一拍都發); -1 = 這一段還沒唱到第一句 (前奏 / 間奏, 或換段之後到開口之間那一下)。gap 和 fill 的段落不發。
@@ -895,6 +896,7 @@ const VOL_STEPS = 10;
       }
       curLine = s.gap ? s.from : lineOf(s, lyrT);          // 不等播放器回報, 馬上亮要去的那一句
       mark(n);
+      root.dispatchEvent(new CustomEvent('flp:clip', { detail: s.gap ? null : { v: s.v, start: s.start, rate: spd(s) } }));
       root.dispatchEvent(new CustomEvent('flp:seg', { detail: { seg: n, gap: !!s.gap, live: !s.gap && s.live, fill, line: s.gap ? s.from : undefined } }));
       // 前一句還在唱: 馬上再說一次是那一句, 聽事件的 (音樂廳) 不會以為換段就唱完了
       said = tail;
