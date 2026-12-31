@@ -312,6 +312,7 @@ test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空�
     await page.mouse.move(from[0] + (to[0] - from[0]) * i / 12, from[1] + (to[1] - from[1]) * i / 12);
     await page.waitForTimeout(100);
   }
+  expect(await page.locator('.uv-cal').evaluate(e => { const r = e.getBoundingClientRect(); return [1, r.height / 2, r.height - 1].map(y => document.elementFromPoint(r.left + r.width / 2, r.top + y)!.closest('.uv-cal') === e); }), '月曆從上緣到下緣都按得到').toEqual([true, true, true]);
   const saved = page.waitForEvent('download');
   await page.mouse.down();
   await page.mouse.up();
