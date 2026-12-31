@@ -34,7 +34,7 @@
 .uv-sub { position: absolute; z-index: 3; display: flex; gap: 4px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
 #universe .uv-sub > * { padding: 2px 6px; font: 12px/16px var(--uv-font); color: #9aa7cc; background: none; border: 0; border-radius: 0; cursor: pointer; text-decoration: none; text-shadow: 0 0 4px #07070f, 0 0 4px #07070f; outline: none; }
 #universe .uv-sub > :is(:hover, :focus-visible, [aria-current]) { color: #e8c94a; }
-.uv-sub:is(.on, :focus-within), #universe.sp .uv-sub { opacity: 1; pointer-events: auto; }
+.uv-sub:is(.on, :has(:focus-visible)), #universe.sp .uv-sub { opacity: 1; pointer-events: auto; }
 @media (hover: none) { .uv-sub { opacity: 1; pointer-events: auto; } }
 #universe.sp .uv-sub { gap: 0; }
 #universe.sp .uv-sub > * { padding: 15px 7px; }
@@ -55,11 +55,14 @@
 .uv-cal:focus-visible i { box-shadow: 0 2px 0 #08080f, 0 4px 0 #e8c94a; }
 @media (pointer: coarse) { #universe .uv-cal { margin: -10px 0; padding: 10px 12px; } }
 .uv-when { white-space: nowrap; }
-/* 有滑鼠的橫排: 名稱和月曆滑到圖或短的那幾個字、或鍵盤走到才出現。空著的那一段滑過去不算。用透明度藏: 報讀軟體照樣念得到, 鍵盤走得到 */
+/* 有滑鼠的橫排: 名稱和月曆滑到圖或短的那幾個字、或鍵盤走到才出現。空著的那一段滑過去不算。用透明度藏: 報讀軟體照樣念得到, 鍵盤走得到
+   用滑鼠按過 (開新分頁、右鍵) 的也有焦點, 所以認 :focus-visible, 移開才收得起來 */
 .tuck :is(.uv-comet, .uv-comet > a, .uv-star > span, .uv-name, .uv-cal) { pointer-events: none; }
-.tuck :is(.uv-sign, .uv-when), .tuck :is(.uv-comet, .uv-star):is(.on, :focus-within), .tuck :is(.uv-comet, .uv-star):is(.on, :focus-within) * { pointer-events: auto; }
+.tuck :is(.uv-sign, .uv-when), .tuck :is(.uv-comet, .uv-star):is(.on, :focus-visible, :has(:focus-visible)), .tuck :is(.uv-comet, .uv-star):is(.on, :focus-visible, :has(:focus-visible)) * { pointer-events: auto; }
 .tuck :is(.uv-name, .uv-cal) { opacity: 0; transition: opacity .15s; }
-.tuck :is(.uv-comet, .uv-star):is(.on, :focus-within) :is(.uv-name, .uv-cal) { opacity: 1; }
+.tuck :is(.uv-comet, .uv-star):is(.on, :focus-visible, :has(:focus-visible)) :is(.uv-name, .uv-cal) { opacity: 1; }
+/* 月曆在圖的右下方: 出現的時候中間墊一塊透明的 (跟圖一樣高), 慢慢斜著滑過去也不會先收掉 */
+.tuck .uv-comet.on::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 112px; }
 
 /* 沒有角落的頁 (房間): 自己的叉, 跟別頁右上角同一個位置、同一張圖 */
 #universe .uv-x { --p: 4px; position: absolute; right: 0; top: 0; z-index: 6; display: flex; align-items: center; height: 56px; padding: 0 20px; background: none; border: 0; cursor: pointer; outline: none; }

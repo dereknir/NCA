@@ -279,7 +279,7 @@ test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不�
   await expect(menu(page)).toHaveClass(/\bon\b/);
 });
 
-test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空的那一段不算, 斜著滑到月曆按得到, 移開就收', async ({ page, isMobile }) => {
+test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空的那一段不算, 慢慢斜著滑到月曆按得到, 移開就收', async ({ page, isMobile }) => {
   test.skip(isMobile, '用手指的全部寫出來');
   await openOn(page, DAY, EVENTS);
   const short = ['4 年前的今天', '下一場　3 天後'];
@@ -290,10 +290,14 @@ test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空�
   expect(await page.evaluate(() => { const [i, w] = ['.uv-star .uv-sign', '.uv-star .uv-when'].map(q => document.querySelector(q)!.getBoundingClientRect()); return Math.abs((i.left + i.right - w.left - w.right) / 2); })).toBeLessThanOrEqual(2);
   const at = await place();
   for (const [who, all] of [['.uv-comet', ['4 年前的今天', '下一場　3 天後', '下一場, 公演', '月曆']], ['.uv-star', ['4 年前的今天', '五月的公演', '下一場　3 天後']]] as const) {
-    const name = await box(`${who} .uv-name`);
-    await page.mouse.move(name.x + name.width - 5, name.y + name.height / 2);
-    await page.waitForTimeout(300);
-    expect(await shown(page), `${who} 空的那一段`).toEqual(short);
+    // 看不到的名稱和月曆: 滑過去不出現, 也按不到
+    for (const hidden of ['.uv-name', '.uv-cal']) for (const { x, y, width, height } of await page.locator(`${who} ${hidden}`).evaluateAll(els => els.map(e => e.getBoundingClientRect().toJSON()))) {
+      const spot = [x + width - 10, y + height / 2] as const;
+      await page.mouse.move(...spot);
+      await page.waitForTimeout(300);
+      expect(await shown(page), `${who} ${hidden} 看不到的時候滑過去`).toEqual(short);
+      expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)!.closest('a, button')?.textContent, spot), `${who} ${hidden} 看不到的時候按下去`).toBeUndefined();
+    }
     for (const part of ['.uv-sign', '.uv-when']) {
       await page.locator(`${who} ${part}`).hover();
       await expect.poll(() => shown(page), `${who} ${part}`).toEqual(all);
@@ -302,10 +306,12 @@ test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空�
       await expect.poll(() => shown(page), `${who} ${part} 移開`).toEqual(short);
     }
   }
-  // 尾巴在右上、月曆在右下: 中間經過空的天空
-  const tail = await box('.uv-comet .uv-sign'), cal = await box('.uv-cal');
-  await page.mouse.move(tail.x + tail.width - 12, tail.y + 12);
-  await page.mouse.move(cal.x + cal.width / 2, cal.y + cal.height / 2, { steps: 8 });
+  // 尾巴在右上、月曆在右下: 中間經過空的天空, 慢慢滑 (一秒多) 也不會先收掉
+  const tail = await box('.uv-comet .uv-sign'), cal = await box('.uv-cal'), from = [tail.x + tail.width - 12, tail.y + 12], to = [cal.x + cal.width / 2, cal.y + cal.height / 2];
+  for (let i = 0; i <= 12; i++) {
+    await page.mouse.move(from[0] + (to[0] - from[0]) * i / 12, from[1] + (to[1] - from[1]) * i / 12);
+    await page.waitForTimeout(100);
+  }
   const saved = page.waitForEvent('download');
   await page.mouse.down();
   await page.mouse.up();
@@ -319,20 +325,46 @@ test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空�
   await expect.poll(() => shown(page)).toEqual(short);
 });
 
+test('電腦: 按過右鍵 (或開新分頁) 再移開, 演出名稱和星球底下的頁一樣收起來', async ({ page, isMobile }) => {
+  test.skip(isMobile, '用手指的全部寫出來');
+  await openOn(page, DAY, EVENTS);
+  const lists = () => page.locator('.uv-sub').evaluateAll(els => els.filter(e => getComputedStyle(e).opacity !== '0').map(e => e.textContent)), away = () => page.mouse.move(720, 880);
+  for (const who of ['.uv-comet', '.uv-star']) {
+    await page.locator(`${who} .uv-sign`).click({ button: 'right' });
+    await expect.poll(() => shown(page), who).toHaveLength(who === '.uv-comet' ? 4 : 3);
+    await away();
+    await expect.poll(() => shown(page), `${who} 移開`).toEqual(['4 年前的今天', '下一場　3 天後']);
+  }
+  await page.locator('.uv-at:has(+ .uv-sub) .uv-hit').first().hover();
+  await page.locator('.uv-sub.on > a').first().click({ button: 'right' });
+  expect(await lists()).toHaveLength(1);
+  await away();
+  await expect.poll(lists).toEqual([]);
+});
+
+test('電腦: 高對比模式 (系統換掉所有顏色) 下演出名稱和月曆一直都在, 不會留一條空白的底', async ({ page, isMobile }) => {
+  test.skip(isMobile, '用手指的全部寫出來');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await openOn(page, DAY, EVENTS);
+  await expect.poll(() => shown(page)).toEqual(['4 年前的今天', '五月的公演', '3 天後', '下一場, 公演', '月曆']);
+});
+
 test('電腦: 鍵盤走到也出現名稱, 走得到月曆; 報讀的名稱一直是完整的', async ({ page, isMobile }) => {
   test.skip(isMobile, '用手指的全部寫出來');
   await openOn(page, DAY, EVENTS);
   const next = page.locator('.uv-comet > a'), ago = page.locator('.uv-star');
   await expect(next).toHaveAccessibleName('下一場 3 天後 下一場, 公演');
   await expect(ago).toHaveAccessibleName('4 年前的今天 五月的公演');
-  await next.focus();
+  // 真的按鍵盤: 用程式指定的焦點, 瀏覽器不當成鍵盤走到的
+  const tabTo = async (to: typeof next) => { for (let i = 0; i < 40 && !await to.evaluate(e => e === document.activeElement); i++) await page.keyboard.press('Tab'); await expect(to).toBeFocused(); };
+  await tabTo(next);
   await expect.poll(() => shown(page)).toEqual(['4 年前的今天', '下一場　3 天後', '下一場, 公演', '月曆']);
   await page.keyboard.press('Tab');
   await expect(page.locator('.uv-cal')).toBeFocused();
   expect(await shown(page)).toContain('月曆');
   await page.keyboard.press('Shift+Tab');
   await expect(next).toBeFocused();
-  await ago.focus();
+  await tabTo(ago);
   await expect.poll(() => shown(page)).toEqual(['4 年前的今天', '五月的公演', '下一場　3 天後']);
 });
 

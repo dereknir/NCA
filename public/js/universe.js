@@ -154,7 +154,6 @@
       const a = make('a'), cal = make('button', 'uv-cal'); a.href = '/live/'; a.append(make('i', 'uv-sign'), line(when, next.n));
       a.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/'), '/live/'));
       cal.type = 'button'; cal.setAttribute('aria-label', '加入行事曆'); cal.append(make('i')); cal.addEventListener('click', () => calendar(next));
-      cal.addEventListener('mousedown', e => e.preventDefault());   // 用滑鼠點的不留焦點, 移開以後名稱才收得起來
       comet.append(a, cal); map.append(comet);
     }
     if (then) {
@@ -185,8 +184,8 @@
     U.classList.remove('tall'); W = U.clientWidth; V = U.clientHeight;
     // 矮的畫面 (手機橫放) 照橫的排、東西小一半; 窄的畫面改成直的一排, 太陽在最上面
     const low = V < 560; sp = W < (low ? 600 : 820); C = sp || low ? 2 : 4;
-    // 有滑鼠的橫排: 演出名稱平常收著, 畫面才不會太多字。直的一排、用手指的照樣全部寫出來
-    tuck = !sp && matchMedia('(hover: hover)').matches;
+    // 有滑鼠的橫排: 演出名稱平常收著, 畫面才不會太多字。直的一排、用手指的、高對比的照樣全部寫出來
+    tuck = !sp && matchMedia('(hover: hover) and (forced-colors: none)').matches;
     U.classList.toggle('sp', sp); U.classList.toggle('low', low); U.classList.toggle('tuck', tuck);
     // 直的一排放不下 (放很大的視窗): 名字會疊在一起, 改成固定的高度, 整張可以往下捲
     const top = 168, rows = v => (v - top - 24) / 11.4;
