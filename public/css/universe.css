@@ -54,6 +54,12 @@
 .uv-cal:is(:hover, :focus-visible) i { filter: brightness(1.3); }
 .uv-cal:focus-visible i { box-shadow: 0 2px 0 #08080f, 0 4px 0 #e8c94a; }
 @media (pointer: coarse) { #universe .uv-cal { margin: -10px 0; padding: 10px 12px; } }
+.uv-when { white-space: nowrap; }
+/* 有滑鼠的橫排: 名稱和月曆滑到圖或短的那幾個字、或鍵盤走到才出現。空著的那一段滑過去不算。用透明度藏: 報讀軟體照樣念得到, 鍵盤走得到 */
+.tuck :is(.uv-comet, .uv-comet > a, .uv-star > span, .uv-name, .uv-cal) { pointer-events: none; }
+.tuck :is(.uv-sign, .uv-when), .tuck :is(.uv-comet, .uv-star):is(.on, :focus-within), .tuck :is(.uv-comet, .uv-star):is(.on, :focus-within) * { pointer-events: auto; }
+.tuck :is(.uv-name, .uv-cal) { opacity: 0; transition: opacity .15s; }
+.tuck :is(.uv-comet, .uv-star):is(.on, :focus-within) :is(.uv-name, .uv-cal) { opacity: 1; }
 
 /* 沒有角落的頁 (房間): 自己的叉, 跟別頁右上角同一個位置、同一張圖 */
 #universe .uv-x { --p: 4px; position: absolute; right: 0; top: 0; z-index: 6; display: flex; align-items: center; height: 56px; padding: 0 20px; background: none; border: 0; cursor: pointer; outline: none; }

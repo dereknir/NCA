@@ -260,18 +260,91 @@ async function openOn(page: Page, day: string, events: unknown, path = '/extras/
   await uni(page).click();
   await opened(page);
 }
+// 電腦的寬畫面: 演出名稱和月曆平常收著, 前面多「下一場」三個字
+const lead = (isMobile: boolean) => isMobile ? '' : '下一場　';
+/** 兩行裡看得到的東西 */
+const shown = (page: Page) => page.locator('.uv-when, .uv-name, .uv-cal').evaluateAll(els => els.filter(e => getComputedStyle(e).opacity !== '0').map(e => e.textContent!.trim() || '月曆'));
 
-test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不關', async ({ page }) => {
+test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不關', async ({ page, isMobile }) => {
   await openOn(page, DAY, EVENTS);
-  await expect(page.locator('.uv-comet > a')).toHaveText('3 天後　下一場, 公演');
+  await expect(page.locator('.uv-comet > a')).toHaveText(`${lead(isMobile)}3 天後　下一場, 公演`);
   await expect(page.locator('.uv-star')).toHaveText('4 年前的今天　五月的公演');
   await expect(page.locator('.uv-star')).toHaveAttribute('href', `/live/timeline/?q=${encodeURIComponent('五月的公演')}#y2024`);
   const cal = page.getByRole('button', { name: '加入行事曆' });
+  if (!isMobile) await page.locator('.uv-comet .uv-sign').hover();
   const [file] = await Promise.all([page.waitForEvent('download'), cal.click()]);
   expect(file.suggestedFilename()).toBe('nishina-20280504.ics');
   expect(readFileSync((await file.path())!, 'utf8').split('\r\n')).toEqual(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nishina-fan//timeline//JA',
     'BEGIN:VEVENT', 'UID:20280504-1@nishina-fan', 'DTSTAMP:20280501T030000Z', 'DTSTART;VALUE=DATE:20280504', 'SUMMARY:下一場  公演', 'LOCATION:乙館（東京）', 'URL:https://nishina247.jp/news/1/', 'END:VEVENT', 'END:VCALENDAR']);
   await expect(menu(page)).toHaveClass(/\bon\b/);
+});
+
+test('電腦: 演出名稱和月曆滑過去才出現, 什麼都不移動; 空的那一段不算, 斜著滑到月曆按得到, 移開就收', async ({ page, isMobile }) => {
+  test.skip(isMobile, '用手指的全部寫出來');
+  await openOn(page, DAY, EVENTS);
+  const short = ['4 年前的今天', '下一場　3 天後'];
+  const place = () => page.locator('.uv-sign, .uv-when, .uv-ship').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top].map(Math.round); }));
+  const box = async (q: string) => (await page.locator(q).boundingBox())!, away = () => page.mouse.move(720, 880);
+  await expect.poll(() => shown(page)).toEqual(short);
+  // 亮星在看得到的那幾個字的正上方, 不是整行的中間
+  expect(await page.evaluate(() => { const [i, w] = ['.uv-star .uv-sign', '.uv-star .uv-when'].map(q => document.querySelector(q)!.getBoundingClientRect()); return Math.abs((i.left + i.right - w.left - w.right) / 2); })).toBeLessThanOrEqual(2);
+  const at = await place();
+  for (const [who, all] of [['.uv-comet', ['4 年前的今天', '下一場　3 天後', '下一場, 公演', '月曆']], ['.uv-star', ['4 年前的今天', '五月的公演', '下一場　3 天後']]] as const) {
+    const name = await box(`${who} .uv-name`);
+    await page.mouse.move(name.x + name.width - 5, name.y + name.height / 2);
+    await page.waitForTimeout(300);
+    expect(await shown(page), `${who} 空的那一段`).toEqual(short);
+    for (const part of ['.uv-sign', '.uv-when']) {
+      await page.locator(`${who} ${part}`).hover();
+      await expect.poll(() => shown(page), `${who} ${part}`).toEqual(all);
+      expect(await place(), `${who} ${part}`).toEqual(at);
+      await away();
+      await expect.poll(() => shown(page), `${who} ${part} 移開`).toEqual(short);
+    }
+  }
+  // 尾巴在右上、月曆在右下: 中間經過空的天空
+  const tail = await box('.uv-comet .uv-sign'), cal = await box('.uv-cal');
+  await page.mouse.move(tail.x + tail.width - 12, tail.y + 12);
+  await page.mouse.move(cal.x + cal.width / 2, cal.y + cal.height / 2, { steps: 8 });
+  const saved = page.waitForEvent('download');
+  await page.mouse.down();
+  await page.mouse.up();
+  await saved;
+  await away();
+  await expect.poll(() => shown(page), '按過月曆再移開').toEqual(short);
+  // 視窗拉窄變成直的一排: 地方夠, 全部寫出來; 拉回來又收著
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect.poll(() => shown(page)).toEqual(['4 年前的今天', '五月的公演', '3 天後', '下一場, 公演', '月曆']);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(() => shown(page)).toEqual(short);
+});
+
+test('電腦: 鍵盤走到也出現名稱, 走得到月曆; 報讀的名稱一直是完整的', async ({ page, isMobile }) => {
+  test.skip(isMobile, '用手指的全部寫出來');
+  await openOn(page, DAY, EVENTS);
+  const next = page.locator('.uv-comet > a'), ago = page.locator('.uv-star');
+  await expect(next).toHaveAccessibleName('下一場 3 天後 下一場, 公演');
+  await expect(ago).toHaveAccessibleName('4 年前的今天 五月的公演');
+  await next.focus();
+  await expect.poll(() => shown(page)).toEqual(['4 年前的今天', '下一場　3 天後', '下一場, 公演', '月曆']);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.uv-cal')).toBeFocused();
+  expect(await shown(page)).toContain('月曆');
+  await page.keyboard.press('Shift+Tab');
+  await expect(next).toBeFocused();
+  await ago.focus();
+  await expect.poll(() => shown(page)).toEqual(['4 年前的今天', '五月的公演', '下一場　3 天後']);
+});
+
+test('用手指的: 橫放的平板和手機, 演出名稱和月曆一直都在', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '電腦滑過去才出現');
+  await openOn(page, DAY, EVENTS);
+  for (const [width, height] of [[1024, 768], [1180, 820], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect(menu(page)).toHaveJSProperty('clientWidth', width);
+    await expect(page.locator('.uv-comet > a')).toHaveText('3 天後　下一場, 公演');
+    expect(await shown(page), `${width}×${height}`).toEqual(['4 年前的今天', '五月的公演', '3 天後', '下一場, 公演', '月曆']);
+  }
 });
 
 test('手機: 下一場離第一站遠一點, 比離自己上面那行遠; 兩行都不碰角落, 名稱折成兩行也一樣', async ({ page, isMobile }) => {
@@ -356,11 +429,11 @@ test('彗星的尾巴一直往外流、亮星偶爾閃一下: 一次換一整格
   expect((await state()).map(({ x, name }) => [x, name])).toEqual([[0, 'none'], [0, 'none']]);
 });
 
-test('下一場就在今天; 沒有下一場、沒有同月同日、演出資料抓不到都不會壞', async ({ page }) => {
+test('下一場就在今天; 沒有下一場、沒有同月同日、演出資料抓不到都不會壞', async ({ page, isMobile }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => { if (!/ViewTransition/.test(e.message)) errors.push(e.message); });
   await openOn(page, '2028-05-04', EVENTS);
-  await expect(page.locator('.uv-comet > a')).toHaveText('今天　下一場, 公演');
+  await expect(page.locator('.uv-comet > a')).toHaveText(`${lead(isMobile)}今天　下一場, 公演`);
   await expect(page.locator('.uv-star')).toHaveCount(0);
   await page.unroute('**/live/events.json');
   for (const events of [EVENTS.filter((e) => e.d < '2028'), null]) {
@@ -375,9 +448,9 @@ test('下一場就在今天; 沒有下一場、沒有同月同日、演出資料
 
 test.describe('人在別的時區', () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
-  test('「今天」照日本的日期, 不照訪客的時區', async ({ page }) => {
+  test('「今天」照日本的日期, 不照訪客的時區', async ({ page, isMobile }) => {
     await openOn(page, DAY, EVENTS);   // 日本的中午, 洛杉磯還是前一天晚上
-    await expect(page.locator('.uv-comet > a')).toHaveText('3 天後　下一場, 公演');
+    await expect(page.locator('.uv-comet > a')).toHaveText(`${lead(isMobile)}3 天後　下一場, 公演`);
     await expect(page.locator('.uv-star')).toHaveText('4 年前的今天　五月的公演');
   });
 });

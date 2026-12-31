@@ -22,7 +22,7 @@
   const FLY = 560;   // 拉近那一段 (和 universe.css 的 .go 一樣長)
 
   let U, map, orbits, sun, ship, comet, star;
-  let C = 4, sp = false, W = 0, V = 0;              // 一格幾 px、直的一排 (手機)、畫面大小
+  let C = 4, sp = false, tuck = false, W = 0, V = 0;   // 一格幾 px、直的一排 (手機)、演出名稱收著、畫面大小
   let center = [0, 0], shipAt = [0, 0];
   const pos = new Map();                             // 每一站的中心
   let state = 'shut', cur = null, hot = null, from = null, shut = [], timer = 0, signed = false, settled = false, label = '';
@@ -121,7 +121,7 @@
   }
   // 滑到星球就出來; 離開以後等一下才收, 斜著滑過去也點得到
   let subTimer;
-  const showSub = b => { clearTimeout(subTimer); STATIONS.forEach(o => o.box?.classList.toggle('on', o === b)); };
+  const showSub = b => { clearTimeout(subTimer); STATIONS.forEach(o => o.box?.classList.toggle('on', o === b)); for (const e of [comet, star]) e?.classList.toggle('on', e === b); };
   const hideSub = () => { clearTimeout(subTimer); subTimer = setTimeout(() => showSub(null), 420); };
   const travel = (e, b, href) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(b, href); };
 
@@ -143,19 +143,22 @@
     if (!next && !then) return;
     const when = next && (days(next.d) ? `${days(next.d)} 天後` : '今天'), ago = then && `${now.slice(0, 4) - then.d.slice(0, 4)} 年前的今天`;
     // 圖和名稱的字型小檔這時候才抓: 等到了再放上去, 不會先空著、先閃一下別的字
-    const text = [when, next?.n, ago, then?.n].join('');
+    const text = ['下一場', when, next?.n, ago, then?.n].join('');
     await Promise.race([Promise.allSettled([picture(`${IMG}signs.webp`), ...['UV-ZH', 'UV-JA'].map(f => document.fonts.load(`12px ${f}`, text))]), new Promise(r => setTimeout(r, 3000))]);
     if (mine !== U) return;
-    const line = (a, b) => { const s = make('span'), n = make('span', '', b); n.lang = 'ja'; s.append(`${a}　`, n); return s; };
+    const line = (a, b) => { const s = make('span'), n = make('span', 'uv-name', `　${b}`); n.lang = 'ja'; s.append(make('span', 'uv-when', a), n); return s; };
+    // 名稱收著的時候 (.tuck) 滑過去才出現, 跟星球底下的頁同一套: 斜著滑到月曆也點得到
+    const reveal = e => { e.addEventListener('mouseenter', () => showSub(e)); e.addEventListener('mouseleave', hideSub); };
     if (next) {
-      comet = make('div', 'uv-comet');
+      comet = make('div', 'uv-comet'); comet.dataset.when = when; reveal(comet);
       const a = make('a'), cal = make('button', 'uv-cal'); a.href = '/live/'; a.append(make('i', 'uv-sign'), line(when, next.n));
       a.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/'), '/live/'));
       cal.type = 'button'; cal.setAttribute('aria-label', '加入行事曆'); cal.append(make('i')); cal.addEventListener('click', () => calendar(next));
+      cal.addEventListener('mousedown', e => e.preventDefault());   // 用滑鼠點的不留焦點, 移開以後名稱才收得起來
       comet.append(a, cal); map.append(comet);
     }
     if (then) {
-      star = make('a', 'uv-star'); star.href = `/live/timeline/?q=${encodeURIComponent(then.n)}#y${then.d.slice(0, 4)}`;
+      star = make('a', 'uv-star'); reveal(star); star.href = `/live/timeline/?q=${encodeURIComponent(then.n)}#y${then.d.slice(0, 4)}`;
       star.append(make('i', 'uv-sign'), line(ago, then.n));
       star.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/timeline/'), star.getAttribute('href')));
       sun.before(star);
@@ -182,7 +185,9 @@
     U.classList.remove('tall'); W = U.clientWidth; V = U.clientHeight;
     // 矮的畫面 (手機橫放) 照橫的排、東西小一半; 窄的畫面改成直的一排, 太陽在最上面
     const low = V < 560; sp = W < (low ? 600 : 820); C = sp || low ? 2 : 4;
-    U.classList.toggle('sp', sp); U.classList.toggle('low', low);
+    // 有滑鼠的橫排: 演出名稱平常收著, 畫面才不會太多字。直的一排、用手指的照樣全部寫出來
+    tuck = !sp && matchMedia('(hover: hover)').matches;
+    U.classList.toggle('sp', sp); U.classList.toggle('low', low); U.classList.toggle('tuck', tuck);
     // 直的一排放不下 (放很大的視窗): 名字會疊在一起, 改成固定的高度, 整張可以往下捲
     const top = 168, rows = v => (v - top - 24) / 11.4;
     if (sp && rows(V) < 18) { U.classList.add('tall'); W = U.clientWidth; V = Math.ceil(top + 24 * 11.4 + 24); }
@@ -263,11 +268,13 @@
   const aim = ([x, y]) => { map.style.setProperty('--ox', `${x}px`); map.style.setProperty('--oy', `${y}px`); };   // 放大縮小的中心
 
   // 橫的: 圖在字的上面, 跟星球一樣。直的一排: 圖在字的左邊, 亮星那行疊在彗星上面, 兩行的字對齊
+  // 名稱收著的時候也照整行的長度排: 出現的時候什麼都不用移, 也不會碰到別的東西
   function placeSigns() {
     const slim = W < 600, mid = Math.round(W * .5 - 60);
     // 直的一排: 一行放得下就靠中間, 放不下往左讓出位置 (最左到 edge: 圖不出畫面, 平板上也不碰年表)
     const lean = (el, edge) => { const put = x => box(el, { left: `${x}px`, maxWidth: `${W - x - 8}px` }); put(edge); put(Math.min(mid, Math.max(edge, W - 8 - el.offsetWidth))); };
     if (comet) {
+      comet.querySelector('.uv-when').textContent = `${tuck ? '下一場　' : ''}${comet.dataset.when}`;
       const pic = comet.querySelector('.uv-sign'), [, , hx, hy] = strip(pic, 'comet', sp), r = (sp ? 3.5 : 4.5) * C;
       if (sp) {
         lean(comet, slim ? Math.ceil(hx + r) + 14 : 236);
@@ -293,7 +300,8 @@
     const meets = (l, u, r, d) => starBoxes().some(b => b[0] < r && b[2] > l && b[1] < d && b[3] > u);
     const put = (left, wide) => {
       let bottom = Math.round(center[1]) - 43 * C;
-      const lay = () => { const top = bottom - text.offsetHeight; text.style.top = `${top}px`; box(pic, { left: px(left + text.offsetWidth / 2 - w / 2), top: `${top - 2 - h}px` }); };
+      const words = tuck ? text.firstChild : text;   // 圖在看得到的那幾個字的正上方
+      const lay = () => { const top = bottom - text.offsetHeight; text.style.top = `${top}px`; box(pic, { left: px(left + words.offsetWidth / 2 - w / 2), top: `${top - 2 - h}px` }); };
       box(text, { left: `${left}px`, maxWidth: `${wide}px` }); lay();
       // 碰到星球或名字就移到它們上面
       for (let hit; (hit = taken().filter(([x, y, tw, th]) => meets(x - tw - 4, y - th - 2, x + tw + 4, y + th + 2))).length;) { bottom = Math.min(...hit.map(([, y, , th]) => y - th)) - 6; lay(); }

@@ -25,7 +25,7 @@ for (const day of ['2026-12-25', '2026-12-28', '2026-12-31', '2027-02-21', '2027
     expect(`${y}-${m}-${d}`).toBe(next.d);
     await page.locator('.sh-corner-uni').click();
     const days = Math.round((Date.parse(next.d) - Date.parse(day)) / 864e5);
-    await expect(page.locator('.uv-comet > a')).toHaveText(`${days ? `${days} 天後` : '今天'}　${next.n}`);
+    await expect(page.locator('.uv-comet > a')).toHaveText(`下一場　${days ? `${days} 天後` : '今天'}　${next.n}`);
   });
 }
 
@@ -70,6 +70,7 @@ test('還沒定哪一天的場次加入行事曆: 放在第一天, 名稱帶著�
     expect(await summary(() => page.locator('#next .ics').click())).toContain(mark);
     expect(await summary(() => page.locator(`#tl .item:has(a[href="${(e as { u?: string }).u}"]) .ics`).click())).toContain(mark);
     await page.locator('.sh-corner-uni').click();
+    await page.locator('.uv-comet .uv-sign').hover();   // 滑到彗星, 月曆才出現
     expect(await summary(() => page.locator('.uv-cal').click())).toBe(mark);
     await page.goto('/live/footprint/');
     expect(await summary(() => page.locator(`#sideList .icsb[data-u="${(e as { u?: string }).u}"]`).click())).toBe(mark);
@@ -93,6 +94,7 @@ test('同一場不管從哪裡加入行事曆都是同一個 UID (再加一次�
     expect(uid).toMatch(/^[!-~]+@nishina-fan$/);
     expect(await add(() => page.locator(`#tl .ics[data-k="${next.d}"]`).first().click(), day), '年表的清單').toBe(uid);
     await page.locator('.sh-corner-uni').click();
+    await page.locator('.uv-comet .uv-sign').hover();
     expect(await add(() => page.locator('.uv-cal').click(), day), '宇宙選單').toBe(uid);
     await page.goto('/live/footprint/');
     expect(await add(() => page.locator(`#sideList .icsb[data-k="${next.d}"]`).click(), day), '出演足跡').toBe(uid);
