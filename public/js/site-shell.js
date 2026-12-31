@@ -348,7 +348,7 @@
       // 指令列、手機、說明開著的時候, 按鈕底下的不是這一頁的內容, 先不看
       const busy = () => top() >= 8 || box.classList.contains('open') || document.querySelector(':modal');
       // 內容還沒停好 (從房間帶東西過來的路上還沒出現、淡入的時候往上移), 或宇宙選單還蓋在上面: 等停好、收掉再看
-      const menu = () => { const m = document.getElementById('universe'); return m && getComputedStyle(m).visibility !== 'hidden'; };
+      const menu = () => { const m = document.getElementById('universe'); return document.documentElement.classList.contains('universe-on') || m && getComputedStyle(m).visibility !== 'hidden'; };   // 船剛起飛的時候選單還沒出來, 底下的頁已經按不到了
       const moving = () => document.documentElement.classList.contains('gd-carry') || menu() || [...document.querySelectorAll('.fade-in')].some(e => e.getAnimations?.().some(a => a.playState === 'running'));
       let later;
       const rest = () => {

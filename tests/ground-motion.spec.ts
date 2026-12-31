@@ -788,6 +788,14 @@ test('手機的 N247i 鈕: 宇宙選單開著的時候轉手機, 關掉以後照
     await expect(page.locator('#universe')).toBeHidden();
     await page.waitForTimeout(300);   // 收掉以後才重新看一次
     expect(await away(), path).toBe(hidden);
+    // 船剛起飛、選單還沒出來的那一下, 頁面已經按不到了: 這時候重新看會以為底下是空的
+    await page.evaluate(() => document.addEventListener('universe:open', () => requestAnimationFrame(() => dispatchEvent(new Event('resize'))), { once: true }));
+    await openMenu(page);
+    expect(await away(), `${path} 選單開著`).toBe(hidden);
+    await uni(page).click();
+    await expect(page.locator('#universe')).toBeHidden();
+    await page.waitForTimeout(300);
+    expect(await away(), `${path} 只開關一次`).toBe(hidden);
   }
 });
 
