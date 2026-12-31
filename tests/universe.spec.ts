@@ -125,6 +125,23 @@ for (const it of items) test(`選「${it.name}」和底下的頁: 都到得了, 
   }
 });
 
+test('按住 Ctrl 或 ⌘ 點: 在新的分頁打開, 這一頁和選單都不動', async ({ page, context }) => {
+  const tab = async (q: string) => (await Promise.all([context.waitForEvent('page'), page.locator(q).click({ modifiers: ['ControlOrMeta'] })]))[0];
+  await page.goto('/extras/');
+  const all = await tab('.sh-corner-uni');
+  await expect(all).toHaveURL(/\/$/);   // /galaxy/ 轉到首頁, 打開選單
+  await expect(menu(all)).toHaveClass(/\bon\b/);
+  await all.close();
+  await expect(page.locator('html')).not.toHaveClass(/universe-on/);
+  await uni(page).click();
+  await opened(page);
+  const mars = await tab('.uv-at[data-id=mars] .uv-hit');
+  await expect(mars).toHaveURL(/\/live\/?$/);
+  await mars.close();
+  await expect(page).toHaveURL(/\/extras\/$/);
+  await expect(menu(page)).toHaveClass(/\bon\b/);
+});
+
 test('就在這一頁: 選自己的星球是關掉選單', async ({ page }) => {
   await page.goto('/live/');
   await uni(page).click();
@@ -344,6 +361,15 @@ test('下一場就在今天; 沒有下一場、沒有同月同日、演出資料
   expect(errors).toEqual([]);
 });
 
+test.describe('人在別的時區', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+  test('「今天」照日本的日期, 不照訪客的時區', async ({ page }) => {
+    await openOn(page, DAY, EVENTS);   // 日本的中午, 洛杉磯還是前一天晚上
+    await expect(page.locator('.uv-comet > a')).toHaveText('3 天後　下一場, 公演');
+    await expect(page.locator('.uv-flare')).toHaveText('4 年前的今天　五月的公演');
+  });
+});
+
 test('年表用登記的演出名稱也搜得到: 每一個「N 年前的今天」連過去都有那一筆', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '跟寬度無關, 桌機跑一次');
   const pool = JSON.parse(readFileSync('public/live/events.json', 'utf8')) as { n: string; t?: string; d: string }[];
@@ -388,6 +414,18 @@ test('停好以後行星才開始自轉 (第一格跟靜的圖一樣大), 關掉
   await uni(page).click();
   await closed(page);
   expect(await state()).toEqual(['paused']);
+});
+
+test('開了節省數據: 不自轉, 不抓那些圖', async ({ page }) => {
+  const spins: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/spin-')) spins.push(r.url()); });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+  await page.goto('/extras/');
+  await uni(page).click();
+  await opened(page);
+  await page.waitForTimeout(1200);
+  await expect(menu(page).locator('[data-turning]')).toHaveCount(0);
+  expect(spins).toEqual([]);
 });
 
 test('減少動態: 不自轉、不抓那些圖、一按就換頁', async ({ page }) => {
@@ -523,6 +561,20 @@ test('沒有 JS: 右上角連到 /galaxy/, 那裡列出每一頁', async ({ brow
 });
 
 /* ---------- 排版 ---------- */
+test('選單開著的時候改視窗大小: 每一站的位置跟在那個大小重新打開一樣', async ({ page }) => {
+  const at = () => menu(page).locator('.uv-at').evaluateAll((els) => els.map((e) => { const r = e.querySelector('.uv-hit')!.getBoundingClientRect(); return [(e as HTMLElement).dataset.id, Math.round(r.left), Math.round(r.top)]; }));
+  const open = async () => { await page.goto('/live/'); await uni(page).click(); await opened(page); };
+  const [small, large] = [{ width: 390, height: 844 }, { width: 1280, height: 720 }];
+  await page.setViewportSize(large);
+  await open();
+  const fresh = await at();
+  await page.setViewportSize(small);
+  await open();
+  expect(await at()).not.toEqual(fresh);
+  await page.setViewportSize(large);
+  await expect.poll(at).toEqual(fresh);
+});
+
 test('軌道的畫布不自成一層: 不然疊在上面的船, 在 WebKit 放大的時候會糊', async ({ page }) => {
   await page.goto('/extras/');
   await uni(page).click();

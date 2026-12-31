@@ -212,8 +212,10 @@ test('budget 宇宙選單: 平常不載, 第一次打開 ≤ 85 KB, 圖全部 �
   await cdp.send('Network.enable');
   cdp.on('Network.responseReceived', (e) => { urls.set(e.requestId, new URL(e.response.url).pathname); });
   cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
-  await page.goto('/extras/', { waitUntil: 'networkidle' });
-  expect([...urls.values()].filter((u) => /\/(js|css|img)\/universe|events\.json/.test(u))).toEqual([]);
+  for (const path of ['/no-such-page/', '/extras/']) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    expect([...urls.values()].filter((u) => /\/(js|css|img)\/universe|events\.json/.test(u)), path).toEqual([]);
+  }
   bytes = 0;
   await page.locator('.sh-corner-uni').click();
   await expect(page.locator('#universe [data-turning]')).toHaveCount(9);
