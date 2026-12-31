@@ -12,6 +12,7 @@ check_data.py — 主要資料檔的結構檢查 (不加任何依賴, CI 經由 
   src/data/setlists.json        meta 的巡演數 / 曲數對得上、曲序連續、對到的歌 id 存在 (date 只檢查是字串)
   src/data/full_live.json       歌 id 存在、有歌詞行
   src/data/partial_live.json    歌 id 存在、at (每句在錄音室版第幾秒開始唱) 一句一個
+  data/live_beats.json          歌 id 存在、影片 id 合法、速度合理
   src/data/shorts_by_song.json  歌 id 存在、videoId 合法
   annotation/shorts_anchors.json  status 合法、songId 存在 (或 __ 開頭的花絮分類)、
                                   時間點 ≥0 且指到存在的歌詞行
@@ -135,6 +136,19 @@ def check_partial_live(r: Report, lines: dict[str, int]):
         r.check(isinstance(at, list) and len(at) == lines[sid], f'{f}: {sid} 的 at 有 {len(at) if isinstance(at, list) else 0} 個, 歌詞有 {lines[sid]} 句')
 
 
+def check_live_beats(r: Report, lines: dict[str, int]):
+    """觀眾席揮手照這份: 速度差很多的話手會揮得很怪但不會壞掉, 所以在這裡擋"""
+    f = 'data/live_beats.json'
+    for sid, x in load(f).get('songs', {}).items():
+        r.check(sid in lines, f'{f}: full_live.json 沒有這首歌: {sid}')
+        tempo, at = x.get('tempo'), x.get('at')
+        if not r.check(isinstance(tempo, (int, float)) and 40 <= tempo <= 240 and isinstance(at, dict), f'{f}: {sid} 的 tempo 或 at 不合法'):
+            continue
+        for v, b in at.items():
+            ok = isinstance(b, list) and len(b) == 2 and all(isinstance(n, (int, float)) for n in b) and abs(b[0] / tempo - 1) < .2 and b[1] >= 0
+            r.check(bool(YT_ID.match(v)) and ok, f'{f}: {sid} 的 {v} 不合法: {b!r}')
+
+
 def check_shorts_by_song(r: Report, songs: dict[str, int]):
     f = 'src/data/shorts_by_song.json'
     d = load(f)
@@ -211,6 +225,7 @@ def main() -> int:
     check_setlists(r, songs)
     lines = check_full_live(r, songs)
     check_partial_live(r, lines)
+    check_live_beats(r, lines)
     check_shorts_by_song(r, songs)
     check_anchors(r, songs)
     themes = check_song_tags(r)
