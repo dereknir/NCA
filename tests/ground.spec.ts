@@ -412,6 +412,15 @@ test('太空站後面的地球: 圖跟寫的一樣大, 弧線在圖裡面收完,
   expect(lit, '第一列有顏色的格').toBe(0);
 });
 
+// 每次都要問伺服器的話, Safari 換頁的時候不等它就先畫, 地面會暗一下。只有線上的主機照這份設定, 本機預覽沒有
+test('地面的圖在瀏覽器留 10 分鐘; 跟著部署換的頁面、CSS、JS 不留', async ({ isMobile }) => {
+  test.skip(isMobile, '不開頁面, 跑一次就好');
+  const { headers } = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+  const kept = (path: string) => headers.filter(h => new RegExp(`^${h.source}$`).test(path)).flatMap(h => h.headers).filter(h => h.key === 'Cache-Control').map(h => h.value);
+  for (const f of ['ship.webp', 'mars/ground.webp', 'things/note-idle.webp']) expect(kept(`/img/ground/${f}`), f).toEqual(['public, max-age=600']);
+  for (const f of ['/', '/live/', '/css/site-shell.css', '/js/ground.js', '/sw.js']) expect(kept(f), f).toEqual([]);
+});
+
 test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', async ({ isMobile }) => {
   test.skip(isMobile, '不開頁面, 跑一次就好');
   const files = (readdirSync('public/img/ground', { recursive: true }) as string[]).filter(f => f.endsWith('.webp')).map(f => f.replaceAll('\\', '/'));

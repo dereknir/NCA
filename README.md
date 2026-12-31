@@ -100,6 +100,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 - 其他分支不自動部署 (`vercel.json` 的 `git.deploymentEnabled`),在本機用 `npm run build && npm run preview` 檢查;需要在其他裝置看畫面時,推到 `review/<名稱>` 分支才會產生預覽網址。
 - 設定環境變數 `SITE_URL` 後,sitemap、canonical、RSS 與分享圖的絕對網址會一起啟用;未設定時前三項不輸出,分享圖在 Vercel 上使用平台提供的正式網址 (`VERCEL_PROJECT_PRODUCTION_URL`),本機則為站內路徑。
 - 安全標頭寫在 `vercel.json`;Content-Security-Policy 目前為 report-only。
+- 地面和星球的圖 (`/img/ground/`) 在瀏覽器保留 10 分鐘 (`vercel.json`),換頁時不必重新詢問伺服器;換圖後最多 10 分鐘看到新的。
 
 ---
 
