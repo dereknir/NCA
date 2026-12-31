@@ -25,6 +25,17 @@ test('每首歌的頁面都用自己的分享圖卡', () => {
   for (const id of ids) expect(ogOf(`translations/${id}/index.html`), id).toMatch(new RegExp(`/og/song/${id}\\.png$`));
 });
 
+test('年度回顧的分享圖畫的是頁面站的那顆星球', async () => {
+  const { planets } = JSON.parse(readFileSync('src/data/site-nav.json', 'utf-8'));
+  for (const y of readdirSync('dist/year').filter((f) => /^\d{4}$/.test(f))) {
+    const planet = readFileSync(`dist/year/${y}/index.html`, 'utf-8').match(/ data-planet="([^"]+)"/)![1];
+    const { data, info } = await sharp(`dist/og/year-${y}.png`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const seen = new Set<string>();
+    for (let i = 0; i < data.length; i += info.channels) seen.add(data.subarray(i, i + 3).join());
+    expect(planets[planet].palette.filter((c: number[]) => seen.has(c.join())).length, `${y}: ${planet}`).toBeGreaterThanOrEqual(4);
+  }
+});
+
 test('public/ 下的獨立頁面都有自己的分享圖', () => {
   for (const p of ['galaxy', 'kwic', 'lyric-universe', 'star-map']) expect(ogOf(`${p}/index.html`), p).toMatch(new RegExp(`/og/${p}\\.png$`));
   for (const p of ['timeline', 'concerts', 'footprint']) expect(ogOf(`live/${p}/index.html`), p).toMatch(new RegExp(`/og/${p}\\.png$`));

@@ -223,7 +223,7 @@ async function year(Y) {
   const printed = existsSync(file) ? JSON.parse(readFileSync(file, 'utf-8')) : {};
   printed[Y] = { stops: stops.length, fests: fests.length, songs: songs.size, translated };
   writeFileSync(file, JSON.stringify(printed, null, 2) + '\n');
-  const planet = nav.planets.neptune;
+  const planet = nav.planets.mercury;      // 跟年表同一顆, 頁面也是
   const { buf, px, rect } = baseBuffer(seedOf(`year-${Y}`), planet.palette[1]);
   rect(12, 10, 164, 106, P.bg);
   drawOrb(px, 178, 8, planet);
