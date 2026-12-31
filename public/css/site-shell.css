@@ -312,7 +312,7 @@ html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) .sh-hero-bg { background
 #gd-hand .held { display: block; max-width: none; transform-origin: 0 0; image-rendering: pixelated; }
 html.gd-leave :is(.sh-hd, .sh-corner, .sh-hero-text, .sh-hero--line, main:not(#app, #star-main), #star-main > :not([class*="gd-"]), #bookPanel, #status, #hint, footer, .sh-cli) { opacity: 0; transition: opacity .14s steps(3); pointer-events: none; }
 html.universe-on :is(#app, main:not(#star-main), #star-main > :not([class*="gd-"]), .sh-hero-text, .toc-btn) { opacity: 0; transition: opacity .18s; }
-html:is(.gd-leave, .universe-on) :is(.sh-hero-bg, .sh-title, .sh-hd, .sh-corner) { view-transition-name: none !important; }
+html:is(.gd-leave, .universe-on) :is(.sh-title, .sh-hd, .sh-corner) { view-transition-name: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .sh-corner, .sh-corner ~ .sh-hd, .sh-corner ~ .sh-hd .sh-wrap, html.universe-on :is(#app, main, #star-main > *, .sh-hero-text, .toc-btn) { transition: none !important; }
   .sh-corner-uni i::before { animation: none; }
@@ -328,7 +328,8 @@ html:is(.gd-leave, .universe-on) :is(.sh-hero-bg, .sh-title, .sh-hd, .sh-corner)
   min-height: clamp(260px, 38vh, 360px);   /* 最小高度, 字放大或說明比較長的時候往下長, 不會被切掉 */
   background: radial-gradient(110% 90% at 85% 40%, rgb(var(--sh-accent) / .16), transparent 62%); }
 .sh-hero--tool { min-height: 220px; }
-.sh-hero-bg { position: absolute; inset: 0; z-index: -1; view-transition-name: sh-hero-bg; }
+/* 換頁的時候跟整頁一起淡, 不自己一層: 只有下一頁才有的那一層會疊在最上面, 把標題、兩個角落和說明蓋住三、四百毫秒 */
+.sh-hero-bg { position: absolute; inset: 0; z-index: -1; }
 .sh-hero-bg canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 .sh-hero-inner { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-start;
   padding-top: 64px; padding-bottom: 32px; --sh-w: 1024px; }
@@ -573,10 +574,12 @@ label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
 }
 @media (prefers-reduced-motion: reduce) { .sh-prompt .cmd::after { animation: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root) { animation: sh-vt-out 160ms steps(4) both; }
+  /* 新的一頁分四格蓋到舊的上面 (steps(4), 8-bit 的頓挫感; 封面、標題的移動照瀏覽器原本的平滑)。舊的不淡出: 兩頁一樣的地方 (同一顆星球的風景)
+     從頭到尾不變, 兩邊一起淡的話中間那幾格會暗一下 */
+  ::view-transition-old(root) { animation: none; }
   ::view-transition-new(root) { animation: sh-vt-in 160ms steps(4) both; }
 }
-@keyframes sh-vt-out { to { opacity: 0; } }
+@keyframes sh-vt-out { to { opacity: 0; } }   /* 音樂廳清單收起來也用這個 (HallList.astro) */
 @keyframes sh-vt-in { from { opacity: 0; } }
 .sh-main { padding-top: 32px; padding-bottom: 32px; }
 .sh-tbl a[hidden] { display: none; }

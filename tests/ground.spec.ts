@@ -319,10 +319,24 @@ test('扭蛋: 提示列的暗底只墊在字後面, 不把木星橫切成兩半;
   }
 });
 
-test('換頁的時候, 標題區的風景跟整頁一起淡: 自己一層會蓋在標題區的字上面', async ({ page }) => {
-  for (const { path } of STAND) {
+test('換頁的時候, 標題區的風景跟整頁一起淡; 自己一層的只有標題、頁首、角落和封面: 只有下一頁才有的那一層會蓋在最上面', async ({ page }) => {
+  for (const path of [...STAND.map(s => s.path), '/translations/nishina-momo/', '/translations/tags/city/', '/about/how-nca-works/', '/no-such-page/']) {
     await page.goto(path);
-    expect(await page.locator('.sh-hero-bg').evaluateAll(l => l.map(e => getComputedStyle(e).viewTransitionName)), path).toEqual(await page.locator('.sh-hero-bg').count() ? ['none'] : []);
+    const own = await page.evaluate(() => [...document.querySelectorAll('body *')].map(e => getComputedStyle(e).viewTransitionName).filter(n => n !== 'none'));
+    expect(own.filter(n => !/^(sh-title|sh-header|sh-corner|cover-.+)$/.test(n)), path).toEqual([]);
+  }
+});
+test('換頁的時候, 新的一頁蓋上去、舊的不淡出: 同一顆星球的風景中間不會暗一下; 封面照樣自己移動', async ({ page }) => {
+  for (const path of ['/live/', '/live/concerts/']) {   // 一般的頁和自己一份 HTML 的頁
+    await page.goto(path);
+    const got = await page.evaluate(async () => {
+      const change = document.startViewTransition(() => {});
+      await change.ready;
+      const look = ['old', 'new'].map(k => getComputedStyle(document.documentElement, `::view-transition-${k}(root)`)).map(s => [s.animationName, s.mixBlendMode, s.animationTimingFunction]);
+      change.skipTransition();
+      return look;
+    });
+    expect(got, path).toEqual([['none', 'normal', 'ease'], ['sh-vt-in', 'normal', 'steps(4)']]);
   }
 });
 
