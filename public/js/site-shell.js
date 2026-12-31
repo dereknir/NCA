@@ -199,14 +199,19 @@
     (tall ? more : foot).scrollIntoView({ block: tall ? 'start' : 'end', behavior: 'instant' });
     (keyboard ? more.querySelector('a') : more).focus({ preventScroll: true });
   }
-  const goUniverse = keyboard => openUniverse(keyboard, () => toFoot(keyboard));
+  // 檔案卡住的話最多要等 8 秒才知道。這段時間往下讀了、換了頁、按了別的東西: 不把人拉到頁尾
+  let asked, acts = 0;
+  const goUniverse = keyboard => {
+    asked = { at: location.href, y: scrollY, acts };
+    openUniverse(keyboard, () => { if (asked.at === location.href && asked.acts === acts && Math.abs(asked.y - scrollY) < 40) toFoot(keyboard); });
+  };
   window.__shellUniverse = { open: goUniverse, phone: () => openPhone(() => window.__shellCli?.open()) };
   // 游標滑到、手指碰到、鍵盤走到就先載
   for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, e => { if (door(e)) loadUniverse().then(() => window.__universe.warm(), () => {}); }, { passive: true });
   // 用鍵盤按的 (打開以後焦點要進選單): Firefox 在連結上按 Enter 的 detail 是 1, 所以也看有沒有真的按下去過
   let pressed = false;
-  document.addEventListener('pointerdown', () => { pressed = true; }, { capture: true, passive: true });
-  document.addEventListener('keydown', () => { pressed = false; }, true);
+  document.addEventListener('pointerdown', () => { pressed = true; acts++; }, { capture: true, passive: true });
+  document.addEventListener('keydown', e => { pressed = false; if (!e.repeat) acts++; }, true);
   document.addEventListener('click', e => {
     const n = door(e);
     if (!n || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
