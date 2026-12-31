@@ -481,10 +481,13 @@
     box.dataset.wired = '1';
     const signal = fresh('roll'), quiet = { passive: true, signal }, root = document.documentElement, [home, uni] = box.children;
     let over = false, up = false, stay = null, y0 = scrollY, t, mt;
-    const top = 40;   // 捲不到這麼多, 內容還碰不到角落
+    // 播放頁的指令列 (路徑、「歌詞翻譯」) 緊接在角落下面, 按了播放會停在角落的高度: 一離開最上面就收,
+    // 而且游標移上去是要按那一行, 不把角落叫出來蓋住它。別的頁捲 40 還碰不到內容
+    const line = document.querySelector('.flp.hall') && document.querySelector('.sh-hero--line'), top = line ? 8 : 40;
+    const busy = () => !!line && line.getBoundingClientRect().bottom > 0;
     // 角落收起來的時候鍵盤走到角落 (或「目錄」): 先出來
     const byKey = () => root.classList.contains('hd-away') && !!document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
-    const show = () => !stay && scrollY >= top && (up || over || byKey() || root.classList.contains('universe-on'));
+    const show = () => !stay && scrollY >= top && (up || over && !busy() || byKey() || root.classList.contains('universe-on'));
     const set = ms => { clearTimeout(t); t = setTimeout(() => root.classList.toggle('hd-on', show()), ms); };
     const peek = v => { if (v !== over) { over = v; set(v ? 50 : 380); } };
     document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') peek(e.clientY < (over ? 72 : 56)); }, quiet);
@@ -500,7 +503,7 @@
     document.addEventListener('universe:close', () => set(380), { signal });
 
     const roll = () => {
-      const y = scrollY, d = y - y0;
+      const y = scrollY, d = y - (line && y0 < top ? 0 : y0);
       if (stay || y < top || root.matches('.gd-carry, .gd-show, .gd-fly')) { up = !stay && y >= top; root.classList.remove('hd-away'); }
       else if (Math.abs(d) < 8) return;
       else { up = d < 0; root.classList.toggle('hd-away', d > 0); }

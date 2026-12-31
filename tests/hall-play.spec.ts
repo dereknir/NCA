@@ -1089,6 +1089,67 @@ test('頁首那一行的星星是方的', async ({ page, isMobile }) => {
   }
 });
 
+// 按了播放, 右邊那一面的歌名收起來, 頁面往下捲 40 露出第一排觀眾的頭: 歌名看指令列, 兩個角落要讓開
+const WIDE = [[820, 1180], [861, 900], [1024, 1100], [1024, 768], [1180, 800], [1280, 720], [1366, 768], [1440, 789], [1536, 864], [1680, 1050], [1920, 1080]];
+/** 兩個角落的框 (看得到的時候) 碰到指令列的哪些字、哪些按鈕; 還有被別的東西蓋住的按鈕 */
+const crowded = (page: Page) => page.evaluate(() => {
+  const corner = [...document.querySelectorAll('.sh-corner > a')].map(e => e.getBoundingClientRect()).filter(r => r.bottom > 0), bad: string[] = [];
+  const meet = (r: DOMRect) => corner.some(c => r.width && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top), hero = document.querySelector('.sh-hero-inner')!;
+  const words = document.createTreeWalker(hero, NodeFilter.SHOW_TEXT);
+  for (let n; (n = words.nextNode());) { if (!n.nodeValue!.trim() || n.parentElement!.closest('.sh-title, .sh-desc')) continue; const g = document.createRange(); g.selectNodeContents(n); if ([...g.getClientRects()].some(meet)) bad.push(n.nodeValue!.trim()); }
+  for (const e of hero.querySelectorAll('a, button')) { const r = e.getBoundingClientRect(); if (r.width && r.top >= 0 && (meet(r) || !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)))) bad.push(`按鈕 ${e.textContent!.trim()}`); }
+  return bad;
+});
+test('播放中: 每一種寬度都捲到同一個位置, 指令列的字看得到、按鈕按得到, 游標移到最上面也一樣', async ({ page, isMobile }) => {
+  test.setTimeout(300_000);
+  const pages = [full[0], keep].filter(r => !!r);
+  for (const r of pages) for (const [width, height] of isMobile ? [[390, 844], [360, 740]] : WIDE) {
+    const at = `${r.href} ${width}×${height}`;
+    await page.setViewportSize({ width, height });
+    await open(page, r);
+    await page.mouse.move(width / 2, 400);
+    await run(page, 1);
+    // 第一排觀眾的頭: 觀眾席的下緣進到畫面裡, 舞台的上緣最多捲到 56
+    const want = isMobile || width <= 860 ? null : await page.evaluate(() => { const q = (s: string) => document.querySelector(s)!.getBoundingClientRect(); return Math.max(0, Math.min(q('.hl-seats').bottom - innerHeight, q('.hl-bg').top - 56), Math.min(q('.flp-ctl').bottom + 8 - innerHeight, q('.flp-stage').top - 68)); });
+    await play(page, sung(r).find(g => g.live)!.from);
+    await page.waitForTimeout(600);                         // 按播放之後那一下捲動 (真的時間)
+    await run(page, 1);
+    if (want !== null) expect(Math.abs(await page.evaluate(() => scrollY) - (want > 1 ? want : 0)), `${at} 捲多少`).toBeLessThan(1.5);
+    expect(await crowded(page), at).toEqual([]);
+    await expect(page.locator('.sh-hero .sh-prompt'), at).toContainText(r.song.title);
+    if (!isMobile) for (const x of [90, width / 2, width - 70]) {
+      await page.mouse.move(x, 25);
+      await run(page, 1);
+      expect(await crowded(page), `${at} 游標在最上面 ${x}`).toEqual([]);
+      await page.mouse.move(x, 400);
+      await run(page, 1);
+    }
+    // 捲回最上面, 角落回來, 後面沒有底
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(async () => { await run(page, .2); return page.evaluate(() => [document.querySelector('.sh-corner-home')!.getBoundingClientRect().top, document.documentElement.classList.contains('hd-on')]); }, at).toEqual([0, false]);
+    expect(await crowded(page), `${at} 捲回最上面`).toEqual([]);
+  }
+});
+test('播放頁: 捲得更下面再往上捲, 角落回來、後面有底; 游標移到最上面也叫得出來', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, '看滑鼠');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, full[0], { still: true });
+  const state = () => page.evaluate(() => [document.querySelector('.sh-corner-home')!.getBoundingClientRect().top, document.documentElement.classList.contains('hd-on')]);
+  const to = async (y: number) => { await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y); await expect.poll(async () => { await run(page, .5); return page.evaluate(() => scrollY); }).toBe(y); };
+  await page.mouse.move(600, 400);
+  await run(page, 1);
+  await to(300);
+  expect(await state()).toEqual([-56, false]);
+  await page.mouse.move(600, 20);
+  await run(page, 1);
+  expect(await state()).toEqual([0, true]);
+  await page.mouse.move(600, 400);
+  await run(page, 1);
+  expect(await state()).toEqual([-56, false]);
+  await to(250);
+  expect(await state()).toEqual([0, true]);
+});
+
 test('每一首的每一句放大以後, 整句都放得進歌詞那一面, 不伸進淡掉的地方', async ({ page, isMobile }) => {
   test.setTimeout(60_000 + all.length * 4000);
   const bad: string[] = [];
