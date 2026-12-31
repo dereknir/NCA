@@ -188,14 +188,17 @@
   const fetchUniverse = lazy('/css/universe.css', ['/js/universe-data.js', '/js/universe.js'], () => window.__universe);
   // 第一眼看得到的圖跟程式一起抓, 不等程式跑起來才開始
   const loadUniverse = () => { if (!window.__universe) for (const f of ['sky', 'sun', 'planets']) new Image().src = `/img/universe/${f}.webp`; return fetchUniverse(); };
-  let uniBusy = false, uniPage;
-  function openUniverse(keyboard, orElse) {
-    uniPage = document.body;   // 還沒載好就換了頁: 不在下一頁自己跳出來 (在下一頁又按了, 就算下一頁的)
+  // 檔案卡住的話最多要等 8 秒才知道。等的時候換了頁, 或是超過 1 秒、已經往下讀了、按了別的東西: 不打開, 也不把人拉到頁尾
+  let uniBusy = false, asked = null, acts = 0, rolled = false;
+  const waiting = () => !asked || asked.page === document.body && (performance.now() - asked.t < 1000 || asked.acts === acts && Math.abs(asked.y - scrollY) < 40);
+  function openUniverse(keyboard) {
     if (uniBusy) return;
     uniBusy = true;
     const slow = setTimeout(() => root.classList.add('universe-wait'), 150);
-    loadUniverse().then(() => { if (uniPage === document.body) window.__universe.toggle({ keyboard }); }, orElse).finally(() => { uniBusy = false; clearTimeout(slow); root.classList.remove('universe-wait'); });
+    loadUniverse().then(() => { if (waiting()) window.__universe.toggle({ keyboard }); }, () => { if (waiting()) toFoot(keyboard); })
+      .finally(() => { uniBusy = false; asked = null; clearTimeout(slow); root.classList.remove('universe-wait'); });
   }
+  const goUniverse = keyboard => { asked = { page: document.body, t: performance.now(), y: scrollY, acts }; rolled = false; openUniverse(keyboard); };
   // 載不到 (斷線) 的時候留在這一頁, 捲到頁尾, 打開那裡的連結。房間沒有頁尾, 留在房間。
   // 鍵盤按的, 焦點到第一個連結; 滑鼠、手指按的, 焦點放在外面那一塊 (不畫框), 接著按 Tab 從那裡往下走
   function toFoot(keyboard) {
@@ -207,12 +210,6 @@
     (tall ? more : foot).scrollIntoView({ block: tall ? 'start' : 'end', behavior: 'instant' });
     (keyboard ? more.querySelector('a') : more).focus({ preventScroll: true });
   }
-  // 檔案卡住的話最多要等 8 秒才知道。這段時間往下讀了、換了頁、按了別的東西: 不把人拉到頁尾
-  let asked, acts = 0;
-  const goUniverse = keyboard => {
-    asked = { at: location.href, y: scrollY, acts };
-    openUniverse(keyboard, () => { if (asked.at === location.href && asked.acts === acts && Math.abs(asked.y - scrollY) < 40) toFoot(keyboard); });
-  };
   window.__shellUniverse = { open: goUniverse, phone: () => openPhone(() => window.__shellCli?.open()) };
   // 游標滑到、手指碰到、鍵盤走到就先載
   for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, e => { if (door(e)) loadUniverse().then(() => window.__universe.warm(), () => {}); }, { passive: true });
@@ -220,6 +217,10 @@
   let pressed = false;
   document.addEventListener('pointerdown', () => { pressed = true; acts++; }, { capture: true, passive: true });
   document.addEventListener('keydown', e => { pressed = false; if (!e.repeat) acts++; }, true);
+  // 捲頁面裡的清單、捲下去又捲回來、按嵌進來的影片, 也是在做別的事。頁面自己捲的 (跟著唱的歌詞) 不算
+  for (const type of ['wheel', 'touchmove']) addEventListener(type, () => { rolled = true; }, { capture: true, passive: true });
+  addEventListener('scroll', e => { if (asked && rolled && (e.target !== document || Math.abs(asked.y - scrollY) >= 40)) acts++; }, { capture: true, passive: true });
+  addEventListener('blur', () => { if (document.activeElement?.tagName === 'IFRAME') acts++; });
   document.addEventListener('click', e => {
     const n = door(e);
     if (!n || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -233,7 +234,7 @@
     const u = new URL(location.href);
     if (u.searchParams.has('universe')) {
       u.searchParams.delete('universe'); history.replaceState(history.state, '', u);
-      addEventListener('DOMContentLoaded', () => openUniverse(false, () => {}));
+      addEventListener('DOMContentLoaded', () => openUniverse(false));
     }
   }
 

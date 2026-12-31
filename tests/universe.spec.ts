@@ -646,32 +646,75 @@ test('程式卡住不回: 等 8 秒改用頁尾的連結, 再按一次重抓就�
   await expect(menu(page).locator('.uv-at')).toHaveCount(items.length);
 });
 
-test('程式卡住不回: 等的時候已經往下讀、按了別的、換到下一首, 之後不把人拉到頁尾', async ({ page }) => {
-  await page.clock.install();
-  await page.route('**/js/universe.js*', () => {});   // 不回
-  const moves: [string, () => Promise<unknown>][] = [
-    ['往下讀', () => page.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }))],
-    ['打開目錄', () => page.locator('.toc-btn').click()],
-    ['換到下一首', async () => {
-      await page.evaluate(() => ([...document.querySelectorAll('.tr-adj')].at(-1) as HTMLElement).click());
-      await page.waitForURL((u) => !u.pathname.endsWith('/nishina-1999/'));
-      await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition');
-    }],
-  ];
-  for (const [what, act] of moves) {
+// 頁面裡自己會捲的清單、嵌進來的影片: 換成一塊假的
+const inner = (page: Page) => page.evaluate(() => {
+  const list = document.createElement('div'), film = document.createElement('iframe');
+  list.className = 't-list'; list.innerHTML = '<p style="height:2000px">清單</p>'; film.srcdoc = '<button>播放</button>';
+  for (const [e, y] of [[list, 120], [film, 340]] as const) { e.style.cssText = `position:fixed;left:40px;top:${y}px;width:240px;height:200px;overflow:auto;z-index:99`; document.body.append(e); }
+});
+const moves: Record<string, (page: Page) => Promise<unknown>> = {
+  往下讀: (page) => page.evaluate(() => scrollTo({ top: 900, behavior: 'instant' })),
+  捲下去又捲回來: async (page) => {
+    await page.mouse.move(600, 700);
+    await page.mouse.wheel(0, 900);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+    await page.mouse.wheel(0, -2000);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  },
+  捲頁面裡的清單: async (page) => {
+    await page.mouse.move(100, 200);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.locator('.t-list').evaluate((e) => e.scrollTop)).toBeGreaterThan(100);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  },
+  按嵌進來的影片: (page) => page.frameLocator('iframe[srcdoc]').getByRole('button').click(),
+  打開目錄: (page) => page.locator('.toc-btn').click(),
+  換到下一首: async (page) => {
+    await page.evaluate(() => ([...document.querySelectorAll('.tr-adj')].at(-1) as HTMLElement).click());
+    await page.waitForURL((u) => !u.pathname.endsWith('/nishina-1999/'));
+    await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition');
+  },
+};
+for (const [what, act] of Object.entries(moves)) test(`選單的程式卡住, 等的時候${what}: 不把人拉到頁尾, 晚到也不蓋上來`, async ({ page, isMobile }) => {
+  test.skip(isMobile && what.startsWith('捲'), '滾輪');
+  for (const late of [false, true]) {
+    let go = () => {};
+    const wait = new Promise<void>((r) => { go = r; });
+    await page.unroute('**/js/universe.js*');
+    await page.route('**/js/universe.js*', async (r) => { if (late) { await wait; await r.continue(); } });
     await page.goto('about:blank');   // 直接再開同一頁, 瀏覽器會捲回剛才的地方
+    if (!late) await page.clock.install();
     await page.goto('/translations/nishina-1999/');
+    await inner(page);
     await uni(page).click();
-    await page.clock.runFor(200);
-    await expect(uni(page).locator('i'), what).toHaveCSS('opacity', '0.5');   // 還在載
-    await act();
+    await page.clock.runFor(1_200);
+    await expect(uni(page).locator('i')).toHaveCSS('opacity', '0.5');   // 還在載
+    await act(page);
     await page.clock.runFor(1_000);
     const at = await page.evaluate(() => scrollY);
+    if (late) { go(); await expect.poll(() => page.evaluate(() => !!(window as any).__universe)).toBe(true); }
     await page.clock.runFor(8_000);
-    await expect(page.locator('html'), what).not.toHaveClass(/universe-wait/);
-    await expect(page.locator('.sf-toggle'), what).toHaveAttribute('aria-expanded', 'false');
-    expect(await page.evaluate(() => scrollY), what).toBe(at);
+    await expect(page.locator('html')).not.toHaveClass(/universe-(wait|on)/);
+    await expect(page.locator('#universe.on')).toHaveCount(0);
+    await expect(page.locator('.sf-toggle')).toHaveAttribute('aria-expanded', 'false');
+    expect(await page.evaluate(() => scrollY)).toBe(at);
   }
+});
+
+test('選單的程式慢幾秒才到: 只是在等的人, 到了就打開', async ({ page }) => {
+  let go = () => {};
+  const wait = new Promise<void>((r) => { go = r; });
+  await page.clock.install();
+  await page.route('**/js/universe.js*', async (r) => { await wait; await r.continue(); });
+  await page.goto('/translations/nishina-1999/');
+  await uni(page).click();
+  await page.mouse.move(300, 500);
+  await page.evaluate(() => scrollTo({ top: 20, behavior: 'instant' }));
+  await page.clock.runFor(4_000);
+  go();
+  await expect.poll(() => page.evaluate(() => !!(window as any).__universe)).toBe(true);
+  await page.clock.runFor(2_000);
+  await opened(page);
 });
 
 // 換頁會拿掉下一頁沒有的樣式。選單的程式晚到, 樣式已經不在, 亮星怎麼擺都不動: 整頁停住

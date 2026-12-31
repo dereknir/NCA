@@ -5,7 +5,7 @@
  * - 點了跳出小卡: 這句被哪幾支唱到 (現場 / THE FIRST TAKE / MV …分頁, 有觀看數就照觀看數排)
  * - 圖例的淡紫色那格只列這首歌實際有的非現場版本 (例: 真白 只有「MV」), 沒有就不顯示
  *   點一支 = 打開 LIVE 播放器從這句開始播; 「連播這句」= 每個版本只播這一句, 播完接下一個
- * - 整首聲波 (src/lib/lineHeat.ts): ① 歌詞開頭一條, 點一根跳到那句; 手機一根只有幾 px, 手指按住左右拖, 手指下面那根就是選到的句子 (1:1 跟手), 放開跳過去; ② 捲進歌詞後縮成導覽列下面一條細的, ▲ 跟著讀到的那句;
+ * - 整首聲波 (src/lib/lineHeat.ts): ① 歌詞開頭一條, 點一根跳到那句; 手機一根只有幾 px, 手指按住左右拖, 手指下面那根就是選到的句子 (1:1 跟手), 放開跳過去; ② 捲進歌詞後縮成畫面最上面一條細的, ▲ 跟著讀到的那句;
  *   ③ LIVE 播放器裡那條在 LiveStage.astro
  * - 短片資料直接讀 LIVE 播放器 (#live-stage) 已經放在頁面上的那份, 這裡只多帶場次名 (annotation/shorts_anchors.json 有填的)
  * - 鍵盤: 音量表、聲波都只佔一個 Tab 位置 (方向鍵換句), Enter 打開, Esc 關掉、焦點回原處
@@ -458,7 +458,7 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
   :root[data-paper="on"] .wv-pick { border-color: #c9a227; }
   :root[data-paper="on"] .wv-pick b { color: #8e2c18; }
 
-  /* ② 捲進歌詞後: 導覽列下面一條細的 */
+  /* ② 捲進歌詞後: 畫面最上面一條細的 */
   .wv-stick { position: fixed; z-index: 45; padding: 6px 10px; background: #0b0b16; border: 2px solid #1f1838; border-top: 0; box-shadow: 0 4px 0 rgb(0 0 0 / .35); pointer-events: auto; }
   .wv-stick[hidden] { display: none; }
   /* 上面 56px 是兩個角落的位置, 沒有底: 接著一樣的, 捲過去的字不會露出來; 兩個角落收起來的時候這一條貼到最上面 */
