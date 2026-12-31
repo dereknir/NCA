@@ -13,135 +13,153 @@
 <meta property="og:image" content="/og/star-map.png">
 <meta property="og:site_name" content="西窗">
 <meta name="twitter:card" content="summary_large_image">
-<script src="/js/d3-star-map.min.js" defer></script>
+<link rel="modulepreload" href="/js/star-map/page.js">
+<link rel="modulepreload" href="/js/star-map/data.js">
+<link rel="modulepreload" href="/js/star-map/math.js">
+<link rel="modulepreload" href="/js/star-map/gl.js">
+<link rel="modulepreload" href="/js/star-map/sky.js">
+<link rel="modulepreload" href="/js/star-map/camera.js">
+<link rel="modulepreload" href="/js/star-map/earth.js">
+<link rel="modulepreload" href="/js/star-map/scope.js">
+<link rel="modulepreload" href="/js/star-map/hands.js">
+<link rel="modulepreload" href="/js/star-map/find.js">
 <style>
-  /* 字和框跟站上其他內容頁同一套: 像素字 12 / 24px、2px 直角框 */
-  :root{--bg:#0a0a15;--panel:#0f0f1d;--line:#243154;--text:#e8ecf6;--ink2:#b6c2e0;--dim:#7d89a8;
-        --accent:#5ca8ff;--gold:#e8c94a;--px:var(--sh-px,'PX-ZH','PX-JA',sans-serif)}
+  /* 字跟站上其他頁同一套像素字 (12 / 24 / 36px)。天空的顏色和一格一格的畫法在 /js/star-map/gl.js */
+  :root{--bg:#0a0a15;--panel:#0f0f1d;--line:#243154;--text:#e8ecf6;--ink2:#c3cce4;--dim:#8b95b3;--gold:#e8c94a;
+        --px:var(--sh-px,'PX-ZH','PX-JA',sans-serif);--ja:'PX-JA','PX-ZH',sans-serif;
+        --edge:2px 0 #07070f,-2px 0 #07070f,0 2px #07070f,0 -2px #07070f,1px 1px #07070f,-1px 1px #07070f}
   *{box-sizing:border-box;margin:0;padding:0}
-  html{background:var(--bg)}   /* 這裡有底色, body 的漸層才只畫在 body 上; 不寫的話會鋪到整頁, 位置跟著頁尾的高度跑 */
-  body{background:radial-gradient(1200px 700px at 65% 20%, #10112a 0%, var(--bg) 60%);
-       color:var(--text);font-family:var(--px);line-height:1.6;height:100vh;display:flex;flex-direction:column}
-  /* 主要內容 (工具列 + 星圖), 跟 body 一樣直向撐滿。字級、行高寫在這裡, 不寫在 body (會傳進全站的角落和頁尾)。
-     超出去的切在這裡, 不寫在 body: 寫在 body 整頁就不能捲, 捲不到下面的頁尾 */
-  #star-main{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;font:12px/2 var(--px)}
-  /* 只管星圖自己的工具列; 不寫成 header{}, 免得以後別的 header 一起吃到 padding */
-  #star-main>header{display:flex;align-items:center;gap:8px;padding:10px 24px;flex-wrap:wrap}
-  /* 句數是 script 跑完才填 (資料在頁尾, 慢網路要等整頁到齊): 空著時搜尋框會先擠上去, 填了又掉下去, 工具列跟星圖整個往下跳。
-     先照「1276 句・12 星座」的寬高把位子佔好, 任何寬度換行都跟填好之後一樣 */
-  .meta{color:var(--dim);min-width:10em;min-height:24px}
-  .spacer{flex:1}
-  input[type=search]{appearance:none;-webkit-appearance:none;background:var(--panel);border:2px solid var(--line);border-radius:0;
-    padding:0 12px;height:40px;color:var(--text);font:12px var(--px);width:230px;
-    min-width:0}   /* Safari 的搜尋框不會自己縮: 不寫的話, 字放大到 24px 時整個框撐出手機畫面 */
-  input[type=search]::placeholder{color:var(--dim);opacity:1}
-  input[type=search]:focus{outline:none;border-color:var(--gold)}
-  input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
-  .seg{display:flex;border:2px solid var(--line)}
-  .seg button{background:var(--panel);border:none;border-radius:0;color:var(--ink2);padding:0 14px;height:36px;
-    font:12px var(--px);cursor:pointer}
-  .seg button.on{background:var(--accent);color:#0a0a15}
-  button.rst{background:var(--panel);border:2px solid var(--line);border-radius:0;
-    color:var(--ink2);padding:0 12px;height:40px;font:12px var(--px);cursor:pointer}
-  button.rst:hover{border-color:var(--gold)}
-  .seg button:focus-visible,button.rst:focus-visible{outline:2px solid var(--gold);outline-offset:-4px}
-  #stage{flex:1;display:grid;grid-template-columns:1fr 290px;min-height:0;position:relative}
-  #sky{width:100%;height:100%;cursor:grab;touch-action:none}
-  #sky:active{cursor:grabbing}
-  #sky text.cl{fill:#e8ecf6;font-size:12px;paint-order:stroke;stroke:rgba(10,10,21,.92);stroke-width:4px;
-    stroke-linejoin:miter;pointer-events:none}
-  #sky path.hull{fill-opacity:.07;stroke-opacity:.35;stroke-width:1.2;pointer-events:none}
-  #sky line.leader{stroke:rgba(255,255,255,.18);stroke-width:.8;pointer-events:none}
-  /* 鍵盤焦點: 星星本身不畫 outline (Chrome 會框成整個 bbox), 改畫一個方框跟著走, 金色同全站 focus */
-  #sky circle:focus{outline:none}
-  #sky .ring rect{fill:none;shape-rendering:crispEdges;vector-effect:non-scaling-stroke;pointer-events:none}
-  #sky .ring .bk{stroke:#0a0a15;stroke-width:4}
-  #sky .ring .fg{stroke:#e8c94a;stroke-width:2}
-  /* 搜不到的時候: 蓋在星圖上緣, 位置由 placeNohit 找 (不壓到星座名) */
-  #nohit{position:absolute;left:12px;top:12px;z-index:3;background:var(--panel);border:2px solid var(--line);
-    padding:4px 12px;color:var(--ink2);white-space:nowrap;pointer-events:none}
-  #nohit[hidden]{display:none}
+  html{background:var(--bg)}
+  body{color:var(--text);font-family:var(--px);line-height:1.6;display:flex;flex-direction:column}
+  #star-main{flex:1;min-height:0;font:12px/2 var(--px)}
+  #star-main :is(button,a){font:inherit;color:inherit;background:none;border:0;border-radius:0;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #star-main :is(button,a):focus-visible{outline:none;box-shadow:0 2px 0 var(--gold)}
+  #star-main [hidden]{display:none!important}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  aside{border-left:2px solid var(--line);padding:16px;overflow-y:auto;background:rgba(15,15,29,.6)}
-  aside .ph{color:var(--dim)}
-  .pin .ja{font-size:24px;line-height:1.5}
-  .pin .zh{color:var(--ink2);margin-top:8px}
-  .pin .src{margin-top:12px;color:var(--dim)}
-  .pin .src a{color:var(--accent);text-decoration:none}
-  .pin .src a:hover{color:var(--gold)}
-  .pin .cst{color:var(--dim)}
-  #legend{padding:8px 16px;display:flex;gap:0 14px;flex-wrap:wrap;color:var(--ink2);
-    border-top:2px solid var(--line)}
-  #legend i{display:inline-block;width:8px;height:8px;margin-right:6px}
-  #tip{position:fixed;pointer-events:none;background:rgba(15,15,29,.97);border:2px solid var(--line);
-    padding:8px 12px;max-width:340px;display:none;z-index:9;font:12px/1.75 var(--px)}
-  #tip .zh{color:var(--ink2)}
-  #tip .t{color:var(--dim);margin-top:4px}
-  .pin .x{display:none}
-  /* 窄版: 側欄放不下, 平常收起; 釘選一顆星時改成貼在畫面底部的卡片 (地圖不動、不用捲頁), × 或 Esc 收起 */
-  @media(max-width:820px){
-    /* 手機: 頁面本身可以捲, 星圖至少 320px / 六成畫面高 (以前圖例擠掉, 390×844 只剩 251px、橫放 0) */
-    body{height:auto;min-height:100vh}
-    #star-main{overflow:visible}
-    #star-main>header{padding:10px 16px}
-    /* 打字時字放大到 24px: 手機瀏覽器碰到小於 16px 的輸入框會把整頁放大, 像素字又只能用 12 的倍數 */
-    input[type=search]:focus{font-size:24px}
-    #stage{grid-template-columns:1fr;flex:none;height:max(320px,60vh)}   /* 固定高: 轉橫 / 轉直時圖不會被 viewBox 比例撐到比螢幕還高 */
-    /* 圖例改一排橫滑 (原本折成 6~7 行, 吃掉 240px) */
-    #legend{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;gap:14px}
-    #legend span{flex:none}
-    aside{display:none;position:fixed;left:8px;right:8px;bottom:8px;max-height:45vh;z-index:8;
-      border:2px solid var(--line);background:rgba(15,15,29,.97);padding:14px 16px}
-    aside.has-pin{display:block}
-    .pin{position:relative;padding-right:40px}
-    .pin .x{display:flex;align-items:center;justify-content:center;position:absolute;top:-6px;right:-8px;
-      width:36px;height:36px;background:transparent;border:2px solid var(--line);border-radius:0;
-      color:var(--ink2);font:12px var(--px);cursor:pointer}
-  }
-  /* 直放的手機: 搜尋框自己一排 */
-  @media(max-width:520px){input[type=search]{flex:1 0 100%;order:3;width:auto}}
 
-  /* ---------- 地面: 整頁是天空, 人站在天衛五上 ----------
-     (圖和零件的樣式在 /css/ground.css, 哪顆星球、站著什麼在 src/data/ground.json)
-     地貼著星圖的最下面, 圖例寫在地上; 星圖往上收 4 格。--gd-fx 船 / 窗的左邊, --gd-lift 星圖再往上收多少 (蓋到星星的時候)。
-     --legend 圖例多高: 比地面露出來的 17 格高, 地就往上抬 --gd-lo, 下面補同一個顏色 */
+  /* ---------- 天空 ----------
+     畫布蓋滿整個第一個畫面, 從標題後面開始; 標題、地面疊在上面。躺下以後標題淡掉、地面往下移出去 */
+  .sh-hero-bg{display:none}
+  .sh-corner ~ .sh-hero{z-index:3;isolation:auto;overflow:visible;pointer-events:none;transition:opacity .5s steps(5)}
+  .lying .sh-corner ~ .sh-hero{opacity:0}
+  .sh-prompt,.sh-title{text-shadow:var(--edge)}
+  #stage{position:absolute;left:0;right:0;bottom:0;height:100vh;height:100svh;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  .lying #stage{touch-action:none;cursor:grab}
+  .lying #stage.hot{cursor:pointer}
+  #stage.grab,#stage.grab *{cursor:grabbing!important}
+  #sky{position:absolute;display:block;image-rendering:pixelated;visibility:hidden}
+  .sky-on #sky{visibility:visible;animation:sky-on .5s steps(5)}
+  @keyframes sky-on{from{opacity:0}}
+  html:is(.gd-carry,.gd-show) #star-main>#stage{visibility:visible;animation:none}   /* 帶著東西來的: 天空跟地面一起出現, 不等落地 */
+  .sky-up :is(.gd-scene,.gd-front,.gd-thing,.gd-spot){visibility:hidden!important}
+
+  /* 小物的名字 */
+  #names{position:absolute;inset:0;pointer-events:none}
+  #star-main .st-name{position:absolute;left:0;top:0;pointer-events:auto;font:12px/24px var(--ja);letter-spacing:1px;white-space:nowrap;color:#8f97b8;padding:0 4px;will-change:transform;text-shadow:1px 0 #07070f,-1px 0 #07070f,0 1px #07070f,0 -1px #07070f}
+  #star-main .st-name:is(.on,:hover){color:#fff}
+  .st-name.on::after{content:' →'}
+  /* 滑鼠碰到、鍵盤走到的那一句 */
+  #tip{position:absolute;left:0;top:0;pointer-events:none;display:flex;flex-direction:column;white-space:nowrap;font:12px/18px var(--ja);color:#fff;text-shadow:var(--edge)}
+  #tip b{font-weight:400}
+  #tip span{color:var(--dim)}
+  #cursor{position:absolute;left:0;top:0;width:25px;height:25px;pointer-events:none;opacity:0}
+  #star-main #cursor.on:focus-visible{opacity:1;box-shadow:0 0 0 2px var(--gold),0 0 0 4px #0a0a15}
+  /* 金色那顆星的歌詞 */
+  #cap{position:absolute;left:50%;bottom:10px;width:min(860px,calc(100% - 220px));transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .4s steps(4);text-shadow:var(--edge)}
+  #cap.on{opacity:1}
+  #cap>*{display:block;width:max-content;max-width:100%;margin:0 auto}
+  #cap-ja{font:24px/32px var(--ja);color:#fff;text-wrap:balance;word-break:auto-phrase}
+  #cap:not(.note) #cap-ja::before{content:'';display:inline-block;width:18px;height:18px;margin-right:10px;vertical-align:-1px;background:linear-gradient(#ffd46b,#ffd46b) 50% 50%/2px 18px,linear-gradient(#ffd46b,#ffd46b) 50% 50%/18px 2px,linear-gradient(#fff,#fff) 50% 50%/6px 6px;background-repeat:no-repeat}
+  #cap-zh{font:12px/18px var(--px);letter-spacing:1px;color:var(--ink2);min-height:18px}
+  #star-main #cap-song{position:relative;font:12px/18px var(--ja);letter-spacing:1px;color:var(--dim);min-height:18px;text-shadow:inherit;text-decoration:underline dotted;text-underline-offset:4px}
+  #cap-song::after{content:'';position:absolute;inset:-6px -24px -10px}
+  #cap.on #cap-song{pointer-events:auto}
+  #star-main #cap-song:hover{color:#fff}
+  #cap:is(.named,.note,:not(.on)) #cap-song{visibility:hidden}
+  #star-main #bed{position:absolute;right:20px;bottom:14px;z-index:4;font:24px/36px var(--px);color:var(--ink2);padding:0 8px;text-shadow:var(--edge)}
+  #star-main #bed:hover{color:#fff}
+
+  /* ---------- 望遠鏡 ---------- */
+  #scope{position:absolute;inset:0;pointer-events:none;opacity:0;text-shadow:var(--edge)}
+  #scope.on{opacity:1;transition:opacity .5s steps(5)}
+  .st-main{position:absolute;left:0;top:0;width:max-content;max-width:min(560px,84vw);text-align:center}
+  .st-ja{font:36px/46px var(--ja);color:#fff;text-wrap:balance;word-break:auto-phrase}
+  .st-zh{font:12px/20px var(--px);letter-spacing:1px;color:var(--ink2)}
+  #star-main .st-song{pointer-events:auto;font:12px/28px var(--ja);letter-spacing:1px;color:#9fb0d8;padding:0 8px;text-shadow:inherit;text-decoration:underline dotted;text-underline-offset:4px}
+  #star-main .st-song:hover{color:var(--gold)}
+  #scope mark{background:none;color:var(--gold)}
+  #star-main :is(.st-near,.st-echo){position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;font:12px/24px var(--ja);letter-spacing:.5px;color:#aab4d2;text-shadow:inherit}
+  #star-main .st-echo{text-align:left;display:flex;flex-direction:column}
+  .st-echo b{font:400 12px/18px var(--ja);color:#e6e9f4}
+  .st-echo span{line-height:16px;color:var(--dim)}
+  #star-main .st-near:hover,.st-echo:hover b{color:#fff}
+  .st-echo.wrap b{white-space:normal;max-width:min(180px,42vw);word-break:auto-phrase;text-wrap:balance}
+  @media(min-width:900px){.st-echo:not(.sm) b{font-size:24px;line-height:28px}}
+
+  /* ---------- 搜尋 ---------- 右上角, 宇宙圖示的左邊 */
+  #find{position:absolute;right:124px;top:0;z-index:5;width:min(360px,calc(100% - 144px));display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;text-shadow:none}
+  #find>*{pointer-events:auto}
+  #find .bar{display:flex;align-items:center;height:56px}
+  #star-main #find button{width:44px;height:56px;display:grid;place-items:center}
+  #find button i{width:22px;height:22px;background:conic-gradient(var(--ink2) 0 0) 4px 0/10px 2px,conic-gradient(var(--ink2) 0 0) 4px 16px/10px 2px,conic-gradient(var(--ink2) 0 0) 0 4px/2px 10px,conic-gradient(var(--ink2) 0 0) 16px 4px/2px 10px,conic-gradient(var(--ink2) 0 0) 2px 2px/2px 2px,conic-gradient(var(--ink2) 0 0) 14px 2px/2px 2px,conic-gradient(var(--ink2) 0 0) 2px 14px/2px 2px,conic-gradient(var(--ink2) 0 0) 14px 14px/2px 2px,conic-gradient(var(--ink2) 0 0) 16px 16px/2px 2px,conic-gradient(var(--ink2) 0 0) 18px 18px/4px 4px;background-repeat:no-repeat}
+  #find button:hover i{filter:brightness(1.3)}
+  #find.on{z-index:6}
+  #star-main input[type=search]{appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:40px;padding:0 12px;border:2px solid var(--line);border-radius:0;background:var(--panel);color:var(--text);font:24px var(--ja);user-select:text;-webkit-user-select:text}   /* 小於 16px 的輸入框, 手機瀏覽器會把整頁放大 */
+  #star-main input[type=search]:focus{outline:none;border-color:var(--gold)}
+  #star-main input[type=search]::placeholder{color:var(--dim);opacity:1}
+  #star-main input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+  #find .bar{width:100%;justify-content:flex-end}
+  #find :is(ul,p){width:calc(100% - 44px);margin-right:44px;border:2px solid var(--line);background:var(--panel)}
+  #find ul{background:rgb(15 15 29/.97);   /* 不能完全不透明: 捲動的內容會讓 Chrome 以為底下都蓋住了, 清單下面的天空變成一塊黑的 */
+    list-style:none;max-height:min(420px,60svh);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+  #find li{display:flex;flex-direction:column;padding:6px 12px;line-height:18px;cursor:pointer}
+  #find li b{font:400 12px/18px var(--ja);color:var(--text)}
+  #find li span{color:var(--dim);font-family:var(--ja)}
+  #find li.song{font:24px/32px var(--ja);color:var(--text)}
+  #find li:is(:hover,[aria-selected=true]){background:#1b2340}
+  #find p{padding:4px 12px;color:var(--ink2)}
+
+  @media(max-width:860px){#find{right:74px;width:calc(100% - 158px)}}
+  @media(max-width:600px){
+    .st-ja{font-size:24px;line-height:32px}
+    #cap{width:calc(100% - 24px);bottom:52px}
+    #star-main #bed{right:8px;bottom:8px}
+    #find.on{right:0;width:100%;background:var(--bg)}
+    #find.on .bar{padding:0 74px 0 16px}
+    #find.on :is(ul,p){width:calc(100% - 32px);margin:0 16px}
+  }
+  @media(max-width:359px){#find{right:62px}}
+
+  /* 畫不出星空的時候: 一份依歌排的歌詞, 地面在最下面 */
+  .st-plain{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:16px 20px 260px;line-height:24px}
+  .st-plain>p{margin-top:16px;color:var(--ink2)}
+  .st-plain section{margin-top:32px}
+  .st-plain h2{font:24px/36px var(--ja)}
+  #star-main .st-plain h2 a:is(:hover,:focus-visible){color:var(--gold)}
+  .st-plain ul{list-style:none}
+  .st-plain li{padding:6px 0}
+  .st-plain li b{display:block;font:400 12px/20px var(--ja)}
+  .st-plain li span{display:block;line-height:20px;color:var(--dim)}
+  .st-plain li:target b{color:var(--gold)}
+  html.no-gl.gd-floor body{height:auto}
+
+  /* ---------- 地面: 整頁是天空, 人在天衛五上 ----------
+     (圖和零件的樣式在 /css/ground.css, 哪顆星球、站著什麼在 src/data/ground.json; 抬頭時怎麼往下移在 /js/star-map/earth.js)
+     --gd-fx 船 / 窗的左邊 */
   html.gd.gd-floor{--gd-c:4px;--gd-mid:0;--gd-fx:24px}
-  html.gd-floor body{background:#0a0b14}
+  html.gd-floor body{background:#0a0b14;height:100vh;height:100svh;min-height:0}
+  html.no-gl body{min-height:100svh}
   html.gd-floor .sh-hero{background:none}
-  html.gd-floor #star-main{--gd-lo:max(0px,calc(var(--legend,66px) - 17*var(--gd-c)));position:relative;overflow:visible;clip-path:inset(-100vh 0 0)}
-  html.gd-floor #sky{position:relative;height:calc(100% - 4*var(--gd-c) - var(--gd-lift,0px))}
-  html.gd-floor :is(#star-main>header,#stage){position:relative}
-  .gd-floor .gd-scene{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-  .gd-floor .gd-sky{left:50%;bottom:calc(8*var(--gd-c) + var(--gd-lo));width:0;height:0;margin-left:calc(var(--gd-mid)*var(--gd-c))}
-  .gd-floor .gd-sky .gd-body{clip-path:inset(calc(var(--gd-trim,0)*var(--gd-c)) 0 0)}   /* 天王星的環上端少畫幾格, 由 script 量 */
-  .gd-floor .gd-front{position:absolute;left:0;right:0;bottom:0;z-index:1;height:calc(116*var(--gd-c) + var(--gd-lo));overflow-x:clip;overflow-y:visible;pointer-events:none}
-  .gd-floor .gd-front::after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--gd-lo);background:#0a0b14}
-  .gd-floor .gd-land{left:50%;bottom:var(--gd-lo);width:calc(640*var(--gd-c));height:calc(116*var(--gd-c));margin-left:calc((var(--gd-mid) - 320)*var(--gd-c))}
-  .gd-floor .gd-shade{inset:auto;left:calc(var(--gd-fx) - 146*var(--gd-c));bottom:var(--gd-lo);width:calc(640*var(--gd-c));height:calc(116*var(--gd-c))}   /* 影子的圖裡, 東西的左邊在第 146 欄 */
-  .gd-floor :is(.gd-ship,.gd-thing){left:var(--gd-fx);bottom:calc(22*var(--gd-c) + var(--gd-lo));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
+  html.gd-floor #star-main{position:relative;clip-path:inset(-100vh 0 0)}
+  .gd-floor .gd-scene{position:absolute;inset:0;z-index:0;pointer-events:none}
+  .gd-floor .gd-sky{left:50%;bottom:calc(8*var(--gd-c));width:0;height:0;margin-left:calc(var(--gd-mid)*var(--gd-c))}
+  .gd-floor .gd-front{position:absolute;left:0;right:0;bottom:0;z-index:1;height:calc(116*var(--gd-c));overflow-x:clip;overflow-y:visible;pointer-events:none}
+  .gd-floor .gd-land{left:50%;bottom:0;width:calc(640*var(--gd-c));height:calc(116*var(--gd-c));margin-left:calc((var(--gd-mid) - 320)*var(--gd-c))}
+  .gd-floor .gd-shade{inset:auto;left:calc(var(--gd-fx) - 146*var(--gd-c));bottom:0;width:calc(640*var(--gd-c));height:calc(116*var(--gd-c))}   /* 影子的圖裡, 東西的左邊在第 146 欄 */
+  .gd-floor :is(.gd-ship,.gd-thing){left:var(--gd-fx);bottom:calc(22*var(--gd-c));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
   .gd-floor .gd-thing{z-index:2;width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
-  .gd-floor .gd-prop{left:calc(var(--gd-fx) + var(--x)*var(--gd-c));bottom:calc((22 + var(--y))*var(--gd-c) + var(--gd-lo));width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
-  html.gd-floor :is(#legend,#side){position:relative;z-index:2}
-  html.gd-floor #legend{border-top:0}
-  html.gd-floor #side{background:none;border-image:linear-gradient(#243154 35%,rgba(36,49,84,0) 62%) 1}
-  html.gd-floor #side .pin{background:#0b0e1c;border:2px solid #243154;padding:14px 16px}
-  /* 地面多大要等星星畫好才量得出來 (fitGround): 量好之前先不露出來 */
-  .gd-wait :is(.gd-scene,.gd-front,.gd-thing){visibility:hidden}
-  @media(max-width:820px){
-    html.gd.gd-floor{--gd-c:2px;--gd-mid:-50;--gd-fx:10px}
-    html.gd-floor #star-main{--gd-lo:max(0px,calc(var(--legend,36px) - 17*var(--gd-c)));clip-path:none}   /* 釘在畫面下緣的卡片不能跟著地面一起裁掉 */
-    .gd-floor .gd-front{clip-path:inset(-100vh 0 0)}
-    html.gd-floor body{min-height:100svh}
-    html.gd-floor #stage{flex:1 0 auto}
-    html.gd-floor #legend{padding:6px 16px}
-    html.gd-floor #side{position:fixed;z-index:8;background:rgba(10,11,20,.97);border-image:none}
-    html.gd-floor #side .pin{background:none;border:0;padding:0 40px 0 0}
-  }
-  /* 手機橫放: 星圖不要壓扁, 頁面可以往下捲 */
-  @media(min-width:821px) and (max-height:560px){
-    html.gd-floor body{height:auto;min-height:100vh;overflow:visible}
-    html.gd-floor #stage{flex:none;height:max(320px,60vh)}
-  }
+  .gd-floor .gd-prop{left:calc(var(--gd-fx) + var(--x)*var(--gd-c));bottom:calc((22 + var(--y))*var(--gd-c));width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
+  @media(max-width:820px){html.gd.gd-floor{--gd-c:2px;--gd-mid:-50;--gd-fx:10px}}
 </style>
 <link rel="stylesheet" href="/css/scrollbar.css">
 <link rel="stylesheet" href="/css/site-shell.css">
@@ -153,510 +171,37 @@
   <div class="sh-hero-bg" aria-hidden="true"></div>
   <div class="sh-wrap sh-hero-inner sh-wrap--full">
     <div class="sh-hero-text">
-      <div class="sh-prompt"><span class="u">guest@nishina</span>:<span class="pa">~/uranus/star-map</span> $ <span class="cmd">plot --umap</span></div>
+      <div class="sh-prompt"><span class="u">guest@nishina</span>:<span class="pa">~/uranus/star-map</span> $ <span class="cmd">look up</span></div>
       <h1 class="sh-title" id="sh-title">歌詞星圖</h1>
     </div>
   </div>
 </div>
 <main id="star-main">
-<!-- ground:back -->
-<header>
-  <span class="meta" id="meta"></span>
-  <span class="spacer"></span>
-  <input type="search" id="filter" placeholder="搜尋歌詞" aria-label="搜尋歌詞，日文或中文">
-  <div class="seg">
-    <button id="m-cluster" class="on">星座</button>
-    <button id="m-album">專輯</button>
-  </div>
-  <button class="rst" id="reset">重置視角</button>
-</header>
-
 <div id="stage">
-  <svg id="sky" role="group" aria-label="歌詞星圖：按 Tab 進入後以方向鍵在星星之間移動，Enter 查看句子，Esc 收起"></svg>
-  <div id="nohit" hidden>沒有符合的句子</div>
-  <aside id="side"><div class="ph">每顆星是一句歌詞，點選可查看。</div></aside>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="find" role="search">
+    <div class="bar">
+      <input type="search" placeholder="搜尋歌詞" aria-label="搜尋歌詞，日文或中文" role="combobox" aria-controls="find-list" aria-expanded="false" autocomplete="off" hidden>
+      <button type="button" aria-label="搜尋歌詞" aria-expanded="false"><i></i></button>
+    </div>
+    <ul id="find-list" role="listbox" aria-label="符合的句子" hidden></ul>
+    <p role="status" hidden>沒有符合的句子</p>
+  </div>
+  <button id="cursor" type="button" aria-describedby="sh-title"></button>
+  <div id="names" hidden></div>
+  <div id="tip" hidden></div>
+  <div id="cap"><p id="cap-ja" lang="ja"></p><p id="cap-zh"></p><button id="cap-song" type="button" lang="ja"></button></div>
+  <div id="scope" hidden><div class="st-main"><p class="st-ja" lang="ja"></p><p class="st-zh"></p><button class="st-song" type="button" lang="ja"></button></div></div>
+  <button id="bed" type="button">躺下</button>
+  <div id="sky-live" class="sr-only" aria-live="polite"></div>
 </div>
-<div id="legend" tabindex="0" role="group" aria-label="圖例: 顏色代表的星座或專輯 (手機可左右滑)"></div>
-<div id="tip"></div>
-<div id="sky-live" class="sr-only" aria-live="polite"></div>
+<!-- ground:back -->
 <!-- ground:front -->
 <!-- ground:spot -->
-<!-- 地面量好才露出來 (主程式最後的 fitGround); 量不到的話 (圖表元件沒載到、程式壞了) 五秒後照平常的大小出現 -->
-<script>document.documentElement.classList.add('gd-wait'); setTimeout(() => document.documentElement.classList.remove('gd-wait'), 5000);</script>
 </main>
 
-<!-- 資料放 application/json: 這頁的像素字小檔會把裡面的字一起收進去 (星座名、歌詞都是 JS 畫的) -->
+<!-- 資料放 application/json: 這頁的像素字小檔會把裡面的字一起收進去 -->
 <script type="application/json" id="page-data">/*__DATA__*/null</script>
-<script>
-// d3 改放站上 (/js/d3-star-map.min.js) 而且 defer, 不擋畫面; 主程式等它跑完
-addEventListener('DOMContentLoaded', () => {
-const DATA = JSON.parse(document.getElementById('page-data').textContent);
-// 站內歌曲頁
-const songUrl = id => `/translations/${id}`;
-// 站長策展區:星座正式名稱(key = cluster id;未填則顯示 autoLabel 草稿)
-const CLUSTER_NAMES = { /* 例: 0: '夜與溶解', 3: '果實與戀' */ };
-
-const CL_COLORS = ['#6ea8fe','#3aa981','#e2603a','#8a63c9','#e1518e','#e8c94a',
-                   '#4dd0c4','#f2a6c0','#9ccc65','#ef9f27','#7c8db5','#c76b4a'];
-const ALBUMS = [...new Set(DATA.points.map(p => p.album))];
-const ALB_COLORS = ['#7c8db5','#3aa981','#e2603a','#8a63c9','#e1518e'];
-const cName = c => CLUSTER_NAMES[c.id] ?? c.autoLabel;
-const esc = s => s.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-
-document.getElementById('meta').textContent = `${DATA.meta.lines} 句・${DATA.meta.k} 星座`;
-
-const side = document.getElementById('side'), tip = document.getElementById('tip');
-if (typeof d3 === 'undefined') {
-  side.innerHTML = '<div class="ph">圖表元件載入失敗，請重新整理。</div>';
-  document.documentElement.classList.remove('gd-wait');
-} else {
-
-// 圖例先填好再量星圖的大小: 桌機的圖例在星圖下面占一兩排, 量完才填的話星圖被擠矮、整張圖連字一起縮小 (像素字不在整數倍上)
-let mode = 'cluster';
-function legend() {
-  const items = mode === 'cluster'
-    ? DATA.clusters.map(c => [CL_COLORS[c.id % CL_COLORS.length], `${cName(c)}（${c.size}）`])
-    : ALBUMS.map(a => [ALB_COLORS[ALBUMS.indexOf(a) % ALB_COLORS.length], a]);
-  document.getElementById('legend').innerHTML =
-    items.map(([col, t]) => `<span><i style="background:${col}"></i>${esc(t)}</span>`).join('');
-}
-legend();
-const svg = d3.select('#sky');
-const box = document.getElementById('sky').getBoundingClientRect();
-const W = box.width || 900, H = box.height || 600;
-svg.attr('viewBox', `0 0 ${W} ${H}`);
-const root = svg.append('g');
-
-// 座標映射(資料 0-1000 → 畫布,留邊)
-const pad = 40;
-const sx = d3.scaleLinear([0, 1000], [pad, W - pad]);
-const sy = d3.scaleLinear([0, 1000], [pad, H - pad]);
-const color = p => mode === 'cluster'
-  ? CL_COLORS[p.c % CL_COLORS.length]
-  : ALB_COLORS[ALBUMS.indexOf(p.album) % ALB_COLORS.length];
-// 星大小:副歌反覆越多 → 星越大越亮 (更誇張的曲線, 拉開視覺層次)
-const R = p => 1.4 + Math.pow(p.n, 0.6) * 2.4;
-const CORE_OP = p => Math.min(1, 0.75 + (p.n - 1) * 0.05);
-const HALO_OP = p => Math.min(0.28, 0.11 + (p.n - 1) * 0.03);
-
-// 星座殼 (convex hull, 平滑曲線, 半透明) — 最底層
-const line = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.6));
-const hulls = DATA.clusters.map(c => {
-  const pts = DATA.points.filter(p => p.c === c.id).map(p => [sx(p.x), sy(p.y)]);
-  if (pts.length < 3) return null;
-  const hull = d3.polygonHull(pts);
-  return hull ? { c, path: line(hull) } : null;
-}).filter(Boolean);
-const hullG = root.append('g').attr('class', 'hulls');
-const hullPath = hullG.selectAll('path').data(hulls).join('path')
-  .attr('class', 'hull').attr('d', h => h.path)
-  .attr('fill', h => CL_COLORS[h.c.id % CL_COLORS.length])
-  .attr('stroke', h => CL_COLORS[h.c.id % CL_COLORS.length]);
-
-// 星暈 + 星核 (副歌反覆越多的星更亮更大)
-const halo = root.append('g').attr('aria-hidden', 'true').selectAll('circle').data(DATA.points).join('circle')
-  .attr('cx', p => sx(p.x)).attr('cy', p => sy(p.y))
-  .attr('r', p => R(p) * 2.4).attr('opacity', HALO_OP);
-const star = root.append('g').selectAll('circle').data(DATA.points).join('circle')
-  .attr('cx', p => sx(p.x)).attr('cy', p => sy(p.y))
-  .attr('r', R).attr('opacity', CORE_OP)
-  .attr('stroke', 'rgba(255,255,255,.4)').attr('stroke-width', .5)
-  .style('cursor', 'pointer')
-  // 鍵盤: 整張圖只佔一個 Tab 停點 (roving tabindex), 進來後方向鍵在星星之間跳
-  .attr('role', 'button')
-  .attr('tabindex', (p, i) => i === 0 ? 0 : -1)
-  .attr('aria-pressed', 'false')
-  .attr('data-name', p => p.ja)
-  .attr('aria-label', p => `${p.ja} — ${p.title}`);
-
-// 星座標籤(以質心為錨, 用 d3-force 反擁擠推開)
-const cent = DATA.clusters.map(c => {
-  const ps = DATA.points.filter(p => p.c === c.id);
-  const cx = d3.mean(ps, p => sx(p.x));
-  const cy = d3.mean(ps, p => sy(p.y));
-  return { c, x0: cx, y0: cy, x: cx, y: cy };
-});
-// 標籤先建出來量字寬 (手機畫布只有 340px 左右, 靠邊的「遠く・大人・バイブレーション」以前會超出 svg 被切掉)。
-// 像素字還沒到的時候 getBBox 量到的是替身字, 另外照字數估一次 (全形 12px、半形 7px), 取大的那個
-const estW = t => [...t].reduce((w, ch) => w + (ch.charCodeAt(0) < 0x2000 ? 7 : 12), 0);
-const leaderG = root.append('g').attr('aria-hidden', 'true');
-const clabel = root.append('g').attr('aria-hidden', 'true').selectAll('text').data(cent).join('text')
-  .attr('class', 'cl').attr('text-anchor', 'middle')
-  .attr('x', d => d.x).attr('y', d => d.y)
-  .text(d => cName(d.c))
-  .each(function (d) { d.w2 = Math.round(Math.max(this.getBBox().width, estW(cName(d.c))) / 2); d.half = d.w2 + 4; });
-// 每一步都把標籤夾回畫布裡 (左右各留 4px), 被夾住的標籤一樣參與碰撞, 旁邊的會被推開而不是疊上去
-// d3 每一步是先跑完所有 force 才 x += vx, 所以夾的時候要連這一步的速度一起算, 撞牆就把速度歸零;
-// 不然標籤每步都滑出界一點, 最後補夾那一下沒再跑碰撞, 會壓到旁邊的標籤
-const clampAxis = (d, p, v, lo, hi) => {
-  if (lo >= hi) { d[p] = (lo + hi) / 2; d[v] = 0; return; }
-  const n = d[p] + (d[v] || 0);
-  if (n < lo) { d[p] = lo; d[v] = 0; } else if (n > hi) { d[p] = hi; d[v] = 0; }
-};
-const keepIn = () => {
-  for (const d of cent) {
-    clampAxis(d, 'x', 'vx', d.half, W - d.half);
-    clampAxis(d, 'y', 'vy', 18, H - 8);   // 字 12px + 描邊 2px, 上緣留 18、下緣留 8 才不會切到描邊
-  }
-};
-const LABEL_H = 20;   // 一個標籤占的高度 (字 12px + 描邊 + 一點間隔)
-// 圓形碰撞擋不住長條的標籤 (窄畫布尤其會疊), 再加一道照字框算的碰撞: 兩個框重疊就沿著重疊比較少的方向各推一半
-const boxCollide = () => {
-  for (let i = 0; i < cent.length; i++) for (let j = i + 1; j < cent.length; j++) {
-    const a = cent[i], b = cent[j];
-    const ox = a.half + b.half - Math.abs(a.x - b.x), oy = LABEL_H - Math.abs(a.y - b.y);
-    if (ox <= 0 || oy <= 0) continue;
-    if (oy < ox) { const s = (a.y < b.y ? -1 : 1) * oy / 2; a.y += s; b.y -= s; }
-    else { const s = (a.x < b.x ? -1 : 1) * ox / 2; a.x += s; b.x -= s; }
-  }
-};
-// 抗撞短算:centroid 為彈簧目標, 彼此以圓形碰撞推開
-const labelSim = d3.forceSimulation(cent)
-  .force('x', d3.forceX(d => d.x0).strength(0.5))
-  .force('y', d3.forceY(d => d.y0).strength(0.5))
-  .force('collide', d3.forceCollide(58))
-  .force('box', boxCollide)
-  .force('keepIn', keepIn)
-  .stop();
-for (let i = 0; i < 140; i++) labelSim.tick();
-for (const d of cent) d.vx = d.vy = 0;
-keepIn();
-// 最後再收一次尾: 不要彈簧, 只照字框推開 + 夾回畫布, 推到沒有重疊為止 (最多 60 次)。
-// 標籤位置看系統字型的寬度, 換一台機器模擬的結果就不一樣, 只靠上面那段偶爾還會留一對疊著
-const boxOverlap = () => cent.some((a, i) => cent.some((b, j) =>
-  j > i && a.half + b.half - Math.abs(a.x - b.x) > 1 && LABEL_H - Math.abs(a.y - b.y) > 1));
-for (let i = 0; i < 60 && boxOverlap(); i++) { boxCollide(); keepIn(); }
-// 還是疊在一起的 (畫布太小怎麼推都排不開): 只留句子多的那個星座的名字
-for (const [i, a] of cent.entries()) for (const b of cent.slice(i + 1)) {
-  if (a.off || b.off) continue;
-  if (a.half + b.half - 4 - Math.abs(a.x - b.x) > 1 && LABEL_H - 4 - Math.abs(a.y - b.y) > 1) (a.c.size < b.c.size ? a : b).off = true;
-}
-// 標籤不跟著圖放大: 字永遠是 12px、落在整數 px 上 (像素字放大到非整數倍會糊)。t = 目前的縮放 / 平移;
-// 視窗大小變了以後 svg 自己也會縮放 (viewBox 是一開始量的), 一起算進去
-let view = d3.zoomIdentity;
-function placeLabels(t) {
-  view = t;
-  const m = svg.node().getScreenCTM();
-  if (!m || !m.a) return;
-  clabel.attr('transform', d => {
-    const X = Math.round(m.a * t.applyX(d.x) + m.e), Y = Math.round(m.a * t.applyY(d.y) + m.f);
-    const x = ((X - m.e) / m.a - t.x) / t.k, y = ((Y - m.f) / m.a - t.y) / t.k;
-    return `translate(${x},${y}) scale(${1 / (t.k * m.a)})`;
-  });
-  placeNohit();
-}
-// 「沒有符合的句子」: 從上緣往下找第一個不碰到任何星座名的位置, 同一個高度先試中間、再試靠右、靠左
-// (放大、平移後名字會動, 所以跟著標籤一起重算)
-const nohit = document.getElementById('nohit');
-function placeNohit() {
-  if (nohit.hidden) return;
-  const { width: w, height: h } = nohit.getBoundingClientRect(), stage = document.getElementById('sky').getBoundingClientRect(), GAP = 8;
-  const names = clabel.nodes().map(n => n.getBoundingClientRect()).filter(r => r.width);
-  const xs = [(stage.width - w) / 2, stage.width - w - 12, 12].map(Math.round);
-  for (let y = 12; y + h <= stage.height - 12; y += 4) for (const x of xs) {
-    const l = stage.left + x - GAP, t = stage.top + y - GAP;
-    if (names.some(r => r.left < l + w + GAP * 2 && r.right > l && r.top < t + h + GAP * 2 && r.bottom > t)) continue;
-    nohit.style.left = `${x}px`; nohit.style.top = `${y}px`;
-    return;
-  }
-}
-new ResizeObserver(() => placeLabels(view)).observe(svg.node());
-// 左緣自己算 (置中對齊時字寬是奇數會落在半格上)
-clabel.attr('text-anchor', 'start').attr('x', d => -d.w2).attr('y', 0).style('visibility', d => d.off ? 'hidden' : null);
-placeLabels(d3.zoomIdentity);
-
-// 標籤偏移超過閾值時, 畫細引線回原質心
-const leader = leaderG.selectAll('line').data(cent).join('line')
-  .attr('class', 'leader')
-  .attr('x1', d => d.x0).attr('y1', d => d.y0)
-  .attr('x2', d => d.x).attr('y2', d => d.y)
-  .attr('visibility', d =>
-    !d.off && Math.hypot(d.x - d.x0, d.y - d.y0) > 12 ? 'visible' : 'hidden');
-
-function paint() {
-  halo.attr('fill', color);
-  star.attr('fill', color);
-  const showCl = mode === 'cluster';
-  clabel.style('display', showCl ? null : 'none');
-  leader.style('display', showCl ? null : 'none');
-  hullPath.style('display', showCl ? null : 'none');
-  legend();
-}
-paint();
-
-// 縮放漫遊
-const zoom = d3.zoom().scaleExtent([.6, 9]).on('zoom', e => { root.attr('transform', e.transform); placeLabels(e.transform); });
-svg.call(zoom);
-document.getElementById('reset').onclick = () =>
-  svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
-
-// tooltip / 釘選
-star.on('pointerover', (e, p) => {
-  tip.style.display = 'block';
-  tip.innerHTML = `${esc(p.ja)}<div class="zh">${esc(p.zh || '')}</div>
-    <div class="t">${esc(p.title)}${p.n > 1 ? `・出現 ${p.n} 次` : ''}</div>`;
-}).on('pointermove', e => {
-  tip.style.left = Math.min(e.clientX + 14, innerWidth - 360) + 'px';
-  tip.style.top = (e.clientY + 14) + 'px';
-}).on('pointerout', () => tip.style.display = 'none');
-
-// 點星: 星只有幾 px, 手指點不準 → 點一下 (不是拖) 時取手指 22px (螢幕像素, 跟縮放無關) 內最近的星。
-// 距離量到星的外緣, 直接點在星上就是 0; 兩顆都點在上面 (疊在一起) 再比到中心的距離。
-// 位置用按下那一刻的 (pointerdown), 不用 click 的 — 手機瀏覽器會把 click 的位置「吸」到它覺得想點的元素上。
-// 拖曳旗標只管「緊接在放手後」的那個 click: 放手超過 STALE_MS 才來的 click (拖完沒有 click 跟上, 旗標留到現在)
-// 當成過期; detail 0 的 click (讀螢幕軟體直接送的; 鍵盤 Enter 走 keydown 不經過這裡) 不是手指點的, 也不看旗標, 不然拖完下一次會被吞掉。
-const TAP_SLOP = 22, DRAG_PX = 6, STALE_MS = 500;
-let down = null;   // { id, x, y, moved, up }
-svg.node().addEventListener('pointerdown', e => {
-  if (e.isPrimary) down = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, up: 0 };
-  // 第二根手指 (兩指縮放): 這一下當拖曳, 放手不開卡片
-  else if (down) down.moved = true;
-  else down = { id: e.pointerId, moved: true, up: 0 };
-}, true);
-svg.node().addEventListener('pointermove', e => {
-  if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_PX) down.moved = true;
-}, true);
-svg.node().addEventListener('pointerup', () => { if (down) down.up = performance.now(); }, true);
-function nearestStar(x, y) {
-  const m = root.node().getScreenCTM();   // 圖的座標 → 螢幕 (含縮放、捲動)
-  const k = Math.hypot(m.a, m.b);
-  let best = null, bd = Infinity, bc = Infinity;
-  for (const p of DATA.points) {
-    const px = sx(p.x), py = sy(p.y);
-    const c = Math.hypot(m.a * px + m.c * py + m.e - x, m.b * px + m.d * py + m.f - y);
-    const d = Math.max(0, c - R(p) * k);
-    if (d < bd || (d === bd && c < bc)) { best = p; bd = d; bc = c; }
-  }
-  return bd <= TAP_SLOP ? best : null;
-}
-svg.on('click', e => {
-  const t = down && e.detail !== 0 && down.up && performance.now() - down.up <= STALE_MS ? down : null;
-  down = null;
-  if (t && t.moved) return;   // 拖曳放手不算點
-  // 沒有剛放手的按下位置 (讀螢幕軟體直接對星送 click): 就是那顆星
-  const p = t ? nearestStar(t.x, t.y) : e.target.__data__ && starEl.get(e.target.__data__) === e.target ? e.target.__data__ : nearestStar(e.clientX, e.clientY);
-  if (p) pin(starEl.get(p), p);
-});
-
-const sidePH = side.innerHTML;
-// 讀螢幕只念一句短的, 不要整個側欄當 live region (不然 Enter 會整段重念、Esc 念說明文字)
-const live = document.getElementById('sky-live');
-let pinned = null;   // 目前釘選的那顆星 (Esc 時焦點還給它)
-function pin(el, p) {
-  if (pinned) pinned.setAttribute('aria-pressed', 'false');
-  el.setAttribute('aria-pressed', 'true');
-  live.textContent = `已釘選: ${p.ja}`;
-  const cl = DATA.clusters.find(c => c.id === p.c);
-  side.innerHTML = `<div class="pin">
-    <button type="button" class="x" aria-label="收起">×</button>
-    <div class="ja">${esc(p.ja)}</div>
-    <div class="zh">${esc(p.zh || '')}</div>
-    <div class="src"><a href="${songUrl(p.song)}">${esc(p.title)} →</a>${p.n > 1 ? `・出現 ${p.n} 次` : ''}</div>
-    <div class="cst">星座：${esc(cName(cl))}（${cl.size} 句）</div></div>`;
-  side.classList.add('has-pin');
-  pinned = el;
-  rove(el);
-  // 點在星「旁邊」選中時 mousedown 落在背景上, 焦點會掉回 body, Esc 就收不起來 → 焦點移到那顆星。
-  // 不捲頁面、不移鏡頭 (星就在手指旁邊), 也不畫焦點框 (Chrome 會把這種從 body 移過來的焦點當成 focus-visible)
-  if (document.activeElement !== el) {
-    noJump = noRing = true;
-    el.focus({ preventScroll: true });
-    noJump = noRing = false;
-  }
-  clearOfCard(el, p);
-}
-// 窄版的卡片貼在畫面底部: 釘選的星如果被卡片蓋住, 鏡頭直接移到讓星在卡片上方 (跟方向鍵出界一樣不做過場)
-function clearOfCard(el, p) {
-  if (getComputedStyle(side).position !== 'fixed') return;
-  let c = side.getBoundingClientRect(), b = el.getBoundingClientRect(), v = skyEl.getBoundingClientRect();
-  if (b.bottom < c.top - 8 && b.top >= 0) return;
-  // 卡片上方露出的圖不夠 (手機橫放、還沒往下捲): 先把頁面捲到圖的頂端貼齊畫面上緣
-  if (v.top > 0 && v.top > c.top - 56) {
-    window.scrollBy(0, v.top);
-    c = side.getBoundingClientRect(); b = el.getBoundingClientRect(); v = skyEl.getBoundingClientRect();
-  }
-  const y = Math.max(v.top + 16, Math.min(c.top, v.bottom) - 40);
-  // 螢幕座標 → viewBox 座標 (轉過方向後圖會有上下留白, 用 CTM 換才準)
-  const q = new DOMPoint(b.left + b.width / 2, y).matrixTransform(skyEl.getScreenCTM().inverse());
-  svg.call(zoom.translateTo, sx(p.x), sy(p.y), [q.x, q.y]);
-}
-let noJump = false;   // 用手指按 × 收起時, 焦點還給星但鏡頭不跳回去 (使用者可能已經把圖拖走了)
-let noRing = false;   // 點星旁邊釘選、焦點跟過去時不畫焦點框
-function unpin(byPointer) {
-  if (!pinned) return;
-  side.innerHTML = sidePH;
-  side.classList.remove('has-pin');
-  pinned.setAttribute('aria-pressed', 'false');
-  live.textContent = '已收起';
-  noJump = !!byPointer;
-  pinned.focus({ preventScroll: true });
-  noJump = false;
-  pinned = null;
-}
-
-// 焦點框: 一個方框疊在最上層, 跟著有焦點的星
-const ring = root.append('g').attr('class', 'ring').attr('aria-hidden', 'true').style('display', 'none');
-ring.append('rect').attr('class', 'bk');
-ring.append('rect').attr('class', 'fg');
-let stop = star.node();   // 目前的 Tab 停點
-function rove(el) {
-  if (el === stop) return;
-  stop.setAttribute('tabindex', -1);
-  el.setAttribute('tabindex', 0);
-  stop = el;
-}
-// 放大之後方向鍵可能跳到畫面外的星: 出界就把視角直接移過去 (不做過場, 就是鏡頭跳過去)
-const skyEl = document.getElementById('sky');
-function keepInView(el, p) {
-  const b = el.getBoundingClientRect(), v = skyEl.getBoundingClientRect(), m = 12;
-  if (b.left < v.left + m || b.right > v.right - m || b.top < v.top + m || b.bottom > v.bottom - m)
-    svg.call(zoom.translateTo, sx(p.x), sy(p.y));
-}
-star.on('focus', function (e, p) {
-  rove(this);
-  if (!noJump) keepInView(this, p);
-  if (noRing || !this.matches(':focus-visible')) return;   // 滑鼠點的不畫框
-  const h = Math.ceil(R(p)) + 4;
-  ring.style('display', null).selectAll('rect')
-    .attr('x', sx(p.x) - h).attr('y', sy(p.y) - h).attr('width', h * 2).attr('height', h * 2);
-}).on('blur', () => ring.style('display', 'none'));
-
-// 方向鍵: 往那個方向找最近的星 (偏離方向的距離算重一點, 才不會斜著亂跳);
-// 有輸入過濾字的時候只在亮著的星之間跳
-const DIRS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
-let lit = () => true;
-function next(p, [dx, dy]) {
-  let best = null, bestS = Infinity;
-  for (const q of DATA.points) {
-    if (q === p || !lit(q)) continue;
-    const ax = (q.x - p.x) * dx + (q.y - p.y) * dy;        // 沿方向
-    if (ax <= 0) continue;
-    const off = Math.abs((q.x - p.x) * dy - (q.y - p.y) * dx);   // 偏離方向
-    const s = ax + off * 2.5;
-    if (s < bestS) { bestS = s; best = q; }
-  }
-  return best;
-}
-const starEl = new Map();
-star.each(function (p) { starEl.set(p, this); });
-star.on('keydown', function (e, p) {
-  if (e.altKey || e.ctrlKey || e.metaKey) return;   // Alt+← 上一頁之類的留給瀏覽器
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    pin(this, p);
-  } else if (DIRS[e.key]) {
-    e.preventDefault();
-    const q = next(p, DIRS[e.key]);
-    if (q) starEl.get(q).focus({ preventScroll: true });
-  }
-});
-// Esc: 在星圖或側欄裡按都收起來, 焦點回到剛剛那顆星
-document.getElementById('sky').addEventListener('keydown', e => { if (e.key === 'Escape') unpin(); });
-side.addEventListener('keydown', e => { if (e.key === 'Escape') unpin(); });
-// 釘選後點了空白處 (或拖了一下圖), 焦點掉回 body, 上面兩個都收不到 Esc → 只在焦點是 body 時補收;
-// 焦點在搜尋框、對話框時照它們自己的 Esc, 不搶 (卡片裡的連結本來就由 side 收)
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || e.defaultPrevented || !pinned) return;
-  if (document.activeElement && document.activeElement !== document.body) return;
-  unpin(true);   // 使用者可能剛把圖拖走: 焦點還給星, 但鏡頭不跳回去
-});
-side.addEventListener('click', e => { if (e.target.closest('.x')) unpin(e.detail > 0); });   // detail 0 = 鍵盤按的
-
-// 文字過濾點亮
-document.getElementById('filter').addEventListener('input', e => {
-  const q = e.target.value.trim();
-  const hit = p => !q || p.ja.includes(q) || (p.zh && p.zh.includes(q));
-  lit = hit;
-  star.attr('opacity', p => hit(p) ? 1 : .12);
-  halo.attr('opacity', p => hit(p) ? .13 : .02);
-  // Tab 停點如果是暗掉的星, 換到第一顆亮的, 不然 Tab 進來就停在找不到的地方
-  const first = DATA.points.find(hit);
-  if (first && !hit(stop.__data__)) rove(starEl.get(first));
-  live.textContent = first ? '' : '沒有符合的句子';
-  nohit.hidden = !!first;
-  placeNohit();
-});
-
-// 模式切換
-const bC = document.getElementById('m-cluster'), bA = document.getElementById('m-album');
-bC.onclick = () => { mode = 'cluster'; bC.classList.add('on'); bA.classList.remove('on'); paint(); placeNohit(); };
-bA.onclick = () => { mode = 'album'; bA.classList.add('on'); bC.classList.remove('on'); paint(); placeNohit(); };
-
-/* ---------- 地面多大 ----------
-   船 (或帶來的窗和小屋) 不能蓋住任何一顆星、任何一個星座的名字。星星在哪裡看資料和畫面大小, 所以畫好才量:
-   一格先試 4px, 蓋到就 3px、2px; 還是蓋到就把星圖往上收, 一次 12px。放大來看的時候不量, 按「重置視角」回來再補 */
-const page = document.documentElement, main = document.getElementById('star-main');
-const byRoom = page.classList.contains('gd-by-room');
-const standing = main.querySelector(byRoom ? '.gd-thing' : '.gd-ship'), hut = byRoom ? main.querySelector('.gd-prop') : null;
-let hutPixels = null;   // 小屋的圖 (斜的屋頂旁邊是空的, 要看那一格有沒有東西, 不能只看外框)
-
-const touches = (r, box) => r.right > box.left - 2 && r.left < box.right + 2 && r.bottom > box.top - 2 && r.top < box.bottom + 2;
-function touchesHut(r, box, cell) {
-  if (!hutPixels) return false;
-  const { width: w, height: h, data } = hutPixels;
-  const x0 = Math.max(0, Math.floor((r.left - box.left) / cell) - 1), x1 = Math.min(w - 1, (r.right - box.left) / cell + 1);
-  const y0 = Math.max(0, Math.floor((r.top - box.top) / cell) - 1), y1 = Math.min(h - 1, (r.bottom - box.top) / cell + 1);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (data[(y * w + x) * 4 + 3]) return true;
-  return false;
-}
-function covered() {
-  const cell = parseFloat(getComputedStyle(page).getPropertyValue('--gd-c')), box = standing.getBoundingClientRect(), hutBox = hut?.getBoundingClientRect();
-  const names = clabel.filter(d => !d.off).nodes();
-  return [...star.nodes(), ...names].map(el => el.getBoundingClientRect()).some(r => touches(r, box) || touchesHut(r, hutBox, cell));
-}
-let owed = false;   // 放大的時候改過視窗大小, 還沒量
-function fitGround() {
-  owed = view.k !== 1;
-  if (owed) return;
-  const put = (cell, lift) => {
-    page.style.setProperty('--gd-c', `${cell}px`);
-    main.style.setProperty('--gd-lift', `${lift}px`);
-    placeLabels(view);
-    return !covered();
-  };
-  for (const cell of innerWidth > 820 ? [4, 3, 2] : [2]) if (put(cell, 0)) return;
-  for (let lift = 12; lift <= 132; lift += 12) if (put(2, lift)) return;
-}
-// 天王星的環是一條細線, 從圖的最上面 (左邊數來第 8 格) 斜斜往右下, 每一列往右 0.42 格。畫面矮的時候會穿過右上角的提示: 改成從提示底下才開始
-function trimRing() {
-  const hint = side.querySelector('.ph'), planet = main.querySelector('.gd-body');
-  if (!hint || !planet) return;
-  const text = document.createRange();
-  text.selectNodeContents(hint);
-  const t = text.getBoundingClientRect(), box = planet.getBoundingClientRect(), cell = parseFloat(getComputedStyle(page).getPropertyValue('--gd-c'));
-  const ring = y => box.left + (8 + Math.max(0, y - box.top) / cell * .42) * cell;
-  const meet = t.width && box.top < t.bottom + 4 && ring(t.top) < t.right + 8 && ring(t.bottom) + 2 * cell > t.left - 8;
-  main.style.setProperty('--gd-trim', meet ? Math.min(36, Math.ceil((t.bottom + 8 - box.top) / cell)) : 0);   // 第 36 列以下是星球
-}
-async function readHut() {
-  if (!hut) return;
-  const im = new Image();
-  im.src = getComputedStyle(hut).backgroundImage.slice(5, -2);
-  try { await im.decode(); } catch { return; }   // 圖沒載到: 只看窗的外框
-  const c = document.createElement('canvas');
-  c.width = im.naturalWidth; c.height = im.naturalHeight;
-  const g = c.getContext('2d');
-  g.drawImage(im, 0, 0);
-  hutPixels = g.getImageData(0, 0, c.width, c.height);
-}
-if (standing) {
-  let timer;
-  // 窗和小屋還在升上來、沉下去的時候 (宇宙選單打開時也沉下去) 量到的位置不對, 等停好再量
-  const moving = () => page.matches('.gd-carry, .gd-show, .gd-leave, .universe-on') || standing.getAnimations().length > 0;
-  const refit = () => { clearTimeout(timer); timer = setTimeout(() => { if (moving()) return refit(); fitGround(); trimRing(); }, 60); };
-  const legendBox = document.getElementById('legend');
-  const legendHeight = () => main.style.setProperty('--legend', `${legendBox.offsetHeight}px`);
-  legendHeight();
-  Promise.all([readHut(), document.fonts?.ready]).then(() => {
-    legendHeight(); fitGround(); trimRing();
-    page.classList.remove('gd-wait');
-    new ResizeObserver(() => { legendHeight(); refit(); }).observe(legendBox);
-    addEventListener('resize', refit);
-    zoom.on('end.ground', () => { if (owed) refit(); });
-  });
-}
-}
-});
-</script>
+<script type="module" src="/js/star-map/page.js"></script>
 </body>
 </html>

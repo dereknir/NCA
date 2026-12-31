@@ -4,7 +4,7 @@
 // 改成 build 完在 dist/ 裡把這幾支壓過: 原始檔 (public/js/) 註解照寫, 送出去的是壓過的。
 // - 只動 dist/ 的副本, 原始檔不碰; 壓失敗 (語法錯之類) 就 warn 並保留原檔, 不擋 build
 // - 要放在 pageFonts 之後: 它從 dist/js/site-shell.js 收外殼會畫的字, 先讓它讀原檔
-// - 這幾支都是一般 <script> (不是 module), 最外層名字不會被改名 (window.N247i 之類照舊)
+// - 除了星圖那幾支 (star-map/, 是 module), 都是一般 <script>, 最外層名字不會被改名 (window.N247i 之類照舊)
 // 用的是 Vite 自帶的壓縮器 (Astro 本來就裝了 Vite), 不多裝套件。Vite 之後改版拿掉這個 export 的話只是不壓, 不會擋 build。
 // 輸出語法鎖在 es2022, 不讓壓縮器自己換成比原始檔更新的寫法。
 // public/css/ 也一樣是手寫的, 註解佔了傳輸量將近三成: 只拿掉註解和行首的空白, 規則一個字都不改 (不合併、不改寫,
@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-export const FILES = ['site-shell.js', 'n247i.js', 'room.js', 'room-carry.js', 'ground.js', 'clock.js', 'universe.js'];
+export const FILES = ['site-shell.js', 'n247i.js', 'room.js', 'room-carry.js', 'ground.js', 'clock.js', 'universe.js',
+  ...['page', 'data', 'math', 'gl', 'sky', 'camera', 'earth', 'scope', 'hands', 'find', 'plain'].map((n) => `star-map/${n}.js`)];
 
 /** @param {string} name @param {string} src */
 export async function minifyScript(name, src) {

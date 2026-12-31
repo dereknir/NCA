@@ -1,0 +1,53 @@
+// 頁面裡的資料 (scripts/build_star_map.py 灌進去的) → 每顆星在天球上的兩個位置: 散在天上的、排成小物的。
+// 天球的座標: z 指向天空繞著轉的那一點, x 是從那一點經過天頂往前的方向。世界 = M · Rz(天空轉了多少) · 天球。
+import { RAD, cross, dot, hash, spin, unit } from './math.js';
+
+/** 焦距, 單位是格: 從天衛五看天王星約 22.7 度寬, 地面圖上畫 92 格。站著、躺著、聚起來都是同一個鏡頭 */
+export const F = 204;
+/** 站著的畫面上的一格 (地平線正前方是 0,0) 對到哪個方向。立體投影, 小範圍的形狀不變形 */
+const plate = (x, y) => { const a = x / (2 * F), b = y / (2 * F), k = a * a + b * b; return [2 * a / (1 + k), (1 - k) / (1 + k), 2 * b / (1 + k)]; };
+
+// 天衛五永遠同一面朝著天王星, 天空繞著天王星的自轉軸轉。軸的方向從圖上那條環的斜度算出來 (環就是赤道, 離軸 90 度)
+export const URANUS = plate(150, 7.5);
+const along = plate(150 - 5.6, 7.5 + 13).map((v, i) => v - URANUS[i]), off = dot(along, URANUS);
+const axis = unit(cross(URANUS, unit(along.map((v, i) => v - URANUS[i] * off))));
+const pole = axis[2] > 0 ? axis : axis.map(v => -v);
+const front = unit([-pole[0] * pole[2], -pole[1] * pole[2], 1 - pole[2] * pole[2]]), side = cross(pole, front);
+export const M = [0, 1, 2].map(r => [front[r], side[r], pole[r]]);
+/** 天空往哪一邊轉: 星星從天王星旁邊往上升 */
+export const TURN = cross(pole, URANUS)[2] > 0 ? 1 : -1;
+/** 天球 → 世界 @param {number} a 天空轉了多少 */
+export const toWorld = (v, a) => { const [x, y, z] = spin(v, a); return M.map(m => m[0] * x + m[1] * y + m[2] * z); };
+const toSky = v => [0, 1, 2].map(c => M[0][c] * v[0] + M[1][c] * v[1] + M[2][c] * v[2]);
+
+/** 赤經、赤緯 (度) → 天球上的方向 */
+export const point = (ra, dec) => { const r = ra * RAD, d = dec * RAD; return [Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d)]; };
+/** 小物放在這裡: 升到最高的時候 (在 top 那個方向), 躺著的人看過去是正的。c 中心、r 畫面的右、u 畫面的上 */
+export function place(ra, dec) {
+  const d = toWorld(point(0, dec), 0), s = Math.sqrt(1 - d[1] * d[1]), a = Math.atan2(d[0], d[2]);
+  const at = v => spin(toSky(v), ra * RAD);
+  return { ra, dec, top: d, c: at(d), r: at([Math.cos(a), 0, -Math.sin(a)]), u: at([d[1] * Math.sin(a), -s, d[1] * Math.cos(a)]) };
+}
+
+/** @param {{ songs: any[], echo: [number, number, string, string][] }} data */
+export function readData(data) {
+  const lines = [], albums = [...new Set(data.songs.map(s => s.album))];
+  const songs = data.songs.map((s, k) => {
+    const first = lines.length, [x, y, w, h] = s.fig;
+    for (const [idx, ja, zh, n, mag, ra, dec, gx, gy] of s.lines) {
+      const i = lines.length, r = hash(i);
+      lines.push({ ja, zh, n, mag, song: k, key: `${s.id.replace('nishina-', '')}.${idx}`, dome: point(ra, dec),
+        grid: [(gx - (w - 1) / 2) / (2 * F), ((h - 1) / 2 - gy) / (2 * F)],
+        // 多亮的時候才看得到 (越小越先出來)、亮度
+        faint: [9, 3.3 + r * 1.1, 2.5, 1.7, 1, .3][mag], light: mag > 1 ? 1 : .74 + .26 * hash(i + 5) });
+    }
+    const ids = lines.map((_, i) => i).slice(first), home = place(...s.at);
+    return { k, id: s.id, title: s.title, tint: Math.min(albums.indexOf(s.album), 2), w, h, at: [x, y], ids, home, slot: home,
+      brightest: ids.reduce((a, b) => lines[b].mag > lines[a].mag ? b : a) };
+  });
+  const echo = lines.map(() => []);
+  for (const [a, b, mine, theirs] of data.echo) { echo[a].push({ i: b, mine, theirs }); echo[b].push({ i: a, mine: theirs, theirs: mine }); }
+  // 三圈是歌的位置; 上下再多兩圈空位, 換到外圈的歌時拿來補滿四周
+  const spare = [[-22, 15], [66, 6]].flatMap(([dec, n]) => Array.from({ length: n }, (_, i) => place((i + .5) * 360 / n, dec)));
+  return { songs, lines, echo, slots: [...songs.map(s => s.home), ...spare] };
+}
