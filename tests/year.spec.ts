@@ -89,6 +89,16 @@ test('年度回顧 2026: 三欄並排時三張等高, 曲目在卡片裡捲動, 
   expect(seen).toBe(true);
 });
 
+test('年度回顧: 回年表的按鈕跟數字同一行, 按鈕在左邊 (再疊一行會壓到地面)', async ({ page }) => {
+  await page.goto(`/year/${Y}/`);
+  for (const [width, height] of [[1440, 900], [844, 390], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    const [btn, facts] = await page.evaluate(() => ['.sh-btn', '.sh-facts'].map((s) => document.querySelector(`.sh-hero ${s}`)!.getBoundingClientRect().toJSON()));
+    expect(Math.abs(btn.top + btn.bottom - facts.top - facts.bottom) / 2, `${width}×${height}`).toBeLessThan(2);
+    expect(btn.right, `${width}×${height}`).toBeLessThanOrEqual(facts.left + 1);
+  }
+});
+
 // 年度回顧的入口在年表: 做好那一頁的年份才有 (live/inject.py 照 src/pages/year/ 收), 過了年也還在自己那一年
 for (const day of ['2026-12-31', '2027-01-01', '2028-03-01']) test(`年表: 有年度回顧的那一年, 標題下面有一張卡片 (${day})`, async ({ page }) => {
   const years = readdirSync('src/pages/year').flatMap((f) => /^(\d{4})\.astro$/.exec(f)?.[1] ?? []);
@@ -112,7 +122,8 @@ for (const day of ['2026-12-31', '2027-01-01', '2028-03-01']) test(`年表: 有�
   await page.locator('.chip.mine').click();
   await cards.last().click();
   await expect(page).toHaveURL(new RegExp(`/year/${years.toSorted()[0]}/$`));
-  // 那一頁的路徑寫著年表, 點得回去
-  await page.locator('.sh-hero a[href="/live/timeline/"]').click();
+  // 那一頁的路徑寫著年表; 標題下面有一顆按鈕點得回去
+  await expect(page.locator('.sh-hero a.sh-seg').last()).toHaveAttribute('href', '/live/timeline/');
+  await page.locator('.sh-hero a.sh-btn[href="/live/timeline/"]').click();
   await expect(page).toHaveURL(/\/live\/timeline\/$/);
 });

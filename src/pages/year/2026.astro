@@ -58,7 +58,8 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
 <BaseLayout title={`${YEAR} 年度回顧`} description={`にしな ${YEAR} 年: 巡演 ${stops.length} 場、音樂祭與活動 ${fests.length} 場。本站 ${YEAR} 年: 翻譯 ${translatedThisYear} 首, 已審核 shorts ${fmt(st.reviewed)} 支。`} width="wide" image={`/og/year-${YEAR}.png`}>
   <PageHero slot="hero" planet="mercury" title={`${YEAR} 年度回顧`} cmd={`cat ${YEAR}.log`}
     desc={`にしな ${YEAR} 年的巡演、音樂祭與演出曲目，以及本站 ${YEAR} 年的翻譯與審核紀錄。`}
-    chips={[[String(stops.length + fests.length), '場演出'], [String(translatedThisYear), '首翻譯']]} />
+    chips={[[String(stops.length + fests.length), '場演出'], [String(translatedThisYear), '首翻譯']]}
+    actions={[{ label: '< 年表', href: '/live/timeline/' }]} />
 
   <h2 class="yr-sec">にしな {YEAR}</h2>
   {/* 三欄並排 (1000px 以上): 三張等高, 高度由巡演 / 音樂祭決定, 曲目清單在卡片裡捲動。
@@ -187,6 +188,13 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
   .yr-tour + .yr-tour { margin-top: 18px; }
   /* 標題區下面直接接第一段, 不要空一大塊 */
   :global(body:has([data-masonry]) .sh-main) { padding-top: 8px; }
+  /* 按鈕和資訊同一行 (按鈕在左, 跟年表那幾頁同一個位置): 說明有兩行, 再疊一行按鈕會壓到地面 */
+  :global(body:has([data-masonry]) .sh-hero-text) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  :global(body:has([data-masonry]) .sh-hero-text > *) { grid-column: 1 / -1; }
+  :global(body:has([data-masonry]) .sh-hero-text > .sh-row) { grid-area: 4 / 1; margin-top: 14px; }
+  :global(body:has([data-masonry]) .sh-hero-text > .sh-facts) { grid-area: 4 / 2; align-self: center; margin: 14px 0 0; }
+  /* 手機橫拿: 地面就在下面, 再往上收一點 */
+  @media (min-width: 640px) and (max-width: 1119px) and (max-height: 500px) { :global(body:has([data-masonry]) .sh-hero-text > :is(.sh-row, .sh-facts)) { margin-top: 9px; } }
   .yr-table { width: 100%; border-collapse: collapse; margin-top: 10px; font: .9rem/1.6 var(--sh-read); color: var(--sh-ink); }
   .yr-table th { font: 12px var(--sh-px); letter-spacing: .06em; color: var(--sh-ink3); text-align: left; padding: 4px 8px 6px 0; border-bottom: 1px solid var(--sh-line); }
   .yr-table td { padding: 5px 8px 5px 0; border-bottom: 1px solid rgb(255 255 255 / .05); vertical-align: top; }
