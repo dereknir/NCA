@@ -274,3 +274,31 @@ test('舞台: 手機橫放時影片在左、歌詞在右, 歌詞欄有高度', a
     expect(lyrics.y + lyrics.height).toBeLessThanOrEqual(height);
   }
 });
+
+// 翻譯頁那一圈換頁不會整頁載入, 網址一樣的樣式和程式留著舊的。換版以前就開著的分頁, 新的內容會配到舊的頁首樣式, 角落的字疊在一起
+test('換版以前就開著的翻譯頁: 點下一頁整頁重載一次, 沒換版的照常在圈內換', async ({ page }) => {
+  const at = (u: URL | string) => new URL(u).pathname.replace(/\/$/, ''), song = SONG.slice(0, -1), loads: string[] = [];
+  page.on('request', (r) => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) loads.push(at(r.url())); });
+  const toSong = async () => {
+    await page.goto('/translations/');
+    await page.evaluate(() => { (window as any).__kept = true; });
+    loads.length = 0;
+    await page.locator(`a[href^="${song}"]`).first().evaluate((a: HTMLAnchorElement) => a.click());
+    await page.waitForURL((u) => at(u) === song);
+    await expect(page.locator('[data-song-content]')).toBeVisible();
+  };
+  await toSong();
+  await page.waitForLoadState('networkidle');
+  expect(loads, '沒換版').toEqual([]);
+  expect(await page.evaluate(() => (window as any).__kept)).toBe(true);
+
+  await page.route((u) => at(u) === song, async (r) => {
+    const res = await r.fetch();
+    await r.fulfill({ response: res, body: (await res.text()).replace(/(__shellV !?=+ ')\w+/g, '$1another') });
+  });
+  await toSong();
+  await expect.poll(() => page.evaluate(() => (window as any).__kept ?? 'reloaded').catch(() => '')).toBe('reloaded');
+  await page.waitForLoadState('networkidle');
+  expect(loads, '換了版, 只重載一次').toEqual([song]);
+  expect(await page.evaluate(() => (window as any).__shellV)).toBe('another');
+});

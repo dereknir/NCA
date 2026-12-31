@@ -8,6 +8,7 @@ import SiteCorners from '../components/SiteCorners.astro';
 import groundData from '../data/ground.json';
 import { groundOf, headHTML, rootAttrs } from '../lib/ground.mjs';
 import { shareBaseFromEnv } from '../integrations/site-url.mjs';
+import { shellVersion } from '../lib/shellVersion';
 
 interface Props {
   title: string;
@@ -122,6 +123,8 @@ const fullTitle = title === SITE_CONFIG.title || title.startsWith(`${SITE_CONFIG
   {ground && <Fragment set:html={headHTML(ground)} />}
 
   {viewTransitions && <ClientRouter />}
+  {/* 圈內換頁會把網址一樣的樣式和程式留著不重抓。開著舊分頁的時候換了新版, 舊的頁首樣式會配到新的內容: 兩邊代號不一樣就整頁重載一次 */}
+  {viewTransitions && <script is:inline set:html={`if (window.__shell && window.__shellV !== '${shellVersion()}') location.reload(); window.__shellV = '${shellVersion()}';`} />}
   {/* 圈內換頁是不是上一頁、下一頁: 地面 (src/lib/ground.mjs) 要記得當初是怎麼來的 */}
   {viewTransitions && <script is:inline>
     if (!window.__navWired) {
