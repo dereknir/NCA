@@ -403,7 +403,7 @@ test('彗星和亮星的圖點得到, 跟旁邊的字去同一頁; 手機點最�
   }
 });
 
-test('彗星的尾巴一直往外流、亮星偶爾閃一下: 一次換一整格; 關掉就停, 減少動態的時候停在第一格', async ({ page }) => {
+test('彗星的尾巴一直往外流、亮星偶爾閃一下: 一次換一整格; 關掉就停, 減少動態的時候停在第一格', async ({ page, isMobile }) => {
   await openOn(page, DAY, EVENTS);
   // 每一格都有東西, 四周是空的 (放大的倍數不是整數的螢幕, 才不會露出隔壁那一格)
   expect(await page.evaluate(async () => {
@@ -414,6 +414,11 @@ test('彗星的尾巴一直往外流、亮星偶爾閃一下: 一次換一整格
     for (const [name, [y, w, h, n]] of Object.entries(signs)) for (let k = 0; k < n; k++) if (ink(k * w, y, w, h) < 20 || ink(k * w, y, 1, h) || ink(k * w + w - 1, y, 1, h)) bad.push(`${name} 第 ${k} 格`);
     return bad;
   })).toEqual([]);
+  // 畫面上放的是自己那一條, 上下沒有錯開, 大小沒有拉扁
+  expect(await page.locator('.uv-sign').evaluateAll((els, little) => els.map(e => {
+    const art = (window as any).__universeData.art.signs as Record<string, number[]>, name = e.closest('.uv-comet') ? 'comet' : 'star', [y, w, h] = art[name + little], [sw, sh] = art.sheet, { offsetWidth, offsetHeight } = e as HTMLElement, C = offsetWidth / w, s = getComputedStyle(e);
+    return { name, row: -parseFloat(s.backgroundPositionY) / C === y, tall: offsetHeight / C === h, sheet: s.backgroundSize === `${sw * C}px ${sh * C}px` };
+  }), isMobile ? '-sp' : '')).toEqual(['star', 'comet'].map(name => ({ name, row: true, tall: true, sheet: true })));
   const state = () => page.locator('.uv-sign').evaluateAll(els => els.map(e => { const s = getComputedStyle(e); return { x: parseFloat(s.backgroundPositionX), wide: (e as HTMLElement).offsetWidth, name: s.animationName, play: s.animationPlayState }; }));
   for (const which of [0, 1]) {
     const seen = new Set<number>();
