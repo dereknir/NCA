@@ -69,6 +69,7 @@
 
 /* 開著的時候頁面不能捲; 角落、標題那些在 site-shell.css */
 html.universe-on { overflow: hidden !important; }
+html.universe-on .sh-cli-pill--phone { visibility: hidden; }   /* 觸控裝置: 選單右下角有一樣的一支, 不要同時兩支 */
 @media (max-width: 860px) { #universe .uv-x { --p: 2px; padding: 0 16px; } }
 @media (max-width: 359px) { #universe .uv-x { padding: 0 10px; } }
 @media (max-width: 819px) { #universe { --u: 3px; } html.universe-on .sh-cli { visibility: hidden; } }

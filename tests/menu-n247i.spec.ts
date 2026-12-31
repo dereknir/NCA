@@ -97,3 +97,19 @@ test('房間: 拿起書桌上的手機, 選「宇宙」, 手機放回桌上, 選
   await expect(phone).toBeFocused();
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe('hidden');
 });
+
+test('選單開著的時候 N247i 只有一支: 左下角那顆收起來, 關掉再回來', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '只有觸控裝置有');
+  for (const [width, height] of [[1024, 768], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/gacha/');
+    const pill = page.locator('.sh-cli-pill--phone');
+    await expect(page.locator('.sh-cli')).not.toHaveAttribute('data-away');
+    await expect(pill).toBeVisible();
+    await page.locator('.sh-corner-uni').click();
+    await expect(page.locator('.uv-phone')).toBeVisible();
+    await expect(pill, `${width}×${height}`).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(pill).toBeVisible();
+  }
+});

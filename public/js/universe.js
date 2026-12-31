@@ -344,7 +344,7 @@
     if (bar > 0) H.style.scrollbarGutter = 'stable';   // 捲軸收起來, 位置留著: 右上角的叉不會移動
     tell('open', detail);
     from = document.activeElement;
-    // 底下的內容讀不到、按不到; 角落照常 (再按一次就關掉), 指令列的按鈕也是
+    // 底下的內容讀不到、按不到; 角落照常 (再按一次就關掉), 指令列也是 (觸控裝置只有一顆 N247i, 選單裡有一樣的一支, 收起來)
     shut = [...document.body.children].filter(e => e !== U && !e.matches('.sh-corner, .sh-cli, script, style') && !e.inert);
     shut.forEach(e => { e.inert = true; });
     doors(true);
