@@ -1107,21 +1107,23 @@ test('唱到的那個人: 身體、手臂、頭三層照順序疊好, 跟算出�
 const lit = (page: Page, i: number) => page.evaluate(i => { const b = document.querySelectorAll<HTMLElement>('.hl-seats > button')[i], d = document.querySelector<HTMLCanvasElement>('.hl-crowd')!.getContext('2d')!.getImageData(b.offsetLeft - 6, b.offsetTop + b.offsetHeight - 112, 38, 60).data; return Array.from({ length: d.length / 4 }, (_, k) => .2126 * d[k * 4] + .7152 * d[k * 4 + 1] + .0722 * d[k * 4 + 2]); }, i);
 test('影片照著觀眾席的時候指過再移開: 手放下來的一路上都照得到影片的光, 也沒有多一隻手', async ({ page, isMobile }) => {
   test.skip(!!isMobile, '手機沒有指到');
-  const r = most(held.filter(r => r.seats.includes('live')), others)!, g = sung(r).filter(g => !g.live).sort((a, b) => b.end - b.start - a.end + a.start)[0], cast = castOf(r.song.id, r.seats.length);
+  const r = most(held.filter(r => r.seats.includes('live')), others)!, g = sung(r).filter(g => !g.live).sort((a, b) => b.end - b.start - a.end + a.start)[0], cast = castOf(r.song.id, r.seats.length), tempo = JSON.parse(readFileSync('data/live_beats.json', 'utf8')).songs[r.song.id]?.tempo ?? 98;
   await open(page, r); await play(page, sung(r).find(g => g.live)!.from); await until(page, '現場', s => s.light === 'live', 40); await run(page, 2);
   await goto(page, g.from); await until(page, '不是現場', s => s.light === 'studio' && s.line === g.from, 40); await run(page, 2);
-  // 影片的光正中間最亮: 挑第一排站著的、離中間最近的淺色衣服
+  // 影片的光正中間最亮: 挑第一排站著的、離中間最近的淺色衣服, 左右擺的人 (手一直在頭上面)
   const mid = page.viewportSize()!.width / 2, at = await seats(page).evaluateAll((a: HTMLElement[]) => a.map(b => [b.offsetLeft + 12, b.offsetTop + b.offsetHeight])), pick = (a: number[], x0: number, x1: number, y0: number) => a.filter((_, k) => k % 38 >= x0 && k % 38 < x1 && k >= y0 * 38), mean = (a: number[]) => pick(a, 11, 27, 40).reduce((s, v) => s + v, 0) / (16 * 20);
-  const near = at.map(([x, y], i) => ({ i, y, d: Math.abs(x - mid) })).filter(p => r.seats[p.i] === 'live' && p.i !== g.from && p.y === at[0][1]).sort((a, b) => a.d - b.d).slice(0, 5), all = await Promise.all(near.map(async p => ({ i: p.i, still: await lit(page, p.i) }))), { i, still } = most(all, p => mean(p.still))!, side = ARMS[cast[i]].s > 0 ? [28, 31] : [7, 10];
+  const near = at.map(([x, y], i) => ({ i, y, d: Math.abs(x - mid) })).filter(p => r.seats[p.i] === 'live' && p.i !== g.from && p.y === at[0][1] && waveOf(cast[p.i], p.i, tempo) === 'sway').sort((a, b) => a.d - b.d).slice(0, 5), all = await Promise.all(near.map(async p => ({ i: p.i, still: await lit(page, p.i) }))), { i, still } = most(all, p => mean(p.still))!, side = ARMS[cast[i]].s > 0 ? [28, 31] : [7, 10];
   await seats(page).nth(i).focus(); await run(page, 1); const high = await lit(page, i), was = pick(still, side[0], side[1], 46), now = pick(high, side[0], side[1], 46);
   expect(was.filter((v, k) => v - now[k] > 12).length, `手舉起來, 原本垂在旁邊的那隻手就不在了 (第 ${i + 1} 個座位, ${was.length} 格裡)`).toBeGreaterThan(was.length / 2);
-  await page.evaluate(() => (document.activeElement as HTMLElement).blur()); const seen: number[] = []; for (let k = 0; k < 30; k++) { await run(page, .05); seen.push(mean(await lit(page, i)) / mean(still)); }
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur()); const seen: number[] = [], hand: number[] = [], out = new Uint32Array(ARM_W * ARM_H); for (let k = 0; k < 30; k++) { await run(page, .05); const a = await lit(page, i); seen.push(mean(a) / mean(still)); if (k < 3) hand.push(Math.max(...a.slice(0, 38 * (109 - PEOPLE[cast[i]][3])))); }      // 頭頂以上只有舉著的手
+  drawArm(cast[i], [1, 131, 63, 174, 92, 6], 0, ['dim'], [out]); const dim = Math.max(...Array.from(out, v => .2126 * (v & 255) + .7152 * (v >> 8 & 255) + .0722 * (v >> 16 & 255)));
+  expect(Math.max(...hand), '剛開始放下的手也照得到影片的光').toBeGreaterThan(dim * 1.2);
   expect(Math.min(...seen), `放下來的時候是站著的幾成亮: ${seen.map(v => v.toFixed(2))}`).toBeGreaterThan(.88); expect(Math.abs(seen.at(-1)! - 1), '放好了跟原本一樣亮').toBeLessThan(.05);
 });
 
 test('揮手的程式抓不到: 沒有人舉手, 唱到的那個人還是會亮起來', async ({ page }) => {
   const r = early ?? full[0], all = lasting(r), { l, g } = all.filter(front(r, page.viewportSize()!.width))[0], far = all.find(q => Math.abs(q.l - l) > 3)!.l, mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
-  await open(page, r, { broken: /\/_astro\/hallWave\.[^/]*\.js/ }); await play(page, g.from); await until(page, '現場', s => s.light === 'live', 40); await goto(page, far); await until(page, '別的句子', s => s.seat === far, 40); await run(page, 3);
+  await open(page, r, { broken: /\/_astro\/hallWave\.[^/]*\.js/ }); await expect(seats(page)).toHaveCount(r.seats.length); await play(page, g.from); await until(page, '現場', s => s.light === 'live', 40); await goto(page, far); await until(page, '別的句子', s => s.seat === far, 40); await run(page, 3);
   const was = mean(await lit(page, l)); await goto(page, l); await until(page, `唱到第 ${l + 1} 句`, s => s.seat === l, 40); await run(page, .5);
   expect(mean(await lit(page, l)) / was, '亮了幾倍').toBeGreaterThan(1.1);
 });
