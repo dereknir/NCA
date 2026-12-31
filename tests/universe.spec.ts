@@ -278,6 +278,7 @@ test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不�
   await openOn(page, DAY, EVENTS);
   await expect(page.locator('.uv-comet > div')).toHaveText(`${lead(isMobile)}3 天後　下一場, 公演　5/4・東京`);
   await expect(page.locator('.uv-star')).toHaveText('4 年前的今天　五月的公演');
+  await expect(page.getByRole('group', { name: '4 年前的今天 五月的公演', exact: true })).toHaveCount(1);
   const cal = page.getByRole('button', { name: '加入行事曆' });
   if (!isMobile) await page.locator('.uv-comet .uv-sign').hover();
   const [file] = await Promise.all([page.waitForEvent('download'), cal.click()]);

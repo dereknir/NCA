@@ -402,6 +402,17 @@ test('靜態頁少了放地面的位置, 建置會停下來', async ({ isMobile 
   expect(put(page, '/nowhere/')).toThrow(/沒有這一頁/);
 });
 
+test('子頁跟上一層站在同一顆星球上', async ({ isMobile }) => {
+  test.skip(isMobile, '不用瀏覽器, 跑一次就好');
+  const { groups } = JSON.parse(readFileSync('src/data/site-nav.json', 'utf8')) as { groups: { items: { href: string; planet: string; sub?: { href: string }[] }[] }[] };
+  const subs = groups.flatMap(g => g.items).flatMap(it => (it.sub ?? []).map(s => ({ ...it, page: s.href })));
+  expect(subs.length).toBeGreaterThan(0);
+  for (const { page, href, planet } of subs) {
+    expect(groundOf(ground, page)?.id, page).toBe(groundOf(ground, href)!.id);
+    expect(readFileSync(`dist${page}index.html`, 'utf8').match(/ data-planet="([^"]+)"/)?.[1], `${page} 標題區`).toBe(planet);
+  }
+});
+
 test('湊齊的歌的留席舊網址只負責轉址: 沒有地面', async ({ isMobile }) => {
   test.skip(isMobile, '不開頁面, 跑一次就好');
   for (const { song } of hallRows().full) {

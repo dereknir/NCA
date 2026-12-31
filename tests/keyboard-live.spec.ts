@@ -274,6 +274,17 @@ test('足跡: 地圖 Tab 得到、方向鍵換縣有焦點框、Enter 打開、�
   expect(errors).toEqual([]);
 });
 
+test('年表: 年度回顧那張卡片跟上面兩張一樣缺角, 焦點框看得到', async ({ page }) => {
+  const errors = await open(page, '/live/timeline/');
+  await tabFrom(page, '.yr:has(+ .rv)');
+  expect((await active(page)).cls).toBe('rv');
+  expect(await ringInside(page)).toEqual({ visible: true, ok: true });
+  const cut = (sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).clipPath);
+  expect(await cut('.rv')).toContain('polygon');
+  expect(await cut('.rv')).toBe(await cut('#next'));
+  expect(errors).toEqual([]);
+});
+
 test('足跡: 圖層 / 旅程鈕焦點框看得到; 參戰卡 Enter 打開焦點進去、Tab 不跑出去、Esc 關掉焦點回按鈕', async ({ page }) => {
   const errors = await open(page, '/live/footprint/');
   for (const sel of ['#play', '#lyOne', '#lyApp', '#mkcard']) {
