@@ -2,13 +2,13 @@ name: Refresh lyric derived data (md push)
 
 # 觸發: 有人 push 到 src/content/translations/**.md
 # (例如 in-page editor 存了 zh / ja 改動, 或手動 commit md)
-# → 這個 workflow 立刻重跑 lyrics.json + 待審清單 + 歌詞宇宙 + KWIC + annotator 同步.
+# → 這個 workflow 立刻重跑 lyrics.json + 待審清單 + 歌詞宇宙 + KWIC + 星圖的文字 + annotator 同步.
 #
-# 星圖 (embed_star_map.py) 不在這裡跑, 太重 (e5-large 模型 2GB, ~5-10 分).
-# 星圖走「累積幾次改動再手動 run」的 cadence.
+# 星圖在這裡只換文字 (build_star_map.py --text), 星的位置不動. 有新歌、句子有增減時那一步會印提醒,
+# check_sync.py 也會紅, 要在本機重排 (embed_star_map.py 要 2GB 的模型, 不在這裡跑).
 #
 # 無限循環保護: 這個 workflow 只 push 衍生檔 (data/lyrics.json, src/data/lyric_universe.json,
-# src/data/kwic_index.json, public/annotate/lyrics.json 等), 從不 push
+# src/data/kwic_index.json, src/data/star_map.json, public/annotate/lyrics.json 等), 從不 push
 # src/content/translations/**.md → 自己不會再觸發自己.
 on:
   push:
@@ -60,6 +60,9 @@ jobs:
       - name: Build KWIC index → kwic_index.json + inject into HTML
         run: python scripts/build_kwic.py
 
+      - name: 星圖的歌詞和翻譯換成最新的 (位置不動)
+        run: python scripts/build_star_map.py --text
+
       - name: 完整 Live 素材跟著歌詞重整 (句數 / 歌詞改了要重算)
         run: python scripts/build_full_live.py
 
@@ -88,8 +91,10 @@ jobs:
           git add data/lyrics.json \
                   src/data/lyric_universe.json \
                   src/data/kwic_index.json \
+                  src/data/star_map.json \
                   public/lyric-universe/index.html \
                   public/kwic/index.html \
+                  public/star-map/index.html \
                   public/annotate/lyrics.json \
                   annotation/annotation_queue.json \
                   annotation/review_queue.json \

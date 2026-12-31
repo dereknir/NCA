@@ -119,7 +119,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 | `/setlists/` | 歷年巡演曲目 | `scripts/scrape_setlists.py` |
 | `/lyric-universe/` | 歌詞宇宙: 意象 / 色彩 / 詞彙統計 | `scripts/analyze_lyrics.py` |
 | `/kwic/` | 歌詞索引 (KWIC,依 lemma 倒排) | `scripts/build_kwic.py` |
-| `/star-map/` | 歌詞星圖: 句向量 → UMAP → 分群 | `scripts/embed_star_map.py` (本機執行) |
+| `/star-map/` | 歌詞星圖: 一顆星一句歌詞,意思相近的聚成一團,同一首歌的星排成一個小物 | `scripts/embed_star_map.py` (句向量,本機執行) → `scripts/build_star_map.py` |
 | `/extras/` | 音樂以外的 shorts | `src/data/shorts_extras.json` |
 | `/year/2026/` | 年度回顧 | 巡演、setlist、翻譯日期 |
 | `/gacha/` | 小物扭蛋 | `public/gacha/` |
@@ -167,10 +167,15 @@ src/content/translations/*.md
   └─ scripts/export_lyrics_json.py  → data/lyrics.json (+ 鏡像 public/annotate/lyrics.json)
        ├─ scripts/analyze_lyrics.py   → src/data/lyric_universe.json + public/lyric-universe/index.html
        ├─ scripts/build_kwic.py       → src/data/kwic_index.json + public/kwic/index.html
-       └─ scripts/embed_star_map.py   → src/data/star_map.json + public/star-map/index.html (本機,e5 模型)
+       ├─ scripts/embed_star_map.py   → data/vectors_q8.json (本機,e5 模型;日文有改才需要重跑)
+       └─ scripts/build_star_map.py   → src/data/star_map.json + public/img/star-map/ + public/star-map/index.html
+            讀 data/vectors_q8.json、data/star_figures.json (每首歌的小物與星的位置)、data/star_echo.json (互相呼應的句子)
 scripts/build_site_charset.py → data/site_charset.txt → scripts/build_pixel_fonts.py → public/fonts/
 ```
-一次執行: `python scripts/refresh_data.py` (export → analyze → kwic)。
+一次執行: `python scripts/refresh_data.py` (export → analyze → kwic → 星圖的文字)。
+
+星圖平常只更新文字 (`build_star_map.py --text`,不用模型,位置不動)。有新歌或句子增減時,在本機補 `data/star_figures.json`,
+再依序執行 `embed_star_map.py`、`build_star_map.py`、`validate_star_map.py`。
 
 #### Shorts (YouTube → 標注 → 歌詞頁)
 ```
@@ -200,7 +205,7 @@ scripts/auto_annotate.py (本機 ASR) → annotation/auto_anchors.json (模型�
 | `nightly-develop.yml` | 每日 03:30 (台北) | 對 develop 執行完整檢查 (資料排程直接推 develop,不會觸發上面兩支) |
 | `scrape-shorts.yml` | 每日 02:17 (台北) / 手動 | yt-dlp 抓取 → 衍生檔 → 官方 news、售票與 Apple Music 新歌哨兵 → 演出頁重建 → commit → 日報 email |
 | `sync-derived.yml` | `annotation/shorts_anchors.json` 有推送 | 重新產生 shorts_by_song、extras、完整 Live、扭蛋資料 |
-| `refresh-lyric-data.yml` | 翻譯 Markdown 有推送 | lyrics.json → 待審清單 → 歌詞宇宙 / KWIC → 字型子集 |
+| `refresh-lyric-data.yml` | 翻譯 Markdown 有推送 | lyrics.json → 待審清單 → 歌詞宇宙 / KWIC / 星圖的文字 → 字型子集 |
 | `rebuild-live.yml` | `live/data/**.json` 或模板有推送 | `inject.py` 重建演出頁 |
 
 功能分支推送時不會自動執行 CI 與 E2E,也不會部署;合併前以 `gh workflow run ci.yml --ref <分支>` 與 `e2e.yml` 手動執行,通過後才合併進 develop。

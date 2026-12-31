@@ -8,7 +8,7 @@ check_sync.py — 驗證「有鏡像副本」的衍生資料檔兩邊一致 (CI 
 腳本, 在這裡會立刻炸, 而不是等標注工具安靜地讀到舊資料。
 
 也檢查 kwic / 歌詞宇宙 / 星圖這三個「範本 + 注入資料」的產出頁: 範本那部分要逐字一樣
-(只改資料照舊不會紅)。最後順便跑 check_data.py (主要資料檔的結構檢查), 以及 live/inject.py --check
+(只改資料照舊不會紅)。星圖的每一句歌詞和翻譯還要跟 data/lyrics.json 一樣。最後順便跑 check_data.py (主要資料檔的結構檢查), 以及 live/inject.py --check
 (live 三頁是範本 + 資料產生的, 手改產出檔的修正會被排程重產蓋掉), CI 只要跑這一支就都檢查到。
 另外 data/site_charset.txt 要跟頁面重掃出來的一樣 (有裝 fonttools 的話連像素字型子集收齊沒也一起看),
 以及 check_wording.py (公開 repo 不寫站長的工作和私人環境)。
@@ -40,7 +40,7 @@ PAIRS = [
 TEMPLATED = [
     ('public/kwic/index.html',           'scripts/kwic.template.html',           'scripts/build_kwic.py'),
     ('public/lyric-universe/index.html', 'scripts/lyric-universe.template.html', 'scripts/analyze_lyrics.py'),
-    ('public/star-map/index.html',       'scripts/star-map.template.html',       'scripts/embed_star_map.py'),
+    ('public/star-map/index.html',       'scripts/star-map.template.html',       'scripts/build_star_map.py'),
 ]
 PLACEHOLDER = '/*__DATA__*/null'
 
@@ -65,6 +65,35 @@ def check_templated(out, tpl):
     except ValueError:
         return '注入的資料不是合法 JSON'
     return None
+
+
+def check_star_map() -> int:
+    """星圖的位置只在本機重排, 歌詞和翻譯卻隨時會改, 所以逐句比: 歌一首不少, 每一句剛好一次, 文字跟 lyrics.json 一樣。"""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import build_star_map as bsm
+    have = {s['id']: s for s in json.loads(bsm.OUT_JSON.read_text(encoding='utf-8'))['songs']}
+    want = {s['id']: s for s in bsm.read_lyrics()}
+    text, layout = [], []       # 文字不一樣 / 歌或句子有增減
+    for sid in list(want) + [x for x in have if x not in want]:
+        if sid not in have or sid not in want:
+            layout.append(f"{(want.get(sid) or have[sid])['title']} ({'星圖沒有' if sid in want else '歌詞裡沒有'}這一首)")
+            continue
+        new, old = want[sid], have[sid]
+        if len(new['lines']) != len(old['lines']):
+            layout.append(f"{new['title']} ({len(old['lines'])} 句, 歌詞是 {len(new['lines'])} 句)")
+            continue
+        rows = [[ln['idx'], ln['ja'], ln['zh'], ln['n']] for ln in new['lines']]
+        diff = [a[1] for a, b in zip(rows, old['lines']) if a != b[:4]]
+        if diff or (new['title'], new['album']) != (old['title'], old['album']):
+            text.append(f"{new['title']}「{diff[0]}」等 {len(diff)} 句" if diff else f"{new['title']} 的歌名或專輯")
+    if text:
+        print(f"✗ 星圖的文字過期: {'、'.join(text[:5])}  → 跑 scripts/build_star_map.py --text")
+    if layout:
+        print(f"✗ 星圖的句子跟歌詞對不起來: {'、'.join(layout[:5])}"
+              '  → 在本機補 data/star_figures.json, 再跑 scripts/embed_star_map.py 和 scripts/build_star_map.py')
+    if not text and not layout:
+        print(f"✓ 星圖的 {len(want)} 首、{sum(len(s['lines']) for s in want.values())} 句跟 data/lyrics.json 一致")
+    return bool(text) + bool(layout)
 
 
 def check_charset() -> int:
@@ -212,7 +241,7 @@ def main() -> int:
     else:
         print('✓ live 產出檔都跟範本一致')
 
-    sys.path.insert(0, str(ROOT / 'scripts'))
+    bad += check_star_map()
     bad += check_charset()
     remind_year_cards()
     remind_planned_tours()

@@ -49,6 +49,9 @@ jobs:
       - name: Export lyrics.json (md → data/lyrics.json, 並鏡像到 public/annotate/; 要在建佇列之前)
         run: python scripts/export_lyrics_json.py
 
+      - name: 星圖的歌詞和翻譯換成最新的 (位置不動)
+        run: python scripts/build_star_map.py --text
+
       - name: Build annotation queue (data/nishina_shorts.json + data/lyrics.json)
         run: python annotation/build_annotation_queue.py
 
@@ -112,6 +115,8 @@ jobs:
           git add data/nishina_shorts.json \
                   data/nishina_shorts_classified.json \
                   data/lyrics.json \
+                  src/data/star_map.json \
+                  public/star-map/index.html \
                   annotation/annotation_queue.json \
                   annotation/review_queue.json \
                   annotation/recent_new_shorts.json \
