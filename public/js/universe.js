@@ -18,9 +18,10 @@
   const ART = DATA.art, STATIONS = DATA.stations;
   // 轉一圈幾秒: 氣體行星快、岩石慢。小行星、太空站、火衛一不轉
   const TURN = { jupiter: 60, saturn: 64, neptune: 76, uranus: 78, earth: 96, mars: 98, venus: 140, mercury: 180, moon: 200 };
+  const LOOP = { comet: 2.8, star: 4.8 };            // 彗星的尾巴、星星閃一輪幾秒
   const FLY = 560;   // 拉近那一段 (和 universe.css 的 .go 一樣長)
 
-  let U, map, orbits, sun, ship, comet, flare;
+  let U, map, orbits, sun, ship, comet, star;
   let C = 4, sp = false, W = 0, V = 0;              // 一格幾 px、直的一排 (手機)、畫面大小
   let center = [0, 0], shipAt = [0, 0];
   const pos = new Map();                             // 每一站的中心
@@ -47,6 +48,7 @@
   const strips = {};
   function spin() {
     settled = true;
+    map.querySelectorAll('.uv-sign').forEach(e => { e.style.animationPlayState = 'running'; });
     if (still || state !== 'open' || navigator.connection?.saveData) return;
     for (const b of STATIONS) {
       const name = small(b.id);
@@ -63,6 +65,14 @@
     }
   }
 
+  // 彗星和亮星: 大小各一條, 四條疊在同一張圖裡, 也是一格一格換, 打開的動畫停好以後才動。回傳 [寬, 高, 頭的中心 x, y], 單位 px
+  function strip(el, name, little) {
+    const [y, w, h, n, hx, hy] = ART.signs[little ? `${name}-sp` : name], [sw, sh] = ART.signs.sheet;
+    box(el, { width: `${w * C}px`, height: `${h * C}px`, background: `url(${IMG}signs.webp) 0 ${-y * C}px/${sw * C}px ${sh * C}px no-repeat`, animation: `uv-turn ${LOOP[name]}s steps(${n}) infinite ${settled ? 'running' : 'paused'}` });
+    el.style.setProperty('--turn', `${-w * n * C}px`);
+    return [w * C, h * C, (hx + .5) * C, (hy + .5) * C];
+  }
+
   /* ---------- 建起來 ---------- */
   function build() {
     U = make('nav'); U.id = 'universe'; U.setAttribute('aria-label', '全站');
@@ -70,7 +80,7 @@
     U.append(make('div', 'uv-sky'), map); map.append(orbits, sun);
     STATIONS.forEach(addStation);
     map.append(ship);
-    comet = flare = null; signed = false;
+    comet = star = null; signed = false;
     // 有角落的頁: 右上角的小太陽系會換成叉。沒有角落的 (房間) 自己放一個, 同一個位置、同一張圖
     const corner = document.querySelector('.sh-corner');
     if (corner) U.style.setProperty('--uv-z', (parseInt(getComputedStyle(document.querySelector('.sh-hd') || corner).zIndex) || 50) - 1);
@@ -115,7 +125,7 @@
   const hideSub = () => { clearTimeout(subTimer); subTimer = setTimeout(() => showSub(null), 420); };
   const travel = (e, b, href) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(b, href); };
 
-  /* ---------- 下一場 (彗星) 和 N 年前的今天 (太陽邊緣的日珥) ---------- */
+  /* ---------- 下一場 (彗星) 和 N 年前的今天 (亮星: 看到的星光是好幾年前出發的) ---------- */
   // 演出都在日本, 日期照日本時間
   const today = () => new Date(Date.now() + 324e5).toISOString().slice(0, 10);
   let events = null;
@@ -130,24 +140,25 @@
     // 只公告日期範圍的 (t) 不算; 同一天有好幾場就照今天是一年的第幾天輪流
     const past = list.filter(e => !e.t && e.d.slice(5) === now.slice(5) && e.d < now && e.d.slice(0, 4) < now.slice(0, 4));
     const then = past[Math.round((Date.parse(now) - Date.UTC(+now.slice(0, 4), 0, 0)) / 864e5) % past.length];
+    if (!next && !then) return;
     const when = next && (days(next.d) ? `${days(next.d)} 天後` : '今天'), ago = then && `${now.slice(0, 4) - then.d.slice(0, 4)} 年前的今天`;
-    // 名稱的字型小檔這時候才抓: 等到了再放上去, 不會先閃一下別的字
+    // 圖和名稱的字型小檔這時候才抓: 等到了再放上去, 不會先空著、先閃一下別的字
     const text = [when, next?.n, ago, then?.n].join('');
-    await Promise.race([Promise.all(['UV-ZH', 'UV-JA'].map(f => document.fonts.load(`12px ${f}`, text))), new Promise(r => setTimeout(r, 3000))]).catch(() => {});
+    await Promise.race([Promise.allSettled([picture(`${IMG}signs.webp`), ...['UV-ZH', 'UV-JA'].map(f => document.fonts.load(`12px ${f}`, text))]), new Promise(r => setTimeout(r, 3000))]);
     if (mine !== U) return;
     const line = (a, b) => { const s = make('span'), n = make('span', '', b); n.lang = 'ja'; s.append(`${a}　`, n); return s; };
     if (next) {
       comet = make('div', 'uv-comet');
-      const a = make('a'), cal = make('button', 'uv-cal'); a.href = '/live/'; a.append(line(when, next.n));
+      const a = make('a'), cal = make('button', 'uv-cal'); a.href = '/live/'; a.append(make('i', 'uv-sign'), line(when, next.n));
       a.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/'), '/live/'));
       cal.type = 'button'; cal.setAttribute('aria-label', '加入行事曆'); cal.append(make('i')); cal.addEventListener('click', () => calendar(next));
       comet.append(a, cal); map.append(comet);
     }
     if (then) {
-      flare = make('a', 'uv-flare'); flare.href = `/live/timeline/?q=${encodeURIComponent(then.n)}#y${then.d.slice(0, 4)}`;
-      flare.append(make('i'), line(ago, then.n));
-      flare.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/timeline/'), flare.getAttribute('href')));
-      sun.before(flare);
+      star = make('a', 'uv-star'); star.href = `/live/timeline/?q=${encodeURIComponent(then.n)}#y${then.d.slice(0, 4)}`;
+      star.append(make('i', 'uv-sign'), line(ago, then.n));
+      star.addEventListener('click', e => travel(e, STATIONS.find(b => b.href === '/live/timeline/'), star.getAttribute('href')));
+      sun.before(star);
     }
     if (state !== 'shut') layout();
   }
@@ -171,7 +182,7 @@
     U.classList.remove('tall'); W = U.clientWidth; V = U.clientHeight;
     // 矮的畫面 (手機橫放) 照橫的排、東西小一半; 窄的畫面改成直的一排, 太陽在最上面
     const low = V < 560; sp = W < (low ? 600 : 820); C = sp || low ? 2 : 4;
-    U.classList.toggle('sp', sp);
+    U.classList.toggle('sp', sp); U.classList.toggle('low', low);
     // 直的一排放不下 (放很大的視窗): 名字會疊在一起, 改成固定的高度, 整張可以往下捲
     const top = 168, rows = v => (v - top - 24) / 11.4;
     if (sp && rows(V) < 18) { U.classList.add('tall'); W = U.clientWidth; V = Math.ceil(top + 24 * 11.4 + 24); }
@@ -223,7 +234,10 @@
       ...(b.box ? [[x, b.box.offsetTop + 10, b.box.offsetWidth / 2, 10]] : []),
     ];
   });
-  const signBoxes = () => [comet, flare?.lastChild].filter(Boolean).map(e => [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2, e.offsetWidth / 2, e.offsetHeight / 2]);
+  // 下一場、N 年前的今天的圖和字: [左, 上, 右, 下]
+  const edges = (e, x = 0, y = 0) => [e.offsetLeft + x, e.offsetTop + y, e.offsetLeft + x + e.offsetWidth, e.offsetTop + y + e.offsetHeight];
+  const cometBoxes = () => comet ? [edges(comet), edges(comet.querySelector('.uv-sign'), comet.offsetLeft, comet.offsetTop)] : [];
+  const starBoxes = () => star ? [...star.children].map(e => edges(e)) : [];
 
   // 船停在現在這一站旁邊的空處: 先試右上, 會碰到別的東西或畫面的邊就換下一個位置; 太擠就靠近一點再試一輪。不在任何一站的頁停在下面中間
   // 直的一排停在左邊; 不在任何一站的停在兩顆衛星左邊的空位
@@ -235,7 +249,7 @@
     } else {
       const w = c && wide(cur) * C / 2 + 22, h = c && tall(cur) * C / 2 + 6, up = h + 4 * C;
       const spots = c ? [[w, -h], [w, 0], [-w, -h], [-w, 0], [0, -up], [w, h], [-w, h], [0, up]].map(([x, y]) => [c[0] + x, c[1] + y]) : [[W / 2, V * .9]];
-      const things = [[...center, 65 * C, 65 * C, sun], ...taken(), ...signBoxes()];
+      const things = [[...center, 65 * C, 65 * C, sun], ...taken(), ...[...cometBoxes(), ...starBoxes()].map(([l, u, r, d]) => [(l + r) / 2, (u + d) / 2, (r - l) / 2, (d - u) / 2])];
       // 星球是圓的, 照橢圓算: 框的四個角是空的
       const free = gap => ([x, y]) => x > 5 * C && x < W - 5 * C && !things.some(([tx, ty, tw, th, ball]) => {
         const far = ball === cur ? 2 : ball ? gap * 2 : gap, p = Math.abs(x - tx) / (tw + 3.5 * C + far), q = Math.abs(y - ty) / (th + 4 * C + far);
@@ -248,58 +262,60 @@
   const steer = ([x, y], angle) => { ship.style.transform = `translate(${px(x - 3.5 * C)},${px(y - 4 * C)}) rotate(${angle}rad)`; };
   const aim = ([x, y]) => { map.style.setProperty('--ox', `${x}px`); map.style.setProperty('--oy', `${y}px`); };   // 放大縮小的中心
 
-  // 兩行字。直的排法放不下一行就往左讓出位置、往上長, 日珥那行疊在彗星上面
+  // 橫的: 圖在字的上面, 跟星球一樣。直的一排: 圖在字的左邊, 亮星那行疊在彗星上面, 兩行的字對齊
   function placeSigns() {
-    const mid = Math.round(W * .5 - 60), foot = W < 600 ? 128 : 148;   // 手機離第一站遠一點, 才不像年表底下的說明
+    const slim = W < 600, mid = Math.round(W * .5 - 60);
+    // 直的一排: 一行放得下就靠中間, 放不下往左讓出位置 (最左到 edge: 圖不出畫面, 平板上也不碰年表)
+    const lean = (el, edge) => { const put = x => box(el, { left: `${x}px`, maxWidth: `${W - x - 8}px` }); put(edge); put(Math.min(mid, Math.max(edge, W - 8 - el.offsetWidth))); };
     if (comet) {
-      const put = left => box(comet, { left: `${left}px`, maxWidth: `${W - left - 8}px` });
-      put(sp ? mid : Math.round(W * .46));
-      if (sp && comet.offsetHeight > 16) put(32);
-      comet.style.top = sp ? `${foot - comet.offsetHeight}px` : px(V * .15);
+      const pic = comet.querySelector('.uv-sign'), [, , hx, hy] = strip(pic, 'comet', sp), r = (sp ? 3.5 : 4.5) * C;
+      if (sp) {
+        lean(comet, slim ? Math.ceil(hx + r) + 14 : 236);
+        // 手機離第一站遠一點, 才不像年表底下的說明; 名稱折成兩行就往下一點, 上面那行才不會頂到角落
+        comet.style.top = `${slim ? Math.min(112, 136 - comet.offsetHeight) : 148 - comet.offsetHeight}px`;
+        box(pic, { left: `${-8 - r - hx}px`, top: `${8 - hy}px` });
+      } else {
+        const x = Math.round(W * .46 - 6.5 * C);
+        box(comet, { left: `${x}px`, maxWidth: `${W - x - 8}px`, top: px(Math.max(V * .15 + 6.5 * C, 12 + r + hy)) });
+        box(pic, { left: `${2.5 * C - hx}px`, top: `${-8 - r - hy}px` });
+      }
     }
-    if (!flare) return;
-    const name = sp ? 'flare-sp' : 'flare', [ox, oy] = ART.flare[name], [, , w, h] = ART.at[name], x = Math.round(center[0]) + ox * C, y = Math.round(center[1]) + oy * C;
-    const pic = flare.firstChild, text = flare.lastChild;
-    sprite(pic, name); box(pic, { left: `${x}px`, top: `${y}px` });
-    const beside = !sp || W >= 600, start = beside ? x + w * C + 8 : comet ? Math.min(mid, comet.offsetLeft) : mid;
-    let left, top;
-    const put = (at, wide) => {
-      left = at; box(text, { left: `${left}px`, maxWidth: `${wide}px` });
-      let bottom = beside ? y + (sp ? h : 7) * C : Math.min(foot - 36, comet ? comet.offsetTop - 20 : foot);
-      // 橫的排法: 碰到星球或名字就移到它們上面
-      const long = text.offsetWidth, high = text.offsetHeight;
-      const over = ([tx, ty, tw, th]) => tx - tw < left + long + 4 && tx + tw > left - 4 && ty - th < bottom + 2 && ty + th > bottom - high - 2;
-      for (let hit; !sp && (hit = taken().filter(over)).length;) bottom = Math.min(...hit.map(([, ty, , th]) => ty - th)) - 6;
-      top = bottom - high; text.style.top = `${top}px`;
+    if (!star) return;
+    const [pic, text] = star.children, [w, h] = strip(pic, 'star', C === 2);
+    if (sp) {
+      if (!slim) box(text, { left: `${Math.round(W * .5) + 136}px`, maxWidth: `${W / 2 - 148}px` });   // 寬一點的太陽比較低: 放到太陽右邊
+      else if (comet && text.offsetWidth <= W - comet.offsetLeft - 8) box(text, { left: `${comet.offsetLeft}px`, maxWidth: `${W - comet.offsetLeft - 8}px` });
+      else lean(text, comet ? comet.offsetLeft : w + 14);
+      const top = (slim ? Math.min(92, comet ? comet.offsetTop - 16 : 92) : 96) - text.offsetHeight;
+      text.style.top = `${top}px`; box(pic, { left: `${text.offsetLeft - 8 - w}px`, top: `${top + (text.offsetHeight - h) / 2}px` });
+      return;
+    }
+    const meets = (l, u, r, d) => starBoxes().some(b => b[0] < r && b[2] > l && b[1] < d && b[3] > u);
+    const put = (left, wide) => {
+      let bottom = Math.round(center[1]) - 43 * C;
+      const lay = () => { const top = bottom - text.offsetHeight; text.style.top = `${top}px`; box(pic, { left: px(left + text.offsetWidth / 2 - w / 2), top: `${top - 2 - h}px` }); };
+      box(text, { left: `${left}px`, maxWidth: `${wide}px` }); lay();
+      // 碰到星球或名字就移到它們上面
+      for (let hit; (hit = taken().filter(([x, y, tw, th]) => meets(x - tw - 4, y - th - 2, x + tw + 4, y + th + 2))).length;) { bottom = Math.min(...hit.map(([, y, , th]) => y - th)) - 6; lay(); }
     };
-    put(start, sp ? W - start - 12 : 300);
-    if (sp) { if (!beside && text.offsetHeight > 16) put(32, W - 44); return; }
-    // 碰到彗星 (和它往上的尾巴) 才縮窄; 很矮的畫面會頂到左上角的窗, 就讓到它右邊
-    const hits = (l, t, r, b) => left < r && left + text.offsetWidth > l && top < b && top + text.offsetHeight > t, room = () => Math.min(300, comet ? comet.offsetLeft - 20 - left : 300);
-    if (comet && hits(comet.offsetLeft - 20, comet.offsetTop - 16 * C - 4, W, comet.offsetTop + comet.offsetHeight + 4)) put(left, room());
-    const home = document.querySelector('.sh-corner-home')?.getBoundingClientRect();
-    if (home && hits(0, 0, home.right + 4, home.bottom + 4)) { left = Math.ceil(home.right) + 10; put(left, room()); }
+    // 碰到彗星才縮窄; 很矮的畫面會頂到左上角的窗, 就讓到它右邊
+    const start = Math.round(center[0]) + 62 * C + 8, near = cometBoxes(), room = left => Math.min(300, ...near.map(b => b[0] - 12 - left));
+    put(start, 300);
+    if (near.some(([l, u, , d]) => meets(l - 12, u - 4, W, d + 4))) put(start, room(start));
+    const home = document.querySelector('.sh-corner-home')?.getBoundingClientRect(), beside = home && Math.ceil(home.right) + 10;
+    if (home && meets(0, 0, home.right + 4, home.bottom + 4)) put(beside, room(beside));
   }
 
-  /* ---------- 軌道、彗星的尾巴、航線 ---------- */
+  /* ---------- 軌道、航線 ---------- */
   // willReadFrequently: 畫布留在一般的記憶體, 不自成一層。自成一層的話, 疊在它上面的小船也要另外一層, WebKit 放大的時候拿原本大小的圖去拉, 船和航線就糊了
   function draw() {
-    const g = orbits.getContext('2d', { willReadFrequently: true }), dot = (x, y, n = 1) => g.fillRect(Math.round(x / C), Math.round(y / C), n, n);
+    const g = orbits.getContext('2d', { willReadFrequently: true }), dot = (x, y) => g.fillRect(Math.round(x / C), Math.round(y / C), 1, 1);
     g.clearRect(0, 0, orbits.width, orbits.height);
     if (!sp) for (const b of STATIONS) {
       if (b.satellite) continue;
       const [x, y] = pos.get(b.id), r = Math.hypot(x - center[0], y - center[1]), n = Math.round(r * 2.7 / (C * 4));
       g.fillStyle = hot === b ? 'rgba(232,201,74,.6)' : 'rgba(110,130,190,.26)';
       for (let i = 0; i < n; i++) { const t = -1.35 + 2.7 * i / n; dot(center[0] + Math.cos(t) * r, center[1] + Math.sin(t) * r); }
-    }
-    if (comet) {
-      const x = comet.offsetLeft - 16, y = comet.offsetTop + 8;
-      for (let i = 1; i < 16; i++) {
-        g.fillStyle = `rgba(120,230,215,${(1 - i / 16) * .85})`;
-        dot(x - i * .9 * C / 4, y - i * C * .92);
-        if (i > 3 && i % 3 === 0) dot(x + C - i * .5, y - i * C * .8);
-      }
-      g.fillStyle = '#e8fffb'; dot(x - C, y - C / 2, 2);
     }
     if (hot && hot !== cur) { g.fillStyle = '#e8c94a'; route(shipAt, pos.get(hot.id)).forEach(([x, y], i) => { if (i && i % (3 * C) === 0) dot(x, y); }); }
   }

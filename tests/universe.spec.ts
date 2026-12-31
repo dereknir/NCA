@@ -283,8 +283,8 @@ async function openOn(page: Page, day: string, events: unknown, path = '/extras/
 test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不關', async ({ page }) => {
   await openOn(page, DAY, EVENTS);
   await expect(page.locator('.uv-comet > a')).toHaveText('3 天後　下一場, 公演');
-  await expect(page.locator('.uv-flare')).toHaveText('4 年前的今天　五月的公演');
-  await expect(page.locator('.uv-flare')).toHaveAttribute('href', `/live/timeline/?q=${encodeURIComponent('五月的公演')}#y2024`);
+  await expect(page.locator('.uv-star')).toHaveText('4 年前的今天　五月的公演');
+  await expect(page.locator('.uv-star')).toHaveAttribute('href', `/live/timeline/?q=${encodeURIComponent('五月的公演')}#y2024`);
   const cal = page.getByRole('button', { name: '加入行事曆' });
   const [file] = await Promise.all([page.waitForEvent('download'), cal.click()]);
   expect(file.suggestedFilename()).toBe('nishina-20280504.ics');
@@ -294,48 +294,85 @@ test('下一場和 N 年前的今天; 月曆的圖示下載行事曆, 選單不�
 });
 
 test('手機: 下一場離第一站遠一點, 比離自己上面那行遠; 兩行都不碰角落, 名稱折成兩行也一樣', async ({ page, isMobile }) => {
-  test.skip(!isMobile, '電腦的兩行字在太陽和彗星旁邊');
-  for (const n of ['下一場, 公演', '名稱很長很長的一場公演, 一行放不下要折成兩行的那一種']) {
-    await openOn(page, DAY, [{ d: '2024-05-01', n: '五月的公演', s: '甲館' }, { d: '2028-05-04', n, s: '乙館' }]);
+  test.skip(!isMobile, '電腦的兩行字在圖的下面');
+  const long = '名稱很長很長的一場公演, 一行放不下要折成兩行的那一種';
+  for (const [n, then] of [['下一場, 公演', '五月的公演'], [long, '五月的公演'], ['下一場, 公演', long], [long, long]]) {
+    await openOn(page, DAY, [{ d: '2024-05-01', n: then, s: '甲館' }, { d: '2028-05-04', n, s: '乙館' }]);
     for (const width of [320, 360, 390, 430]) {
       await page.setViewportSize({ width, height: 844 });
       const seen = () => page.evaluate(() => {
-        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), next = box('.uv-comet > a'), ago = box('.uv-flare > span');
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), next = box('.uv-comet > a'), ago = box('.uv-star > span');
         return { below: box('.uv-at > span').top - next.bottom, above: next.top - ago.bottom, corner: ago.top - box('.sh-corner-home').bottom };
       });
-      await expect.poll(async () => { const { below, above } = await seen(); return below > above && below >= 24; }, { message: `${width} ${n}` }).toBe(true);
-      expect((await seen()).corner, `${width} ${n}: 最上面那行離左上角的窗`).toBeGreaterThanOrEqual(0);
+      await expect.poll(async () => { const { below, above } = await seen(); return below > above && below >= 24; }, { message: `${width} ${n} ${then}` }).toBe(true);
+      expect((await seen()).corner, `${width} ${n} ${then}: 最上面那行離左上角的窗`).toBeGreaterThanOrEqual(0);
     }
   }
 });
 
-test('橫的排法: 火圈那行字不頂到左上角的窗、不碰下一場那行; 長的名稱最多兩行, 很矮的畫面除外', async ({ page }) => {
+test('橫的排法: 亮星和它的字不頂到左上角的窗、不碰彗星和下一場那行, 都在畫面裡; 長的名稱最多兩行', async ({ page }) => {
   for (const n of ['COUNTDOWN JAPAN 23/24', 'FM NORTH WAVE & WESS PRESENTS IMPACT！XIX supported by アルキタ']) {
     await openOn(page, DAY, [{ d: '2024-05-01', n, s: '' }, { d: '2028-05-04', n: '浮現祭 EMERGE FEST 2027', s: '' }]);
     for (const [w, h] of [[667, 320], [640, 360], [844, 340], [844, 390], [820, 1180], [1440, 789]]) {
       await page.setViewportSize({ width: w, height: h });
       await expect(menu(page)).toHaveJSProperty('clientWidth', w);
       const near = () => page.evaluate(() => {
-        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), a = box('.uv-flare > span');
-        return ['.sh-corner-home', '.uv-comet > a'].filter(q => { const b = box(q); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; });
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), mine = ['.uv-star > i', '.uv-star > span'], theirs = ['.uv-comet i', '.uv-comet > a'];
+        const hit = (p: string, q: string) => { const a = box(p), b = box(q); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; };
+        return [...mine.flatMap(p => ['.sh-corner-home', ...theirs].filter(q => hit(p, q)).map(q => `${p} 碰到 ${q}`)),
+          ...[...mine, ...theirs].filter(q => { const r = box(q); return r.left < 0 || r.top < 0 || r.right > innerWidth; }).map(q => `${q} 出畫面`)];
       });
       await expect.poll(near, { message: `${w}×${h} ${n}` }).toEqual([]);
-      if (h > 360) await expect.poll(() => page.locator('.uv-flare > span').evaluate(e => (e as HTMLElement).offsetHeight / 16), { message: `${w}×${h} ${n} 幾行` }).toBeLessThanOrEqual(2);
+      await expect.poll(() => page.locator('.uv-star > span').evaluate(e => (e as HTMLElement).offsetHeight / 16), { message: `${w}×${h} ${n} 幾行` }).toBeLessThanOrEqual(2);
     }
   }
 });
 
-test('手機: 太陽邊的火圈點得到, 點最上面的空白會關掉選單', async ({ page, isMobile }) => {
-  test.skip(!isMobile, '手機的排法');
+test('彗星和亮星的圖點得到, 跟旁邊的字去同一頁; 手機點最上面的空白會關掉選單', async ({ page, isMobile }) => {
   await openOn(page, DAY, EVENTS);
-  await expect(page.locator('.uv-flare > span')).toBeVisible();
-  await page.mouse.click(page.viewportSize()!.width / 2 - 20, 50);   // 窗和叉的中間, 太陽底下
+  await expect(page.locator('.uv-star > span')).toBeVisible();
+  if (isMobile) {
+    await page.mouse.click(page.viewportSize()!.width / 2 - 20, 50);   // 窗和叉的中間, 太陽底下
+    await closed(page);
+    await uni(page).click();
+    await opened(page);
+  }
+  for (const [art, to] of [['.uv-star > i', '**/live/timeline/**'], ['.uv-comet > a > i', '**/live/']]) {
+    const b = (await page.locator(art).boundingBox())!;
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await page.waitForURL(to);
+    await page.goto('/extras/');
+    await uni(page).click();
+    await opened(page);
+    await expect(page.locator('.uv-star > span')).toBeVisible();
+  }
+});
+
+test('彗星的尾巴一直往外流、亮星偶爾閃一下: 一次換一整格; 關掉就停, 減少動態的時候停在第一格', async ({ page }) => {
+  await openOn(page, DAY, EVENTS);
+  // 每一格都有東西, 四周是空的 (放大的倍數不是整數的螢幕, 才不會露出隔壁那一格)
+  expect(await page.evaluate(async () => {
+    const { sheet, ...signs } = (window as any).__universeData.art.signs as Record<string, number[]>, i = new Image(), c = document.createElement('canvas'), g = c.getContext('2d')!, bad: string[] = [];
+    i.src = '/img/universe/signs.webp'; await i.decode(); c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0);
+    if (i.width !== sheet[0] || i.height !== sheet[1]) bad.push('整張的大小對不上');
+    const ink = (x: number, y: number, w: number, h: number) => g.getImageData(x, y, w, h).data.filter((v, k) => k % 4 === 3 && v > 0).length;
+    for (const [name, [y, w, h, n]] of Object.entries(signs)) for (let k = 0; k < n; k++) if (ink(k * w, y, w, h) < 20 || ink(k * w, y, 1, h) || ink(k * w + w - 1, y, 1, h)) bad.push(`${name} 第 ${k} 格`);
+    return bad;
+  })).toEqual([]);
+  const state = () => page.locator('.uv-sign').evaluateAll(els => els.map(e => { const s = getComputedStyle(e); return { x: parseFloat(s.backgroundPositionX), wide: (e as HTMLElement).offsetWidth, name: s.animationName, play: s.animationPlayState }; }));
+  for (const which of [0, 1]) {
+    const seen = new Set<number>();
+    await expect.poll(async () => { const s = (await state())[which]; seen.add(s.x); expect(s.x % s.wide).toBeCloseTo(0, 3); return seen.size; }, { timeout: 8000, intervals: [120] }).toBeGreaterThan(2);
+  }
+  await page.keyboard.press('Escape');
   await closed(page);
+  expect((await state()).map(s => s.play)).toEqual(['paused', 'paused']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
   await uni(page).click();
   await opened(page);
-  const art = (await page.locator('.uv-flare > i').boundingBox())!;
-  await page.mouse.click(art.x + art.width * .75, 30);
-  await page.waitForURL('**/live/timeline/**');
+  await expect(page.locator('.uv-star > span')).toBeVisible();
+  expect((await state()).map(({ x, name }) => [x, name])).toEqual([[0, 'none'], [0, 'none']]);
 });
 
 test('下一場就在今天; 沒有下一場、沒有同月同日、演出資料抓不到都不會壞', async ({ page }) => {
@@ -343,12 +380,12 @@ test('下一場就在今天; 沒有下一場、沒有同月同日、演出資料
   page.on('pageerror', (e) => { if (!/ViewTransition/.test(e.message)) errors.push(e.message); });
   await openOn(page, '2028-05-04', EVENTS);
   await expect(page.locator('.uv-comet > a')).toHaveText('今天　下一場, 公演');
-  await expect(page.locator('.uv-flare')).toHaveCount(0);
+  await expect(page.locator('.uv-star')).toHaveCount(0);
   await page.unroute('**/live/events.json');
   for (const events of [EVENTS.filter((e) => e.d < '2028'), null]) {
     await openOn(page, '2028-05-05', events);
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('.uv-comet, .uv-flare')).toHaveCount(0);
+    await expect(page.locator('.uv-comet, .uv-star')).toHaveCount(0);
     await expect(menu(page).locator('.uv-at > span').filter({ visible: true })).toHaveCount(items.length);
     await page.unroute('**/live/events.json');
   }
@@ -360,7 +397,7 @@ test.describe('人在別的時區', () => {
   test('「今天」照日本的日期, 不照訪客的時區', async ({ page }) => {
     await openOn(page, DAY, EVENTS);   // 日本的中午, 洛杉磯還是前一天晚上
     await expect(page.locator('.uv-comet > a')).toHaveText('3 天後　下一場, 公演');
-    await expect(page.locator('.uv-flare')).toHaveText('4 年前的今天　五月的公演');
+    await expect(page.locator('.uv-star')).toHaveText('4 年前的今天　五月的公演');
   });
 });
 
@@ -650,9 +687,9 @@ for (const [w, h] of [[1440, 900], [1024, 768], [844, 390], [390, 844], [320, 64
 
 // 電腦的寬度用滑鼠, 平板和手機用手指 (底下的頁一直列著)
 const SIZES = { desktop: [[1440, 789], [1366, 650], [1280, 720], [1024, 768]], mobile: [[820, 1180], [834, 1194], [390, 844], [320, 640]] } as const;
-for (const here of ['/no-such-page/', ...items.map((it) => it.href)]) test(`人在 ${here}: 船、火圈那行字、下一場、太陽、星球、名字兩兩不重疊`, async ({ page }, info) => {
+for (const here of ['/no-such-page/', ...items.map((it) => it.href)]) test(`人在 ${here}: 船、彗星、亮星、它們的字、太陽、星球、名字兩兩不重疊`, async ({ page }, info) => {
   await openOn(page, '2026-12-31', [{ d: '2023-12-31', n: 'COUNTDOWN JAPAN 23/24', s: '' }, { d: '2027-02-20', n: '浮現祭 EMERGE FEST 2027', s: '' }], here);
-  await expect(page.locator('.uv-flare > span')).toBeVisible();
+  await expect(page.locator('.uv-star > span')).toBeVisible();
   for (const [w, h] of SIZES[info.project.name as keyof typeof SIZES]) {
     await page.setViewportSize({ width: w, height: h });
     await expect(menu(page)).toHaveJSProperty('clientWidth', w);
@@ -695,9 +732,15 @@ const overlaps = (page: Page) => page.evaluate(async () => {
     words(name.textContent!, name);
   }
   for (const s of document.querySelectorAll('.uv-sub')) if (getComputedStyle(s).opacity !== '0') for (const p of s.children) words(p.textContent!, p);
-  const flare = document.querySelector<HTMLElement>('.uv-flare > span')!;
-  if (flare.offsetHeight > 16) out.add('火圈那行字折成兩行');
-  words('火圈那行字', flare); words('下一場', document.querySelector('.uv-comet > a')!);
+  // 彗星和亮星: 每一格畫到的地方都算
+  const signs = (window as any).__universeData.art.signs as Record<string, number[]>, sheet = await bitmap('/img/universe/signs.webp');
+  for (const [who, name, q] of [['彗星', 'comet', '.uv-comet > a > i'], ['亮星', 'star', '.uv-star > i']]) {
+    const r = document.querySelector(q)!.getBoundingClientRect(), [y, w, h, n] = [name, `${name}-sp`].map(k => signs[k]).find(s => [2, 4].includes(r.width / s[1]) && r.width / s[1] === r.height / s[2])!, k = r.width / w;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (Array.from({ length: n }, (_, f) => f).some(f => sheet(f * w + i, y + j))) put(who, r.left + i * k, r.top + j * k, k, k);
+  }
+  const ago = document.querySelector<HTMLElement>('.uv-star > span')!;
+  if (ago.offsetHeight > 16) out.add('幾年前的今天那行折成兩行');
+  words('幾年前的今天', ago); words('下一場', document.querySelector('.uv-comet > a > span')!);
   await art('船', document.querySelector('.uv-ship')!, 'ship');
   return [...out];
 });

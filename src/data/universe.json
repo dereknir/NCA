@@ -22,9 +22,7 @@
       "jupiter-sp": [126, 0, 27, 27],
       "uranus": [0, 50, 27, 27],
       "neptune": [28, 50, 27, 27],
-      "flare-sp": [56, 50, 25, 27],
       "saturn-sp": [82, 50, 47, 26],
-      "flare": [130, 50, 28, 24],
       "earth": [0, 78, 23, 23],
       "venus": [24, 78, 21, 21],
       "mars": [46, 78, 19, 19],
@@ -39,7 +37,7 @@
       "belt3": [146, 78, 4, 3],
       "belt4": [151, 78, 3, 3]
     },
-    "flare": {"flare": [34, -58], "flare-sp": [22, 41]},
+    "signs": {"sheet": [688, 79], "comet": [0, 43, 26, 16, 5, 21], "comet-sp": [27, 24, 18, 16, 19, 3], "star": [46, 21, 19, 32, 10, 9], "star-sp": [66, 15, 13, 32, 7, 6]},
     "frames": {"mercury": 48, "venus": 66, "earth": 72, "moon": 36, "mars": 60, "jupiter": 144, "jupiter-sp": 84, "uranus": 84, "neptune": 84, "saturn": 84, "saturn-sp": 54}
   }
 }

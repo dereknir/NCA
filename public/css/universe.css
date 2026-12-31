@@ -23,7 +23,7 @@
 .uv-ship { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
 #universe .uv-at { position: absolute; display: block; padding: 0; background: none; text-decoration: none; color: #c8d2ee; font: 12px/16px var(--uv-font); transition: opacity .2s; outline: none; }
 .uv-ball { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
-#universe:not(.on) .uv-ball { animation-play-state: paused !important; }
+#universe:not(.on) :is(.uv-ball, .uv-sign) { animation-play-state: paused !important; }
 .uv-hit { position: absolute; top: 0; transform: translate(-50%, -50%); }
 .uv-at > span { position: absolute; z-index: 2; white-space: nowrap; text-align: center; text-shadow: 0 0 4px #07070f, 0 0 4px #07070f; }
 #universe .uv-at:is(:hover, :focus-visible) { color: #e8c94a; z-index: 3; }
@@ -41,16 +41,16 @@
 #universe.sp .uv-sub > * { padding: 15px 7px; }
 #universe .uv-at.dim + .uv-sub { opacity: 0; pointer-events: none; }
 
-/* 彗星旁邊的下一場 + 月曆, 太陽邊緣的日珥 + N 年前的今天 */
+/* 彗星 + 下一場 + 月曆, 亮星 + N 年前的今天 */
 .uv-comet { position: absolute; display: flex; align-items: flex-end; min-height: 16px; color: #4dd0c4; }
-#universe :is(.uv-comet > a, .uv-flare) { font: 12px/16px 'UV-ZH', 'UV-JA', var(--uv-font); text-decoration: none; outline: none; }
+#universe :is(.uv-comet > a, .uv-star) { font: 12px/16px 'UV-ZH', 'UV-JA', var(--uv-font); text-decoration: none; outline: none; }
 #universe .uv-comet > a { color: #4dd0c4; }
-#universe .uv-flare { color: #f2a65a; }
-#universe :is(.uv-comet > a, .uv-flare):is(:hover, :focus-visible) { color: #e8c94a; }
-.uv-flare > :is(i, span) { position: absolute; }
-.uv-flare > span { width: max-content; text-shadow: 0 0 4px #07070f, 0 0 4px #07070f; }
-.uv-flare:is(:hover, :focus-visible) > i { filter: brightness(1.14); }
-.sp .uv-flare > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#universe .uv-star { color: #f2a65a; }
+#universe :is(.uv-comet > a, .uv-star):is(:hover, :focus-visible) { color: #e8c94a; }
+.uv-sign, .uv-star > span { position: absolute; }
+.uv-star > span { width: max-content; text-shadow: 0 0 4px #07070f, 0 0 4px #07070f; }
+:is(.uv-comet > a, .uv-star):is(:hover, :focus-visible) > .uv-sign { filter: brightness(1.14); }
+:is(.sp, .low) .uv-star > span, .sp .uv-comet > a > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #universe .uv-cal { flex: none; width: 16px; height: 16px; margin: -6px 0; padding: 6px 8px; background: none; border: 0; cursor: pointer; outline: none; }
 .uv-cal i { width: 16px; height: 16px; background: url(/icons/px/calendar.svg) 0 0 / 100% 100% no-repeat; }
 .uv-cal:is(:hover, :focus-visible) i { filter: brightness(1.3); }

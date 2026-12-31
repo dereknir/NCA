@@ -53,7 +53,7 @@ test('只公告日期範圍的場次不算進宇宙選單的「N 年前的今天
   await openAt(page, '2027-02-20', '/live/');
   await page.locator('.sh-corner-uni').click();
   await expect(page.locator('.uv-comet')).toBeVisible();
-  await expect(page.locator('.uv-flare')).toHaveCount(0);
+  await expect(page.locator('.uv-star')).toHaveCount(0);
 });
 
 test('還沒定哪一天的場次加入行事曆: 放在第一天, 名稱帶著公告的寫法, 年表、出演足跡和宇宙選單一樣', async ({ page }, info) => {
