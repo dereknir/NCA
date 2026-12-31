@@ -172,10 +172,19 @@ export function mountHall(root: HTMLElement) {
   const shade = document.createElement('canvas'), g = crowd.getContext('2d')!, sg = shade.getContext('2d')!; let drawn = '', around = '', held = '';      // shade 走道外面的人; drawn、around、held (舉著的手) 上一次畫的是什麼樣子
   /** 一個人。圖是轉過來存的 (橫的是由上往下), 畫的時候轉回來。x、y: 椅背以上的身體往右、往下挪幾格 (換重心、揮手), 腳不動 */
   function man(c: Ctx, light: Tone, pose: string, s: Spot, x = 0, y = 0) {
-    const im = art['crowd-' + light] ?? (light === 'tv' || light === 'hot' ? null : art['crowd-pre']); if (!im) return;
-    const P = POSES[light], k = P.indexOf(pose), u = im.width > CH ? (s.side * P.length + (k >= 0 ? k : P.indexOf(pose === 'look' || pose === 'nod' ? 'sit' : 'stand'))) * CH : 0, v = s.who * CW, cut = x || y ? CH - 46 : 0;
+    const part = light === 'tv' && ARM.includes(pose), im = part ? snip(pose, s) : art['crowd-' + light] ?? (light === 'tv' || light === 'hot' ? null : art['crowd-pre']); if (!im) return;
+    const P = POSES[light], k = P.indexOf(pose), u = im.width > CH ? (s.side * P.length + (k >= 0 ? k : P.indexOf(pose === 'look' || pose === 'nod' ? 'sit' : 'stand'))) * CH : 0, v = part ? 0 : s.who * CW, cut = x || y ? CH - 46 : 0;
     if (cut) { c.setTransform(0, 1, 1, 0, s.x - 6 + x, s.y - CH + y); c.drawImage(im, u, v, cut, CW, 0, 0, cut, CW); }
     if (pose !== 'head' || !cut) { c.setTransform(0, 1, 1, 0, s.x - 6, s.y - CH); c.drawImage(im, u + cut, v, CH - cut, CW, cut, 0, CH - cut, CW); } c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  /** 影片照的光只有整個人站著的圖, 手已經垂著。舉著手的人用少一隻手臂的身體、頭的形狀各剪一塊下來, 才不會多一隻手 */
+  const snips: Record<string, HTMLCanvasElement> = {};
+  function snip(pose: string, s: Spot) {
+    const tv = art['crowd-tv'], form = art['crowd-dim'], P = POSES.dim; if (!tv || !form || form.width <= CH) return null;
+    return snips[`${pose} ${s.who} ${s.side}`] ??= (() => {
+      const c = Object.assign(document.createElement('canvas'), { width: CH, height: CW }), g = c.getContext('2d')!; g.drawImage(form, (s.side * P.length + P.indexOf(pose)) * CH, s.who * CW, CH, CW, 0, 0, CH, CW);
+      g.globalCompositeOperation = 'source-in'; g.drawImage(tv, (s.side * POSES.tv.length + POSES.tv.indexOf('stand')) * CH, s.who * CW, CH, CW, 0, 0, CH, CW); return c;
+    })();
   }
   /** 觀眾席裡的一個人, 舉著手的是三層疊起來: 身體、手臂、頭 */
   function one(c: Ctx, light: Tone, s: Person, sway: number) {
@@ -209,7 +218,7 @@ export function mountHall(root: HTMLElement) {
     const dots: [number, number][] = []; let i0 = 0; rows.forEach((c, r) => {
       const R = people.slice(i0, i0 + c), y = feet[r], end = R[c - 1].x + SEAT, me = people[S.line];
       both(l => R.forEach((s, j) => { if (s.state !== 'none' && near(s)) one(g, l, s, sway[i0 + j]); }));
-      if (tv) R.forEach((s, j) => { if (s.state !== 'none' && s.glow && near(s) && (s.pose === 'sit' || s.pose === 'stand')) { g.globalAlpha = s.glow * tv; man(g, 'tv', s.pose, s, sway[i0 + j]); } });
+      if (tv) R.forEach((s, j) => { if (s.state !== 'none' && s.glow && near(s) && (s.wave || s.pose === 'sit' || s.pose === 'stand')) { g.globalAlpha = s.glow * tv; one(g, 'tv', s, sway[i0 + j]); } });
       for (const [j, s] of R.entries()) {                  // 正在唱的那一個: 現場是舞台的光掃過來, 不是現場的是影片的光照到
         if (s.state === 'none' || (s !== me && s !== people[point])) continue; g.globalAlpha = s === me ? 1 : .5;
         if (s.pose === 'look' || s.pose === 'nod') man(g, 'tv', s.pose, s); else if (s.wave && near(s) && (s !== me || (b !== 'dim' && k === 1))) one(g, 'hot', s, sway[i0 + j]);
@@ -319,7 +328,7 @@ export function mountHall(root: HTMLElement) {
     const P = wings.map((s, i) => { const u = risen(s); return u < .56 ? rising(u) : cheering() && !still.matches && noise(i * 9.1 + .5, 4.5, 79) < .22 ? 'hands' : 'stand'; }), most = mix >= .5 ? b : a;
     const turn = step((t - B.since) / FADE), dark = S.rest ? turn : 1 - turn;
     const outer = most + P, key = [a, b, mix, tv, lit, dark, S.line, point, people.map(s => s.pose), sway, outer].join('|');
-    drawArms([...new Set<Tone>([a, b, 'hot'])].filter((l): l is ArmTone => l !== 'pre')); const up = people.filter(s => s.wave), hands = up.map(s => `${s.wave!.key} ${s.wave!.look.body} ${s.wave!.look.head}`).join('|');
+    drawArms([...new Set<Tone>([a, b, 'hot', ...(tv ? ['tv'] as const : [])])].filter((l): l is ArmTone => l !== 'pre')); const up = people.filter(s => s.wave), hands = up.map(s => `${s.wave!.key} ${s.wave!.look.body} ${s.wave!.look.head}`).join('|');
     if (key === drawn) { if (hands !== held) { const only = up.filter((s, i) => hands.split('|')[i] !== held.split('|')[i]); held = hands; paint(a, b, mix, tv, sway, lit, dark, only); } return; }
     if (outer !== around) { around = outer; if (wings.length) paintWings(most, P); } drawn = key; held = hands; paint(a, b, mix, tv, sway, lit, dark);
   }
