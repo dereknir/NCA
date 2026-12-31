@@ -481,9 +481,9 @@
     box.dataset.wired = '1';
     const signal = fresh('roll'), quiet = { passive: true, signal }, root = document.documentElement, [home, uni] = box.children;
     let over = false, up = false, stay = null, y0 = scrollY, t, mt;
-    // 播放頁的指令列 (路徑、「歌詞翻譯」) 緊接在角落下面, 按了播放會停在角落的高度: 一離開最上面就收,
-    // 而且游標移上去是要按那一行, 不把角落叫出來蓋住它。別的頁捲 40 還碰不到內容
-    const line = document.querySelector('.flp.hall') && document.querySelector('.sh-hero--line'), top = line ? 8 : 40;
+    // 捲過多少算離開最上面: 最窄的是 /gacha/, 捲 18 指令列就碰到角落。播放頁的指令列 (路徑、「歌詞翻譯」) 緊接在角落下面,
+    // 按了播放會停在角落的高度, 所以一捲就收, 而且游標移上去是要按那一行, 不把角落叫出來蓋住它
+    const line = document.querySelector('.flp.hall') && document.querySelector('.sh-hero--line'), top = line ? 8 : 16;
     const busy = () => !!line && line.getBoundingClientRect().bottom > 0;
     // 角落收起來的時候鍵盤走到角落 (或「目錄」): 先出來
     const byKey = () => root.classList.contains('hd-away') && !!document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
@@ -503,7 +503,7 @@
     document.addEventListener('universe:close', () => set(380), { signal });
 
     const roll = () => {
-      const y = scrollY, d = y - (line && y0 < top ? 0 : y0);
+      const y = scrollY, d = y - (y0 < top ? 0 : y0);   // 一過最上面那段就收, 慢慢捲也一樣
       if (stay || y < top || root.matches('.gd-carry, .gd-show, .gd-fly')) { up = !stay && y >= top; root.classList.remove('hd-away'); }
       else if (Math.abs(d) < 8) return;
       else { up = d < 0; root.classList.toggle('hd-away', d > 0); }

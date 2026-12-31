@@ -723,6 +723,25 @@ test('內容會從角落底下經過的頁, 往下捲收起來, 往上捲回來;
   await expect.poll(() => shellTop(page)).toBe(0);
   await expect.poll(chips).toBe(57);
 });
+test('只往下捲一點點就停住: 角落看得到的時候, 沒有字從它們後面經過', async ({ page, isMobile }) => {
+  test.slow();
+  for (const [w, h] of isMobile ? [[320, 640], [390, 844]] : [[1024, 768], [1180, 800], [1280, 720]]) for (const path of ['/gacha/', '/star-map/', '/translations/', '/live/full/']) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(path);
+    await expect(page.locator('.sh-cli'), path).toBeAttached();
+    await page.mouse.move(w / 2, h / 2);
+    for (const y of [10, 15, 17, 19, 21, 24, 30, 38]) {
+      await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y);
+      await expect.poll(() => page.evaluate(() => {
+        const text = (root: Node) => { const g = document.createRange(); g.selectNodeContents(root); return [...g.getClientRects()].filter(r => r.width > 1); };
+        const ink = [...document.querySelectorAll('.sh-corner > *')].flatMap(e => [...[...e.querySelectorAll('i')].map(i => i.getBoundingClientRect()), ...text(e)]).filter(r => r.bottom > 0);
+        const walk = document.createTreeWalker(document.querySelector('.sh-hero')!, NodeFilter.SHOW_TEXT), out: string[] = [];
+        for (let n; (n = walk.nextNode() as Text | null);) if (n.data.trim()) for (const r of text(n)) if (ink.some(k => r.left < k.right && r.right > k.left && r.top + 2 < k.bottom && r.bottom - 2 > k.top)) out.push(n.data.trim());
+        return out;
+      }), { message: `${path} ${w} 寬, 捲 ${y}` }).toEqual([]);
+    }
+  }
+});
 test('內容碰不到角落的頁, 捲到哪都在', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機的內容都是滿版');
   await page.goto('/extras/');
