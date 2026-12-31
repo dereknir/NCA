@@ -500,11 +500,11 @@ test('第一段現場以後, 有現場的那幾句站著, 不是現場的還是�
   await until(page, '現場', s => s.light === 'live');
   await run(page, .5);
   if (behind >= 0) { await expect(tip(page)).toBeVisible(); expect(await above(), '站起來舉手').toBeGreaterThanOrEqual(HAND); }
-  // 指到誰, 誰就有反應: 站著的舉手, 坐著的抬頭。前後兩張比, 變了的最高那一列就是他現在多高
+  // 指到誰, 誰就有反應: 站著的舉手, 坐著的抬頭。前後兩張比, 變了的最高那一列就是他現在多高 (手舉在座位外面一點, 左右各多看 13 格)
   const high = (i: number, first: boolean) => seats(page).nth(i).evaluate((b: HTMLElement, first) => {
-    const w = window as any, c = document.querySelector<HTMLCanvasElement>('.hl-crowd')!, now = c.getContext('2d')!.getImageData(b.offsetLeft + 1, b.offsetTop + b.offsetHeight - 112, 24, 112).data;
+    const w = window as any, c = document.querySelector<HTMLCanvasElement>('.hl-crowd')!, now = c.getContext('2d')!.getImageData(b.offsetLeft - 12, b.offsetTop + b.offsetHeight - 112, 50, 112).data;
     if (first) { w.__was = now; return 0; }
-    const k = now.findIndex((v, k) => v !== w.__was[k]); return k < 0 ? 0 : 112 - Math.floor(k / 4 / 24);
+    const k = now.findIndex((v, k) => v !== w.__was[k]); return k < 0 ? 0 : 112 - Math.floor(k / 4 / 50);
   }, first);
   const now = (await look(page)).line, got: string[] = [];
   for (const [i, seat] of mixed!.seats.entries()) {
@@ -1283,9 +1283,9 @@ test('廳的圖用到才載, 每一種寬度只載自己那一套: 一打開 80 
     await art(page);
     expect(kb() - first, `${what} 按播放之後`).toBeLessThan(r.complete ? 420 : 300);
     const names = [...asked.get(page)!.art];
-    if (!r.complete) expect(names.filter(n => /people-live|rig|\/(live|off|back)/.test(n)), '留席的幕不落, 用不到台上的圖').toEqual([]);
-    else expect(names.filter(n => /people-veil/.test(n)), '完整 Live 用不到隔著幕看的觀眾').toEqual([]);
-    if (r.seats.every(s => s === 'live') && segs(r).every(g => g.live)) expect(names.filter(n => /people-(dim|tv)/.test(n)), '整首都是現場, 用不到影片照的光').toEqual([]);
+    if (!r.complete) expect(names.filter(n => /crowd-live|rig|\/(live|off|back)/.test(n)), '留席的幕不落, 用不到台上的圖').toEqual([]);
+    else expect(names.filter(n => /crowd-veil/.test(n)), '完整 Live 用不到隔著幕看的觀眾').toEqual([]);
+    if (r.seats.every(s => s === 'live') && segs(r).every(g => g.live)) expect(names.filter(n => /crowd-(dim|tv)/.test(n)), '整首都是現場, 用不到影片照的光').toEqual([]);
     expect(names.filter(n => (width > 760 ? /-sp|mid/ : width > 440 ? /house|front|\/lit|\/(live|off|back|rig|silhouette)\./ : /house|mid|\/(live|off|back|rig|silhouette)\./).test(n)), `${what}用不到的圖`).toEqual([]);
     if (width === 640) {                                    // 台口 440 寬, 視窗比它寬的時候兩邊要有牆
       expect(names.filter(n => /mid/.test(n)).length, `${what} 兩邊的牆, 燈亮和沒亮`).toBe(2);

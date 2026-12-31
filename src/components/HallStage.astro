@@ -14,6 +14,8 @@ import type { HallRow } from '../lib/liveHall';
 import { castOf, PEOPLE, reserveCss } from '../lib/hallStageSeats';
 import { lineBreaks, linesOf, widthOf } from '../lib/lineBreaks';
 import { NO_CUT, type HallData } from '../lib/hallStage';
+import { TEMPO } from '../lib/hallWave';
+import live_beats from '../../data/live_beats.json';
 
 interface Props { row: HallRow; name?: string; listen?: string }
 const { row, ...player } = Astro.props;
@@ -22,7 +24,10 @@ const { song, seats, complete } = row, segs = planOf(song as PLSong);
 // 不是現場的句子放的是哪一種 (MV、錄音室版)
 const kinds = seats.map((s, i) => { const g = s === 'live' ? null : segs.find(g => !g.gap && !g.fill && g.from <= i && i <= g.to); return s === 'live' ? '' : !g || g.gap ? NO_CUT : g.kind; });
 const cast = castOf(song.id, seats.length);
-const hall: HallData = { complete, mixed: segs.some(g => g.gap || !g.live), seats, cast, tall: cast.map(k => PEOPLE[k][3]), kinds, breaks: song.lines.map(l => lineBreaks(l.ja)) };
+// 這首歌的拍子 (揮手用): 只帶會播到的那幾支影片
+const beats = (live_beats.songs as unknown as Record<string, HallData['beat'] | undefined>)[song.id], used = new Set(segs.map(g => g.gap ? '' : g.v));
+const beat = { tempo: beats?.tempo ?? TEMPO, at: Object.fromEntries(Object.entries(beats?.at ?? {}).filter(([v]) => used.has(v))) };
+const hall: HallData = { complete, mixed: segs.some(g => g.gap || !g.live), seats, cast, tall: cast.map(k => PEOPLE[k][3]), kinds, breaks: song.lines.map(l => lineBreaks(l.ja)), beat };
 
 /* 歌名 (按播放之前寫在歌詞那一面的上面, 324px 寬): 36px 兩行以內放得下就用 36px, 不然 24px。--em 整個歌名多寬 (字級的幾倍), 手機照它算一行放得下的字級 */
 const titleAt = (px: number) => { const rows = linesOf(song.title, 324 / px); return rows.length < 3 && rows.every(r => widthOf(r) * px <= 324) ? rows : null; };
