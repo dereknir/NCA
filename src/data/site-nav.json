@@ -11,7 +11,8 @@
     { "name": "演出", "items": [
       { "name": "Live 演出", "href": "/live/", "key": "L", "planet": "mars", "path": "~/mars/live",
         "sub": [{ "name": "公演史", "href": "/live/concerts/" }, { "name": "出演足跡", "href": "/live/footprint/" }] },
-      { "name": "年表", "href": "/live/timeline/", "key": "Y", "planet": "mercury", "path": "~/mercury/live/timeline" },
+      { "name": "年表", "href": "/live/timeline/", "key": "Y", "planet": "mercury", "path": "~/mercury/live/timeline",
+        "sub": [{ "name": "2026 年度回顧", "href": "/year/2026/" }] },
       { "name": "完整 Live", "href": "/live/full/", "key": "F", "planet": "venus", "path": "~/venus/full-live",
         "also": [{ "name": "留席", "href": "/live/partial/" }] },
       { "name": "巡演 Setlist", "href": "/setlists/", "key": "S", "planet": "saturn", "path": "~/saturn/setlists" },
@@ -21,8 +22,7 @@
       { "name": "小物ガチャ", "href": "/gacha/", "key": "G", "planet": "jupiter", "path": "~/jupiter/gacha" }
     ] },
     { "name": "本站", "items": [
-      { "name": "關於本站", "href": "/about", "key": "A", "planet": "neptune", "path": "~/neptune/about",
-        "sub": [{ "name": "2026 年度回顧", "href": "/year/2026/" }] },
+      { "name": "關於本站", "href": "/about", "key": "A", "planet": "neptune", "path": "~/neptune/about" },
       { "name": "運作方式", "href": "/about/how-nca-works/", "key": "P", "planet": "belt", "path": "~/belt/how-nca-works" }
     ] }
   ],

@@ -94,9 +94,8 @@ for (const it of items) test(`選「${it.name}」: 到得了, 留下降落的記
 });
 
 test('底下還有的頁 (公演史、留席…): 選單不列, 各自在一頁的內文裡有夠大的入口; 在那一頁打開選單, 船停在算它的那一站', async ({ page }) => {
-  const door: Record<string, string> = { '/year/2026/': '/live/timeline/' };      // 其他的都在上一層那一頁
   for (const it of items) for (const p of it.under) {
-    await page.goto(door[p.href] ?? it.href);
+    await page.goto(it.href);
     const links = page.locator(`:is(.sh-hero, main) a[href="${p.href}"]`).filter({ visible: true });
     await expect(links.first(), `${p.name} 的入口`).toBeVisible();
     const tall = await links.evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetHeight)), most = Math.max(...tall);

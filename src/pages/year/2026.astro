@@ -56,7 +56,7 @@ const fullLiveCount = (fullLive.songs as FLSong[]).filter(x => summary(x).comple
 ---
 
 <BaseLayout title={`${YEAR} 年度回顧`} description={`にしな ${YEAR} 年: 巡演 ${stops.length} 場、音樂祭與活動 ${fests.length} 場。本站 ${YEAR} 年: 翻譯 ${translatedThisYear} 首, 已審核 shorts ${fmt(st.reviewed)} 支。`} width="wide" image={`/og/year-${YEAR}.png`}>
-  <PageHero slot="hero" planet="neptune" title={`${YEAR} 年度回顧`} cmd={`cat ${YEAR}.log`}
+  <PageHero slot="hero" planet="mercury" title={`${YEAR} 年度回顧`} cmd={`cat ${YEAR}.log`}
     desc={`にしな ${YEAR} 年的巡演、音樂祭與演出曲目，以及本站 ${YEAR} 年的翻譯與審核紀錄。`}
     chips={[[String(stops.length + fests.length), '場演出'], [String(translatedThisYear), '首翻譯']]} />
 

@@ -107,4 +107,7 @@ for (const day of ['2026-12-31', '2027-01-01', '2028-03-01']) test(`年表: 有�
   await page.locator('.chip.mine').click();
   await cards.last().click();
   await expect(page).toHaveURL(new RegExp(`/year/${years.toSorted()[0]}/$`));
+  // 那一頁的路徑寫著年表, 點得回去
+  await page.locator('.sh-hero a[href="/live/timeline/"]').click();
+  await expect(page).toHaveURL(/\/live\/timeline\/$/);
 });
