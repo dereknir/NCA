@@ -26,7 +26,7 @@ function run(gl) {
   // 開場停在這一句, 聚成它的歌
   const START = Math.max(0, lines.findIndex(l => l.ja === '光って飛び散って壊れていく')), first = pinned();
   const ground = makeGround(main);
-  const sky = makeSky({ gl, data, start: START, still: quiet.matches, turnFirst: asked ? asked === '1' : !memory.has('sky-turned'), ground });
+  const sky = makeSky({ gl, data, start: START, still: quiet.matches, style: asked === '1' || asked === '2' ? +asked : 3, first: !memory.has('sky-turned'), ground });
   quiet.addEventListener('change', () => { sky.still = quiet.matches; });
   const say = text => { live.textContent = text; }, told = i => [lines[i].ja, lines[i].zh, songs[lines[i].song].title].filter(Boolean).join('。');
 

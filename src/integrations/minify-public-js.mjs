@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 export const FILES = ['site-shell.js', 'n247i.js', 'room.js', 'room-carry.js', 'ground.js', 'clock.js', 'universe.js',
-  ...['page', 'data', 'math', 'gl', 'sky', 'camera', 'earth', 'scope', 'hands', 'find', 'plain'].map((n) => `star-map/${n}.js`)];
+  ...['page', 'data', 'math', 'gl', 'sky', 'sweep', 'camera', 'earth', 'scope', 'hands', 'find', 'plain'].map((n) => `star-map/${n}.js`)];
 
 /** @param {string} name @param {string} src */
 export async function minifyScript(name, src) {
