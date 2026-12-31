@@ -118,11 +118,14 @@ def planned_shows():
 
 PLANNED = planned_shows()
 planned = json.dumps(PLANNED, ensure_ascii=False)
+# 年表上哪幾年掛年度回顧: 做好那一頁的才有 (src/pages/year/2026.astro → 2026)
+reviews = json.dumps(sorted(p.stem for p in (HERE.parent / 'src' / 'pages' / 'year').glob('[0-9]*.astro')))
 
 JOBS = [
   ('timeline.template.html', 'timeline',
    [('/*__DATA__*/null', news), ('/*__SERIES__*/null', series),
-    ('/*__EVENTS__*/null', events), ('/*__TOURS__*/null', tours), ('/*__PLANNED__*/null', planned)]),
+    ('/*__EVENTS__*/null', events), ('/*__TOURS__*/null', tours), ('/*__PLANNED__*/null', planned),
+    ('/*__REVIEWS__*/null', reviews)]),
   ('concerts.template.html', 'concerts',
    [('/*__DATA__*/null', events), ('/*__SETLISTS__*/null', setlists)]),
   ('footprint.template.html', 'footprint',

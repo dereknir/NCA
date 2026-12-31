@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 // 年度回顧: 分享圖卡要指到真的存在的檔案; 頁面上的數字要跟資料 (也是 og-pages.mjs 畫圖卡用的同一份) 算出來的一樣
 const json = (p: string) => JSON.parse(readFileSync(p, 'utf-8'));
@@ -87,4 +87,24 @@ test('年度回顧 2026: 三欄並排時三張等高, 曲目在卡片裡捲動, 
     return b.top >= a.top - 1 && b.bottom <= a.bottom + 1;
   });
   expect(seen).toBe(true);
+});
+
+// 年度回顧的入口在年表: 做好那一頁的年份才有 (live/inject.py 照 src/pages/year/ 收), 過了年也還在自己那一年
+for (const day of ['2026-12-31', '2027-01-01', '2028-03-01']) test(`年表: 有年度回顧的那一年, 標題下面有一張卡片 (${day})`, async ({ page }) => {
+  const years = readdirSync('src/pages/year').flatMap((f) => /^(\d{4})\.astro$/.exec(f)?.[1] ?? []);
+  await page.clock.setFixedTime(new Date(`${day}T03:00:00Z`));
+  await page.goto('/live/timeline/');
+  const cards = page.locator('#tl .rv');
+  await expect(cards).toHaveText(years.toSorted().reverse().map((y) => new RegExp(`^${y} 年度回顧`)));
+  for (const y of years) await expect(page.locator(`#y${y} + .rv + .tl`), y).toHaveAttribute('data-y', y);
+  // 在找東西、只看參戰過的場次的時候不放, 清掉又回來
+  await page.locator('#q').fill('浮現祭');
+  await expect(cards).toHaveCount(0);
+  await page.locator('#clr').click();
+  await expect(cards).toHaveCount(years.length);
+  await page.locator('.chip.mine').click();
+  await expect(cards).toHaveCount(0);
+  await page.locator('.chip.mine').click();
+  await cards.last().click();
+  await expect(page).toHaveURL(new RegExp(`/year/${years.toSorted()[0]}/$`));
 });

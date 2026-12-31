@@ -43,6 +43,11 @@
   .chip.on{color:var(--text);border-color:currentColor}
   .yr{font-size:20px;margin:44px 0 6px;color:var(--gold);letter-spacing:.1em}
   .yr small{color:var(--dim);font-size:12px;margin-left:10px}
+  .rv{display:block;box-sizing:border-box;margin:12px 0 14px;padding:14px 18px;background:var(--panel);border:2px solid var(--line);color:var(--text);text-decoration:none}
+  .rv b{display:block;font-weight:400;font-size:16px;color:var(--gold)}
+  .rv b::after{content:' →'}
+  .rv span{display:block;margin-top:4px;font-size:14px;color:var(--dim)}
+  .rv:hover,.rv:focus-visible{border-color:var(--gold)}
   .tl{border-left:2px solid var(--line);margin-left:7px;padding-left:22px}
   .item{position:relative;padding:9px 0}
   .item::before{content:'';position:absolute;left:-28px;top:17px;width:10px;height:10px;
@@ -174,6 +179,7 @@ const TOURS = {"meta": {"source": "官方 news 內文(站長收割)+setlist頁�
 const PLANNED = [{"name": "ホールツアー2027", "news_url": "https://nishina247.jp/news/2141/", "stops": [{"date": "2027-06-20", "pref": "愛知", "venue": "Niterra日本特殊陶業市民会館 ビレッジホール", "url": "https://eplus.jp/sf/detail/3419100001-P0030074P021001"}, {"date": "2027-07-04", "pref": "東京", "venue": "SGC HALL ARIAKE", "url": "https://eplus.jp/sf/detail/3419100001-P0030075P021001"}, {"date": "2027-07-30", "pref": "大阪", "venue": "NHK大阪ホール", "url": "https://eplus.jp/sf/detail/3419100001-P0030076P021001"}, {"date": "2027-07-31", "pref": "福岡", "venue": "福岡国際会議場 メインホール", "url": "https://eplus.jp/sf/detail/3419100001-P0030077P021001"}]}];   // 還沒開始的公演 (官方公告登記的站點, 或售票資料)
 /* 站上路徑;留空 = 停用互通 */
 const ROUTES = { concerts: '/live/concerts/', footprint: '/live/footprint/' };
+const REVIEWS = ["2026"];   // 哪幾年有年度回顧 (src/pages/year/ 裡有那一頁的)
 const TOURMAP = {};
 TOURS.tours.forEach((t, i) => TOURMAP[t.news_url] = { n: i + 1, tid: t.id });
 let visited = {};
@@ -232,7 +238,7 @@ const dot = k => k.replace(/-/g, '.');
 const span = (a, b) => !b || b === a ? dot(a) : `${dot(a)} – ${dot(b.slice(0, 4) === a.slice(0, 4) ? b.slice(5) : b)}`;
 const EVMAP = {}, STOPS = {};   // STOPS: 消息網址 → 各站的日期 (照順序)
 EVENTS.appearance.forEach(e => { if (e.news_url) EVMAP[e.news_url] = e; });
-// 消息標題的寫法跟登記的演出名稱不一定一樣, 兩種都搜得到 (宇宙選單的「N 年前的今天」帶著名稱連過來)
+// 消息標題的寫法跟登記的演出名稱不一定一樣, 兩種都搜得到
 const NAMES = {};
 [...EVENTS.appearance, ...TOURS.tours].forEach(e => { if (e.news_url) NAMES[e.news_url] = `${NAMES[e.news_url] || ''}\n${e.name}`.toLowerCase(); });
 [...TOURS.tours, ...PLANNED].forEach(t => { if (t.news_url && t.stops.length) STOPS[t.news_url] = [...(STOPS[t.news_url] || []), ...t.stops.map(s => s.date)].sort(); });
@@ -299,6 +305,13 @@ function render() {
       h.tabIndex = -1;   // 「在年表看這一年」把焦點帶過來, 下一個 Tab 從這一年接著走
       h.innerHTML = `${y === '0000' ? '日期不明' : y}<small id="yc-${y}"></small>`;
       tl.appendChild(h);
+      if (REVIEWS.includes(y) && !q && !mineOnly) {      // 在找東西的時候不放
+        const r = document.createElement('a');
+        r.className = 'rv';
+        r.href = `/year/${y}/`;
+        r.innerHTML = `<b>${y} 年度回顧</b><span>這一年的巡演、音樂祭、演出曲目和本站的紀錄</span>`;
+        tl.appendChild(r);
+      }
       yearWrap = document.createElement('div');
       yearWrap.className = 'tl';
       yearWrap.dataset.y = y;
