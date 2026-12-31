@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-// 宇宙選單 (public/js/universe.js): 每一頁右上角、頁首的組名、地上的船、房間的望遠鏡、按 O 都打開它。
+// 宇宙選單 (public/js/universe.js): 每一頁右上角、頁首的組名、房間的望遠鏡、按 O 都打開它。
 type Item = { name: string; href: string; key: string; planet: string; also?: Item[]; sub?: Item[] };
 const nav = JSON.parse(readFileSync('src/data/site-nav.json', 'utf8')) as { universe: Item; groups: { name: string; items: Item[] }[] };
 const items = nav.groups.flatMap((g) => g.items.map((it) => ({ ...it, group: g.name, under: [...(it.also ?? []), ...(it.sub ?? [])] })));
@@ -60,12 +60,6 @@ test('頁首的組名打開選單, 別組的星球變暗', async ({ page, isMobi
   expect(dim.sort()).toEqual(items.filter((it) => it.group !== '歌詞').map((it) => it.name).sort());
   await page.keyboard.press('Escape');
   await closed(page);
-});
-
-test('地上的船也打開選單', async ({ page }) => {
-  await page.goto('/setlists/');
-  await page.locator('.gd-go').click();
-  await opened(page);
 });
 
 test('房間: 望遠鏡打開選單, 自己有一個叉可以關', async ({ page }) => {
@@ -486,7 +480,7 @@ test('平常不載選單; 碰到才載。載不到: 留在這一頁, 右上角�
   await expect(page.locator('.sh-menu').filter({ visible: true })).toHaveCount(1);
   await expect(grp.locator('.sh-menu a')).toHaveText(items.filter((it) => it.group === '演出').map((it) => new RegExp(`${it.name}\\s*$`)));
   await page.keyboard.press('Escape');
-  for (const go of [() => uni(page).click(), () => page.keyboard.press('o'), () => page.locator('.gd-go').click()]) {
+  for (const go of [() => uni(page).click(), () => page.keyboard.press('o')]) {
     await page.mouse.move(700, 500);
     await go();
     await dropped(page, '/extras/');

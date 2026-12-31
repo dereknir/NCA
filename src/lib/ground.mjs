@@ -51,7 +51,7 @@ export function groundOf(data, path) {
   if (!world) throw new Error(`ground.json: ${key} 的世界 ${page.world} 不存在`);
   const kind = page.thing && data.things[page.thing.id];
   if (page.thing && !kind) throw new Error(`ground.json: ${key} 帶的東西 ${page.thing.id} 不存在`);
-  return { id: page.world, page, world, layout: world.layout ?? 'hero', thing: page.thing && { w: kind.w, h: kind.h, name: kind.name, foot: kind.foot, printed: kind.printed, ...page.thing } };
+  return { id: page.world, page, world, layout: world.layout ?? 'hero', thing: page.thing && { w: kind.w, h: kind.h, foot: kind.foot, printed: kind.printed, ...page.thing } };
 }
 
 /** <html> 上的 class、變數、帶來的是哪一樣東西 @param {Ground | null} g */
@@ -164,7 +164,7 @@ const shadeHTML = (g, who, at, cls) => `<i class="gd-shade ${cls}" style="${css(
 
 /** @param {Ground} g */
 const shipPlace = (g) => styleAttr({ '--x': g.page.ship?.x, '--xn': g.page.ship?.narrowX });
-/** 停著的船 (只有圖; 點的那一塊是 spotHTML 的連結) @param {Ground} g */
+/** 停著的船 @param {Ground} g */
 const shipHTML = (g) => `<i class="gd-ship gd-if-ship${g.page.ship?.small || g.layout === 'gacha' ? ' gd-small' : ''}"${shipPlace(g)}><i class="gd-hull"></i></i>`;
 
 /** 接著東西的座子: 桿子、支腳、小屋、石圈、畫架 @param {Ground} g */
@@ -174,12 +174,10 @@ function propHTML(g) {
   return `<i class="gd-prop gd-if-room" style="${css({ '--x': p.x, '--y': p.y ?? 0, '--w': p.w, '--h': p.h, '--img': url(`things/${p.img}`) })}"></i>`;
 }
 
-/** 點得到的那一塊: 船 (去宇宙) 或帶來的東西 (回房間) @param {Ground} g */
+/** 從房間帶來的東西。跟船一樣只是風景, 不是按鈕: 回房間走左上的窗 (ground.js 讓它飛回去)。gd-spot: site-shell.js 量角落的時候不當成內容 @param {Ground} g */
 function spotHTML(g) {
   const t = g.thing;
-  const ship = g.layout === 'hall' ? ''
-    : `<a class="gd-spot gd-go gd-if-ship${g.page.ship?.small ? ' gd-small' : ''}" href="/galaxy/" aria-label="小船：宇宙"${shipPlace(g)}></a>`;
-  if (!t) return ship;
+  if (!t) return '';
   // 帶在路上的樣子 (--near) 跟站好的樣子不一樣的: 換成那裡的光, 或是到了才打開
   const near = (t.img && !t.carried) || t.open ? url(`things/${t.id}`) : undefined;
   const img = t.open ? undefined : t.printed ? 'var(--gd-print)' : url(`things/${t.img ?? t.id}`);
@@ -187,8 +185,8 @@ function spotHTML(g) {
     : (t.fit ? partHTML('gd-fit', t.fit) : '') + (t.id === 'clock' ? '<canvas class="gd-digits" width="50" height="16"></canvas>' : '');
   // 鬧鐘的數字: 站著的是鬧鐘才載那支
   const clock = t.id === 'clock' ? `<script>if (document.documentElement.classList.contains('gd-by-room')) document.head.append(Object.assign(document.createElement('script'), { src: '/js/clock.js' }))</script>` : '';
-  return `${ship}<a class="gd-spot gd-thing gd-if-room" href="/" aria-label="${t.name}：放回房間" style="${css({
-    '--x': t.x, '--xn': t.narrowX, '--y': t.y, '--w': t.w, '--h': t.h, '--img': img, '--near': near })}">${inside}</a>${clock}`;
+  return `<i class="gd-spot gd-thing gd-if-room" aria-hidden="true" style="${css({
+    '--x': t.x, '--xn': t.narrowX, '--y': t.y, '--w': t.w, '--h': t.h, '--img': img, '--near': near })}">${inside}</i>${clock}`;
 }
 
 /**

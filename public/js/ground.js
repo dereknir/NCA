@@ -1,8 +1,8 @@
 /* ground.js — 地面會動的部分 (停好的樣子在 HTML 和 /css/ground.css 裡, 哪一頁站著什麼在 src/data/ground.json)
  *
- * 從房間帶東西來: 東西留在畫面上原來的地方, 地面從底下升上來接住它; 會打開的 (主機、索引簿) 接上去以後打開。點它就原路帶回房間。
+ * 從房間帶東西來: 東西留在畫面上原來的地方, 地面從底下升上來接住它; 會打開的 (主機、索引簿) 接上去以後打開。
  * 開船來的: 場景先亮, 船從天上降下來; 宇宙選單打開就起飛, 關掉再降回來。火和揚起來的土只到地面為止。
- * 左上的窗: 地面沉下去, 小窗飛去變成房間的窗。沒有地面的頁也用得到, site-shell.js 在碰到那扇窗的時候才載這支。
+ * 左上的窗 (回房間): 帶東西來的, 那樣東西飛回房間原來的地方; 其他的地面沉下去, 小窗飛去變成房間的窗。沒有地面的頁也用得到, site-shell.js 在碰到那扇窗的時候才載這支。
  * 換頁的時候手上那樣東西怎麼交過去 (sessionStorage 的 gd-hand、gd-via、gd-land) 寫在 src/lib/ground.mjs。
  * 位置的單位是「格」(--gd-c)。不要動畫的人直接看到停好的樣子。 */
 (() => {
@@ -24,7 +24,7 @@
     if (!root.matches('.gd, .gd-hall')) return null;
     const room = root.classList.contains('gd-by-room'), mine = room ? '.gd-if-room' : '.gd-if-ship';
     return { ...JSON.parse(root.dataset.gdMotion || '{}'), room, id: root.dataset.gdThing, hall: root.classList.contains('gd-hall'),
-      spot: one('.gd-spot' + mine), ship: room ? null : one('.gd-ship'), shade: one('.gd-shade' + mine), land: one('.gd-land'), sky: one('.gd-sky'),
+      thing: room ? one('.gd-thing') : null, ship: room ? null : one('.gd-ship'), shade: one('.gd-shade' + mine), land: one('.gd-land'), sky: one('.gd-sky'),
       far: one('.gd-far'), air: one('.gd-air'), prop: room ? one('.gd-prop') : null, mast: one('.gd-mast'), machine: root.classList.contains('gd-gacha') ? one('#machine') : null };
   }
   const cell = () => parseFloat(getComputedStyle(at.land || root).getPropertyValue('--gd-c')) || 4;
@@ -43,7 +43,7 @@
   };
   // 落地的地方要在畫面裡 (手機橫放的星圖, 地面在第一個畫面的下面): 先捲過去
   const reveal = () => {
-    const low = at.spot.getBoundingClientRect().bottom + 3 * cell() - innerHeight;
+    const low = (at.thing || at.ship).getBoundingClientRect().bottom + 3 * cell() - innerHeight;
     if (low > 0) scrollTo({ top: scrollY + low, behavior: 'instant' });
   };
 
@@ -62,32 +62,32 @@
   /* ---------- 到了以後自己會動的 (主機拆開、索引簿翻開) ----------
      一條一格一格的圖: act 從帶在路上的樣子變成停好的樣子, idle 停好以後一直重播。圖到了才換下 HTML 裡那張停好的樣子。
      data-open: shut 還沒打開、turning 正在打開 (或收回去)、alive 停好了 */
-  const strip = (q, cls) => add(at.spot, 'gd-strip ' + cls,
+  const strip = (q, cls) => add(at.thing, 'gd-strip ' + cls,
     `left:calc(${q.x}*var(--gd-c));bottom:calc(${q.y}*var(--gd-c));width:calc(${q.w}*var(--gd-c));height:calc(${q.h}*var(--gd-c));--n:${q.n};background-image:url(/img/ground/things/${q.img}.webp)`);
   const play = (e, q, back, opts) => e.animate({ backgroundPositionX: back ? ['100%', '0%'] : ['0%', '100%'] }, { easing: `steps(${q.n},jump-none)`, fill: 'both', ...opts });
   let turn = null, idles = [], turns = 0;   // turns: 每次打開、收回換一個號碼, 做到一半又有新的, 前一次的收尾就不算
   function prepare() {
     const { act } = at;
-    at.spot.querySelectorAll('.gd-strip').forEach(e => e.remove());
+    at.thing.querySelectorAll('.gd-strip').forEach(e => e.remove());
     turn = strip(act, 'gd-turn');
     idles = act.idle.map(q => play(strip(q, 'gd-idle'), q, false, { duration: q.ms, iterations: Infinity }));
-    return Promise.all([inUrl(at.spot.style.getPropertyValue('--near')), ...[act, ...act.idle].map(q => `/img/ground/things/${q.img}.webp`)].map(picture));
+    return Promise.all([inUrl(at.thing.style.getPropertyValue('--near')), ...[act, ...act.idle].map(q => `/img/ground/things/${q.img}.webp`)].map(picture));
   }
-  const alive = () => { idles.forEach(a => { a.currentTime = 0; }); at.spot.dataset.open = 'alive'; };
+  const alive = () => { idles.forEach(a => { a.currentTime = 0; }); at.thing.dataset.open = 'alive'; };
   async function open(back, ms) {
-    const mine = ++turns, half = at.spot.dataset.open === 'turning' && turn.getAnimations()[0], part = half ? half.currentTime / half.effect.getTiming().duration : 1;
-    at.spot.dataset.open = 'turning';
+    const mine = ++turns, half = at.thing.dataset.open === 'turning' && turn.getAnimations()[0], part = half ? half.currentTime / half.effect.getTiming().duration : 1;
+    at.thing.dataset.open = 'turning';
     turn.getAnimations().forEach(a => a.cancel());
     const now = play(turn, at.act, back, { duration: ms });
     if (back) now.currentTime = ms * (1 - part);   // 還沒全開就要收: 從開到的那一格收回去
     await now.finished.catch(() => {});
     if (mine !== turns) return;
-    if (back) at.spot.dataset.open = 'shut'; else alive();
+    if (back) at.thing.dataset.open = 'shut'; else alive();
   }
 
   /* ---------- 揚起來的土 ---------- */
   function dust() {
-    const u = cell(), box = at.spot.parentElement, p = box.getBoundingClientRect(), r = at.spot.getBoundingClientRect(), left = r.left - p.left, top = r.top - p.top;
+    const u = cell(), box = at.thing.parentElement, p = box.getBoundingClientRect(), r = at.thing.getBoundingClientRect(), left = r.left - p.left, top = r.top - p.top;
     if (!at.dust?.length) return;
     const grain = (x, y, color, keys, opts) => {
       const e = add(box, 'gd-dust', `left:${x}px;top:${y}px;width:${u}px;height:${u}px;background:${color}`);
@@ -112,28 +112,28 @@
 
   /* ---------- 從房間過來 ---------- */
   async function arrive(hand) {
-    const show = () => { root.classList.remove('gd-carry'); root.classList.add('gd-show'); setTimeout(() => root.classList.remove('gd-show'), 420); };
-    const box = one('#gd-hand'), { spot, act } = at;
-    if (!spot || !hand || hand.id !== at.id) { box?.remove(); return show(); }
+    const show = () => { if (root.classList.contains('gd-leave')) return; root.classList.remove('gd-carry'); root.classList.add('gd-show'); setTimeout(() => root.classList.remove('gd-show'), 420); };
+    const box = one('#gd-hand'), { thing, act } = at;
+    if (!thing || !hand || hand.id !== at.id) { box?.remove(); return show(); }
     await settled(2500, act ? [prepare()] : []);
-    if (!root.classList.contains('gd-carry')) return;   // 等圖的時候已經走了又回來 (瀏覽器把整頁留著)
+    if (!root.matches('.gd-carry:not(.gd-leave)')) return;   // 等圖的時候已經走了又回來 (瀏覽器把整頁留著), 或是正要回房間
     if (!at.hall) reveal();
-    const T = 940, move = { duration: T, easing: EASE, fill: 'backwards' }, r = spot.getBoundingClientRect(), u = cell(), y = at.land ? depth() : 0;
+    const T = 940, move = { duration: T, easing: EASE, fill: 'backwards' }, r = thing.getBoundingClientRect(), u = cell(), y = at.land ? depth() : 0;
     // 會打開的先是闔著的; 站在那裡是另一個樣子的 (照那裡的光), 路上慢慢換過去。
     // 兩種都先墊手上那張圖: 底下那張這時候才換上, 還沒畫出來的那幾格是空的
     let near = null;
-    if (act) spot.dataset.open = 'shut';
-    if (spot.style.getPropertyValue('--near')) { near = add(spot, 'gd-near'); near.style.backgroundImage = `url(${hand.src})`; }
-    spot.classList.add('gd-aloft');
-    spot.animate([{ transform: `translate(${hand.rect[0] - r.left}px,${hand.rect[1] - r.top}px) scale(${hand.rect[2] / r.width})` }, { transform: 'none' }], move)
-      .onfinish = () => { spot.classList.remove('gd-aloft'); near?.remove(); if (act && !root.classList.contains('gd-leave')) open(false, act.ms); };
+    if (act) thing.dataset.open = 'shut';
+    if (thing.style.getPropertyValue('--near')) { near = add(thing, 'gd-near'); near.style.backgroundImage = `url(${hand.src})`; }
+    thing.classList.add('gd-aloft');
+    thing.animate([{ transform: `translate(${hand.rect[0] - r.left}px,${hand.rect[1] - r.top}px) scale(${hand.rect[2] / r.width})` }, { transform: 'none' }], move)
+      .onfinish = () => { thing.classList.remove('gd-aloft'); near?.remove(); if (act && !root.classList.contains('gd-leave')) open(false, act.ms); };
     if (!act) near?.animate({ opacity: [1, 1, 0, 0], offset: [0, .55, .8, 1] }, { duration: T, easing: 'steps(12)' });
     if (at.land) for (const e of risers()) e.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], move);
     at.sky?.animate([{ transform: `translateY(${34 * u}px)`, opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none', opacity: 1 }], move);
     for (const e of cuts()) e.animate([{ clipPath: horizon(e, y - 34 * u) }, { clipPath: horizon(e, 0) }], move);
     for (const e of all([...document.querySelectorAll('.sh-hero-bg > canvas, .gd-scene canvas')], at.air)) e.animate({ opacity: [0, getComputedStyle(e).opacity] }, { duration: 500, easing: 'steps(5)', fill: 'backwards' });
     box.remove();
-    setTimeout(dust, T - 160);
+    setTimeout(() => { if (!root.classList.contains('gd-leave')) dust(); }, T - 160);
     setTimeout(show, at.hall ? 260 : 700);
   }
 
@@ -208,10 +208,12 @@
   /* ---------- 回房間 ---------- */
   function sink(list) {
     if (!at) return;
+    // 從現在的位置開始沉: 剛過來、剛關掉選單的時候, 地面可能還在升。先停下來才量得到要沉多深
+    const from = new Map(all(list, at.sky, cuts()).map(e => { const { transform, clipPath } = getComputedStyle(e); e.getAnimations().forEach(a => a.cancel()); return [e, { transform, clipPath }]; }));
     const move = { duration: 440, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'both' }, low = 30 * cell(), y = at.land && list.length ? depth() : 0;   // 選單開著的時候 list 是空的, 地面不動
-    if (y) for (const e of list) e.animate([{ transform: 'none' }, { transform: `translateY(${y}px)` }], move);
-    at.sky?.animate([{ transform: 'none' }, { transform: `translateY(${low}px)` }], move);
-    for (const e of cuts()) e.animate([{ clipPath: horizon(e, 0) }, { clipPath: horizon(e, y - low) }], move);
+    if (y) for (const e of list) e.animate([{ transform: from.get(e).transform }, { transform: `translateY(${y}px)` }], move);
+    at.sky?.animate([{ transform: from.get(at.sky).transform }, { transform: `translateY(${new DOMMatrix(getComputedStyle(at.sky).transform).f + low}px)` }], move);
+    for (const e of cuts()) e.animate([{ clipPath: from.get(e).clipPath }, { clipPath: horizon(e, y - low) }], move);
   }
   // 手上拿著的 (held) 蓋在最上面, 後面的燈暗下來; 地面沉到底就換頁, 房間接著演 (room-carry.js)
   function homeward(hand, held) {
@@ -234,9 +236,9 @@
     const blob = await (await fetch(src)).blob();
     return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(blob); });
   };
-  // 帶回去的那張圖 (字串, 下一頁第一格就要有), 和站在這裡的樣子 (跟帶在路上的不一樣才有)。先備著, 點的時候不用等
+  // 帶回去的那張圖 (字串, 下一頁第一格就要有), 和站在這裡的樣子 (跟帶在路上的不一樣才有)。先備著, 按窗的時候不用等
   const wares = () => {
-    const css = getComputedStyle(at.spot), here = inUrl(css.backgroundImage), near = inUrl(at.spot.style.getPropertyValue('--near'));
+    const css = getComputedStyle(at.thing), here = inUrl(css.backgroundImage), near = inUrl(at.thing.style.getPropertyValue('--near'));
     return Promise.all([asData(near || here).then(picture), near && here ? picture(here) : null]);
   };
   // 鬧鐘: 把現在的時間印上去再拿走
@@ -245,42 +247,42 @@
     g.drawImage(im, 0, 0); g.drawImage(digits, 2, 5);
     return picture(c.toDataURL());
   };
+  // 帶來的東西飛回房間。還在飛過來的, 從飛到的那裡折回去
   async function takeBack() {
     store('rm-intro', '1');   // 本來就是從房間出來的, 回去不用再推一次窗
-    if (still) { location.href = '/'; return; }
-    if (root.matches('.gd-leave, .gd-carry')) return;
-    root.classList.add('gd-leave');
-    const { spot, act } = at, digits = spot.querySelector('.gd-digits');
+    if (one('#gd-hand')) { store('gd-hand', JSON.stringify({ ...window.__gdHeld, to: '/' })); return leave(); }   // 地面還沒升上來, 東西還在手上: 直接拿回去
+    const { thing, act } = at, digits = thing.querySelector('.gd-digits');
     let [take, lit] = await within(1500, at.wares ||= wares());
     if (digits) [take, lit] = await Promise.all([take, lit].map(im => stamped(im, digits)));
-    if (act && turn && spot.dataset.open !== 'shut') await open(true, Math.min(640, act.ms * .46));   // 先收回原來的樣子, 再飛回去
+    if (act && turn && thing.dataset.open !== 'shut') await open(true, Math.min(640, act.ms * .46));   // 先收回原來的樣子, 再飛回去
     if (!root.classList.contains('gd-leave')) return;
-    const r = spot.getBoundingClientRect();
-    spot.classList.add('gd-aloft');
+    const r = thing.getBoundingClientRect(), near = thing.querySelector('.gd-near'), worn = near ? +getComputedStyle(near).opacity : 0;   // worn: 路上的樣子還看得到多少
+    thing.classList.add('gd-aloft');
     sink(risers());
     homeward({ id: at.id, rect: [r.left, r.top, r.width, r.height], src: take.src }, all(lit, take));
-    spot.style.visibility = 'hidden';
-    if (lit) { take.animate({ opacity: [0, 1] }, { duration: 260, easing: 'steps(5)', fill: 'both' }); setTimeout(() => lit.remove(), 300); }
+    thing.style.visibility = 'hidden';
+    if (lit) { take.animate({ opacity: [worn, 1] }, { duration: 260, easing: 'steps(5)', fill: 'both' }); setTimeout(() => lit.remove(), 300); }
   }
-  // 點左上的窗。這次瀏覽還沒推過窗的, 小窗變成屋子外面那扇, 照樣推開 (room-carry.js)
+  // 帶來的東西看不看得到: 選單沒開, 至少一半在畫面裡
+  function inSight() {
+    if (!at?.thing || root.classList.contains('universe-on')) return false;
+    if (one('#gd-hand')) return true;
+    const r = at.thing.getBoundingClientRect(), w = Math.min(r.right, innerWidth) - Math.max(r.left, 0), h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    return w > 0 && h > 0 && w * h >= r.width * r.height / 2;
+  }
+  // 按左上的窗: 東西看得到就只有它飛回去, 不然是小窗飛。這次瀏覽還沒推過窗的, 小窗變成屋子外面那扇, 照樣推開 (room-carry.js)
   async function byWindow(link) {
     if (root.classList.contains('gd-leave')) return;
     root.classList.add('gd-leave');
+    if (inSight()) return takeBack();
     const icon = link.firstElementChild, im = await within(1500, picture(getComputedStyle(icon).backgroundImage.slice(5, -2))), c = Object.assign(document.createElement('canvas'), { width: 18, height: 11 });
     c.getContext('2d').drawImage(im, 18, 0, 18, 11, 0, 0, 18, 11);   // 第二格是開著一點的
     const held = await picture(c.toDataURL()), r = icon.getBoundingClientRect();
     if (!root.classList.contains('gd-leave')) return;
-    if (!root.classList.contains('universe-on')) sink(at ? all(at.spot, risers(), at.ship) : []);
+    if (!root.classList.contains('universe-on')) sink(at ? all(at.thing, risers(), at.ship) : []);
     homeward({ id: 'window', corner: true, rect: [r.left, r.top, r.width, r.height], src: held.src }, [held]);
     icon.style.visibility = 'hidden';
   }
-
-  document.addEventListener('click', e => {
-    const spot = e.target.closest?.('.gd-thing');
-    if (!spot || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    takeBack().catch(leave);
-  }, true);
 
   /* ---------- 開始, 和把頁面還回去 (瀏覽器把整頁留著的上一頁、換不過去的時候) ---------- */
   function start() {
@@ -289,8 +291,8 @@
     if (!at) return;
     if (root.classList.contains('gd-carry')) arrive(window.__gdHeld);
     else if (at.ship && root.classList.contains('gd-fly')) flyIn();
-    else if (at.act && at.room && !still) { const now = at; prepare().then(() => { if (at === now && !at.spot.dataset.open) alive(); }); }
-    if (at.room && at.spot && !still) { const now = at; (window.requestIdleCallback || setTimeout)(() => { if (at === now) (now.wares ||= wares()).catch(() => { now.wares = null; }); }); }
+    else if (at.act && at.room && !still) { const now = at; prepare().then(() => { if (at === now && !at.thing.dataset.open) alive(); }); }
+    if (at.room && at.thing && !still) { const now = at; (window.requestIdleCallback || setTimeout)(() => { if (at === now) (now.wares ||= wares()).catch(() => { now.wares = null; }); }); }
   }
   function restore() {
     try { sessionStorage.removeItem('gd-hand'); } catch (e) {}
@@ -300,8 +302,8 @@
     if (icon) icon.style.visibility = '';
     if (!at) return;
     if (at.ship) calm();
-    for (const el of all(at.spot, risers(), at.sky, cuts(), at.ship)) el.getAnimations().forEach(a => a.cancel());
-    if (at.spot) { at.spot.style.visibility = ''; at.spot.classList.remove('gd-aloft'); at.spot.querySelector('.gd-near')?.remove(); if (turn) { turns++; alive(); } }
+    for (const el of all(at.thing, risers(), at.sky, cuts(), at.ship)) el.getAnimations().forEach(a => a.cancel());
+    if (at.thing) { at.thing.style.visibility = ''; at.thing.classList.remove('gd-aloft'); at.thing.querySelector('.gd-near')?.remove(); if (turn) { turns++; alive(); } }
   }
   addEventListener('pageshow', e => { if (e.persisted) restore(); });
   window.__ground = { byWindow: link => byWindow(link).catch(leave) };

@@ -52,10 +52,10 @@ test.describe('資料', () => {
     const songs = todaySongs();
     expect(songs.length).toBeGreaterThan(0);
     expect(songs.filter(s => thingAt(s.page)?.id !== 'poster').map(s => s.page)).toEqual([]);
-    for (const s of songs) expect(readFileSync(pageFile(s.page), 'utf8'), s.page).toMatch(/<html[^>]*data-gd-thing="poster"[\s\S]*class="gd-spot gd-thing gd-if-room" href="\/"/);
+    for (const s of songs) expect(readFileSync(pageFile(s.page), 'utf8'), s.page).toMatch(/<html[^>]*data-gd-thing="poster"[\s\S]*class="gd-spot gd-thing gd-if-room"/);
   });
 
-  test('每一頁都有兩條回去的路: 左上回房間, 右上打開宇宙; 有地面的頁地上還有船', () => {
+  test('每一頁都有兩條回去的路: 左上回房間, 右上打開宇宙; 地上停著船, 地上的東西都不是連結', () => {
     const files = readdirSync('dist', { recursive: true, encoding: 'utf8' }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.html'));
     // 沒有角落的: 房間自己、舊網址的轉址頁、斷線時的頁、內部工具
     const own = files.filter(f => !/^(index|offline|galaxy\/index)\.html$|^(admin|annotate)\//.test(f) && !isMoved(`dist/${f}`));
@@ -65,7 +65,8 @@ test.describe('資料', () => {
       const html = readFileSync(`dist/${f}`, 'utf8'), path = bare(`/${f}`), g = groundOf(ground, path);
       if (count(html, /<a class="sh-corner-home" href="\/"/g) !== 1) bad.push(`${path} 左上回房間`);
       if (count(html, /<a class="sh-corner-uni" href="\/galaxy\/"/g) !== 1) bad.push(`${path} 右上宇宙`);
-      if (g && g.layout !== 'hall' && count(html, /<a class="gd-spot gd-go[^"]*" href="\/galaxy\/"/g) !== 1) bad.push(`${path} 地上的船`);
+      if (g && g.layout !== 'hall' && count(html, /<i class="gd-ship gd-if-ship/g) !== 1) bad.push(`${path} 地上的船`);
+      if (count(html, /<(a|button)\b[^>]*class="(gd-|[^"]* gd-)/g)) bad.push(`${path} 地上有連結`);
     }
     expect(bad).toEqual([]);
   });
@@ -90,11 +91,11 @@ test('房間裡看得到每一件入口, 名牌前面有那一頁的星球', asy
   expect(real.filter(r => r.href && r !== poster && r !== calendar && r.sub !== NAMES.get(bare(r.href))).map(r => `${r.k}: ${r.sub}`), '名牌要跟選單 (site-nav.json) 寫的一樣').toEqual([]);
 });
 
-for (const s of STATIONS) test(`${s.name} 和底下的頁: 兩個角落、地上的船都按得到`, async ({ page }) => {
+for (const s of STATIONS) test(`${s.name} 和底下的頁: 地上的船看得到, 兩個角落按得到`, async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
   for (const { href } of [s, ...s.under]) {
     await page.goto(href);
-    await expect(page.locator('.gd-go')).toBeInViewport();
-    for (const q of ['.sh-corner-home', '.sh-corner-uni', '.gd-go']) expect(await hits(page, q), `${href} ${q}`).toBe(true);
+    await expect(page.locator('.gd-ship')).toBeInViewport();
+    for (const q of ['.sh-corner-home', '.sh-corner-uni']) expect(await hits(page, q), `${href} ${q}`).toBe(true);
   }
 });

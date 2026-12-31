@@ -8,7 +8,7 @@ import { isMoved } from './moved';
 
 // 每一頁站在一顆星球上: 地面在 HTML 裡就有, 停著船; 從房間點東西來的換成那樣東西 (src/data/ground.json)。
 // 停好的樣子在這裡擋; 房間怎麼把目的地交過來 (sessionStorage 的 gd-via) 這裡直接填。
-const ground = JSON.parse(readFileSync('src/data/ground.json', 'utf8')) as { worlds: Record<string, any>; pages: Record<string, { world: string; thing?: { id: string } }>; things: Record<string, { name: string }> };
+const ground = JSON.parse(readFileSync('src/data/ground.json', 'utf8')) as { worlds: Record<string, any>; pages: Record<string, { world: string; thing?: { id: string } }>; things: Record<string, unknown> };
 const REAL: Record<string, string> = { '/translations/tags/*': '/translations/tags/city', '/live/full/*': '/live/full/nishina-1999' };
 const HELD = hallRows().partial.find(r => r.playable)?.href;   // 留席裡播得了的 (都湊齊了就沒有)
 if (HELD) REAL['/live/partial/*'] = HELD.replace(/\/$/, '');
@@ -39,14 +39,25 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
 });
 
+/** 地上站著的只是風景: 沒有連結和按鈕, 鍵盤不停, 報讀軟體不念, 點下去點到的是底下的東西 */
+async function scenery(page: Page, q: string) {
+  await expect(page.locator('body :is(a, button, [href], [tabindex], [role])[class*="gd-"], body [class*="gd-"] :is(a, button, [href], [tabindex], [role])')).toHaveCount(0);
+  expect(await page.locator(q).evaluate(e => {
+    const r = e.getBoundingClientRect(), hit: string[] = [];
+    for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) {
+      const at = document.elementFromPoint(r.left + r.width * i / 8, r.top + r.height * j / 8)?.closest('[class*="gd-"]:not(html)');
+      if (at) hit.push(at.className);
+    }
+    return { quiet: !!e.closest('[aria-hidden="true"]'), cursor: getComputedStyle(e).cursor, hit };
+  }), q).toEqual({ quiet: true, cursor: 'auto', hit: [] });
+}
+
 for (const { path, thing } of STAND) {
-  test(`${path} 直接打開: 停著船, 點下去是宇宙, 只抓船用到的圖`, async ({ page }) => {
+  test(`${path} 直接打開: 停著船, 只是風景, 只抓船用到的圖`, async ({ page }) => {
     const img = groundImages(page);
     await page.goto(path);
-    const go = page.locator('.gd-go');
-    await expect(go).toBeVisible();
-    await expect(go).toHaveAttribute('href', '/galaxy/');
     await expect(page.locator('.gd-hull')).toBeVisible();
+    await scenery(page, '.gd-ship');
     await expect(page.locator('.gd-land')).toBeVisible();
     await expect(page.locator('.gd-if-room').filter({ visible: true })).toHaveCount(0);
     await page.waitForLoadState('networkidle');
@@ -55,14 +66,13 @@ for (const { path, thing } of STAND) {
     expect(img.got.filter(n => n.startsWith('things/') || (n.includes('shade-') && !n.includes('shade-ship'))), '沒站著的東西不用抓').toEqual([]);
   });
 
-  if (thing) test(`${path} 從房間來: 站著帶來的東西, 點下去回房間, 不抓船的圖`, async ({ page }) => {
+  if (thing) test(`${path} 從房間來: 站著帶來的東西, 只是風景, 不抓船的圖`, async ({ page }) => {
     const img = groundImages(page);
     await fromRoom(page, path);
     await page.goto(path);
     const spot = page.locator('.gd-thing');
     await expect(spot).toBeVisible();
-    await expect(spot).toHaveAttribute('href', '/');
-    await expect(spot).toHaveAccessibleName(`${ground.things[thing].name}：放回房間`);
+    await scenery(page, '.gd-thing');
     await expect(page.locator('.gd-if-ship').filter({ visible: true })).toHaveCount(0);
     await page.waitForLoadState('networkidle');
     expect(img.failed).toEqual([]);
@@ -92,7 +102,7 @@ for (const path of ['/live/full/nishina-1999/', ...(HELD ? [HELD] : [])]) test(`
   await page.evaluate(([p, print]) => { sessionStorage.setItem('gd-via', p); sessionStorage.setItem('gd-print:poster', print); }, [path, PRINT]);
   await page.goto(`${path}?room`);
   await expect(poster).toBeVisible();
-  await expect(poster).toHaveAccessibleName('海報：放回房間');
+  await scenery(page, '.gd-thing');
   if (!isMobile) {   // 腳在舞台前緣的線上: 觀眾席再往上 48px
     const [b, seats] = [await poster.boundingBox(), await page.locator('.hl-seats').boundingBox()];
     expect(Math.abs(b!.y + b!.height - (seats!.y - 48))).toBeLessThanOrEqual(1);
@@ -228,7 +238,7 @@ test('星圖: 船 (和帶來的窗) 不蓋住任何一顆星和星座的名字',
     if (room) { await page.evaluate(() => sessionStorage.setItem('gd-via', '/star-map/')); await page.goto('/star-map/?room'); }
     await expect(page.locator('html')).not.toHaveClass(/gd-wait/);
     const covered = await page.evaluate(() => {
-      const b = document.querySelector(document.documentElement.classList.contains('gd-by-room') ? '.gd-thing' : '.gd-go')!.getBoundingClientRect();
+      const b = document.querySelector(document.documentElement.classList.contains('gd-by-room') ? '.gd-thing' : '.gd-ship')!.getBoundingClientRect();
       return [...document.querySelectorAll('#sky circle[aria-label], #sky text.cl')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect())
         .filter(r => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom).length;
     });

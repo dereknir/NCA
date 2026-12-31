@@ -232,14 +232,14 @@ addEventListener('hashchange', takeArrived);
   .gd-gacha.gd-low .gd-sky{background-image:url(/img/ground/europa/jupiter-low.webp)}   /* 往下移過的木星: 大紅斑在上半邊, 不會沉到地平線下 */
   .gd-gacha .gd-land{left:var(--gx);top:var(--gy);width:calc(640*var(--gd-c));height:calc(300*var(--gd-c));background-image:url(/img/ground/europa/ground.webp)}
   /* 船停在遠遠的冰原上, 影子往右拉。--ds 左邊放不下的時候往右挪幾格 */
-  .gd-gacha :is(.gd-ship,.gd-go){left:calc(var(--gx) + (199 + var(--ds,0))*var(--gd-c));top:calc(var(--gy) + 77*var(--gd-c));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
+  .gd-gacha .gd-ship{left:calc(var(--gx) + (199 + var(--ds,0))*var(--gd-c));top:calc(var(--gy) + 77*var(--gd-c));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
   .gd-gacha .gd-ship::before{content:'';position:absolute;left:calc(8*var(--gd-c));top:calc(39*var(--gd-c));width:calc(34*var(--gd-c));height:var(--gd-c);background:#2c365c}
   /* 房間的抽屜放在機台左邊, 放不下 (手機、窄視窗) 就往右挪 --dx、放到前面一點 --dy。兩條是它的影子 */
   .gd-gacha .gd-thing{left:calc(var(--gx) + (167 + var(--dx,0))*var(--gd-c));top:calc(var(--gy) + (143 + var(--dy,0))*var(--gd-c));width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
   .gd-gacha .gd-thing::before{content:'';position:absolute;left:0;top:100%;width:calc(66*var(--gd-c));height:var(--gd-c);background:#0f111f}
   .gd-gacha .gd-thing::after{content:'';position:absolute;left:100%;bottom:0;width:calc(7*var(--gd-c));height:var(--gd-c);background:#0f111f}
   /* 還沒量好: 先不露出來, 也先不抓木星 (兩張只會用到一張) */
-  .gd-measure :is(.gd-scene,.gd-spot){visibility:hidden}
+  .gd-measure :is(.gd-scene,.gd-thing){visibility:hidden}
   .gd-gacha.gd-measure .gd-sky{background-image:none}
   /* 頁面的東西站在風景前面: 舞台的面板拿掉, 次數列墊一塊底才看得清楚 */
   html.gd.gd-gacha .sh-hero-bg{top:0}   /* 這一頁的星星畫在風景那一層, 標題區的不用往上蓋到頁首 */

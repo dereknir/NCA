@@ -4,7 +4,7 @@ import { groundOf } from '../src/lib/ground.mjs';
 import { todaySongs } from '../src/lib/todaySongs';
 import { bare, CARRIED, ground, thingAt } from './stations';
 
-// 地面會動的部分: 房間的東西帶過去、放回來, 頁首和兩個角落的收放, 點窗回房間。
+// 地面會動的部分: 房間的東西帶過去、按左上的窗放回來, 頁首和兩個角落的收放。
 // 只等「停好了」的樣子, 不等固定的秒數。停好以後各頁長什麼樣子在 ground.spec.ts。
 const html = (page: Page) => page.locator('html');
 const MOVING = /\bgd-(carry|show|fly|leave|back|take)\b/;
@@ -82,10 +82,14 @@ async function settled(page: Page) {
   await expect(page.locator('#gd-hand')).toHaveCount(0);
 }
 const press = (page: Page, q: string, touch: boolean) => touch ? page.locator(q).tap() : page.locator(q).click();
+/** 左上的窗: 回房間 */
+const HOME = '.sh-corner-home';
+/** 飛回房間的是哪一件: 帶來的東西, 或是左上那扇小窗 (window, 有 corner) */
+const flown = (page: Page) => page.evaluate(() => { const h = (window as any).__gdHeld; return h.corner ? '小窗' : h.id as string; });
 const shellTop = (page: Page) => page.locator('.sh-corner-home').evaluate(e => e.getBoundingClientRect().top);
 
 /* ---------- 帶過去、放回來 ---------- */
-for (const { k } of CARRIED) test(`房間的 ${k}: 帶到那一頁, 點它放回房間`, async ({ page, isMobile }) => {
+for (const { k } of CARRIED) test(`房間的 ${k}: 帶到那一頁, 按左上的窗, 飛回房間的是它`, async ({ page, isMobile }) => {
   test.slow();
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -102,12 +106,12 @@ for (const { k } of CARRIED) test(`房間的 ${k}: 帶到那一頁, 點它放回
   const thing = page.locator('.gd-thing');
   await expect(html(page)).toHaveClass(/gd-by-room/);
   await expect(thing).toBeInViewport({ ratio: .99 });
-  await expect(thing).toHaveAccessibleName(`${ground.things[carried.id].name}：放回房間`);
   if (carried.printed) expect(await thing.evaluate(e => getComputedStyle(e).backgroundImage), '房間畫好的字或封面').toContain('url("data:image/png');
   if (carried.act) await expect(thing).toHaveAttribute('data-open', 'alive', { timeout: T });
-  await press(page, '.gd-thing', isMobile);
+  await press(page, HOME, isMobile);
   await page.waitForURL(u => u.pathname === '/', { timeout: T });
   await settled(page);
+  expect(await flown(page)).toBe(carried.id);
   await expect(page.locator('.rm-out')).toHaveCount(0);
   await expect(spot).toBeInViewport();
   const { at, out = 0, doors } = ground.things[carried.id].room, landed = await page.evaluate(() => (window as any).__landed as number[]);
@@ -146,17 +150,18 @@ for (const kind of [FULL, PARTIAL_NAME]) test(`輪到${kind}的那一天: 海報
   await joined(page);
   await page.reload();
   expect(await there(), '重新整理').toEqual(at);
-  await press(page, '.gd-thing', isMobile);
+  await press(page, HOME, isMobile);
   await page.waitForURL(u => u.pathname === '/', { timeout: T });
   await settled(page);
+  expect(await flown(page)).toBe('poster');
   await expect(page.locator('.rm-hs[data-k="poster"]')).toHaveAttribute('href', song.page);
   await page.goBack({ waitUntil: 'commit' });
   await page.waitForURL(u => u.pathname === song.page, { timeout: T });
   expect(await there(), '上一頁').toEqual(at);
 });
 
-// 會打開的 (索引簿、主機): 還在打開的時候就點它回去, 從開到的那一格收起來再飛, 不會先跳成全開的樣子
-for (const [k, when] of [['cabinet', 'turning'], ['tower', 'turning'], ['cabinet', 'shut']]) test(`${k}: ${when === 'shut' ? '還沒落地' : '打開到一半'}就點它回去`, async ({ page, isMobile }) => {
+// 會打開的 (索引簿、主機): 還在打開的時候就按窗回去, 從開到的那一格收起來再飛, 不會先跳成全開的樣子
+for (const [k, when] of [['cabinet', 'turning'], ['tower', 'turning'], ['cabinet', 'shut']]) test(`${k}: ${when === 'shut' ? '還沒落地' : '打開到一半'}就按窗回去`, async ({ page, isMobile }) => {
   test.slow();
   await page.addInitScript(when => {
     if (location.pathname === '/') return;
@@ -166,7 +171,7 @@ for (const [k, when] of [['cabinet', 'turning'], ['tower', 'turning'], ['cabinet
       if (thing && turn) {
         const root = document.documentElement, open = thing.dataset.open!, at = parseFloat(getComputedStyle(turn).backgroundPositionX);
         if (root.classList.contains('gd-leave')) log.push(`${open} ${open === 'turning' ? at : ''}`);
-        else if (open === when && !root.classList.contains('gd-carry') && (when === 'shut' || at > 30)) { (window as any).__from = at; thing.click(); }
+        else if (open === when && !root.classList.contains('gd-carry') && (when === 'shut' || at > 30)) { (window as any).__from = at; document.querySelector<HTMLElement>('.sh-corner-home')!.click(); }
         sessionStorage.setItem('__log', JSON.stringify({ from: (window as any).__from, log }));
       }
       requestAnimationFrame(look);
@@ -179,6 +184,7 @@ for (const [k, when] of [['cabinet', 'turning'], ['tower', 'turning'], ['cabinet
   await page.waitForURL(u => u.pathname !== '/', { timeout: T });
   await page.waitForURL(u => u.pathname === '/', { timeout: T });
   await settled(page);
+  expect(await flown(page)).toBe(thingAt((await page.locator(`.rm-hs[data-k="${k}"]`).getAttribute('href'))!)!.id);
   const { from, log } = JSON.parse((await page.evaluate(() => sessionStorage.getItem('__log')))!) as { from: number; log: string[] };
   expect(log.filter(s => s.startsWith('alive')), '不會先全開').toEqual([]);
   expect(log.at(-1)).toMatch(/^shut/);
@@ -233,7 +239,7 @@ for (const { k } of SUNK) test(`房間的 ${k}: 過去和放回來, 天上的星
   await settled(page);
   await expect.poll(() => page.locator('.gd-thing').evaluate(e => e.getAnimations().length)).toBe(0);
   const rest = await sunk(page);
-  await press(page, '.gd-thing', isMobile);
+  await press(page, HOME, isMobile);
   await page.waitForURL(u => u.pathname === '/', { timeout: T });
   const log = JSON.parse((await page.evaluate(() => sessionStorage.getItem('__sunk')))!) as (Edge & { way: string })[];
   for (const way of ['there', 'back']) onHorizon(log.filter(f => f.way === way), rest, way);
@@ -284,11 +290,11 @@ test('換頁途中下一頁一直沒回, 按了停止: 八秒後把這一頁還�
   await noPrefetch();
   const stood = await thing.boundingBox();
   stuck = true;
-  await stopped('.gd-thing');
+  await stopped(HOME);
   await expect(page.locator('main')).toHaveCSS('opacity', '1');
   await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
   stuck = false;
-  await press(page, '.gd-thing', isMobile);
+  await press(page, HOME, isMobile);
   await page.waitForURL(u => u.pathname === '/', { timeout: T });
 });
 test('帶東西出門, 下一頁很慢: 房間還回來以後才到, 站著的還是那樣東西', async ({ page, isMobile }) => {
@@ -377,7 +383,7 @@ test('那件東西的圖一直沒回: 照樣換頁, 不會停在空的房間或�
   await page.goto('/live/timeline/', { waitUntil: 'domcontentloaded' });
   await expect(html(page)).toHaveClass(/gd-by-room/);
   await page.waitForFunction(() => (window as any).__ground);
-  await page.locator('.gd-thing').dispatchEvent('click');
+  await page.locator(HOME).dispatchEvent('click');
   await page.waitForURL(u => u.pathname === '/', { timeout: T });
   await expect(page.locator('.rm-stage')).toBeVisible();
 });
@@ -813,19 +819,86 @@ test('滑鼠點過角落不留焦點, 之後按鍵盤沒有框; 鍵盤走到才�
   expect(await line()).not.toBe('none');
 });
 
-test('高對比模式: 鍵盤走到地上的船, 看得到外框', async ({ page, isMobile }) => {
+test('高對比模式: 鍵盤走到角落, 看得到外框', async ({ page, isMobile }) => {
   test.skip(isMobile, '看鍵盤');
   await page.emulateMedia({ forcedColors: 'active' });
   await page.goto('/extras/');
-  const ship = page.locator('.gd-go');
-  await page.locator('.sh-corner-uni').focus();
-  for (let i = 0; i < 40 && !await ship.evaluate(e => e === document.activeElement); i++) await page.keyboard.press('Tab');
-  await expect(ship).toBeFocused();
-  await expect(ship).toHaveCSS('outline-style', 'solid');
-  expect(await ship.evaluate(e => getComputedStyle(e).outlineColor), '強制顏色下是系統色').not.toMatch(/, 0\)$/);
+  for (const q of [HOME, '.sh-corner-uni']) {
+    const corner = page.locator(q);
+    for (let i = 0; i < 4 && !await corner.evaluate(e => e === document.activeElement); i++) await page.keyboard.press('Tab');
+    await expect(corner).toBeFocused();
+    await expect(corner).toHaveCSS('outline-style', 'solid');
+    expect(await corner.evaluate(e => getComputedStyle(e).outlineColor), '強制顏色下是系統色').not.toMatch(/, 0\)$/);
+  }
 });
 
 /* ---------- 左上的窗 ---------- */
+/** 從房間帶收音機到花絮頁, 站好 */
+async function withRadio(page: Page, touch: boolean) {
+  await openRoom(page);
+  await page.locator('.rm-hs[data-k="radio"]').scrollIntoViewIfNeeded();
+  await press(page, '.rm-hs[data-k="radio"]', touch);
+  await page.waitForURL('**/extras/', { timeout: T });
+  await settled(page);
+  await expect.poll(() => page.locator('.gd-thing').evaluate(e => e.getAnimations().length)).toBe(0);
+}
+for (const [seen, who] of [[.65, 'radio'], [.35, '小窗']] as const) test(`帶來的東西捲到只剩 ${seen * 100}% 在畫面裡, 按窗: 飛回去的是${who === 'radio' ? '東西' : '小窗, 東西跟著地面沉下去'}`, async ({ page, isMobile }) => {
+  await withRadio(page, isMobile);
+  await page.evaluate(seen => {
+    const r = document.querySelector('.gd-thing')!.getBoundingClientRect(), y = scrollY + r.top + r.height * (1 - seen);
+    scrollTo({ top: y + 60, behavior: 'instant' });   // 再往上捲回來一點, 收起來的角落才會出來
+    requestAnimationFrame(() => requestAnimationFrame(() => scrollTo({ top: y, behavior: 'instant' })));
+  }, seen);
+  await expect.poll(() => page.locator('.gd-thing').evaluate(e => { const r = e.getBoundingClientRect(); return Math.round(r.bottom / r.height * 100); })).toBe(seen * 100);
+  await expect.poll(() => shellTop(page)).toBe(0);
+  await press(page, HOME, isMobile);
+  await page.waitForURL(u => u.pathname === '/', { timeout: T });
+  await settled(page);
+  expect(await flown(page)).toBe(who);
+});
+test('宇宙選單開著的時候按窗: 東西已經沉下去了, 飛回去的是小窗', async ({ page, isMobile }) => {
+  await withRadio(page, isMobile);
+  await openMenu(page);
+  await press(page, HOME, isMobile);
+  await page.waitForURL(u => u.pathname === '/', { timeout: T });
+  await settled(page);
+  expect(await flown(page)).toBe('小窗');
+});
+// hand 手上那件還沒交給地面, carry 正在飛、內容還沒出現, show 快到了、角落剛出現
+for (const when of ['hand', 'carry', 'show']) test(`東西還在飛過來就按窗 (${when}): 從飛到的那裡折回去`, async ({ page, isMobile }) => {
+  test.slow();
+  await page.addInitScript(LANDING);
+  await page.addInitScript(when => {
+    if (location.pathname === '/') return;
+    const one = (q: string) => document.querySelector<HTMLElement>(q), box = (e: Element) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width]; };
+    const now = () => one('#gd-hand') ? 'hand' : !one('.gd-aloft') ? '' : one('html.gd-carry') ? 'carry' : 'show';
+    const look = () => {
+      if (now() !== when || !(window as any).__ground) return void requestAnimationFrame(look);
+      // 手上那件出現的那一刻, 跟地上那件一定在同一個地方
+      new MutationObserver((_, o) => {
+        const held = one('#gd-hand .held'), thing = one('.gd-thing');
+        if (!held || !thing) return;
+        o.disconnect(); sessionStorage.setItem('__turned', JSON.stringify([box(held), box(thing), thing.getAnimations().length]));
+      }).observe(document.documentElement, { childList: true });
+      one('.sh-corner-home')!.click();
+    };
+    look();
+  }, when);
+  await openRoom(page);
+  await page.locator('.rm-hs[data-k="radio"]').scrollIntoViewIfNeeded();
+  await press(page, '.rm-hs[data-k="radio"]', isMobile);
+  await page.waitForURL(u => u.pathname !== '/', { timeout: T });
+  await page.waitForURL(u => u.pathname === '/', { timeout: T });
+  await settled(page);
+  expect(await flown(page)).toBe('radio');
+  if (when !== 'hand') {
+    const [held, thing, moving] = JSON.parse((await page.evaluate(() => sessionStorage.getItem('__turned')))!) as [number[], number[], number];
+    held.forEach((v, i) => expect(Math.abs(v - thing[i]), `手上的在 ${held}, 地上那件在 ${thing}`).toBeLessThan(1));
+    expect(moving, '還沒停好就折回去').toBe(1);
+  }
+  const { at } = ground.things.radio.room, landed = await page.evaluate(() => (window as any).__landed as number[]);
+  at.slice(0, 3).forEach((v: number, i: number) => expect(Math.abs(landed[i] - v), `飛回去停在 ${landed}, 應該是 ${at}`).toBeLessThan(1.5));
+});
 test('點窗回房間: 這次還沒推過窗的停在屋子外面, 推開以後再點就直接在房間裡', async ({ page, isMobile }) => {
   await page.goto('/kwic/');
   await press(page, '.sh-corner-home', isMobile);
@@ -853,7 +926,7 @@ test.describe('減少動態', () => {
     await expect(page.locator('.gd-thing')).toBeVisible();
     expect(await page.evaluate(() => ({ moving: document.documentElement.className.match(/\bgd-(carry|fly|show)\b/), hand: !!document.querySelector('#gd-hand'),
       running: document.getAnimations().filter(a => a.playState === 'running').length }))).toEqual({ moving: null, hand: false, running: 0 });
-    await press(page, '.gd-thing', isMobile);
+    await press(page, HOME, isMobile);
     await page.waitForURL(u => u.pathname === '/');
     await expect(page.locator('.rm-stage')).toBeVisible();
     await expect(page.locator('#gd-hand')).toHaveCount(0);

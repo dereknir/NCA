@@ -118,16 +118,15 @@
   .gd-floor .gd-front::after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--gd-lo);background:#0a0b14}
   .gd-floor .gd-land{left:50%;bottom:var(--gd-lo);width:calc(640*var(--gd-c));height:calc(116*var(--gd-c));margin-left:calc((var(--gd-mid) - 320)*var(--gd-c))}
   .gd-floor .gd-shade{inset:auto;left:calc(var(--gd-fx) - 146*var(--gd-c));bottom:var(--gd-lo);width:calc(640*var(--gd-c));height:calc(116*var(--gd-c))}   /* 影子的圖裡, 東西的左邊在第 146 欄 */
-  .gd-floor :is(.gd-ship,.gd-spot){left:var(--gd-fx);bottom:calc(22*var(--gd-c) + var(--gd-lo));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
-  .gd-floor .gd-spot{z-index:2}
-  .gd-floor .gd-thing{width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
+  .gd-floor :is(.gd-ship,.gd-thing){left:var(--gd-fx);bottom:calc(22*var(--gd-c) + var(--gd-lo));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
+  .gd-floor .gd-thing{z-index:2;width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
   .gd-floor .gd-prop{left:calc(var(--gd-fx) + var(--x)*var(--gd-c));bottom:calc((22 + var(--y))*var(--gd-c) + var(--gd-lo));width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
   html.gd-floor :is(#legend,#side){position:relative;z-index:2}
   html.gd-floor #legend{border-top:0}
   html.gd-floor #side{background:none;border-image:linear-gradient(#243154 35%,rgba(36,49,84,0) 62%) 1}
   html.gd-floor #side .pin{background:#0b0e1c;border:2px solid #243154;padding:14px 16px}
   /* 地面多大要等星星畫好才量得出來 (fitGround): 量好之前先不露出來 */
-  .gd-wait :is(.gd-scene,.gd-front,.gd-spot){visibility:hidden}
+  .gd-wait :is(.gd-scene,.gd-front,.gd-thing){visibility:hidden}
   @media(max-width:820px){
     html.gd.gd-floor{--gd-c:2px;--gd-mid:-50;--gd-fx:10px}
     html.gd-floor #star-main{--gd-lo:max(0px,calc(var(--legend,36px) - 17*var(--gd-c)));clip-path:none}   /* 釘在畫面下緣的卡片不能跟著地面一起裁掉 */
@@ -588,7 +587,7 @@ bA.onclick = () => { mode = 'album'; bA.classList.add('on'); bC.classList.remove
    一格先試 4px, 蓋到就 3px、2px; 還是蓋到就把星圖往上收, 一次 12px。放大來看的時候不量, 按「重置視角」回來再補 */
 const page = document.documentElement, main = document.getElementById('star-main');
 const byRoom = page.classList.contains('gd-by-room');
-const standing = main.querySelector(byRoom ? '.gd-thing' : '.gd-go'), hut = byRoom ? main.querySelector('.gd-prop') : null;
+const standing = main.querySelector(byRoom ? '.gd-thing' : '.gd-ship'), hut = byRoom ? main.querySelector('.gd-prop') : null;
 let hutPixels = null;   // 小屋的圖 (斜的屋頂旁邊是空的, 要看那一格有沒有東西, 不能只看外框)
 
 const touches = (r, box) => r.right > box.left - 2 && r.left < box.right + 2 && r.bottom > box.top - 2 && r.top < box.bottom + 2;
