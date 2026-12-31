@@ -1100,10 +1100,10 @@ const crowded = (page: Page) => page.evaluate(() => {
   for (const e of hero.querySelectorAll('a, button')) { const r = e.getBoundingClientRect(); if (r.width && r.top >= 0 && (meet(r) || !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)))) bad.push(`按鈕 ${e.textContent!.trim()}`); }
   return bad;
 });
-test('播放中: 每一種寬度都捲到同一個位置, 指令列的字看得到、按鈕按得到, 游標移到最上面也一樣', async ({ page, isMobile }) => {
-  test.setTimeout(300_000);
-  const pages = [full[0], keep].filter(r => !!r);
-  for (const r of pages) for (const [width, height] of isMobile ? [[390, 844], [360, 740]] : WIDE) {
+for (const [width, height] of [...WIDE, [390, 844], [360, 740]]) test(`播放中: 捲到第一排觀眾的頭, 指令列的字看得到、按鈕按得到, 游標移到最上面也一樣 (${width}×${height})`, async ({ page, isMobile }) => {
+  test.skip((width < 761) !== !!isMobile, '電腦的大小用桌機測, 手機的用手機測');
+  test.setTimeout(120_000);
+  for (const r of [full[0], keep].filter(r => !!r)) {
     const at = `${r.href} ${width}×${height}`;
     await page.setViewportSize({ width, height });
     await open(page, r);
