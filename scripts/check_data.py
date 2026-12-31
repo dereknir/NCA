@@ -136,11 +136,12 @@ def check_partial_live(r: Report, lines: dict[str, int]):
         r.check(isinstance(at, list) and len(at) == lines[sid], f'{f}: {sid} 的 at 有 {len(at) if isinstance(at, list) else 0} 個, 歌詞有 {lines[sid]} 句')
 
 
-def check_live_beats(r: Report, lines: dict[str, int]):
-    """觀眾席揮手照這份: 速度差很多的話手會揮得很怪但不會壞掉, 所以在這裡擋"""
+def check_live_beats(r: Report, songs: dict[str, int]):
+    """觀眾席揮手照這份: 速度差很多的話手會揮得很怪但不會壞掉, 所以在這裡擋。
+    唯一的現場改成別的分類、暫時沒得播的歌留在裡面沒關係, 下次重跑 live_beats.py 才拿掉"""
     f = 'data/live_beats.json'
     for sid, x in load(f).get('songs', {}).items():
-        r.check(sid in lines, f'{f}: full_live.json 沒有這首歌: {sid}')
+        r.check(sid in songs, f'{f}: 不存在的歌: {sid}')
         tempo, at = x.get('tempo'), x.get('at')
         if not r.check(isinstance(tempo, (int, float)) and 40 <= tempo <= 240 and isinstance(at, dict), f'{f}: {sid} 的 tempo 或 at 不合法'):
             continue
@@ -225,7 +226,7 @@ def main() -> int:
     check_setlists(r, songs)
     lines = check_full_live(r, songs)
     check_partial_live(r, lines)
-    check_live_beats(r, lines)
+    check_live_beats(r, songs)
     check_shorts_by_song(r, songs)
     check_anchors(r, songs)
     themes = check_song_tags(r)
