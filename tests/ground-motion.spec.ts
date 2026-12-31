@@ -277,7 +277,6 @@ test('換頁途中下一頁一直沒回, 按了停止: 八秒後把這一頁還�
   };
   await stopped('.rm-hs[data-k="radio"]');
   await expect(radio).toBeVisible();
-  expect(await page.evaluate(() => sessionStorage.getItem('gd-via')), '沒帶成的不留著, 之後開船去同一頁才會停著船').toBeNull();
   stuck = false;
   await press(page, '.rm-hs[data-k="radio"]', isMobile);
   await page.waitForURL('**/extras/', { timeout: T });
@@ -291,6 +290,30 @@ test('換頁途中下一頁一直沒回, 按了停止: 八秒後把這一頁還�
   stuck = false;
   await press(page, '.gd-thing', isMobile);
   await page.waitForURL(u => u.pathname === '/', { timeout: T });
+});
+test('帶東西出門, 下一頁很慢: 房間還回來以後才到, 站著的還是那樣東西', async ({ page, isMobile }) => {
+  test.slow();
+  await openRoom(page);
+  await page.evaluate(() => {
+    document.querySelectorAll('script[type=speculationrules]').forEach(e => e.remove());   // 先抓好的頁攔不到
+    addEventListener('pagehide', () => { sessionStorage.setItem('__left', document.querySelector('#gd-hand') ? 'held' : 'restored'); });
+  });
+  await page.route(u => u.pathname === '/extras/', async r => { await new Promise(ok => setTimeout(ok, 9500)); await r.continue(); });   // 房間八秒還回來
+  await press(page, '.rm-hs[data-k="radio"]', isMobile);
+  await page.waitForURL('**/extras/', { timeout: 2 * T });
+  expect(await page.evaluate(() => sessionStorage.getItem('__left')), '離開的時候房間已經還回來').toBe('restored');
+  await expect(page.locator('.gd-thing')).toBeVisible();
+  await expect(page.locator('.gd-ship')).toBeHidden();
+});
+test('東西沒帶成, 改從選單開船去同一頁: 站著的是船', async ({ page }) => {
+  await openRoom(page);
+  await page.evaluate(() => sessionStorage.setItem('gd-via', '/extras'));   // 沒帶成的時候留下的
+  await page.keyboard.press('o');
+  await page.locator('.uv-at[href="/extras/"] .uv-hit').click();
+  await page.waitForURL('**/extras/', { timeout: T });
+  await settled(page);
+  await expect(page.locator('.gd-ship')).toBeVisible();
+  await expect(page.locator('.gd-thing')).toBeHidden();
 });
 test('房間剛出來就點海報: 等今天那首歌挑好, 帶的是海報, 到那首歌的頁; 挑不到就什麼都不帶, 去完整 Live', async ({ page, isMobile }) => {
   test.slow();

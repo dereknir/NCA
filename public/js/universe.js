@@ -379,7 +379,7 @@
     if (norm(to.pathname) === norm(location.pathname) && (to.search === location.search || !to.search)) return close();   // 已經在這一頁
     state = 'go'; dim(''); hot = b; draw();
     tell('go', { href });
-    try { sessionStorage.setItem('gd-land', to.pathname); } catch {}
+    try { sessionStorage.setItem('gd-land', to.pathname); sessionStorage.removeItem('gd-via'); } catch {}   // 開船去的: 從房間帶東西沒帶成的記號不算
     if (!document.querySelector('script[type=speculationrules]')) { const l = make('link'); l.rel = 'prefetch'; l.href = href; document.head.append(l); }
     const path = route(shipAt, pos.get(b.id)), long = still ? 0 : Math.min(900, 380 + path.length * .55), t0 = performance.now();
     const step = t => {

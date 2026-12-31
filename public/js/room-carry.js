@@ -71,7 +71,7 @@
   // 換頁。按了停止、下一頁一直沒回: 八秒後把房間還回來
   let stuck = 0;
   const leave = href => { location.href = href; clearTimeout(stuck); stuck = setTimeout(restore, 8000); };
-  const restore = () => { try { for (const k of ['gd-hand', 'gd-via']) sessionStorage.removeItem(k); } catch (e) {} done(); root.classList.remove('gd-take'); };
+  const restore = () => { try { sessionStorage.removeItem('gd-hand'); } catch (e) {} done(); root.classList.remove('gd-take'); };
   addEventListener('pagehide', () => clearTimeout(stuck));
   // 要去的那一頁帶什麼。海報的網址是載入以後才換成今天那首歌, 所以點的時候才看
   function wanted(href) {
