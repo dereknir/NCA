@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readdir, readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { FILES, minifyScript, stripCss, stripStyles } from '../src/integrations/minify-public-js.mjs';
+import { FILES, inlineCorners, minifyScript, stripCss, stripStyles } from '../src/integrations/minify-public-js.mjs';
 
 // N127: public/js/ 的外殼 JS build 完在 dist/ 裡壓過 (src/integrations/minify-public-js.mjs)。
 // 原始檔註解照寫, 送出去的是壓過的; 壓失敗時保留原檔不擋 build。
@@ -31,12 +31,32 @@ test('dist/css/ 沒有註解; 拿掉以後瀏覽器讀到的規則跟原檔一�
     const [a, b] = await page.evaluate((both) => both.map((css) => {
       const s = document.createElement('style'); s.textContent = css; document.head.append(s);
       const rules = [...s.sheet!.cssRules].filter((r) => !(r instanceof CSSFontFaceRule)).map((r) => r.cssText); s.remove(); return rules;
-    }), [src, out]);
+    }), [inlineCorners(src, 'public'), out]);
     expect(a.length, name).toBeGreaterThan(0);
     // 自訂變數的值瀏覽器照原文留著, 換行後面的縮排不一樣是同一個值
     const flat = (rules: string[]) => rules.map((r) => r.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' '));
     expect(flat(b), name).toEqual(flat(a));
   }
+});
+
+// 另外抓的話 Safari 換頁的時候角落會空一下, 有 service worker 的時候最久
+test('兩個角落的圖寫在 site-shell.css 裡: 跟 /icons/ 的是同一張, 換頁、斷線都不用再抓', async ({ page }) => {
+  const css = await readFile('dist/css/site-shell.css', 'utf-8');
+  for (const name of ['corner-window', 'corner-planets']) expect(css, name).toContain((await readFile(`public/icons/${name}.webp`)).toString('base64'));
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/icons/corner-')) asked.push(r.url()); });
+  await page.goto('/about/');
+  const size = (q: string, pseudo?: string) => page.locator(q).evaluate(async (e, pseudo) => {
+    const i = new Image();
+    i.src = getComputedStyle(e, pseudo).backgroundImage.slice(5, -2);
+    await i.decode();
+    return [i.src.slice(0, 16), i.naturalWidth, i.naturalHeight];
+  }, pseudo);
+  expect(await size('.sh-corner-home i')).toEqual(['data:image/webp;', 36, 11]);
+  expect(await size('.sh-corner-uni i', '::before')).toEqual(['data:image/webp;', 504, 11]);
+  await page.goto('/live/');
+  await page.waitForLoadState('networkidle');
+  expect(asked).toEqual([]);
 });
 
 test('字串和 url() 裡面像註解的字不動', () => {

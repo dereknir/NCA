@@ -86,10 +86,9 @@ test.describe('service worker', () => {
   test('斷線重開: 兩個角落的圖還在; 開過一次的選單打得開, 叉也看得到', async ({ page, context }) => {
     await context.addInitScript(() => { (window as any).__swTest = true; });
     await page.goto('/about/');   // 第一次來
-    await expect.poll(async () => (await cached(page)).filter((p) => p.startsWith('/icons/corner-')).sort(), { timeout: 15_000 }).toEqual(['/icons/corner-planets.webp', '/icons/corner-window.webp']);
     await page.locator('.sh-corner-uni').click();
     await expect(page.locator('#universe')).toHaveClass(/\bon\b/);
-    for (const need of ['/icons/x.webp', '/js/universe.js', '/js/universe-data.js', '/css/universe.css']) {
+    for (const need of ['/css/site-shell.css', '/icons/x.webp', '/js/universe.js', '/js/universe-data.js', '/css/universe.css']) {
       await expect.poll(async () => (await cached(page)).includes(need), { message: need, timeout: 15_000 }).toBe(true);
     }
     await context.setOffline(true);

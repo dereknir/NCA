@@ -232,7 +232,8 @@ body:has(.sh-hero-inner.sh-wrap--stage) .sh-hd .sh-wrap { --sh-w: 1280px; }   /*
 
 /* ---------- 兩個角落 ----------
    每一頁都在同樣的位置: 左上亮著的窗 (房間) 和站名是一個連結, 右上的小太陽系是宇宙, 只有圖示 (src/components/SiteCorners.astro)。
-   圖一格 4px, 手機 2px。窗的圖兩格: 平常、滑過去開一點。圖放 /icons/: 斷線的時候 service worker 只留那裡的圖 */
+   圖一格 4px, 手機 2px。窗的圖兩格: 平常、滑過去開一點。
+   這兩張圖建置的時候直接寫進這個檔 (src/integrations/minify-public-js.mjs), 換頁、斷線都不用另外抓 */
 .sh-corner { --p: 4px; position: fixed; inset: 0 0 auto; z-index: 51; height: 56px; pointer-events: none; view-transition-name: sh-corner; }
 .sh-corner > a { position: absolute; top: 0; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px; pointer-events: auto;
   font: 12px/16px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink); text-decoration: none; outline: 2px solid transparent; outline-offset: -2px; -webkit-tap-highlight-color: transparent; }

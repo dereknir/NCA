@@ -9,6 +9,8 @@
 // 輸出語法鎖在 es2022, 不讓壓縮器自己換成比原始檔更新的寫法。
 // public/css/ 也一樣是手寫的, 註解佔了傳輸量將近三成: 只拿掉註解和行首的空白, 規則一個字都不改 (不合併、不改寫,
 // 給舊瀏覽器的備用寫法才不會被當成重複的刪掉)。自己一份 HTML 的那幾頁 (扭蛋、年表…) 寫在 <head> 裡的樣式也是。
+// 例外是兩個角落的圖 (inlineCorners): 送出去的 site-shell.css 直接帶著, 不另外抓。
+import { readFileSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -29,6 +31,11 @@ export async function minifyScript(name, src) {
 export const stripCss = (src) => src
   .replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|url\([^)"']*\))|\/\*[\s\S]*?\*\//g, (_, keep) => keep ?? '')
   .split('\n').map((line) => line.trim()).filter(Boolean).join('\n');
+
+/** 兩個角落的圖每一頁都有, 直接寫進樣式檔 (共 1 KB)。另外抓的話要再問一次伺服器, Safari 不等它就先畫, 換頁的時候角落會空一下
+ * @param {string} css @param {string} root 圖從哪個資料夾讀 */
+export const inlineCorners = (css, root) => css.replace(/url\((\/icons\/corner-[\w-]+\.webp)\)/g,
+  (_, path) => `url(data:image/webp;base64,${readFileSync(join(root, path)).toString('base64')})`);
 
 /** <head> 裡的 <style> 也拿掉註解; <script> 裡的字不碰 @param {string} html */
 export const stripStyles = (html) => {
@@ -56,7 +63,7 @@ export default function minifyPublicJs() {
           }
         }
         for (const name of (await readdir(join(root, 'css')).catch(() => [])).filter((f) => f.endsWith('.css'))) {
-          const file = join(root, 'css', name), src = await readFile(file, 'utf-8'), css = stripCss(src);
+          const file = join(root, 'css', name), src = await readFile(file, 'utf-8'), css = inlineCorners(stripCss(src), root);
           await writeFile(file, css);
           done.push(`${name} ${kb(src)} → ${kb(css)} KB`);
         }
