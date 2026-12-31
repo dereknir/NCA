@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 // public/ 底下自己一份 HTML 的頁: 頁尾跟一般頁面是同一份 (build 時放進去, src/integrations/static-footer.mjs)。
 // 一進頁看不到, 往下捲才出現; 放進去之後長相、位置、鍵盤走法都要跟一般頁面一樣。
@@ -119,4 +120,36 @@ test('靜態頁頁尾的 ? 打開快捷鍵說明', async ({ page, isMobile }) =>
   await open(page, '/gacha/');
   await page.locator('.sf-help').click();
   await expect(page.locator('.sh-help')).toBeVisible();
+});
+
+test.describe('沒有 JS', () => {
+  test.use({ javaScriptEnabled: false });
+  const nav = JSON.parse(readFileSync('src/data/site-nav.json', 'utf8')) as { groups: { items: { href: string }[] }[] };
+  test('頁尾的連結直接打開, 每一頁都走得到; 按了沒反應的展開鈕、快捷鍵說明不出現', async ({ page }) => {
+    for (const path of [...PAGES, '/about/', '/translations/', '/translations/nishina-1999/', '/live/full/', '/404.html']) {
+      await page.goto(path);
+      const links = page.locator('.site-footer .sf-col a');
+      expect(await links.evaluateAll((els) => els.filter((e) => e.getClientRects().length).map((e) => e.getAttribute('href'))), path).toEqual(nav.groups.flatMap((g) => g.items.map((it) => it.href)));
+      await links.last().scrollIntoViewIfNeeded();
+      await expect(links.last(), path).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.sf-toggle'), path).toBeHidden();
+      await expect(page.locator('.sf-help'), path).toBeHidden();
+    }
+    await page.locator('.sf-col a[href="/kwic/"]').click();
+    await expect(page).toHaveURL(/\/kwic\/$/);
+  });
+});
+
+test('從歌曲清單點進一首歌 (不重新載入): 頁尾照樣展開、收得起來', async ({ page }) => {
+  await page.goto('/translations/');
+  await page.evaluate(() => { (window as any).__same = true; });
+  await page.locator('main a[href^="/translations/nishina-"]').first().click();
+  await page.waitForURL('**/translations/nishina-*');
+  const toggle = page.locator('.sf-toggle');
+  await toggle.click();
+  await expect(page.locator('.sf-more')).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(page.locator('.sf-more')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).__same)).toBe(true);
 });

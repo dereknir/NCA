@@ -623,6 +623,8 @@ label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
 /* ---------- 頁尾 (src/components/SiteFooter.astro) ---------- */
 .site-footer { margin-top: 6rem; font-family: var(--sh-px); line-height: 1.5; color: var(--sh-ink3); background: #0f0f1d; border-top: 2px solid #1f1838; }
 .sf-more { border-bottom: 2px solid #1f1838; }
+.site-footer:not(.open) > .sf-more { display: none; }
+.sf-more:focus { outline: none; }   /* 宇宙選單載不到的時候跳過來 (site-shell.js 的 toFoot): 焦點在整塊上, 不用框它 */
 .sf-inner { max-width: 1072px; margin: 0 auto; padding: 40px 24px 36px; display: grid; grid-template-columns: 220px 1fr; gap: 32px; }
 .sf-brand { display: flex; align-items: center; gap: 10px; align-self: start; color: var(--sh-ink); text-decoration: none; font-size: 12px; letter-spacing: .08em; }
 .sf-planet { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
@@ -654,6 +656,11 @@ label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
   .sf-line { flex-wrap: wrap; padding-top: 12px; }
   .sf-copy { position: static; translate: none; order: -1; flex: 0 0 calc(100% + var(--sf-cli, 0px)); margin-left: calc(-1 * var(--sf-cli, 0px)); text-align: center; }
   .sf-ico { height: 52px; }
+}
+/* 沒有 JS: 展開鈕和快捷鍵說明按了沒反應, 收起來; 連結直接打開 */
+@media (scripting: none) {
+  .site-footer:not(.open) > .sf-more { display: block; }
+  .sf-ico > :is(.sf-toggle, .sf-help) { display: none; }
 }
 /* public/ 底下自己一份 HTML 的頁 (<body data-sh-foot>, 頁尾由 src/integrations/static-footer.mjs 放進去): 接在整頁後面。
    body 至少一個畫面高, 頁尾從 body 的下緣開始, 所以一進頁看到的跟沒有頁尾一樣, 往下捲才出現。
