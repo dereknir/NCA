@@ -640,6 +640,34 @@ test('程式卡住不回: 等 8 秒改用頁尾的連結, 再按一次重抓就�
   await expect(menu(page).locator('.uv-at')).toHaveCount(items.length);
 });
 
+test('程式卡住不回: 等的時候已經往下讀、按了別的、換到下一首, 之後不把人拉到頁尾', async ({ page }) => {
+  await page.clock.install();
+  await page.route('**/js/universe.js*', () => {});   // 不回
+  const moves: [string, () => Promise<unknown>][] = [
+    ['往下讀', () => page.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }))],
+    ['打開目錄', () => page.locator('.toc-btn').click()],
+    ['換到下一首', async () => {
+      await page.evaluate(() => ([...document.querySelectorAll('.tr-adj')].at(-1) as HTMLElement).click());
+      await page.waitForURL((u) => !u.pathname.endsWith('/nishina-1999/'));
+      await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition');
+    }],
+  ];
+  for (const [what, act] of moves) {
+    await page.goto('about:blank');   // 直接再開同一頁, 瀏覽器會捲回剛才的地方
+    await page.goto('/translations/nishina-1999/');
+    await uni(page).click();
+    await page.clock.runFor(200);
+    await expect(uni(page).locator('i'), what).toHaveCSS('opacity', '0.5');   // 還在載
+    await act();
+    await page.clock.runFor(1_000);
+    const at = await page.evaluate(() => scrollY);
+    await page.clock.runFor(8_000);
+    await expect(page.locator('html'), what).not.toHaveClass(/universe-wait/);
+    await expect(page.locator('.sf-toggle'), what).toHaveAttribute('aria-expanded', 'false');
+    expect(await page.evaluate(() => scrollY), what).toBe(at);
+  }
+});
+
 test('圖和演出資料都抓不到: 名字看得到、點得到', async ({ page }) => {
   await page.route(/\/img\/universe\/|\/live\/events\.json/, (r) => r.abort());
   await page.goto('/extras/');
