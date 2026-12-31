@@ -117,8 +117,8 @@ const INLINE_MAX = 600;   // 一段 script 裡不同的非英數字超過這個�
 async function scriptData(/** @type {string} */ html, /** @type {string} */ root, /** @type {boolean} */ follow) {
   const unesc = (/** @type {string} */ s) => s.replace(/\\u\{([0-9a-f]+)\}/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
   // 不是 follow 的頁: 字很多的 script 是整包資料 (星圖的星點、KWIC 的語料, 滑過去 / 搜尋才會畫其中幾個字), 全收的話小檔比大檔還大 → 不收,
-  // 真的畫到再從大檔補。type="application/json" 的內嵌資料 (完整 Live 歌單) 是整包都會畫的, 照收。
-  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/\bsrc=|ld\+json/.test(m[1]))
+  // 真的畫到再從大檔補。type="application/json" 的內嵌資料 (完整 Live 歌單) 是整包都會畫的, 照收; 標了 data-later 的 (星圖的歌詞) 由 laterFonts 另外切。
+  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(m => !/\bsrc=|ld\+json|data-later/.test(m[1]))
     .map(m => /application\/json/.test(m[1]) ? m[2] : noComment(m[2]))
     .filter(t => follow || /^\s*[[{]/.test(t) || new Set(t.replace(/[\x00-\x7f]/g, '')).size <= INLINE_MAX).join('\n');
   let out = unesc(inline);
@@ -300,13 +300,17 @@ async function pixelPages(root, skip, dataDirs, logger, cache) {
 /**
  * 滑過去才浮出來的字 (清單頁的歌詞): 字在另外抓的 json 裡, 頁面上沒有。收進那頁的小檔的話一開頁就多抓一百 KB, 不收的話為了一句歌詞要抓兩個全站大檔 (226 KB)。
  * 所以另外切一份、宣告成自己的 family 名 (樣式裡排在 PX-JA / PX-ZH 前面), 真的畫到才會抓。切不成就沒有這個宣告, 照舊用大檔。
+ * data 是 json 檔, 或一頁的 HTML (字在那頁標了 data-later 的 <script> 裡)。
  * css = 寫進那個樣式檔的最前面 (哪一頁都可能用到的), 不寫進頁面。這時候附 unicode-range: 兩種字各抓各的, 都沒有的字不會白抓。
  * @typedef {{ pages?: string[], css?: string, data: string[], faces: { family: string, from: string, text: (json: any) => string }[] }} Later
  * @param {string} root dist @param {Later[]} list @param {any} logger @param {ReturnType<typeof createSubsetCache>} cache
  */
 async function laterFonts(root, list, logger, cache) {
   for (const { pages = [], css: sheet, data, faces } of list) try {
-    const json = await Promise.all(data.map(async f => JSON.parse(await readFile(join(root, f), 'utf-8'))));
+    const json = await Promise.all(data.map(async f => {
+      const t = await readFile(join(root, f), 'utf-8');
+      return JSON.parse(f.endsWith('.html') ? /** @type {RegExpMatchArray} */ (t.match(/<script\b[^>]*\bdata-later\b[^>]*>([\s\S]*?)<\/script>/))[1] : t);
+    }));
     const css = [];
     for (const { family, from, text } of faces) {
       const src = await readFile(join('public', /** @type {{ url: string }} */ (PX_FACES.find(f => f.family === from)).url)), cps = await coverage(src);

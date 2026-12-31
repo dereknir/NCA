@@ -1,4 +1,4 @@
-// 畫不出星空的電腦 (沒有 WebGL2): 改成一份依歌排的歌詞, 能搜尋、能點到歌詞頁。
+/* plain.js — 畫不出星空的電腦 (沒有 WebGL2): 改成一份依歌排的歌詞, 能搜尋、能點到歌詞頁。 */
 import { makeIndex } from './find.js';
 
 /** @param {HTMLElement} main @param {{ songs: any[], lines: any[] }} data @param {(song: any) => string} href */

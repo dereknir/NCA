@@ -22,11 +22,15 @@ export const FILES = ['site-shell.js', 'n247i.js', 'room.js', 'room-carry.js', '
 /** @param {string} name @param {string} src */
 export async function minifyScript(name, src) {
   const { minify } = await import('vite');
+  if (name === 'star-map/gl.js') src = src.replace(/`[^`]*`/g, stripShader);
   if (typeof minify !== 'function') throw new Error('這版 Vite 沒有 minify');
   const out = await minify(name, src, { compress: { target: 'es2022' }, mangle: true });
   if (out.errors?.length) throw new Error(out.errors.map(e => e.message).join('; '));
   return out.code;
 }
+
+/** 著色器寫在樣板字串裡, 壓縮的工具不會動: 註解、縮排、符號旁邊的空白在這裡拿掉 (加減號不動, a - -b 不能黏在一起) @param {string} s */
+const stripShader = (s) => s.replace(/[ \t]*\/\/[^\n`]*/g, '').replace(/\n\s+/g, '\n').replace(/ *([=*<>?:,;(){}&|]) */g, '$1');
 
 /** 拿掉註解和行首行尾的空白; 字串和 url() 裡面的不動 @param {string} src */
 export const stripCss = (src) => src

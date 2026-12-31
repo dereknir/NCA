@@ -1,5 +1,5 @@
-// 地面 (ground.js 那一份 HTML): 抬頭的時候跟著鏡頭往下走, 出了畫面就藏起來。
-// 用 translate, 不動 transform: 進場、離開、選單的動畫都用 transform, 兩邊不會互相蓋掉。
+/* earth.js — 地面 (ground.js 那一份 HTML): 抬頭的時候跟著鏡頭往下走, 出了畫面就藏起來。
+   用 translate, 不動 transform: 進場、離開、選單的動畫都用 transform, 兩邊不會互相蓋掉。 */
 const PARTS = '.gd-scene, .gd-front, .gd-thing, .gd-spot, .gd-ship';
 
 /** @param {HTMLElement} main */
@@ -25,6 +25,7 @@ export function makeGround(main) {
       return gone;
     },
     remeasure() { tall = 0; },
+    get gone() { return gone; },
     /** 還在進場、正要離開、選單開著: 這時候不動地面 */
     get busy() { return root.matches('.gd-carry, .gd-show, .gd-fly, .gd-leave, .universe-on') || !!main.querySelector('.gd-burn, .gd-aloft'); },
   };

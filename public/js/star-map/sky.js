@@ -1,6 +1,7 @@
-// 星空: 每顆星在哪裡、多亮, 鏡頭怎麼走。step(dt) 把時間往前推一格, paint(dt) 才畫。
-// 三層: 整片天空 → 聚起來 (一首歌的星排成它的小物) → 望遠鏡 (湊近一句)。聚和散一次只動一樣, 中途改主意也不會跳。
+/* sky.js — 星空: 每顆星在哪裡、多亮, 鏡頭怎麼走。step(dt) 把時間往前推一格, paint(dt) 才畫。
+   三層: 整片天空 → 聚起來 (一首歌的星排成它的小物) → 望遠鏡 (湊近一句)。聚和散一次只動一樣, 中途改主意也不會跳。 */
 import { F, M, TURN } from './data.js';
+import { CLOUDS } from './gl.js';
 import { ZENITH, angles, makeCamera } from './camera.js';
 import { Glide, PI, RAD, arc, between, clamp, cross, dot, hash, mix, near, smooth, spin, unit } from './math.js';
 
@@ -68,24 +69,42 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     }
     stardust(0, new Float32Array(out.sort((a, b) => a[3] - b[3]).flat()), 2600);
   }
-  /** 望遠鏡裡才看得到的暗星 */
-  function deepField(batch, c, id) {
-    const e = unit(cross([0, 0, 1], c)), n = cross(c, e), out = [];
-    let k = id * 7919 + 1;
+  /** 望遠鏡裡比較亮的幾顆伴星 (不是歌詞): 句子少的地方也像一個星團。x、y 是離主星幾度 (東、北), m 是星等 */
+  const mates = id => Array.from({ length: 9 }, (_, i) => {
+    const h = j => hash(id * 31.7 + i * 7.3 + j * 1.9 + .5), r = .55 + 2.9 * h(1) ** .8, a = 2 * PI * h(2);
+    return { x: r * Math.cos(a), y: r * Math.sin(a), m: 4.7 + 2.1 * (i / 9) + .5 * h(3), tint: h(4) * .84 };
+  });
+  /** 主星在的那一小片天: 往東、往北是哪個方向 */
+  const patch = id => { const c = at(now, id), east = unit(cross([0, 0, 1], c)); return { c, east, north: cross(c, east) }; };
+  /** 望遠鏡裡才看得到的星, 越暗越多; 同一句每次都一樣 */
+  function deepField(batch, id) {
+    const { c, east, north } = patch(id), many = 11000, faintest = 11.2, close = mates(id), out = new Float32Array((many + close.length) * 6);
+    let o = 0, k = id * 7919 + 1;
     const random = () => hash(k++ * .731 + .3);
-    for (let i = 0; i < 5200; i++) {
-      const r = Math.sqrt(random()) * 5.4 * RAD, a = random() * 2 * PI, d = unit(c.map((v, j) => v + Math.tan(r) * (Math.cos(a) * e[j] + Math.sin(a) * n[j]))), m = 11.2 + Math.log10(random() * .995 + .005) / .42;
-      out.push(...d, m, mix(.2, .85, clamp((11.2 - m) / 4.2, 0, 1) ** 1.5), random());
+    const put = (x, y, m, light, tint) => {
+      const a = c[0] + x * east[0] + y * north[0], b = c[1] + x * east[1] + y * north[1], d = c[2] + x * east[2] + y * north[2], l = Math.hypot(a, b, d);
+      out[o] = a / l; out[o + 1] = b / l; out[o + 2] = d / l; out[o + 3] = m; out[o + 4] = light; out[o + 5] = tint; o += 6;
+    };
+    for (const s of close) put(Math.tan(s.x * RAD), Math.tan(s.y * RAD), s.m, 1, s.tint);
+    for (let i = 0; i < many; i++) {
+      const r = Math.tan(Math.sqrt(random()) * 5.4 * RAD), a = random() * 2 * PI, m = faintest + Math.log10(random() * .995 + .005) / .42;
+      put(r * Math.cos(a), r * Math.sin(a), m, mix(.24, 1, clamp((faintest - m) / 3.6, 0, 1) ** 1.25), random());
     }
-    stardust(batch, new Float32Array(out));
+    stardust(batch, out);
   }
-  /** 望遠鏡裡哪幾顆星有雲氣, 多濃 */
+  /** 哪幾顆星有雲氣: 主星一定有, 再來是圓裡的歌詞星, 越亮越濃越大, 不夠就用伴星補。散的方向都差不多, 像被同一陣風吹 */
   let haze = { id: -1, list: [] };
   function clouds(id) {
     if (haze.id === id) return haze.list;
-    const c = at(now, id), list = [];
-    for (let i = 0; i < N; i++) if (between(c, at(now, i)) < 3.1 * RAD) list.push([i, i === id ? 1 : [0, .3, .6, .85, 1, 1.1][lines[i].mag] * (.7 + .6 * hash(i + 9))]);
-    haze = { id, list: list.sort((x, y) => y[1] - x[1]).slice(0, 6) };
+    const { c, east, north } = patch(id), list = [], wind = (id % 97) * 1.7;
+    const one = (x, y, light, size, warm, h) => { const to = wind + (h - .5) * 2.6; return { cloud: [x, y, light, size], drift: [warm, Math.cos(to), Math.sin(to), .25 + .35 * hash(h * 97)] }; };
+    for (let i = 0; i < N; i++) {
+      const v = at(now, i), h = hash(i + 9), { mag, song } = lines[i];
+      if (i !== id && dot(c, v) > Math.cos(3.6 * RAD)) list.push(one(dot(v, east) / RAD, dot(v, north) / RAD, [0, .3, .5, .75, .95, 1.1][mag] * (.75 + .4 * h), .2 + .075 * mag, songs[song].tint === 2 ? .35 : 0, h));
+    }
+    mates(id).slice(0, 7).forEach((s, i) => { const h = hash(id + i * 3.3); list.push(one(s.x, s.y, .62 * (.6 + .7 * h) * (1 - i * .06), .34 - i * .02, 0, h)); });
+    list.sort((a, b) => b.cloud[2] - a.cloud[2]);
+    haze = { id, list: [one(0, 0, 1.05, .5, 1, hash(id + 9)), ...list.slice(0, CLOUDS - 1)] };
     return haze.list;
   }
 
@@ -265,7 +284,7 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     scoped = focus = i; stay = 0; batch = 1; hover = -1;
     const q = lift(i), x0 = lens.x;
     if (q) turnTo(total() + q);
-    deepField(1, at(now, i), i); stardust(2, new Float32Array(0));
+    deepField(1, i); stardust(2, new Float32Array(0));
     lens.T = 2.7; lens.to = 1;
     aim(() => angles(above(at(world, i))), () => smooth(x0, x0 + (1 - x0) * .48, lens.x));
     return true;
@@ -288,7 +307,7 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
   /** 望遠鏡裡從這一句到另一句 */
   function jump(i) {
     if (i === scoped || hopping() || lens.x < 1) return false;
-    roam = false; hopTo = i; batch = 3 - batch; deepField(batch, at(now, i), i);
+    roam = false; hopTo = i; batch = 3 - batch; deepField(batch, i);
     hopFar = between(at(world, scoped), at(world, i)); hopFrom = { p: cam.p, u: cam.u };
     Object.assign(hop, { x: 0, v: 0, to: 1, T: clamp(1.5 + hopFar * 1.5, 1.7, 3.6) });
     const q = lift(i);
@@ -352,7 +371,7 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       if (!k || Math.hypot(fling.u, fling.p) < 2e-3) fling = null;
     }
     if (auto && !drag) {
-      const e = clamp((auto.how() - auto.from) / Math.max(1 - auto.from, 1e-6), 0, 1), t = auto.target();
+      const e = auto.from < 1 ? clamp((auto.how() - auto.from) / (1 - auto.from), 0, 1) : 1, t = auto.target();
       cam.p = mix(auto.p, t.p, e); cam.u = auto.u + near(t.u - auto.u) * e;
       if (e >= 1 && turning.x >= 1) auto = null;
     }
@@ -389,13 +408,13 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       const i = middle();
       if (i < 0 || i === scoped) return;
       stay = Math.max(0, stay - dt) * Math.exp(-dt / .16);
-      if (stay < .25) { scoped = focus = i; batch = 3 - batch; deepField(batch, at(now, i), i); stay = 0; }
+      if (stay < .25) { scoped = focus = i; batch = 3 - batch; deepField(batch, i); stay = 0; }
     } else if (Math.hypot(X[scoped] - cam.W / 2, Y[scoped] - cam.H / 2) > cam.radius * .42) aim(() => angles(at(world, scoped)), ease(3.4));
   }
   function middle() { let best = -1, least = cam.radius * .8; for (let i = 0; i < N; i++) { const d = Math.hypot(X[i] - cam.W / 2, Y[i] - cam.H / 2); if (d < least) { least = d; best = i; } } return best; }
 
   // ---------- 畫 ----------
-  let cell = 0, cols = 0, rows = 0, away = false, before = null, thrift = 0, box = [0, 0, 0, 0], boxTo = null, hush = 0, shown = [];
+  let cell = 0, cols = 0, rows = 0, away = false, before = null, thrift = 0, box = [0, 0, 0, 0], boxTo = null, hush = 0, shown = [], corners = [];
   function grid(want) {
     if (want === cell) return;
     cell = want; before = null;
@@ -409,18 +428,23 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
 
   function paint(dt) {
     const { W, H, view } = cam, { f, look } = view, soon = t => still ? 1 : 1 - Math.exp(-dt / t);
-    const deep = Math.log(f), close = lens.x > .55, limit = lens.x > .5 ? 6.6 + 4.7 * (1 - Math.exp(-stay / 6)) : 2.3 + 4.3 * smooth(0, .86, adapt);
-    const flying = hopping(), blend = [1, 0, 0, 0, 1, 0];
+    const deep = Math.log(f), close = lens.x > .55, flying = hopping();
+    // 剛進望遠鏡就有幾百顆, 停越久越暗的也出來; 還沒對到焦的時候暗星本來就看不見
+    const long = flying ? mix(stay, Math.min(stay, 1.2), smooth(.5, 1, hop.x)) : stay;
+    const limit = lens.x > .5 ? 6.6 + Math.max(0, 1.3 * smooth(.76, 1, lens.x) + 3.5 * (1 - Math.exp(-long / 6)) - .3 * blur) : 2.3 + 4.3 * smooth(0, .86, adapt);
+    const blend = [1, 0, 0, 0, 1, 0];
     // 底下那句歌詞的後面: 星和小物退開一點
     hush += ((boxTo ? 1 : 0) - hush) * soon(.25);
     if (boxTo) box = hush < .02 || !box[2] ? [...boxTo] : box.map((v, i) => v + (boxTo[i] - v) * soon(.15));
-    const quiet = (x, y) => 1 - hush * (1 - smooth(2, 30, Math.hypot(Math.max(Math.abs(x - box[0]) - box[2], 0), Math.max(Math.abs(y - box[1]) - box[3], 0))));
+    const off = ([a, b, w, h], x, y) => Math.hypot(Math.max(Math.abs(x - a) - w, 0), Math.max(Math.abs(y - b) - h, 0)), settled = smooth(.5, 1, lying.x) * veil;
+    const quiet = (x, y) => corners.reduce((v, c) => Math.min(v, 1 - settled * (1 - smooth(2, 30, off(c, x, y)))), 1 - hush * (1 - smooth(2, 30, off(box, x, y))));
     const clear = bare();
     for (const s of songs) {
       s.dir = facing(s.slot.c, total() + psi);
       if (clear) { s.hide = 0; continue; }
       const [x, y, z] = cam.project(s.dir), e = f / F;
-      s.hide = z < 0 ? 0 : hush * (1 - smooth(4, 40, Math.max(Math.abs(x - box[0]) - box[2] - s.w * e / 2, Math.abs(y + 10 - box[1]) - box[3] - s.h * e / 2 - 12)));
+      const gap = Math.max(Math.abs(x - box[0]) - box[2] - s.w * e / 2, Math.abs(y + 10 - box[1]) - box[3] - s.h * e / 2 - 12);
+      s.hide = still ? +(boxTo && z > 0 && gap < 8) : clamp(s.hide + (boxTo && z > 0 && gap < (s.hide ? 18 : 8) ? dt : -dt) / .35, 0, 1);   // 碰到字的整個退開, 不留一半
     }
     for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) {
       const d = at(world, i), z = dot(look, d), q = 2 * f / Math.max(1 + z, 1e-3), x = W / 2 + view.sx + dot(view.right, d) * q, y = H / 2 - view.sy - dot(view.up, d) * q;
@@ -449,6 +473,10 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       pathColour[k + 3] = on ? 1 : 0;
     }
 
+    // 望遠鏡裡所有的星照主星的格子對齊: 天漂的時候整片一起換格, 星和星之間不會忽遠忽近
+    const star = i => [stars[i * 4], stars[i * 4 + 1]], snap = close && scoped >= 0 && !flying ? star(scoped) : [0, 0];
+    if (close) for (let k = 0; k < N * 4; k += 4) for (const j of [0, 1]) stars[k + j] = Math.floor(snap[j]) + Math.floor(stars[k + j] - snap[j] + .5) + .5;
+
     // 線
     let count = 0;
     const put = (x0, y0, x1, y1, colour, dash) => { if (count >= 1600) return; segments.set([x0, y0, x1, y1], count * 4); segmentColour.set([...colour, dash], count * 4); count++; };
@@ -472,12 +500,13 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       }
     }
 
-    // 望遠鏡裡的雲氣
-    const cloud = { cloud: 0, seed: 0, source: new Float32Array(24), east: [1, 0, 0], north: [0, 1, 0], centre: [0, 0, 1] };
-    if (lens.x > .9 && scoped >= 0 && !flying) {
-      cloud.centre = at(now, scoped); cloud.east = unit(cross([0, 0, 1], cloud.centre)); cloud.north = cross(cloud.centre, cloud.east);
-      cloud.cloud = smooth(1.6, 13, stay); cloud.seed = scoped % 97;
-      clouds(scoped).forEach(([i, a], k) => cloud.source.set([...at(now, i), a], k * 4));
+    // 望遠鏡裡的雲氣: 對到焦才有, 進出和換句都是淡入淡出
+    const main = flying && hop.x > .5 ? hopTo : scoped, clear1 = flying ? Math.max(1 - smooth(0, .16, hop.x), smooth(.86, 1, hop.x)) : smooth(.84, 1, lens.x);
+    const mist = { haze: 0, clouds: 0, seed: 0, cloud: new Float32Array(CLOUDS * 4), drift: new Float32Array(CLOUDS * 4), east: [1, 0, 0], north: [0, 1, 0] };
+    if (clear1 > 0 && lens.x > .8 && main >= 0) {
+      const { east, north } = patch(main), list = clouds(main);
+      Object.assign(mist, { haze: clear1 * mix(.34, 1, 1 - Math.exp(-long / 6)), clouds: list.length, seed: main % 97, east, north });
+      list.forEach((c, k) => { mist.cloud.set(c.cloud, k * 4); mist.drift.set(c.drift, k * 4); });
     }
 
     // 尾巴: 只有整片天在轉, 和星流過去的時候 (短、淡)
@@ -485,15 +514,16 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     const tail = still || thrift > 1 ? 0 : flying ? .8 * smooth(.1, .5, Math.abs(hop.v) / hop.max) : Math.max(smooth(1, 9, speed), gathered ? .55 * smooth(.15, .7, flowing) : 0);
     const matrix = [0, 1, 2].flatMap(c => [view.right[c], view.up[c], look[c]]), sky = flat(turn), mid = [cols / 2 + view.sx / cell, (H / 2 + view.sy) / cell], show = clear ? 0 : veil * (1 - smooth(.12, .42, lens.x));
     const lens0 = { view: matrix, sky, f: f / cell, mid };
+    const cells = b => [cols / 2 + (b[0] - W / 2) / cell, (H - b[1]) / cell, b[2] / cell, b[3] / cell];
     gl.draw({
       cam: lens0, sky, figureSky: flat(figureTurn), before: before || lens0, dt,
       tail, fade: flying ? .1 : flow.x ? .2 : .5, dustTail: flying && !thrift, path, pathColour,
       limit, dust: (1 - (.5 - .1 * others.x) * dim.x * (1 - lens.x)) * (1 - .55 * seek), share: [1, .55, .35][thrift], deep: smooth(Math.log(cam.tele * .07), Math.log(cam.tele * .6), deep), soft: .2,
       focus: close ? cam.fine / cell : 0, blur: blur / 2,
-      galaxy, milky: smooth(.55, 1, adapt) * (1 - .6 * milk.x) * (1 - .72 * lens.x), cloud, unit: F,
+      galaxy, milky: smooth(.55, 1, adapt) * (1 - .6 * milk.x) * (1 - .72 * lens.x), haze: mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F,
       figures: show < .01 ? [] : songs.filter(s => s.show > .01 && dot(s.dir, look) > -.35).map(s => ({ ...s.slot, w: s.w, h: s.h, at: s.at, lit: s.k === song || s.k === litSong, show: smooth(0, 1, s.show) * (1 - s.hide) * show, level: mix(.62, 1, s.k === litSong ? 1 : smooth(0, 1, s.light)) * (1 - .45 * seek) })),
       lines: segments, lineColour: segmentColour, lineCount: count, stars, starColour,
-      box: [cols / 2 + (box[0] - W / 2) / cell, (H - box[1]) / cell, box[2] / cell, box[3] / cell], hush: hush * .75, edge: 28 / cell,
+      box: cells(box), hush: hush * .75, edge: 28 / cell, corners: settled > .05 ? corners.map(b => ({ box: cells(b), hush: settled, edge: 44 / cell })) : [],
       radius: lens.x > .02 ? mix(Math.hypot(W, H) * .55, cam.radius, smooth(.22, .68, lens.x)) / cell : 0, hole: [cols / 2, H / 2 / cell],
     });
     const xy = before?.xy || new Float32Array(N * 2);
@@ -561,6 +591,6 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     get formed() { return gathered && !busy() ? 1 : bare() ? 0 : .5; }, get art() { return art.x; }, get bare() { return bare(); }, get veil() { return veil; }, get stay() { return stay; }, get roam() { return roam; },
     get song() { return song; }, get hero() { return hero; }, get focus() { return focus; }, set focus(i) { focus = i; }, get scoped() { return scoped; }, get middle() { return middle(); },
     get still() { return still; }, set still(v) { still = v; }, get thrift() { return thrift; }, set thrift(v) { thrift = v; cell = 0; },
-    set hover(i) { hover = i; }, get hover() { return hover; }, set litSong(k) { litSong = k; }, get litSong() { return litSong; }, set wanted(s) { wanted = s; }, set quiet(b) { boxTo = b; }, set shown(list) { shown = list; },
+    set hover(i) { hover = i; }, get hover() { return hover; }, set litSong(k) { litSong = k; }, get litSong() { return litSong; }, set wanted(s) { wanted = s; }, set quiet(b) { boxTo = b; }, set corners(list) { corners = list; }, get corners() { return corners; }, set shown(list) { shown = list; },
   };
 }

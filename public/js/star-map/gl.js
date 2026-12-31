@@ -1,5 +1,5 @@
-// 天空的畫法 (WebGL2)。整個場景畫在一張低解析度的畫布上, 一個點就是一格, 再由 CSS 整數倍放大, 所以全部落在格子上。
-// 投影是立體投影 r = 2f·tan(θ/2), 小範圍的形狀不變形。這裡只管畫, 誰在哪裡、多亮都是 sky.js 算好傳進來的。
+/* gl.js — 天空的畫法 (WebGL2)。整個場景畫在一張低解析度的畫布上, 一個點就是一格, 再由 CSS 整數倍放大, 所以全部落在格子上。
+   投影是立體投影 r = 2f·tan(θ/2), 小範圍的形狀不變形。這裡只管畫, 誰在哪裡、多亮都是 sky.js 算好傳進來的。 */
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
 uniform mat3 view, sky; uniform float f, focus, blur; uniform vec2 mid, size;
@@ -16,25 +16,37 @@ float open(vec2 p){ return smoothstep(0., edge, length(max(abs(p - box.xy) - box
 `;
 const FULL = `${HEAD}void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 
-// 底色、銀河、望遠鏡裡的星雲: 各八階, 階和階之間用網點
+/** 望遠鏡裡最多幾團雲氣 */
+export const CLOUDS = 10;
+// 底色和銀河各八階、望遠鏡裡的雲氣十階, 階和階之間用網點。
+// 雲氣一顆亮星一團: cloud 是離主星幾度 (東, 北)、多亮、多大 (度); drift 是多暖 (0 灰藍、1 金)、往哪一邊散、偏一邊多少
 const SKY = `${HEAD}
-uniform sampler2D tex; uniform mat3 galaxy; uniform float milky, cloud, seed; uniform vec4 source[6]; uniform vec3 east, north, centre; out vec4 o;
+uniform sampler2D tex; uniform mat3 galaxy; uniform float milky, haze, seed; uniform vec4 cloud[${CLOUDS}], drift[${CLOUDS}]; uniform int clouds; uniform vec3 east, north; uniform vec2 snap; out vec4 o;
 float noise(vec2 p){ vec2 i = floor(p), u = fract(p); u = u * u * (3. - 2. * u); return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
-float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
+float noise2(vec2 p){ return .64 * noise(p) + .36 * noise(mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3); }
+float noise3(vec2 p){ float s = 0., a = .57; for (int i = 0; i < 3; i++){ s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
 const vec3 COLD[8] = vec3[8](vec3(10,10,21), vec3(14,15,32), vec3(20,22,45), vec3(29,32,61), vec3(42,45,80), vec3(61,62,101), vec3(86,84,124), vec3(116,112,148));
 const vec3 WARM[8] = vec3[8](vec3(10,10,21), vec3(16,15,31), vec3(26,22,42), vec3(41,33,54), vec3(62,49,69), vec3(88,70,86), vec3(118,97,106), vec3(150,128,130));
-const vec3 BLUE[8] = vec3[8](vec3(10,10,21), vec3(12,16,36), vec3(16,26,56), vec3(23,40,82), vec3(35,59,112), vec3(54,84,143), vec3(84,118,174), vec3(126,158,204));
-int tone(float v, float d){ return int(min(floor(clamp(v, 0., 1.) * 7. + d), 7.)); }
+const vec3 GREY[10] = vec3[10](vec3(10,10,21), vec3(14,16,29), vec3(20,23,40), vec3(28,33,54), vec3(39,47,72), vec3(54,65,95), vec3(74,88,122), vec3(100,117,153), vec3(134,152,186), vec3(178,193,220));
+const vec3 GOLD[10] = vec3[10](vec3(10,10,21), vec3(17,16,25), vec3(27,24,31), vec3(40,34,38), vec3(58,48,46), vec3(82,67,56), vec3(113,92,69), vec3(150,123,86), vec3(191,161,112), vec3(228,202,150));
 void main(){
-  vec3 c = transpose(sky) * (transpose(view) * ray(gl_FragCoord.xy)), g = galaxy * c; float d = bayer(gl_FragCoord.xy), dd = mix(.5, d, .92), v = 0., warm = 0.;
-  if (milky > .004){ vec4 t = textureLod(tex, vec2(atan(g.y, g.x) / 6.2831853 + .5, .5 - asin(clamp(g.z, -1., 1.)) / 3.14159265), 0.); v = t.r * milky; warm = t.g; }
-  int t = tone(v, dd); o = vec4((warm > .25 + .5 * d ? WARM[t] : COLD[t]) / 255., 1.);
-  if (cloud > .003 && dot(c, centre) > .9){
-    vec2 p = vec2(dot(c, east), dot(c, north)) * 57.2958, s = p * 1.15 + seed, w = vec2(fbm(s * 1.1 + 3.1), fbm(s * 1.1 + 9.7)) - .5;
-    float n = fbm(s * 1.7 + w * 2.6), k = 1. - abs(2. * fbm(vec2(dot(s, vec2(.82, .57)) * .9, dot(s, vec2(-.57, .82)) * 5.) + w * 1.6) - 1.), e = 0.;
-    for (int i = 0; i < 6; i++){ if (source[i].w <= 0.) continue; float r = length(vec2(dot(source[i].xyz, east), dot(source[i].xyz, north)) * 57.2958 - p); e += source[i].w * (.6 * exp(-r * r / .2) + .55 * exp(-r / .8)); }
-    float x = e * (.18 + 1.5 * smoothstep(.28, .78, n)) * (.72 + .5 * k * k); x = max(x / (1. + .55 * x) - .05, 0.) * cloud;
-    o.rgb = max(o.rgb, BLUE[tone(x, dd)] / 255.); }
+  float d = bayer(gl_FragCoord.xy), dd = mix(.5, d, .92), v = 0., warm = 0.;
+  if (milky > .004){ vec3 g = galaxy * (transpose(sky) * (transpose(view) * ray(gl_FragCoord.xy))); vec4 t = textureLod(tex, vec2(atan(g.y, g.x) / 6.2831853 + .5, .5 - asin(clamp(g.z, -1., 1.)) / 3.14159265), 0.); v = t.r * milky; warm = t.g; }
+  int t = int(min(floor(clamp(v, 0., 1.) * 7. + dd), 7.)); o = vec4((warm > .25 + .5 * d ? WARM[t] : COLD[t]) / 255., 1.);
+  if (haze > .003){
+    // 用離主星幾格來算: 天在漂的時候, 雲氣跟著星星整片一起換格; 網點留在螢幕上不動, 不然每換一格整片網點會反過來, 像在閃
+    vec3 c = transpose(sky) * (transpose(view) * ray(snap + floor(gl_FragCoord.xy) - floor(snap))); vec2 p = vec2(dot(c, east), dot(c, north)) * 57.2958;
+    if (dot(p, p) > 20.) return;   // 圓只有 3.5 度, 外面不用算
+    vec2 s = p + seed, w = vec2(noise2(s * 1.7 + 3.1), noise2(s * 1.7 + 19.7)) - .5; float wide = 0., hot = 0., gold = 0.;
+    for (int i = 0; i < clouds; i++){
+      vec2 q = p - cloud[i].xy; float r0 = length(q), size = cloud[i].w; q += w * .9 * min(r0, .6);   // 邊緣不是圓的: 越外面推得越歪
+      float r = length(q) / (size * (1. + drift[i].w * dot(q, drift[i].yz) / max(r0, .02))), a = exp(-r * .6), b = 1. / (1. + r0 * r0 / (.42 * size)), b3 = b * b * b;
+      wide += cloud[i].z * (a * a * a + .22 * a); hot += cloud[i].z * b3; gold = max(gold, drift[i].x * b3 * b * b); }
+    // 一絲一絲的: 順著同一個方向拉長的雜訊, 粗細兩層, 只留脊線
+    vec2 u = vec2(cos(seed * 1.7), sin(seed * 1.7)), l = vec2(dot(s, u), dot(s, vec2(-u.y, u.x))) + w * vec2(.5, .55);
+    float f1 = 1. - abs(2. * noise(vec2(l.x * 1.3, l.y * 6.5)) - 1.), f2 = 1. - abs(2. * noise(vec2(l.x * 2.6 + 5., l.y * 14.) + 31.) - 1.), n = noise3(s * 2.6 + w * 1.8);
+    float x = (wide * (.34 + 1.25 * smoothstep(.25, .75, n)) * (.62 + .5 * f1 * f1 * smoothstep(.2, .6, n) + .2 * f2 * f2) + .6 * hot) * haze; x = max(x / (1. + .42 * x) - .045, 0.);
+    int k = int(min(floor(clamp(x, 0., 1.) * 9. + dd), 9.)); o.rgb = max(o.rgb, (gold > .15 + .7 * dd ? GOLD[k] : GREY[k]) / 255.); }
 }`;
 
 // 小物的淡圖: 貼在天球上的一塊, 切成 9×9 才彎得過來
@@ -47,9 +59,13 @@ in vec2 t; uniform sampler2D tex; uniform float show, lit, level; out vec4 o;
 const vec3 TONE[7] = vec3[7](vec3(0), vec3(16,21,41), vec3(23,30,60), vec3(31,41,80), vec3(41,54,103), vec3(55,71,129), vec3(76,96,160));
 void main(){ int l = int(texelFetch(tex, ivec2(t), 0).r * 255. / 50. + .5); if (l == 0 || show < bayer(gl_FragCoord.xy)) discard; if (lit > .5) l++; o = vec4(TONE[l] / 255. * level, 1.); }`;
 
+// 望遠鏡裡星的八種大小: 0 一格、1 加淡淡的四邊、2 小十字、3 三格見方加短芒、4 到 6 白圓點加光暈和十字光芒、7 金色主星。
+// CORE 是白圓點的半徑, SPIKE 是光芒多長, 都是格
+const SIZES = `const float CORE[8] = float[8](.5, .8, 1.2, 1.5, 2.3, 3.2, 3.7, 4.3), SPIKE[8] = float[8](0., 0., 1., 3., 8., 14., 21., 28.);
+`;
 // 星: 一顆一個小方塊。慢慢走的時候, 換到隔壁那一格是用亮度交過去 (總亮度不變), 不是跳過去, 不然整片看起來在抖
-const STAR_F = `${HEAD}
-flat in vec2 spot; flat in vec3 col; flat in float light, kind, gold; uniform float soft; out vec4 o;
+const STAR_F = `${HEAD}${SIZES}
+flat in vec2 spot; flat in vec3 col; flat in float light, kind, gold; uniform float soft, grow; out vec4 o;
 float shape(int k, ivec2 d){ ivec2 a = abs(d); int m = max(a.x, a.y), n = min(a.x, a.y);
   if (k <= 1) return m == 0 ? 1. : 0.;
   if (k == 2) return d.x >= 0 && d.x <= 1 && d.y >= 0 && d.y <= 1 ? 1. : 0.;
@@ -58,12 +74,20 @@ float shape(int k, ivec2 d){ ivec2 a = abs(d); int m = max(a.x, a.y), n = min(a.
   if (k == 5) return m <= 1 ? (n == 0 ? 1. : .8) : n == 0 && m <= 3 ? (m == 2 ? .85 : .5) : 0.;
   return m <= 1 ? 1. : n == 0 && m <= 5 ? 1. - float(m) * .13 : 0.; }
 void main(){
-  int k = int(kind + .5); float I = 0., hot = 0.; vec2 p = gl_FragCoord.xy;
-  if (focus > 0. && k > 0){   // 望遠鏡裡: 白的圓點, 外面一圈淡淡的光; 還沒對到焦的時候是一片圓
-    float r = length(p - floor(spot) - .5), core = (k == 1 ? (gold < -.5 ? .8 : 1.35) : k == 2 ? 1.75 : k == 3 ? 2.2 : k == 4 ? 3. : 4.) * focus, R = core + blur;
-    float disc = 1. - smoothstep(R - .5, R + .7, r); disc *= mix(1., (.2 + .8 / (1. + blur * blur * .12)) * (.8 + .35 * smoothstep(.55, 1., r / R)), clamp(blur, 0., 1.));
-    float halo = k > 1 ? .62 * exp(-max(r - core, 0.) / (.9 + core * .95)) * (1. - clamp(blur * .4, 0., 1.)) : 0.;
-    I = floor(max(disc, halo) * 6. + bayer(p) * .9) / 6.; hot = blur > .5 ? .55 : disc;
+  int k = int(kind + .5); float I = 0., hot = 0.; vec2 p = gl_FragCoord.xy; vec3 glow = col;
+  if (focus > 0.){   // 望遠鏡裡, k 是 SIZES 的大小, spot 已經在格子正中間
+    vec2 d = p - spot; ivec2 a = ivec2(abs(d) + .5); int m = max(a.x, a.y), n = min(a.x, a.y); float r = length(d), core = CORE[k];
+    if (blur > .3){   // 還沒對到焦: 一片圓。小的星光攤開就淡掉, 不然幾千顆一起變大會閃一下
+      float R = core + blur; I = r < R + .5 ? (.2 + .8 / (1. + blur * blur * .12)) * (.8 + .35 * smoothstep(.55, 1., r / R)) : 0.;
+      if (k < 4) I *= max(1. / (1. + blur * blur * (k < 2 ? 1.6 : .35)), k < 2 ? 0. : .55);
+      I = floor(I * 6. + bayer(d + 64.) * .9) / 6.; hot = .55; }
+    else if (k < 4){
+      I = m == 0 ? 1. : k == 1 ? (n == 0 && m == 1 ? .34 : 0.) : k == 2 ? (m == 1 ? (n == 0 ? .78 : .26) : 0.) : k == 3 ? (m == 1 ? (n == 0 ? 1. : .72) : n == 0 && m <= 4 ? .62 - .14 * float(m - 1) : m == 2 && n == 1 ? .2 : 0.) : 0.;
+      hot = k > 0 && m == 0 ? 1. : 0.; }
+    else {   // 光芒一格寬, 根部旁邊各補一點, 越外面越暗
+      float disc = r <= core ? 1. : 0., t = clamp((float(m) - core) / (SPIKE[k] * (.55 + .45 * grow)), 0., 1.);
+      float spike = n == 0 ? .95 * pow(1. - t, 1.5) : n == 1 && t < .22 ? .42 * (1. - t * 4.) : 0., halo = floor(.78 * exp(-max(r - core, 0.) / (.8 + core * .62)) * 7. + bayer(d + 64.) * .95) / 7.;
+      I = max(max(disc, halo), spike); if (halo >= max(disc, spike)) glow = col.b > .8 ? vec3(.68, .76, 1.) : col; hot = disc + (n == 0 ? .5 * (1. - t) * (1. - disc) : 0.); }
   } else {
     k = max(k, 1); vec2 q = spot - .5 - (k == 2 ? .5 : 0.), b = floor(q), g = smoothstep(.5 - soft, .5 + soft, fract(q)); ivec2 d = ivec2(floor(p)) - ivec2(b);
     if (blur > .3){ float r = length(p - floor(spot) - .5); I = r < blur + .5 ? .5 / (1. + blur * .5) : 0.; }
@@ -71,20 +95,24 @@ void main(){
     hot = k >= 3 && max(abs(d.x), abs(d.y)) == 0 ? 1. : 0.;
   }
   I = floor(I * light * 12. + .5) / 12.; if (I < .02) discard;
-  o = vec4(mix(col, vec3(1.), hot * (gold > .5 ? .55 : k >= 3 ? .9 : .25)) * I, 1.);
+  o = vec4(mix(glow, vec3(1.), hot * (gold > .5 ? .55 : k >= 3 ? .9 : .25)) * I, 1.);
 }`;
-// 歌詞的星: 位置每一格由 sky.js 算 (要拿來點、拿來放字)
-const LYRIC_V = `${HEAD}
+// 歌詞的星: 位置每一格由 sky.js 算 (要拿來點、拿來放字)。望遠鏡裡最小也是 2
+const LYRIC_V = `${HEAD}${SIZES}
 layout(location=0) in vec4 a; layout(location=1) in vec4 b; flat out vec2 spot; flat out vec3 col; flat out float light, kind, gold;
-void main(){ spot = a.xy; light = a.z; kind = a.w; col = b.rgb; gold = b.a; gl_Position = light < .01 ? NOWHERE : at(floor(spot) + .5); gl_PointSize = (focus > 0. ? 34. * max(1., focus) : 15.) + blur * 2.; }`;
-// 背景的小星: 只有方向和亮度, 位置在這裡算
+void main(){ spot = a.xy; light = a.z; kind = a.w; col = b.rgb; gold = b.a; float size = 15.;
+  if (focus > 0.){ spot = floor(spot) + .5; kind = gold > .5 ? 7. : clamp(kind, 1., 5.) + 1.; int k = int(kind + .5); size = max(9., 2. * (CORE[k] + max(SPIKE[k], CORE[k] * 2.5)) + 3.); }
+  gl_Position = light < .01 ? NOWHERE : at(floor(spot) + .5); gl_PointSize = size + blur * 2.; }`;
+// 背景的小星: 只有方向和亮度, 位置在這裡算。望遠鏡裡跟主星一起換格 (snap), 整片一起走
 const DUST = `
 layout(location=0) in vec4 a; layout(location=1) in vec2 b; uniform float limit, gain;
-vec3 tint(float t){ return t < .55 ? vec3(.68, .76, 1.) : t < .8 ? vec3(.93, .94, 1.) : t < .93 ? vec3(1., .86, .7) : vec3(1., .72, .55); }
+vec3 tint(float t){ return focus > 0. ? (t < .36 ? vec3(.78, .86, 1.) : t < .87 ? vec3(.95, .97, 1.) : t < .95 ? vec3(1., .87, .70) : vec3(1., .70, .53)) : t < .55 ? vec3(.68, .76, 1.) : t < .8 ? vec3(.93, .94, 1.) : t < .93 ? vec3(1., .86, .7) : vec3(1., .72, .55); }
 float seen(){ return clamp((limit - a.w) / .8, 0., 1.) * b.x * gain; }`;
-const DUST_V = `${HEAD}${DUST} flat out vec2 spot; flat out vec3 col; flat out float light, kind, gold;
-void main(){ vec3 c = view * (sky * a.xyz); spot = proj(c); light = seen(); kind = focus > 0. && a.w < 7.9 ? 1. : 0.; if (kind > 0.) light = min(1., light * 1.8);
-  light *= 1. - hush * (1. - open(spot)); gold = -1.; col = tint(b.y); gl_Position = c.z < -.75 || light < .02 ? NOWHERE : at(floor(spot) + .5); gl_PointSize = (kind > 0. ? 22. * focus : 5.) + blur * 2.; }`;
+const DUST_V = `${HEAD}${DUST} uniform vec2 snap; flat out vec2 spot; flat out vec3 col; flat out float light, kind, gold;
+void main(){ vec3 c = view * (sky * a.xyz); spot = proj(c); light = seen(); kind = 0.; gold = -1.; col = tint(b.y); float size = 5., clear = 1. - hush * (1. - open(spot));
+  if (focus > 0.){ kind = a.w < 5.4 ? 4. : a.w < 6.2 ? 3. : a.w < 7.2 ? 2. : a.w < 8.4 ? 1. : 0.; if (kind > 1.5) light = clamp((limit - a.w) / .8, 0., 1.) * gain;
+    spot = floor(snap) + floor(spot - snap + .5) + .5; size = kind > 3.5 ? 27. : kind > 2.5 ? 9. : kind > .5 ? 3. : 1.; }
+  light *= clear; gl_Position = c.z < -.75 || light < .02 ? NOWHERE : at(floor(spot) + .5); gl_PointSize = size + blur * 2.; }`;
 
 // 線段: 一格寬、一格接一格。連線、虛線、尾巴 (這一格畫面和上一格畫面之間連一段) 都用這個
 const SEGMENT = `
@@ -108,6 +136,8 @@ void main(){ vec2 p = gl_FragCoord.xy, A = floor(p0) + .5, D = floor(p1) + .5 - 
 const TAILS = `${HEAD}uniform sampler2D tex; out vec4 o;
 void main(){ vec3 c = texelFetch(tex, ivec2(gl_FragCoord.xy), 0).rgb * (1. - min(hush * 1.33, 1.) * (1. - open(gl_FragCoord.xy))); float m = max(c.r, max(c.g, c.b)), l = floor(m * 18. + .5) / 18.; if (m < .035 || l <= 0.) discard; o = vec4(c * l / m, 1.); }`;
 const FLAT = `${HEAD}uniform vec4 colour; out vec4 o; void main(){ o = colour; }`;
+// 四個角的按鈕後面: 銀河、小物、亮的星往底色退, 字才看得清楚
+const CORNER = `${HEAD}out vec4 o; void main(){ float a = floor(hush * (1. - open(gl_FragCoord.xy)) * 7. + bayer(gl_FragCoord.xy)) / 8.; if (a <= 0.) discard; o = vec4(vec3(10., 10., 21.) / 255., a); }`;
 // 望遠鏡的圓
 const TUBE = `${HEAD}uniform float radius; uniform vec2 hole; out vec4 o;
 void main(){ float r = length(gl_FragCoord.xy - hole), a = clamp((r - radius + 7.) / 7., 0., 1.); a = r > radius ? 1. : floor(a * a * 5. + bayer(gl_FragCoord.xy) * .98) / 5.; if (a <= 0.) discard; o = vec4(vec3(4., 4., 8.) / 255., a); }`;
@@ -135,11 +165,11 @@ export async function makeGL(canvas, stars, pictures) {
   };
   const P = {
     sky: program(FULL, SKY), figure: program(FIGURE_V, FIGURE_F), lyric: program(LYRIC_V, STAR_F), dust: program(DUST_V, STAR_F), line: program(LINE_V, LINE_F),
-    tail: program(TAIL_V, LINE_F), dustTail: program(DUST_TAIL_V, LINE_F), tails: program(FULL, TAILS), flat: program(FULL, FLAT), tube: program(FULL, TUBE),
+    tail: program(TAIL_V, LINE_F), dustTail: program(DUST_TAIL_V, LINE_F), tails: program(FULL, TAILS), flat: program(FULL, FLAT), tube: program(FULL, TUBE), corner: program(FULL, CORNER),
   };
   const put = {
     [g.FLOAT]: (l, v) => g.uniform1f(l, v), [g.FLOAT_VEC2]: (l, v) => g.uniform2fv(l, v), [g.FLOAT_VEC3]: (l, v) => g.uniform3fv(l, v),
-    [g.FLOAT_VEC4]: (l, v) => g.uniform4fv(l, v), [g.FLOAT_MAT3]: (l, v) => g.uniformMatrix3fv(l, false, v), [g.SAMPLER_2D]: (l, v) => g.uniform1i(l, v),
+    [g.FLOAT_VEC4]: (l, v) => g.uniform4fv(l, v), [g.FLOAT_MAT3]: (l, v) => g.uniformMatrix3fv(l, false, v), [g.SAMPLER_2D]: (l, v) => g.uniform1i(l, v), [g.INT]: (l, v) => g.uniform1i(l, v),
   };
   const set = (prog, values) => { for (const k in values) { const u = prog.uniforms[k]; if (u) put[u[1]](u[0], values[k]); } };
 
@@ -193,7 +223,7 @@ export async function makeGL(canvas, stars, pictures) {
 
   /** 一格畫面 @param {any} s 見 sky.js 的 paint */
   function draw(s) {
-    const { cam } = s, common = { view: cam.view, sky: s.sky, f: cam.f, mid: cam.mid, size: [canvas.width, canvas.height], focus: s.focus, blur: s.blur, box: s.box, hush: s.hush, edge: s.edge };
+    const { cam } = s, common = { view: cam.view, sky: s.sky, f: cam.f, mid: cam.mid, size: [canvas.width, canvas.height], focus: s.focus, blur: s.blur, snap: s.snap, grow: s.grow, box: s.box, hush: s.hush, edge: s.edge };
     const use = (prog, values) => { g.useProgram(prog.p); set(prog, common); set(prog, values); };
     const fill = (prog, values) => { use(prog, values); g.bindVertexArray(none); g.drawArrays(g.TRIANGLES, 0, 3); };
     // 望遠鏡裡的兩批 (1、2) 靠近了才畫
@@ -214,7 +244,7 @@ export async function makeGL(canvas, stars, pictures) {
       g.bindFramebuffer(g.FRAMEBUFFER, null);
     }
 
-    g.disable(g.BLEND); fill(P.sky, { tex: TEX.milky, galaxy: s.galaxy, milky: s.milky, ...s.cloud }); brightest();
+    g.disable(g.BLEND); fill(P.sky, { tex: TEX.milky, galaxy: s.galaxy, milky: s.milky, ...s.haze }); brightest();
     if (s.figures.length) {
       use(P.figure, { tex: TEX.figures, unit: s.unit, sky: s.figureSky }); g.bindVertexArray(sheet);
       for (const q of s.figures) { set(P.figure, { fc: q.c, fr: q.r, fu: q.u, wh: [q.w, q.h], from: q.at, lit: q.lit ? 1 : 0, level: q.level, show: q.show }); g.drawArrays(g.TRIANGLES, 0, mesh.length / 2); }
@@ -225,6 +255,11 @@ export async function makeGL(canvas, stars, pictures) {
     lyric.fill(s.stars, s.starColour, stars); use(P.lyric, { soft: s.soft }); g.bindVertexArray(lyric.v); g.drawArrays(g.POINTS, 0, stars);
     g.blendEquation(g.FUNC_ADD); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
     if (s.radius) fill(P.tube, { radius: s.radius, hole: s.hole });
+    if (s.corners.length) {
+      g.enable(g.SCISSOR_TEST);
+      for (const c of s.corners) { const [x, y, w, h] = c.box, e = c.edge; g.scissor(Math.floor(x - w - e), Math.floor(y - h - e), Math.ceil(2 * (w + e)) + 1, Math.ceil(2 * (h + e)) + 1); fill(P.corner, c); }
+      g.disable(g.SCISSOR_TEST);
+    }
     g.bindVertexArray(null);
   }
   return { canvas, draw, resize, stardust };
