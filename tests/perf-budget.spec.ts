@@ -22,15 +22,17 @@ import { hallRows } from '../src/lib/liveHall';
 // 站上如果之後依 UA 分流 (例如給手機不同的字型), 這裡量不到。
 
 type Limits = { js: number; font: number; total: number; cls: number };
-type Budget = { path: string; hard: Limits; target: Limits };
+type Budget = { path: string; hard: Limits; target: Limits; phone?: number };
 
 // N10 報告: JS ≤35 (歌詞宇宙 110)、字型 ≤1050 歌詞頁 / 680 其他、總量 ≤1200 歌詞頁 / 800 其他、CLS ≤0.05
 const TARGET_OTHER: Limits = { js: 35, font: 680, total: 800, cls: 0.05 };
 const TARGET_LYRIC: Limits = { js: 35, font: 1050, total: 1200, cls: 0.05 };
 
-const budget = (path: string, hard: Limits, target = TARGET_OTHER): Budget => ({ path, hard, target });
+const room = (kb: number) => Math.ceil(kb * 1.12 / 10) * 10;
+/** phone: 手機開頁載的圖比電腦少的頁, 總量另外量一個手機的。跟電腦共用一個上限的話, 手機多載一大張圖也不會紅 */
+const budget = (path: string, hard: Limits, target = TARGET_OTHER, phone?: number): Budget => ({ path, hard, target, phone: phone && room(phone) });
 /** 上面那一套寫成算式: 從量到的現況 (KB) 算 hard — JS 多留 5, 字型和總量 × 1.12 再進位到 10, CLS 就是目標 */
-const measured = (js: number, font: number, total: number): Limits => ({ js: Math.floor(js + 5), font: Math.ceil(font * 1.12 / 10) * 10, total: Math.ceil(total * 1.12 / 10) * 10, cls: 0.05 });
+const measured = (js: number, font: number, total: number): Limits => ({ js: Math.floor(js + 5), font: room(font), total: room(total), cls: 0.05 });
 /** 留席裡能播的每一首 (歌湊齊了會搬到完整 Live, 所以不寫死哪幾首) */
 const held = hallRows().partial.filter(r => r.playable);
 
@@ -39,7 +41,7 @@ const held = hallRows().partial.filter(r => r.playable);
 // 樣式多了 ground.css, 但送出去的樣式不帶註解了 (minify-public-js.mjs), 合起來 -3~-4。一頁的總量 +8~13, 歌詞頁 -4。
 export const BUDGETS: Record<string, Budget> = {
   // CLS 見下面 HOME_CLS 的說明
-  home: budget('/',                              { js: 30,  font: 50,  total: 400,  cls: 0.05 }), // 23.6 / 298 / 438~516 / 0 → N74 像素字每頁小檔後 32 / 263 → 房間和窗外的圖換成兩倍細的 WebP 後 21 / 262 (換之前量到 170, 多的都是圖; 這裡 1440 寬用的是 x2/ 那套) → 房間照東京的太陽換圖, 白天那套比較重: 晚上 285 / 白天 322 (今日の一曲輪一圈, 最重的那天), 上限放寬到 400, 什麼時候跑都過 → 帶東西出門的程式 (room-carry.js 3.4) 和頁首、角落: 25.2 / 23.2 / 284.5
+  home: budget('/', measured(25.5, 23.1, 327)), // 23.6 / 298 / 438~516 / 0 → N74 像素字每頁小檔後 32 / 263 → 房間和窗外的圖換成兩倍細的 WebP 後 21 / 262 (換之前量到 170, 多的都是圖; 這裡 1440 寬用的是 x2/ 那套) → 房間照東京的太陽換圖, 白天那套比較重: 晚上 285 / 白天 322 (今日の一曲輪一圈, 最重的那天) → 帶東西出門的程式 (room-carry.js 3.4) 和頁首、角落: 晚上 285 / 白天 327。填的是四季每個鐘頭、每張海報裡最重的, 什麼時候跑都過
   translations: budget('/translations/', measured(20.8, 198.2, 350.3)), // 16.3 / 557 / 683 / 0 → N74 像素字每頁小檔後 197 / 329
   // 歌詞頁字型含自己放的 DotGothic16 (N25, 168 KB; 以前從 Google Fonts 載, 外部請求這裡擋掉不算)。
   // 粉圓改成「第 0 片 + 每首歌自己的小檔」(N17) 之後: わをん 1175 → 758、真白 1103 → 755, 上限照 × 1.12 收緊。
@@ -55,10 +57,10 @@ export const BUDGETS: Record<string, Budget> = {
   //           頁首那一句說明只留給讀螢幕的人之後不再為它抓粉圓, 字型從 211 降到 63。28 首的總量在 191~210 之間。
   //           留席每一首都量, 填的是裡面最大的數字 (字型最大和總量最大的不是同一首): 只量其中一首的話, 量到的不一定是算上限的那一首
   //   播放頁只有從房間帶海報來才載 ground.js, 不算在開頁
-  'hall-full': budget('/live/full/', measured(20.8, 200.8, 369.1)),
-  'hall-partial': budget('/live/partial/', measured(20.8, 200.8, 374)),
-  'live-full': budget('/live/full/nishina-1999/', measured(37.8, 64.4, 208.9)),
-  ...Object.fromEntries(held.map(r => [`live-partial/${r.song.id}`, budget(r.href, measured(36, 71.6, 212.8))])),
+  'hall-full': budget('/live/full/', measured(20.8, 200.8, 369.1), TARGET_OTHER, 348.5),
+  'hall-partial': budget('/live/partial/', measured(20.8, 200.8, 374), TARGET_OTHER, 344.7),
+  'live-full': budget('/live/full/nishina-1999/', measured(37.8, 64.4, 208.9), TARGET_OTHER, 183.6),
+  ...Object.fromEntries(held.map(r => [`live-partial/${r.song.id}`, budget(r.href, measured(36, 71.6, 212.8), TARGET_OTHER, 188.1)])),
   setlists: budget('/setlists/', measured(14.9, 199.8, 301.2)), // 10.5 / 557 / 722 / 0 → N74 像素字每頁小檔後 201 / 286
   about: budget('/about/', measured(14.9, 213.2, 283.1)), // 10.9 / 476 / 524 / 0 (N59 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 205 / 258 → 改成「關於本站」後 13 / 224 / 281
   how: budget('/about/how-nca-works/', measured(15.9, 242.4, 431.2)), // 14 / 282 / 451 / 0 (流程圖與標注工具截圖都在這頁)
@@ -79,7 +81,7 @@ export const BUDGETS: Record<string, Budget> = {
   // 12/18 換成小物ガチャ: 卡面不再用 canvas 畫字, 像素字改切這頁自己的小檔 (689 → 42); 收藏冊縮圖一張 atlas 186 KB 算在 other。
   // 轉盤 (每個小物一張) 抽到才載, 不算在開頁
   // 12/21 小物 164 → 185 個: atlas 每多一個小物約 +1.4 KB, 總量上限照現況 × 1.12 放寬到 395
-  gacha: budget('/gacha/', measured(17.8, 50.7, 346)), // 21.8 / 689 / 789 / 0 → 套像素圖後 29.2 → 小物版 10.5 / 42.4 / 306 / 0.005 → 185 個 10.5 / 49.7 / 350
+  gacha: budget('/gacha/', measured(17.8, 50.7, 346), TARGET_OTHER, 171.1), // 21.8 / 689 / 789 / 0 → 套像素圖後 29.2 → 小物版 10.5 / 42.4 / 306 / 0.005 → 185 個 10.5 / 49.7 / 350
   year: budget('/year/2026/', measured(16.2, 205.5, 276.5)), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
   tags: budget('/translations/tags/', measured(20.8, 202.3, 280.2)), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
   'tag-city': budget('/translations/tags/city/', measured(20.8, 191.8, 273)), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265
@@ -167,20 +169,21 @@ for (const [name, b] of Object.entries(BUDGETS)) {
     testInfo.annotations.push({ type: 'perf', description: JSON.stringify(got) });
     console.log(`[perf] ${testInfo.project.name} ${name} js=${got.js}KB font=${got.font}KB total=${got.total}KB cls=${got.cls}`);
 
+    const hard = testInfo.project.name === 'mobile' && b.phone ? { ...b.hard, total: b.phone } : b.hard;
     const unit = (k: keyof Limits) => (k === 'cls' ? '' : ' KB');
     const keys = ['js', 'font', 'total', 'cls'] as const;
 
     // 超過 target: 只提醒
-    const soft = keys.filter((k) => got[k] > b.target[k] && got[k] <= b.hard[k]);
+    const soft = keys.filter((k) => got[k] > b.target[k] && got[k] <= hard[k]);
     for (const k of soft) {
-      const msg = `${name} ${b.path} ${k} ${got[k]}${unit(k)} 超過目標 ${b.target[k]}${unit(k)} (硬上限 ${b.hard[k]}${unit(k)})`;
+      const msg = `${name} ${b.path} ${k} ${got[k]}${unit(k)} 超過目標 ${b.target[k]}${unit(k)} (硬上限 ${hard[k]}${unit(k)})`;
       testInfo.annotations.push({ type: 'perf-target', description: msg });
       console.warn(`[perf] ⚠ ${testInfo.project.name} ${msg}`);
     }
 
     // 超過 hard: 紅, 附上最大的請求 / CLS 來源
-    const over = keys.filter((k) => got[k] > b.hard[k]);
-    const lines = over.map((k) => `${name} ${b.path} ${k} ${got[k]}${unit(k)} / 上限 ${b.hard[k]}${unit(k)} (目標 ${b.target[k]}${unit(k)})`);
+    const over = keys.filter((k) => got[k] > hard[k]);
+    const lines = over.map((k) => `${name} ${b.path} ${k} ${got[k]}${unit(k)} / 上限 ${hard[k]}${unit(k)} (目標 ${b.target[k]}${unit(k)})`);
     if (over.some((k) => k !== 'cls')) {
       lines.push('最大的 5 個請求:');
       for (const r of own.sort((x, y) => y.bytes - x.bytes).slice(0, 5)) lines.push(`  ${(r.bytes / 1024).toFixed(1)} KB  ${r.url}`);
