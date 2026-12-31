@@ -1,12 +1,15 @@
 # NCA — 本機才跑的重型管線 (模型下載數 GB, 不進 CI)
 #   pip install -r requirements-ml.txt
 #
-#   scripts/embed_star_map.py --encoder e5   歌詞星圖: multilingual-e5-large 句向量 → UMAP → KMeans
+#   scripts/embed_star_map.py                歌詞星圖的句向量: multilingual-e5-large
+#   scripts/build_star_map.py                歌詞星圖重排 (不用模型; --text 只換文字, 不用裝任何套件)
 #   scripts/auto_annotate.py                 shorts 自動標註: faster-whisper ASR + 歌詞假名對齊
 -r requirements.txt
 sentence-transformers
-umap-learn
-scikit-learn
+scikit-learn          # 這四個: build_star_map.py 排星的位置、畫圖。換版本重排, 位置會不一樣
+networkx
+scipy
+pillow
 faster-whisper
 av<17                 # PyAV 17+ 移除了 faster-whisper 1.2.x 仍在用的 av.open(metadata_errors=...) → 每支 ASR 都會 TypeError
 pykakasi

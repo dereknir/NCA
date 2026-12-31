@@ -1,39 +1,77 @@
 #!/usr/bin/env python3
 """
-validate_star_map.py — 本機跑完 e5 後的驗收腳本
-檢查 schema/座標/星座分布,並抽 5 句列出語意最近鄰供目檢。
-用法 (任何 cwd): python scripts/validate_star_map.py
+validate_star_map.py — 星圖重排之後的驗收
+檢查格式、星有沒有落在小物上、天上會不會太擠, 並抽 5 句列出天上離它最近的句子供目檢 (要意思相近)。
+每一句是不是最新的歌詞由 check_sync.py 檢查。
+
+用法: python scripts/validate_star_map.py      (要 numpy、pillow; exit 0 = 沒有問題)
 """
-import json, sys
-from pathlib import Path
+import json
+import sys
+
 import numpy as np
+from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent
-STAR_MAP = ROOT / 'src' / 'data' / 'star_map.json'      # embed_star_map.py 的 OUT_JSON
-VECTORS = ROOT / 'data' / 'vectors_q8.json'              # embed_star_map.py --emit-vectors 的 OUT_VEC
+from build_star_map import COLS, OPENING, OUT_IMG, OUT_JSON, SOUTH, VECTORS, key, sky
 
-sm = json.load(open(STAR_MAP, encoding='utf-8'))
-pts = sm['points']
-assert all(k in pts[0] for k in ('ja','zh','x','y','c','n','song')), 'schema 缺欄位'
-xs = [p['x'] for p in pts]; ys = [p['y'] for p in pts]
-print(f"點數 {len(pts)} | encoder={sm['meta']['encoder']} | 投影={sm['meta']['projection']}")
-print(f"座標範圍 x[{min(xs):.0f},{max(xs):.0f}] y[{min(ys):.0f},{max(ys):.0f}](應約 0-1000)")
-sizes = sorted((c['size'] for c in sm['clusters']), reverse=True)
-print(f"星座大小分布: {sizes}(單一星座 >40% 代表分群失衡,調 --k)")
-if sm['meta']['encoder'] != 'e5':
-    print("⚠ 目前是佔位編碼器的輸出,勿上線")
+data = json.loads(OUT_JSON.read_text(encoding='utf-8'))
+sheet = np.array(Image.open(OUT_IMG / 'figures.webp').convert('L'))
+rows = [dict(zip(COLS, ln), song=s['id'], title=s['title']) for s in data['songs'] for ln in s['lines']]
+bad = []
 
-try:
-    vq = json.load(open(VECTORS, encoding='utf-8'))
-    V = np.asarray(vq['vectors'], dtype=np.float32) / vq['scale']
-    V /= (np.linalg.norm(V, axis=1, keepdims=True) + 1e-9)
-    rng = np.random.default_rng(20260721)
-    print("\n=== 語意鄰居目檢(應為意義相近,而非只是同字/同韻) ===")
-    for i in rng.choice(len(pts), 5, replace=False):
-        sims = V @ V[i]
-        for rank, j in enumerate(np.argsort(-sims)[:4]):
-            mark = '◆' if rank == 0 else f'  {sims[j]:.3f}'
-            print(f"{mark} {pts[j]['ja']}  [{pts[j]['title']}]")
-        print()
-except FileNotFoundError:
-    print(f"\n(無 {VECTORS.relative_to(ROOT)},跳過鄰居目檢;e5 執行時加 --emit-vectors 會輸出)")
+if data['cols'] != COLS or any(len(ln) != len(COLS) for s in data['songs'] for ln in s['lines']):
+    sys.exit('✗ 欄位不對')
+if not set(np.unique(sheet)) <= {0, 50, 100, 150, 200, 250}:
+    bad.append('小物的圖有五階以外的灰')
+if any(not 1 <= r['mag'] <= 5 or not 0 <= r['ra'] < 360 or r['dec'] < SOUTH for r in rows):
+    bad.append('亮度或位置超出範圍')
+for a, b, mark_a, mark_b in data['echo']:
+    if mark_a not in rows[a]['ja'] or mark_b not in rows[b]['ja'] or rows[a]['song'] == rows[b]['song']:
+        bad.append(f"呼應不對: {rows[a]['ja']} ↔ {rows[b]['ja']}")
+
+# 小物: 每一顆星旁邊兩格內有圖, 星和星至少差 3 格
+for s in data['songs']:
+    x0, y0, w, h = s['fig']
+    pic = np.pad(sheet[y0:y0 + h, x0:x0 + w], 2)
+    p = np.array([ln[7:9] for ln in s['lines']])
+    if (p < 0).any() or (p >= [w, h]).any() or not all(pic[y:y + 5, x:x + 5].any() for x, y in p):
+        bad.append(f"{s['title']}: 有星不在小物上")
+    d = np.hypot(*(p[:, None] - p[None]).transpose(2, 0, 1)) + 99 * np.eye(len(p))
+    if d.min() < 3:
+        bad.append(f"{s['title']}: 小物上有兩顆星只差 {d.min():.1f} 格")
+
+# 天上: 最近的兩顆不能疊在一起
+C = np.array([sky(r['ra'], r['dec']) for r in rows])
+far = np.degrees(np.arccos(np.clip(C @ C.T - 2 * np.eye(len(C)), -1, 1)))
+near = np.sort(far, 1)[:, 0]
+if near.min() < .9:
+    bad.append(f'天上有兩顆星只差 {near.min():.2f} 度')
+if not 10 < next(r['dec'] for r in rows if r['ja'] == OPENING) < 30:
+    bad.append('開場那一句沒有從頭頂附近經過')
+rng = np.random.default_rng(20260721)
+spot = np.array([sky(a, np.degrees(np.arcsin(z))) for a, z in zip(rng.uniform(0, 360, 20000), rng.uniform(np.sin(np.radians(SOUTH)), 1, 20000))])
+dark = np.mean((spot @ C.T).max(1) < np.cos(np.radians(2.5)))
+print(f"{len(data['songs'])} 首、{len(rows)} 句、呼應 {len(data['echo'])} 條")
+print(f"最近的兩顆差 {near.min():.2f} 度, 中位 {np.median(near):.2f} 度; 旁邊 2.5 度內沒有星的天空佔 {dark:.0%}")
+print(f"赤緯 {min(r['dec'] for r in rows)} 到 {max(r['dec'] for r in rows)}")
+
+# 天上的鄰居是不是意思相近
+vec = json.loads(VECTORS.read_text(encoding='utf-8'))
+where = {(song, key(ja)): i for i, (song, ja) in enumerate(vec['lines'])}
+if all((r['song'], key(r['ja'])) in where for r in rows):
+    V = np.array(vec['vectors'], float)[[where[r['song'], key(r['ja'])] for r in rows]]
+    V -= V.mean(0)
+    V /= np.linalg.norm(V, axis=1, keepdims=True)
+    nb = np.argsort(far, 1)[:, :5]
+    print(f'天上最近五句的相似度 {np.mean([V[i] @ V[nb[i]].T for i in range(len(V))]):.3f}, 任意兩句 {np.mean(V @ V.T):.3f}')
+    for i in rng.choice(len(rows), 5, replace=False):
+        print(f"◆ {rows[i]['ja']}  [{rows[i]['title']}]")
+        for j in nb[i][:3]:
+            print(f"    {far[i, j]:.1f} 度  {rows[j]['ja']}  [{rows[j]['title']}]")
+else:
+    print('· 有句子還沒有向量, 略過鄰居目檢 (scripts/embed_star_map.py)')
+
+for b in bad:
+    print('✗ ' + b)
+print('✓ 沒有問題' if not bad else f'{len(bad)} 項有問題')
+sys.exit(bool(bad))
