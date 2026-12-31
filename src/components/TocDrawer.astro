@@ -30,7 +30,7 @@
 </dialog>
 
 <style is:global>
-  /* 章節錨點補償 sticky 頁首的高度, 跳轉時不會被遮 */
+  /* 章節錨點上面留一段, 跳過去的時候不會被角落那一條遮住 */
   .prose h2, .prose h3, .shelf { scroll-margin-top: 5rem; }
   /* 目錄、[ ] 跳過去的落點: 焦點移過去是給讀螢幕接著念, 不用框一圈 */
   :is(.prose h2, .prose h3, .shelf)[tabindex="-1"]:focus { outline: none; }
@@ -77,7 +77,7 @@
   .toc-drawer {
     position: fixed;
     inset: 0 auto 0 0;
-    z-index: 46;   /* 非 modal 側欄 (桌機還原) 不在 top layer: 要壓過文章 (歌詞行是 positioned) 與黏在頁首下的波形條 (45), 在頁首 (50) 底下 */
+    z-index: 46;   /* 非 modal 側欄 (桌機還原) 不在 top layer: 要壓過文章 (歌詞行是 positioned) 與黏在角落下面的波形條 (45), 在角落 (50) 底下 */
     width: 300px;
     max-width: 85vw;
     height: 100dvh;
@@ -95,7 +95,7 @@
     transition: translate .24s cubic-bezier(.4, 0, .2, 1), overlay .24s allow-discrete, display .24s allow-discrete;
   }
   .toc-drawer[open] { display: flex; translate: 0 0; }
-  /* 非 modal 側欄從頁首 (56px, sticky) 底下開始, 不然關閉鈕被頁首蓋住、側欄就關不掉了 */
+  /* 非 modal 側欄從角落那一條 (高 56px) 底下開始, 不然關閉鈕會被蓋住, 側欄就關不掉了 */
   .toc-drawer:not(:modal) { top: 56px; height: calc(100dvh - 56px); }
   @starting-style { .toc-drawer[open] { translate: -100% 0; } }
   .toc-drawer::backdrop { background: rgb(0 0 0 / 0); overflow: hidden; overscroll-behavior: contain;
