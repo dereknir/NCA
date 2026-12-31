@@ -558,7 +558,7 @@ for (const path of ['/extras/', '/live/', '/star-map/', '/gacha/']) test(`${path
   await expect(html(page)).toHaveClass(/gd-by-room/);
   await expect(html(page)).not.toHaveClass(/gd-(wait|measure)/);
   await openMenu(page);
-  const parts = path === '/star-map/' ? ['#stage', '#legend'] : path === '/gacha/' ? ['#app'] : ['main', '.sh-hero-text', ...(path === '/live/' && isMobile ? ['.lr'] : [])];
+  const parts = path === '/star-map/' ? ['#stage'] : path === '/gacha/' ? ['#app'] : ['main', '.sh-hero-text', ...(path === '/live/' && isMobile ? ['.lr'] : [])];
   await page.evaluate(() => {   // 連外面每一層一起算
     (window as any).__seen = (q: string) => { let o = 1; for (let e = document.querySelector(q); e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
   });
@@ -613,7 +613,7 @@ test('星圖: 選單開著時改了視窗大小, 關掉以後地面還是原來�
   await expect.poll(() => thing.evaluate(e => e.getAnimations().length)).toBe(0);
   const stood = await thing.boundingBox();
   await openMenu(page);
-  // 沉下去以後才改: 這時候量, 窗不會碰到任何一顆星
+  // 沉下去以後才改
   await expect.poll(async () => (await thing.boundingBox())!.y).toBeGreaterThan(stood!.y + 100);
   await page.setViewportSize({ width: width - 40, height });
   await page.setViewportSize({ width, height });

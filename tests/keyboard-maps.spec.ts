@@ -23,7 +23,7 @@ const active = (page: Page) =>
       role: a?.getAttribute('role'),
       name: a?.getAttribute('data-name') ?? '',
       label: a?.getAttribute('aria-label') ?? '',
-      inSide: !!a?.closest('#side, #netside'),
+      inSide: !!a?.closest('#netside'),
     };
   });
 
@@ -108,58 +108,6 @@ async function walk(page: Page, svg: string, side: string, live: string, before:
   await page.keyboard.press('Alt+ArrowRight');
   expect((await active(page)).name).toBe(before2.name);
 }
-
-test('星圖: 鍵盤 Tab 進圖、方向鍵換星、Enter 釘選、Esc 收起焦點回來', async ({ page }, info) => {
-  const errors = await open(page, '/star-map/');
-  // 手機寬側欄本來就藏起來, 只檢查內容, 不 Tab 進去
-  await walk(page, '#sky', '#side', '#sky-live', '#reset', info.project.name !== 'mobile');
-  expect(errors).toEqual([]);
-});
-
-test('星圖: 放大之後方向鍵跳到的星都在畫面裡 (視角會跟過去)', async ({ page }) => {
-  const errors = await open(page, '/star-map/');
-  await expect.poll(() => page.locator('#sky circle[role="button"]').count()).toBeGreaterThan(5);
-  const root = page.locator('#sky > g').first();
-  const sky = (await page.locator('#sky').boundingBox())!;
-  await page.mouse.move(sky.x + sky.width / 2, sky.y + sky.height / 2);
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -500);
-  await expect.poll(async () => Number(/scale\(([\d.]+)\)/.exec((await root.getAttribute('transform')) ?? '')?.[1] ?? 1)).toBeGreaterThan(4);
-
-  await tabIn(page, '#reset');
-  expect(await focusInside(page, '#sky')).toBe(true);
-  const seen = new Set<string>();
-  for (const k of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowUp']) {
-    await page.keyboard.press(k);
-    seen.add((await active(page)).name);
-    expect(await focusInside(page, '#sky')).toBe(true);
-  }
-  expect(seen.size).toBeGreaterThan(3);
-  expect(errors).toEqual([]);
-});
-
-test('星圖: 有過濾字時 Tab 停點跟方向鍵只在亮著的星之間', async ({ page }) => {
-  const errors = await open(page, '/star-map/');
-  await expect.poll(() => page.locator('#sky circle[role="button"]').count()).toBeGreaterThan(5);
-  const q = '僕';   // 中文翻譯不會出現這個字, 亮的星 = 日文句子有它的
-  await page.locator('#filter').fill(q);
-  await expect(page.locator('#sky circle[tabindex="0"]')).toHaveCount(1);
-  expect(await page.locator('#sky circle[tabindex="0"]').getAttribute('data-name')).toContain(q);
-
-  await tabIn(page, '#reset');
-  expect((await active(page)).name).toContain(q);
-  const seen = new Set<string>();
-  for (const k of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
-    await page.keyboard.press(k);
-    const now = await active(page);
-    expect(now.name).toContain(q);
-    seen.add(now.name);
-  }
-  expect(seen.size).toBeGreaterThan(1);
-
-  await page.locator('#filter').fill('zzzqqq');
-  await expect(page.locator('#sky-live')).toHaveText('沒有符合的句子');
-  expect(errors).toEqual([]);
-});
 
 test('歌詞宇宙: 鍵盤 Tab 進網絡圖、方向鍵換詞、Enter 看句子、Esc 收起焦點回來', async ({ page }) => {
   const errors = await open(page, '/lyric-universe/');

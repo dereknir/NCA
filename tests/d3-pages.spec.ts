@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// 歌詞宇宙、星圖改用只留用到部分的 d3 之後, 真的去拖、去縮放一次。
+// 歌詞宇宙改用只留用到部分的 d3 之後, 真的去拖一次。
 // 少 export 一個函式的話頁面會直接丟 TypeError (被 pageerror 抓到), 或圖畫不出來。
 
 async function open(page: Page, path: string) {
@@ -54,22 +54,5 @@ test('歌詞宇宙: 力導向圖畫得出來, 節點拖得動, 點了側欄有�
   await expect.poll(async () => Math.abs(Math.abs(Number(await n.getAttribute('cx')) - cx0) - 60 / k)).toBeLessThan(1);
   await page.mouse.up();
 
-  expect(errors).toEqual([]);
-});
-
-test('星圖: 星星畫得出來, 滾輪縮放、重設鈕回原位', async ({ page }) => {
-  const errors = await open(page, '/star-map/');
-  await expect.poll(() => page.locator('#sky circle').count()).toBeGreaterThan(5);
-  await expect(page.locator('#side')).not.toContainText('D3 載入失敗');
-
-  const root = page.locator('#sky > g').first();
-  const sky = (await page.locator('#sky').boundingBox())!;
-  await page.mouse.move(sky.x + sky.width / 2, sky.y + sky.height / 2);
-  await page.mouse.wheel(0, -400);
-  await expect.poll(async () => (await root.getAttribute('transform')) ?? '').toMatch(/scale\((?!1\))/);
-
-  await page.locator('#reset').click();
-  // 重設用 transition 回到 identity (d3-transition 沒帶到的話這裡會丟錯)
-  await expect.poll(async () => (await root.getAttribute('transform')) ?? '', { timeout: 3000 }).toMatch(/translate\(0,0\) scale\(1\)/);
   expect(errors).toEqual([]);
 });

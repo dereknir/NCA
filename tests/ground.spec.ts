@@ -227,56 +227,25 @@ test('標題區的星星: 兩個角落周圍、一行字的左右沒有, 天色�
 });
 
 /* ---------- 版面自己量的兩頁 ---------- */
-test('星圖: 船 (和帶來的窗) 不蓋住任何一顆星和星座的名字', async ({ page, isMobile }) => {
+test('星圖: 躺下以後地面、船 (或帶來的窗)、天王星都出了畫面; 站著的時候天王星不碰到標題和按鈕', async ({ page, isMobile }) => {
   test.slow();
-  const sizes = isMobile ? [[390, 844], [360, 740], [844, 390]] : [[1440, 900], [1024, 768], [1920, 1080]];
+  await page.emulateMedia({ reducedMotion: 'reduce' });   // 直接躺好
+  const sizes = isMobile ? [[390, 844], [360, 740], [844, 390]] : [[1440, 900], [1024, 768], [1280, 720], [1180, 620], [1920, 1080], [2048, 1000]];
   for (const room of [false, true]) for (const [width, height] of sizes) {
+    const where = `${width}×${height} ${room ? '窗' : '船'}`;
     await page.setViewportSize({ width, height });
     await page.goto('/star-map/');
     if (room) { await page.evaluate(() => sessionStorage.setItem('gd-via', '/star-map/')); await page.goto('/star-map/?room'); }
-    await expect(page.locator('html')).not.toHaveClass(/gd-wait/);
-    const covered = await page.evaluate(() => {
-      const b = document.querySelector(document.documentElement.classList.contains('gd-by-room') ? '.gd-thing' : '.gd-ship')!.getBoundingClientRect();
-      return [...document.querySelectorAll('#sky circle[aria-label], #sky text.cl')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect())
-        .filter(r => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom).length;
+    await expect(page.locator('html'), where).toHaveClass(/sky-up/);
+    expect(await page.evaluate(() => [...document.querySelectorAll('.gd-body, .gd-land, .gd-ship, .gd-thing, .gd-prop')].filter(e => getComputedStyle(e).visibility !== 'hidden').length), where).toBe(0);
+    await page.locator('#bed').click();
+    await expect(page.locator('html'), where).not.toHaveClass(/sky-up|lying/);
+    const seen = await page.evaluate(() => {
+      const planet = document.querySelector('.gd-body')!.getBoundingClientRect(), hit = (e: Element) => { const r = e.getBoundingClientRect(); return r.width && r.right > planet.left && r.left < planet.right && r.bottom > planet.top && r.top < planet.bottom; };
+      return { land: getComputedStyle(document.querySelector('.gd-land')!).visibility, over: innerHeight < 500 ? [] : [...document.querySelectorAll('.sh-corner > a, #find button, .sh-title')].filter(hit).map(e => e.className) };
     });
-    expect(covered, `${width}×${height} ${room ? '窗' : '船'}`).toBe(0);
+    expect(seen, where).toEqual({ land: 'visible', over: [] });
   }
-});
-
-test('星圖: 天王星的環不穿過右上角的提示; 碰不到的大小整條都在', async ({ page, isMobile }) => {
-  test.skip(isMobile, '手機沒有這一句');
-  for (const [width, height, whole] of [[1280, 720, false], [1180, 620, false], [1440, 900, true], [1920, 1080, true]] as const) {
-    await page.setViewportSize({ width, height });
-    await page.goto('/star-map/');
-    await expect(page.locator('html')).not.toHaveClass(/gd-wait/);
-    const seen = await page.evaluate(async () => {
-      const planet = document.querySelector<HTMLElement>('.gd-body')!, box = planet.getBoundingClientRect(), text = document.createRange();
-      text.selectNodeContents(document.querySelector('#side .ph')!);
-      const im = new Image(), c = document.createElement('canvas'), t = text.getBoundingClientRect();
-      im.src = getComputedStyle(planet).backgroundImage.slice(5, -2);
-      await im.decode();
-      c.width = im.width; c.height = im.height;
-      const g = c.getContext('2d')!, cell = box.width / im.width, cut = parseFloat(getComputedStyle(planet).clipPath.match(/inset\(([\d.]+)px/)?.[1] ?? '0');
-      g.drawImage(im, 0, 0);
-      const { data } = g.getImageData(0, 0, im.width, im.height);
-      let over = 0;
-      for (let y = Math.round(cut / cell); y < im.height; y++) for (let x = 0; x < im.width; x++) {
-        const left = box.left + x * cell, top = box.top + y * cell;
-        if (data[(y * im.width + x) * 4 + 3] && left + cell > t.left && left < t.right && top + cell > t.top && top < t.bottom) over++;
-      }
-      return { over, cut };
-    });
-    expect(seen.over, `${width}×${height} 蓋到字的格`).toBe(0);
-    expect(seen.cut === 0, `${width}×${height} 整條都在`).toBe(whole);
-  }
-});
-
-test('星圖: 圖表元件沒載到, 地面照樣看得到', async ({ page }) => {
-  await page.route('**/js/d3-star-map.min.js', route => route.abort());
-  await page.goto('/star-map/');
-  await expect(page.locator('#side')).toContainText('載入失敗');
-  await expect(page.locator('html')).not.toHaveClass(/gd-wait/);
 });
 
 test('扭蛋: 木星不碰到兩個角落, 兩張只抓一張; 船的腳踩在地面圖的同一列', async ({ page }) => {
