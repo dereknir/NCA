@@ -90,7 +90,7 @@ export function makeSweep({ now, home, songOf }) {
     from.set(now); S.jumped.fill(0);
     for (let i = 0, j = 0; i < N; i++, j += 3) {
       const g = to(i), d = between([now[j], now[j + 1], now[j + 2]], g);
-      goal.set(g, j); mode[i] = d < 1e-6 ? STAY : d < CLOSE || i === gold ? RIDE : FADE; turned[i] = 0;
+      goal.set(g, j); mode[i] = d < 1e-6 ? STAY : d < CLOSE || i === gold && d < 1.6 * CLOSE ? RIDE : FADE; turned[i] = 0;
     }
     ending = { t: 0, T: seconds, e: 0, forward }; S.held = -1; held = null; v = 0; S.haste = 1;
   }
