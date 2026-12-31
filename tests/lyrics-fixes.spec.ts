@@ -122,6 +122,36 @@ test('#4 桌機 shorts 架超出時, 一開始就看得到右箭頭', async ({ p
   await expect(page.locator('article .shelf .shelf-arrow-left')).toBeHidden();
 });
 
+test('#4 桌機 shorts 架: 視窗寬度變了箭頭跟著換, 清單和歌曲頁來回不會越掛越多監聽', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機沒有箭頭 (用滑的)');
+  await page.addInitScript(() => {
+    const w = window as unknown as { __resize: number }, add = window.addEventListener;
+    w.__resize = 0;
+    window.addEventListener = function (this: Window, type: string, fn: EventListener, opt?: AddEventListenerOptions) {
+      if (type === 'resize') { w.__resize++; opt?.signal?.addEventListener('abort', () => { w.__resize--; }); }
+      return add.call(this, type, fn, opt);
+    } as typeof window.addEventListener;
+  });
+  await page.goto('/translations/');
+  const row = page.locator('article .shelf .shelf-row'), seen: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    await page.locator('main a[href^="/translations/nishina-momo"]').first().click();
+    await expect(row).toBeVisible();
+    await expect(page.locator('#toc-drawer .toc-item').first()).toBeAttached();   // 這一頁的程式都跑過了
+    seen.push(await page.evaluate(() => (window as unknown as { __resize: number }).__resize));
+    if (i < 2) { await page.evaluate(() => history.back()); await expect(row).toHaveCount(0); }
+  }
+  expect(new Set(seen).size, `每一趟以後掛著的 resize: ${seen}`).toBe(1);
+
+  // 只留放得下的幾張: 變窄才超出
+  await row.evaluate((el) => { const end = el.getBoundingClientRect().right; for (const c of [...el.children]) if (c.getBoundingClientRect().right > end) c.remove(); });
+  const right = page.locator('article .shelf .shelf-arrow-right');
+  for (const [width, visible] of [[900, 'true'], [1440, 'false'], [900, 'true']] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(right).toHaveAttribute('data-visible', visible);
+  }
+});
+
 test('#5 足跡頁: 公演、出演都關掉不丟錯, 數字跟著變', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
