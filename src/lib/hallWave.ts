@@ -22,6 +22,8 @@ export interface Look { q: Pose; body: readonly [number, number]; head: readonly
 
 /** 不知道這一段多快的時候 (每天早上新加的短片): 一分鐘 98 拍, 站上的歌的中間值 */
 export const TEMPO = 98;
+/** 一節: 離下垂幾度、往前轉幾度、在畫面上再往外倒幾度 (舉到幾成就倒幾成) */
+type Limb = readonly [number, number, number?];
 const RAD = Math.PI / 180, mix = (a: number, b: number, k: number) => a + (b - a) * k, ease = (u: number) => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
 /** 來回一次的位置 −1…1, 整數的時候在 1。兩頭停一下, 中間快 */
 const turn = (p: number) => { const c = Math.cos(p * 2 * Math.PI); return .65 * c + .35 * Math.sin(Math.PI / 2 * c); };
@@ -39,9 +41,9 @@ function step(p: Part, to: number, rate: number, dt: number) {
   const y = p[0] - to, k = (p[1] + rate * y) * dt, e = Math.exp(-rate * dt); p[0] = to + (y + k) * e; p[1] = (p[1] - rate * k) * e;
 }
 export const newArm = (since: number, up = 0): Arm => ({ lift: [up, 0], arm: [up, 0], fore: [up, 0], hand: [up, 0], wave: [0, 0], since });
-/** 過了 dt 秒。up 手要不要舉著; beat 音樂在走, 要不要揮。舉到頂大約 .4 秒, 放下大約 .7 秒: 先鬆掉手掌和臂彎, 肩最後 */
+/** 過了 dt 秒。up 手要不要舉著; beat 音樂在走, 要不要揮。舉到頂大約 .4 秒。放下慢得多: 臂彎先掉, 手還留在頭旁邊, 大約 .4 秒收到肩, 再順著身體下去, 1.2 秒完全垂好 */
 export function move(a: Arm, dt: number, up: boolean, beat: boolean) {
-  const [l, u, f, h] = up ? [13, 10.5, 9.5, 8] : [7, 8, 9, 11];
+  const [l, u, f, h] = up ? [13, 10.5, 9.5, 8] : [3.5, 4, 3, 5].map(v => v * (1.9 - .9 * a.arm[0]));
   step(a.lift, +up, l, dt); step(a.arm, +up, u, dt); step(a.fore, +up, f, dt); step(a.hand, +up, h, dt); step(a.wave, +(up && beat && a.arm[0] > .6), up && beat ? 6 : 8, dt);
 }
 /** 放到底了, 可以換回站著的圖 */
@@ -65,20 +67,21 @@ export function lookOf(a: Arm, who: number, seat: number, beat: number, tempo: n
   // 先走 .05 秒: 畫面一秒 20 格、手掌又比手臂晚一點, 不先走看起來會拖拍。每個人慢一點點、快一點點, 而且會飄: 不是節拍器
   const p = beat + .05 / sec - own * .06 + (noise(beat / 5 + seat * 1.7, .5, 101) - .5) * .07, size = (at: number) => .86 + .24 * noise(Math.floor(at + .5) * 1.3 + seat * 2.1, 1.5, 103);
   const m = a.wave[0] * (1 - .22 * ease((held - 5) / 7)) * (1 + own * .16), tall = Math.max(0, K.h - 79) * .85;      // 高的人臂彎多彎一點, 手才不會伸到螢幕那邊
-  let up: readonly [number, number], fore: readonly [number, number], tilt: number, bx = 0, by = 0, hy = 0;
+  let up: Limb, fore: Limb, tilt: number, bx = 0, by = 0, hx = 0, hy = 0;
   if (kind === 'nod' || kind === 'pump') {
     const at = kind === 'pump' ? p - .14 : p, big = size(at) * (Math.floor(at + .5) % 2 ? .8 : 1) * Math.min(1, sec / .4) * m, x = (d: number) => (1 + turn(at - d)) / 2 * big;
     if (kind === 'nod') { up = [131 - tall - 15 * x(0), 63]; fore = [174 - 40 * x(.05), 92]; tilt = 9 - 14 * (x(.05) - x(.17)); }
-    else { up = [mix(120, 139 - tall, m) - 38 * x(0), 60]; fore = lean(176 - 20 * x(.05), 95, 7); tilt = 9; }
+    else { up = [mix(120, 139 - tall, m) - 38 * x(0), 60]; fore = [176 - 20 * x(.05), 95, 7]; tilt = 9; }
     by = x(.02) > .62 ? 1 : 0; hy = x(.1) > .55 ? 1 : 0;
   } else if (kind === 'sway') {
     const big = size(p) * Math.min(1, sec / .46) * m, x = (d: number) => turn((p - d) / 2) * big;
-    up = lean(131 - tall, 66, 14 * x(0) - 2); fore = lean(173, 92, 20 * x(.05) - 2); tilt = 5 + 27 * x(.16); bx = Math.abs(x(.1)) > .5 ? Math.sign(x(.1)) : 0;
+    up = [131 - tall, 66, 14 * x(0) - 2]; fore = [173, 92, 20 * x(.05) - 2]; tilt = 5 + 27 * x(.16); bx = Math.abs(x(.1)) > .5 ? Math.sign(x(.1)) : 0;
   } else {
     const rate = sec > .74 ? 2 : 1, q = p * rate, big = size(q) * m, x = (d: number) => turn(q - d) * big;
-    up = [106 - tall * .5 + 2 * x(0), 66]; fore = lean(172, 96, 5 * x(0) + 1); tilt = 4 + 30 * x(.1); bx = 0;
+    const near = (d: number) => turn((p - d) / 2) * m > .3 ? 1 : 0;      // 身體兩拍往手那邊靠過去再回來, 頭晚一點
+    up = [115 - tall * .6 + 3 * x(-.05), 54]; fore = [172, 96, 7 * x(0) + 1]; tilt = 4 + 30 * x(.1); bx = near(.1); hx = near(.35) - bx;
   }
-  const [ra, raz, rb, rbz] = RESTS[who], u = a.arm[0], f = a.fore[0], out = 14 * u * (1 - u), e = K.s;
-  const q: Pose = [Math.round(a.lift[0] * 16) / 16, mix(ra, up[0], u), mix(raz, up[1], u) - out, mix(rb, fore[0], f), mix(rbz, fore[1], f), mix(0, tilt, a.hand[0])];
-  return { q, body: [bx * e, by], head: [u > .55 ? -e : 0, hy] };      // 手舉起來, 頭往另一邊讓一格; 點頭比身體晚一點
+  const [ra, raz, rb, rbz] = RESTS[who], u = a.arm[0], f = a.fore[0], late = Math.max(0, f - u), out = 14 * u * (1 - u), e = K.s;
+  const q: Pose = [Math.round(a.lift[0] * 16) / 16, ...lean(mix(ra, up[0], u), mix(raz, up[1], u) - out + 90 * late, (up[2] ?? 0) * u), ...lean(mix(rb, fore[0], f), mix(rbz, fore[1], f), (fore[2] ?? 0) * f - 60 * late * f), mix(0, tilt, a.hand[0])];
+  return { q, body: [bx * e, by], head: [(u > .55 ? -e : 0) + hx * e, hy] };      // 手舉起來, 頭往另一邊讓一格; 點頭比身體晚一點
 }
