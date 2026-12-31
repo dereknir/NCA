@@ -111,7 +111,13 @@ test('底下還有的頁 (公演史、留席…): 選單不列, 各自在一頁�
 
 test('按住 Ctrl 或 ⌘ 點: 在新的分頁打開, 這一頁和選單都不動', async ({ page, context }) => {
   const tab = async (q: string) => (await Promise.all([context.waitForEvent('page'), page.locator(q).click({ modifiers: ['ControlOrMeta'] })]))[0];
+  // 這一頁先不要預抓: 滑鼠停久一點, 抓好的頁在新分頁一瞬間就打開, 測試工具有時候收不到「開了新分頁」的通知 (分頁其實開了)
+  await page.route('**/extras/', async (r) => {
+    const res = await r.fetch();
+    await r.fulfill({ response: res, body: (await res.text()).replace(/<script type="speculationrules">.*?<\/script>/s, '') });
+  });
   await page.goto('/extras/');
+  await expect(page.locator('script[type=speculationrules]')).toHaveCount(0);
   const all = await tab('.sh-corner-uni');
   await expect(all).toHaveURL(/\/$/);   // /galaxy/ 轉到首頁, 打開選單
   await expect(menu(all)).toHaveClass(/\bon\b/);
