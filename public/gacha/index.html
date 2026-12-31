@@ -311,20 +311,21 @@ addEventListener('hashchange', takeArrived);
   const set = (name, v) => page.style.setProperty(name, v);
   const CORNER = 56;   // 兩個角落的高度
 
-  // 木星 (圓, 直徑 196 格) 碰到左上或右上的角落: 要往下移幾格才會整顆在提示列底下。那幾個字後面墊著底, 只移到角落底下的話頂端會被切平
+  // 木星 (圓, 直徑 196 格) 碰到左上或右上的角落, 或頂端剛好在提示列附近: 要往下移幾格才會整顆在提示列底下。那幾個字後面墊著底, 頂端落在那裡會被切平
   function jupiterDrop(cell, gx, gy) {
-    const r = 98 * cell, x = gx + 145 * cell + r, y = gy - 40 * cell + r;
-    const hit = [...document.querySelectorAll('.sh-corner > a')].some(a => {
+    const r = 98 * cell, x = gx + 145 * cell + r, y = gy - 40 * cell + r, up = y - r, end = line.offsetTop + line.offsetHeight;
+    const hit = up > line.offsetTop - 40 && up < end || [...document.querySelectorAll('.sh-corner > a')].some(a => {
       const near = Math.max(a.offsetLeft, Math.min(x, a.offsetLeft + a.offsetWidth));
       return Math.hypot(near - x, Math.min(y, CORNER) - y) < r;
     });
-    return hit ? Math.max(0, Math.ceil((line.offsetTop + line.offsetHeight - (y - r)) / cell)) : 0;
+    return hit ? Math.max(0, Math.ceil((end - up) / cell)) : 0;
   }
 
-  // 天上的星星: 一顆一格, 亂數固定, 每次打開都在同樣的位置; 兩個角落後面不放
+  // 天上的星星: 一顆一格, 亂數固定, 每次打開都在同樣的位置; 兩個角落後面、提示列墊的底那裡不放 (會剩半顆)
   let drawn = '';
   function stars(cell, bottom) {
-    const w = Math.ceil(innerWidth / cell), h = Math.ceil(bottom / cell), key = `${w}x${h}`;
+    const p = line.querySelector('.sh-prompt').getBoundingClientRect(), [left, up, right, down] = [p.left - 12, p.top + scrollY, p.right + 12, p.bottom + scrollY];
+    const w = Math.ceil(innerWidth / cell), h = Math.ceil(bottom / cell), key = [w, h, left, up, right, down].join();
     if (key === drawn || h < 4) return;
     drawn = key;
     const c = scene.querySelector('canvas');
@@ -336,6 +337,7 @@ addEventListener('hashchange', takeArrived);
     for (let i = 0; i < w * h / 330; i++) {
       const a = rnd(), x = rnd() * w | 0, y = rnd() * h | 0;
       if (y * cell < CORNER && (x * cell < 176 || x * cell > innerWidth - 176)) continue;
+      if ((x + 1) * cell > left && x * cell < right && (y + 1) * cell > up && y * cell < down) continue;
       g.fillStyle = a > .9 ? 'rgba(232,201,74,.6)' : `rgba(205,214,238,${.2 + a * .6})`;
       g.fillRect(x, y, 1, 1);
     }

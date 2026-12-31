@@ -285,7 +285,7 @@ test('扭蛋: 木星不碰到兩個角落, 兩張只抓一張; 船的腳踩在�
 });
 
 test('扭蛋: 往下移過的木星整顆在提示列底下, 頂端不會被墊的底切平; 大紅斑不沉到地平線下', async ({ page, isMobile }) => {
-  for (const [width, height] of isMobile ? [[390, 844], [360, 740], [320, 640]] : [[1512, 861], [1440, 789], [1280, 720], [1024, 768], [820, 1180]]) {
+  for (const [width, height] of isMobile ? [[390, 844], [360, 740], [320, 640]] : [[1512, 861], [1440, 789], [1280, 720], [1024, 768], [820, 1180], [2560, 1240], [2560, 1305], [1280, 1271]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/gacha/');
     await expect(page.locator('html')).toHaveClass(/gd-low/);
@@ -296,6 +296,22 @@ test('扭蛋: 往下移過的木星整顆在提示列底下, 頂端不會被墊�
     expect(at.gap, `${width} 木星的頂端離提示列`).toBeGreaterThanOrEqual(-.5);
     expect(at.gap, `${width} 不多移`).toBeLessThan(at.cell);
     expect(at.spot, `${width} 大紅斑的下緣`).toBeLessThan(at.land);
+  }
+});
+
+test('扭蛋: 提示列墊的底那裡沒有星星, 不會露出半顆', async ({ page, isMobile }) => {
+  for (const [width, height] of isMobile ? [[390, 844], [320, 640]] : [[1440, 789], [1366, 668], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/gacha/');
+    await page.evaluate(() => document.fonts.ready);
+    const { total, under } = await page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>('.gd-scene canvas')!, at = c.getBoundingClientRect(), cell = at.width / c.width, p = document.querySelector('.sh-hero--line .sh-prompt')!.getBoundingClientRect();
+      const dots = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, stars: number[][] = [];
+      for (let i = 0; i < c.width * c.height; i++) if (dots[i * 4 + 3]) stars.push([at.left + i % c.width * cell, at.top + Math.floor(i / c.width) * cell]);
+      return { total: stars.length, under: stars.filter(([x, y]) => x + cell > p.left - 12 && x < p.right + 12 && y + cell > p.top && y < p.bottom) };
+    });
+    expect(total, `${width}`).toBeGreaterThan(20);
+    expect(under, `${width}`).toEqual([]);
   }
 });
 
