@@ -17,10 +17,11 @@ export function rowsOf(n: number, per = MOST, phone = false): number[] {
   return Array.from({ length: r }, (_, i) => b + (i < e ? 1 : 0));
 }
 
-/** 每一排的腳底離觀眾席的上緣 (舞台前緣) 多遠 */
-export const feetOf = (rows: number[], phone = false) => rows.map((_, r) => (phone ? 100 : 104) + r * ROW);
+export const RAISED = 104;                 // 舉到頂的手離腳底多高
+/** 每一排的腳底離觀眾席的上緣 (舞台前緣) 多遠: 第一排的人手舉到頂, 指尖剛好碰到上緣 */
+export const feetOf = (rows: number[]) => rows.map((_, r) => RAISED + r * ROW);
 /** 觀眾席多高: 最後一排的腳底下面再留 6 */
-export const heightOf = (rows: number[], phone = false) => feetOf(rows, phone).at(-1)! + 6;
+export const heightOf = (rows: number[]) => feetOf(rows).at(-1)! + 6;
 
 /** 每一排最左邊那個座位在哪: 整塊置中, 隔壁排差半個座位。自然錯不開的 (人數一樣) 兩邊各讓一點, 挑讓得最少的 */
 export function leftsOf(rows: number[], width: number): number[] {
@@ -36,7 +37,7 @@ export function leftsOf(rows: number[], width: number): number[] {
 
 /** 一打開就先留好觀眾席的高度 (座位是程式跑起來以後才排的, 不先留的話下面整塊會往下跳): 每種寬度多高, 寫成 CSS */
 export function reserveCss(n: number, selector: string): string {
-  const rule = (h: number) => `${selector}{--seats:${h}px}`, tall = (w: number) => { const phone = w <= 760; return heightOf(rowsOf(n, perRow(w, phone), phone), phone); };
+  const rule = (h: number) => `${selector}{--seats:${h}px}`, tall = (w: number) => { const phone = w <= 760; return heightOf(rowsOf(n, perRow(w, phone), phone)); };
   let last = tall(9999), css = rule(last);
   for (let w = 1023; w > 240; w--) { const h = tall(w); if (h !== last) css += `@media(max-width:${w}px){${rule(last = h)}}`; }
   return css;
