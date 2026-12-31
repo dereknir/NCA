@@ -282,7 +282,7 @@
         comet.style.top = `${slim ? Math.min(112, 136 - comet.offsetHeight) : 148 - comet.offsetHeight}px`;
         box(pic, { left: `${-8 - r - hx}px`, top: `${8 - hy}px` });
       } else {
-        const x = Math.round(W * .46 - 6.5 * C);
+        const x = Math.round(W * (C === 2 ? .5 : .46) - 6.5 * C);   // 手機橫放的放中間: 左邊亮星那行才放得下名稱
         box(comet, { left: `${x}px`, maxWidth: `${W - x - 8}px`, top: px(Math.max(V * .15 + 6.5 * C, 12 + r + hy)) });
         box(pic, { left: `${2.5 * C - hx}px`, top: `${-8 - r - hy}px` });
       }

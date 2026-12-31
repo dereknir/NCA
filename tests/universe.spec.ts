@@ -378,6 +378,7 @@ test('橫的排法: 亮星和它的字不頂到左上角的窗、不碰彗星和
       });
       await expect.poll(near, { message: `${w}×${h} ${n}` }).toEqual([]);
       await expect.poll(() => page.locator('.uv-star > span').evaluate(e => (e as HTMLElement).offsetHeight / 16), { message: `${w}×${h} ${n} 幾行` }).toBeLessThanOrEqual(2);
+      if (n.length < 30) expect(await page.locator('.uv-star > span').evaluate(e => e.scrollHeight - e.clientHeight), `${w}×${h} ${n}: 整個看得到, 沒有切掉`).toBeLessThanOrEqual(1);
     }
   }
 });
