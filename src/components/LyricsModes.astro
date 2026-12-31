@@ -4,7 +4,7 @@
  * - 左右對照: 日文一欄、中文一欄, 同一句對齊 (窄螢幕放不下, 照舊上下排, 這顆也藏起來)
  * - 拼音: 羅馬拼音開 / 關
  * - 只看歌詞: 歌曲介紹、shorts、翻譯筆記、創作背景都收起來, 只剩歌詞 (再按一次回來)
- * - 紙本: 文章那一塊變成一張紙攤在星空上 (米色紙、深色字、黃色螢光筆); 頁首、標題區、目錄、LIVE 播放還是宇宙
+ * - 紙本: 文章那一塊變成一張紙攤在星空上 (米色紙、深色字、黃色螢光筆); 角落、標題區、目錄、LIVE 播放還是宇宙
  * 左右對照、拼音、紙本記在瀏覽器裡 (lyr-layout / lyr-romaji / lyr-paper), 下一首歌照樣; 只看歌詞不記, 換頁就回原樣。
  * 鍵盤: B 左右對照、R 拼音、H 只看歌詞、Z 紙本 (紙 zhǐ; P 是運作方式) — 按 ? 的說明裡會多一組「這首歌」
  * 翻譯頁換頁不重新載入 (ClientRouter), 所以掛 astro:page-load, 每次都重找一次歌詞標題。
@@ -100,7 +100,7 @@
      shorts 架是頁面上另一段 script 搬進文章的, 比 mount() 晚, 標不到 data-lyr-other, 直接點名 */
   .lyr-focus [data-lyr-other], .lyr-focus article > .aspect-video, .lyr-focus article .shelf { display: none !important; }
 
-  /* ===== 紙本: 文章那一塊像攤開一張紙放在星空上; 頁首、標題區、目錄還是宇宙 ===== */
+  /* ===== 紙本: 文章那一塊像攤開一張紙放在星空上; 角落、標題區、目錄還是宇宙 ===== */
   :root[data-paper="on"] main article {
     --pp: #f3ead6; --pp2: #fbf6ea; --ink: #2b2620; --ink2: #5a4e40; --ink3: #8a7a66; --rule: #ddd0b4; --shu: #c0442a;
     position: relative; color: var(--ink); padding: 44px 52px 36px;
