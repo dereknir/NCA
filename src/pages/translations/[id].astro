@@ -113,6 +113,7 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
   jaTitle
 >
   {docFontCss && <style is:inline set:html={docFontCss} />}
+  {isTranslated && <TocDrawer slot="hero" />}   {/* 不放在 <main> 裡: 進場動畫有 transform, 裡面 fixed 的東西會跟著內文走 */}
   <PageHero slot="hero" variant="song" width="read" planet="earth" title={title} titleLang="ja"
     path={`~/earth/translations/${translation.id.replace(/^nishina-/, '')}`} cmd="cat lyrics.txt"
     cover={coverImage} coverAlt={`${title} 封面`} coverTransition={`cover-${translation.id}`}
@@ -133,7 +134,6 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
       {translatedOn && <><dt>翻好</dt><dd><time datetime={translatedAt}>{translatedOn}</time>{lyricLines > 0 && ` · 歌詞 ${lyricLines} 句`}</dd></>}
     </dl>
   </PageHero>
-  {isTranslated && <TocDrawer />}
   {songShorts.length > 0 && (
     <LiveStage
       shorts={songShorts as any}

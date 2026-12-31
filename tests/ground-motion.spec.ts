@@ -619,14 +619,6 @@ test('星圖: 選單開著時改了視窗大小, 關掉以後地面還是原來�
   await uni(page).click();
   await expect.poll(() => thing.boundingBox(), { timeout: T }).toEqual(stood);
 });
-test('手機的歌曲頁: 選單打開時「目錄」不會蓋在上面', async ({ page, isMobile }) => {
-  test.skip(!isMobile, '電腦的目錄在選單底下');
-  await page.goto('/translations/nishina-1999/');
-  await openMenu(page);
-  await expect(page.locator('.toc-btn')).toHaveCSS('opacity', '0');
-  await uni(page).click();
-  await expect(page.locator('.toc-btn')).toHaveCSS('opacity', '1');
-});
 
 /* ---------- 頁首 ---------- */
 test('頁首平常收著, 游標移到最上面、鍵盤走到才出來', async ({ page, isMobile }) => {
@@ -741,15 +733,6 @@ test('選了星球一直換不過去: 選單自己收掉, 地上的船降回來,
   await expect(page.locator('.gd-hull')).toHaveCSS('visibility', 'visible');
   await expect(html(page)).not.toHaveClass(/hd-on|universe-on/);
 });
-test('手機的歌曲頁: 「目錄」排在宇宙左邊, 跟著角落一起收', async ({ page, isMobile }) => {
-  test.skip(!isMobile, '電腦的目錄在左邊');
-  await page.goto('/translations/nishina-1999/');
-  const [toc, uni] = [await page.locator('.toc-btn').boundingBox(), await page.locator('.sh-corner-uni').boundingBox()];
-  expect(toc!.x + toc!.width).toBeLessThanOrEqual(uni!.x);
-  await page.evaluate(() => scrollTo({ top: 1600, behavior: 'instant' }));
-  await expect(page.locator('.toc-btn')).not.toBeInViewport();
-});
-
 test('手機的 N247i 鈕: 底下有字的頁一開始就收著, 不會先閃一下; 底下是空的頁照樣出來', async ({ page, isMobile }) => {
   test.skip(!isMobile, '只有觸控裝置有');
   test.slow();

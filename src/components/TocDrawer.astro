@@ -2,13 +2,13 @@
 /**
  * TocDrawer — YouTube 觀看頁式的目錄抽屜
  *
- * - 左上角的「目錄」鈕 (窄螢幕在右上角, 排在宇宙左邊)
+ * - 「目錄」鈕: 1280 以上在左邊, 比較窄的排在右上角的宇宙左邊
  * - 抽屜是瀏覽器內建的 <dialog>: 按鈕打開是 modal (背後的頁面整個 inert、Esc / 點旁邊關掉、焦點回到原處都是瀏覽器做的);
  *   桌機上次開著的話, 進頁面時用非 modal 的側欄還原 (不鎖捲動、不搶焦點)
  * - 目錄項目是真的連結 (#章節), 目前讀到的那節標 aria-current, 跳過去焦點也跟著到那一節
  * - 翻譯頁換頁不重新載入 (ClientRouter): 每次 astro:page-load 都重新掃一次文章、重新接上按鈕
  *
- * 使用方式: 直接放在頁面, 元件會自己掃 article 內的 H2/H3 + .shelf 建目錄。
+ * 使用方式: <TocDrawer slot="hero" />, 元件會自己掃 article 內的 H2/H3 + .shelf 建目錄。
  */
 ---
 
@@ -45,7 +45,7 @@
   .h-toast.on { opacity: 1; translate: -50% 0; }
   @media (prefers-reduced-motion: reduce) { .h-toast { transition: none; } }
 
-  /* ── 目錄鈕 (左上角): 跟左下角的指令列提示同一種方框 ── */
+  /* ── 目錄鈕: 跟左下角的指令列提示同一種方框 ── */
   .toc-btn {
     position: fixed;
     top: 80px;
@@ -69,6 +69,9 @@
   .toc-btn-icon { flex-shrink: 0; }
   /* 抽屜開著的時候藏起來 (避免跟抽屜疊在一起) */
   html:has(.toc-drawer[open]) .toc-btn { opacity: 0; pointer-events: none; }
+  /* 不在 <main> 裡: 開宇宙選單、回房間的時候跟內文一起淡出 (內文的在 site-shell.css) */
+  html.universe-on .toc-drawer { opacity: 0; transition: opacity .18s; }
+  html.gd-leave :is(.toc-btn, .toc-drawer) { opacity: 0; transition: opacity .14s steps(3); pointer-events: none; }
 
   /* ── 抽屜 (<dialog>): 底色、框、標題列跟站上其他對話框一樣 ── */
   .toc-drawer {
@@ -125,22 +128,20 @@
   .toc-item-num { display: inline-block; color: var(--sh-ink3); margin-right: 6px; }
   .toc-item[aria-current="true"] .toc-item-num { color: rgb(var(--sh-accent)); }
 
-  /* 窄螢幕: 目錄鈕排在右上角的宇宙左邊, 跟兩個角落一起收放 (浮在左上角會在捲動時蓋到標題、歌詞) */
-  @media (max-width: 860px) {
+  /* 左邊放不下: 目錄鈕排在右上角的宇宙左邊, 跟兩個角落一起收放 (浮在左邊會蓋到封面、標題、歌詞) */
+  @media (max-width: 1279px) {
     .toc-btn {
-      top: 12px; left: auto; right: 84px; z-index: 51;
+      top: 12px; left: auto; right: 134px; z-index: 51;
       gap: 6px; height: auto; padding: 6px 10px;
       background: none; backdrop-filter: none; filter: none; color: var(--sh-ink);
       transition: transform .24s cubic-bezier(.2, .7, .3, 1);
     }
     html.hd-away:not(.hd-on) .toc-btn { transform: translateY(-56px); }
   }
+  @media (max-width: 860px) { .toc-btn { right: 84px; } }   /* 太陽系這時候比較小 */
   @media (max-width: 359px) { .toc-btn { right: 72px; } }
-  /* 宇宙選單載不到的時候, 右邊多一顆「選單」: 讓開 */
-  @media (max-width: 860px) { html.universe-off .toc-btn { right: 140px; } }
-  @media (max-width: 359px) { html.universe-off .toc-btn { right: 128px; } }
-  @media (max-width: 860px) and (prefers-reduced-motion: reduce) { .toc-btn { transition: none; } }
-  @media (scripting: none) { .toc-btn { display: none; } }   /* 沒有 JavaScript 就打不開, 那個位置是頁首的「選單」 */
+  @media (prefers-reduced-motion: reduce) { .toc-btn, html.universe-on .toc-drawer { transition: none; } }
+  @media (scripting: none) { .toc-btn { display: none; } }   /* 沒有 JavaScript 就打不開 */
 </style>
 
 <script is:inline>
@@ -288,10 +289,7 @@
         var art = document.querySelector('article');
         var room = art ? art.getBoundingClientRect().left : 0;
         if (localStorage.getItem('nca-toc-open') === '1' && room >= 300 + 16) {   // 300 = .toc-drawer 的 width (關著時量不到)
-          // 側欄在 <main class="fade-in"> 裡面: 進場動畫有 transform, 那半秒 fixed 會相對 main 定位, 側欄會從內文位置跳到左邊。等動畫跑完再開
-          var main = drawer.closest('main');
-          var anims = main && main.getAnimations ? main.getAnimations() : [];
-          Promise.all(anims.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (!drawer.open) open(false); });
+          open(false);
         }
       } catch (e) {}
     }
