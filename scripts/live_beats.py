@@ -15,6 +15,7 @@ live_beats.py — 每一支現場影片一分鐘幾拍、第一拍在第幾秒 �
   songs[歌].at      {影片: [一分鐘幾拍, 第一拍在第幾秒]}   只有量得準的。長片的第一拍從這首歌開始的地方算
 一首歌有好幾支卻只有一支量得準, 不知道對不對, 就不寫, 網站用自己的預設速度。
 只讀 nca-audio-cache 裡有的音檔 (長片在 long/, 只量這首歌的那一段), 不下載; 量過的放在 nca-audio-cache/beats/, 重跑不用再量。
+這台電腦沒有音檔的影片沿用原本量好的, 那首歌的速度也照原本的; 不再播的影片和歌才拿掉。
 只寫 data/live_beats.json, 不碰標註。
 
 環境: pip install beat_this librosa soundfile torch (跟其他腳本分開裝), 要有 ffmpeg
@@ -39,6 +40,7 @@ OUT = ROOT / 'data' / 'live_beats.json'
 SR, HOP = 22050, 256
 NEAR = .07                                                  # 一拍離尺多遠還算在尺上 (秒)
 FAR = .15                                                   # 跟整首的中間值差多少以內: 有的場次編得比較慢、比較快
+HALF = {'4tve1XretCE'}                                      # 量到的差半拍: 前後兩半打下去的聲音一樣重, 跟唱同一段的其他場比開口的位置才知道
 DOC = ('現場影片的拍子, scripts/live_beats.py 量的 (做法和取捨寫在那支腳本開頭), 不要手改。'
        'songs[歌].tempo 整首一分鐘幾拍; at[影片] = [一分鐘幾拍, 第一拍在第幾秒], 只有量得準的。')
 _model = None
@@ -170,20 +172,21 @@ def main():
     jobs = list({name(s, v, part): (s, v, part) for s, vs in songs.items() for v, part in vs.items()}.values())
     with ProcessPoolExecutor(a.jobs) as ex:
         list(ex.map(partial(measure, cache=a.cache), jobs, chunksize=4))
-    out = json.loads(OUT.read_text(encoding='utf-8'))['songs'] if OUT.exists() and a.songs else {}
+    old = json.loads(OUT.read_text(encoding='utf-8'))['songs'] if OUT.exists() else {}
+    out = {sid: x for sid, x in old.items() if a.songs and sid not in songs}
     why = Counter()
     for sid, vs in songs.items():
         got = {v: np.load(f) for v, part in vs.items() if (f := a.cache / f'{name(sid, v, part)}.npz').exists()}
         good = [g[0] for g in map(judge, got.values()) if not g[2]]
-        out.pop(sid, None)
-        if good:
-            mid = float(np.median([octave(b, np.median(good)) for b in good]))
+        kept = {v: b for v, b in old.get(sid, {}).get('at', {}).items() if v in vs and v not in got}
+        if good or kept:
+            mid = old[sid]['tempo'] if kept else float(np.median([octave(b, np.median(good)) for b in good]))
             fin = {v: judge(q, mid) for v, q in got.items()}
-            at = {v: [round(b, 3), round((vs[v] or [0])[0] + f % (60 / b), 3)] for v, (b, f, no) in fin.items() if not no}
+            at = kept | {v: [round(b, 3), round((vs[v] or [0])[0] + (f + 30 / b * (v in HALF)) % (60 / b), 3)] for v, (b, f, no) in fin.items() if not no}
             why.update(no for *_, no in fin.values() if no)
-            if len(at) >= min(2, len(got)):
+            if len(at) >= min(2, len(got) + len(kept)):
                 out[sid] = {'tempo': round(mid, 1), 'at': dict(sorted(at.items()))}
-        print(f"{sid:36s} {out.get(sid, {}).get('tempo', '—'):>6} 量得準 {len(out.get(sid, {}).get('at', {}))}/{len(vs)}, 沒有音檔 {len(vs) - len(got)}")
+        print(f"{sid:36s} {out.get(sid, {}).get('tempo', '—'):>6} 量得準 {len(out.get(sid, {}).get('at', {}))}/{len(vs)}, 沒有音檔 {len(vs) - len(got)} (沿用 {len(kept)})")
     lines = ',\n'.join(f'    {json.dumps(k)}: {json.dumps(x, separators=(",", ":"))}' for k, x in sorted(out.items()))
     OUT.write_text(f'{{\n  "_doc": {json.dumps(DOC, ensure_ascii=False)},\n  "songs": {{\n{lines}\n  }}\n}}\n', encoding='utf-8', newline='\n')
     print(f"✓ data/live_beats.json: {len(out)} 首, {sum(len(x['at']) for x in out.values())} 支影片; 不用的: " + ', '.join(f'{w} {n}' for w, n in why.most_common()))
