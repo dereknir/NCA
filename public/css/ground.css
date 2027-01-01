@@ -17,8 +17,9 @@ html.gd body { background: #0a0b14; }   /* 跟地面圖最下面那幾列同一�
 /* 圖有兩份: 一格切成 2×2 個點的, 和 2.5×2.5 的 (-25)。螢幕放大 125% 的倍數時一格是 5 個螢幕點, 切成 2 分不平均, 用 -25 的 */
 :is(.gd-air, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-blow, .gd-thing, .gd-fit, .gd-open, .gd-strip) { background-image: var(--img); }
 @media (1.24dppx < resolution < 1.26dppx) or (2.49dppx < resolution < 2.51dppx) or (3.74dppx < resolution < 3.76dppx) {
-  :is(.gd-air, .gd-sky, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-blow, .gd-thing, .gd-fit, .gd-open, .gd-strip, .gd-mast, .gd-mast i) { --img: var(--img-25) !important; --img-n: var(--img-n-25) !important; --near: var(--near-25) !important; }
+  html:not(.gd-20) :is(.gd-air, .gd-sky, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-blow, .gd-thing, .gd-fit, .gd-open, .gd-strip, .gd-mast, .gd-mast i) { --img: var(--img-25) !important; --img-n: var(--img-n-25) !important; --near: var(--near-25) !important; }
 }
+html.gd-25 :is(.gd-air, .gd-sky, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-blow, .gd-thing, .gd-fit, .gd-open, .gd-strip, .gd-mast, .gd-mast i) { --img: var(--img-25) !important; --img-n: var(--img-n-25) !important; --near: var(--near-25) !important; }   /* 扭蛋機那一頁自己挑 (gd-20、gd-25): 一格多大看視窗, 不一定是 4px */
 
 /* ---------- 標題區的風景 ----------
    標題區的高度寫死 (--gd-wide / --gd-tablet / --gd-phone 格): 圖晚到也不會推到內容。

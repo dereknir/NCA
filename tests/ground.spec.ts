@@ -379,18 +379,22 @@ test('挑哪一份圖的條件, 樣式檔和程式寫的是同一句', async ({ 
 const machineOf = (page: Page) => page.evaluate(() => {
   const m = document.getElementById('machine') as HTMLCanvasElement, r = m.getBoundingClientRect(), css = getComputedStyle(document.documentElement), v = (n: string) => parseFloat(css.getPropertyValue(n)), k = devicePixelRatio;
   const off = (n: number) => Math.abs(n * k - Math.round(n * k));
-  return { size: [m.width, m.height], drawn: m.getContext('2d')!.getImageData(m.width >> 1, m.height >> 1, 1, 1).data[3], off: Math.max(off(r.left + scrollX), off(r.top + scrollY)),
+  return { size: [m.width, m.height], point: r.width * k / m.width, fit: document.body.offsetHeight <= innerHeight, land: getComputedStyle(document.querySelector('.gd-land')!).backgroundImage.includes('-25.webp'), drawn: m.getContext('2d')!.getImageData(m.width >> 1, m.height >> 1, 1, 1).data[3], off: Math.max(off(r.left + scrollX), off(r.top + scrollY)),
     cell: r.width / 160 - v('--gd-c'), foot: (r.left + scrollX + r.width / 2 - v('--gx')) / v('--gd-c'), floor: (r.top + scrollY + r.height * 143 / 148 - v('--gy')) / v('--gd-c') };
 });
 async function machineStands(page: Page, points: number, when: string) {
   await expect.poll(async () => { const m = await machineOf(page); return [m.size, m.drawn]; }, when).toEqual([[160 * points, 148 * points], 255]);
   const m = await machineOf(page);
   expect(m.off, `${when}: 對齊螢幕點`).toBeLessThan(.02);
+  expect(Math.abs(m.point - Math.round(m.point)), `${when}: 圖上一點是整數個螢幕點 (${m.point})`).toBeLessThan(.001);
+  expect(m.land, `${when}: 地面跟機台用同一套圖`).toBe(points === 2.5);
   expect(Math.abs(m.cell), `${when}: 一格跟地面一樣大`).toBeLessThan(.001);
   expect(Math.abs(m.foot - 275), `${when}: 左右站在同一個地方`).toBeLessThan(.3);
   expect(Math.abs(m.floor - 174), `${when}: 腳踩在地上`).toBeLessThan(.3);
 }
-for (const [scale, width, height, fine] of [[1, 1440, 900, false], [1.25, 2048, 1000, true], [2, 1470, 840, false], [2, 820, 1180, false], [3, 390, 844, false]] as const) {
+for (const [scale, width, height, fine] of [[1, 1440, 900, false], [1.25, 2048, 1000, true], [2, 1470, 840, false], [2, 820, 1180, false], [3, 390, 844, false],
+  // 矮的視窗放不下 4px 一格: 一格小一點, 一點還是整數個螢幕點
+  [1, 1280, 660, true], [1, 1280, 720, true], [1, 1366, 768, true], [1.25, 1536, 730, false], [1.25, 1280, 660, false], [1.5, 1280, 720, false], [1.75, 1097, 617, true], [2, 1280, 720, false]] as const) {
   test(`扭蛋機 ${width}×${height} 螢幕 ${scale} 倍: 用${fine ? '細的' : '平常的'}那一份, 站在地面上、對齊螢幕點`, async ({ browser, isMobile }) => {
     test.skip(isMobile, '自己開視窗, 跑一次就好');
     const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width, height }, serviceWorkers: 'block' }), page = await context.newPage(), got: string[] = [];
@@ -398,9 +402,21 @@ for (const [scale, width, height, fine] of [[1, 1440, 900, false], [1.25, 2048, 
     await page.goto('/gacha/', { waitUntil: 'networkidle' });
     await machineStands(page, fine ? 2.5 : 2, '打開');
     expect(got.sort()).toEqual(['capsule', 'capsule-open', 'knob', 'machine'].map(n => `${n}${fine ? '-25' : ''}.webp`).sort());
+    if (height >= 700 && width > 900) expect((await machineOf(page)).fit, '整頁一個畫面').toBe(true);
     await context.close();
   });
 }
+test('扭蛋機: 視窗拉矮再拉高, 機台和地面一起換大小、換圖', async ({ browser, isMobile }) => {
+  test.skip(isMobile, '自己開視窗, 跑一次就好');
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }), page = await context.newPage();
+  await page.goto('/gacha/', { waitUntil: 'networkidle' });
+  await machineStands(page, 2, '高的');
+  await page.setViewportSize({ width: 1440, height: 720 });
+  await machineStands(page, 2.5, '拉矮');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await machineStands(page, 2, '拉高');
+  await context.close();
+});
 test('扭蛋機: 視窗拖到另一種倍率的螢幕, 換成那一份圖; 拖回來再換回來', async ({ browser, isMobile }) => {
   test.skip(isMobile, '自己開視窗, 跑一次就好');
   const context = await browser.newContext({ deviceScaleFactor: 1.25, viewport: { width: 2048, height: 1000 }, serviceWorkers: 'block' }), page = await context.newPage(), cdp = await context.newCDPSession(page);
