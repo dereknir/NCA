@@ -31,7 +31,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   // ---------- 天空轉到哪裡 ----------
   // O 是天球 → 世界。躺著的時候頭不動, 動的都是天: 自己慢慢轉、被手推、把要看的轉到正中間, 都是轉 O
   const times = (w, k) => w.map(x => x * k), size = w => Math.hypot(...w), level = a => mul(M, rotation([0, 0, a]));
-  let O = M, last = M, sway = [0, 0, 0], coast = [0, 0, 0], omega = 0, clock = 0;   // 現在每秒怎麼轉、放掉以後剩下的、自己轉的
+  let O = M, last = M, sway = [0, 0, 0], coast = [0, 0, 0], omega = 0, clock = 0, then = 0;   // then 是 O 現在這個樣子的時間; 現在每秒怎麼轉、放掉以後剩下的、自己轉的
   const turnBy = w => { O = square(mul(rotation(w), O)); };
   /** 一開始是幾點: 第一句亮著的那顆星在頭頂附近 */
   const noon = (() => { const open = unit(SWEEP ? [.15, .22, 1] : turnFirst ? [.25, .33, 1] : [-.17, .13, 1]); let best = -2, a = 0; for (let k = 0; k < 360; k += 2) { const v = dot(apply(level(k * RAD), lines[start].dome), open); if (v > best) { best = v; a = k * RAD; } } O = level(a); stir(start, open); return a; })();
@@ -430,7 +430,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   let focus = start, scoped = -1, hopTo = -1, hopFrom = null, hopFar = 0, stay = 0, batch = 1, roam = false, hover = -1, litSong = -1, seek = 0, wanted = null;
   const down = () => lying.to === 1 && !rising, hopping = () => hop.to === 1;
   /** 天自己轉過去: 從現在的樣子、現在的速度開始。to(P) 是天在 P 的時候還要怎麼轉; how 是幾秒, 或是一個從 0 走到 1 的東西 */
-  function aim(to, how) { if (still) how = () => 1; const T = typeof how === 'number' ? how : 0; auto = { O, v: sway, t: clock, to, T, how, from: T ? 0 : how(), w: null }; coast = [0, 0, 0]; omega = 0; fling = null; }
+  function aim(to, how) { if (still) how = () => 1; const T = typeof how === 'number' ? how : 0; auto = { O, v: sway, t: then, to, T, how, from: T ? 0 : how(), w: null }; coast = [0, 0, 0]; omega = 0; fling = null; }
   /** 剩下不到半圈的那一邊; 剛好差不多半圈的時候, 不要一下子換邊 */
   function closer(w) { const l = size(w); if (auto.w && l > 2 && dot(w, auto.w) < 0) w = times(w, 1 - 2 * PI / l); return auto.w = w; }
   /** 本來在轉的, 順著慢下來, 不會突然停住 */
@@ -491,7 +491,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   function jump(i) {
     if (i === scoped || hopping() || lens.x < 1) return false;
     roam = false; hopTo = i; batch = 3 - batch; deepField(batch, i);
-    hopFar = between(at(now, scoped), at(now, i)); hopFrom = { O, v: sway, t: clock };
+    hopFar = between(at(now, scoped), at(now, i)); hopFrom = { O, v: sway, t: then };
     Object.assign(hop, { x: 0, v: 0, to: 1, T: clamp(1.5 + hopFar * 1.5, 1.7, 3.6) });
     auto = null;
     return true;
@@ -509,7 +509,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     cam.zoom *= Math.exp(Math.log(cam.zoomTo / cam.zoom) * (1 - Math.exp(-dt / cam.zoomTime)));
     direct(dt); glide(lens, dt); moveSky(dt);
     if (dt) sway = times(turnOf(mul(O, flip(last))), 1 / dt);   // 手推的也算
-    last = O;
+    last = O; then = clock;
     adapt = still ? lying.to : clamp(adapt + (lying.to ? (lying.x > .3 ? dt / (awake ? 1.5 : 7.5) : 0) : -dt / 2), 0, 1);
     seek += ((wanted ? 1 : 0) - seek) * (still ? 1 : 1 - Math.exp(-dt / .12)); if (!wanted && seek < .01) seek = 0;
     moveStars();
