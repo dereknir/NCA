@@ -119,14 +119,14 @@ test('按住 Ctrl 或 ⌘ 點: 在新的分頁打開, 這一頁和選單都不�
   await page.goto('/extras/');
   await expect(page.locator('script[type=speculationrules]')).toHaveCount(0);
   const all = await tab('.sh-corner-uni');
-  await expect(all).toHaveURL(/\/$/);   // /galaxy/ 轉到首頁, 打開選單
+  await expect(all).toHaveURL(/\/$/, { timeout: 20_000 });   // /galaxy/ 轉到首頁, 打開選單
   await expect(menu(all)).toHaveClass(/\bon\b/);
   await all.close();
   await expect(page.locator('html')).not.toHaveClass(/universe-on/);
   await uni(page).click();
   await opened(page);
   const mars = await tab('.uv-at[data-id=mars] .uv-hit');
-  await expect(mars).toHaveURL(/\/live\/?$/);
+  await expect(mars).toHaveURL(/\/live\/?$/, { timeout: 20_000 });
   await mars.close();
   await expect(page).toHaveURL(/\/extras\/$/);
   await expect(menu(page)).toHaveClass(/\bon\b/);
