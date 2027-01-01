@@ -24,17 +24,19 @@ const BAND = 52;
 const MILKY = `${HEAD}uniform sampler2D tex; out vec4 o;
 // 沿著銀道面繞一圈接得起來的雜訊: per 是一圈有幾格
 float ring(vec2 p, float per){ vec2 i = floor(p), u = p - i; u = u * u * (3. - 2. * u); float x0 = mod(i.x, per), x1 = mod(i.x + 1., per); return mix(mix(hash(vec2(x0, i.y)), hash(vec2(x1, i.y)), u.x), mix(hash(vec2(x0, i.y + 1.)), hash(vec2(x1, i.y + 1.)), u.x), u.y); }
-float cloudy(vec2 p, float per){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * ring(p, per); p = p * 2. + vec2(0., 17.3); per *= 2.; a *= .5; } return s / .97; }
-float ridge(vec2 p, float per){ float s = 0., a = .55; for (int i = 0; i < 4; i++){ float r = 1. - abs(2. * ring(p, per) - 1.); s += a * r * r; p = p * 2. + vec2(0., 9.1); per *= 2.; a *= .5; } return s; }
+float cloudy(vec2 p, float per){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * ring(p, per); p = p * 2. + vec2(5.37, 17.3); per *= 2.; a *= .5; } return s / .97; }
+float ridge(vec2 p, float per){ float s = 0., a = .55; for (int i = 0; i < 4; i++){ float r = 1. - abs(2. * ring(p, per) - 1.); s += a * r * r; p = p * 2. + vec2(3.71, 9.1); per *= 2.; a *= .5; } return s; }
 // 幾團紅的星雲: 銀經、銀緯 (度)、多大。位置是真的: 船底座、礁湖、老鷹、北美洲、薔薇、獵戶座
 const vec3 NEBULA[6] = vec3[6](vec3(-72.4, -.7, 1.5), vec3(6., -1.3, 1.), vec3(17., .8, .8), vec3(85., -1., 1.6), vec3(-153.7, -2., 1.2), vec3(-151., -19.4, 1.1));
 void main(){
-  vec2 deg = vec2(gl_FragCoord.x / size.x * 360. - 180., (gl_FragCoord.y / size.y * 2. - 1.) * ${BAND}.), p = vec2(deg.x + 180., deg.y) / 10.; vec4 t = textureLod(tex, vec2(deg.x / 360. + .5, .5 - deg.y / 180.), 0.);
-  float n = cloudy(p * vec2(1., 1.6) + vec2(0., 3.), 36.), m = cloudy(p * vec2(2., 3.) + vec2(0., 40.), 72.);
-  vec2 w = vec2(n, m) - .5, q = vec2(p.x, p.y + .5 * w.x);
+  vec2 deg = vec2(gl_FragCoord.x / size.x * 360. - 180., (gl_FragCoord.y / size.y * 2. - 1.) * ${BAND}.), p = vec2(deg.x + 180., deg.y) / 10.; float n = cloudy(p * vec2(1., 1.6) + vec2(0., 3.), 36.), m = cloudy(p * vec2(2., 3.) + vec2(0., 40.), 72.);
+  vec2 w = vec2(n, m) - .5, q = vec2(p.x, p.y + .5 * w.x), torn = deg + w * vec2(16., 11.) + (vec2(cloudy(p * vec2(4., 6.) + vec2(0., 210.), 144.), cloudy(p * vec2(4., 6.) + vec2(0., 250.), 144.)) - .5) * vec2(5., 4.);   // 整塊的亮暗也跟著撕開
+  vec4 t = textureLod(tex, vec2(torn.x / 360. + .5, .5 - torn.y / 180.), 0.);
   float veil = ridge(q * vec2(2., 7.) + w * vec2(1.6, 3.) + vec2(0., 80.), 72.), near = exp(-deg.y * deg.y / 110.);
-  float dust = ridge(q * vec2(1., 4.) + w * vec2(.7, 1.3) + vec2(0., 130.), 36.) * (.7 + .5 * near), lane = (.5 * smoothstep(.60, .645, dust) + .5 * smoothstep(.72, .76, dust)) * near;   // 暗帶: 兩層, 邊緣清楚
-  float v = t.r * (.5 + .8 * n * n + 1.5 * (m - .25) * veil) * (1. - .78 * lane), warm = clamp(t.g * 1.5 + .5 * lane + .9 * (n - .52), 0., 1.), red = 0.;
+  // 暗帶: 雲厚的地方遮住後面, 兩層, 邊緣清楚。用雲的深淺來切, 不用脊線, 不然亮的雲裡會繞出一圈一圈的線
+  float dust = cloudy(q * vec2(1., 3.) + w * vec2(.5, 1.1) + vec2(0., 130.), 36.) + .22 * (veil - .35) + .06 * near, lane = (.5 * smoothstep(.56, .60, dust) + .5 * smoothstep(.64, .68, dust)) * near;
+  float v = t.r * (.34 + .85 * n * n + 2.3 * (m - .22) * veil) * (1. - .78 * lane) * 1.08; if (v > .45) v = .45 + .46 * (1. - exp((.45 - v) / .55));   // 越亮收越多: 不搶星, 裡面的絲也還在
+  float warm = clamp(t.g * 1.5 + .5 * lane + .9 * (n - .52), 0., 1.), red = 0.;
   for (int i = 0; i < 6; i++){ vec2 e = (deg - NEBULA[i].xy) / NEBULA[i].z; float r = dot(e, e); if (r < 9.) red = max(red, exp(-r) * (.35 + 2.08 * m * veil)); }
   o = vec4(clamp(vec3(v, warm, red * (1. - lane)), 0., 1.), 1.); }`;
 // 銀河二十階、望遠鏡裡的雲氣十階, 階和階之間用一點點網點。
@@ -95,7 +97,7 @@ void main(){
   int k = 1; for (int l = 2; l < 6; l++) if (part[l] > part[k]) k = l;
   float near = clamp(sum / cover - float(k), -.5, .5), rim = cover < .8 ? dot(slope, normalize(vec2(.5, 1.))) : 0., sun = dot(.5 - uv, vec2(.35, 1.)) * 1.5;
   float l = float(k) + floor(near * 2. + .5) * .5 + floor(sun * 2. + .5) * .5 + (rim > .06 ? 1. : rim < -.06 ? -.5 : 0.) + (lit > .5 ? 1. : 0.);
-  l = clamp(l, .5, 6.); int n = int(l); o = vec4(mix(TONE[n], TONE[min(n + 1, 6)], l - float(n)) / 255. * level, 1.); }`;
+  l = clamp(l, .5, 6.); int n = int(l); o = vec4(mix(TONE[n], TONE[min(n + 1, 6)], l - float(n)) / 255. * level, .86); }`;
 
 // 望遠鏡裡星的八種大小: 0 一格、1 加淡淡的四邊、2 小十字、3 三格見方加短芒、4 到 6 白圓點加光暈和十字光芒、7 金色主星。
 // CORE 是白圓點的半徑, SPIKE 是光芒多長, 都是格
@@ -139,7 +141,9 @@ const LYRIC_V = `${HEAD}${SIZES}
 layout(location=0) in vec4 a; layout(location=1) in vec4 b; flat out vec2 spot; flat out vec3 col; flat out float light, kind, gold;
 void main(){ spot = a.xy; light = a.z; kind = a.w; col = b.rgb; gold = b.a; float size = 15.;
   if (focus > 0.){ spot = floor(spot) + .5; kind = gold > .5 ? 7. : clamp(kind, 1., 5.) + 1.; int k = int(kind + .5); size = max(9., 2. * (CORE[k] + max(SPIKE[k], CORE[k] * 2.5)) + 3.); }
-  else { kind = gold > .5 ? 9. : kind < 1.5 ? (light < .84 ? 2. : 3.) : kind + 2.; size = 2. * REACH[int(kind + .5)] + 4.; }
+  else {   // 變暗是換小一號, 不是整顆變透明: 核心小一點還是白的, 光芒跟著縮。最小的那號才真的暗下去
+    kind = gold > .5 ? 9. : kind + 2.; float s = (1. - clamp(light, 0., 1.)) * kind, n = min(floor(s), kind - 1.);
+    kind -= n; light = light < .01 ? 0. : kind < 1.5 ? 1. - .9 * (s - n) : 1. - .2 * (s - n); size = 2. * REACH[int(kind + .5)] + 4.; }
   gl_Position = light < .01 ? NOWHERE : at(floor(spot) + .5); gl_PointSize = size + blur * 2.; }`;
 // 背景的小星: 只有方向和亮度, 位置在這裡算。望遠鏡裡跟主星一起換格 (snap), 整片一起走
 const DUST = `
@@ -305,8 +309,10 @@ export async function makeGL(canvas, stars, pictures) {
 
     g.disable(g.BLEND); fill(P.sky, { tex: TEX.band, galaxy: s.galaxy, milky: s.milky, ...s.haze }); brightest();
     if (s.figures.length) {
+      g.blendEquation(g.FUNC_ADD); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);   // 蓋在銀河上, 只透一點點
       use(P.figure, { tex: TEX.figures, unit: s.unit }); g.bindVertexArray(sheet);
       for (const q of s.figures) { set(P.figure, { fc: q.c, fr: q.r, fu: q.u, wh: [q.w, q.h], from: q.at, lit: q.lit ? 1 : 0, level: q.level, show: q.show }); g.drawArrays(g.TRIANGLES, 0, mesh.length / 2); }
+      brightest();
     }
     if (tailing) fill(P.tails, { tex: TEX.tails });
     if (s.lineCount) { line.fill(s.lines, s.lineColour, s.lineCount); use(P.line); g.bindVertexArray(line.v); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, s.lineCount); }

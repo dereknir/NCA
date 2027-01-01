@@ -611,7 +611,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     if (held) { const w = cam.toWorld(held); now.set(apply(flip(O), w), sweep.held * 3); world.set(w, sweep.held * 3); }
     const [x, y] = cam.project([0, 1, 0]);
     away = ground.move(x - (W / 2 - (cam.phone ? 50 * stand : 0)), y - (H - 26.5 * stand), !lying.x, lying.x === 1);
-    grid(lens.x > .5 ? thrift > 1 ? cam.lying : cam.fine : away ? cam.cell : stand);
+    grid(lens.x > .5 ? thrift > 1 ? cam.lying : cam.fine : cam.cell);
   }
   /** 停在望遠鏡裡: 停得越久看到越多; 拖到別的星上面就換成那一句, 沒拖遠的慢慢回到中間 */
   function settleScope(dt) {
@@ -753,7 +753,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
       tail, fade: flying ? .1 : flow.x && !sweep.on ? .2 : .5, dustTail: flying && !thrift, path, pathColour,
       limit: limit + (SWEEP ? .45 * smooth(0, 1, adapt) * (1 - smooth(0, .4, lens.x)) : 0), dust: (1 - (SWEEP ? .1 : .5 - .1 * others.x) * dim.x * (1 - lens.x)) * (1 - .55 * seek), share: [1, .55, .35][thrift], deep: smooth(Math.log(cam.tele * .07), Math.log(cam.tele * .6), deep), soft: .2,
       focus: close ? cam.fine / cell : 0, blur: blur / 2,
-      galaxy, milky: smooth(.55, 1, adapt) * (1 - (SWEEP ? .1 : .6) * milk.x) * (1 - .72 * lens.x), haze: mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F,
+      galaxy, milky: smooth(.55, 1, adapt) * (1 - (SWEEP ? .38 : .6) * milk.x) * (1 - .72 * lens.x), haze: mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F,
       figures: show < .01 ? [] : songs.filter(s => s.show > .01 && dot(s.dir, look) > -.35).map(s => ({ ...s.frame, w: s.w, h: s.h, at: s.at, lit: s.k === song || s.k === litSong, show: smooth(0, 1, s.show) * (1 - s.hide) * show, level: mix(.62, 1, s.k === litSong ? 1 : smooth(0, 1, s.light)) * (1 - .45 * seek) })),
       lines: segments, lineColour: segmentColour, lineCount: count, stars, starColour,
       box: cells(box), hush: hush * .75, edge: 28 / cell, corners: shade > .05 ? shades().map(b => ({ box: cells(b), hush: shade * .92 })) : [],
