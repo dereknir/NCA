@@ -119,7 +119,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     S.slot = slot; if (!later) S.frame = spot;
     for (const i of S.ids) { const [a, b] = lines[i].grid, q = a * a + b * b; for (let j = 0; j < 3; j++) home[i * 3 + j] = (2 * a * r[j] + 2 * b * u[j] + (1 - q) * c[j]) / (1 + q); }
   }
-  songs.forEach(S => { settle(S, S.home, S.home); S.met = -S.k; S.fresh = 1; S.show = S.light = S.wave = S.hide = S.late = 0; });
+  songs.forEach(S => { S.far = 2 * Math.atan(Math.max(...S.ids.map(i => Math.hypot(...lines[i].grid)))) + .5 * RAD; settle(S, S.home, S.home); S.met = -S.k; S.fresh = 1; S.show = S.light = S.wave = S.hide = S.late = 0; });
   /** 小物有沒有一部分在畫面裡 */
   function inSight(S) {
     const { right, up, look } = cam.view, d = apply(O, S.frame.c), q = 2 * cam.focal / Math.max(1 + dot(d, look), 1e-3), r = Math.hypot(S.w, S.h) / 2 * cam.lying + 8 * cam.lying;
@@ -143,7 +143,9 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     const { right, up, look } = cam.view, d = apply(O, c), z = dot(d, look), q = 2 / (1 + z);
     return z < -.5 ? 9 : Math.max(Math.abs(dot(d, right)) * q - cam.W / 2 / cam.focal, Math.abs(dot(d, up)) * q - cam.H / 2 / cam.focal);
   }
-  const GONE = 9 * RAD;   // 中心離畫面這麼遠, 整個小物就都看不到了
+  const NEAR = 9 * RAD;   // 位置離畫面不到這麼遠: 快看得到了, 要先補上
+  /** 小物放在 c 的話整個都在畫面外面: 中心離畫面比自己最遠的那顆星還遠。越靠邊的東西畫得越大, 要乘回去 */
+  const gone = (s, c = s.frame.c) => outside(c) > s.far * 2 / (1 + Math.max(dot(apply(O, c), cam.view.look), -.5));
   /**
    * 看不到的小物悄悄搬到快看得到的位置, 最久沒看到的先來: 往哪裡推都會輪到每一首。
    * 從同一邊回來的是往回推, 還是原來那一首; 從對面回來的是繞了一圈, 換沒看過的
@@ -155,8 +157,8 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     for (const s of songs) {
       const d = outside(s.frame.c);
       if (s.named ?? d < -5 * RAD) s.met = clock;   // 名字出現過才算看到: 只在邊邊露一點的不算
-      if (d < GONE) s.side = side(s.frame.c);
-      if (d < GONE || s.k === heading) continue;
+      const hidden = gone(s); if (!hidden) s.side = side(s.frame.c);
+      if (!hidden || s.k === heading) continue;
       const straight = beside(at, s.frame.c);
       if (dot(straight.u, s.frame.u) < .99) settle(s, s.slot, straight);   // 從別的方向走過來的時候也是正的
       if (s.k !== hero && s.k !== song) spare.push({ d, s });
@@ -165,17 +167,17 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     spots.forEach((c, i) => {
       const d = outside(c); if (d > 20 * RAD) return;
       const old = songs.find(s => dot(s.frame.c, c) > .956), [x, y] = side(c), aside = v > .03 && Math.abs(dot(sway, apply(O, c))) > half * v;   // aside: 照現在推的方向, 只會從畫面邊邊擦過去
-      if (!old || steady && d > GONE && !aside && old.met > 0 && (!old.side || old.side[0] * x + old.side[1] * y < 0)) soon.push({ d, i, old, aside });
+      if (!old || steady && gone(old) && !aside && old.met > 0 && (!old.side || old.side[0] * x + old.side[1] * y < 0)) soon.push({ d, i, old, aside });
     });
     soon.sort((a, b) => a.d - b.d);
     for (const { d, i, old, aside } of soon) {
-      const n = aside ? spare.length - 1 : spare.findIndex(e => d < GONE || e.s === old || e.d > d + 5 * RAD);   // 剛看過的才放邊邊。自己也快看得到的不搬, 不要換來換去
-      if (n < 0 || aside && d > GONE && spare[n].d < d + 5 * RAD) continue;
+      const n = aside ? spare.length - 1 : spare.findIndex(e => d < NEAR || e.s === old || e.d > d + 5 * RAD);   // 剛看過的才放邊邊。自己也快看得到的不搬, 不要換來換去
+      if (n < 0 || aside && d > NEAR && spare[n].d < d + 5 * RAD) continue;
       const [{ s }] = spare.splice(n, 1);
       if (old) {
         const m = spare.findIndex(e => e.s === old);
         if (s !== old && m < 0) { spare.splice(n, 0, { d, s }); continue; }
-        if (s !== old) { settle(old, s.slot, beside(at, s.frame.c)); old.side = null; spare.splice(m, 1); }
+        if (s !== old) { if (!gone(old, s.frame.c)) old.fresh = old.show = 0; settle(old, s.slot, beside(at, s.frame.c)); old.side = null; spare.splice(m, 1); }
       }
       if (s !== old) { settle(s, slots[i], beside(at, spots[i])); s.fresh = s.show = 0; }
       s.side = side(s.frame.c);
@@ -820,8 +822,8 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     let S = songs.reduce((m, s) => by(s) < by(m) ? s : m);
     if (by(S) > 15 * RAD) {   // 那裡還空著: 先補一首看不到的過去
       const i = spots.reduce((m, c, j) => between(c, eye) < between(spots[m], eye) ? j : m, 0);
-      const spare = songs.filter(s => s.k !== hero && outside(s.frame.c) > GONE).sort((p, q) => p.met - q.met)[0];
-      if (spare && outside(spots[i]) > GONE) { settle(spare, slots[i], beside(facing(), spots[i])); spare.show = 0; S = spare; }
+      const spare = songs.filter(s => s.k !== hero && gone(s)).sort((p, q) => p.met - q.met)[0];
+      if (spare && gone(spare, spots[i])) { settle(spare, slots[i], beside(facing(), spots[i])); spare.show = 0; S = spare; }
     }
     sway = w;
     const d = size(turnOf(mul(upright(S.frame), flip(O))));
