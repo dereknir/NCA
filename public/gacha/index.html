@@ -42,6 +42,7 @@ addEventListener('hashchange', takeArrived);
 <meta property="og:image" content="/og/gacha.png">
 <meta property="og:site_name" content="西窗">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/gacha/item.css">
 <style>
   :root{--bg:#0a0a15;--panel:#141d31;--panel-2:#1a2440;--line:#243154;
         --text:#e8ecf6;--dim:#8b97b8;--accent:#6d8bff;--gold:#e8c94a;
@@ -119,12 +120,6 @@ addEventListener('hashchange', takeArrived);
   #hero.show{display:flex}
   /* 兩欄: 面板比內容高, 跟機台一樣上下置中 */
   @media not all and (max-width:900px){#hero{justify-content:center}}
-  /* 轉盤墊一張米白的紙卡: 小物的接地影 (#ddd5c7) 是照淺色底畫的, 深色的小物也要靠淺底才看得出輪廓。
-     邊框算在外面 (content-box), 畫布維持 256px, 拖的距離換算角度才不會變 */
-  .spin{box-sizing:content-box;width:256px;height:256px;cursor:grab;touch-action:pan-y;
-        background:var(--card);border:2px solid var(--card-edge);box-shadow:4px 4px 0 rgba(0,0,0,.45)}
-  .spin:active{cursor:grabbing}
-  .spin.still{cursor:default}
   .tag{font-size:12px;letter-spacing:1px;min-height:16px;text-align:center}
   .tag.new{color:var(--gold)}
   .tag.coin{display:flex;align-items:center;justify-content:center;gap:6px;line-height:24px}
@@ -134,17 +129,6 @@ addEventListener('hashchange', takeArrived);
     36%{transform:translateY(-12px)}45%{transform:translateY(-11px)}54%{transform:translateY(-8px)}63%{transform:translateY(-3px)}
     72%{transform:translateY(0)}81%{transform:translateY(-2px)}90%{transform:translateY(-1px)}100%{transform:translateY(0)}}
   @media (prefers-reduced-motion:reduce){.tag .toss{animation:none}}
-  .info{max-width:420px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
-  .info h2{font-size:24px;line-height:32px;font-weight:400;letter-spacing:2px}
-  .info .song{font-size:12px;color:var(--dim)}
-  .info .line{font-size:12px;line-height:20px;border-left:2px solid var(--line);padding:2px 0 2px 10px;text-align:left}
-  /* 每行差不多長, 最後一行不會只剩一兩個字 */
-  .info .line span{display:block;text-wrap:balance}
-  .info .line span+span{color:var(--dim)}
-  .info .line .lbl{color:var(--gold)}
-  .info .line .lbl+span{color:var(--text)}
-  .info .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-  .info .links a{font-size:12px}
   .hint2{font-size:12px;color:var(--dim)}
 
   /* 收藏冊 */
@@ -188,11 +172,6 @@ addEventListener('hashchange', takeArrived);
   summary:focus-visible,#app a:focus-visible,dialog a:focus-visible,#xferCode:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
   /* 彈窗: 收藏冊裡的小物、用撥片指定歌、引繼 */
-  dialog{margin:auto;background:var(--panel);color:var(--text);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.5);
-         padding:16px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
-  dialog::backdrop{background:rgb(7 6 15 / .78)}
-  dialog .x{position:absolute;right:10px;top:10px}
-  dialog .body{display:flex;flex-direction:column;align-items:center;gap:10px}
   #pickList{display:flex;flex-direction:column;gap:6px;width:100%;max-height:50vh;overflow:auto}
   #pickList .btn{text-align:left}
   #pickList .btn small{color:var(--dim);margin-left:6px;font-size:12px}
@@ -426,16 +405,12 @@ addEventListener('hashchange', takeArrived);
 // 一律絕對路徑: 從 /gacha (沒斜線) 進來時, 相對路徑會解析錯
 import { SCENE_W, SCENE_H, CHUTE, KNOB_MS, OPEN_MS, OPEN_GLOW, CAP_COLORS, CAP_LIGHT, CONFETTI, KNOB_HIT,
          JIGGLE, DROP, HOP, HOP_MS, FLOOR_Y, artScale, paintMachine } from '/gacha/machine.js';
+import { Spinner, fillInfo, objImg } from '/gacha/item.js';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SAVE_KEY = 'nishina-gacha-objects', PER_DAY = 3, BANK = 9;
-const N = 48, S = 128, RADIUS = 40;          // 轉盤: 48 格、每格 128px; 拖的距離換算角度用的半徑 (格)
 const TH = 48;   // 收藏冊縮圖: 96px 原圖剛好縮一半
-// 小物的圖, 網址帶著那張圖自己的版本 (objects.json: 每件轉盤的 v、收藏冊縮圖的 atlas), 換了哪張就只有那張的網址變:
-// WebKit (Safari) 在同一個分頁裡重新整理、離開再回來, 會直接沿用記憶體裡的舊圖, 收藏冊的小圖和點開的轉盤會一新一舊
-const objImg = (name, v) => `/gacha/obj/${name}.png?v=${v}`;
-
 let DATA = null;
 const BY_SONG = new Map(), SONG = new Map();
 let state = null, busy = false, skip = false, current = null;   // current: 轉出來、還沒收進收藏冊的這一抽
@@ -579,99 +554,7 @@ async function choreography(isNew, color) {
   }
 }
 
-/* ---------- 轉盤: 照拖的距離轉 (1:1), 放手後靠軸承摩擦慢慢停 ---------- */
-// 角速度 w 每秒少掉 GRIP + DRAG·w (軸承的固定摩擦 + 跟轉速有關的阻力)。coast(w) = 從 w 滑到停, 一共轉過多少
-const GRIP = 1.4, DRAG = 0.8;
-const coast = w => w / DRAG - GRIP / DRAG ** 2 * Math.log(1 + DRAG * w / GRIP);
-const spinning = new Set();
-class Spinner {
-  constructor(canvas) {
-    Object.assign(this, { canvas, ctx: canvas.getContext('2d'), img: null, theta: 0, omega: 0, dragging: false, lastX: 0, samples: [] });
-    this.ctx.imageSmoothingEnabled = false;
-    canvas.addEventListener('pointerdown', e => this.down(e));
-    canvas.addEventListener('pointermove', e => this.move(e));
-    canvas.addEventListener('pointerup', () => this.up());
-    canvas.addEventListener('pointercancel', () => this.up());
-  }
-  // push: 一出來先輕推一下, 看得出是立體的。起點先往回退剛好會滑過的角度, 停下來正好是正面 (第 0 格)
-  // still: 只給看正面的小物 (objects.json 的 still), 不推也不能拖
-  load(o, push) {
-    this.still = !!o.still;
-    this.canvas.classList.toggle('still', this.still);
-    this.canvas.setAttribute('aria-label', this.still ? o.name : `${o.name} 的 360 度轉盤`);
-    if (reduced || this.still) push = 0;
-    this.theta = -coast(push); this.omega = 0; this.img = null;
-    this.ctx.clearRect(0, 0, 256, 256);
-    const img = new Image();
-    img.onload = () => {
-      if (this.pending !== img) return;
-      this.img = img; this.draw();
-      if (push) { this.omega = push; spinning.add(this); }
-    };
-    this.pending = img; img.src = objImg(o.id, o.v);
-  }
-  radiusPx() { return RADIUS * this.canvas.clientWidth / S; }
-  down(e) { if (this.still) return; this.dragging = true; this.omega = 0; this.lastX = e.clientX; this.samples = [{ x: e.clientX, t: performance.now() }]; this.canvas.setPointerCapture(e.pointerId); }
-  move(e) {
-    if (!this.dragging) return;
-    const dx = e.clientX - this.lastX; this.lastX = e.clientX; this.theta += dx / this.radiusPx();
-    const now = performance.now(); this.samples.push({ x: e.clientX, t: now });
-    while (this.samples.length > 2 && now - this.samples[0].t > 90) this.samples.shift();
-    this.draw();
-  }
-  up() {
-    if (!this.dragging) return; this.dragging = false;
-    const a = this.samples[0], b = this.samples[this.samples.length - 1], dt = (b.t - a.t) / 1000;
-    this.omega = dt > 0.005 && performance.now() - b.t < 60 ? (b.x - a.x) / dt / this.radiusPx() : 0;
-    spinning.add(this);
-  }
-  step(dt) {
-    if (this.dragging || this.omega === 0) { if (!this.dragging) spinning.delete(this); return; }
-    const w = Math.abs(this.omega), dir = Math.sign(this.omega);
-    const next = Math.max(0, (w + GRIP / DRAG) * Math.exp(-DRAG * dt) - GRIP / DRAG);
-    this.theta += dir * (coast(w) - coast(next));   // 用算式算, 畫面更新得快或慢都停在同一個角度
-    this.omega = dir * next;
-    this.draw();
-  }
-  draw() {
-    if (!this.img) return;
-    const k = ((Math.round(this.theta / (2 * Math.PI) * N) % N) + N) % N;
-    this.ctx.clearRect(0, 0, 256, 256);
-    this.ctx.drawImage(this.img, k * S, 0, S, S, 0, 0, 256, 256);
-  }
-}
-let lastT = performance.now();
-(function tick(now) { const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; for (const s of spinning) s.step(dt); requestAnimationFrame(tick); })(lastT);
 const heroSpin = new Spinner($('heroSpin')), itemSpin = new Spinner($('itemSpin'));
-
-/* ---------- 小物的說明 (抽到、收藏冊共用) ---------- */
-function fillInfo(box, o, tag) {
-  const s = SONG.get(o.song);
-  box.textContent = '';
-  const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; if (text != null) e.textContent = text; box.appendChild(e); return e; };
-  if (tag) {
-    const p = el('p', 'tag' + (tag.new ? ' new' : '') + (tag.coin ? ' coin' : ''));
-    // 重複: 跟「重複」同一行放一片撥片 (跟機台下的撥片數同一張圖)
-    if (tag.coin) { const i = new Image(24, 24); i.src = '/gacha/art/coin-pick-24.png'; i.alt = '撥片'; i.className = 'px toss'; p.append('重複', i, '× 1'); }
-    else p.append(tag.text);
-  }
-  el('h2', null, o.name).id = box.id === 'heroInfo' ? 'heroName' : 'itemName';
-  const song = el('p', 'song');
-  // 有歌詞句的直接連到歌詞頁的那一句 (#L12 會捲過去並標亮)
-  const a = document.createElement('a'); a.href = `/translations/${o.song}/${o.l ? `#L${o.l}` : ''}`; a.lang = 'ja'; a.textContent = `〈${s.title}〉`;
-  song.append('出現在 ', a);
-  // 出處三選一: 歌詞那一句 / MV 裡的那一幕 / 歌名本身
-  const span = (text, cls, lang) => { const e = document.createElement('span'); e.textContent = text; if (cls) e.className = cls; if (lang) e.lang = lang; return e; };
-  if (o.ja) el('blockquote', 'line').append(span(o.ja, '', 'ja'), span(o.zh || ''));
-  else if (o.scene) el('blockquote', 'line').append(span('MV 裡的這一幕', 'lbl'), span(o.scene));
-  else if (o.title) el('blockquote', 'line').append(span('出自歌名', 'lbl'), span(s.title, '', 'ja'));
-  const links = el('p', 'links');
-  const listen = document.createElement('a');
-  listen.href = s.full ? `/live/full/${o.song}/` : `/translations/${o.song}/`;
-  listen.textContent = s.full ? '▶ 聽這首的現場' : '▶ 看這首的歌詞';
-  links.append(listen);
-  if (o.mv) { const m = document.createElement('a'); m.href = o.mv; m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'MV 裡的這一段 ↗'; links.append(m); }
-}
 
 /* ---------- 次數的量表 ---------- */
 // 總格數 = 最多能存的次數, 亮的 = 現在剩的, 每 PER_DAY 格隔開一點 = 一天補的量。
@@ -713,7 +596,7 @@ async function drawOne(choice = null) {
   const s = SONG.get(r.o.song);
   const tag = r.completed ? { new: true, text: `〈${s.title}〉已收齊` }
             : r.dup ? { coin: true } : { new: true, text: 'NEW' };
-  fillInfo($('heroInfo'), r.o, tag);
+  fillInfo($('heroInfo'), r.o, SONG.get(r.o.song), tag);
   heroSpin.load(r.o, 3.2);
   $('hero').classList.add('show');
   unrevealed = 0; renderStatus();
@@ -727,7 +610,7 @@ async function drawOne(choice = null) {
 function idle() {
   const kb = document.activeElement === $('heroOk');
   $('hero').classList.remove('show'); mCv.classList.remove('busy');
-  spinning.delete(heroSpin);
+  heroSpin.stop();
   busy = skip = false;
   renderStatus();
   if (kb) mCv.focus({ preventScroll: true });   // 焦點不掉回最上面, 直接回到機台
@@ -843,13 +726,13 @@ function redraw() {
   if ($('arriveDlg').open) fillArrive();
 }
 function openItem(o) {
-  fillInfo($('itemInfo'), o, null);
+  fillInfo($('itemInfo'), o, SONG.get(o.song), null);
   itemSpin.load(o, 2.4);
   $('itemDlg').showModal();
 }
 for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
-  d.addEventListener('close', () => spinning.delete(itemSpin));
+  d.addEventListener('close', () => itemSpin.stop());
 }
 
 /* ---------- 引繼 ---------- */

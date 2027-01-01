@@ -1,0 +1,23 @@
+/* 小物的彈窗、360 度轉盤和說明: 扭蛋 (/gacha/) 和收納房間 (/gacha/room/) 共用。顏色的變數各頁自己給 */
+/* 轉盤墊一張米白的紙卡: 小物的接地影 (#ddd5c7) 是照淺色底畫的, 深色的小物也要靠淺底才看得出輪廓。
+   邊框算在外面 (content-box), 畫布維持 256px, 拖的距離換算角度才不會變 */
+.spin{box-sizing:content-box;width:256px;height:256px;cursor:grab;touch-action:pan-y;
+      background:var(--card);border:2px solid var(--card-edge);box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+.spin:active{cursor:grabbing}
+.spin.still{cursor:default}
+.info{max-width:420px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.info h2{font-size:24px;line-height:32px;font-weight:400;letter-spacing:2px}
+.info .song{font-size:12px;color:var(--dim)}
+.info .line{font-size:12px;line-height:20px;border-left:2px solid var(--line);padding:2px 0 2px 10px;text-align:left}
+/* 每行差不多長, 最後一行不會只剩一兩個字 */
+.info .line span{display:block;text-wrap:balance}
+.info .line span+span{color:var(--dim)}
+.info .line .lbl{color:var(--gold)}
+.info .line .lbl+span{color:var(--text)}
+.info .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.info .links a{font-size:12px}
+dialog{margin:auto;background:var(--panel);color:var(--text);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.5);
+       padding:16px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgb(7 6 15 / .78)}
+dialog .x{position:absolute;right:10px;top:10px}
+dialog .body{display:flex;flex-direction:column;align-items:center;gap:10px}
