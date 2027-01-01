@@ -16,7 +16,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { ROOT, W, H, P, baseBuffer, t, compose, textLayer, measure, twoRows, drawOrb } from './og-lib.mjs';
+import { ROOT, W, H, P, baseBuffer, t, compose, textLayer, measure, twoRows, addArt } from './og-lib.mjs';
 import { drawCards } from './og-live.mjs';
 import { STEP_ICONS, drawIcon } from './og-icons.mjs';
 
@@ -60,7 +60,7 @@ async function song(id) {
   const ja = line && plain(line[1].match(/<div class="ja">([\s\S]*?)<\/div>/)?.[1] ?? '');
   const zh = line && plain(line[1].match(/<div class="zh">([\s\S]*?)<\/div>/)?.[1] ?? '');
 
-  const { buf, px, rect } = baseBuffer(seedOf(id));
+  const { buf, rect } = baseBuffer(seedOf(id));
   // 封面: 縮成 32×32 再每格放大 2 倍 = 64×64 的馬賽克 (跟歌曲頁 hero 背景同一種顆粒)
   if (cover) {
     const raw = await sharp(path.join(ROOT, 'public', cover)).resize(32, 32, { fit: 'cover' }).removeAlpha().raw().toBuffer();
@@ -135,21 +135,22 @@ async function assertLayout(id, texts, x0) {
 }
 
 // ---------- 靜態頁 ----------
-// planet: 框的顏色 (palette[1]) + 右側的行星, 跟那一頁在選單上的星球 (site-nav.json) 同一顆; 有 art 的改貼那張像素圖 (repo 裡的路徑), 不畫行星
-// ガチャ的機台: art/gacha/og_machine.aseprite 'machine' 圖層匯出;
-//   標題 24px 會壓到機台, 改用 10px 字 ×2
+// planet: 框的顏色 (palette[1]) + 右側的星球, 跟那一頁在選單上的星球 (site-nav.json) 同一顆; 有 art 的改貼那張圖。
+// 圖都在 scripts/og-assets/, 一格是輸出的 2 點; 原始檔在 art/gacha/og_machine.aseprite (機台)
+// ガチャ的標題 24px 會壓到機台, 改用 10px 字 ×2
+const ORB = id => ({ file: `scripts/og-assets/og_${id}.png`, x: 181, y: 11 });   // 直徑 40 格
 const PAGES = {
   // 月亮用翻譯頁天上那一張: 看得出月海, 不是一顆灰色的球
   'lyric-universe': { planet: 'moon', title: '歌詞宇宙', art: { file: 'scripts/og-assets/og_earth_moon.webp', x: 180, y: 10 },
                       lines: [['用資料回答：', 'TC12'], ['她的歌詞世界是由什麼構成的。', 'TC12']], tag: 'IMAGERY・COLOR・WORDS' },
-  'star-map': { planet: 'uranus', title: '歌詞星圖', lines: [['每一句歌詞都是一顆星', 'TC12'], ['意思相近的句子聚在一起', 'TC12']], tag: 'LYRICS・STARS' },
+  'star-map': { planet: 'uranus', title: '歌詞星圖', art: ORB('uranus'), lines: [['每一句歌詞都是一顆星', 'TC12'], ['意思相近的句子聚在一起', 'TC12']], tag: 'LYRICS・STARS' },
   'gacha': { planet: 'jupiter', title: '小物ガチャ', titleFont: [20, 'JP10'], art: { file: 'scripts/og-assets/og_machine.png', x: 150, y: 4 },
              lines: [['每天轉三次', 'TC12'], ['收集歌曲中的小物', 'TC12']], tag: 'GACHA' },
-  'kwic': { planet: 'orbit', title: '歌詞索引', lines: [['Key Word In Context', 'JP12'], ['以原形檢索，包含各種活用形', 'TC12']], tag: 'KWIC' },
+  'kwic': { planet: 'orbit', title: '歌詞索引', art: ORB('earth'), lines: [['Key Word In Context', 'JP12'], ['以原形檢索，包含各種活用形', 'TC12']], tag: 'KWIC' },
 };
 async function page(name) {
   const cfg = PAGES[name], planet = nav.planets[cfg.planet];
-  const { buf, px, rect } = baseBuffer(seedOf(name), planet.palette[1]);
+  const { buf, rect } = baseBuffer(seedOf(name), planet.palette[1]);
   const [titleSize, titleFam] = cfg.titleFont ?? [24, 'JP12'];
   const texts = [
     t('にしな', 14, 12, 12, 'JP12', P.dim),
@@ -158,31 +159,10 @@ async function page(name) {
     t(cfg.tag, 14, 102, 12, 'JP12', P.light),
   ];
   rect(12, 10, 164, 106, P.bg);
-  if (cfg.art) await drawArt(px, rect, cfg.art, texts);
-  else drawOrb(px, 178, 8, planet);
+  rect(4, 10, 10, 106, P.bg);   // 行首旁邊的星星像項目符號
+  await addArt(buf, cfg.art.file, cfg.art.x, cfg.art.y);
   save(`${name}.png`, await compose(buf, texts));
 }
-// 像素圖 (讀 raw RGBA) 原尺寸貼在框內 (x 4..235, y 4..120)。貼之前星星多清三處:
-// 字左邊 x 4..13 (行首的像項目符號)、每段字筆畫周圍 2 格 (像標點 / 變音符號)、圖周圍 2 格 (黏在圖的外框線上像髒點)
-async function drawArt(px, rect, { file, x: ox, y: oy }, texts) {
-  const inFrame = (x, y) => x >= 4 && x <= 235 && y >= 4 && y <= 120;
-  const clearAround = (x, y) => {
-    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (inFrame(x + i, y + j)) px(x + i, y + j, P.bg);
-  };
-  rect(4, 10, 10, 106, P.bg);
-  const glyph = await textLayer(texts);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glyph[(y * W + x) * 4 + 3]) clearAround(x, y);
-  const { data, info } = await sharp(path.join(ROOT, file)).ensureAlpha().raw()
-    .toBuffer({ resolveWithObject: true });
-  const at = (x, y) => (y * info.width + x) * 4;
-  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++)
-    if (data[at(x, y) + 3] >= 128) clearAround(ox + x, oy + y);
-  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
-    const k = at(x, y);
-    if (data[k + 3] >= 128 && inFrame(ox + x, oy + y)) px(ox + x, oy + y, [data[k], data[k + 1], data[k + 2]]);
-  }
-}
-
 // ---------- 運作方式 ----------
 // 標題 + 七個步驟的圖示 (四個一排、三個一排, 前一步接一個箭頭到下一步)
 async function howItWorks() {
@@ -224,9 +204,10 @@ async function year(Y) {
   printed[Y] = { stops: stops.length, fests: fests.length, songs: songs.size, translated };
   writeFileSync(file, JSON.stringify(printed, null, 2) + '\n');
   const planet = nav.planets.mercury;      // 跟年表同一顆, 頁面也是
-  const { buf, px, rect } = baseBuffer(seedOf(`year-${Y}`), planet.palette[1]);
+  const { buf, rect } = baseBuffer(seedOf(`year-${Y}`), planet.palette[1]);
   rect(12, 10, 164, 106, P.bg);
-  drawOrb(px, 178, 8, planet);
+  const orb = ORB('mercury');
+  await addArt(buf, orb.file, orb.x, orb.y);
   save(`year-${Y}.png`, await compose(buf, [
     t('にしな', 14, 12, 12, 'JP12', P.dim),
     t(`${Y} 年度回顧`, 14, 30, 24, 'TC12', P.gold),
