@@ -317,6 +317,26 @@ test('扭蛋: 提示列的暗底只墊在字後面, 不把木星橫切成兩半;
   }
 });
 
+// 翻譯頁那一圈換頁不會重新載入: 有人抓著舊頁的一張畫布, 舊的那一整頁就跟著留在記憶體裡, 越逛越多
+test('翻譯頁之間來回換頁: 舊的天空畫布一張都不留', async ({ page, context }) => {
+  await page.goto('/translations/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => { (window as any).__same = true; });
+  for (let i = 0; i < 3; i++) for (const to of ['/translations/nishina-1999/', '/translations/']) {
+    await page.evaluate((href) => { const a = document.createElement('a'); a.href = href; document.body.append(a); a.click(); }, to);
+    await page.waitForURL(`**${to}`);
+    if (to === '/translations/') await expect.poll(() => page.evaluate(() => (document.querySelector('.sh-hero-bg canvas') as any)?.stars?.list.length ?? 0), '新的天空畫好了').toBeGreaterThan(0);
+  }
+  expect(await page.evaluate(() => (window as any).__same), '都沒有重新載入').toBe(true);
+  const cdp = await context.newCDPSession(page);
+  const left = async () => {
+    await cdp.send('HeapProfiler.collectGarbage');
+    const { result } = await cdp.send('Runtime.evaluate', { expression: 'HTMLCanvasElement.prototype' }), { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: result.objectId! });
+    const n = await cdp.send('Runtime.callFunctionOn', { objectId: objects.objectId!, functionDeclaration: 'function () { return this.filter((c) => c.stars && !c.isConnected).length; }', returnByValue: true });
+    await cdp.send('Runtime.releaseObject', { objectId: objects.objectId! });
+    return n.result.value as number;
+  };
+  await expect.poll(left, '不在頁面上、還留著的天空').toBe(0);
+});
 test('換頁的時候, 標題區的風景跟整頁一起淡; 自己一層的只有標題、頁首、角落和封面: 只有下一頁才有的那一層會蓋在最上面', async ({ page }) => {
   for (const path of [...STAND.map(s => s.path), '/translations/nishina-momo/', '/translations/tags/city/', '/about/how-nca-works/', '/no-such-page/']) {
     await page.goto(path);

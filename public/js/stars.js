@@ -49,10 +49,10 @@
     return g.getImageData(0, 0, c.width, c.height).data;
   }
 
-  // 視窗拖到另一種倍率的螢幕: 大小可能沒變, 格子還是要照新的螢幕點重算。別的程式 (星圖、扭蛋機) 聽 resize 就好
-  const skies = new Map();
+  // 視窗拖到另一種倍率的螢幕: 大小可能沒變, 格子還是要照新的螢幕點重算。別的程式 (星圖、扭蛋機) 聽 resize 就好。
+  // 怎麼重撒記在畫布自己身上 (again), 不另外列一張清單: 換頁以後才不會一直抓著舊的那一頁
   (function watch() {
-    matchMedia(`(resolution:${devicePixelRatio}dppx)`).addEventListener('change', () => { watch(); for (const [c, again] of [...skies]) if (c.isConnected) again(); else skies.delete(c); dispatchEvent(new Event('resize')); }, { once: true });
+    matchMedia(`(resolution:${devicePixelRatio}dppx)`).addEventListener('change', () => { watch(); document.querySelectorAll('canvas').forEach(c => c.again?.()); dispatchEvent(new Event('resize')); }, { once: true });
   })();
 
   /**
@@ -78,7 +78,7 @@
       const one = { x, y, k, far, hue: [.55, .8, .93].filter(t => tone > t).length, light: k ? .75 + .25 * r() : .35 + .5 * r() };
       list.push(one); star(g, x, y, k, one.hue, one.light);
     }
-    skies.set(c, () => sprinkle(c, w, h, seed, blocked, box));
+    c.again = () => sprinkle(c, w, h, seed, blocked, box);
     const first = !c.stars;
     c.stars = { list, lit: [] };
     if (first) twinkle(c, g);
