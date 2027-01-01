@@ -1,0 +1,221 @@
+/**
+ * 情景箱近看: 12 像素 = 1 公分的斜角圖。拖 = 移動, 按住再橫拖 = 轉方向, 點一下看出處, 點箱子外面回房間; 放不下就回原位。
+ * 主線上的電車自己在兩端來回, 經過平交道之前等柵欄放到底。人和街景不能動。規則在 townLayout.ts, 圖由 scripts/gacha/build_room.py 打包。
+ */
+import { Stage, blit, canvas, cutUp, load, solid, type Cut, type Pic } from './stage';
+import { HOLD, SLOP, TURN, TURN_BACK } from './storageRoom';
+import { G, STEP, TOWN_D, TOWN_W, depthOrder, type Model, type TownLayout } from './townLayout';
+
+interface Sheet { v: string; at: Cut[][] }
+interface Near { size: [number, number]; at: [number, number]; vh: number; back: string; shade: string; front: string; ground: number[]; angles: number[]; scenery: Sheet & { ids: string[] }; things: Record<string, Sheet> }
+interface Hooks { open(id: string): void; close(): void; changed(): void; save(): void }
+interface Press { pid: number; type: string; it: Model | null; from: { x: number; y: number; k: number }; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; z: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan'; n: number; done: number; rx: number; timer: number; beside: boolean }
+
+// 火車和平交道 (1:64, 真實時間)。公分、秒: 起步加速、煞車是真車的 0.9、1.0 m/s² ÷ 64
+const ACC = 1.4, BRK = 1.5, DT = 1 / 120, WARN = 1, CLEAR = .25;   // 警報燈先閃一秒; 車尾離開平交道這麼遠才算通過
+const FIRST = 1500, STAY = 3000;   // 打開之後多久發車、到站停多久 (毫秒)
+const NEAR = 10, LIFT = 6, OFF = 12;
+
+export class TownNear extends Stage {
+  opened = false;
+  private ctx: CanvasRenderingContext2D; private shadow = canvas();
+  private near: Near | null = null;
+  private plate!: { back: HTMLImageElement; shade: HTMLImageElement; front: HTMLImageElement };
+  private ground!: Int8Array;
+  private art = new Map<string, Pic[][]>(); private jobs = new Map<string, Promise<void>>();
+  private stack: Model[] = [];
+  private press: Press | null = null;
+  private frame = 0; private ride = 0; private timer = 0; private last = 0; private acc = 0; private sig = '';
+  private gate = { angle: 0, t: 0, lamp: 'off' };
+  private still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  constructor(private town: TownLayout, vp: HTMLElement, cv: HTMLCanvasElement, private on: Hooks) {
+    super(vp, cv, () => this.near?.size ?? null);
+    this.ctx = cv.getContext('2d')!;
+    vp.addEventListener('pointerdown', e => this.down(e));
+    addEventListener('pointermove', e => this.move(e));
+    addEventListener('pointerup', e => this.up(e)); addEventListener('pointercancel', e => this.up(e));
+    const hold = (e: Event) => { if (this.press?.it && e.cancelable) e.preventDefault(); };
+    addEventListener('touchmove', hold, { passive: false }); addEventListener('wheel', hold, { passive: false });
+    vp.addEventListener('contextmenu', e => e.preventDefault());
+    vp.addEventListener('pointermove', e => { if (!this.press && this.near) vp.classList.toggle('over', !!this.pick(...this.artXY(e.clientX, e.clientY), e.pointerType)); });
+  }
+  get items() { return this.town.items; }
+  get holding() { return !!this.press?.it; }
+
+  /* ---------- 圖: 打開才載 ---------- */
+  async open() {
+    this.opened = true;
+    if (!this.near) {
+      const r = await fetch('/gacha/room/town/town.json'); if (!r.ok) throw new Error(`town.json ${r.status}`);
+      const n = await r.json() as Near, pic = (name: 'back' | 'shade' | 'front') => load(`/gacha/room/town/${name}.webp?v=${n[name]}`);
+      const [back, shade, front, scenery] = await Promise.all([pic('back'), pic('shade'), pic('front'), load(`/gacha/room/town/scenery.webp?v=${n.scenery.v}`)]);
+      cutUp(scenery, n.scenery.at).forEach((row, i) => { this.art.set(n.scenery.ids[i], [row.slice(0, 4), row.slice(4)]); });
+      this.ground = new Int8Array(n.ground.reduce((a, v, i) => i % 2 ? a + v : a, 0)); let at = 0; for (let i = 0; i < n.ground.length; i += 2) this.ground.fill(n.ground[i], at, at += n.ground[i + 1]);
+      [this.cv.width, this.cv.height] = n.size; this.shadow = canvas(...n.size); this.plate = { back, shade, front }; this.gate.angle = n.angles.at(-1)!; this.near = n;
+    }
+    await Promise.allSettled(this.items.map(i => this.fetch(i.id)));
+    if (!this.opened) return;
+    this.sig = ''; this.start(); this.draw(); this.wait(FIRST); this.kick();
+  }
+  close() {
+    this.opened = false; this.letGo(); clearTimeout(this.timer); cancelAnimationFrame(this.ride); this.timer = this.ride = 0;
+    for (const i of this.items) i.run = null;
+    this.on.save();
+  }
+  fetch(id: string) {
+    let job = this.jobs.get(id);
+    if (!job) {
+      const t = this.near!.things[id];
+      job = load(`/gacha/room/town/${id}.webp?v=${t.v}`).then(im => { this.art.set(id, cutUp(im, t.at)); this.paint(); });
+      job.catch(() => setTimeout(() => { this.jobs.delete(id); this.paint(); }, 3000));
+      this.jobs.set(id, job);
+    }
+    return job;
+  }
+
+  /* ---------- 公分和像素 ---------- */
+  /** 站的那一面比路面高幾個像素 */
+  private height(i: Model) {
+    if (i.track) return i.track.top;
+    const [x0, y0, x1, y1] = i.box, at = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v + 2)));
+    return this.ground[at(y0 + y1, 84) * 164 + at(x0 + x1, 164)];
+  }
+  private corner(i: Model): [number, number] { const [ax, ay] = this.near!.at; return [i.X0 - i.Y0 + ax, Math.floor((i.X0 + i.Y0) / 2) - this.height(i) + ay]; }
+  /** 圖上的一點是高 z 的那一面的哪裡 (公分) */
+  private plan(px: number, py: number, z: number): [number, number] { const [ax, ay] = this.near!.at, a = px - ax, b = 2 * (py - ay + z); return [((a + b) / 2 - OFF) / G, ((b - a) / 2 - OFF) / G]; }
+  private at(x: number, y: number, z: number): [number, number] { const [ax, ay] = this.near!.at, X = OFF + x * G, Y = OFF + y * G; return [X - Y + ax, (X + Y) / 2 - z * this.near!.vh + ay]; }
+
+  private pics(i: Model) {
+    const g = this.gate, up = this.near!.angles, id = i.id.startsWith('crossing-gate') ? `crossing-gate-${String(up[Math.round(g.angle / up[1])]).padStart(2, '0')}` : i.id.startsWith('crossing-signal') ? `crossing-signal-${g.lamp}` : i.id;
+    return this.art.get(id)?.map(row => row[i.k]);
+  }
+
+  /* ---------- 畫 ---------- */
+  paint() { if (!this.opened || !this.near) return; this.sig = ''; if (!this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); }); if (!this.timer) this.wait(STAY); this.kick(); }
+
+  draw() {
+    if (!this.near || !this.opened) return;
+    const all = [...this.items, ...this.town.fixed], g = this.gate, lifted = this.press?.mode === 'lift' ? this.press.it : null;
+    const sig = this.items.map(i => `${i.X0} ${i.Y0} ${i.k}`).join() + Math.round(g.angle / this.near.angles[1]) + g.lamp; if (sig === this.sig) return; this.sig = sig;
+    const { ctx, shadow } = this, { back, shade, front } = this.plate;
+    for (const i of this.items) if (!this.art.has(i.id)) this.fetch(i.id).catch(() => {});
+    ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height); ctx.drawImage(back, 0, 0);
+    shadow.globalCompositeOperation = 'source-over'; shadow.clearRect(0, 0, this.cv.width, this.cv.height);
+    for (const i of all) { const m = this.pics(i)?.[1]; if (m) { const [X, Y] = this.corner(i), o = i.track ? 4 : 0; blit(shadow, m, X - m.ax + o, Y - m.ay + o); } }   // 軌道上的車離地 4 格: 影子順著光往右下移
+    shadow.globalCompositeOperation = 'source-in'; shadow.drawImage(shade, 0, 0); ctx.drawImage(shadow.canvas, 0, 0);
+    this.stack = depthOrder(all);
+    for (const i of this.stack) { const p = this.pics(i)?.[0]; if (p) { const [X, Y] = this.corner(i); blit(ctx, p, X - p.ax, Y - p.ay - (i === lifted ? LIFT : 0)); } }
+    ctx.drawImage(front, 0, 0);
+  }
+
+  /* ---------- 火車和平交道 ---------- */
+  private crosses(i: Model, a: number, b: number) { const w = i.box[2] - i.box[0], lo = Math.min(a, b), hi = Math.max(a, b) + w; return !!i.track?.crossings.some(c => lo < c[1] + CLEAR && hi > c[0] - CLEAR); }
+  private demand() { return this.items.some(i => this.crosses(i, i.run?.x ?? i.x, i.run?.target ?? i.x)); }
+  private wait(ms: number) { clearTimeout(this.timer); this.timer = window.setTimeout(() => { this.timer = 0; this.depart(); }, ms); }
+  /** 主線上的車發車, 往遠的那一頭。一次一台, 輪流 */
+  private depart() {
+    if (!this.opened || this.still.matches) return;
+    if (this.press?.it || this.items.some(i => i.run)) { this.wait(STAY); return; }
+    for (const i of this.items) {
+      if (i.track?.name !== 'main') continue;
+      const [lo, hi] = this.town.limits(i), target = hi - i.x >= i.x - lo ? hi : lo; if (Math.abs(target - i.x) < STEP - 1e-6) continue;
+      i.run = { x: i.x, target, dir: Math.sign(target - i.x), v: 0, go: false }; this.town.items = [...this.items.filter(o => o !== i), i]; this.kick(); return;
+    }
+  }
+  private step() {
+    const g = this.gate, up = this.near!.angles.at(-1)!, rate = up / 4;   // 柵欄四秒放到底
+    if (this.demand()) { g.t += DT; g.lamp = Math.floor(g.t / .5) % 2 ? 'right' : 'left'; if (g.t >= WARN) g.angle = Math.max(0, g.angle - rate * DT); }
+    else { g.t = 0; g.lamp = 'off'; g.angle = Math.min(up, g.angle + rate * DT); }
+    for (const i of this.items) {
+      const r = i.run; if (!r) continue;
+      if (!r.go) { if (this.crosses(i, r.x, r.target) && g.angle > 0) continue; r.go = true; }
+      const left = Math.abs(r.target - r.x);
+      if (r.v * r.v >= 2 * BRK * left - 1e-9) r.v = Math.max(0, r.v - (left > 1e-9 ? r.v * r.v / (2 * left) : BRK) * DT); else r.v += ACC * DT;
+      const d = r.v * DT;
+      if (d >= left - 1e-6 || (left < STEP / 4 && r.v < .2)) { i.x = r.target; i.run = null; this.town.put(i); this.on.save(); this.wait(STAY); }
+      else { r.x += r.dir * d; i.x = Math.round(r.x * 6) / 6; this.town.put(i); }
+    }
+  }
+  private kick() {
+    if (this.ride || !this.opened || !this.near) return;
+    const g = this.gate, up = this.near.angles.at(-1)!;
+    if (this.still.matches) { const on = this.demand(); g.angle = on ? 0 : up; g.lamp = on ? 'left' : 'off'; return; }   // 不要動畫的: 柵欄直接到位, 燈不閃
+    const busy = () => this.items.some(i => i.run) || g.angle < up || g.lamp !== 'off' || this.demand(); if (!busy()) return;
+    const frame = (now: number) => {
+      this.ride = 0; this.acc += Math.min(.1, (now - this.last) / 1000); this.last = now;
+      while (this.acc >= DT) { this.step(); this.acc -= DT; }
+      this.draw(); if (this.opened && busy()) this.ride = requestAnimationFrame(frame);
+    };
+    this.last = performance.now(); this.acc = 0; this.ride = requestAnimationFrame(frame);
+  }
+
+  /* ---------- 指標 ---------- */
+  private top(x: number, y: number) {
+    for (let n = this.stack.length - 1; n >= 0; n--) { const i = this.stack[n], p = this.pics(i)?.[0]; if (p) { const [X, Y] = this.corner(i); if (solid(p, x - X + p.ax, y - Y + p.ay)) return i; } }
+    return null;
+  }
+  /** 手指比較粗: 沒直接點到時取附近最近的一件 */
+  private pick(px: number, py: number, type: string) {
+    const x = Math.floor(px), y = Math.floor(py), hit = this.top(x, y); if (hit?.kind === 'star') return hit;
+    const r = (type === 'mouse' ? 3 : NEAR) / this.zoom.s;
+    for (let d = 2; d <= r; d += 2) for (let a = 0; a < 16; a++) { const o = this.top(Math.round(x + d * Math.cos(a * Math.PI / 8)), Math.round(y + d * Math.sin(a * Math.PI / 8))); if (o?.kind === 'star') return o; }
+    return null;
+  }
+  /** 點在箱子外面 */
+  private outside(x: number, y: number) {
+    const a = 1, h = 27.7, p = new Path2D(); for (const q of [[-a, -a, h], [TOWN_W + a, -a, h], [TOWN_W + a, -a, -1.8], [TOWN_W + a, TOWN_D + a, -1.8], [-a, TOWN_D + a, -1.8], [-a, TOWN_D + a, h]] as const) p.lineTo(...this.at(...q));
+    return !this.ctx.isPointInPath(p, x, y);
+  }
+  private down(e: PointerEvent) {
+    if (this.press || e.button > 0 || !this.near) return;
+    const [x, y] = this.artXY(e.clientX, e.clientY), it = this.pick(x, y, e.pointerType), z = it ? this.height(it) : 0, [gx, gy] = this.plan(x, y, z);
+    const p: Press = this.press = { pid: e.pointerId, type: e.pointerType, it, from: it ? { x: it.x, y: it.y, k: it.k } : { x: 0, y: 0, k: 0 }, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: (it?.x ?? 0) - gx, dy: (it?.y ?? 0) - gy, z, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', n: 0, done: 0, rx: 0, timer: 0, beside: !it && this.outside(x, y) };
+    if (it) p.timer = window.setTimeout(() => { if (this.press === p && p.mode === 'pending') { p.mode = 'lift'; p.rx = p.cx; this.grab(p); this.paint(); } }, HOLD);
+    e.preventDefault();
+  }
+  /** 拿到手上: 開著的車停下來 */
+  private grab(p: Press) {
+    const i = p.it!, [gx, gy] = this.plan(...this.artXY(p.sx, p.sy), p.z); i.run = null; p.from = { x: i.x, y: i.y, k: i.k };
+    p.dx = i.x - gx; p.dy = i.y - gy; this.vp.classList.add('holding');
+  }
+  private move(e: PointerEvent) {
+    const p = this.press; if (!p || e.pointerId !== p.pid) return;
+    if (e.pointerType === 'mouse' && !e.buttons) { this.up(e); return; }
+    p.cx = e.clientX; p.cy = e.clientY;
+    if (p.mode === 'pending') {
+      if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
+      clearTimeout(p.timer); p.mode = p.it ? 'move' : 'pan'; if (p.it) this.grab(p); else this.vp.classList.add('panning');
+    }
+    if (p.mode === 'pan') { this.zoom.tx = p.tx + p.cx - p.sx; this.zoom.ty = p.ty + p.cy - p.sy; this.place(); return; }
+    if (p.mode === 'move') { const [gx, gy] = this.plan(...this.artXY(p.cx, p.cy), p.z); this.town.move(p.it!, gx + p.dx, gy + p.dy); }
+    else {
+      const u = (p.cx - p.rx) / TURN, back = TURN_BACK / TURN;
+      for (;;) { if (u >= (p.n >= 0 ? p.n + 1 : p.n + back)) p.n++; else if (u <= (p.n <= 0 ? p.n - 1 : p.n - back)) p.n--; else break; }
+      while (p.done !== p.n) { const s = Math.sign(p.n - p.done); if (!this.town.rotate(p.it!, -s)) break; p.done += s; }
+    }
+    this.paint();
+  }
+  private up(e: PointerEvent) {
+    const p = this.press; if (!p || e.pointerId !== p.pid) return;
+    if (p.mode === 'pending') { this.letGo(); if (e.type === 'pointerup') { if (p.it) this.on.open(p.it.id); else if (p.beside) this.on.close(); } return; }
+    if (e.type !== 'pointerup' && p.it) this.back(p);
+    this.letGo(); if (p.it) { this.wait(FIRST); this.paint(); this.on.changed(); }
+  }
+  private back(p: Press) { Object.assign(p.it!, p.from); this.town.put(p.it!); }
+  private letGo() {
+    const p = this.press; if (!p) return;
+    clearTimeout(p.timer); this.press = null; this.vp.classList.remove('holding', 'panning');
+    if (p.it && p.mode !== 'pending' && !this.town.valid(p.it)) this.back(p);
+  }
+  /** 鍵盤: 往一個方向移一格, 擋住就跳過去 */
+  nudge(i: Model, dx: number, dy: number) {
+    i.run = null; const was = { ...i };
+    for (let n = 1; n <= 80; n++) if (this.town.move(i, was.x + dx * n, was.y + dy * n) && (i.X0 !== was.X0 || i.Y0 !== was.Y0)) { this.wait(FIRST); this.paint(); return; }
+    Object.assign(i, was);
+  }
+  rotate(i: Model, dk: number) { i.run = null; this.town.rotate(i, dk); this.wait(FIRST); this.paint(); }
+
+  /** 這一件畫在視窗的哪裡 (鍵盤的框、測試用) */
+  rect(i: Model) { const p = this.near && this.pics(i)?.[0]; if (!p) return null; const [X, Y] = this.corner(i); return this.onScreen(X - p.ax, Y - p.ay, p.w, p.h); }
+}

@@ -1,10 +1,12 @@
 """收納房間 (/gacha/room/): 把本機算好的房間和小物整理成網站用的圖和資料。
 
-    python3 scripts/gacha/build_room.py [房間資料夾]      預設 ~/nca-gacha-objects/room
+    python3 scripts/gacha/build_room.py [--town] [房間資料夾]      預設 ~/nca-gacha-objects/room; --town 只重做情景箱
 
 讀 (房間資料夾底下):
   sprites/<視角>/<id>-<方向>{,-shade,-shadow,-wall}.png、<id>.json    每件四個方向的圖、影子遮罩、接地點、能放哪
   out/tray-web/                       收藏盤拆開的圖層和 14 件小東西 (tray_web.py)
+  out/case-web/                       情景箱: 空的小鎮、13 件模型、罩子的邊 (case_web.py)
+  ../diorama/web/index.html           情景箱近看的圖和數字 (白天)
   batch/plate/<視角>{-lit,-shade,-region,-cells}.png、<視角>.json     空房間、整間都在影子裡的樣子、地板和後牆、長邊櫃八格
 
 只收 objects.json 裡有的小物 (順序照它); 還沒有房間圖的不寫進 room.json, 頁面上留在收納箱裡。
@@ -13,17 +15,20 @@
   <id>-<iso|front>.webp   一件一個視角一張: 四個方向的圖、影子, 掛牆的再加牆上的影子
   room-<視角>{,-dark,-cells}.webp    空房間、影子裡的地板和後牆、影子裡的長邊櫃頂和八格
   tray-<iso|front>.webp   房間裡的收藏盤 (空的)
+  town-<iso|front>.webp   房間裡的情景箱和 13 件模型
+  town/                   情景箱近看: back、shade、front (空的小鎮)、scenery (街景)、<id>、town.json
   room.json               大小、能放哪、每塊圖在哪 (格式見 sheet())
   tray/                   收藏盤近看: level0–4 (空盤子在五種光裡)、walls (隔板)、<id>、tray.json
 """
-import hashlib, json, sys
+import base64, hashlib, io, json, sys
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 else Path.home() / 'nca-gacha-objects/room'
+ARGS = [a for a in sys.argv[1:] if a != '--town']
+SRC = Path(ARGS[0]).expanduser() if ARGS else Path.home() / 'nca-gacha-objects/room'
 OUT = ROOT / 'public/gacha/room'
 VIEWS = {'iso': 'iso2', 'front': 'A2'}
 FLOOR, WALL = 1, 2
@@ -123,6 +128,54 @@ def tray_near():
     (OUT / 'tray/tray.json').write_text(json.dumps(out, separators=(',', ':')) + '\n')
 
 
+EMPTY = (np.zeros((1, 1, 4), np.uint8), (0, 0))
+
+
+def diorama():
+    """diorama/web/index.html 裡的那一大塊資料"""
+    s = (SRC.parent / 'diorama/web/index.html').read_text(); return json.JSONDecoder().raw_decode(s[s.index('const D = ') + 10:])[0]
+
+
+def runs(a):
+    """[值, 長度, 值, 長度, …]"""
+    a = np.asarray(a).ravel(); e = [0, *(np.flatnonzero(np.diff(a)) + 1), len(a)]; return [int(v) for i, j in zip(e, e[1:]) for v in (a[i], j - i)]
+
+
+def town(view):
+    """房間裡的情景箱。第一排整個箱子的輪廓, 第二排底座的影子, 第三排: 小鎮亮的、影子裡的、罩子的邊、每件街景看得到的部分、13 件模型 (照 home 的順序) 各四張圖四張影子"""
+    c = VIEWS[view]; p = SRC / 'out/case-web' / c; j = json.loads((p.parent / f'case-{c}.json').read_text()); lit = rgba(p / 'town.png'); n = np.array(Image.open(p / 'scene.png')); a = j['anchor']
+    row = [(lit, a), (rgba(p / 'town-shade.png'), a), (rgba(p / 'glass.png'), j['glass'])] + [(np.where((n == i + 1)[..., None], lit, 0), a) for i in range(len(j['scenery']))]
+    for oid in HOME: row += [(rgba(p / f'{oid}-{k}.png'), t['anchor']) for k, t in enumerate(j['things'][oid])] + [(mask(rgba(p / f'{oid}-{k}-shadow.png')[..., 3]), t['shadow']) for k, t in enumerate(j['things'][oid])]
+    hull = mask(np.array(Image.open(p / 'hull.png')))
+    return sheet(f'town-{view}', [[(hull, j['glass'])], [(mask(rgba(p / 'town-shadow.png')[..., 3]), j['shadow'])], row]), {'road': j['road'], 'ground': j['ground']}
+
+
+def town_near(D):
+    """情景箱近看 (12 像素 = 1 公分)。模型和街景一件一排: 四個方向的圖、四個方向的影子。回傳擺放規則要用的數字 (寫進 room.json)"""
+    im = lambda uri: np.array(Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGBA'))
+    (OUT / 'town').mkdir(exist_ok=True); S = D['sprites']
+    back, shade, front = (im(D[k]) for k in ('back', 'shade', 'front')); back[(back[..., :3] == [int(D['dayBg'][i:i + 2], 16) for i in (1, 3, 5)]).all(2)] = 0
+    ys, xs = np.nonzero(back[..., 3] | front[..., 3]); x0, y0, x1, y1 = (int(v) for v in (xs.min() - 6, ys.min() - 6, xs.max() + 7, ys.max() + 7)); x0 = max(0, x0); y0 = max(0, y0)
+    out = {'at': [D['ax'] - x0, D['ay'] - y0], 'vh': D['VH'], 'angles': D['gateAngles']}
+    for k, a in (('back', back), ('shade', shade), ('front', front)): a = a[y0:y1, x0:x1]; out['size'] = [a.shape[1], a.shape[0]]; out[k] = save(f'town/{k}', a)
+    row = lambda oid, tag: [(im(t[tag]) if tag == 'img' else mask(im(t[tag])[..., 3]), t['an']) if t else EMPTY for t in (S[oid]['t'] + [None] * 4)[:4]]
+    fixed = [i for i in D['items'] if i['kind'] != 'star']; ids = [k for k, v in S.items() if not v.get('variant') and k not in HOME]
+    out['scenery'] = dict(sheet('town/scenery', [row(k, 'img') + row(k, 'sh') for k in ids]), ids=ids)
+    out['things'] = {k: sheet(f'town/{k}', [row(k, 'img'), row(k, 'sh')]) for k in HOME}
+    m = im(D['hmap']).astype(int); out['ground'] = runs(m[3::6, 3::6, 0] - 64); bed = (m[..., 1] > 0).reshape(84, 6, 164, 6).any((1, 3)).ravel(); assert not bed[0]
+    (OUT / 'town/town.json').write_text(json.dumps(out, separators=(',', ':')) + '\n')
+    used = HOME + sorted({i['id'] for i in fixed}); spot = lambda i: [i['id'], i['x'], i['y'], i['k']]
+    return {'turns': {k: [t and {n: t[n] for n in ('fp', 'bo', 'rail')} for t in S[k]['t']] for k in used},
+            'home': [spot(i) for i in D['items'] if i['kind'] == 'star'], 'fixed': [spot(i) for i in fixed], 'tracks': D['tracks'], 'bed': runs(bed)[1::2]}
+
+
+def add_town(room):
+    global HOME
+    D = diorama(); HOME = [i['id'] for i in D['items'] if i['kind'] == 'star']; room['town'] = dict(town_near(D), views={}); pics = {}
+    for v in VIEWS: pics[v], room['town']['views'][v] = town(v)
+    room['things']['town'] = dict(size=[82, 42, 29.5], rest='tabletop', **pics)
+
+
 def plates(view):
     """空房間。dark: 影子落得到的幾面在影子裡的樣子 (faces: 每一塊的寬、高、左上角在房間圖的哪裡)。cells: 長邊櫃在影子裡的樣子, 由左往右是櫃頂、第 1–8 格 (boxes: 每一格的左上角在櫃子圖的哪裡、寬、高; 等角的格子外框會互相蓋到, 所以各放各的)。"""
     p = SRC / 'batch/plate'; cam = VIEWS[view]; at = json.loads((p / f'{cam}.json').read_text())
@@ -163,11 +216,14 @@ def unchecked():
 
 
 def main():
+    if '--town' in sys.argv:
+        room = json.loads((OUT / 'room.json').read_text()); add_town(room); (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n'); return
     OUT.mkdir(parents=True, exist_ok=True)
     for f in OUT.rglob('*.*'): f.unlink()
     ids = [o['id'] for o in json.loads((ROOT / 'public/gacha/objects.json').read_text())['objects']]
-    have = [i for i in ids if i not in unchecked() and all((SRC / 'sprites' / c / f'{i}{t}').exists() for c in VIEWS.values() for t in ('.json', '-3-shade.png'))]
-    room = {'views': {v: plates(v) for v in VIEWS}, 'things': {'tray': dict(size=TRAY['iso']['size_cm'], rest='tabletop', **{v: tray(v) for v in VIEWS})}}; tray_near()
+    HOME_IDS = {i['id'] for i in diorama()['items']}
+    have = [i for i in ids if i not in HOME_IDS and i not in unchecked() and all((SRC / 'sprites' / c / f'{i}{t}').exists() for c in VIEWS.values() for t in ('.json', '-3-shade.png'))]
+    room = {'views': {v: plates(v) for v in VIEWS}, 'things': {'tray': dict(size=TRAY['iso']['size_cm'], rest='tabletop', **{v: tray(v) for v in VIEWS})}}; tray_near(); add_town(room)
     jobs = [(oid, v) for oid in [SHELF] + have for v in VIEWS]
     with Pool(max(1, cpu_count() - 4)) as pool: packed = dict(zip(jobs, pool.starmap(pack, jobs, chunksize=4)))
     for oid in [SHELF] + have:

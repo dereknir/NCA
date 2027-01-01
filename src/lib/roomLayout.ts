@@ -22,6 +22,8 @@ export const SHELF = { x: 187, y: 4, w: 165, d: 42, h: 68 };
 export const CELLS = Array.from({ length: 8 }, (_, i) => ({ x: 189 + (i % 4) * 40.75, z: i < 4 ? 10 : 38.75 }));
 /** 收藏盤: 左後角、大小、絨布高出櫃頂多少; 格子的大小和間隔 */
 export const TRAY = { x: 291, y: 11, w: 42.3, d: 28.6, h: 2.2, felt: .6, cols: 4, rows: 3, cw: 9.6, cd: 8.4, rim: 1.2, gap: .5 };
+/** 情景箱: 底座的左後角、大小、連罩子多高 */
+export const TOWN = { x: 205, y: 4, w: 82, d: 42, h: 29.5 };
 export const trayCell = (n: number) => ({ x: TRAY.rim + n % TRAY.cols * (TRAY.cw + TRAY.gap), y: TRAY.rim + Math.floor(n / TRAY.cols) * (TRAY.cd + TRAY.gap) });
 const CELL_W = 38.75, CELL_H = 26.75, TABLE_R = 38, RAIL = 188, EPS = 1e-6;
 /** 貼牆的能掛的兩塊: 牆面、窗上的白牆 [x0, x1, z0, z1] */
@@ -31,10 +33,12 @@ const WALLS = [[10, 178, 20, 174], [190, 349, 190, 228]];
 const front = (d: number) => Math.floor(SHELF.y + SHELF.d - d);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const hit = (a: Box, b: Box) => a[0] < b[3] - EPS && b[0] < a[3] - EPS && a[1] < b[4] - EPS && b[1] < a[4] - EPS && a[2] < b[5] - EPS && b[2] < a[5] - EPS;
+/** 固定在櫃頂上的一件佔的地方 */
+const onTop = (o: typeof TOWN): Box => [o.x, o.y, SHELF.h, o.x + o.w, o.y + o.d, SHELF.h + o.h];
 
 const NUDGE = new Map<number, [number, number][]>();
 /** 半徑 r 公分以內的整數位移, 由近到遠 (找遠一點的空位時四公分一格) */
-function nudges(r: number) {
+export function nudges(r: number) {
   const q = r > 40 ? 4 : 1;
   r = Math.floor(r / q) * q;
   let a = NUDGE.get(r);
@@ -50,6 +54,7 @@ function nudges(r: number) {
 export class RoomLayout {
   items: Item[] = [];
   tray = false;   // 櫃頂有沒有收藏盤 (有盤子的東西才有)
+  town = false;   // 櫃頂有沒有情景箱 (有小鎮的模型才有)
   constructor(readonly kinds: Record<string, Kind>) {}
 
   get table() { return this.items.find(i => i.id === TABLE); }
@@ -87,7 +92,7 @@ export class RoomLayout {
     if (i.on === 'tray') return this.seats(i.id).includes(i.cell!) && !this.items.some(o => o !== i && o.on === 'tray' && o.cell === i.cell && !this.kinds[i.id].tray!.own);
     if (i.on === 'wall') { if (!this.areas(i.id).some(a => x0 >= a[0] - EPS && x1 <= a[1] + EPS && z0 >= a[2] - EPS && z1 <= a[3] + EPS)) return false; }
     else if (i.on === 'floor') { if (!within(0, ROOM_W, 0, ROOM_D) || hit(b, [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SHELF.h])) return false; }
-    else if (i.on === 'top') { if (!within(SHELF.x, SHELF.x + SHELF.w, SHELF.y, SHELF.y + SHELF.d) || (this.tray && hit(b, [TRAY.x, TRAY.y, SHELF.h, TRAY.x + TRAY.w, TRAY.y + TRAY.d, SHELF.h + TRAY.h]))) return false; }
+    else if (i.on === 'top') { if (!within(SHELF.x, SHELF.x + SHELF.w, SHELF.y, SHELF.y + SHELF.d) || (this.tray && hit(b, onTop(TRAY))) || (this.town && hit(b, onTop(TOWN)))) return false; }
     else if (i.on === 'table') {
       const t = this.table!;
       if ([x0, x1].some(x => [y0, y1].some(y => Math.hypot(x - t.x - 40, y - t.y - 40) > TABLE_R + EPS))) return false;
