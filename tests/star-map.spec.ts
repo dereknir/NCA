@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // 歌詞星圖: 整片天空畫在一張 canvas 上, 星不是元素。要知道星在哪裡, 就用鍵盤走過去, 看 #cursor 在哪、唸哪一句。
-// 除了開場那兩條, 都開「減少動態」: 直接躺好, 天不會自己轉, 位置不會變。
+// 除了開場那幾條, 都開「減少動態」: 直接躺好、聚成小物, 天不會自己轉, 位置不會變。要在散開的星空裡找星的, 先 up()。
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -23,12 +23,32 @@ const line = (page: Page) => page.locator('#scope .st-ja');
 const looking = (page: Page) => expect(page.locator('#scope.on .st-ja')).toBeVisible();
 const sky = (page: Page) => expect(page.locator('#scope')).toBeHidden();
 const hash = (page: Page) => page.evaluate(() => location.hash);
-/** 走到畫面中間的一顆星 (頭不會再轉), 然後把鍵盤放掉 */
+/** 右下角那三格 */
+const cell = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const at = (page: Page, name: string) => expect(page.locator('#bed [aria-pressed="true"]')).toHaveText(name, { timeout: 30_000 });
+/** 正中間那首的名字 */
+const lead = (page: Page) => page.locator('.st-name.on:visible');
+/** 散成整片星空 */
+async function up(page: Page) { await cell(page, '星空').click(); await expect(page.locator('#names')).toBeHidden(); await page.waitForTimeout(700); await frames(page); }
+/** 走到畫面中間的一顆星 (頭不會再轉), 就是選了它, 然後把鍵盤放掉 */
 async function star(page: Page, keys = ['ArrowRight', 'ArrowDown']) {
   let at = { x: 0, y: 0, text: '' };
   for (const k of keys) at = await walk(page, k);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   return at;
+}
+/** 連著走到的兩顆星, 都在畫面中間 (頭沒有轉, 位置都還是對的), 相隔不到 near。現在選到的是後一顆 */
+async function two(page: Page, near = 1e9) {
+  const { width, height } = page.viewportSize()!, inside = (p: { x: number; y: number }) => p.x > width * .23 && p.x < width * .77 && p.y > height * .23 && p.y < height * .75;
+  let a = await walk(page, 'ArrowRight'), pair: (typeof a)[] = [];
+  for (let i = 0; i < 80 && !pair.length; i++) {
+    const b = await walk(page, ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowUp'][i % 7]);
+    if (inside(a) && inside(b) && Math.hypot(a.x - b.x, a.y - b.y) < near && a.text !== b.text) pair = [a, b];
+    a = b;
+  }
+  expect(pair).toHaveLength(2);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  return pair;
 }
 async function press(page: Page, isMobile: boolean, x: number, y: number) { if (isMobile) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await frames(page); }
 
@@ -36,23 +56,38 @@ async function press(page: Page, isMobile: boolean, x: number, y: number) { if (
 test('第一次打開: 自己躺下, 地面整個離開畫面, 先說一次這是什麼; 起身地面回到原位', async ({ page }) => {
   const errors = await open(page, '', { moving: true });
   const land = page.locator('.gd-land'), html = page.locator('html'), stood = await land.boundingBox();
+  await at(page, '地面');
   await expect(html).toHaveClass(/lying/, { timeout: 20_000 });
+  await at(page, '星空');
   await expect(page.locator('#cap.on')).toHaveText('一顆星，一句歌詞', { timeout: 30_000 });
   await expect(html).toHaveClass(/sky-up/);
   for (const e of await page.locator('.gd-scene, .gd-front, .gd-ship').all()) await expect(e).toBeHidden();
   await expect(page.locator('#cap-ja')).not.toHaveText('一顆星，一句歌詞', { timeout: 20_000 });
-  await page.locator('#bed').click();
+  await at(page, '星座');
+  await cell(page, '地面').click();
+  await at(page, '地面');
   await expect(html).not.toHaveClass(/lying|sky-up/, { timeout: 30_000 });
   await expect.poll(() => land.boundingBox(), { timeout: 30_000 }).toEqual(stood);
   expect(errors).toEqual([]);
 });
-test('網址帶著一句: 不演開場, 直接是那一句; 第二次打開也不演', async ({ page }) => {
+test('網址帶著一句: 不演開場, 直接是那一句; 第二次打開演快的, 停在星座', async ({ page }) => {
   await open(page, '#1999.0', { moving: true });
   await looking(page);
   await expect(page.locator('.st-song')).toHaveText('1999');
   await page.goto('/star-map/');
-  await expect(page.locator('html')).toHaveClass(/sky-up/, { timeout: 2000 });
+  await at(page, '星座');
+  await expect(lead(page)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('#cap-ja')).not.toHaveText('一顆星，一句歌詞');
+});
+test('開場演到一半碰一下: 停在星空, 不再自己聚起來', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('sky-seen', '1'));
+  await open(page, '', { moving: true });
+  await expect(page.locator('html')).toHaveClass(/lying/);
+  await page.keyboard.press('Space');
+  await expect(page.locator('#cap.on')).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(3000);
+  await at(page, '星空');
+  await expect(lead(page)).toBeHidden();
 });
 test('天空畫得出來, 不是空的一片', async ({ page }) => {
   const errors = await open(page);
@@ -75,12 +110,11 @@ for (const [width, height] of [[320, 568], [360, 740], [390, 844], [740, 360], [
   await page.setViewportSize({ width, height });
   await open(page);
   expect(await page.evaluate(() => { const r = document.querySelector('#stage')!.getBoundingClientRect(); return [innerWidth, document.documentElement.scrollWidth, r.top, r.width, r.height]; })).toEqual([width, width, 0, width, height]);
-  await page.locator('#cap-song').click();
-  await expect(page.locator('.st-name.on')).toBeVisible();
+  await expect(lead(page)).toBeVisible();
   await frames(page);
   const bad = await page.evaluate(() => {
     const box = (e: Element) => e.getBoundingClientRect(), hit = (a: DOMRect, b: DOMRect, by = 0) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > by && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > by;
-    const names = [...document.querySelectorAll<HTMLElement>('.st-name')].filter((e) => e.offsetWidth), others = [...document.querySelectorAll('.sh-corner > a, #find button, #bed, #cap-ja, #cap-zh')], out: string[] = [];
+    const names = [...document.querySelectorAll<HTMLElement>('.st-name')].filter((e) => e.offsetWidth), others = [...document.querySelectorAll('.sh-corner > a, #find button, #bed button, #cap-ja, #cap-zh')], out: string[] = [];
     names.forEach((n, i) => {
       const r = box(n);
       if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(`${n.textContent} 出去了`);
@@ -104,7 +138,7 @@ for (const [width, height] of [[390, 844], [360, 640], [320, 568], [740, 360], [
   const text = (await page.locator('.st-main').boundingBox())!;
   expect(text.y > height / 2 + 8 || text.y + text.height < height / 2 - 8, '星在正中間').toBe(true);
   await page.locator('.st-song').click();
-  await expect(page.locator('.st-name.on')).toHaveAttribute('href', '/translations/nishina-1999');
+  await expect(lead(page)).toHaveAttribute('href', '/translations/nishina-1999');
   await expect.poll(() => hash(page)).toBe('');
 });
 test('手機轉方向: 天空跟著換大小, 點星一樣打得開', async ({ page, isMobile }) => {
@@ -113,16 +147,109 @@ test('手機轉方向: 天空跟著換大小, 點星一樣打得開', async ({ p
   await open(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.locator('#stage').evaluate((e) => [e.clientWidth, e.clientHeight])).toEqual([390, 844]);
-  await frames(page);
+  await up(page);
   const s = await star(page);
   await page.touchscreen.tap(s.x, s.y);
   await looking(page);
   expect(s.text).toContain((await line(page).textContent())!);
 });
 
+for (const [width, height] of [[320, 568], [360, 640], [390, 844], [740, 360], [1024, 700], [1440, 900]]) test(`${width}×${height}: 三格開關整個在畫面裡, 每格夠大, 最長的歌詞也不會疊上去`, async ({ page, isMobile }) => {
+  test.skip(isMobile !== width < 1000, '各大小只跑一次');
+  await page.setViewportSize({ width, height });
+  await open(page);
+  for (const name of ['星座', '星空']) {
+    await cell(page, name).click();
+    await expect(page.locator('#cap.on')).toBeVisible();
+    for (const [ja, zh] of [['君は Vivid love, vivid love, vivid love girl', '你是 Vivid love, vivid love, vivid love girl'], ['足しても2人は1にならないrelation割り切れないもんばっか馬鹿みたい', '就算加起來兩人也無法成為 1 relation 盡是些無法整除的東西 像傻瓜一樣']]) {
+      const bad = await page.evaluate(([ja, zh]) => {
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), hit = (a: DOMRect, b: DOMRect) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom, out: string[] = [];
+        document.querySelector('#cap-ja')!.textContent = ja; document.querySelector('#cap-zh')!.textContent = zh;
+        const words = ['#cap-ja', '#cap-zh', '#cap-song'].map(box), cells = [...document.querySelectorAll('#bed button')];
+        for (const e of cells) { const r = e.getBoundingClientRect(); if (r.width < 44 || r.height < 44) out.push(`${e.textContent} 太小`); if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(`${e.textContent} 出去了`); }
+        for (const r of [...cells.map((e) => e.getBoundingClientRect()), box('#bed [aria-pressed="true"] span')]) if (words.some((w) => hit(w, r))) out.push('壓到歌詞');
+        const c = box('#cap'); if (c.top < 56 || c.bottom > innerHeight) out.push('歌詞出去了');
+        return out;
+      }, [ja, zh]);
+      expect(bad, name).toEqual([]);
+    }
+  }
+});
+
+/* ---------- 三格開關 ---------- */
+test('三格開關: 按哪一格就去哪一格; 望遠鏡裡亮著進來之前的那一格, 按它退出來, 按別格直接過去', async ({ page }) => {
+  const errors = await open(page), html = page.locator('html');
+  await at(page, '星座'); await expect(lead(page)).toBeVisible();
+  await cell(page, '星空').click(); await at(page, '星空'); await expect(lead(page)).toBeHidden(); await expect(html).toHaveClass(/lying/);
+  await cell(page, '地面').click(); await at(page, '地面'); await expect(html).not.toHaveClass(/lying|sky-up/);
+  await cell(page, '星座').click(); await at(page, '星座'); await expect(lead(page)).toBeVisible();   // 從地面直接到星座
+  await page.locator('#cap-line').click(); await looking(page); await at(page, '星座');
+  await cell(page, '星座').click(); await sky(page); await at(page, '星座'); await expect(lead(page)).toBeVisible();
+  await page.locator('#cap-line').click(); await looking(page);
+  await cell(page, '星空').click(); await sky(page); await at(page, '星空'); await expect(lead(page)).toBeHidden();
+  await page.locator('#cap-line').click(); await looking(page); await at(page, '星空');
+  await cell(page, '地面').click(); await sky(page); await at(page, '地面'); await expect(html).not.toHaveClass(/lying|sky-up/);
+  expect(errors).toEqual([]);
+});
+
 /* ---------- 點星 ---------- */
+test('點一下是選: 底下換成那一句, 還在原地; 再點一下才湊近', async ({ page, isMobile }) => {
+  await open(page); await up(page);
+  const [a, b] = await two(page), cap = page.locator('#cap-ja');
+  expect(b.text).toContain((await cap.textContent())!);
+  await press(page, isMobile, a.x, a.y);
+  await expect.poll(async () => a.text.startsWith((await cap.textContent())!)).toBe(true);
+  await sky(page);
+  expect(await hash(page)).toBe('');
+  await press(page, isMobile, a.x, a.y);
+  await looking(page);
+  expect(a.text).toContain((await line(page).textContent())!);
+});
+test('星座: 點別首的名字轉到中間; 在望遠鏡裡看到別首歌去了, 退出來就是那一首', async ({ page }) => {
+  await open(page);
+  const other = page.locator('.st-name:not(.on):visible').first(), title = (await other.textContent())!;
+  await other.click();
+  await expect(lead(page)).toHaveText(title);
+  await page.locator('#cap-line').click(); await looking(page);
+  const far = page.locator('.st-echo').first();
+  if (!(await far.count())) return;
+  const next = (await far.locator('span').textContent())!;
+  await far.click();
+  await expect(page.locator('#scope.on .st-song')).toHaveText(next);
+  await page.keyboard.press('Escape');
+  await expect(lead(page)).toHaveText(next);
+  await at(page, '星座');
+});
+test('底下那句歌詞: 鍵盤也打得開, Esc 回來還在那一句', async ({ page }) => {
+  await open(page);
+  const text = await page.locator('#cap-ja').textContent();
+  await page.locator('#cap-line').focus();
+  await page.keyboard.press('Enter');
+  await looking(page);
+  await expect(line(page)).toHaveText(text!);
+  await page.keyboard.press('Escape');
+  await sky(page);
+  await expect(page.locator('#cap-ja')).toHaveText(text!);
+  await expect(page.locator('#cursor')).toBeFocused();
+});
+test('滑鼠: 天空上是張開的手, 按住是抓住的手; 從歌詞上面也拖得動天空, 放手不算點', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機沒有滑鼠');
+  await open(page); await up(page);
+  const hand = (q: string) => page.locator(q).evaluate((e) => getComputedStyle(e).cursor), b = (await page.locator('#cap-line').boundingBox())!, x = b.x + b.width / 2, y = b.y + 12;
+  await page.mouse.move(700, 70);
+  expect(await hand('#stage')).toBe('grab');
+  await page.mouse.down(); expect(await hand('#stage')).toBe('grabbing'); await page.mouse.up();
+  const s = await star(page), dx = s.x < 720 ? 90 : -90, dy = s.y < 450 ? 30 : -60;   // 往中間拖
+  await page.mouse.move(x, y); expect(await hand('#cap-line')).toBe('pointer');
+  await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 6 }); expect(await hand('#cap-line')).toBe('grabbing'); await page.mouse.up();
+  await frames(page); await sky(page);
+  await page.locator('#cursor').focus(); await frames(page);
+  const now = await here(page);
+  expect(now.text).toBe(s.text);
+  expect(Math.hypot(now.x - s.x, now.y - s.y), '天空有跟著走').toBeGreaterThan(30);
+});
 test('點星旁邊 14px 也打得開那一句, 有翻譯、有歌名, 網址帶著它; 點圓外面回到天空', async ({ page, isMobile }) => {
-  const errors = await open(page), s = await star(page);
+  const errors = await open(page); await up(page); const s = await star(page);
   await press(page, isMobile, s.x + 3, s.y + 2);
   await looking(page);
   expect(s.text).toBe([await line(page).textContent(), await page.locator('.st-zh').textContent(), await page.locator('.st-song').textContent()].filter(Boolean).join('。'));
@@ -133,17 +260,10 @@ test('點星旁邊 14px 也打得開那一句, 有翻譯、有歌名, 網址帶�
   expect(errors).toEqual([]);
 });
 test('兩顆星靠很近: 點哪一顆就是哪一顆', async ({ page, isMobile }) => {
-  const { width, height } = page.viewportSize()!, inside = (p: { x: number; y: number }) => p.x > width * .23 && p.x < width * .77 && p.y > height * .23 && p.y < height * .75;
   for (const which of [0, 1]) {   // 走法每次一樣, 兩次走到的是同一對
-    await open(page);
-    let a = await walk(page, 'ArrowRight'), pair: (typeof a)[] = [];
-    for (let i = 0; i < 80 && !pair.length; i++) {
-      const b = await walk(page, ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowUp'][i % 7]);
-      if (inside(a) && inside(b) && Math.hypot(a.x - b.x, a.y - b.y) < 30 && a.text !== b.text) pair = [a, b];
-      a = b;
-    }
-    expect(pair).toHaveLength(2);
-    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await open(page); await up(page);
+    const pair = await two(page, 30);
+    if (!which) { await press(page, isMobile, pair[0].x, pair[0].y); await expect.poll(async () => pair[0].text.startsWith((await page.locator('#cap-ja').textContent())!)).toBe(true); }   // 走到的是後一顆: 前一顆要先選
     await press(page, isMobile, pair[which].x, pair[which].y);
     await looking(page);
     expect(pair[which].text).toContain((await line(page).textContent())!);
@@ -151,7 +271,7 @@ test('兩顆星靠很近: 點哪一顆就是哪一顆', async ({ page, isMobile 
 });
 test('手機: 拖曳、拖回原處、兩指放手都不算點; 按很久才放算', async ({ page, isMobile }) => {
   test.skip(!isMobile, '手指才有');
-  await open(page);
+  await open(page); await up(page);
   const s = await star(page), cdp = await page.context().newCDPSession(page);
   const touch = (type: string, ...at: [number, number][]) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: at.map(([x, y], id) => ({ x, y, id })) });
   await touch('touchStart', [s.x, s.y]); await touch('touchMove', [s.x + 40, s.y + 10]); await touch('touchMove', [s.x, s.y]); await touch('touchEnd');
@@ -165,7 +285,7 @@ test('手機: 拖曳、拖回原處、兩指放手都不算點; 按很久才放�
 });
 test('拖曳: 按著的那顆星跟著手走', async ({ page, isMobile }) => {
   test.skip(isMobile, '用滑鼠量');
-  await open(page);
+  await open(page); await up(page);
   const s = await star(page, ['ArrowUp']), x = s.x + (s.x < 720 ? 90 : -90), y = s.y + (s.y < 450 ? 60 : -60);   // 往中間拖: 往外會碰到不能再轉的邊
   await page.mouse.move(s.x, s.y); await page.mouse.down(); await page.mouse.move(x, y, { steps: 6 }); await page.mouse.up();
   await frames(page);
@@ -175,9 +295,9 @@ test('拖曳: 按著的那顆星跟著手走', async ({ page, isMobile }) => {
 });
 test('滑鼠碰到星: 那一句出現在旁邊, 整個在畫面裡', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機沒有滑鼠');
-  await open(page);
-  const s = await star(page);
-  await page.mouse.move(s.x + 4, s.y);
+  await open(page); await up(page);
+  const [s] = await two(page);   // 選到的那一句底下已經有了, 旁邊不再寫: 碰前一顆
+  await page.mouse.move(s.x + 1, s.y);
   await expect(page.locator('#tip')).toBeVisible();
   expect(s.text).toContain((await page.locator('#tip b').textContent())!);
   const b = (await page.locator('#tip').boundingBox())!;
@@ -202,7 +322,7 @@ test('滾輪: 站著是捲頁面, 躺著往後滾一層一層退, 站起來以�
 
 /* ---------- 鍵盤、報讀 ---------- */
 test('鍵盤: Tab 一站走到天空, 方向鍵換星, Enter 打開, Esc 退回同一顆星; 換到的每一句都唸得到', async ({ page }) => {
-  const errors = await open(page), cursor = page.locator('#cursor');
+  const errors = await open(page), cursor = page.locator('#cursor'); await up(page);
   await page.locator('#find button').focus();
   await page.keyboard.press('Tab');
   await expect(cursor).toBeFocused();
@@ -240,15 +360,16 @@ test('鍵盤: 躺著的時候方向鍵直接能用; Esc 一層一層退到站著
   await open(page);
   expect((await walk(page, 'ArrowRight')).text).not.toBe('');
   await expect(page.locator('#cursor')).toBeFocused();
-  await page.locator('#cap-song').evaluate((e: HTMLElement) => e.click());
-  await expect(page.locator('.st-name.on')).toBeVisible();
+  await expect(lead(page)).toBeVisible();
+  await page.waitForTimeout(700);
   await page.keyboard.press('Escape');
-  await expect(page.locator('.st-name.on')).toBeHidden();
+  await at(page, '星空');
+  await expect(lead(page)).toBeHidden();
   await expect(page.locator('html')).toHaveClass(/lying/);
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).not.toHaveClass(/lying|sky-up/);
-  await expect(page.locator('#bed')).toHaveText('躺下', { useInnerText: true });
-  await page.locator('#bed').press('Enter');
+  await at(page, '地面');
+  await cell(page, '星空').press('Enter');
   await expect(page.locator('html')).toHaveClass(/lying/);
 });
 
@@ -287,15 +408,16 @@ test('搜尋: 用中文找得到, 選歌名就聚成那首歌', async ({ page })
   await page.locator('#find button').click();
   await page.locator('#find input').fill('夜');
   await page.locator('#find li.song', { hasText: '夜になって' }).click();
-  await expect(page.locator('.st-name.on')).toContainText('夜になって');
+  await expect(lead(page)).toContainText('夜になって');
   await page.locator('#find button').click();
+  expect(await page.locator('#find input').evaluate((e: HTMLInputElement) => e.value.slice(e.selectionStart!, e.selectionEnd!)), '上次的字全選起來').toBe('夜');
   await page.locator('#find input').fill('閃耀著');
   await expect(page.locator('#find li b').first()).toHaveText('光って飛び散って壊れていく');
 });
 
 /* ---------- 網址 ---------- */
 test('上一頁: 從望遠鏡回到天空; 重新整理還在那一句; 換了幾句也只退一次', async ({ page, isMobile }) => {
-  await open(page);
+  await open(page); await up(page);
   const s = await star(page);
   await press(page, isMobile, s.x, s.y);
   await looking(page);
