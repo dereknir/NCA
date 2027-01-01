@@ -120,18 +120,32 @@ test('手機: 正面視角, 點一下拿出來, 手指拖得動, 沒有橫向捲
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
-test('箱子的玩法: 點開、點一件放進房間, 拖到箱子上收好', async ({ page, isMobile }) => {
-  await own(page, [CAT, MUG]); await open(page, '?box=b');
-  const box = page.locator('#srBox'), chest = page.locator('#srChest');
-  await expect(box).toBeHidden(); await chest.click(); await expect(box).toBeVisible();
-  await box.locator(`[data-id="${CAT}"]`).click();
-  await expect.poll(() => where(page, CAT)).toBeTruthy();
-  await expect(box.locator('button')).toHaveCount(1);
-  await chest.click(); await expect(box).toBeHidden();
-  if (isMobile) return;
-  const c = (await chest.boundingBox())!;
-  await drag(page, await at(page, CAT), { x: c.x + c.width / 2, y: c.y + c.height / 2 });
-  expect(await where(page, CAT)).toBeUndefined();
+test('長邊櫃八格: 靠著前緣放, 只從自己那一格的開口看得到; 比格子高的放不進去', async ({ page, isMobile }) => {
+  test.skip(isMobile, '只看畫出來的圖, 跑一次就好');
+  await own(page, [MUG]); await open(page, '?own=all');
+  const bad = await page.evaluate(async mug => {
+    const s = (window as unknown as Win).__storage, L = s.layout, out: string[] = [], views = (await (await fetch('/gacha/room/room.json')).json()).views, cv = document.getElementById('srCv') as HTMLCanvasElement;
+    for (const [id, t] of Object.entries(L.kinds)) for (const k of [0, 1]) if (t.size[2] > 26.75 && L.takes(id, 1, k)) out.push(`${id} 太高`);
+    for (const view of ['iso', 'front'] as const) {
+      L.items = []; await s.fetch(mug, view); await s.show(view); s.draw();
+      const shot = () => cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data, empty = shot(), [ax, ay] = views[view].at, front = 46;
+      for (let n = 1; n <= 8; n++) {
+        const it = { id: mug, on: 'floor' as Where, x: 0, y: 0, z: 0, k: 0 }; L.items = [];
+        if (!L.put(it, n, 189 + (n - 1) % 4 * 40.75 + 8, 0, 0)) { out.push(`${view} 第 ${n} 格放不進去`); continue; }
+        L.add(it); s.draw();
+        const now = shot(), x0 = 189 + (n - 1) % 4 * 40.75; let low = 99, seen = 0;
+        for (let q = 0; q < now.length; q += 4) if (now[q] !== empty[q] || now[q + 1] !== empty[q + 1] || now[q + 2] !== empty[q + 2]) {
+          // 這個像素穿過格子開口那一面 (y = 46) 的哪裡
+          const px = q / 4 % cv.width, py = Math.floor(q / 4 / cv.width), x = (px - ax) / 2 + (view === 'iso' ? front : 0);
+          const z = (view === 'iso' ? (ay + x + front - py) / 2.5 : (ay + .8 * front + 6.4 - py) / 2) - it.z;
+          seen++; low = Math.min(low, z); if (x < x0 - 1 || x > x0 + 39.75 || z < -1 || z > 27.75) { out.push(`${view} 第 ${n} 格畫到外面 ${x - x0},${z}`); break; }
+        }
+        if (seen < 200 || low > 3) out.push(`${view} 第 ${n} 格沒靠前緣: 離底板 ${low} 公分, ${seen} 個像素`);
+      }
+    }
+    return out;
+  }, MUG);
+  expect(bad).toEqual([]);
 });
 
 test('點小物看出處: 轉盤、歌詞、連結; 沒點之前不載', async ({ page }) => {

@@ -3,6 +3,7 @@
  *
  * 單位是房間的公分: x 沿後牆往右、y 離後牆、z 往上。位置是佔位轉完之後的左後角, x、y 永遠是整公分。
  * 東西能放哪看它自己的 rest: 站著的 (floor / tabletop / flat) 放地上、矮桌、長邊櫃頂、長邊櫃八格; 靠牆的四種只沿著後牆移動, 不能轉。
+ * 格子裡的一律靠前緣, 只能左右移: 放在裡面的話從正面看, 腳在暗處像浮著, 頭被上面的板子切掉。
  */
 export type Rest = 'floor' | 'tabletop' | 'flat' | 'wall' | 'hook' | 'hang' | 'lean';
 export interface Kind { size: [number, number, number]; rest: Rest; hook?: number }
@@ -14,12 +15,14 @@ type Box = [number, number, number, number, number, number];
 export const TABLE = 'one-room-03', TABLE_Z = 35;
 export const ROOM_W = 360, ROOM_D = 270;
 export const SHELF = { x: 187, y: 4, w: 165, d: 42, h: 68 };
-/** 左緣、底; 每格寬 38.75、深 40.5 (y 5.5–46)、高 26.75 */
+/** 左緣、底; 每格寬 38.75、深 40.5 (前緣 y 46)、高 26.75 */
 export const CELLS = Array.from({ length: 8 }, (_, i) => ({ x: 189 + (i % 4) * 40.75, z: i < 4 ? 10 : 38.75 }));
-const CELL_W = 38.75, CELL_Y = 5.5, CELL_H = 26.75, TABLE_R = 38, RAIL = 188, EPS = 1e-6;
+const CELL_W = 38.75, CELL_H = 26.75, TABLE_R = 38, RAIL = 188, EPS = 1e-6;
 /** 貼牆的能掛的兩塊: 牆面、窗上的白牆 [x0, x1, z0, z1] */
 const WALLS = [[10, 178, 20, 174], [190, 349, 190, 228]];
 
+/** 深 d 的東西靠著格子前緣時的 y */
+const front = (d: number) => Math.floor(SHELF.y + SHELF.d - d);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const hit = (a: Box, b: Box) => a[0] < b[3] - EPS && b[0] < a[3] - EPS && a[1] < b[4] - EPS && b[1] < a[4] - EPS && a[2] < b[5] - EPS && b[2] < a[5] - EPS;
 
@@ -79,7 +82,7 @@ export class RoomLayout {
     else if (i.on === 'table') {
       const t = this.table!;
       if ([x0, x1].some(x => [y0, y1].some(y => Math.hypot(x - t.x - 40, y - t.y - 40) > TABLE_R + EPS))) return false;
-    } else { const c = CELLS[i.on - 1]; if (!within(c.x, c.x + CELL_W, CELL_Y, SHELF.y + SHELF.d)) return false; }
+    } else { const c = CELLS[i.on - 1]; if (!within(c.x, c.x + CELL_W, front(y1 - y0), front(0))) return false; }
     return this.items.every(o => o === i || !hit(b, this.box(o)));
   }
 
@@ -118,7 +121,7 @@ export class RoomLayout {
         .sort((a, b) => Math.hypot(x - clamp(x, a[0], a[2]), v - clamp(v, a[1], a[3])) - Math.hypot(x - clamp(x, b[0], b[2]), v - clamp(v, b[1], b[3])))[0];
       lo = [near[0], near[1]]; hi = [near[2], near[3]];
     } else if (on === 'top') { lo = [SHELF.x, SHELF.y]; hi = [SHELF.x + SHELF.w - w, SHELF.y + SHELF.d - d]; }
-    else if (typeof on === 'number') { const c = CELLS[on - 1]; lo = [Math.ceil(c.x), Math.ceil(CELL_Y)]; hi = [c.x + CELL_W - w, SHELF.y + SHELF.d - d]; }
+    else if (typeof on === 'number') { const c = CELLS[on - 1]; lo = [Math.ceil(c.x), front(d)]; hi = [c.x + CELL_W - w, front(d)]; }
     // 高度固定的 (掛在長押下的、靠牆腳的) 不取整
     const px = clamp(Math.round(x), lo[0], Math.floor(hi[0])), pv = hi[1] - lo[1] < 1 ? lo[1] : clamp(Math.round(v), lo[1], Math.floor(hi[1]));
     for (const [dx, dv] of nudges(reach)) {
@@ -160,7 +163,7 @@ export class RoomLayout {
     if (small && t && this.put(i, 'table', t.x + 40 - w / 2, t.y + 40 - d / 2, TABLE_R)) return true;
     if (small && this.put(i, 'top', 270 - w / 2, 25 - d / 2, 90)) return true;
     if (this.put(i, 'floor', 150 - w / 2, 165 - d / 2, 260)) return true;
-    return CELLS.some((c, n) => this.put(i, n + 1, c.x, 46 - d, 30));
+    return CELLS.some((c, n) => this.put(i, n + 1, c.x, 0, 38));
   }
 
   add(i: Item) { this.items = [...this.items, i]; }

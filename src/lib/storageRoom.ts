@@ -112,12 +112,12 @@ export class StorageRoom {
     if (got) {
       const [lit, dark, cells] = got, [w, h, ax, ay] = d.shelf, [X, Y] = this.corner(SHELF.x, SHELF.y, 0);
       const pic = (im: HTMLImageElement, sx: number, sy: number, w: number, h: number): Pic => ({ im, sx, sy, w, h, ax: 0, ay: 0 });
-      let sy = 0;
+      let sy = 0, sx = w;
       const [floor, ...walls] = d.faces.map(([w, h, x, y], n): Face => { const f = { pic: pic(dark, 0, sy, w, h), x, y, deep: [0, 0, 4, 2][n] }; sy += h; return f; });
       this.plate.set(view, {
         lit, floor, walls,
         top: { pic: pic(cells, 0, 0, w, h), x: X - ax, y: Y - ay },
-        cells: d.boxes.map(([x, y, bw, bh]) => ({ pic: pic(cells, w + x, y, bw, bh), x: X - ax + x, y: Y - ay + y })),
+        cells: d.boxes.map(([x, y, bw, bh]) => { const f = { pic: pic(cells, sx, 0, bw, bh), x: X - ax + x, y: Y - ay + y }; sx += bw; return f; }),
       });
     }
     this.cv.width = Math.ceil(W / GRID) * GRID; this.cv.height = Math.ceil(H / GRID) * GRID;
@@ -323,7 +323,7 @@ export class StorageRoom {
   }
   /** 換到另一面上的空位 (鍵盤) */
   toFace(it: Item, on: Where) {
-    const t = this.layout.table, [x, y] = on === 'table' && t ? [t.x + 30, t.y + 30] : on === 'top' ? [250, 15] : typeof on === 'number' ? [CELLS[on - 1].x, 12] : [150, 165];
+    const t = this.layout.table, [x, y] = on === 'table' && t ? [t.x + 30, t.y + 30] : on === 'top' ? [250, 15] : typeof on === 'number' ? [CELLS[on - 1].x, 0] : [150, 165];
     return this.layout.put(it, on, x, y, on === 'floor' ? 200 : on === 'top' ? 90 : 36);
   }
   putAway(it: Item) { this.layout.remove(it, ...this.layout.kids(it)); this.paint(); this.on.changed(); }

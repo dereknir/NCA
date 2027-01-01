@@ -80,7 +80,7 @@ def pack(oid, view):
 
 
 def plates(view):
-    """空房間。dark: 影子落得到的幾面在影子裡的樣子 (faces: 每一塊的寬、高、左上角在房間圖的哪裡)。cells: 長邊櫃在影子裡的樣子, 左半只有櫃頂, 右半只有格子裡。"""
+    """空房間。dark: 影子落得到的幾面在影子裡的樣子 (faces: 每一塊的寬、高、左上角在房間圖的哪裡)。cells: 長邊櫃在影子裡的樣子, 由左往右是櫃頂、第 1–8 格 (boxes: 每一格的左上角在櫃子圖的哪裡、寬、高; 等角的格子外框會互相蓋到, 所以各放各的)。"""
     p = SRC / 'batch/plate'; cam = VIEWS[view]; at = json.loads((p / f'{cam}.json').read_text())
     lit, shade = rgba(p / f'{cam}-lit.png'), rgba(p / f'{cam}-shade.png'); reg = np.array(Image.open(p / f'{cam}-region.png'))
     # 房間外圍那圈底色改成透明 (從四個角往裡填, 窗外的夜色不算)
@@ -101,12 +101,14 @@ def plates(view):
     y, x = np.mgrid[:s.shape[0], :s.shape[1]]; u, v = (x - ax) / 2, y - ay
     X, Y = ((v + 170 + u) / 2, (v + 170 - u) / 2) if view == 'iso' else (u, (v + 136) / .8)
     top = (X >= -.3) & (X <= 165.3) & (Y >= -.8) & (Y <= 42.3) & (cells == 0)
-    boxes = []
+    boxes, cuts = [], [np.where(top[..., None], s, 0)]
     for n in range(1, 9):
-        ys, xs = np.nonzero(cells == n); boxes.append([int(xs.min()), int(ys.min()), int(np.ptp(xs)) + 1, int(np.ptp(ys)) + 1])
-    both = np.concatenate([np.where(top[..., None], s, 0), np.where((cells > 0)[..., None], s, 0)], 1).astype(np.uint8)
+        ys, xs = np.nonzero(cells == n); y0, y1, x0, x1 = (int(v) for v in (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1))
+        boxes.append([x0, y0, x1 - x0, y1 - y0]); cuts.append(np.where((cells == n)[..., None], s, 0)[y0:y1, x0:x1])
+    sheet = np.zeros((s.shape[0], sum(c.shape[1] for c in cuts), 4), np.uint8); n = 0
+    for c in cuts: sheet[:c.shape[0], n:n + c.shape[1]] = c; n += c.shape[1]
     return {'size': [lit.shape[1], lit.shape[0]], 'at': at['at'], 'v': save(f'room-{view}', lit), 'dark': save(f'room-{view}-dark', dark), 'faces': faces,
-            'cells': save(f'room-{view}-cells', both), 'shelf': [int(s.shape[1]), int(s.shape[0]), ax, ay], 'boxes': boxes}
+            'cells': save(f'room-{view}-cells', sheet), 'shelf': [int(s.shape[1]), int(s.shape[0]), ax, ay], 'boxes': boxes}
 
 
 def unchecked():
