@@ -157,6 +157,18 @@ for (const [width, height] of [[390, 844], [360, 640], [320, 568], [740, 360], [
   await expect(lead(page)).toHaveAttribute('href', '/translations/nishina-1999');
   await expect.poll(() => hash(page)).toBe('');
 });
+// 主星的直光要十幾秒才長到最長。字排在主星上面的時候要讓到它上面; 字後面的星和雲氣要暗下來
+for (const key of ['yoru-ni-natte.20', 'nekoze.6']) test(`望遠鏡: ${key} 的小字後面是暗的, 主星的光碰不到`, async ({ page }) => {
+  await open(page, `#${key}`); await looking(page);
+  await page.waitForTimeout(13_000); await frames(page);
+  const spots = await page.evaluate(() => ['.st-zh', '.st-song'].map((q) => { const w = document.createRange(); w.selectNodeContents(document.querySelector(`#scope ${q}`)!); const r = w.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }));
+  await page.addStyleTag({ content: '#stage>:not(#sky){visibility:hidden!important}' });
+  for (const [x, y, width, height] of spots) {
+    const { data, info } = await sharp(await page.screenshot({ clip: { x, y, width, height } })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let lit = 0; for (let i = 0; i < data.length; i += info.channels) if (Math.max(data[i], data[i + 1], data[i + 2]) > 90) lit++;
+    expect(lit / (data.length / info.channels), '字後面亮的地方佔多少').toBeLessThan(.02);
+  }
+});
 test('手機轉方向: 天空跟著換大小, 點星一樣打得開', async ({ page, isMobile }) => {
   test.skip(!isMobile, '只有手機會轉');
   await page.setViewportSize({ width: 844, height: 390 });
@@ -193,6 +205,41 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [740, 360], [
 });
 
 /* ---------- 三格開關 ---------- */
+// 小塔有大小兩種, 用哪一種寫在樣式裡。圖、按鈕、名字要是同一種: 畫著哪一層, 按下去就到哪一層
+async function towerFits(page: Page, isMobile: boolean) {
+  for (const from of ['星座', '地面']) for (const to of ['地面', '星空', '星座']) for (const part of [.2, .8]) {
+    await cell(page, from).dispatchEvent('click'); await at(page, from); await frames(page);
+    const t = await page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('#bed canvas')!, r = c.getBoundingClientRect(), b = document.querySelector('#bed')!.getBoundingClientRect(), n = document.querySelector('#bed [aria-pressed="true"] span')!.getBoundingClientRect(); return { rows: c.height, x: r.x + r.width / 2, y: r.y, u: r.height / c.height, off: Math.abs(r.top - b.top) + Math.abs(r.bottom - b.bottom), name: [n.top - b.top, b.bottom - n.bottom] }; });
+    expect(t.off, '圖剛好填滿那個框').toBeLessThan(.5);
+    expect(Math.min(...t.name), '名字在塔的高度裡面').toBeGreaterThanOrEqual(0);
+    const [top, end] = ({ 112: { 地面: [74, 112], 星空: [43, 74], 星座: [0, 43] }, 150: { 地面: [101, 145], 星空: [57, 101], 星座: [0, 57] } } as Record<number, Record<string, number[]>>)[t.rows][to];
+    await press(page, isMobile, t.x, t.y + (top + (end - top) * part) * t.u);
+    if (to !== from) await at(page, to);
+  }
+}
+for (const [width, height] of [[844, 390], [932, 430], [1280, 490], [840, 1000], [1440, 900]]) test(`${width}×${height}: 小塔畫著哪一層, 按下去就到哪一層`, async ({ page, isMobile }) => {
+  test.skip(isMobile !== width < 1000, '各大小只跑一次');
+  await page.setViewportSize({ width, height });
+  await open(page); await towerFits(page, isMobile);
+});
+test('手機直的轉成橫的: 小塔的圖、按鈕、名字一起換; 火箭不頂到標題, 放大鏡在天王星前面也看得到', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '只有手機會轉');
+  await open(page); await page.setViewportSize({ width: 844, height: 390 }); await frames(page, 3);
+  await towerFits(page, isMobile);
+  await cell(page, '地面').dispatchEvent('click'); await at(page, '地面'); await frames(page, 3);
+  const box = await page.evaluate(() => { const w = document.createRange(); w.selectNodeContents(document.querySelector('.sh-title')!); const a = w.getBoundingClientRect(), b = document.querySelector('.gd-ship')!.getBoundingClientRect(); return [Math.max(a.left - b.right, b.left - a.right), Math.max(a.top - b.bottom, b.top - a.bottom)]; });
+  expect(Math.max(...box), '火箭和標題隔開').toBeGreaterThan(4);
+  const { data, info } = await sharp(await page.locator('#find button').screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let dark = 0, light = 0; for (let i = 0; i < data.length; i += info.channels) { const [r, g, b] = [data[i], data[i + 1], data[i + 2]]; if (r + g + b < 60) dark++; else if (Math.abs(r - 195) + Math.abs(g - 204) + Math.abs(b - 228) < 20) light++; }
+  expect(light).toBeGreaterThan(40); expect(dark, '淺色的線外面有一圈深的').toBeGreaterThan(light);
+});
+test('小塔的圖抓不到: 三個名字都寫出來, 照樣能按', async ({ page }) => {
+  await page.route('**/star-map/tower.webp', (r) => r.abort());
+  const errors = await open(page);
+  await expect(page.locator('#bed.bare.on')).toBeVisible();
+  for (const name of ['地面', '星空', '星座']) { await expect(page.locator('#bed span', { hasText: name })).toHaveCSS('opacity', '1'); await cell(page, name).click(); await at(page, name); }
+  expect(errors).toEqual([]);
+});
 test('三格開關: 按哪一格就去哪一格; 望遠鏡裡亮著進來之前的那一格, 按它退出來, 按別格直接過去', async ({ page }) => {
   const errors = await open(page), html = page.locator('html');
   await at(page, '星座'); await expect(lead(page)).toBeVisible();
@@ -288,10 +335,13 @@ test('星座: 點別首的名字轉到中間; 在望遠鏡裡看到別首歌去�
   await expect(lead(page)).toHaveText(next);
   await at(page, '星座');
 });
-test('底下那句歌詞: 鍵盤也打得開, Esc 回來還在那一句', async ({ page }) => {
+test('底下那句歌詞: 鍵盤也打得開, Esc 回來還在那一句; 報讀只有一顆按鈕唸它', async ({ page }) => {
   await open(page);
-  const text = await page.locator('#cap-ja').textContent();
-  await page.locator('#cap-line').focus();
+  await expect(page.locator('#cap.on')).toBeVisible();
+  const text = await page.locator('#cap-ja').textContent(), same = page.getByRole('button', { name: text! });
+  await expect(same).toHaveCount(1); await expect(same).toHaveAttribute('id', 'cursor');
+  await expect(page.locator('#cap-line')).toHaveAttribute('tabindex', '-1');
+  await page.locator('#cursor').focus();
   await page.keyboard.press('Enter');
   await looking(page);
   await expect(line(page)).toHaveText(text!);
@@ -565,6 +615,18 @@ test('鍵盤: 躺著的時候方向鍵直接能用; Esc 一層一層退到站著
   await expect(page.locator('html')).toHaveClass(/lying/);
 });
 
+test('說明開著的時候, Esc 只關說明: 星座還是星座', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機沒有鍵盤');
+  await open(page); await at(page, '星座');
+  await page.keyboard.press('?');
+  await expect(page.locator('dialog:modal')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog:modal')).toHaveCount(0);
+  await at(page, '星座'); await expect(lead(page)).toBeVisible();
+  await page.keyboard.press('Escape'); await at(page, '星空');
+});
+
 /* ---------- 搜尋 ---------- */
 test('搜尋: 只列找得到的句子, 上下鍵和 Enter 選一句就打開它; Esc 只收搜尋', async ({ page }) => {
   const errors = await open(page), input = page.locator('#find input'), button = page.locator('#find button');
@@ -643,6 +705,37 @@ test('沒有 WebGL: 一份依歌排的歌詞, 能搜尋、能點到歌詞頁; �
   await page.locator('.st-plain input').fill('zzzqqq');
   await expect(page.locator('.st-plain > p')).toHaveText('沒有符合的句子');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+});
+test('沒有 WebGL: 歌詞的左邊跟標題對齊', async ({ page }) => {
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; (HTMLCanvasElement.prototype as any).getContext = function (kind: string, ...rest: unknown[]) { return /webgl/.test(kind) ? null : (get as any).call(this, kind, ...rest); }; });
+  await page.goto('/star-map/'); await expect(page.locator('.st-plain li').first()).toBeVisible();
+  const left = await page.evaluate(() => ['.sh-title', '.st-plain input', '.st-plain h2 a', '.st-plain li b'].map((q) => document.querySelector(q)!.getBoundingClientRect().left));
+  expect(Math.max(...left) - Math.min(...left)).toBeLessThan(1);
+});
+test('銀河的圖抓不到: 只少銀河, 星圖照開; 小物的圖抓不到才換成歌詞清單', async ({ page }) => {
+  await page.route('**/star-map/milky-way.webp', (r) => r.abort());
+  const errors = await open(page);
+  await expect(lead(page)).toBeVisible(); await expect(page.locator('.st-plain')).toHaveCount(0);
+  await star(page); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await looking(page);
+  expect(errors).toEqual([]);
+  await page.route('**/star-map/figures.webp', (r) => r.abort());
+  await page.goto('/404.html'); await page.goto('/star-map/');
+  await expect(page.locator('.st-plain li').first()).toBeVisible();
+});
+test('拖到另一種倍率的螢幕, 視窗大小沒變: 格子照新的螢幕點重算', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機不會換螢幕');
+  await page.addInitScript(() => { const ask = window.matchMedia; (window as any).asked = []; window.matchMedia = (q) => { const m = ask.call(window, q); if (/^\(resolution: ?[\d.]+dppx\)$/.test(q)) (window as any).asked.push(m); return m; }; });
+  const swap = (to: number) => page.evaluate((to) => { Object.defineProperty(window, 'devicePixelRatio', { value: to, configurable: true }); for (const m of (window as any).asked.splice(0)) m.dispatchEvent(new Event('change')); }, to);
+  const grid = (q: string) => page.locator(q).first().evaluate((c) => c.getBoundingClientRect().width / (c as HTMLCanvasElement).width);
+  await open(page);
+  expect(await grid('#sky')).toBeCloseTo(2, 3);
+  for (const [to, size] of [[1.25, 1.6], [2, 2], [1.5, 2], [1.25, 1.6]]) { await swap(to); await frames(page, 3); expect(await grid('#sky'), `換到 ${to}`).toBeCloseTo(size, 3); }
+  for (const [path, q] of [['/about/', '.sh-hero-bg canvas'], ['/gacha/', '.gd-scene canvas']]) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    expect(await grid(q), path).toBeCloseTo(2, 3);
+    await swap(1.25); await frames(page, 3);
+    expect(await grid(q), `${path} 換到 1.25`).toBeCloseTo(1.6, 3);
+  }
 });
 test('顯示卡把畫面收走又還回來: 天空重新畫出來', async ({ page }) => {
   const errors = await open(page);

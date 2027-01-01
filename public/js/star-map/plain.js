@@ -3,7 +3,7 @@
 /** @param {HTMLElement} main @param {{ songs: any[], lines: any[] }} data @param {(song: any) => string} href @param {typeof import('./find.js').makeIndex} makeIndex */
 export function makePlain(main, data, href, makeIndex) {
   const box = document.createElement('div'), input = document.createElement('input'), none = document.createElement('p'), search = makeIndex(data), rows = [];
-  box.className = 'st-plain';
+  box.className = 'st-plain sh-wrap';
   Object.assign(input, { type: 'search', placeholder: '搜尋歌詞' }); input.setAttribute('aria-label', '搜尋歌詞，日文或中文');
   Object.assign(none, { textContent: '沒有符合的句子', hidden: true }); none.setAttribute('role', 'status');
   box.append(input, none);

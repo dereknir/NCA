@@ -4,7 +4,7 @@
  * 所以走到一半改按別層不用等, 也不會跳。塔、牌子、人都是 tower.webp 裡現成的, 縮小的小物在 small.webp。
  */
 const W = 48, LADDER = 39, STAND = 29, CHAIR = 10, BESIDE = 19, SEAT = 31;
-/** 每一層站的地方 (由下往上)、整座多高、在圖上從哪裡開始。電腦和手機各一份 */
+/** 每一層站的地方 (由下往上)、整座多高、在圖上從哪裡開始。大的和小的 (名字寫在牌子上) 各一份 */
 const PLANS = [{ feet: [101, 69, 38], h: 112, from: 0 }, { feet: [127, 82, 38], h: 150, from: 112 }], DECK = 43;   // 二樓的天從第 43 格開始
 /** 人的姿勢在圖上第幾格。前面的寬 13, 躺椅上的寬 26 */
 const POSES = Object.fromEntries('stand up crouch hop standL upL crouchL hopL climb1 climb2 sit sitdown'.split(' ').map((n, i) => [n, [240 + i * 13, 0, 13]])
@@ -81,10 +81,10 @@ export async function makeTower(bed, songs) {
     for (let i = 0; i < fig.tone.length; i++) { const t = fig.tone[i]; if (!t) continue; const hit = fig.when[i] <= fill; b.fillStyle = hit ? LIT[t - 1] : t === 8 && fig.when[i] <= near ? WOKEN : DIM[t - 1]; b.fillRect(i % fig.w, Math.floor(i / fig.w), 1, 1); }
   }
 
-  /** @param {{ level: number, song: number, line: number, phone: boolean, still: boolean }} s line 是這首的第幾句 */
+  /** @param {{ level: number, song: number, line: number, small: boolean, still: boolean }} s line 是這首的第幾句, small 是小的那一種 */
   function step(dt, s) {
-    if (plan !== PLANS[+s.phone] || level < 0) {
-      plan = PLANS[+s.phone]; paper.width = W; paper.height = plan.h; legs = []; man = null; stale = true;
+    if (plan !== PLANS[+s.small] || level < 0) {
+      plan = PLANS[+s.small]; paper.width = W; paper.height = plan.h; legs = []; man = null; stale = true;
     }
     if (s.level !== level) { if (man && !s.still) { legs = route(man, s.level, plan.feet); spent = 0; } else man = null; level = s.level; stale = true; }
     if (s.song !== want) { want = s.song; if (shown < 0 || s.still) { shown = want; turn = 1; } stale = true; }

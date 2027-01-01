@@ -638,14 +638,14 @@ export function makeSky({ gl, data, start, first, still, ground }) {
     const off = ([a, b, w, h], x, y) => Math.hypot(Math.max(Math.abs(x - a) - w, 0), Math.max(Math.abs(y - b) - h, 0)), settled = smooth(.5, 1, lying.x) * veil;
     const standing = 1 - smooth(.1, .6, lying.x);   // 站著的時候, 星星升到標題那裡也退開
     const quiet = (x, y) => (standing ? title.reduce((v, c) => Math.min(v, 1 - standing * (1 - smooth(4, 40, off(c, x, y)))), 1) : 1) * corners.reduce((v, c) => Math.min(v, 1 - settled * (1 - smooth(2, 30, off(c, x, y)))), 1 - hush * (1 - smooth(2, 30, off(box, x, y))));
-    const clear = bare(), landing = sweep.closing?.forward ? smooth(.5, 1, sweep.closing.e) : 0;
+    const under = boxTo && lens.x < .5, clear = bare(), landing = sweep.closing?.forward ? smooth(.5, 1, sweep.closing.e) : 0;
     for (const s of songs) {
       const drawn = s.wave >= .5; s.shift = s.k !== hero && drawn !== s.drawn; s.drawn = drawn;   // 這一格從散著的搬進圖裡, 或搬出來
       s.dir = apply(O, s.frame.c);
       if (clear) { s.hide = 0; continue; }
       const [x, y, z] = cam.project(s.dir), e = f / F;
       const gap = Math.max(Math.abs(x - box[0]) - box[2] - s.w * e / 2, Math.abs(y + 10 - box[1]) - box[3] - s.h * e / 2 - 12);
-      s.hide = still ? +(boxTo && z > 0 && gap < 8) : clamp(s.hide + (boxTo && z > 0 && gap < (s.hide ? 18 : 8) ? dt : -dt) / .35, 0, 1);   // 碰到字的整個退開, 不留一半
+      s.hide = still ? +(under && z > 0 && gap < 8) : clamp(s.hide + (under && z > 0 && gap < (s.hide ? 18 : 8) ? dt : -dt) / .35, 0, 1);   // 碰到字的整個退開, 不留一半
     }
     const low = land && !away && lying.x < 1, [aside, down] = ground.moved;
     for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) {
@@ -830,7 +830,7 @@ export function makeSky({ gl, data, start, first, still, ground }) {
     /** 聚好了、散好了的時候是 1、0 */
     get formed() { return gathered && !busy() ? 1 : bare() ? 0 : .5; }, get art() { return art.x; }, get bare() { return bare(); }, get veil() { return veil; }, get roam() { return roam; },
     get song() { return song; }, get hero() { return hero; }, get focus() { return focus; }, set focus(i) { focus = i; }, get scoped() { return wish >= 0 ? wish : scoped; }, get middle() { return middle(); },
-    get still() { return still; }, set still(v) { still = v; }, get thrift() { return thrift; }, set thrift(v) { thrift = v; cell = 0; },
+    get still() { return still; }, set still(v) { still = v; }, get cell() { return cell; }, get thrift() { return thrift; }, set thrift(v) { thrift = v; cell = 0; },
     set hover(i) { hover = i; }, get hover() { return hover; }, set litSong(k) { litSong = k; }, set wanted(s) { wanted = s; }, set quiet(b) { boxTo = b; }, set corners(list) { corners = list; }, set land(s) { land = s; gl.land(s.im); }, set title(list) { title = list; }, get corners() { return corners; }, set shown(list) { shown = list; },
   };
 }

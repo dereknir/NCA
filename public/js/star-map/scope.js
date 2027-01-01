@@ -13,7 +13,9 @@ function mark(e, text, word) {
 /** @param {HTMLElement} box @param {any} sky @param {(i: number) => void} go 換到另一句 @param {(k: number) => void} gather 聚成那首歌 */
 export function makeScope(box, sky, go, gather) {
   const { lines, songs, echo, X, Y, cam } = sky, main = box.querySelector('.st-main'), line = box.querySelector('.st-ja'), zh = box.querySelector('.st-zh'), title = box.querySelector('.st-song');
+  const RAY = 46;   // 主星的直光往上幾格 (stars.webp 最大的那一種)
   let laid = -1, above = false, ties = [], beside = [];
+  const rise = (cell = sky.cell) => Math.round(RAY * cell) + 4;   // 字放上面的時候讓到直光的上面
   title.addEventListener('click', () => gather(lines[laid].song));
 
   function hide() { laid = -1; ties = beside = []; sky.shown = []; box.classList.remove('on'); box.hidden = true; }
@@ -34,8 +36,9 @@ export function makeScope(box, sky, go, gather) {
       for (let r = 22; r < Math.min(l, R * 1.02); r += 6) e.dots.push([x + e.ux * r, y + e.uy * r]);
     }
     // 主句放星的下面; 虛線多半往下的時候放上面
-    above = pairs.reduce((a, e) => a + e.uy, 0) > .25 && y - h0 > cy - R * .8;
-    taken.push(above ? [x - w0 / 2 - 8, y - 24 - h0, x + w0 / 2 + 8, y - 18] : [x - w0 / 2 - 8, y + 18, x + w0 / 2 + 8, y + 26 + h0], [x - 22, y - 22, x + 22, y + 22]);
+    const most = rise(Math.max(cam.cell, cam.fine));   // 跟不上的時候格子會放大, 位置先留著
+    above = pairs.reduce((a, e) => a + e.uy, 0) > .25 && y - most - h0 > cy - R * .95;
+    taken.push(above ? [x - w0 / 2 - 8, y - most - 4 - h0, x + w0 / 2 + 8, y - rise() + 2] : [x - w0 / 2 - 8, y + 18, x + w0 / 2 + 8, y + 26 + h0], [x - 22, y - 22, x + 22, y + 22]);
     const free = (a, b, w, h, r) => [[a, b], [a + w, b], [a, b + h], [a + w, b + h]].every(([p, q]) => Math.hypot(p - cx, q - cy) <= r && p >= 6 && p <= cam.W - 6)
       && taken.every(t => a > t[2] + 6 || a + w < t[0] - 6 || b > t[3] + 4 || b + h < t[1] - 4);
     const crossed = (a, b, w, h, list) => list.some(e => e.dots.some(([p, q]) => p > a - 5 && p < a + w + 5 && q > b - 3 && q < b + h + 3));
@@ -93,9 +96,11 @@ export function makeScope(box, sky, go, gather) {
   function follow() {
     if (laid < 0) return;
     const x = X[laid], y = Y[laid];
-    put(main, x - main.offsetWidth / 2, above ? y - 20 - main.offsetHeight : y + 24);
+    put(main, x - main.offsetWidth / 2, above ? y - rise() - main.offsetHeight : y + 24);
     for (const e of ties) put(e.el, x + e.spot[0], y + e.spot[1]);
     for (const { j, el, spot } of beside) put(el, X[j] + spot[0], Y[j] + spot[1]);
   }
-  return { lay, hide, follow, get laid() { return laid; } };
+  /** 中間那一句佔的地方, 後面的星和雲氣要暗一點: [中心 x、y, 半寬, 半高] */
+  const room = () => { if (laid < 0) return; const h = main.offsetHeight / 2; return [X[laid], Y[laid] + (above ? -rise() - h : 24 + h), main.offsetWidth / 2 + 6, h + 2]; };
+  return { lay, hide, follow, get laid() { return laid; }, room };
 }
