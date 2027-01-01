@@ -1,6 +1,6 @@
 /**
  * derekkk 那顆帶環小像素行星 (16×16): [x, y, 寬, 高, 顏色]
- * 頁尾 / 關於頁的 BrandPlanet.astro 畫成 SVG, 抄歌詞卡片 (lyricCard.ts) 畫在 canvas 上
+ * 頁尾的 BrandPlanet.astro 畫成 SVG, 抄歌詞卡片 (lyricCard.ts) 畫在 canvas 上
  */
 export type PlanetRect = [number, number, number, number, string];
 export const PLANET: PlanetRect[] = [

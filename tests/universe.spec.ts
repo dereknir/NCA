@@ -467,13 +467,13 @@ test('彗星和亮星只是資訊: 點圖、點字都留在這一頁, 選單開�
 
 test('彗星的尾巴一直往外流、亮星偶爾閃一下: 一次換一整格; 關掉就停, 減少動態的時候停在第一格', async ({ page, isMobile }) => {
   await openOn(page, DAY, EVENTS);
-  // 每一格都有東西, 四周是空的 (放大的倍數不是整數的螢幕, 才不會露出隔壁那一格)
+  // 每一格都有東西, 左右是空的, 上下兩條隔開 (圖一格 2×2 個點) (放大的倍數不是整數的螢幕, 才不會露出隔壁那一格)
   expect(await page.evaluate(async () => {
     const { sheet, ...signs } = (window as any).__universeData.art.signs as Record<string, number[]>, i = new Image(), c = document.createElement('canvas'), g = c.getContext('2d')!, bad: string[] = [];
     i.src = '/img/universe/signs.webp'; await i.decode(); c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0);
-    if (i.width !== sheet[0] || i.height !== sheet[1]) bad.push('整張的大小對不上');
+    if (i.width !== sheet[0] * 2 || i.height !== sheet[1] * 2) bad.push('整張的大小對不上');
     const ink = (x: number, y: number, w: number, h: number) => g.getImageData(x, y, w, h).data.filter((v, k) => k % 4 === 3 && v > 0).length;
-    for (const [name, [y, w, h, n]] of Object.entries(signs)) for (let k = 0; k < n; k++) if (ink(k * w, y, w, h) < 20 || ink(k * w, y, 1, h) || ink(k * w + w - 1, y, 1, h)) bad.push(`${name} 第 ${k} 格`);
+    for (const [name, [y, w, h, n]] of Object.entries(signs).map(([name, q]) => [name, [q[0] * 2, q[1] * 2, q[2] * 2, q[3]]] as const)) for (let k = 0; k < n; k++) if (ink(k * w, y, w, h) < 40 || ink(k * w, y, 1, h) || ink(k * w + w - 1, y, 1, h) || y && ink(k * w, y - 1, w, 1)) bad.push(`${name} 第 ${k} 格`);
     return bad;
   })).toEqual([]);
   // 畫面上放的是自己那一條, 上下沒有錯開, 大小沒有拉扁
@@ -567,6 +567,71 @@ test('停好以後行星才開始自轉 (第一格跟靜的圖一樣大), 關掉
   await uni(page).click();
   await closed(page);
   expect(await state()).toEqual(['paused']);
+});
+
+test('自轉的每一格: 一列走完換下一列, 一格都不跳; 外框每一格一樣, 第一格就是停住的那張', async ({ page }) => {
+  await page.goto('/extras/');
+  await uni(page).click();
+  await opened(page);
+  await expect(menu(page).locator('[data-turning]')).toHaveCount(9);
+  expect(await menu(page).locator('[data-turning]').evaluateAll(async (els) => {
+    const { at, grid } = (window as any).__universeData.art as Record<string, Record<string, number[]>>, bad: string[] = [];
+    const pixels = async (url: string) => { const i = new Image(), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!; i.src = url; await i.decode(); c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); return g; };
+    const sheet = await pixels('/img/universe/planets.webp');
+    for (const e of els as HTMLElement[]) {
+      const s = getComputedStyle(e), url = s.backgroundImage.match(/"(.*)"/)![1], name = url.match(/spin-(.*)\.webp/)![1], [cols, rows] = grid[name], n = cols * rows, a = e.getAnimations()[0], all = Number(a.effect!.getComputedTiming().duration);
+      a.pause();
+      for (let k = 0; k < n; k++) for (const part of [.01, .5, .99]) {
+        a.currentTime = (k + part) / n * all;
+        if (-parseFloat(s.backgroundPositionX) / e.offsetWidth + -parseFloat(s.backgroundPositionY) / e.offsetHeight * cols !== k) bad.push(`${name} 第 ${k} 格`);
+      }
+      const g = await pixels(url), [x, y, w, h] = at[name].map((v) => v * 2), cut = (k: number) => g.getImageData(k % cols * w, Math.floor(k / cols) * h, w, h).data, first = cut(0);
+      if (g.canvas.width !== cols * w || g.canvas.height !== rows * h) bad.push(`${name} 整張的大小`);
+      if (sheet.getImageData(x, y, w, h).data.some((v, i) => v !== first[i])) bad.push(`${name} 第一格跟停住的不一樣`);
+      for (let k = 1; k < n; k++) if (cut(k).some((v, i) => i % 4 === 3 && v !== first[i])) bad.push(`${name} 第 ${k} 格的外框`);
+    }
+    return bad;
+  })).toEqual([]);
+});
+
+for (const [dpr, cut, other] of [[1, '', '-25'], [1.25, '-25', '']] as const) test(`螢幕 ${dpr} 倍: 只抓自己那一份圖, 會轉的和換格的樣式等停好才抓`, async ({ browser, baseURL }, info) => {
+  const phone = info.project.name === 'mobile', context = await browser.newContext({ ...info.project.use, deviceScaleFactor: dpr, baseURL }), page = await context.newPage(), got: string[] = [];
+  page.on('request', (r) => { const u = new URL(r.url()).pathname; if (/\/img\/universe\/|universe-spin/.test(u)) got.push(u.replace('/img/universe/', '')); });
+  await page.addInitScript(() => document.addEventListener('universe:open', () => { (window as any).__openAt = performance.now(); }));
+  await page.goto('/extras/');
+  await uni(page).click();
+  await opened(page);
+  expect(got).toEqual(expect.arrayContaining([phone ? 'sky-3.webp' : `sky${cut}.webp`, `sun${cut}.webp`, `planets${cut}.webp`]));
+  await expect(menu(page).locator('[data-turning]')).toHaveCount(9);
+  expect(got.filter((u) => u.startsWith('spin-'))).toHaveLength(9);
+  const early = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /spin/.test(r.name) && r.startTime < (window as any).__openAt + 700).map((r) => r.name));
+  expect(early, '拉遠的動畫 (0.7 秒) 還沒停就抓了').toEqual([]);
+  expect(got.filter((u) => u.endsWith('.webp') && !u.startsWith('sky-3') && u.endsWith('-25.webp') !== (cut === '-25')), `沒有抓到${other || '另一'}份`).toEqual([]);
+  expect(got.filter((u) => u.includes('universe-spin'))).toHaveLength(1);
+  // 圖上的一點是整數個螢幕點
+  const dot = await menu(page).locator('.uv-ball:visible, .uv-sun').evaluateAll(async (els) => [...new Set(await Promise.all(els.map(async (e) => { const s = getComputedStyle(e), i = new Image(); i.src = s.backgroundImage.match(/"(.*)"/)![1]; await i.decode(); return (s.backgroundSize.includes('%') ? (e as HTMLElement).offsetWidth : parseFloat(s.backgroundSize)) * devicePixelRatio / i.width; })))]);
+  expect(dot.filter((n) => Math.abs(n - Math.round(n)) > 1e-6 || n < 1)).toEqual([]);
+  await context.close();
+});
+
+test('天上的星星不碰到名字、星球和角落; 關掉以後不再閃; 拿不到 stars.js 選單照常', async ({ page }) => {
+  await page.goto('/extras/');
+  await uni(page).click();
+  await opened(page);
+  const sky = menu(page).locator('.uv-sky canvas');
+  await expect.poll(() => sky.evaluate((c) => (c as any).stars?.list.length ?? 0)).toBeGreaterThan(20);
+  expect(await sky.evaluate((c: HTMLCanvasElement) => {
+    const k = c.offsetWidth / c.width, boxes = [...document.querySelectorAll('.uv-at > span, .uv-ball, .uv-sign, .sh-corner > a')].map((e) => [e.textContent || e.className, e.getBoundingClientRect()] as const);
+    return (c as any).stars.list.flatMap(({ x, y, far }: Record<string, number>) => boxes.filter(([, r]) => (x - far) * k < r.right && (x + far + 1) * k > r.left && (y - far) * k < r.bottom && (y + far + 1) * k > r.top).map(([n]) => n));
+  })).toEqual([]);
+  await page.keyboard.press('Escape');
+  await closed(page);
+  await expect(sky).toBeHidden();
+  await page.route('**/js/stars.js*', (r) => r.abort());
+  await page.goto('/extras/');
+  await uni(page).click();
+  await opened(page);
+  await expect(menu(page).locator('[data-turning]')).toHaveCount(9);
 });
 
 test('開了節省數據: 不自轉, 不抓那些圖', async ({ page }) => {
@@ -949,7 +1014,7 @@ const overlaps = (page: Page) => page.evaluate(async () => {
   const bitmap = async (url: string) => {
     const i = new Image(), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
     i.src = url; await i.decode(); c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0);
-    return (x: number, y: number) => g.getImageData(x, y, 1, 1).data[3] > 20;
+    return (x: number, y: number) => { const d = g.getImageData(x * 2, y * 2, 2, 2).data; return [3, 7, 11, 15].some((k) => d[k] > 20); };   // 圖一格 2×2 個點, 畫到一個就算
   };
   const cache = ((window as any).__solid ??= {}) as Record<string, [number, number][]>;
   const { at } = (window as any).__universeData.art as { at: Record<string, number[]> };
