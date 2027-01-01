@@ -202,7 +202,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
 
   // ---------- 掃 ----------
   // sweep.js 管星在哪裡, 這裡管什麼時候開始、停在哪裡、中途改主意怎麼收
-  let staying = new Set(), lead = 0, prior = -1, was = -1, quit = false, wish = -1, psiNext = 0, swapped = false, hasty = false, ebb = 1;
+  let staying = new Set(), places = [], lead = 0, prior = -1, was = -1, quit = false, wish = -1, psiNext = 0, swapped = false, hasty = false, ebb = 1;
   /** 小物都排好了, 圖也都在 (或都還沒開始畫): 這時候才能換主角 */
   const settled = () => flow.x === 1 && others.x === 1 && (rest.x === 1 && art.x === 1 || !rest.x && !art.x && !ink.x);
   /** 剛好一個畫面: 對角到對角幾度 */
@@ -210,13 +210,14 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   /** 往前轉到 slot 在正中間, 還要轉多少 */
   const ahead = slot => { const a = TURN * (-slot.ra * RAD - psi - total() - coast * .3) % (2 * PI); return a < 0 ? a + 2 * PI : a; };
   /** 頭本來在轉的話, 順著停下來 */
-  function easeOff() { if (!auto || lens.to) return; const { p, u } = cam, [a, b] = sway; aim(() => ({ p: p + .3 * a, u: u + .3 * b }), ease(.6)); }
+  function easeOff() { if (!auto && !fling || lens.to) return; const { p, u } = cam, [a, b] = sway; aim(() => ({ p: p + .3 * a, u: u + .3 * b }), ease(.6)); }
   function ready(from, wait) { prior = from; lead = wait; quit = hasty = false; wish = heading = -1; rush = null; halt(); easeOff(); coast += TURN * omega; omega = 0; sweep.begin(); }
   /** 已經聚好, 要換的那首看不到: 先悄悄搬到前面剛好一個畫面遠的位置, 再往前掃過去。看得到的小物不動, 跟著天出去 */
   function sweepOn(k) {
     const kept = new Set(songs.filter(s => inSight(s)).map(s => s.k)), least = picture() - 12 * RAD;
     const goal = MIDDLE.filter(p => ahead(p) > least && !inSight(songs[k], p)).sort((a, b) => ahead(a) - ahead(b))[0];
     songs.forEach(s => { s.late = rest.x && kept.has(s.k) ? 0 : 1; if (!kept.has(s.k)) s.show = 0; });
+    places = songs.map(s => s.slot);
     ready(hero, .2); hero = k; staying = kept; arrange(k, goal, kept);
     for (const a of [line, ink, art, rest]) a.set(0);
   }
@@ -249,11 +250,13 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     for (const i of songs[hero].ids) if (cut[i]) sweep.glow[i] = dark;
     shut(forward);
   }
+  /** 沒有換成: 小物放回原來的位置, 原來那首還是主角 */
+  function restore(k) { hero = k; songs.forEach(s => { if (s.slot !== places[s.k]) settle(s, places[s.k]); }); for (const a of [line, ink, art]) a.set(1); }
   /** 掃到一半不想等 */
   function wrapUp() {
     if (sweep.closing) return;
     if (sweep.to && sweep.x > .9) { hasty = true; return; }   // 只剩一點點: 加快走完就好
-    if (!sweep.to && prior >= 0) { hero = prior; prior = -1; for (const a of [line, ink, art]) a.set(1); }
+    if (!sweep.to && prior >= 0) { restore(prior); prior = -1; }
     shut(gathered);
   }
   /** 掃到一半改變主意: 前半段沿原路退回去, 後半段先收完 */
@@ -277,7 +280,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     if (forward) { flow.set(1); others.set(1); slip = 1; songs.forEach(s => { s.wave = 1; }); launch(); if (hasty) rush = { t: 0, all: 2.6, T: .5 }; }
     else {
       if (!closing) auto = null;
-      if (origin >= 0) { hero = origin; for (const a of [line, ink, art, rest]) a.set(1); }
+      if (origin >= 0) { restore(origin); rest.set(1); }
     }
     hasty = false;
     if (star >= 0) scope(star); else if (out) scatter(); else advance();
@@ -285,7 +288,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   function sweeping(dt) {
     if (!sweep.moving && !sweep.closing) {
       if (!sweep.to) return arrive();
-      if ((lead -= dt) < 0 && lens.x < .02 && lying.x === 1 && Math.abs(coast) < .03) setOff();
+      if ((lead -= dt) < 0 && lens.x < .02 && lying.x === 1 && Math.abs(coast) < .03 && Math.hypot(...sway) < .03) setOff();   // 天和頭都停了才算得準
       return;
     }
     if (hasty) sweep.haste = Math.min(2.5, sweep.haste + dt * 9);
@@ -793,7 +796,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   function release(t) {
     const trace = drag?.trace, last = trace?.at(-1);
     drag = null;
-    if (sweep.on) return;
+    if (sweep.moving || sweep.closing) return;
     if (auto) return aim(auto.target, ease(.7));   // 按了一下沒有拖: 接著轉
     if (still || !last || trace.length < 2 || t - last[0] > 60) return;
     const k = 1000 / Math.max(last[0] - trace[0][0], 8), u = (last[1] - trace[0][1]) * k, p = (last[2] - trace[0][2]) * k, v = Math.hypot(u, p) || 1, q = 2.3 * Math.tanh(v / 2.3) / v;

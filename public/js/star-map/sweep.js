@@ -1,7 +1,7 @@
-// 一次掃過: 整片天往前轉剛好一個畫面, 舊的星從一邊出去, 小物的星從另一邊鬆鬆地進來, 天慢下來的同時聚攏。
-// 這裡管轉到幾成 (x 從 0 到 1)、每顆星這時候在天球的哪裡。每顆星都在畫面外面搬家, 看得到的時候只跟著天走。
-// 往回走就是 x 變小, 同一條路。不想等的時候 (close) 天就地停下來, 近的星直接過去, 遠的原地暗下去、在新的地方亮起來。
-import { RAD, arc, between, clamp, dot, smooth, spin, unit } from './math.js';
+/* sweep.js — 一次掃過: 整片天往前轉剛好一個畫面, 舊的星從一邊出去, 小物的星從另一邊鬆鬆地進來, 天慢下來的同時聚攏。
+   這裡管轉到幾成 (x 從 0 到 1)、每顆星這時候在天球的哪裡。每顆星都在畫面外面搬家, 看得到的時候只跟著天走。
+   往回走就是 x 變小, 同一條路。不想等的時候 (close) 天就地停下來, 近的星直接過去, 遠的原地暗下去、在新的地方亮起來。 */
+import { RAD, arc, between, clamp, dot, smooth, unit } from './math.js';
 
 /** 剛進畫面的小物散開成幾倍大 (多出來的部分) */
 const LOOSE = 3;
@@ -58,7 +58,6 @@ export function makeSweep({ now, home, songOf }) {
     const eyes = Array.from({ length: STEPS }, (_, k) => view(k / (STEPS - 1)).flat()), a = W / 2 + margin, b = H / 2 + margin, last = STEPS - 1, c = Math.cos(psi), s = Math.sin(psi);
     for (let k = 0; k < STEPS; k++) spreadCos[k] = looseAt(k / last);
     const sees = (j, k) => { const e = eyes[k], x = now[j], y = now[j + 1], z = now[j + 2], d = e[6] * x + e[7] * y + e[8] * z; if (d < -.5) return 0; const g = 2 * f / (1 + d); return Math.abs((e[0] * x + e[1] * y + e[2] * z) * g) < a && Math.abs((e[3] * x + e[4] * y + e[5] * z) * g) < b ? 1 : 0; };
-    let faded = 0, shifted = 0;
     for (let i = 0, j = 0; i < N; i++, j += 3) {
       const k = songOf[i], m = centres[k], h = [home[j] * c - home[j + 1] * s, home[j] * s + home[j + 1] * c, home[j + 2]], d = clamp(dot(m, h), -1, 1);
       if (stay.has(k)) { mode[i] = STAY; continue; }
@@ -72,13 +71,12 @@ export function makeSweep({ now, home, songOf }) {
       let n = free();
       for (let more = 6; n < 0 && more <= 180; more += 6) for (const [x, y] of old[0] ? [[more / 2, more / 2], [more, 0], [0, more], [more, more]] : [[0, more]]) {
         early[i] = x * RAD; late[i] = y * RAD; lookOld(); lookNew();
-        if ((n = free()) >= 0) { shifted++; break; }
+        if ((n = free()) >= 0) break;
       }
-      if (n < 0) { early[i] = late[i] = 0; mode[i] = FADE; n = STEPS >> 1; faded++; }
+      if (n < 0) { early[i] = late[i] = 0; mode[i] = FADE; n = STEPS >> 1; }
       when[i] = n / last;
     }
     now.set(from);
-    S.info = { faded, shifted };
   }
   /** 金色那顆一路都在畫面裡: 在畫面上從 a 慢慢走到 b (鏡頭裡的方向) */
   function hold(i, a, b) { S.held = i; mode[i] = HELD; held = { a, b }; }
