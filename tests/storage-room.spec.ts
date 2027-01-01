@@ -98,7 +98,7 @@ test('拖上矮桌、長邊櫃頂、格子裡, 掛鐘只在牆上', async ({ pag
 
 test('手機: 正面視角, 點一下拿出來, 手指拖得動, 沒有橫向捲軸', async ({ page, isMobile }) => {
   test.skip(!isMobile, '桌機的在上面');
-  await own(page, [CAT]); await open(page);
+  await own(page, [CAT, MUG]); await open(page);
   await expect(page.locator('[data-view=front]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator(`#srBox [data-id="${CAT}"]`).tap();
   await expect.poll(() => where(page, CAT)).toBeTruthy();
@@ -107,6 +107,15 @@ test('手機: 正面視角, 點一下拿出來, 手指拖得動, 沒有橫向捲
   await touch('touchStart', p.x, p.y); for (let n = 1; n <= 8; n++) await touch('touchMove', p.x + n * 8, p.y + n * 3); await touch('touchEnd');
   const b = (await where(page, CAT))!;
   expect(b.x).toBeGreaterThan(a.x + 20); expect(b.y).toBeGreaterThan(a.y);
+  // 從收納箱往上拖進房間, 再拖回收納箱
+  const box = (await page.locator('#srBox').boundingBox())!, t = (await page.locator(`#srBox [data-id="${MUG}"]`).boundingBox())!, v = (await page.locator('#srVp').boundingBox())!;
+  const swipe = async (x0: number, y0: number, x1: number, y1: number) => {
+    await touch('touchStart', x0, y0); for (let n = 1; n <= 10; n++) await touch('touchMove', x0 + (x1 - x0) * n / 10, y0 + (y1 - y0) * n / 10); await touch('touchEnd');
+  };
+  await swipe(t.x + 28, t.y + 28, v.x + 60, v.y + v.height - 40);
+  await expect.poll(async () => (await where(page, MUG))?.on).toBe('floor');
+  const m = await at(page, MUG); await swipe(m.x, m.y, box.x + 150, box.y + 60);
+  expect(await where(page, MUG)).toBeUndefined();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
