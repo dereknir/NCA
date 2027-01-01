@@ -49,6 +49,12 @@
     return g.getImageData(0, 0, c.width, c.height).data;
   }
 
+  // 視窗拖到另一種倍率的螢幕: 大小可能沒變, 格子還是要照新的螢幕點重算。別的程式 (星圖、扭蛋機) 聽 resize 就好
+  const skies = new Map();
+  (function watch() {
+    matchMedia(`(resolution:${devicePixelRatio}dppx)`).addEventListener('change', () => { watch(); for (const [c, again] of [...skies]) if (c.isConnected) again(); else skies.delete(c); dispatchEvent(new Event('resize')); }, { once: true });
+  })();
+
   /**
    * 在 w × h (px) 的畫布上撒星星。blocked 是不放的地方 [左, 上, 右, 下], 星星連光暈都不碰到; box 是風景放在哪裡面。大小變了就再叫一次
    * 一格跟星圖一樣大: 電腦是 2 px 以內最大的整數個螢幕點, 手機 1 px。位置跟著固定的方格走: 視窗拉寬只是多露出幾顆, 原來的不動
@@ -72,6 +78,7 @@
       const one = { x, y, k, far, hue: [.55, .8, .93].filter(t => tone > t).length, light: k ? .75 + .25 * r() : .35 + .5 * r() };
       list.push(one); star(g, x, y, k, one.hue, one.light);
     }
+    skies.set(c, () => sprinkle(c, w, h, seed, blocked, box));
     const first = !c.stars;
     c.stars = { list, lit: [] };
     if (first) twinkle(c, g);
