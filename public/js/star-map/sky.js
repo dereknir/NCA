@@ -73,7 +73,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   let fieldAt = null;   // 這一批是繞著哪裡撒的
   /** 望遠鏡裡才看得到的星, 越暗越多; 同一句每次都一樣 */
   function deepField(batch, id) {
-    const { c, east, north } = patch(id), many = 11000, faintest = 11.2, close = mates(id), out = new Float32Array((many + close.length) * 6);
+    const { c, east, north } = patch(id), many = 16000, faintest = 11.2, close = mates(id), out = new Float32Array((many + close.length) * 6);
     let o = 0, k = id * 7919 + 1;
     fieldAt = c; haze.id = -1;
     const random = () => hash(k++ * .731 + .3);
@@ -611,7 +611,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     if (held) { const w = cam.toWorld(held); now.set(apply(flip(O), w), sweep.held * 3); world.set(w, sweep.held * 3); }
     const [x, y] = cam.project([0, 1, 0]);
     away = ground.move(x - (W / 2 - (cam.phone ? 50 * stand : 0)), y - (H - 26.5 * stand), !lying.x, lying.x === 1);
-    grid(lens.x > .5 ? thrift > 1 ? cam.lying : cam.fine : cam.cell);
+    grid(lens.x > .5 && thrift > 1 ? cam.fine : cam.cell);
   }
   /** 停在望遠鏡裡: 停得越久看到越多; 拖到別的星上面就換成那一句, 沒拖遠的慢慢回到中間 */
   function settleScope(dt) {
@@ -733,10 +733,10 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
 
     // 望遠鏡裡的雲氣: 對到焦才有, 進出和換句都是淡入淡出
     const main = flying && hop.x > .5 ? hopTo : scoped, clear1 = flying ? Math.max(1 - smooth(0, .16, hop.x), smooth(.86, 1, hop.x)) : smooth(.84, 1, lens.x);
-    const mist = { haze: 0, clouds: 0, seed: 0, cloud: new Float32Array(CLOUDS * 4), drift: new Float32Array(CLOUDS * 4), east: [1, 0, 0], north: [0, 1, 0] };
-    if (clear1 > 0 && lens.x > .8 && main >= 0) {
+    const mist = { id: -1, haze: 0, clouds: 0, seed: 0, cloud: new Float32Array(CLOUDS * 4), drift: new Float32Array(CLOUDS * 4), east: [1, 0, 0], north: [0, 1, 0] };
+    if (lens.x > .3 && main >= 0) {   // 對到焦之前先算好
       const { east, north } = patch(main), list = clouds(main);
-      Object.assign(mist, { haze: clear1 * mix(.7, 1, 1 - Math.exp(-long / 6)), clouds: list.length, seed: main % 97, east, north });
+      Object.assign(mist, { id: main, haze: clear1 * mix(.7, 1, 1 - Math.exp(-long / 6)), clouds: list.length, seed: main % 97, east, north });
       list.forEach((c, k) => { mist.cloud.set(c.cloud, k * 4); mist.drift.set(c.drift, k * 4); });
     }
 
@@ -752,8 +752,8 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
       cam: lens0, sky, before: before || lens0, dt,
       tail, fade: flying ? .1 : flow.x && !sweep.on ? .2 : .5, dustTail: flying && !thrift, path, pathColour,
       limit: limit + (SWEEP ? .45 * smooth(0, 1, adapt) * (1 - smooth(0, .4, lens.x)) : 0), dust: (1 - (SWEEP ? .1 : .5 - .1 * others.x) * dim.x * (1 - lens.x)) * (1 - .55 * seek), share: [1, .55, .35][thrift], deep: smooth(Math.log(cam.tele * .07), Math.log(cam.tele * .6), deep), soft: .2,
-      focus: close ? cam.fine / cell : 0, blur: blur / 2,
-      galaxy, milky: smooth(.55, 1, adapt) * (1 - (SWEEP ? .38 : .6) * milk.x) * (1 - .72 * lens.x), haze: mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F * DETAIL,
+      focus: close ? 1 : 0, blur: blur / 2,
+      galaxy, milky: smooth(.55, 1, adapt) * (1 - (SWEEP ? .38 : .6) * milk.x) * (1 - .72 * lens.x), mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F * DETAIL,
       figures: show < .01 ? [] : songs.filter(s => s.show > .01 && dot(s.dir, look) > -.35).map(s => ({ ...s.frame, art: s.art, lit: s.k === song || s.k === litSong, show: smooth(0, 1, s.show) * (1 - s.hide) * show, level: mix(.62, 1, s.k === litSong ? 1 : smooth(0, 1, s.light)) * (1 - .45 * seek) })),
       lines: segments, lineColour: segmentColour, lineCount: count, stars, starColour,
       standing, ...standing && { keep: Array.from({ length: 8 }, (_, i) => cells([...title, ...corners][i] || [-9e3, -9e3, 0, 0])).flat() },
