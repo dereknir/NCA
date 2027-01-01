@@ -128,7 +128,7 @@ void main(){
     else {
       for (int j = 0; j < 4; j++){ ivec2 n = ivec2(j & 1, j >> 1); float w = (n.x == 1 ? g.x : 1. - g.x) * (n.y == 1 ? g.y : 1. - g.y); if (w > 0.){ vec2 c = shape(k, d - n); s += w * vec2(c.x * c.x, c.y); } }
       I = sqrt(s.x); }
-    I = floor(I * light * 20. + .5) / 20.; if (I < .04) discard;
+    I = floor(I * (kind > 1.5 ? mix(light, 1., s.y) : light) * 20. + .5) / 20.; if (I < .04) discard;   // 變暗的是光暈, 核心留白
     o = vec4(mix(mix(col, col * col, .75), vec3(1.), s.y * (gold > .5 ? .75 : 1.)) * I, 1.); return;
   }
   I = floor(I * light * 12. + .5) / 12.; if (I < .02) discard;
@@ -148,8 +148,12 @@ const DUST = `
 layout(location=0) in vec4 a; layout(location=1) in vec2 b; uniform float limit, gain;
 vec3 tint(float t){ return focus > 0. ? (t < .36 ? vec3(.78, .86, 1.) : t < .87 ? vec3(.95, .97, 1.) : t < .95 ? vec3(1., .87, .70) : vec3(1., .70, .53)) : t < .55 ? vec3(.68, .76, 1.) : t < .8 ? vec3(.93, .94, 1.) : t < .93 ? vec3(1., .86, .7) : vec3(1., .72, .55); }
 float seen(){ return clamp((limit - a.w) / .8, 0., 1.) * b.x * gain; }`;
-const DUST_V = `${HEAD}${DUST} uniform vec2 snap; flat out vec2 spot; flat out vec3 col; flat out float light, kind, gold;
-void main(){ vec3 c = view * (sky * a.xyz); spot = proj(c); light = seen(); kind = a.w < 4.3 ? 2. : a.w < 5.3 ? 1. : 0.; gold = -1.; col = tint(b.y); float size = kind > .5 ? 5. : 3., clear = 1. - hush * (1. - open(spot));
+// 站在地面就看得到一成 (最亮的不算, 靠近地平線更少), 亮度跟躺下以後一樣; 標題和按鈕後面 (keep) 沒有
+const DUST_V = `${HEAD}${DUST} uniform vec2 snap; uniform float standing; uniform vec4 keep[8]; flat out vec2 spot; flat out vec3 col; flat out float light, kind, gold;
+void main(){ vec3 w = sky * a.xyz, c = view * w; spot = proj(c); light = seen();
+  float few = a.w < 3.6 ? 0. : clamp(((a.w < 5.6 ? .34 : .2) * mix(.25, 1., smoothstep(.02, .5, w.z)) - fract(float(gl_VertexID) * .618034)) * 60., 0., 1.);
+  if (few > 0.){ if (standing > 0.) for (int i = 0; i < 8; i++) few *= mix(1., smoothstep(0., edge, length(max(abs(spot - keep[i].xy) - keep[i].zw, 0.))), standing); light = max(light, clamp((7. - a.w) / .8, 0., 1.) * b.x * gain * few); }
+  kind = a.w < 4.3 ? 2. : a.w < 5.3 ? 1. : 0.; gold = -1.; col = tint(b.y); float size = kind > .5 ? 5. : 3., clear = 1. - hush * (1. - open(spot));
   if (focus > 0.){ kind = a.w < 5.4 ? 4. : a.w < 6.2 ? 3. : a.w < 7.2 ? 2. : a.w < 8.4 ? 1. : 0.; if (kind > 1.5) light = clamp((limit - a.w) / .8, 0., 1.) * gain;
     spot = floor(snap) + floor(spot - snap + .5) + .5; size = kind > 3.5 ? 27. : kind > 2.5 ? 9. : kind > .5 ? 3. : 1.; }
   light *= clear; gl_Position = c.z < -.75 || light < .02 ? NOWHERE : at(floor(spot) + .5); gl_PointSize = size + blur * 2.; }`;
@@ -221,7 +225,7 @@ export async function makeGL(canvas, stars, pictures) {
     [g.FLOAT]: (l, v) => g.uniform1f(l, v), [g.FLOAT_VEC2]: (l, v) => g.uniform2fv(l, v), [g.FLOAT_VEC3]: (l, v) => g.uniform3fv(l, v),
     [g.FLOAT_VEC4]: (l, v) => g.uniform4fv(l, v), [g.FLOAT_MAT3]: (l, v) => g.uniformMatrix3fv(l, false, v), [g.SAMPLER_2D]: (l, v) => g.uniform1i(l, v), [g.INT]: (l, v) => g.uniform1i(l, v),
   };
-  const set = (prog, values) => { for (const k in values) { const u = prog.uniforms[k]; if (u) put[u[1]](u[0], values[k]); } };
+  const set = (prog, values) => { for (const k in values) { const u = prog.uniforms[k]; if (u && values[k] !== undefined) put[u[1]](u[0], values[k]); } };
 
   // 銀河的圖留一份給背景的小星用: 亮的地方星多
   let map = null;
@@ -315,7 +319,7 @@ export async function makeGL(canvas, stars, pictures) {
     if (tailing) fill(P.tails, { tex: TEX.tails });
     if (s.lineCount) { line.fill(s.lines, s.lineColour, s.lineCount); use(P.line); g.bindVertexArray(line.v); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, s.lineCount); }
     g.blendEquation(g.FUNC_ADD); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_COLOR);   // 星光疊上去, 銀河前面的小星也看得到
-    use(P.dust, { limit: s.limit, soft: s.soft, tex: TEX.stars }); each(P.dust, s.dust, d => { g.bindVertexArray(d.points); g.drawArrays(g.POINTS, 0, Math.ceil(d.n * s.share)); });
+    use(P.dust, { limit: s.limit, standing: s.standing, keep: s.keep, soft: s.soft, tex: TEX.stars }); each(P.dust, s.dust, d => { g.bindVertexArray(d.points); g.drawArrays(g.POINTS, 0, Math.ceil(d.n * s.share)); });
     lyric.fill(s.stars, s.starColour, stars); use(P.lyric, { soft: s.soft, tex: TEX.stars }); g.bindVertexArray(lyric.v); g.drawArrays(g.POINTS, 0, stars);
     g.blendEquation(g.FUNC_ADD); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
     if (s.corners.length) {

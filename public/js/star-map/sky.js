@@ -756,6 +756,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
       galaxy, milky: smooth(.55, 1, adapt) * (1 - (SWEEP ? .38 : .6) * milk.x) * (1 - .72 * lens.x), haze: mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F * DETAIL,
       figures: show < .01 ? [] : songs.filter(s => s.show > .01 && dot(s.dir, look) > -.35).map(s => ({ ...s.frame, art: s.art, lit: s.k === song || s.k === litSong, show: smooth(0, 1, s.show) * (1 - s.hide) * show, level: mix(.62, 1, s.k === litSong ? 1 : smooth(0, 1, s.light)) * (1 - .45 * seek) })),
       lines: segments, lineColour: segmentColour, lineCount: count, stars, starColour,
+      standing, ...standing && { keep: Array.from({ length: 8 }, (_, i) => cells([...title, ...corners][i] || [-9e3, -9e3, 0, 0])).flat() },
       box: cells(box), hush: hush * .75, edge: 28 / cell, corners: shade > .05 ? shades().map(b => ({ box: cells(b), hush: shade * .92 })) : [],
       radius: cam.near > .02 ? mix(Math.hypot(W, H) * .55, cam.radius, smooth(.22, .68, cam.near)) / cell : 0, hole: [cols / 2, H / 2 / cell],
     });
