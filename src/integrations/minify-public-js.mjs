@@ -4,33 +4,44 @@
 // 改成 build 完在 dist/ 裡把這幾支壓過: 原始檔 (public/js/) 註解照寫, 送出去的是壓過的。
 // - 只動 dist/ 的副本, 原始檔不碰; 壓失敗 (語法錯之類) 就 warn 並保留原檔, 不擋 build
 // - 要放在 pageFonts 之後: 它從 dist/js/site-shell.js 收外殼會畫的字, 先讓它讀原檔
-// - 除了星圖那幾支 (star-map/, 是 module), 都是一般 <script>, 最外層名字不會被改名 (window.N247i 之類照舊)
+// - 都是一般 <script>, 最外層名字不會被改名 (window.N247i 之類照舊)
+// - 星圖 (star-map/) 是十幾支 module, 合成一支再送: 一起壓比較小, 開頁也少十幾個請求。搜尋和沒有 WebGL 時的清單要用到才載, 照舊分開
 // 用的是 Vite 自帶的壓縮器 (Astro 本來就裝了 Vite), 不多裝套件。Vite 之後改版拿掉這個 export 的話只是不壓, 不會擋 build。
 // 輸出語法鎖在 es2022, 不讓壓縮器自己換成比原始檔更新的寫法。
 // public/css/ 也一樣是手寫的, 註解佔了傳輸量將近三成: 只拿掉註解和行首的空白, 規則一個字都不改 (不合併、不改寫,
 // 給舊瀏覽器的備用寫法才不會被當成重複的刪掉)。自己一份 HTML 的那幾頁 (扭蛋、年表…) 寫在 <head> 裡的樣式也是。
 // 例外是兩個角落的圖 (inlineCorners): 送出去的 site-shell.css 直接帶著, 不另外抓。
 import { readFileSync } from 'node:fs';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-export const FILES = ['site-shell.js', 'n247i.js', 'room.js', 'room-carry.js', 'ground.js', 'clock.js', 'universe.js',
-  ...['page', 'data', 'math', 'gl', 'sky', 'sweep', 'camera', 'earth', 'scope', 'hands', 'find', 'plain'].map((n) => `star-map/${n}.js`)];
+export const FILES = ['site-shell.js', 'n247i.js', 'room.js', 'room-carry.js', 'ground.js', 'clock.js', 'universe.js'];
 
 /** @param {string} name @param {string} src */
 export async function minifyScript(name, src) {
   const { minify } = await import('vite');
-  if (name === 'star-map/gl.js') src = src.replace(/`[^`]*`/g, stripShader);
   if (typeof minify !== 'function') throw new Error('這版 Vite 沒有 minify');
   const out = await minify(name, src, { compress: { target: 'es2022' }, mangle: true });
   if (out.errors?.length) throw new Error(out.errors.map(e => e.message).join('; '));
   return out.code;
 }
 
-/** 著色器寫在樣板字串裡, 壓縮的工具不會動: 註解、縮排、符號旁邊的空白在這裡拿掉 (加減號不動, a - -b 不能黏在一起) @param {string} s */
-const stripShader = (s) => s.replace(/[ \t]*\/\/[^\n`]*/g, '').replace(/\n\s+/g, '\n').replace(/ *([=*<>?:,;(){}&|]) */g, '$1');
+/** 著色器寫在樣板字串裡, 壓縮的工具不會動: 註解、縮排、符號旁邊的空白在這裡拿掉 (後面又是正負號的不動, a - -b 不能黏在一起) @param {string} s */
+const stripShader = (s) => s.replace(/[ \t]*\/\/[^\n`]*/g, '').replace(/\n\s+/g, '\n').replace(/ *([=*<>?:,;(){}&|]) */g, '$1').replace(/ ([+\/-]) (?![+-])/g, '$1');
+
+/** 星圖的 module 合成一支 page.js, 回傳合好的每一支 @param {string} folder */
+export async function bundleStarMap(folder) {
+  const { build } = await import('vite');
+  const out = /** @type {any} */ (await build({
+    root: folder, configFile: false, envFile: false, publicDir: false, logLevel: 'error',
+    plugins: [{ name: 'shaders', transform: (code, id) => id.endsWith('/gl.js') ? { code: code.replace(/`[^`]*`/g, stripShader), map: null } : null }],
+    build: { write: false, target: 'es2022', modulePreload: false, reportCompressedSize: false,
+      rollupOptions: { input: join(folder, 'page.js'), preserveEntrySignatures: false, output: { format: 'es', entryFileNames: '[name].js', chunkFileNames: '[name].js' } } },
+  }));
+  return /** @type {{ fileName: string, code: string }[]} */ (out.output);
+}
 
 /** 拿掉註解和行首行尾的空白; 字串和 url() 裡面的不動 @param {string} src */
 export const stripCss = (src) => src
@@ -66,6 +77,16 @@ export default function minifyPublicJs() {
           } catch (e) {
             logger.warn(`${name} 壓縮失敗, 保留原檔: ${e instanceof Error ? e.message : e}`);
           }
+        }
+        const stars = join(root, 'js', 'star-map');
+        try {
+          const old = await readdir(stars), page = join(root, 'star-map', 'index.html'), made = await bundleStarMap(stars);
+          for (const { fileName, code } of made) await writeFile(join(stars, fileName), code);
+          for (const name of old.filter((f) => !made.some((m) => m.fileName === f))) await rm(join(stars, name));
+          await writeFile(page, (await readFile(page, 'utf-8')).replace(/<link rel="modulepreload" href="\/js\/star-map\/(?!page\.js)[\w-]+\.js">\n/g, ''));
+          done.push(`star-map 合成 ${made.map((m) => `${m.fileName} ${kb(m.code)} KB`).join('、')}`);
+        } catch (e) {
+          logger.warn(`星圖沒有合成一支, 照原樣送: ${e instanceof Error ? e.message : e}`);
         }
         for (const name of (await readdir(join(root, 'css')).catch(() => [])).filter((f) => f.endsWith('.css'))) {
           const file = join(root, 'css', name), src = await readFile(file, 'utf-8'), css = inlineCorners(stripCss(src), root);

@@ -123,8 +123,8 @@ export default defineConfig({
       }, {
         // 星圖: 歌詞躺下以後才出現 (一句 = [星等, 日文, 中文, …])
         pages: ['star-map'], data: ['star-map/index.html'],
-        faces: [{ family: 'SKY-JA', from: 'PX-JA', text: d => d.songs.flatMap(s => [s.title, ...s.lines.map(l => l[1])]).join('') },
-          { family: 'SKY-ZH', from: 'PX-ZH', text: d => d.songs.flatMap(s => s.lines.map(l => l[2])).join('') }],
+        faces: [{ family: 'SKY-JA', from: 'PX-JA', text: d => d.songs.flatMap((/** @type {any} */ s) => [s.title, ...s.lines.map((/** @type {string[]} */ l) => l[1])]).join('') },
+          { family: 'SKY-ZH', from: 'PX-ZH', text: d => d.songs.flatMap((/** @type {any} */ s) => s.lines.map((/** @type {string[]} */ l) => l[2])).join('') }],
       }, {
         // 宇宙選單: 下一場、N 年前的今天的演出名稱, 每一頁都打得開, 所以寫在選單自己的樣式裡
         css: 'css/universe.css', data: ['live/events.json'],
