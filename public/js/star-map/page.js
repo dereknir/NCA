@@ -10,7 +10,7 @@ import { clamp, smooth } from './math.js';
 
 const root = document.documentElement, $ = (/** @type {string} */ q) => /** @type {any} */ (document.querySelector(q)), main = $('#star-main');
 const data = readData(JSON.parse($('#page-data').textContent)), { songs, lines } = data;
-const PICTURES = { milky: '/img/star-map/milky-way.webp', figures: '/img/star-map/figures.webp' };
+const PICTURES = { milky: '/img/star-map/milky-way.webp', figures: '/img/star-map/figures.webp', stars: '/img/star-map/stars.webp' };
 const songUrl = s => `/translations/${s.id}`;
 
 const canvas = $('#sky');

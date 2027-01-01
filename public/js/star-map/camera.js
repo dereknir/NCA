@@ -11,7 +11,7 @@ export const FLAT = [[1, 0, 0], [0, -1, 0], [0, 0, 1]];
 
 export function makeCamera() {
   const cam = {
-    zoom: 1, zoomTo: 1, zoomTime: .12, W: 0, H: 0, phone: false, stand: 4, lying: 4, fine: 2, focal: 0, radius: 0, tele: 0, near: 0,
+    zoom: 1, zoomTo: 1, zoomTime: .12, W: 0, H: 0, phone: false, stand: 4, lying: 4, cell: 2, fine: 2, focal: 0, radius: 0, tele: 0, near: 0,
     view: { ...basis(0), f: 1, sx: 0, sy: 0 }, measure, project, unproject, toWorld, look, reach, base: () => cam.focal * cam.zoom,
   };
 
@@ -28,6 +28,8 @@ export function makeCamera() {
   function measure(W, H, dp) {
     const phone = W <= 820, small = W < 600;
     Object.assign(cam, { W, H, phone, stand: phone ? 2 : 4 });   // 跟地面的圖同一種格子 (--gd-c)
+    // 畫面看出去多寬照 lying 算; 真的畫的格子是 cell, 跟房間、地面一樣細: 電腦兩個點、手機一個 px
+    cam.cell = phone ? 1 : Math.max(1, Math.floor(2 * dp)) / dp;
     cam.lying = cellOf(dp); cam.fine = Math.max(1, Math.round(cam.lying * dp / 2)) / dp; cam.focal = F * cam.lying;
     cam.radius = Math.round(Math.min(W * (small ? .62 : .48), H * .46) / cam.lying) * cam.lying;
     cam.tele = cam.radius / (2 * Math.tan((small ? 2.9 : 3.5) * RAD / 2));

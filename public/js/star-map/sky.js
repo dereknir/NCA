@@ -54,11 +54,11 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     const out = [], toGalaxy = c => [0, 1, 2].map(r => galaxy[r] * c[0] + galaxy[3 + r] * c[1] + galaxy[6 + r] * c[2]);
     let k = 1;
     const random = () => hash(k++ * 1.37 + .11);
-    while (out.length < 8000) {
+    while (out.length < 90000) {
       const z = 2 * random() - 1, a = random() * 2 * PI, r = Math.sqrt(1 - z * z), c = [r * Math.cos(a), r * Math.sin(a), z], g = toGalaxy(c), b = Math.asin(g[2]) / RAD, l = Math.atan2(g[1], g[0]) / RAD;
-      if (random() > .3 + Math.exp(-b * b / 180) * (.35 + .5 * Math.exp(-l * l / 3600))) continue;   // 靠近銀河的地方多
-      const m = 6.6 + Math.log10(random() * .99 + .01) * 2;
-      out.push([...c, Math.max(m, 3.4), .34 + .5 * clamp((6.6 - m) / 2.8, 0, 1), random()]);
+      if (random() > .15 + 1.9 * gl.glow(l, b)) continue;   // 銀河越亮的地方越多
+      const m = 6.9 + Math.log10(random() * .9996 + .0004) * 1.15;   // 越亮的越少: 亮一等, 少成七分之一
+      out.push([...c, m, .16 + .62 * clamp((6.9 - m) / 2.6, 0, 1) ** .8, random()]);
     }
     stardust(0, new Float32Array(out.sort((a, b) => a[3] - b[3]).flat()), 2600);
   }
@@ -611,7 +611,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     if (held) { const w = cam.toWorld(held); now.set(apply(flip(O), w), sweep.held * 3); world.set(w, sweep.held * 3); }
     const [x, y] = cam.project([0, 1, 0]);
     away = ground.move(x - (W / 2 - (cam.phone ? 50 * stand : 0)), y - (H - 26.5 * stand), !lying.x, lying.x === 1);
-    grid(lens.x > .5 ? thrift > 1 ? cam.lying : cam.fine : away ? cam.lying : stand);
+    grid(lens.x > .5 ? thrift > 1 ? cam.lying : cam.fine : away ? cam.cell : stand);
   }
   /** 停在望遠鏡裡: 停得越久看到越多; 拖到別的星上面就換成那一句, 沒拖遠的慢慢回到中間 */
   function settleScope(dt) {
@@ -720,7 +720,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     if (!clear && !flying) for (const s of songs) {
       const main = s.k === hero, drawn = main ? line.x : 1, show = veil * (main ? ink.x * ebb : s.show);
       if (show < .02 || drawn <= 0 || dot(s.dir, look) < -.3) continue;
-      const k = (1 - .5 * lens.x) * (1 - s.hide) * show * (1 - .6 * seek), colour = (main || s.k === litSong ? [.46, .49, .68] : [.29, .355, .55]).map(v => v * k), n = s.ids.length, gap = i => (lines[i].mag > 3 ? 3 : 1.6) * (close ? 2 : 1);
+      const k = (1 - .5 * lens.x) * (1 - s.hide) * show * (1 - .6 * seek), colour = (main || s.k === litSong ? [.46, .49, .68] : [.29, .355, .55]).map(v => v * k), n = s.ids.length, gap = i => close ? lines[i].mag > 3 ? 6 : 3.2 : [1, 2.6, 3.6, 4.6, 6, 7][lines[i].mag];
       for (let j = 1; j < n && j / n <= drawn; j++) join(s.ids[j - 1], s.ids[j], colour, 0, gap(s.ids[j - 1]), gap(s.ids[j]));
     }
     if (lens.x > .97 && scoped >= 0) {
