@@ -98,14 +98,14 @@ export function makeHands(stage, sky, on) {
   for (const t of ['keydown', 'keyup']) addEventListener(t, e => { ctrl = e.ctrlKey; });
   addEventListener('wheel', e => {
     if (e.ctrlKey && ctrl || e.target.closest?.('ul') || !e.deltaY) return;   // 按著 Ctrl 滾是瀏覽器的縮放。沒按卻有 ctrlKey 的是觸控板的兩指
-    const t = sky.clock, d = -e.deltaY * (e.deltaMode === 1 ? 30 : 1) * (e.ctrlKey ? 8 : 1);
-    if (t - last > .26 || Math.sign(d) !== way) { way = Math.sign(d); rolled = 0; spent = false; }
-    last = t;
+    const d = -e.deltaY * (e.deltaMode === 1 ? 30 : 1) * (e.ctrlKey ? 8 : 1);
+    if (sky.clock - last > .26 || d * way <= 0) { way = Math.sign(d); rolled = 0; spent = false; }
+    last = sky.clock;
     if (!stage.contains(e.target)) return;
     if (!sky.down() && (way < 0 ? !spent && !sky.lying : scrollY > 0)) { if (way > 0) spent = true; return; }   // 捲回最上面的那一下不算
     if (sky.down() && scrollY > 4) return;
     e.preventDefault();
-    rolled += Math.abs(d); if (spent || rolled < ROLL) return;
+    if (spent || (rolled += d * way) < ROLL) return;
     spent = true; if (sky.down() || way > 0) step(way);
   }, { passive: false });
 }
