@@ -20,18 +20,18 @@
 .rm-bg { border-image: var(--rm-edge, url(/img/room/room-edge.webp)) 1 / 100vmax / 100vmax stretch; }
 
 /* 一格不是整數個點的倍率: 圖已經換成先放大兩倍的 (RoomScene 的 soft), 這裡讓瀏覽器平均縮小, 每一格一樣寬 */
-.rm-soft :is(.rm-bg, .rm-shippo, .rm-loupe, .rm-cv), .rm-out-soft .rm-ol { image-rendering: auto; }
+.rm-soft :is(.rm-bg, .rm-shippo, .rm-loupe, .rm-cv, .rm-box), .rm-out-soft .rm-ol { image-rendering: auto; }
 
 /* 房間座標 → 螢幕: 每個小元件用 --x --y --w --h 寫在房間裡的位置 (480×270 的單位) */
 .rm-px, .rm-hs, .rm-sky, .rm-scan, .rm-cv, .rm-box { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--y) * var(--s) * 1px);
   width: calc(var(--w, 1) * var(--s) * 1px); height: calc(var(--h, 1) * var(--s) * 1px); }
 .rm-px, .rm-sky, .rm-scan, .rm-cv, .rm-box { pointer-events: none; }
-/* 書桌底下的收納箱: 一張圖照現在的光調暗 (桌子底下本來就比較暗) */
-.rm-box { background: url(/img/room-box.webp) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; filter: brightness(.36); }
-:root[data-rm-lamp="on"] .rm-box { filter: brightness(.5); }
-:root[data-rm-set="k"] .rm-box { filter: brightness(.55); }
-:root[data-rm-set="h"] .rm-box { filter: brightness(.72); }
-:root[data-rm-set="d"] .rm-box { filter: brightness(.86); }
+/* 書桌底下的收納箱: 滑過去、鍵盤選到就掀開。掀開的那張疊在上面先載好, 換的時候才不會閃 */
+.rm-box { image-rendering: pixelated; }
+.rm-box, .rm-box::after { background: var(--rm-box, url(/img/room/box.webp)) 0 0 / 100% 100% no-repeat; }
+.rm-box::after { content: ''; position: absolute; inset: 0; background-image: var(--rm-box-open, url(/img/room/box-open.webp)); opacity: 0; }
+.rm-stage:has([data-k="box"]:is(:hover, :focus-visible)) .rm-box { background-image: none; }
+.rm-stage:has([data-k="box"]:is(:hover, :focus-visible)) .rm-box::after { opacity: 1; }
 /* 海報、月曆、鬧鐘: room.js 畫好才顯示, 還沒畫好看到的是圖上乾淨的底 */
 .rm-cv { image-rendering: pixelated; }
 .rm-cv:not(.on) { visibility: hidden; }

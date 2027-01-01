@@ -300,3 +300,16 @@ test('中間隔著東西, 後面的空地也到得了; 桌子帶著桌上的一�
   const was = { ...t }; expect(L.hop(t, 250, 0)).toBe(false); expect(t).toEqual(was);   // 長邊櫃擋著: 不動
   expect(L.items.every(i => L.fits(i))).toBe(true);
 });
+
+for (const [t, tag] of [['12:00', '-d'], ['22:00', '']] as const) test(`首頁書桌下的收納箱 (${t}): 滑過去、鍵盤選到就掀開, 圖先載好; 點了到收納房間`, async ({ page, isMobile }) => {
+  test.skip(isMobile, '滑鼠和鍵盤');
+  const got: string[] = []; page.on('requestfinished', r => { const m = r.url().match(/\/img\/room\/(?:x2\/)?(box[\w-]*)\.webp/); if (m) got.push(m[1]); });
+  await page.addInitScript(() => sessionStorage.setItem('rm-intro', '1')); await page.goto('/?t=' + t);
+  const spot = page.locator('.rm-hs[data-k="box"]'), open = () => page.evaluate(() => getComputedStyle(document.querySelector('.rm-box')!, '::after').opacity);
+  await expect.poll(() => got).toEqual(expect.arrayContaining([`box${tag}`, `box-open${tag}`]));   // 晚上另外先載關燈的那一組
+  expect(await open()).toBe('0');
+  await spot.hover(); expect(await open()).toBe('1');
+  await page.mouse.move(5, 5); await expect.poll(open).toBe('0');
+  await page.keyboard.press('Tab'); await spot.focus(); await expect.poll(open).toBe('1');
+  await spot.click(); await page.waitForURL(/\/gacha\/room\/$/);
+});
