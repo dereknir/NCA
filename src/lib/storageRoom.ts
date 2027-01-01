@@ -120,7 +120,7 @@ export class StorageRoom {
     this.start(); this.paint();
   }
 
-  /* ---------- 房間的公分 ↔ 圖上的像素 ---------- */
+  /* ---------- 房間的公分和圖上的像素互換 ---------- */
   private corner(x: number, y: number, z: number): [number, number] {
     const [ax, ay] = this.data.views[this.view].at, i = x * 2, j = y * 2, { up } = LIGHT[this.view], k = Math.round((z + 8) * up) - 8 * up;
     return this.view === 'iso' ? [ax + i - j, ay + Math.floor((i + j) / 2) - k] : [ax + i, ay + Math.floor(.4 * (j + BACK) + .5) - k];
