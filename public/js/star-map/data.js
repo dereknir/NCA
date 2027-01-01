@@ -32,7 +32,7 @@ export function place(ra, dec) {
   return { ra, dec, c: at(d), r: at([Math.cos(a), 0, -Math.sin(a)]), u: at([d[1] * Math.sin(a), -s, d[1] * Math.cos(a)]) };
 }
 
-/** @param {{ songs: any[], echo: [number, number, string, string][] }} data */
+/** @param {{ songs: any[], echo: number[][] }} data echo 一條: 兩句的號碼, 各自呼應的字從第幾個字開始、到第幾個字 */
 export function readData(data) {
   const lines = [], albums = [...new Set(data.songs.map(s => s.album))];
   const songs = data.songs.map((s, k) => {
@@ -49,7 +49,7 @@ export function readData(data) {
       brightest: (words.length ? words : ids).reduce((a, b) => lines[b].mag > lines[a].mag ? b : a) };
   });
   const echo = lines.map(() => []);
-  for (const [a, b, mine, theirs] of data.echo) { echo[a].push({ i: b, mine, theirs }); echo[b].push({ i: a, mine: theirs, theirs: mine }); }
+  for (const [a, b, p, n, q, m] of data.echo) { const mine = lines[a].ja.slice(p, n), theirs = lines[b].ja.slice(q, m); echo[a].push({ i: b, mine, theirs }); echo[b].push({ i: a, mine: theirs, theirs: mine }); }
   // 三圈是歌的位置; 其他空位鋪滿整片天, 推到哪裡都有地方放小物
   const spare = [[-22, 15], [66, 7], [-44, 12], [88, 1], [-66, 7], [-88, 1]].flatMap(([dec, n]) => Array.from({ length: n }, (_, i) => place((i + .5) * 360 / n, dec)));
   return { songs, lines, echo, slots: [...songs.map(s => s.home), ...spare] };

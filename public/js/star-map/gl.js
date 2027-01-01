@@ -139,14 +139,16 @@ const DUST = `
 layout(location=0) in vec4 a; layout(location=1) in vec2 b; uniform float limit, gain;
 vec3 tint(float t){ return t < .55 ? vec3(.68, .76, 1.) : t < .8 ? vec3(.93, .94, 1.) : t < .93 ? vec3(1., .86, .7) : vec3(1., .72, .55); }
 float seen(){ return clamp((limit - a.w) / .8, 0., 1.) * b.x * gain; }`;
+// land 是地面的形狀 (earth.js): 星碰到星球、崖、船的整顆不畫, 不切一半
 // 站在地面就看得到一成 (最亮的不算, 靠近地平線更少), 亮度跟躺下以後一樣; 標題和按鈕後面 (keep) 沒有
-const DUST_V = `${HEAD}${SIZES}${DUST} uniform vec2 snap; uniform float standing; uniform vec4 keep[8]; flat out vec2 spot; flat out vec3 col; flat out float light, kind, gold;
+const DUST_V = `${HEAD}${SIZES}${DUST} uniform vec2 snap; uniform float standing; uniform vec4 keep[8], drop; uniform sampler2D land; flat out vec2 spot; flat out vec3 col; flat out float light, kind, gold;
 void main(){ vec3 w = sky * a.xyz, c = view * w; spot = proj(c); light = seen();
   float few = a.w < 3.6 ? 0. : clamp(((a.w < 5.6 ? .34 : .2) * mix(.25, 1., smoothstep(.02, .5, w.z)) - fract(float(gl_VertexID) * .618034)) * 60., 0., 1.);
   if (few > 0.){ if (standing > 0.) for (int i = 0; i < 8; i++) few *= mix(1., smoothstep(0., edge, length(max(abs(spot - keep[i].xy) - keep[i].zw, 0.))), standing); light = max(light, clamp((7. - a.w) / .8, 0., 1.) * b.x * gain * few); }
   kind = a.w < 4.3 ? 2. : a.w < 5.3 ? 1. : 0.; gold = -1.; col = tint(b.y); float size = kind > .5 ? 5. : 3., clear = 1. - hush * (1. - open(spot));
   if (focus > 0.){ kind = a.w < 5.2 ? 6. : a.w < 5.9 ? 5. : a.w < 6.4 ? 4. : a.w < 6.75 ? 3. : a.w < 7.8 ? 2. : a.w < 9.4 ? 1. : 0.; if (kind > 2.5) light = clamp((limit - a.w) / .8, 0., 1.) * gain;
     spot = floor(snap) + floor(spot - snap + .5) + .5; size = 2. * REACH[int(kind)] + 3.; }
+  if (drop.x > 0.) light *= smoothstep(4., 8., texture(land, spot * drop.xy + drop.zw).r * 64.);
   light *= clear; gl_Position = c.z < -.75 || light < .02 ? NOWHERE : at(floor(spot) + .5); gl_PointSize = size + blur * 2.; }`;
 
 // 線段: 一格寬、一格接一格。連線、虛線、尾巴 (這一格畫面和上一格畫面之間連一段) 都用這個
@@ -177,7 +179,7 @@ const CORNER = `${HEAD}out vec4 o; void main(){ float k = 1. - smoothstep(.1, 1.
 const TUBE = `${HEAD}uniform float radius; uniform vec2 hole; out vec4 o;
 void main(){ float r = length(gl_FragCoord.xy - hole), a = clamp((r - radius + 12.) / 12., 0., 1.); a = r > radius ? 1. : floor(a * a * 12. + mix(.5, bayer(gl_FragCoord.xy), .6)) / 12.; if (a <= 0.) discard; o = vec4(vec3(4., 4., 8.) / 255., a); }`;
 
-const TEX = { tails: 0, milky: 1, figures: 2, stars: 3, band: 4, mist: 5 }, MESH = 9;
+const TEX = { tails: 0, milky: 1, figures: 2, stars: 3, band: 4, mist: 5, land: 6 }, MESH = 9;
 
 /** @param {HTMLCanvasElement} canvas @param {number} stars 歌詞的星有幾顆 @param {{ milky: string, figures: string, stars: string }} pictures */
 export async function makeGL(canvas, stars, pictures) {
@@ -219,13 +221,16 @@ export async function makeGL(canvas, stars, pictures) {
   const set = (prog, values) => { for (const k in values) { const u = prog.uniforms[k]; if (u && values[k] !== undefined) put[u[1]](u[0], values[k]); } };
 
   // 銀河的圖留一份給背景的小星用: 亮的地方星多
-  let map = null;
+  let map = null; const sheets = [];
   const chart = im => { const c = Object.assign(document.createElement('canvas'), { width: 360, height: 180 }), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 360, 180); map = x.getImageData(0, 0, 360, 180).data; };
   /** 銀經、銀緯 (度) 這裡的銀河多亮, 0 到 1 */
   const glow = (l, b) => map[(Math.min(Math.floor(90 - b), 179) * 360 + Math.min(Math.floor(l + 180), 359)) * 4] / 255;
   const picture = async (src, unit, smooth) => {
     const im = new Image(); im.src = src; await im.decode(); if (smooth) chart(im);
-    g.activeTexture(g.TEXTURE0 + unit); g.bindTexture(g.TEXTURE_2D, g.createTexture());
+    upload(im, unit, smooth);
+  };
+  const upload = (im, unit, smooth) => {
+    g.activeTexture(g.TEXTURE0 + unit); g.bindTexture(g.TEXTURE_2D, sheets[unit] ??= g.createTexture());
     g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE);
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im);
     const kind = smooth ? g.LINEAR : g.NEAREST;
@@ -314,7 +319,7 @@ export async function makeGL(canvas, stars, pictures) {
     if (tailing) fill(P.tails, { tex: TEX.tails });
     if (s.lineCount) { line.fill(s.lines, s.lineColour, s.lineCount); use(P.line); g.bindVertexArray(line.v); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, s.lineCount); }
     g.blendEquation(g.FUNC_ADD); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_COLOR);   // 星光疊上去, 銀河前面的小星也看得到
-    use(P.dust, { limit: s.limit, standing: s.standing, keep: s.keep, soft: s.soft, tex: TEX.stars }); each(P.dust, s.dust, d => { g.bindVertexArray(d.points); g.drawArrays(g.POINTS, 0, Math.ceil(d.n * s.share)); });
+    use(P.dust, { limit: s.limit, standing: s.standing, keep: s.keep, soft: s.soft, tex: TEX.stars, land: TEX.land, drop: s.drop }); each(P.dust, s.dust, d => { g.bindVertexArray(d.points); g.drawArrays(g.POINTS, 0, Math.ceil(d.n * s.share)); });
     lyric.fill(s.stars, s.starColour, stars); use(P.lyric, { soft: s.soft, tex: TEX.stars }); g.bindVertexArray(lyric.v); g.drawArrays(g.POINTS, 0, stars);
     g.blendEquation(g.FUNC_ADD); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
     if (s.corners.length) {
@@ -325,5 +330,5 @@ export async function makeGL(canvas, stars, pictures) {
     if (s.radius) fill(P.tube, { radius: s.radius, hole: s.hole });
     g.bindVertexArray(null);
   }
-  return { canvas, draw, resize, stardust, glow };
+  return { canvas, draw, resize, stardust, glow, land: im => upload(im, TEX.land, true) };
 }

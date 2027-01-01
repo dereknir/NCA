@@ -226,11 +226,11 @@ addEventListener('hashchange', takeArrived);
   .gd-gacha .gd-scene{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
   .gd-scene canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
   .gd-gacha .gd-sky{left:calc(var(--gx) + 145*var(--gd-c));top:calc(var(--gy) + (var(--jy,0) - 40)*var(--gd-c));width:calc(196*var(--gd-c));height:calc(196*var(--gd-c));
-    background:url(/img/ground/europa/jupiter.webp) 0 0/100% 100% no-repeat;image-rendering:pixelated}
-  .gd-gacha.gd-low .gd-sky{background-image:url(/img/ground/europa/jupiter-low.webp)}   /* 往下移過的木星: 大紅斑在上半邊, 不會沉到地平線下 */
-  .gd-gacha .gd-land{left:var(--gx);top:var(--gy);width:calc(640*var(--gd-c));height:calc(300*var(--gd-c));background-image:url(/img/ground/europa/ground.webp)}
+    --img:url(/img/ground/europa/jupiter.webp);--img-25:url(/img/ground/europa/jupiter-25.webp);background:var(--img) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+  .gd-gacha.gd-low .gd-sky{--img:url(/img/ground/europa/jupiter-low.webp);--img-25:url(/img/ground/europa/jupiter-low-25.webp)}   /* 往下移過的木星: 大紅斑在上半邊, 不會沉到地平線下 */
+  .gd-gacha .gd-land{left:var(--gx);top:var(--gy);width:calc(640*var(--gd-c));height:calc(300*var(--gd-c));--img:url(/img/ground/europa/ground.webp);--img-25:url(/img/ground/europa/ground-25.webp)}
   /* 船停在遠遠的冰原上, 影子往右拉。--ds 左邊放不下的時候往右挪幾格 */
-  .gd-gacha .gd-ship{left:calc(var(--gx) + (199 + var(--ds,0))*var(--gd-c));top:calc(var(--gy) + 77*var(--gd-c));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
+  .gd-gacha .gd-ship{left:calc(var(--gx) + (199 + var(--ds,0))*var(--gd-c));top:calc(var(--gy) + 77*var(--gd-c));width:calc(28*var(--gd-c));height:calc(40*var(--gd-c))}
   .gd-gacha .gd-ship::before{content:'';position:absolute;left:calc(8*var(--gd-c));top:calc(39*var(--gd-c));width:calc(34*var(--gd-c));height:var(--gd-c);background:#2c365c}
   /* 房間的抽屜放在機台左邊, 放不下 (手機、窄視窗) 就往右挪 --dx、放到前面一點 --dy。兩條是它的影子 */
   .gd-gacha .gd-thing{left:calc(var(--gx) + (167 + var(--dx,0))*var(--gd-c));top:calc(var(--gy) + (143 + var(--dy,0))*var(--gd-c));width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
@@ -326,7 +326,7 @@ addEventListener('hashchange', takeArrived);
     const key = [innerWidth, bottom, devicePixelRatio, ...bar].join();
     if (key === drawn || bottom < 16 || !window.__stars) return;
     drawn = key;
-    __stars.fill(scene.querySelector('canvas'), innerWidth, bottom, 77, [[0, 0, 176, CORNER], [edge, 0, innerWidth, CORNER], bar]);
+    __stars.fill(scene.querySelector('canvas'), innerWidth, bottom, 77, [[0, 0, 176, CORNER], [edge, 0, innerWidth, CORNER], bar], document.body);
   }
   addEventListener('DOMContentLoaded', () => fit());
 
@@ -334,7 +334,8 @@ addEventListener('hashchange', takeArrived);
     const r = machine.getBoundingClientRect(), moved = new DOMMatrix(getComputedStyle(machine).transform);   // 轉的時候機台會抖, 量它原本的位置
     if (!r.width) return;
     const cell = r.width / machine.width;
-    const footX = Math.round(r.left - moved.e + scrollX + r.width / 2), footY = Math.round(r.top - moved.f + scrollY + r.height * 143 / 148);
+    const dot = v => Math.round(v * devicePixelRatio) / devicePixelRatio;   // 對齊螢幕點, 風景的線才不會糊
+    const footX = dot(r.left - moved.e + scrollX + r.width / 2), footY = dot(r.top - moved.f + scrollY + r.height * 143 / 148);
     const gx = footX - 275 * cell, gy = footY - 174 * cell;
     const edge = Math.ceil((8 - gx) / cell);   // 畫面左邊留 8px 是地面圖的第幾格
     const aside = Math.max(0, edge - 167), drop = jupiterDrop(cell, gx, gy);

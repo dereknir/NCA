@@ -28,21 +28,47 @@
       for (const at of new Set([[a, b], [b, a]].flatMap(([p, q]) => [[p, q], [-p, q], [p, -q], [-p, -q]]).map(String))) { const [p, q] = at.split(','); g.fillRect(x + +p, y + +q, 1, 1); }
     }
   }
+  // 擋在星星前面的: 星球、崖、地面、船。只露出一半的星像缺了一角, 所以碰到它們邊緣的不畫; 整顆在後面的照樣畫著 (地面沉下去的時候看得到)
+  const FRONT = '.gd-sky, .gd-body, .gd-land, .gd-hull, .gd-thing, .gd-prop, .gd-open, .gd-fit', shapes = new Map();
+  const load = url => { const i = new Image(); shapes.set(url, null); i.src = url; return i.decode().then(() => { shapes.set(url, i); }, () => {}); };
+  /** 每一格有沒有擋住。圖還沒到的先當成沒有, 到了叫 again @param {Element[]} front @param {HTMLCanvasElement} c */
+  function covered(front, c, cell, again) {
+    const m = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }), g = m.getContext('2d', { willReadFrequently: true }), late = [];
+    for (const e of front) {
+      const url = getComputedStyle(e).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1], im = shapes.get(url);
+      if (!url || !e.offsetParent) continue;
+      if (!im) { if (im === undefined) late.push(load(url)); continue; }
+      let x = 0, y = 0;
+      for (let q = e; q && q !== c.offsetParent; q = q.offsetParent) { x += q.offsetLeft; y += q.offsetTop; }
+      const w = e.offsetWidth / cell;
+      for (const k of innerWidth > 2560 && e.matches('.gd-land') ? [-1, 0, 1] : [0]) {   // 很寬的螢幕, 地面兩邊接著左右相反的同一張 (ground.css)
+        g.setTransform(k ? -1 : 1, 0, 0, 1, x / cell + k * w + (k ? w : 0), y / cell); g.drawImage(im, 0, 0, w, e.offsetHeight / cell);
+      }
+    }
+    if (late.length) Promise.all(late).then(again);
+    return g.getImageData(0, 0, c.width, c.height).data;
+  }
+
   /**
-   * 在 w × h (px) 的畫布上撒星星。blocked 是不放的地方 [左, 上, 右, 下], 星星連光暈都不碰到。大小變了就再叫一次
+   * 在 w × h (px) 的畫布上撒星星。blocked 是不放的地方 [左, 上, 右, 下], 星星連光暈都不碰到; box 是風景放在哪裡面。大小變了就再叫一次
    * 一格跟星圖一樣大: 電腦是 2 px 以內最大的整數個螢幕點, 手機 1 px。位置跟著固定的方格走: 視窗拉寬只是多露出幾顆, 原來的不動
    */
-  function sprinkle(c, w, h, seed, blocked) {
+  function sprinkle(c, w, h, seed, blocked, box) {
     const dp = devicePixelRatio || 1, cell = innerWidth > 860 && innerHeight > 500 ? Math.max(1, Math.floor(2 * dp)) / dp : 1, W = Math.floor(w / cell), H = Math.floor(h / cell), list = [];
     c.width = W; c.height = H; c.style.width = `${W * cell}px`; c.style.height = `${H * cell}px`;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d'), mine = c.turn = (c.turn || 0) + 1, solid = covered([...box.querySelectorAll(FRONT)], c, cell, () => { if (c.isConnected && c.turn === mine) sprinkle(c, w, h, seed, blocked, box); });
+    const cut = (x, y, far) => {
+      let hit = 0, all = 0;
+      for (let b = Math.max(0, y - far); b <= Math.min(H - 1, y + far); b++) for (let a = Math.max(0, x - far); a <= Math.min(W - 1, x + far); a++) { all++; hit += solid[(b * W + a) * 4 + 3] > 9; }
+      return hit && hit < all;
+    };
     for (let v = 0; v * TILE < H; v++) for (let u = 0; u * TILE < W; u++) {
       let s = (u * 7919 + v * 104729 + Math.round(seed * 10) * 1299709) % 2147483646 + 1;
       const r = () => (s = s * 16807 % 2147483647) / 2147483647; r(); r();
       if (r() > .27) continue;
       const x = u * TILE + (r() * TILE | 0), y = v * TILE + (r() * TILE | 0), size = r(), k = [.5, .76, .9, .965, .99, .997].filter(t => size > t).length, tone = r(), far = [0, 1, 1, 2, 3, 5, 8][k];
       const [l, t, e, b] = [x - far, y - far, x + far + 1, y + far + 1].map(n => n * cell);
-      if (l < 0 || t < 0 || e > W * cell || b > H * cell || blocked.some(q => l < q[2] && e > q[0] && t < q[3] && b > q[1])) continue;
+      if (l < 0 || t < 0 || e > W * cell || b > H * cell || blocked.some(q => l < q[2] && e > q[0] && t < q[3] && b > q[1]) || cut(x, y, far + 1)) continue;
       const one = { x, y, k, far, hue: [.55, .8, .93].filter(t => tone > t).length, light: k ? .75 + .25 * r() : .35 + .5 * r() };
       list.push(one); star(g, x, y, k, one.hue, one.light);
     }
@@ -82,7 +108,7 @@
         rg.selectNodeContents(n);
         for (const q of rg.getClientRects()) add(q, 28);
       }
-      inner.querySelectorAll('.sh-btn, .sh-chip, .sh-tag, .sh-cover, button, input, select, img').forEach(el => add(el.getBoundingClientRect()));
+      inner.querySelectorAll('.sh-btn, .sh-chip, .sh-tag, .sh-cover, .lr, button, input, select, img').forEach(el => add(el.getBoundingClientRect()));
       // 左上的窗和「西窗」、右上的圖示周圍也不放。它們釘在畫面上 (往下捲還會收上去), 用排版的位置算: 捲到最上面的時候會在哪裡
       document.querySelectorAll('.sh-corner > a').forEach(a => { const x = a.offsetLeft, y = a.offsetTop - scrollY; add({ left: x, right: x + a.offsetWidth, top: y, bottom: y + a.offsetHeight, width: a.offsetWidth, height: a.offsetHeight }); });
       // 有整片天色的頁 (火星、金星、地球), 那張圖蓋在星星上面: 壓在它上緣的會只剩半顆, 從上緣往下都不放
@@ -90,7 +116,7 @@
       if (air) boxes.push([0, air.offsetTop, b.width, b.height].map(Math.round));
       const key = [b.width, b.height, devicePixelRatio, ...boxes].join();
       if (key === was) return;
-      was = key; sprinkle(c, b.width, b.height, seed, boxes);
+      was = key; sprinkle(c, b.width, b.height, seed, boxes, hero);
     };
     lay();
     document.fonts?.ready.then(() => c.isConnected && lay());

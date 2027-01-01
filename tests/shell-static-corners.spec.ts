@@ -53,7 +53,8 @@ test('靜態頁選單資料很慢 (9.5 秒才回): 晚到照樣補齊, 東西都
   await expect(page.locator('.sh-cli')).toHaveCount(1);
   await expect(page.locator('.sh-help')).toHaveCount(1);
   await expect(hero.locator('.sh-orb')).toHaveCount(0);    // 站在星球上的頁不再畫一顆行星
-  await expect(hero.locator('.sh-hero-bg canvas')).toHaveCount(1);   // 星空沒有重畫一份
+  await expect(page.locator('.gd-scene canvas')).toHaveCount(1);     // 星空只有風景裡那一片, 標題區沒有再畫一份蓋在木星上
+  await expect(hero.locator('.sh-hero-bg canvas')).toHaveCount(0);
   expect(asked).toBe(1);
   const door = page.locator('.sh-corner-uni');   // 只綁一次: 按一下只切一次
   await door.press('Enter');

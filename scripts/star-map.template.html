@@ -173,20 +173,23 @@
   /* ---------- 地面: 整頁是天空, 人在天衛五上 ----------
      (圖和零件的樣式在 /css/ground.css, 哪顆星球、站著什麼在 src/data/ground.json; 抬頭時怎麼往下移在 /js/star-map/earth.js)
      --gd-fx 船 / 窗的左邊 */
-  html.gd.gd-floor{--gd-c:4px;--gd-mid:0;--gd-fx:24px}
+  html.gd.gd-floor{--gd-c:4px;--gd-mid:0;--gd-fx:24px;--gd-lx:0}
   html.gd-floor body{background:#0a0b14;height:100vh;height:100svh;min-height:0}
   html.no-gl body{min-height:100svh}
   html.gd-floor .sh-hero{background:none}
   html.gd-floor #star-main{position:relative;overflow-x:clip;clip-path:inset(-100vh 0 0)}
   .gd-floor .gd-scene{position:absolute;inset:0;z-index:0;pointer-events:none}
+  .gd-floor .gd-body{left:calc((var(--x) - var(--gd-lx))*var(--gd-c));bottom:calc(var(--y)*var(--gd-c))}
   .gd-floor .gd-sky{left:50%;bottom:calc(8*var(--gd-c));width:0;height:0;margin-left:calc(var(--gd-mid)*var(--gd-c))}
   .gd-floor .gd-front{position:absolute;left:0;right:0;bottom:0;z-index:1;height:calc(116*var(--gd-c));overflow-x:clip;overflow-y:visible;pointer-events:none}
-  .gd-floor .gd-land{left:50%;bottom:0;width:calc(640*var(--gd-c));height:calc(116*var(--gd-c));margin-left:calc((var(--gd-mid) - 320)*var(--gd-c))}
+  .gd-floor .gd-land{left:50%;bottom:0;width:calc(640*var(--gd-c));height:calc(116*var(--gd-c));margin-left:calc((var(--gd-mid) - 320 - var(--gd-lx))*var(--gd-c))}
   .gd-floor .gd-shade{inset:auto;left:calc(var(--gd-fx) - 146*var(--gd-c));bottom:0;width:calc(640*var(--gd-c));height:calc(116*var(--gd-c))}   /* 影子的圖裡, 東西的左邊在第 146 欄 */
-  .gd-floor :is(.gd-ship,.gd-thing){left:var(--gd-fx);bottom:calc(22*var(--gd-c));width:calc(27*var(--gd-c));height:calc(40*var(--gd-c))}
+  .gd-floor :is(.gd-ship,.gd-thing){left:var(--gd-fx);bottom:calc(22*var(--gd-c));width:calc(28*var(--gd-c));height:calc(40*var(--gd-c))}
   .gd-floor .gd-thing{z-index:2;width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
   .gd-floor .gd-prop{left:calc(var(--gd-fx) + var(--x)*var(--gd-c));bottom:calc((22 + var(--y))*var(--gd-c));width:calc(var(--w)*var(--gd-c));height:calc(var(--h)*var(--gd-c))}
-  @media(max-width:820px){html.gd.gd-floor{--gd-c:2px;--gd-mid:-50;--gd-fx:10px}}
+  @media(max-width:1440px){html.gd.gd-floor{--gd-lx:30}}
+  @media(max-width:1119px){html.gd.gd-floor{--gd-lx:56}}
+  @media(max-width:820px){html.gd.gd-floor{--gd-c:2px;--gd-mid:-50;--gd-fx:10px}.gd-floor .gd-body{left:calc(var(--xn)*var(--gd-c));bottom:calc(var(--yn)*var(--gd-c))}}
 </style>
 <link rel="stylesheet" href="/css/scrollbar.css">
 <link rel="stylesheet" href="/css/site-shell.css">

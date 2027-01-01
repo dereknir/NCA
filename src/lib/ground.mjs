@@ -5,6 +5,7 @@
 // 地上站著的有兩種: 開船來的停著船, 從房間點東西來的站著那樣東西。兩種都寫在 HTML 裡,
 // 預設是船 (沒有 JS 也看得到), <html> 有 gd-by-room 就換成東西。沒輪到的那一種是 display: none, 圖不會下載
 // (圖只寫進 --img, 由 ground.css 貼上去: 樣式還沒到的時候也不會先抓)。
+// 圖有兩份: 一格切成 2×2 個點的, 和 2.5×2.5 的 (檔名多 -25, 螢幕放大 125%、250% 用: 一格剛好是整數個螢幕點, 線才一樣粗)。兩份都寫, ground.css 挑一份。
 //
 // 位置的單位都是「格」(一格 4px, 平板 3px, 手機 2px); x 從畫面正中央算, y 從站的地方往上算。
 //
@@ -15,7 +16,7 @@
 //   pages   每一頁: world 哪個世界, height 標題區高幾格, down 窄畫面天上的東西往下幾格 (標題區矮, 才不會跑到字後面; 改了 height 要一起看),
 //           gap 內容往下讓一截, hide 不放哪幾個 bodies, ship 船停的位置 (small 遠遠的小船), thing 從房間帶來的東西
 //           (img 站在那裡的樣子, 沒寫就是 things/<id>; carried 從房間帶出來的時候就已經是這個樣子;
-//           prop 接著它的座子、fit 接上以後才有的零件、open 打開之後的樣子、act 打開的動作和停好以後一直重播的 idle、join 怎麼接上的)
+//           prop 接著它的座子、fit 接上以後才有的零件、open 打開之後的樣子、act 打開的動作和停好以後一直重播的 idle (n 幾格, rows 排成幾列)、join 怎麼接上的)
 //   things  房間裡的那樣東西: 大小, printed 上面的字或封面由房間畫好帶過來, foot 碰到地面的那一段多寬 (沒寫就是整個寬),
 //           以及在房間圖上的位置 (room, 房間圖 480×270 的座標): at 帶走的那張圖對到哪一塊, crop 房間的圖上要留著的那一塊
 //           (形狀是 things/<id>-mask; plain 方方正正的, 不用遮), ink 房間自己畫上去的那一層, out 先往外拉幾格, sky 看得到窗外,
@@ -26,6 +27,10 @@
 
 const IMG = '/img/ground/';
 const url = (/** @type {string} */ name) => `url(${IMG}${name}.webp)`;
+/** 螢幕放大 125% 的倍數: 用 -25 的圖。ground.css 的 @media 寫的是同一句 */
+export const FINE = '(1.24dppx < resolution < 1.26dppx) or (2.49dppx < resolution < 2.51dppx) or (3.74dppx < resolution < 3.76dppx)';
+/** 一張圖的兩份: --img 和 --img-25 @param {string} key @param {string | undefined} name @returns {Record<string, string>} */
+const art = (key, name) => name ? { [`--${key}`]: url(name), [`--${key}-25`]: url(`${name}-25`) } : {};
 const cells = (/** @type {number} */ n) => `calc(${n} * var(--gd-c))`;
 /** 有給的才寫進 style @param {Record<string, string | number | undefined>} o */
 const css = (o) => Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}:${v}`).join(';');
@@ -135,32 +140,31 @@ export function headHTML(g) {
     ? inline(`if (document.documentElement.classList.contains('gd-by-room')) document.head.append(Object.assign(document.createElement('script'), { src: '/js/ground.js' }))`)
     : '<script src="/js/ground.js" defer></script>';
   // 天色是一整片亮的: 地面先抓, 不然網路慢的時候, 地面的位置會先露出一大片天色
-  const first = g.world.air ? `<link rel="preload" as="image" href="${IMG}${g.id}/ground.webp">` : '';
+  const first = g.world.air ? [['', `not (${FINE})`], ['-25', FINE]].map(([cut, media]) => `<link rel="preload" as="image" href="${IMG}${g.id}/ground${cut}.webp" media="${media}">`).join('') : '';
   return `${first}<link rel="stylesheet" href="/css/ground.css">${inline(WAY)}${move}`;
 }
 
 /**
- * 房間點了會帶走什麼 (room-carry.js): pages 去哪一頁帶哪一樣 (img 帶出來就換一張圖的; 有地面但不帶東西的是 null), things 在房間圖上的位置
+ * 房間點了會帶走什麼 (room-carry.js): pages 去哪一頁帶哪一樣 (img 帶出來就換一張圖的; 有地面但不帶東西的是 null), things 在房間圖上的位置, fine 什麼螢幕用細的那一份圖
  * @param {any} data ground.json
- * @returns {{ pages: Record<string, { id: string, img?: string } | null>, things: Record<string, any> }}
+ * @returns {{ fine: string, pages: Record<string, { id: string, img?: string } | null>, things: Record<string, any> }}
  */
 export function roomCarry(data) {
   const pages = Object.entries(data.pages)
     .map(([path, p]) => [path, p.thing ? { id: p.thing.id, img: p.thing.carried ? p.thing.img : undefined } : null]);
-  return { pages: Object.fromEntries(pages), things: Object.fromEntries(Object.entries(data.things).map(([id, t]) => [id, { ...t.room, printed: t.printed }])) };
+  return { fine: FINE, pages: Object.fromEntries(pages), things: Object.fromEntries(Object.entries(data.things).map(([id, t]) => [id, { ...t.room, printed: t.printed }])) };
 }
 
 /** 天上的東西、遠方的地形: 各自的位置 @param {string} id @param {any} b */
 const bodyHTML = (id, b) => `<i class="gd-body" style="${css({
-  '--x': b.x, '--y': b.y, '--xn': b.narrow?.x, '--yn': b.narrow?.y, '--xs': b.side?.x, '--w': b.w, '--h': b.h, '--cut': b.cut,
-  'background-image': url(`${id}/${b.img}`) })}"></i>`;
+  '--x': b.x, '--y': b.y, '--xn': b.narrow?.x, '--yn': b.narrow?.y, '--xs': b.side?.x, '--w': b.w, '--h': b.h, '--cut': b.cut, ...art('img', `${id}/${b.img}`) })}"></i>`;
 
 /** 東西身上的零件 (左下角對東西的左下角) @param {string} cls @param {any} q */
-const partHTML = (cls, q) => `<i class="${cls}" style="${css({ left: cells(q.x), bottom: cells(q.y), width: cells(q.w), height: cells(q.h), '--img': url(`things/${q.img}`) })}"></i>`;
+const partHTML = (cls, q) => `<i class="${cls}" style="${css({ left: cells(q.x), bottom: cells(q.y), width: cells(q.w), height: cells(q.h), ...art('img', `things/${q.img}`) })}"></i>`;
 
 /** 影子: 跟地面一樣大的一層; 東西在窄畫面換位置的, 影子另有一張 @param {Ground} g @param {string} who @param {any} at @param {string} cls */
 const shadeHTML = (g, who, at, cls) => `<i class="gd-shade ${cls}" style="${css({
-  '--img': url(`${g.id}/shade-${who}`), '--img-n': at?.narrowX === undefined ? undefined : url(`${g.id}/shade-${who}-narrow`) })}"></i>`;
+  ...art('img', `${g.id}/shade-${who}`), ...art('img-n', at?.narrowX === undefined ? undefined : `${g.id}/shade-${who}-narrow`) })}"></i>`;
 
 /** @param {Ground} g */
 const shipPlace = (g) => styleAttr({ '--x': g.page.ship?.x, '--xn': g.page.ship?.narrowX });
@@ -171,7 +175,7 @@ const shipHTML = (g) => `<i class="gd-ship gd-if-ship${g.page.ship?.small || g.l
 function propHTML(g) {
   const p = g.thing?.prop;
   if (!p) return '';
-  return `<i class="gd-prop gd-if-room" style="${css({ '--x': p.x, '--y': p.y ?? 0, '--w': p.w, '--h': p.h, '--img': url(`things/${p.img}`) })}"></i>`;
+  return `<i class="gd-prop gd-if-room" style="${css({ '--x': p.x, '--y': p.y ?? 0, '--w': p.w, '--h': p.h, ...art('img', `things/${p.img}`) })}"></i>`;
 }
 
 /** 從房間帶來的東西。跟船一樣只是風景, 不是按鈕: 回房間走左上的窗 (ground.js 讓它飛回去)。gd-spot: site-shell.js 量角落的時候不當成內容 @param {Ground} g */
@@ -179,14 +183,14 @@ function spotHTML(g) {
   const t = g.thing;
   if (!t) return '';
   // 帶在路上的樣子 (--near) 跟站好的樣子不一樣的: 換成那裡的光, 或是到了才打開
-  const near = (t.img && !t.carried) || t.open ? url(`things/${t.id}`) : undefined;
-  const img = t.open ? undefined : t.printed ? 'var(--gd-print)' : url(`things/${t.img ?? t.id}`);
+  const near = art('near', (t.img && !t.carried) || t.open ? `things/${t.id}` : undefined);
+  const img = t.open ? {} : t.printed ? { '--img': 'var(--gd-print)', '--img-25': 'var(--gd-print)' } : art('img', `things/${t.img ?? t.id}`);
   const inside = t.open ? partHTML('gd-open', t.open)
     : (t.fit ? partHTML('gd-fit', t.fit) : '') + (t.id === 'clock' ? '<canvas class="gd-digits" width="50" height="16"></canvas>' : '');
   // 鬧鐘的數字: 站著的是鬧鐘才載那支
   const clock = t.id === 'clock' ? `<script>if (document.documentElement.classList.contains('gd-by-room')) document.head.append(Object.assign(document.createElement('script'), { src: '/js/clock.js' }))</script>` : '';
   return `<i class="gd-spot gd-thing gd-if-room" aria-hidden="true" style="${css({
-    '--x': t.x, '--xn': t.narrowX, '--y': t.y, '--w': t.w, '--h': t.h, '--img': img, '--near': near })}">${inside}</i>${clock}`;
+    '--x': t.x, '--xn': t.narrowX, '--y': t.y, '--w': t.w, '--h': t.h, ...img, ...near })}">${inside}</i>${clock}`;
 }
 
 /**
@@ -209,7 +213,7 @@ export function groundParts(g) {
   const draw = (/** @type {boolean} */ land) => bodies.filter((/** @type {any} */ b) => !!b.land === land).map((/** @type {any} */ b) => bodyHTML(g.id, b)).join('');
   const sky = `<div class="gd-sky">${draw(false)}</div>`, far = draw(true);
   const shades = shadeHTML(g, 'ship', page.ship, 'gd-if-ship') + (thing ? shadeHTML(g, thing.id, thing, 'gd-if-room') : '');
-  const land = (/** @type {string} */ inside) => `<div class="gd-land" style="background-image:${url(`${g.id}/ground`)}">${inside}</div>`;
+  const land = (/** @type {string} */ inside) => `<div class="gd-land" style="${css(art('img', `${g.id}/ground`))}">${inside}</div>`;
   if (layout === 'floor') {
     return {
       back: `<div class="gd-scene" aria-hidden="true">${sky}</div>`,
@@ -218,7 +222,7 @@ export function groundParts(g) {
     };
   }
   return {
-    scene: (world.air ? `<div class="gd-air" style="background-image:${url(`${g.id}/air`)}"></div>` : '') + sky
+    scene: (world.air ? `<div class="gd-air" style="${css(art('img', `${g.id}/air`))}"></div>` : '') + sky
       + (far ? `<div class="gd-far"><i>${far}</i></div>` : '') + land(shades + propHTML(g)) + shipHTML(g),
     spot,
   };

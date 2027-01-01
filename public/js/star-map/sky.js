@@ -622,6 +622,9 @@ export function makeSky({ gl, data, start, first, still, ground }) {
     return [...list.values()].map(([a, b, w, h]) => [a, b, w * 1.5 + Math.min(240, cam.W * .16), h * 1.5 + Math.min(200, cam.H * .17)]);
   }
 
+  let land = null;   // 地面的形狀 (earth.js): 碰到星球、崖、船的星整顆不畫
+  const WIDE = [2, 3, 5, 8, 15, 22, 28];   // 每一種大小的星從中心往外幾格
+
   function paint(dt) {
     const { W, H, view } = cam, { f, look } = view, soon = t => still ? 1 : 1 - Math.exp(-dt / t);
     const deep = Math.log(f), close = lens.x > .55, flying = hopping();
@@ -644,6 +647,7 @@ export function makeSky({ gl, data, start, first, still, ground }) {
       const gap = Math.max(Math.abs(x - box[0]) - box[2] - s.w * e / 2, Math.abs(y + 10 - box[1]) - box[3] - s.h * e / 2 - 12);
       s.hide = still ? +(boxTo && z > 0 && gap < 8) : clamp(s.hide + (boxTo && z > 0 && gap < (s.hide ? 18 : 8) ? dt : -dt) / .35, 0, 1);   // 碰到字的整個退開, 不留一半
     }
+    const low = land && !away && lying.x < 1, [aside, down] = ground.moved;
     for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) {
       const d = at(world, i), z = dot(look, d), q = 2 * f / Math.max(1 + z, 1e-3), x = W / 2 + view.sx + dot(view.right, d) * q, y = H / 2 - view.sy - dot(view.up, d) * q;
       const o = lines[i], S = songs[o.song], main = S.k === hero, gold = i === focus || i === hopTo, moved = Math.abs(x - X[i]) + Math.abs(y - Y[i]);
@@ -659,6 +663,7 @@ export function makeSky({ gl, data, start, first, still, ground }) {
       if (g) v = mix(v, z < -.8 ? 0 : Math.max(plain, lying.x > .02 || adapt ? 1 : 0) * mix(c, 1, lens.x) * mix(main ? 1 : clamp(there * 1.6, 0, 1), 1, lens.x), g);
       if (seek) v = mix(v, mix(v * .2, z < -.8 ? 0 : 1, h), seek);
       if (sweep.on) v *= sweep.glow[i]; else if (main && cut[i]) v *= Math.abs(1 - 2 * slip);
+      if (low && v) { const r = WIDE[g > .5 ? 6 : Math.min(o.mag, 5)] * cell; v *= smooth(r, r + 5, land.at(x - aside, y - down)); }
       seen[i] = d[2] > .02 ? v : 0;
 
       const bright = gild[i] > .5, px = cols / 2 + (x - W / 2) / cell, py = (H - y) / cell, tint = TINT[S.tint];
@@ -726,6 +731,7 @@ export function makeSky({ gl, data, start, first, still, ground }) {
       galaxy, milky: smooth(.55, 1, adapt) * (1 - .38 * milk.x) * (1 - .72 * lens.x), mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F * DETAIL,
       figures: show < .01 ? [] : songs.filter(s => s.show > .01 && dot(s.dir, look) > -.35).map(s => ({ ...s.frame, art: s.art, lit: s.k === song || s.k === litSong, show: smooth(0, 1, s.show) * (1 - s.hide) * show, level: mix(.62, 1, s.k === litSong ? 1 : smooth(0, 1, s.light)) * (1 - .45 * seek) })),
       lines: segments, lineColour: segmentColour, lineCount: count, stars, starColour,
+      drop: low ? [cell / land.K / land.w, -cell / land.K / land.h, ((W / 2 - cols / 2 * cell - aside) / land.K + 1) / land.w, (H - down) / land.K / land.h] : [0, 0, 0, 0],
       standing, ...standing && { keep: Array.from({ length: 8 }, (_, i) => cells([...title, ...corners][i] || [-9e3, -9e3, 0, 0])).flat() },
       box: cells(box), hush: hush * .75, edge: 28 / cell, corners: shade > .05 ? shades().map(b => ({ box: cells(b), hush: shade * .92 })) : [],
       radius: cam.near > .02 ? mix(Math.hypot(W, H) * .55, cam.radius, smooth(.22, .68, cam.near)) / cell : 0, hole: [cols / 2, H / 2 / cell],
@@ -825,6 +831,6 @@ export function makeSky({ gl, data, start, first, still, ground }) {
     get formed() { return gathered && !busy() ? 1 : bare() ? 0 : .5; }, get art() { return art.x; }, get bare() { return bare(); }, get veil() { return veil; }, get roam() { return roam; },
     get song() { return song; }, get hero() { return hero; }, get focus() { return focus; }, set focus(i) { focus = i; }, get scoped() { return wish >= 0 ? wish : scoped; }, get middle() { return middle(); },
     get still() { return still; }, set still(v) { still = v; }, get thrift() { return thrift; }, set thrift(v) { thrift = v; cell = 0; },
-    set hover(i) { hover = i; }, get hover() { return hover; }, set litSong(k) { litSong = k; }, get litSong() { return litSong; }, set wanted(s) { wanted = s; }, set quiet(b) { boxTo = b; }, set corners(list) { corners = list; }, set title(list) { title = list; }, get corners() { return corners; }, set shown(list) { shown = list; },
+    set hover(i) { hover = i; }, get hover() { return hover; }, set litSong(k) { litSong = k; }, set wanted(s) { wanted = s; }, set quiet(b) { boxTo = b; }, set corners(list) { corners = list; }, set land(s) { land = s; gl.land(s.im); }, set title(list) { title = list; }, get corners() { return corners; }, set shown(list) { shown = list; },
   };
 }

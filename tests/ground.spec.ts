@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import sharp from 'sharp';
-import { groundOf, groundParts, headHTML, roomCarry, rootAttrs } from '../src/lib/ground.mjs';
+import { FINE, groundOf, groundParts, headHTML, roomCarry, rootAttrs } from '../src/lib/ground.mjs';
 import { putGround } from '../src/integrations/static-ground.mjs';
 import { hallRows } from '../src/lib/liveHall';
 import { isMoved } from './moved';
@@ -240,8 +240,12 @@ test('星圖: 躺下以後地面、船 (或帶來的窗)、天王星都出了畫
     expect(await page.evaluate(() => [...document.querySelectorAll('.gd-body, .gd-land, .gd-ship, .gd-thing, .gd-prop')].filter(e => getComputedStyle(e).visibility !== 'hidden').length), where).toBe(0);
     await page.getByRole('button', { name: '地面' }).click();
     await expect(page.locator('html'), where).not.toHaveClass(/sky-up|lying/);
-    const seen = await page.evaluate(() => {
-      const planet = document.querySelector('.gd-body')!.getBoundingClientRect(), hit = (e: Element) => { const r = e.getBoundingClientRect(); return r.width && r.right > planet.left && r.left < planet.right && r.bottom > planet.top && r.top < planet.bottom; };
+    const seen = await page.evaluate(async () => {
+      const planet = document.querySelector('.gd-body')!.getBoundingClientRect(), box = (e: Element) => { const words = document.createRange(); words.selectNodeContents(e); return (e.matches('.sh-title') ? words : e).getBoundingClientRect(); };   // 標題量字本身, 它的框一路到右邊
+      // 環和星球之間是空的: 看真的有顏色的點
+      const im = new Image(); im.src = getComputedStyle(document.querySelector('.gd-body')!).backgroundImage.slice(5, -2); await im.decode();
+      const g = Object.assign(document.createElement('canvas'), { width: planet.width, height: planet.height }).getContext('2d')!; g.drawImage(im, 0, 0, planet.width, planet.height);
+      const hit = (e: Element) => { const r = box(e); return r.width && g.getImageData(r.left - planet.left, r.top - planet.top, r.width, r.height).data.some((v, i) => i % 4 === 3 && v); };
       return { land: getComputedStyle(document.querySelector('.gd-land')!).visibility, over: innerHeight < 500 ? [] : [...document.querySelectorAll('.sh-corner > a, #find button, .sh-title')].filter(hit).map(e => e.className) };
     });
     expect(seen, where).toEqual({ land: 'visible', over: [] });
@@ -343,9 +347,32 @@ test('有一整片天色的頁先抓地面: 天色先到的話, 地面的位置�
     await page.goto(path, { waitUntil: 'networkidle' });
     page.off('request', hear);
     const land = `/img/ground/${world}/ground.webp`;
-    expect(await page.locator('link[rel="preload"][as="image"][href*="/img/ground/"]').evaluateAll(l => l.map(e => e.getAttribute('href'))), path).toEqual(ground.worlds[world].air ? [land] : []);
+    expect(await page.locator('link[rel="preload"][as="image"][href*="/img/ground/"]').evaluateAll(l => l.map(e => e.getAttribute('href'))), path).toEqual(ground.worlds[world].air ? [land, land.replace('.webp', '-25.webp')] : []);
     if (ground.worlds[world].air) expect(asked, `${path} 各抓一次, 地面在前`).toEqual([land, `/img/ground/${world}/air.webp`]);
   }
+});
+
+// 一格切成 2×2 個點的圖, 在放大 125% 的螢幕上一格是 5 個螢幕點, 分不平均, 線會有粗有細: 那時候整頁都要換成 2.5×2.5 的那一份 (-25), 一張都不能混
+for (const [scale, fine] of [[1, false], [1.25, true], [1.5, false], [2, false], [2.5, true]] as const) test(`螢幕 ${scale} 倍: 地面的圖整頁都用${fine ? '細的' : '平常的'}那一份`, async ({ browser, isMobile }) => {
+  test.skip(isMobile, '自己開視窗, 跑一次就好');
+  const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }), page = await context.newPage(), { got, failed } = groundImages(page);
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
+  for (const { path } of STAND) for (const room of [false, true]) {
+    got.length = 0;
+    await page.goto('/404.html');
+    await page.evaluate(([p, print, yes]) => { sessionStorage.clear(); if (yes) { sessionStorage.setItem('gd-via', p); for (const id of ['calendar', 'poster']) sessionStorage.setItem(`gd-print:${id}`, print); } }, [path, PRINT, room ? '1' : ''] as const);
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const mine = got.filter(n => !n.startsWith('planets/'));
+    expect(mine.length, path).toBeGreaterThan(2);
+    expect(mine.filter(n => n.endsWith('-25.webp') !== fine), `${path}${room ? ' 從房間來' : ''}`).toEqual([]);
+  }
+  expect(failed).toEqual([]);
+  await context.close();
+});
+
+test('挑哪一份圖的條件, 樣式檔和程式寫的是同一句', async ({ isMobile }) => {
+  test.skip(isMobile, '不開頁面, 跑一次就好');
+  expect(readFileSync('public/css/ground.css', 'utf8')).toContain(`@media ${FINE} {`);
 });
 
 test('靜態子站放進去的跟一般頁面同一支程式印的一樣', async ({ request, isMobile }) => {
@@ -395,10 +422,12 @@ test('湊齊的歌的留席舊網址只負責轉址: 沒有地面', async ({ isM
 test('太空站後面的地球: 圖跟寫的一樣大, 弧線在圖裡面收完, 上緣沒有切平', async ({ isMobile }) => {
   test.skip(isMobile, '不開頁面, 跑一次就好');
   const { w, h } = ground.worlds.station.bodies.find((b: { img: string }) => b.img === 'earth');
-  const { data, info } = await sharp('public/img/ground/station/earth.webp').ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  expect([info.width, info.height]).toEqual([w, h]);
-  const lit = Array.from({ length: w }, (_, x) => data[x * 4 + 3]).filter(Boolean).length;
-  expect(lit, '第一列有顏色的格').toBe(0);
+  for (const [cut, k] of [['', 2], ['-25', 2.5]] as const) {
+    const { data, info } = await sharp(`public/img/ground/station/earth${cut}.webp`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height]).toEqual([w * k, h * k]);
+    const lit = Array.from({ length: info.width }, (_, x) => data[x * 4 + 3]).filter(Boolean).length;
+    expect(lit, '第一列有顏色的點').toBe(0);
+  }
 });
 
 // 每次都要問伺服器的話, Safari 換頁的時候不等它就先畫, 地面會暗一下。只有線上的主機照這份設定, 本機預覽沒有
@@ -426,6 +455,8 @@ test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', asy
     if (things[id].inside) used.add(`things/${things[id].inside.img}.webp`);
   }
   for (const [, planet] of readFileSync('dist/index.html', 'utf8').matchAll(/data-planet="(\w+)"/g)) used.add(`planets/${planet}.webp`);
+  // 每一張都有兩份 (-25 是放大 125% 的螢幕用的); 房間裁下來的形狀、櫃子裡面、名牌前面的星球只有一份
+  for (const f of [...used]) if (!/^planets\/|-mask\.|cabinet-in\.|-25\./.test(f)) used.add(f.replace('.webp', '-25.webp'));
   expect(files.filter(f => !used.has(f)), '沒有人用的圖').toEqual([]);
   expect([...used].filter(f => !files.includes(f)), '缺圖').toEqual([]);
 });

@@ -211,9 +211,9 @@ function run(gl) {
   // ---------- 視窗 ----------
   const size = () => {
     if (stage.clientWidth === sky.cam.W && stage.clientHeight === sky.cam.H && ratio === devicePixelRatio) return;
-    ratio = devicePixelRatio; sky.resize(stage.clientWidth, stage.clientHeight); ground.remeasure(); box = null; tags.forEach(t => { t.half = 0; }); scope?.hide(); corners();
+    ratio = devicePixelRatio; sky.resize(stage.clientWidth, stage.clientHeight); ground.remeasure(); box = null; tags.forEach(t => { t.half = 0; }); scope?.hide(); corners(); const mine = ++sized; ground.shape().then(s => { if (mine === sized) sky.land = s; });
   };
-  let ratio = 0;
+  let ratio = 0, sized = 0;
   /** 標題和四個角的按鈕在哪裡: 後面的星星、銀河和小物要退開 */
   function corners() {
     const o = stage.getBoundingClientRect(), dp = devicePixelRatio || 1, boxOf = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top, r.width / 2, r.height / 2]; };

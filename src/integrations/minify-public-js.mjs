@@ -29,7 +29,7 @@ export async function minifyScript(name, src) {
 }
 
 /** 著色器寫在樣板字串裡, 壓縮的工具不會動: 註解、縮排、符號旁邊的空白在這裡拿掉 (後面又是正負號的不動, a - -b 不能黏在一起) @param {string} s */
-const stripShader = (s) => s.replace(/[ \t]*\/\/[^\n`]*/g, '').replace(/\n\s+/g, '\n').replace(/ *([=*<>?:,;(){}&|]) */g, '$1').replace(/ ([+\/-]) (?![+-])/g, '$1');
+const stripShader = (s) => s.replace(/[ \t]*\/\/[^\n`]*/g, '').replace(/\n\s+/g, '\n').replace(/ *([=*<>?:,;(){}&|]) */g, '$1').replace(/ ([+\/-]) (?![+-])/g, '$1').replace(/([;{},])\n(?!#)/g, '$1');
 
 /** 星圖的 module 合成一支 page.js, 回傳合好的每一支 @param {string} folder */
 export async function bundleStarMap(folder) {

@@ -15,16 +15,16 @@
   const kept = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const layer = (cls, [x, y, w, h], css = '') => { const e = document.createElement('div'); e.className = cls; e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;${css}`; return e; };
   const fade = (e, from, to, duration, delay, steps) => e.animate({ opacity: [from, to] }, { duration, delay, easing: `steps(${steps})`, fill: 'both' });
-  const thingUrl = n => `/img/ground/things/${n}.webp`;
+  const thingUrl = (n, fine) => `/img/ground/things/${n}${fine && matchMedia(carry().fine).matches ? '-25' : ''}.webp`;   // 帶走的圖有兩份 (ground.css), 遮罩和櫃子裡面只有一份
   const roomUrls = names => names.map(n => getComputedStyle(root).getPropertyValue('--rm-' + n).match(/url\(["']?(.*?)["']?\)/)?.[1]).filter(Boolean);
 
   let data = null;
   const carry = () => data ||= JSON.parse(one('#rm-carry').textContent);
   // 圖先換成字串: 換頁以後第一格就要畫得出來, 不能再等下載
   const art = {};
-  const asData = name => art[name] ||= fetch(thingUrl(name)).then(r => r.blob()).then(b => new Promise((ok, no) => {
+  const asData = name => art[name] ||= fetch(thingUrl(name, true)).then(r => r.blob()).then(b => new Promise((ok, no) => {
     const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b);
-  })).catch(() => { delete art[name]; return thingUrl(name); });
+  })).catch(() => { delete art[name]; return thingUrl(name, true); });
 
   /* ---------- 房間圖上的那一塊 ---------- */
   // 房間現在在畫面上的位置和倍率
@@ -101,7 +101,7 @@
     if (out) (cab ? [held] : [cut, held]).forEach(e => e.animate([{ transform: 'none' }, { transform: `translateY(${out}px)` }], { duration: 260, delay: cab ? 330 : 0, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }));
     if (cab) { swing(cab.doors, true, { duration: 330, delay: 40 }); [cut, cab.inside, cab.doors].forEach(e => fade(e, 1, 0, 200, 500, 4)); }
     else fade(held, 0, 1, 200, out ? 120 : 240, 4);
-    store('gd-hand', JSON.stringify({ to: w.to, id, rect: [x, y + out, width], src: held.src }));
+    store('gd-hand', JSON.stringify({ to: w.to, id, rect: [x, y + out, width, width * held.naturalHeight / held.naturalWidth], src: held.src }));
     store('gd-pan', id + ' ' + one('.rm-pan').scrollLeft);
     addEventListener('pageswap', e => { if (!e.viewTransition) return; e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); }, { once: true });
     setTimeout(go, cab ? 710 : 480);

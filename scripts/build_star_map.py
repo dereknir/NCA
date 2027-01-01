@@ -62,9 +62,14 @@ def read_lyrics():
 
 
 def write_outputs(data):
-    """星圖的 json 和頁面。資料裡的 </ 要跳脫, 不然會提早把 script 關掉"""
-    text = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
-    OUT_JSON.write_text(text + '\n', encoding='utf-8')
+    """星圖的 json 和頁面。頁面裡呼應的字只記從句子的第幾個字到第幾個字 (順序見 data.js), 比再寫一次小很多。
+    資料裡的 </ 要跳脫, 不然會提早把 script 關掉"""
+    OUT_JSON.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    rows = [ln[1] for s in data['songs'] for ln in s['lines']]
+    units = lambda t: len(t.encode('utf-16-le')) // 2   # 跟瀏覽器數字數的方法一樣
+    span = lambda i, mark: [(k := units(rows[i][:rows[i].index(mark)])), k + units(mark)]
+    echo = [[a, b, *span(a, mark_a), *span(b, mark_b)] for a, b, mark_a, mark_b in data['echo']]
+    text = json.dumps({**data, 'echo': echo}, ensure_ascii=False, separators=(',', ':'))
     OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
     OUT_HTML.write_text(TEMPLATE.read_text(encoding='utf-8').replace('/*__DATA__*/null', text.replace('</', '<\\/')),
                         encoding='utf-8')
@@ -440,7 +445,7 @@ def build():
     at, gathered, gap = place_figures(songs)
     opening = next(i for i, (_, ln) in enumerate(lines) if ln['ja'] == OPENING)
     spread, main, dark = scatter(V, gathered, count, opening)
-    ra = np.degrees(np.arctan2(spread[:, 1], spread[:, 0])).round(2) % 360
+    ra = (np.degrees(np.arctan2(spread[:, 1], spread[:, 0])) % 360).round(2) % 360   # 取餘數以後才四捨五入, 不然會多出一長串小數
     dec = np.degrees(np.arcsin(np.clip(spread[:, 2], -1, 1))).round(2)
     mag = np.minimum(count, 5)
     mag[main] = np.clip(mag[main] + 1, 3, 5)       # 每一團有一顆亮的

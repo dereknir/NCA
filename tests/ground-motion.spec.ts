@@ -171,7 +171,9 @@ for (const [k, when] of [['cabinet', 'turning'], ['tower', 'turning'], ['cabinet
     const look = () => {
       const thing = document.querySelector<HTMLElement>('.gd-thing'), turn = thing?.querySelector('.gd-turn');
       if (thing && turn) {
-        const root = document.documentElement, open = thing.dataset.open!, at = parseFloat(getComputedStyle(turn).backgroundPositionX);
+        const root = document.documentElement, open = thing.dataset.open!, css = getComputedStyle(turn), [cols, rows] = ['--n', '--r'].map(k => +css.getPropertyValue(k));
+        // 排成幾列的圖: 第幾格 → 開了百分之幾
+        const at = (Math.round(parseFloat(css.backgroundPositionY) / 100 * (rows - 1)) * cols + Math.round(parseFloat(css.backgroundPositionX) / 100 * (cols - 1))) / (cols * rows - 1) * 100;
         if (root.classList.contains('gd-leave')) log.push(`${open} ${open === 'turning' ? at : ''}`);
         else if (open === when && !root.classList.contains('gd-carry') && (when === 'shut' || at > 30)) { (window as any).__from = at; document.querySelector<HTMLElement>('.sh-corner-home')!.click(); }
         sessionStorage.setItem('__log', JSON.stringify({ from: (window as any).__from, log }));
@@ -508,7 +510,7 @@ for (const path of ['/live/timeline/', '/live/', '/translations/', '/star-map/',
   const read = (list: string[]) => page.evaluate(list => list.map(q => { const e = document.querySelector(q); return e && +getComputedStyle(e).opacity; }), list);
   await page.goto(path);
   await expect(html(page)).not.toHaveClass(/gd-(wait|measure)/);
-  await expect.poll(async () => (await read(['.sh-hero-bg > canvas, .gd-scene canvas']))[0]).not.toBeNull();
+  await expect.poll(async () => (await read(['.sh-hero-bg > canvas, .gd-scene canvas, #sky']))[0]).not.toBeNull();
   const still = await read(LAYERS);
   await page.evaluate(p => sessionStorage.setItem('gd-land', p), path);
   await page.addInitScript(() => {

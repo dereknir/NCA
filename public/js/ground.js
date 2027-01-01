@@ -60,18 +60,23 @@
   }
 
   /* ---------- 到了以後自己會動的 (主機拆開、索引簿翻開) ----------
-     一條一格一格的圖: act 從帶在路上的樣子變成停好的樣子, idle 停好以後一直重播。圖到了才換下 HTML 裡那張停好的樣子。
+     一格一格排好的圖 (q.n 格, 分 q.rows 列): act 從帶在路上的樣子變成停好的樣子, idle 停好以後一直重播。圖到了才換下 HTML 裡那張停好的樣子。
      data-open: shut 還沒打開、turning 正在打開 (或收回去)、alive 停好了 */
   const strip = (q, cls) => add(at.thing, 'gd-strip ' + cls,
-    `left:calc(${q.x}*var(--gd-c));bottom:calc(${q.y}*var(--gd-c));width:calc(${q.w}*var(--gd-c));height:calc(${q.h}*var(--gd-c));--n:${q.n};background-image:url(/img/ground/things/${q.img}.webp)`);
-  const play = (e, q, back, opts) => e.animate({ backgroundPositionX: back ? ['100%', '0%'] : ['0%', '100%'] }, { easing: `steps(${q.n},jump-none)`, fill: 'both', ...opts });
+    `left:calc(${q.x}*var(--gd-c));bottom:calc(${q.y}*var(--gd-c));width:calc(${q.w}*var(--gd-c));height:calc(${q.h}*var(--gd-c));--n:${q.n / (q.rows || 1)};--r:${q.rows || 1};--img:url(/img/ground/things/${q.img}.webp);--img-25:url(/img/ground/things/${q.img}-25.webp)`);
+  const play = (e, q, back, opts) => {
+    const rows = q.rows || 1, easing = `steps(${q.n / rows},jump-none)`, keys = [];
+    for (let r = 0; r < rows; r++) { const y = `${rows > 1 ? r / (rows - 1) * 100 : 0}%`; keys.push({ offset: r / rows, easing, backgroundPosition: `0% ${y}` }, { offset: (r + 1) / rows, backgroundPosition: `100% ${y}` }); }
+    return e.animate(keys, { direction: back ? 'reverse' : 'normal', fill: 'both', ...opts });
+  };
+  const shown = (e, name = 'background-image') => inUrl(getComputedStyle(e).getPropertyValue(name));   // 兩份圖裡現在用的那一份
   let turn = null, idles = [], turns = 0;   // turns: 每次打開、收回換一個號碼, 做到一半又有新的, 前一次的收尾就不算
   function prepare() {
     const { act } = at;
     at.thing.querySelectorAll('.gd-strip').forEach(e => e.remove());
     turn = strip(act, 'gd-turn');
     idles = act.idle.map(q => play(strip(q, 'gd-idle'), q, false, { duration: q.ms, iterations: Infinity }));
-    return Promise.all([inUrl(at.thing.style.getPropertyValue('--near')), ...[act, ...act.idle].map(q => `/img/ground/things/${q.img}.webp`)].map(picture));
+    return Promise.all([shown(at.thing, '--near'), ...[...at.thing.querySelectorAll('.gd-strip')].map(e => shown(e))].map(picture));
   }
   const alive = () => { idles.forEach(a => { a.currentTime = 0; }); at.thing.dataset.open = 'alive'; };
   async function open(back, ms) {
@@ -123,9 +128,9 @@
     // 兩種都先墊手上那張圖: 底下那張這時候才換上, 還沒畫出來的那幾格是空的
     let near = null;
     if (act) thing.dataset.open = 'shut';
-    if (thing.style.getPropertyValue('--near')) { near = add(thing, 'gd-near'); near.style.backgroundImage = `url(${hand.src})`; }
+    if (shown(thing, '--near')) { near = add(thing, 'gd-near'); near.style.backgroundImage = `url(${hand.src})`; }
     thing.classList.add('gd-aloft');
-    thing.animate([{ transform: `translate(${hand.rect[0] - r.left}px,${hand.rect[1] - r.top}px) scale(${hand.rect[2] / r.width})` }, { transform: 'none' }], move)
+    thing.animate([{ transform: `translate(${hand.rect[0] - r.left}px,${hand.rect[1] - r.top}px) scale(${hand.rect[2] / r.width},${hand.rect[3] / r.height})` }, { transform: 'none' }], move)   // 手上那張跟站好的那張, 高可能差一格
       .onfinish = () => { thing.classList.remove('gd-aloft'); near?.remove(); if (act && !root.classList.contains('gd-leave')) open(false, act.ms); };
     if (!act) near?.animate({ opacity: [1, 1, 0, 0], offset: [0, .55, .8, 1] }, { duration: T, easing: 'steps(12)' });
     if (at.land) for (const e of risers()) e.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], move);
@@ -194,8 +199,9 @@
   // 開船來的: 場景先亮起來, 圖都到了船再下來, 內容不等它
   async function flyIn() {
     setTimeout(() => root.classList.remove('gd-fly', 'gd-down'), 1700);
-    const size = at.ship.classList.contains('gd-small') ? 'ship-far' : 'ship', mine = burn;
-    await settled(1500, ['-fire', '-glow'].map(n => picture(`/img/ground/${size}${n}.webp`)));
+    const mine = burn;
+    engine();
+    await settled(1500, [...at.ship.querySelectorAll('.gd-fire, .gd-glow')].map(e => picture(shown(e))));
     if (!root.classList.contains('gd-fly') || mine !== burn) return;   // 等圖的時候選單開過了: 船跟著選單起降
     reveal();
     root.classList.add('gd-down');
@@ -238,13 +244,13 @@
   };
   // 帶回去的那張圖 (字串, 下一頁第一格就要有), 和站在這裡的樣子 (跟帶在路上的不一樣才有)。先備著, 按窗的時候不用等
   const wares = () => {
-    const css = getComputedStyle(at.thing), here = inUrl(css.backgroundImage), near = inUrl(at.thing.style.getPropertyValue('--near'));
+    const here = shown(at.thing), near = shown(at.thing, '--near');
     return Promise.all([asData(near || here).then(picture), near && here ? picture(here) : null]);
   };
   // 鬧鐘: 把現在的時間印上去再拿走
   const stamped = (im, digits) => {
-    const c = Object.assign(document.createElement('canvas'), { width: im.naturalWidth, height: im.naturalHeight }), g = c.getContext('2d');
-    g.drawImage(im, 0, 0); g.drawImage(digits, 2, 5);
+    const c = Object.assign(document.createElement('canvas'), { width: im.naturalWidth, height: im.naturalHeight }), g = c.getContext('2d'), k = c.width / 54;   // 一格切成幾個點
+    g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0); g.drawImage(digits, 2 * k, 6 * k, 50 * k, 16 * k);
     return picture(c.toDataURL());
   };
   // 帶來的東西飛回房間。還在飛過來的, 從飛到的那裡折回去

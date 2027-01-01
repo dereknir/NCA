@@ -140,7 +140,7 @@ async function assertLayout(id, texts, x0) {
 //   標題 24px 會壓到機台, 改用 10px 字 ×2
 const PAGES = {
   // 月亮用翻譯頁天上那一張: 看得出月海, 不是一顆灰色的球
-  'lyric-universe': { planet: 'moon', title: '歌詞宇宙', art: { file: 'public/img/ground/earth/moon.webp', x: 180, y: 10 },
+  'lyric-universe': { planet: 'moon', title: '歌詞宇宙', art: { file: 'scripts/og-assets/og_earth_moon.webp', x: 180, y: 10 },
                       lines: [['用資料回答：', 'TC12'], ['她的歌詞世界是由什麼構成的。', 'TC12']], tag: 'IMAGERY・COLOR・WORDS' },
   'star-map': { planet: 'uranus', title: '歌詞星圖', lines: [['每一句歌詞都是一顆星', 'TC12'], ['意思相近的句子聚在一起', 'TC12']], tag: 'LYRICS・STARS' },
   'gacha': { planet: 'jupiter', title: '小物ガチャ', titleFont: [20, 'JP10'], art: { file: 'scripts/og-assets/og_machine.png', x: 150, y: 4 },
