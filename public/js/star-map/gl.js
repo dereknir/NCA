@@ -45,7 +45,7 @@ void main(){
     // 一絲一絲的: 順著同一個方向拉長的雜訊, 粗細兩層, 只留脊線
     vec2 u = vec2(cos(seed * 1.7), sin(seed * 1.7)), l = vec2(dot(s, u), dot(s, vec2(-u.y, u.x))) + w * vec2(.5, .55);
     float f1 = 1. - abs(2. * noise(vec2(l.x * 1.3, l.y * 6.5)) - 1.), f2 = 1. - abs(2. * noise(vec2(l.x * 2.6 + 5., l.y * 14.) + 31.) - 1.), n = noise3(s * 2.6 + w * 1.8);
-    float x = (wide * (.34 + 1.25 * smoothstep(.25, .75, n)) * (.62 + .5 * f1 * f1 * smoothstep(.2, .6, n) + .2 * f2 * f2) + .6 * hot) * haze; x = max(x / (1. + .42 * x) - .045, 0.);
+    float x = (wide * (.34 + 1.25 * smoothstep(.25, .75, n)) * (.62 + .5 * f1 * f1 * smoothstep(.2, .6, n) + .2 * f2 * f2) + .6 * hot) * haze * 1.45; x = max(x / (1. + .42 * x) - .05, 0.);
     int k = int(min(floor(clamp(x, 0., 1.) * 9. + dd), 9.)); o.rgb = max(o.rgb, (gold > .15 + .7 * dd ? GOLD[k] : GREY[k]) / 255.); }
 }`;
 
@@ -136,8 +136,8 @@ void main(){ vec2 p = gl_FragCoord.xy, A = floor(p0) + .5, D = floor(p1) + .5 - 
 const TAILS = `${HEAD}uniform sampler2D tex; out vec4 o;
 void main(){ vec3 c = texelFetch(tex, ivec2(gl_FragCoord.xy), 0).rgb * (1. - min(hush * 1.33, 1.) * (1. - open(gl_FragCoord.xy))); float m = max(c.r, max(c.g, c.b)), l = floor(m * 18. + .5) / 18.; if (m < .035 || l <= 0.) discard; o = vec4(c * l / m, 1.); }`;
 const FLAT = `${HEAD}uniform vec4 colour; out vec4 o; void main(){ o = colour; }`;
-// 四個角的按鈕後面: 銀河、小物、亮的星往底色退, 字才看得清楚
-const CORNER = `${HEAD}out vec4 o; void main(){ float k = 1. - open(gl_FragCoord.xy), a = floor(hush * k * k * (1.6 - .6 * k) * 7. + bayer(gl_FragCoord.xy)) / 8.; if (a <= 0.) discard; o = vec4(vec3(10., 10., 21.) / 255., a); }`;
+// 四個角的按鈕後面: 從螢幕的角往外慢慢暗下去, 字才看得清楚。box 是角的位置和往橫、往直各暗到多遠
+const CORNER = `${HEAD}out vec4 o; void main(){ float k = 1. - smoothstep(.1, 1., length((gl_FragCoord.xy - box.xy) / box.zw)), a = floor(hush * k * 20. + bayer(gl_FragCoord.xy)) / 20.; if (a <= 0.) discard; o = vec4(vec3(10., 10., 21.) / 255., a); }`;
 // 望遠鏡的圓
 const TUBE = `${HEAD}uniform float radius; uniform vec2 hole; out vec4 o;
 void main(){ float r = length(gl_FragCoord.xy - hole), a = clamp((r - radius + 7.) / 7., 0., 1.); a = r > radius ? 1. : floor(a * a * 5. + bayer(gl_FragCoord.xy) * .98) / 5.; if (a <= 0.) discard; o = vec4(vec3(4., 4., 8.) / 255., a); }`;
@@ -256,7 +256,7 @@ export async function makeGL(canvas, stars, pictures) {
     g.blendEquation(g.FUNC_ADD); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
     if (s.corners.length) {
       g.enable(g.SCISSOR_TEST);
-      for (const c of s.corners) { const [x, y, w, h] = c.box, e = c.edge; g.scissor(Math.floor(x - w - e), Math.floor(y - h - e), Math.ceil(2 * (w + e)) + 1, Math.ceil(2 * (h + e)) + 1); fill(P.corner, c); }
+      for (const c of s.corners) { const [x, y, w, h] = c.box; g.scissor(Math.floor(x - w), Math.floor(y - h), Math.ceil(2 * w) + 1, Math.ceil(2 * h) + 1); fill(P.corner, c); }
       g.disable(g.SCISSOR_TEST);
     }
     if (s.radius) fill(P.tube, { radius: s.radius, hole: s.hole });

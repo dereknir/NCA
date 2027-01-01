@@ -462,6 +462,16 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
   }
   function resize(W, H) { cam.measure(W, H, devicePixelRatio || 1); cell = 0; before = null; if (lying.x === 1) { const s = gathered && !lens.to && !drag ? cam.seat(songs[song].top) : null; if (s) Object.assign(cam, s); } }
 
+  /** 有按鈕的那幾個角, 從螢幕的角往外要暗到多遠。同一個角的按鈕算在一起 */
+  function shades() {
+    const list = new Map();
+    for (const [x, y, w, h] of corners) {
+      const a = x > cam.W / 2 ? cam.W : 0, b = y > cam.H / 2 ? cam.H : 0, far = list.get(a + ',' + b) || [a, b, 0, 0];
+      list.set(a + ',' + b, [a, b, Math.max(far[2], Math.abs(x - a) + w), Math.max(far[3], Math.abs(y - b) + h)]);
+    }
+    return [...list.values()].map(([a, b, w, h]) => [a, b, w * 1.5 + Math.min(240, cam.W * .16), h * 1.5 + Math.min(200, cam.H * .17)]);
+  }
+
   function paint(dt) {
     const { W, H, view } = cam, { f, look } = view, soon = t => still ? 1 : 1 - Math.exp(-dt / t);
     const deep = Math.log(f), close = lens.x > .55, flying = hopping();
@@ -543,10 +553,12 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     const mist = { haze: 0, clouds: 0, seed: 0, cloud: new Float32Array(CLOUDS * 4), drift: new Float32Array(CLOUDS * 4), east: [1, 0, 0], north: [0, 1, 0] };
     if (clear1 > 0 && lens.x > .8 && main >= 0) {
       const { east, north } = patch(main), list = clouds(main);
-      Object.assign(mist, { haze: clear1 * mix(.34, 1, 1 - Math.exp(-long / 6)), clouds: list.length, seed: main % 97, east, north });
+      Object.assign(mist, { haze: clear1 * mix(.7, 1, 1 - Math.exp(-long / 6)), clouds: list.length, seed: main % 97, east, north });
       list.forEach((c, k) => { mist.cloud.set(c.cloud, k * 4); mist.drift.set(c.drift, k * 4); });
     }
 
+    // 四個角: 望遠鏡外面本來就是黑的, 不用再暗
+    const shade = settled * (1 - smooth(.22, .68, cam.near));
     // 尾巴: 只有整片天在轉, 和星流過去的時候 (短、淡)
     const speed = turning.x < 1 && gathered && !flow.x ? Math.abs(turning.v * arcLength) / RAD : 0, flowing = Math.abs(flow.v) / flow.max;
     const tail = still || thrift > 1 ? 0 : flying ? .8 * smooth(.1, .5, Math.abs(hop.v) / hop.max) : Math.max(smooth(1, 9, speed), gathered ? .55 * smooth(.15, .7, flowing) : 0);
@@ -561,7 +573,7 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       galaxy, milky: smooth(.55, 1, adapt) * (1 - .6 * milk.x) * (1 - .72 * lens.x), haze: mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F,
       figures: show < .01 ? [] : songs.filter(s => s.show > .01 && dot(s.dir, look) > -.35).map(s => ({ ...s.slot, w: s.w, h: s.h, at: s.at, lit: s.k === song || s.k === litSong, show: smooth(0, 1, s.show) * (1 - s.hide) * show, level: mix(.62, 1, s.k === litSong ? 1 : smooth(0, 1, s.light)) * (1 - .45 * seek) })),
       lines: segments, lineColour: segmentColour, lineCount: count, stars, starColour,
-      box: cells(box), hush: hush * .75, edge: 28 / cell, corners: settled > .05 ? corners.map(b => ({ box: cells(b), hush: settled * .85, edge: 110 / cell })) : [],
+      box: cells(box), hush: hush * .75, edge: 28 / cell, corners: shade > .05 ? shades().map(b => ({ box: cells(b), hush: shade * .92 })) : [],
       radius: cam.near > .02 ? mix(Math.hypot(W, H) * .55, cam.radius, smooth(.22, .68, cam.near)) / cell : 0, hole: [cols / 2, H / 2 / cell],
     });
     const xy = before?.xy || new Float32Array(N * 2);
