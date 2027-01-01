@@ -248,10 +248,11 @@
     asking = true;
     const s = make('script'); s.src = '/js/stars.js'; s.onload = () => { asking = false; if (state === 'open' && window.__stars) starry(); }; s.onerror = () => { asking = false; s.remove(); }; document.head.append(s);
   }
-  // 天上的星星跟每一頁標題區的是同一套 (stars.js), 連光暈都不碰到星球、字和角落。拿不到就沒有星星, 其他照常
+  // 天上的星星跟每一頁標題區的是同一套 (stars.js), 連光暈都不碰到星球、字和角落; 字的左右也跟標題區一樣多留一點, 緊跟在後面的一顆讀起來像句點。拿不到就沒有星星, 其他照常
   function starry() {
     if (!window.__stars) return loadStars();
-    const all = [[...center, 75 * C, 75 * C], ...taken()].map(([x, y, w, h]) => [x - w, y - h, x + w, y + h]).concat(cometBoxes(), starBoxes(),
+    const words = ([l, t, r, b]) => [l - 24, t, r + 24, b];
+    const all = [[...center, 75 * C, 75 * C, sun], ...taken()].map(([x, y, w, h, ball]) => { const q = [x - w, y - h, x + w, y + h]; return ball ? q : words(q); }).concat([...cometBoxes(), ...starBoxes()].map(words),
       [...document.querySelectorAll('.sh-corner > a')].map(a => edges(a, 0, -scrollY)), [...U.querySelectorAll('.uv-x')].map(e => edges(e)));
     dots.hidden = false;
     // 往下捲的時候天空不動, 字從星星上面經過: 那幾欄整條空著

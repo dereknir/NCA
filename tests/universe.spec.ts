@@ -638,8 +638,8 @@ test('天上的星星不碰到名字、星球和角落; 關掉以後不再閃; �
   const sky = menu(page).locator('.uv-sky canvas');
   await expect.poll(() => sky.evaluate((c) => (c as any).stars?.list.length ?? 0)).toBeGreaterThan(20);
   expect(await sky.evaluate((c: HTMLCanvasElement) => {
-    const k = c.offsetWidth / c.width, boxes = [...document.querySelectorAll('.uv-at > span, .uv-ball, .uv-sign, .sh-corner > a')].map((e) => [e.textContent || e.className, e.getBoundingClientRect()] as const);
-    return (c as any).stars.list.flatMap(({ x, y, far }: Record<string, number>) => boxes.filter(([, r]) => (x - far) * k < r.right && (x + far + 1) * k > r.left && (y - far) * k < r.bottom && (y + far + 1) * k > r.top).map(([n]) => n));
+    const k = c.offsetWidth / c.width, boxes = [...document.querySelectorAll('.uv-at > span, .uv-ball, .uv-sign, .sh-corner > a')].map((e) => [e.textContent || e.className, e.getBoundingClientRect(), e.matches('.uv-at > span') ? 27 : 0] as const);   // 名字的左右多留一點: 緊跟在後面的一顆像句點
+    return (c as any).stars.list.flatMap(({ x, y, far }: Record<string, number>) => boxes.filter(([, r, side]) => (x - far) * k < r.right + side && (x + far + 1) * k > r.left - side && (y - far) * k < r.bottom && (y + far + 1) * k > r.top).map(([n]) => n));
   })).toEqual([]);
   await page.keyboard.press('Escape');
   await closed(page);
