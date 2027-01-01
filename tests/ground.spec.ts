@@ -375,11 +375,12 @@ test('有一整片天色的頁先抓地面: 天色先到的話, 地面的位置�
 // 一格切成 2×2 個點的圖, 在放大 125% 的螢幕上一格是 5 個螢幕點, 分不平均, 線會有粗有細: 那時候整頁都要換成 2.5×2.5 的那一份 (-25), 一張都不能混
 for (const [scale, fine] of [[1, false], [1.25, true], [1.5, false], [2, false], [2.5, true]] as const) test(`螢幕 ${scale} 倍: 地面的圖整頁都用${fine ? '細的' : '平常的'}那一份`, async ({ browser, isMobile }) => {
   test.skip(isMobile, '自己開視窗, 跑一次就好');
+  test.setTimeout(120_000);   // 十二頁各開兩次
   const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }), page = await context.newPage(), { got, failed } = groundImages(page);
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
   for (const { path } of STAND) for (const room of [false, true]) {
+    await page.goto('/site-index.json');   // 離開上一頁; 這裡沒有別的東西要載
     got.length = 0;
-    await page.goto('/404.html');
     await page.evaluate(([p, print, yes]) => { sessionStorage.clear(); if (yes) { sessionStorage.setItem('gd-via', p); for (const id of ['calendar', 'poster']) sessionStorage.setItem(`gd-print:${id}`, print); } }, [path, PRINT, room ? '1' : ''] as const);
     await page.goto(path, { waitUntil: 'networkidle' });
     expect(got.length, path).toBeGreaterThan(2);

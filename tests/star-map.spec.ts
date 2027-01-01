@@ -5,7 +5,7 @@ import { makeSweep } from '../public/js/star-map/sweep.js';
 // 歌詞星圖: 整片天空畫在一張 canvas 上, 星不是元素。要知道星在哪裡, 就用鍵盤走過去, 看 #cursor 在哪、唸哪一句。
 // 除了開場那幾條, 都開「減少動態」: 直接躺好、聚成小物, 天不會自己轉, 位置不會變。要在散開的星空裡找星的, 先 up()。
 
-test.describe.configure({ timeout: 60_000 });
+test.describe.configure({ timeout: 120_000 });   // 沒有顯示卡的機器 (CI) 畫一格要零點幾秒
 
 async function open(page: Page, tail = '', { moving = false } = {}) {
   const errors: string[] = [];
@@ -323,7 +323,10 @@ test('站著的時候: 碰到星球、斷崖、地面的星整顆不畫, 不切�
   // 地面的形狀是量出來的: 躺著的時候量一次 (一打開就躺著), 站著改視窗大小的時候再量一次
   for (const when of ['打開', '改過大小']) {
     if (when === '改過大小') { const { width, height } = page.viewportSize()!; await page.setViewportSize({ width: width - 20, height: height - 30 }); await page.waitForTimeout(600); await frames(page); }
-    const [all, land, stars, none] = [await shot(''), await shot(SKY), await shot(LAND), await shot(LAND + SKY)], { width: W, height: H } = all.info;
+    // 星還在慢慢變暗的時候拍, 幾張的大小會對不起來: 拍完再拍一次第一張, 一模一樣才算數
+    let set: Awaited<ReturnType<typeof shot>>[] = [];
+    await expect(async () => { set = [await shot(''), await shot(SKY), await shot(LAND), await shot(LAND + SKY)]; expect((await shot('')).data.equals(set[0].data)).toBe(true); }).toPass({ timeout: 60_000 });
+    const [all, land, stars, none] = set, { width: W, height: H } = all.info;
     const differ = (a: typeof all, b: typeof all) => Uint8Array.from({ length: W * H }, (_, i) => +([0, 1, 2].reduce((n, c) => n + Math.abs(a.data[i * 3 + c] - b.data[i * 3 + c]), 0) > 40));
     const whole = differ(stars, none), part = differ(all, land), ground = differ(land, none), ratio = W / page.viewportSize()!.width;
     const top = Array.from({ length: W }, (_, x) => { for (let y = 0; y < H; y++) if (ground[y * W + x]) return y; return H; });
@@ -434,12 +437,13 @@ test('拖曳: 按著的那顆星跟著手走', async ({ page, isMobile }) => {
 /** 按住從 (x0, y0) 推到 (x1, y1), 停住再放 (不帶慣性) */
 async function push(page: Page, [x0, y0]: number[], [x1, y1]: number[]) {
   await page.mouse.move(x0, y0); await page.mouse.down();
-  for (let i = 1; i <= 5; i++) await page.mouse.move(x0 + (x1 - x0) * i / 5, y0 + (y1 - y0) * i / 5);
+  for (let i = 1; i <= 2; i++) await page.mouse.move(x0 + (x1 - x0) * i / 2, y0 + (y1 - y0) * i / 2);
   await frames(page); await page.mouse.up(); await frames(page, 3);
 }
 for (const [way, dx, dy, all] of [['左', -1, 0, true], ['上', 0, -1, false], ['斜的', .8, .6, true]] as const) test(`星座: 往${way}一直推都推得動${all ? ', 每一首都看得到' : ''}; 放手以後有一首剛好在正中間, 底下是它的歌詞`, async ({ page, isMobile }) => {
   const every = all && !(isMobile && way === '斜的');   // 手機一次只推得到一首, 看完 43 首要推四十次: 往左那條推完就好
-  if (every) test.setTimeout(120_000);
+  if (every) test.setTimeout(300_000);
+  await page.setViewportSize(isMobile ? { width: 320, height: 568 } : { width: 900, height: 520 });   // 推很多次, 畫面小一點比較快
   const errors = await open(page), { width, height } = page.viewportSize()!, r = Math.min(width, height) * .36, seen = new Set<string>(), heroes = new Set<string>();
   await at(page, '星座');
   for (let n = 0; n < (every ? 60 : 12) && seen.size < 43; n++) {
