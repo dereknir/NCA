@@ -78,7 +78,7 @@
   #cap-line span{display:block}
   #cap-line:enabled:hover #cap-zh{color:#fff}
   #cap-ja{font:24px/32px var(--ja);color:#fff;text-wrap:balance;word-break:auto-phrase}
-  #cap:not(.note) #cap-ja::before{content:'';display:inline-block;width:18px;height:18px;margin-right:10px;vertical-align:-1px;background:linear-gradient(#ffd46b,#ffd46b) 50% 50%/2px 18px,linear-gradient(#ffd46b,#ffd46b) 50% 50%/18px 2px,linear-gradient(#fff,#fff) 50% 50%/6px 6px;background-repeat:no-repeat}
+  #cap:not(.note) #cap-ja::before{content:'';padding-left:18px;margin:0 10px 0 -28px;background:linear-gradient(#ffd46b,#ffd46b) 50% 50%/2px 18px,linear-gradient(#ffd46b,#ffd46b) 50% 50%/18px 2px,linear-gradient(#fff,#fff) 50% 50%/6px 6px;background-repeat:no-repeat}
   #cap-zh{font:12px/18px var(--zh);letter-spacing:1px;color:var(--ink2);min-height:18px}
   #star-main #cap-song{position:relative;font:12px/18px var(--ja);letter-spacing:1px;color:var(--dim);min-height:18px;text-shadow:inherit;text-decoration:underline dotted;text-underline-offset:4px}
   #cap-song::after{content:'';position:absolute;inset:-6px -24px -10px}
@@ -141,7 +141,7 @@
   @media(max-width:860px){#find{right:74px;width:min(360px,calc(100% - 158px))}}
   @media(max-width:600px){
     .st-ja{font-size:24px;line-height:32px}
-    #cap{width:calc(100% - 116px);bottom:12px}
+    #cap{width:calc(100% - 100px);bottom:12px}
     #bed{right:6px;bottom:8px;padding-left:0}
     #star-main #bed button{width:48px;height:46px;align-content:center}
     #bed span{position:static;padding:0;font-size:12px;line-height:14px}
