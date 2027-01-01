@@ -148,7 +148,7 @@ void main(){ vec3 w = sky * a.xyz, c = view * w; spot = proj(c); light = seen();
   kind = a.w < 4.3 ? 2. : a.w < 5.3 ? 1. : 0.; gold = -1.; col = tint(b.y); float size = kind > .5 ? 5. : 3., clear = 1. - hush * (1. - open(spot));
   if (focus > 0.){ kind = a.w < 5.2 ? 6. : a.w < 5.9 ? 5. : a.w < 6.4 ? 4. : a.w < 6.75 ? 3. : a.w < 7.8 ? 2. : a.w < 9.4 ? 1. : 0.; if (kind > 2.5) light = clamp((limit - a.w) / .8, 0., 1.) * gain;
     spot = floor(snap) + floor(spot - snap + .5) + .5; size = 2. * REACH[int(kind)] + 3.; }
-  if (drop.x > 0.) light *= smoothstep(4., 8., texture(land, spot * drop.xy + drop.zw).r * 64.);
+  if (drop.x > 0.) light *= smoothstep(size + 4., size + 9., texture(land, spot * drop.xy + drop.zw).r * 64.);
   light *= clear; gl_Position = c.z < -.75 || light < .02 ? NOWHERE : at(floor(spot) + .5); gl_PointSize = size + blur * 2.; }`;
 
 // 線段: 一格寬、一格接一格。連線、虛線、尾巴 (這一格畫面和上一格畫面之間連一段) 都用這個
@@ -330,5 +330,5 @@ export async function makeGL(canvas, stars, pictures) {
     if (s.radius) fill(P.tube, { radius: s.radius, hole: s.hole });
     g.bindVertexArray(null);
   }
-  return { canvas, draw, resize, stardust, glow, land: im => upload(im, TEX.land, true) };
+  return { canvas, draw, resize, stardust, glow, land: im => upload(im, TEX.land) };
 }

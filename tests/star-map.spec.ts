@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import sharp from 'sharp';
 
 // 歌詞星圖: 整片天空畫在一張 canvas 上, 星不是元素。要知道星在哪裡, 就用鍵盤走過去, 看 #cursor 在哪、唸哪一句。
 // 除了開場那幾條, 都開「減少動態」: 直接躺好、聚成小物, 天不會自己轉, 位置不會變。要在散開的星空裡找星的, 先 up()。
@@ -240,6 +241,38 @@ test('站在地面: 點一下天空就躺下; 滾輪往上也是', async ({ page
   await page.mouse.move(600, 300); await page.mouse.wheel(0, -120);
   await at(page, '星空');
 });
+test('站著的時候: 碰到星球、斷崖、地面的星整顆不畫, 不切一半; 剛好在上面一點的照樣有', async ({ page }) => {
+  await open(page);
+  await cell(page, '地面').click(); await at(page, '地面');
+  await page.waitForTimeout(600); await frames(page);
+  // 有沒有地面、有沒有星各拍一張: 相減就知道每顆星原本多大、露出來多少
+  const GONE = '{visibility:hidden!important}', LAND = `.gd-scene,.gd-scene *,.gd-front,.gd-front *,.gd-thing${GONE}`, SKY = `#sky${GONE}`;
+  await page.addStyleTag({ content: `.sh-hero,.sh-corner,.sh-cli,#bed,#find,#cap,footer,#stage>:not(#sky):not([class*=gd-])${GONE}` });
+  const shot = async (css: string) => {
+    const style = css ? await page.addStyleTag({ content: css }) : null, png = await page.screenshot();
+    await style?.evaluate((e) => e.remove());
+    return sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  };
+  // 地面的形狀是量出來的: 躺著的時候量一次 (一打開就躺著), 站著改視窗大小的時候再量一次
+  for (const when of ['打開', '改過大小']) {
+    if (when === '改過大小') { const { width, height } = page.viewportSize()!; await page.setViewportSize({ width: width - 20, height: height - 30 }); await page.waitForTimeout(600); await frames(page); }
+    const [all, land, stars, none] = [await shot(''), await shot(SKY), await shot(LAND), await shot(LAND + SKY)], { width: W, height: H } = all.info;
+    const differ = (a: typeof all, b: typeof all) => Uint8Array.from({ length: W * H }, (_, i) => +([0, 1, 2].reduce((n, c) => n + Math.abs(a.data[i * 3 + c] - b.data[i * 3 + c]), 0) > 40));
+    const whole = differ(stars, none), part = differ(all, land), ground = differ(land, none), ratio = W / page.viewportSize()!.width;
+    const top = Array.from({ length: W }, (_, x) => { for (let y = 0; y < H; y++) if (ground[y * W + x]) return y; return H; });
+    const seen = new Uint8Array(W * H), cut: string[] = []; let just = 0;
+    for (let i = 0; i < W * H; i++) if (whole[i] && !seen[i]) {
+      const star = [i]; seen[i] = 1;
+      for (let n = 0; n < star.length; n++) { const x = star[n] % W, y = Math.floor(star[n] / W); for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) { const q = (y + b) * W + x + a; if (x + a >= 0 && x + a < W && y + b >= 0 && y + b < H && whole[q] && !seen[q]) { seen[q] = 1; star.push(q); } } }
+      const left = star.filter((q) => part[q]).length, over = (top[i % W] - Math.floor(star.at(-1)! / W)) / ratio;
+      if (left && left < star.length) cut.push(`${i % W},${Math.floor(i / W)}: ${left}/${star.length}`);
+      if (left && over > 8 && over < 140) just++;
+    }
+    expect(cut, `${when}: 切一半的`).toEqual([]);
+    expect(just, `${when}: 地面上緣往上 140px 裡面的星`).toBeGreaterThan(8);
+  }
+});
+
 test('星座: 點別首的名字轉到中間; 在望遠鏡裡看到別首歌去了, 退出來就是那一首', async ({ page }) => {
   await open(page);
   const other = page.locator('.st-name:not(.on):visible').first(), title = (await other.textContent())!;

@@ -663,7 +663,7 @@ export function makeSky({ gl, data, start, first, still, ground }) {
       if (g) v = mix(v, z < -.8 ? 0 : Math.max(plain, lying.x > .02 || adapt ? 1 : 0) * mix(c, 1, lens.x) * mix(main ? 1 : clamp(there * 1.6, 0, 1), 1, lens.x), g);
       if (seek) v = mix(v, mix(v * .2, z < -.8 ? 0 : 1, h), seek);
       if (sweep.on) v *= sweep.glow[i]; else if (main && cut[i]) v *= Math.abs(1 - 2 * slip);
-      if (low && v) { const r = WIDE[g > .5 ? 6 : Math.min(o.mag, 5)] * cell; v *= smooth(r, r + 5, land.at(x - aside, y - down)); }
+      if (low && v) { const r = WIDE[g > .5 ? 6 : Math.min(o.mag, 5)] * cell; v *= smooth(r + 4, r + 9, land.at(x - aside, y - down)); }
       seen[i] = d[2] > .02 ? v : 0;
 
       const bright = gild[i] > .5, px = cols / 2 + (x - W / 2) / cell, py = (H - y) / cell, tint = TINT[S.tint];

@@ -32,13 +32,14 @@ export function makeGround(main) {
     get moved() { return [aside, shift]; },
     /** 星球、崖、船的形狀: 一格 4 px, 存離它們的邊多遠 (px × 4, 裡面是 0)。左邊多一欄空的, 距離才不會從右邊繞過來 */
     async shape() {
-      const K = 4, w = Math.ceil(main.clientWidth / K) + 1, h = Math.ceil(main.clientHeight / K), n = w * h, g = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
+      const K = 4, sky = main.querySelector('#stage'), w = Math.ceil(sky.clientWidth / K) + 1, h = Math.ceil(sky.clientHeight / K), n = w * h, g = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
       g.imageSmoothingQuality = 'high';   // 天王星的環只有一兩點寬, 縮小了也要留著
       for (const e of main.querySelectorAll('.gd-body, .gd-land, .gd-hull, .gd-thing, .gd-prop')) {
         if (!e.offsetParent) continue;   // 船和從房間帶來的只有一種站在這裡, 另一種的圖不要抓
         const im = new Image(); im.src = getComputedStyle(e).backgroundImage.slice(5, -2);
         if (!await im.decode().then(() => 1, () => 0)) continue;
-        let x = 0, y = 0; for (let q = e; q && q !== main; q = q.offsetParent) { x += q.offsetLeft; y += q.offsetTop; }
+        let x = 0, y = 0, q = e; for (; q && q !== main; q = q.offsetParent) { x += q.offsetLeft; y += q.offsetTop; }
+        if (q) y -= sky.offsetTop;   // 躺著的時候地面釘在視窗上 (sky-pin), 本來就是從天空的上緣算
         g.drawImage(im, x / K + 1, y / K, e.offsetWidth / K, e.offsetHeight / K);
       }
       const im = g.getImageData(0, 0, w, h), far = Float32Array.from({ length: n }, (_, i) => im.data[i * 4 + 3] > 20 ? 0 : 99);
