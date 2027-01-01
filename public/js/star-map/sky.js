@@ -344,7 +344,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     if (sweep.on) { if (quit) hurry(); else { quit = true; change(); } return; }
     halt(); gathered = false; rush = null; heading = -1;
     if (auto && flow.x < 1) { if (SWEEP) easeOff(); else auto = null; }
-    if (SWEEP && !rising && slip === 1 && songs.every(s => s.wave === 1)) { swing(); launch(); }
+    if (SWEEP && !rising && slip === 1 && songs.every(s => s.wave > .99)) { swing(); launch(); }
   }
   /** 聚的時候最亮的那句當主角 */
   function pickSong(k) { if (hero >= 0 && lines[focus]?.song === hero) was = focus; song = k; if (focus < 0 || lines[focus].song !== k) focus = songs[k].brightest; }
