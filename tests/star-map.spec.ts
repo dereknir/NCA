@@ -536,6 +536,15 @@ test('滾輪: 觸控板一滑帶出來的一長串只走一層; 還在躺下的�
   await page.mouse.wheel(0, 120);   // 反方向的隨時可以回頭
   await at(page, '地面');
 });
+test('滾輪: 畫得很慢的電腦, 一長串滾動中間隔得久, 也只走一層', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機沒有滾輪');
+  await page.addInitScript(() => { window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 300); window.cancelAnimationFrame = (id) => clearTimeout(id); });   // 一格 0.3 秒
+  await open(page);
+  await cell(page, '地面').click(); await at(page, '地面');
+  await page.mouse.move(700, 300); await frames(page);
+  for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, -60); await page.waitForTimeout(320); }
+  await at(page, '星空'); await frames(page); await at(page, '星空');
+});
 test('手機: 兩指張開進一層, 收攏退一層; 一次只走一層', async ({ page, isMobile }) => {
   test.skip(!isMobile, '手指才有');
   await open(page); await up(page);

@@ -830,7 +830,7 @@ export function makeSky({ gl, data, start, first, still, ground }) {
     /** 聚好了、散好了的時候是 1、0 */
     get formed() { return gathered && !busy() ? 1 : bare() ? 0 : .5; }, get art() { return art.x; }, get bare() { return bare(); }, get veil() { return veil; }, get roam() { return roam; },
     get song() { return song; }, get hero() { return hero; }, get focus() { return focus; }, set focus(i) { focus = i; }, get scoped() { return wish >= 0 ? wish : scoped; }, get middle() { return middle(); },
-    get still() { return still; }, set still(v) { still = v; }, get cell() { return cell; }, get thrift() { return thrift; }, set thrift(v) { thrift = v; cell = 0; },
-    set hover(i) { hover = i; }, get hover() { return hover; }, set litSong(k) { litSong = k; }, set wanted(s) { wanted = s; }, set quiet(b) { boxTo = b; }, set corners(list) { corners = list; }, set land(s) { land = s; gl.land(s.im); }, set title(list) { title = list; }, get corners() { return corners; }, set shown(list) { shown = list; },
+    get still() { return still; }, set still(v) { still = v; }, get cell() { return cell; }, get clock() { return clock; }, get thrift() { return thrift; }, set thrift(v) { thrift = v; cell = 0; },
+    set hover(i) { hover = i; }, get hover() { return hover; }, set litSong(k) { litSong = k; }, set wanted(s) { wanted = s; }, set quiet(b) { boxTo = b; }, set corners(list) { corners = list; }, set land(s) { land = s; gl.land(s.im); }, set title(list) { title = list; }, set shown(list) { shown = list; },
   };
 }

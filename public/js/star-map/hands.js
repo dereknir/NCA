@@ -93,12 +93,13 @@ export function makeHands(stage, sky, on) {
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
   stage.addEventListener('pointerleave', () => { point(-1); sky.litSong = -1; });
 
-  // 滾輪: 往上進一層, 往下退一層; 站著往下是捲頁面。一次手勢只走一層, 後面帶出來的慣性不算
+  // 滾輪: 往上進一層, 往下退一層; 站著往下是捲頁面。一次手勢只走一層, 後面帶出來的慣性不算。
+  // 隔多久算新的一次, 看天空的時鐘 (一格最多走 .05 秒): 畫得慢的電腦兩下滾輪中間隔得久, 看真的時間會多走一層
   for (const t of ['keydown', 'keyup']) addEventListener(t, e => { ctrl = e.ctrlKey; });
   addEventListener('wheel', e => {
     if (e.ctrlKey && ctrl || e.target.closest?.('ul') || !e.deltaY) return;   // 按著 Ctrl 滾是瀏覽器的縮放。沒按卻有 ctrlKey 的是觸控板的兩指
-    const t = performance.now(), d = -e.deltaY * (e.deltaMode === 1 ? 30 : 1) * (e.ctrlKey ? 8 : 1);
-    if (t - last > 260 || Math.sign(d) !== way) { way = Math.sign(d); rolled = 0; spent = false; }
+    const t = sky.clock, d = -e.deltaY * (e.deltaMode === 1 ? 30 : 1) * (e.ctrlKey ? 8 : 1);
+    if (t - last > .26 || Math.sign(d) !== way) { way = Math.sign(d); rolled = 0; spent = false; }
     last = t;
     if (!stage.contains(e.target)) return;
     if (!sky.down() && (way < 0 ? !spent && !sky.lying : scrollY > 0)) { if (way > 0) spent = true; return; }   // 捲回最上面的那一下不算
