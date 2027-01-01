@@ -18,6 +18,9 @@ export const M = [0, 1, 2].map(r => [front[r], side[r], pole[r]]);
 export const TURN = cross(pole, URANUS)[2] > 0 ? 1 : -1;
 /** 天球 → 世界 @param {number} a 天空轉了多少 */
 export const toWorld = (v, a) => { const [x, y, z] = spin(v, a); return M.map(m => m[0] * x + m[1] * y + m[2] * z); };
+/** 只有感嘆詞的句子 (Ah、Oh oh、あーあー): 不拿來當一首歌的代表 */
+const CRY = /^(?:[\s\p{P}ー~]|a+h*|o+h+|u+h+|wo+w*|hey+|ay+|ye+a+h*|l+a+|[あぁおぉうぅえぇらっ])+$/u;
+export const isCry = ja => CRY.test(ja.normalize('NFKC').toLowerCase());
 const toSky = v => [0, 1, 2].map(c => M[0][c] * v[0] + M[1][c] * v[1] + M[2][c] * v[2]);
 
 /** 赤經、赤緯 (度) → 天球上的方向 */
@@ -41,9 +44,9 @@ export function readData(data) {
         // 多亮的時候才看得到 (越小越先出來)、亮度
         faint: [9, 3.3 + r * 1.1, 2.5, 1.7, 1, .3][mag], light: mag > 1 ? 1 : .74 + .26 * hash(i + 5) });
     }
-    const ids = lines.map((_, i) => i).slice(first), home = place(...s.at);
+    const ids = lines.map((_, i) => i).slice(first), words = ids.filter(i => !isCry(lines[i].ja)), home = place(...s.at);
     return { k, id: s.id, title: s.title, tint: Math.min(albums.indexOf(s.album), 2), w, h, at: [x, y], ids, home, slot: home,
-      brightest: ids.reduce((a, b) => lines[b].mag > lines[a].mag ? b : a) };
+      brightest: (words.length ? words : ids).reduce((a, b) => lines[b].mag > lines[a].mag ? b : a) };
   });
   const echo = lines.map(() => []);
   for (const [a, b, mine, theirs] of data.echo) { echo[a].push({ i: b, mine, theirs }); echo[b].push({ i: a, mine: theirs, theirs: mine }); }
