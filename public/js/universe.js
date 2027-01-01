@@ -22,7 +22,6 @@
   const LOOP = { comet: 2.8, star: 4.8 };            // 彗星的尾巴、星星閃一輪幾秒
   const FLY = 560;   // 拉近那一段 (和 universe.css 的 .go 一樣長)
 
-
   let U, map, sky, dots, orbits, sun, ship, comet, star, phone;
   let C = 4, P = 2, sp = false, tuck = false, W = 0, V = 0;   // 一格幾 px、圖上的一點幾 px、直的一排 (手機)、演出名稱收著、畫面大小
   let center = [0, 0], shipAt = [0, 0];

@@ -614,6 +614,23 @@ for (const [dpr, cut, other] of [[1, '', '-25'], [1.25, '-25', '']] as const) te
   await context.close();
 });
 
+test('第一次打開: 太陽和星球的圖跟程式一起抓, 不等資料檔; 每一種倍率都是後來用的那一份', async ({ browser, baseURL }, info) => {
+  for (const dpr of [1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.75]) {
+    const context = await browser.newContext({ ...info.project.use, deviceScaleFactor: dpr, baseURL, serviceWorkers: 'block' }), page = await context.newPage(), got: string[] = [];
+    page.on('request', (r) => { const f = new URL(r.url()).pathname; if (/universe\/(sun|planets)/.test(f)) got.push(f); });
+    let go = () => {};
+    const held = new Promise<void>((ok) => { go = ok; });
+    await page.route('**/js/universe-data.js*', async (r) => { await held; await r.continue(); });
+    await page.goto('/extras/');
+    await uni(page).click();
+    await expect.poll(() => got.length, `${dpr} 倍: 資料檔還沒到就開始抓`).toBe(2);
+    go();
+    await opened(page);
+    expect([...new Set(got)].sort(), `${dpr} 倍`).toEqual(await page.evaluate(() => ['planets', 'sun'].map((n) => (window as any).__universeData.file(n))));
+    await context.close();
+  }
+});
+
 test('天上的星星不碰到名字、星球和角落; 關掉以後不再閃; 拿不到 stars.js 選單照常', async ({ page }) => {
   await page.goto('/extras/');
   await uni(page).click();

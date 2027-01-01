@@ -112,13 +112,13 @@
     return () => p && (!ready() || cssOk()) ? p : (p = new Promise((res, rej) => {
       const q = tries ? `?r=${tries}` : '', added = [];
       let left = 1 + srcs.length, link = document.querySelector(`link[href^="${css}"]`), done = false;
-      const t = setTimeout(() => { tries++; fail(new Error('timeout')); }, 8000);
+      const t = setTimeout(() => { tries++; fail(); }, 8000);
       const ok = () => { if (!done && --left === 0) { done = true; clearTimeout(t); ready() ? res() : rej(p = null); } };
-      const fail = e => { if (done) return; done = true; clearTimeout(t); p = null; if (!ready()) added.forEach(x => x.remove()); if (!cssOk()) link?.remove(); rej(e); };
+      const fail = () => { if (done) return; done = true; clearTimeout(t); p = null; if (!ready()) added.forEach(x => x.remove()); if (!cssOk()) link?.remove(); rej(); };
       if (cssOk()) ok();
       else {
         if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.href = css + q; document.head.append(link); }
-        link.addEventListener('load', () => cssOk() ? ok() : fail(new Error('not css'))); link.addEventListener('error', fail);
+        link.addEventListener('load', () => cssOk() ? ok() : fail()); link.addEventListener('error', fail);
       }
       if (ready()) return srcs.forEach(ok);
       for (const src of srcs) { const s = document.createElement('script'); s.src = src + q; s.onload = ok; s.onerror = fail; added.push(s); document.head.append(s); }
@@ -129,7 +129,9 @@
   // 這些都打開它 (N247i 裡的「宇宙」由手機自己開: 第一下只是選到)。沒有 JS 就照連結去 /galaxy/
   const root = document.documentElement;
   const door = e => { const n = e.target.closest?.('a[href="/galaxy/"]'); return n && !n.closest('#universe, .n2') ? n : null; };
-  const loadUniverse = lazy('/css/universe.css', ['/js/universe-data.js', '/js/universe.js'], () => window.__universe);
+  const fetchUniverse = lazy('/css/universe.css', ['/js/universe-data.js', '/js/universe.js'], () => window.__universe);
+  // 太陽和星球的圖跟程式一起抓, 不等資料檔到了才開始。1.25、2.5、3.75 倍的螢幕用 -25 那一份 (ground.mjs 的 FINE); 倍率差一點點、猜錯的話只是晚一點到
+  const loadUniverse = () => { if (!window.__universe) for (const f of ['sun', 'planets']) new Image().src = `/img/universe/${f}${devicePixelRatio * 4 % 5 ? '' : '-25'}.webp`; return fetchUniverse(); };
   // 檔案卡住的話最多要等 8 秒才知道。等的時候換了頁, 或是超過 1 秒、已經往下讀了、按了別的東西: 不打開, 也不把人拉到頁尾
   let uniBusy = false, asked = null, acts = 0, rolled = false;
   const waiting = () => !asked || asked.page === document.body && (performance.now() - asked.t < 1000 || asked.acts === acts && Math.abs(asked.y - scrollY) < 40);
@@ -185,9 +187,7 @@
   const PHONE_ICON = '<svg class="sh-cli-phone" viewBox="0 0 12 16" width="12" height="16" shape-rendering="crispEdges" aria-hidden="true">'
     + '<rect x="1" y="0" width="10" height="16" fill="#3b335f"/><rect x="2" y="1" width="8" height="14" fill="#c9c3e6"/>'
     + '<rect x="3" y="2" width="6" height="5" fill="#0b1022"/><rect x="4" y="3" width="2" height="1" fill="#e8c94a"/>'
-    + '<rect x="2" y="8" width="8" height="1" fill="#3b335f"/>'
-    + '<rect x="3" y="10" width="2" height="1" fill="#3b335f"/><rect x="7" y="10" width="2" height="1" fill="#3b335f"/>'
-    + '<rect x="3" y="12" width="2" height="1" fill="#3b335f"/><rect x="7" y="12" width="2" height="1" fill="#3b335f"/></svg>';
+    + '<path fill="#3b335f" d="M2 8h8v1H2zM3 10h2v1H3zM7 10h2v1H7zM3 12h2v1H3zM7 12h2v1H7z"/></svg>';
   const loadPhone = lazy('/css/n247i.css', ['/js/n247i.js'], () => window.N247i);
 
   // 手機還在載的時候 (最多等 8 秒) 再按不要再排一次: 不然載好時一次開出兩支疊在一起
