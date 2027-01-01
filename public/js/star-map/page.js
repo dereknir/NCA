@@ -205,7 +205,7 @@ function run(gl) {
   function corners() {
     const o = stage.getBoundingClientRect(), dp = devicePixelRatio || 1;
     // 開關上的小圖: 一格是整數個螢幕的點, 也從整數的點開始畫
-    bed.style.setProperty('--lv', `${Math.max(1, Math.round((innerWidth > 820 ? 3 : 2) * dp)) / dp}px`);
+    bed.style.setProperty('--lv', `${Math.max(1, Math.round((innerWidth > 860 && innerHeight > 500 ? 3 : 2) * dp)) / dp}px`);
     for (const e of bed.querySelectorAll('svg')) { e.style.translate = ''; const r = e.getBoundingClientRect(); e.style.translate = `${Math.round(r.left * dp) / dp - r.left}px ${Math.round(r.top * dp) / dp - r.top}px`; }
     sky.corners = [...document.querySelectorAll('.sh-corner > a'), $('#find button'), bed].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top, r.width / 2, r.height / 2]);
   }
