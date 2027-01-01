@@ -95,7 +95,7 @@ export class RoomLayout {
     return false;
   }
 
-  /** 在同一面上往 (tx, tv) 走, 一公分一公分走、不會穿過別的東西; 被擋住就沿著還能走的方向滑。tv 在牆上是 z, 其他是 y */
+  /** 在同一面上往 (tx, tv) 走, 一公分一公分走, 被擋住就沿著還能走的方向滑 (目的地放不下時用的)。tv 在牆上是 z, 其他是 y */
   slide(i: Item, tx: number, tv: number) {
     const v = i.on === 'wall' ? 'z' : 'y', x0 = i.x, v0 = i[v], n = Math.max(Math.abs(tx - x0), Math.abs(tv - v0));
     const go = (gx: number, gv: number) => {
@@ -107,6 +107,18 @@ export class RoomLayout {
       for (let g = 0; g < 3 && (i.x !== gx || i[v] !== gv) && go(gx, gv); g++);
     }
     for (let g = 0; g < 800 && (i.x !== tx || i[v] !== tv) && go(tx, tv); g++);
+  }
+
+  /** 在同一面上直接放到 (x, v) 旁邊三公分以內的空位 (中間隔著東西也過得去), 桌上的一起。放不下就不動, 回傳 false */
+  hop(i: Item, x: number, v: number) {
+    const kids = this.kids(i), was = [i, ...kids].map(o => ({ ...o }));
+    this.items = this.items.filter(o => !kids.includes(o));
+    const ok = this.put(i, i.on, x, v, 3);
+    this.items = [...this.items, ...kids];
+    for (const o of kids) { o.x += i.x - was[0].x; o.y += i.y - was[0].y; }
+    if (ok && kids.every(o => this.fits(o))) return true;
+    [i, ...kids].forEach((o, n) => Object.assign(o, was[n]));
+    return false;
   }
 
   /** 放到某一面上最靠近 (x, v) 的空位, 最多挪 reach 公分。放不下就不動, 回傳 false */

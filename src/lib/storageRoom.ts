@@ -33,8 +33,8 @@ interface Hooks {
   /** 手上的東西離開房間、還沒放下的時候跟著指標走的那張小圖; null = 收起來 */
   ghost(id: string | null, x: number, y: number): void;
   open(id: string): void;
-  /** 擺法變了 (要存檔、重畫收納箱) */
-  changed(): void;
+  /** 擺法變了 (要存檔、重畫收納箱)。it = 剛放手的那一件 */
+  changed(it?: Item): void;
 }
 interface Press {
   pid: number; type: string; it: Item | null; kids: Item[]; sx: number; sy: number; cx: number; cy: number;
@@ -50,7 +50,8 @@ const sized = (p: Pic) => { if (!p.g) { p.g = canvas(); p.g.canvas.width = p.w; 
 export class StorageRoom {
   readonly layout: RoomLayout;
   view: View = 'iso';
-  want: View = 'iso';   // 最後選的視角 (圖可能還在載)
+  want: View | null = null;   // 最後選的視角 (圖可能還在載); null = 沒載到
+  readonly taking = new Set<string>();   // 從收納箱拿出來了、圖還在載的
   readonly zoom = { s: 1, tx: 0, ty: 0, fit: true };
   private ctx: CanvasRenderingContext2D;
   private art = new Map<string, Promise<Art>>(); private ready = new Map<string, Art>();
@@ -59,6 +60,7 @@ export class StorageRoom {
   private press: Press | null = null;
   private lifted: Item | null = null;
   private frame = 0;
+  private auto = true;   // 沒按過放大縮小: 房間跟著視窗的大小
 
   constructor(private data: RoomData, private vp: HTMLElement, private cv: HTMLCanvasElement, private on: Hooks) {
     this.layout = new RoomLayout(data.things);
@@ -70,7 +72,8 @@ export class StorageRoom {
     const hold = (e: Event) => { if (this.press?.it && e.cancelable) e.preventDefault(); };   // 手上有東西時頁面不跟著捲
     addEventListener('wheel', hold, { passive: false }); addEventListener('touchmove', hold, { passive: false });
     vp.addEventListener('contextmenu', e => e.preventDefault());
-    new ResizeObserver(() => this.place()).observe(vp);
+    vp.addEventListener('pointermove', e => { if (!this.press && e.pointerType === 'mouse') vp.classList.toggle('over', !!this.topAt(...this.artXY(e.clientX, e.clientY).map(Math.floor) as [number, number])?.it); });
+    new ResizeObserver(() => this.auto ? this.start() : this.place()).observe(vp);
   }
 
   /* ---------- 圖 ---------- */
@@ -90,9 +93,11 @@ export class StorageRoom {
           sy += Math.max(0, ...row.map(c => c[1]));
           return out;
         });
-        const a = { body, shadow, extra }; this.ready.set(key, a); return a;
+        const a = { body, shadow, extra }; this.ready.set(key, a);
+        if (view === this.view && this.layout.items.some(i => i.id === id)) this.paint();   // 比擺出來晚載到的
+        return a;
       });
-      job.catch(() => this.art.delete(key));
+      job.catch(() => setTimeout(() => { this.art.delete(key); this.paint(); }, 3000));   // 載不到: 隔一下再試 (畫的時候發現還缺就會再抓)
       this.art.set(key, job);
     }
     return job;
@@ -100,13 +105,14 @@ export class StorageRoom {
   private artOf(id: string) { return this.ready.get(`${id}-${this.view}`); }
   private body(i: Item) { const a = this.artOf(i.id); return a && a.body[i.k % a.body.length]; }
 
-  /** 換視角。載圖的時候又選了另一個就不換, 回傳 false */
+  /** 換視角。載圖的時候又選了另一個就不換, 回傳 false。小物的圖少了幾張就先少畫那幾件, 房間自己的圖載不到才算失敗 */
   async show(view: View) {
     this.want = view;
     const d = this.data.views[view], [W, H] = d.size, url = (t: string, v: string) => load(`/gacha/room/room-${view}${t}.webp?v=${v}`);
     const plate = this.plate.get(view) ? null : Promise.all([url('', d.v), url('-dark', d.dark), url('-cells', d.cells)]);
-    await Promise.all([plate, ...[SHELF_ID, ...this.layout.items.map(i => i.id)].map(id => this.fetch(id, view))]);
-    const got = await plate;
+    const things = Promise.allSettled(this.layout.items.map(i => this.fetch(i.id, view)));
+    const [got] = await Promise.all([plate, this.fetch(SHELF_ID, view)]).catch(e => { if (this.want === view) this.want = this.plate.size ? this.view : null; throw e; });
+    await things;
     if (this.want !== view) return false;
     this.view = view;
     if (got) {
@@ -122,7 +128,7 @@ export class StorageRoom {
     }
     this.cv.width = Math.ceil(W / GRID) * GRID; this.cv.height = Math.ceil(H / GRID) * GRID;
     this.ctx.beginPath(); this.ctx.rect(0, 0, W, H); this.ctx.clip();
-    this.start(); this.paint();
+    this.start(); this.draw();   // 當場就畫: 沒畫之前點不到東西
     return true;
   }
 
@@ -201,6 +207,7 @@ export class StorageRoom {
     const P = this.plate.get(this.view); if (!P) return;
     const { ctx } = this, items = this.layout.items.filter(i => this.body(i)), free = items.filter(i => i.on !== 'wall' && typeof i.on !== 'number');
     const top = (i: Item) => i.z + this.layout.dims(i.id, i.k)[2];
+    for (const i of this.layout.items) if (!this.artOf(i.id)) this.fetch(i.id).catch(() => {});
     ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height); ctx.drawImage(P.lit, 0, 0);
     this.cast(P.floor, g => { for (const i of [SHELF_ITEM, ...items.filter(i => typeof i.on !== 'number')]) this.shade(g, i, 0); });
     // 影子往後牆退的距離不到高度的六成: 離牆遠的不用算
@@ -264,7 +271,7 @@ export class StorageRoom {
   private fitScale() { const [W, H] = this.data.views[this.view].size; return Math.min(this.vp.clientWidth / W, this.vp.clientHeight / H); }
   private levels() { const d = devicePixelRatio || 1; return Array.from({ length: 12 }, (_, n) => (n + 1) / d).filter(s => s >= .2 && s <= 4); }
   private place() {
-    if (!this.cv.width || !this.plate.size) return;
+    if (!this.plate.size) return;
     const [W, H] = this.data.views[this.view].size, z = this.zoom, d = devicePixelRatio || 1, vw = this.vp.clientWidth, vh = this.vp.clientHeight;
     if (z.fit) z.s = this.fitScale();
     const fix = (t: number, room: number, size: number) => Math.round((size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, t))) * d) / d;
@@ -282,12 +289,20 @@ export class StorageRoom {
   /** 一開始整間放進畫面; 有差不多大的整數倍就用它 */
   private start() {
     this.zoom.fit = true; this.place();
+    if (!this.plate.size) return;
+    this.auto = true;
     const f = this.fitScale(), s = this.levels().filter(s => s <= f && s >= f * .8).pop(); if (s) this.scale(s);
   }
   get next() { return this.levels().find(s => s > this.zoom.s + 1e-6); }
   get prev() { const f = this.fitScale(); return this.zoom.fit || this.zoom.s <= f * 1.02 ? undefined : this.levels().filter(s => s < this.zoom.s - 1e-6 && s > f).pop() ?? 0; }
-  zoomIn() { if (this.next) this.scale(this.next); }
-  zoomOut() { if (this.prev !== undefined) this.scale(this.prev, !this.prev); }
+  zoomIn() { const s = this.next; if (s) { this.auto = false; this.scale(s); } }
+  zoomOut() { const s = this.prev; if (s) this.scale(s); else if (s === 0) this.start(); }
+  /** 放大之後, 把房間移到看得到這一件的地方 (鍵盤) */
+  reveal(it: Item) {
+    const r = this.rect(it), z = this.zoom; if (!r) return;
+    const near = (t: number, a: number, n: number, room: number) => a < 8 ? t + 8 - a : a + n > room - 8 ? t + room - 8 - a - n : t;
+    z.tx = near(z.tx, r.x, r.w, this.vp.clientWidth); z.ty = near(z.ty, r.y, r.h, this.vp.clientHeight); this.place();
+  }
 
   /* ---------- 指標: 按著拖 = 移動; 按住不動 = 拿起來, 再橫拖 = 一格一格轉; 點一下 = 看它的出處 ---------- */
   private artXY(x: number, y: number): [number, number] { const r = this.cv.getBoundingClientRect(); return [(x - r.left) / this.zoom.s, (y - r.top) / this.zoom.s]; }
@@ -307,19 +322,25 @@ export class StorageRoom {
   }
   /** 從收納箱拖出來: 圖的中心跟著指標, 進了房間就是平常的移動 */
   async takeOut(id: string, e: PointerEvent) {
+    if (this.taking.has(id) || this.layout.items.some(i => i.id === id)) return;
     const it: Item = { id, on: 'floor', x: 0, y: 0, z: 0, k: 0 }, p = this.grab(e, it);
     p.mode = 'move'; this.on.ghost(id, e.clientX, e.clientY);
-    await this.fetch(id);
+    this.taking.add(id);
+    try { do await this.fetch(id); while (!this.artOf(id)); }   // 載的時候換了視角: 再載那一張
+    catch { this.taking.delete(id); if (this.press === p) this.press = null; this.vp.classList.remove('holding'); this.on.ghost(null, 0, 0); this.on.changed(); return; }
+    this.taking.delete(id);
     const b = this.body(it)!; p.dx = b.ax - b.w / 2; p.dy = b.ay - b.h / 2;
     if (this.press === p || p.late) this.drag(p);
-    if (p.late) { this.on.ghost(null, 0, 0); this.on.changed(); }
+    if (p.late) { this.on.ghost(null, 0, 0); this.on.changed(it); }
   }
   /** 不用拖的拿法 (點一下、鍵盤): 放在找得到的空位 */
   async putOut(id: string) {
-    await this.fetch(id);
+    if (this.taking.has(id) || this.layout.items.some(i => i.id === id)) return null;
+    this.taking.add(id);
+    try { await this.fetch(id); } catch { return null; } finally { this.taking.delete(id); }
     const it: Item = { id, on: 'floor', x: 0, y: 0, z: 0, k: 0 };
     if (!this.layout.spot(it)) return null;
-    this.layout.add(it); this.paint(); this.on.changed(); return it;
+    this.layout.add(it); this.paint(); this.on.changed(it); return it;
   }
   /** 換到另一面上的空位 (鍵盤) */
   toFace(it: Item, on: Where) {
@@ -340,8 +361,7 @@ export class StorageRoom {
       if (!L.put(it, on, tx, tv, Math.max(w, d) / 2)) { this.on.ghost(it.id, p.cx, p.cy); return; }
       L.add(it); for (const o of p.kids) { o.x += it.x; o.y += it.y; if (L.put(o, 'table', o.x, o.y, 6)) L.add(o); }
       p.kids = []; this.on.ghost(null, 0, 0);
-    } else if (on === 'wall') L.put(it, on, tx, tv, 3) || L.slide(it, Math.round(tx), Math.round(tv));
-    else if (on === it.on) L.slide(it, Math.round(tx), Math.round(tv));
+    } else if (on === it.on) L.hop(it, tx, tv) || L.slide(it, Math.round(tx), Math.round(tv));
     else L.put(it, on, tx, tv, 8);
     this.paint();
   }
@@ -369,7 +389,7 @@ export class StorageRoom {
     if (!p.it) return;
     p.late = !this.artOf(p.it.id);
     if (p.mode === 'pending') { if (e.type === 'pointerup') this.on.open(p.it.id); return; }
-    this.paint(); this.on.changed();
+    this.paint(); this.on.changed(p.it);
   }
   get holding() { return !!this.press?.it; }
   /** 這一件畫在螢幕的哪裡 (鍵盤的框、測試用) */
