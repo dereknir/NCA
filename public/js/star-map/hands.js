@@ -1,23 +1,20 @@
-/* hands.js — 滑鼠、手指、滾輪。推著天走、點星、點小物、兩指或滾輪拉近退遠。點一下是選, 再點一下才湊近。 */
-/** 滾輪退到底再往後這麼多就退一層: 滑鼠滾一格剛好一層, 觸控板一次滑動也只退一層 */
-const PUSH = .12;
+/* hands.js — 滑鼠、手指、滾輪。推著天走、點星、點小物; 滾輪、兩指換層。點一下是選, 再點一下才湊近。 */
+/** 滾輪滾了這麼多才算一次 (滑鼠一格是 100 上下); 兩指張開、收攏到這個比例才算 */
+const ROLL = 40, SPREAD = 1.25;
 /** 從這些東西上面按下去不算在碰天空。歌詞和小物的名字不在裡面: 從字上面也拖得動天空 */
 const SOLID = 'button:not(#cap-line), a:not(.st-name), input, ul';
 
-/** @param {HTMLElement} stage @param {any} sky @param {{ touch(): void, rise(): void, pick(i: number): void, open(i: number): void, gather(k: number, i?: number): void, back(): void, point(i: number): void }} on */
+/** @param {HTMLElement} stage @param {any} sky @param {{ touch(): void, rise(): void, step(way: number): void, pick(i: number): void, open(i: number): void, gather(k: number, i?: number): void, back(): void, point(i: number): void }} on */
 export function makeHands(stage, sky, on) {
   const { cam } = sky, fingers = new Map();
-  let grip = null, picked = 0, moved = 0, dragged = false, spread = 0, push = 0, lastWheel = 0, locked = false;
+  let grip = null, picked = 0, moved = 0, dragged = false, spread = 0, parted = false, way = 0, rolled = 0, spent = false, last = 0, ctrl = false;
   const place = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const point = i => { if (i !== sky.hover) { sky.hover = i; on.point(i); } };
 
-  function zoom(k, touch) {
-    if (sky.inScope) { push = Math.max(0, push + 1 - k); if (push > PUSH) step(); return; }
-    const want = cam.zoomTo * k;
-    sky.zoomTo(Math.min(Math.max(want, 1), sky.gathered ? 1.7 : 2.6), touch ? .03 : .12);
-    if (want < 1) { push += 1 - want; if (push > PUSH) step(); } else push = 0;
-  }
-  function step() { push = 0; if (!locked) { locked = true; on.back(); } }
+  /** 畫面正在往哪邊走: 1 往裡 (躺下、聚、湊近), -1 往外, 0 是停著 */
+  const moving = () => sky.lying > 0 && sky.lying < 1 ? (sky.down() ? 1 : -1) : sky.lens > 0 && sky.lens < 1 ? (sky.inScope ? 1 : -1) : sky.busy() ? (sky.gathered ? 1 : -1) : 0;
+  /** 進一層或退一層。還在往那邊走就等走完, 才不會一口氣過兩層; 反方向的隨時可以回頭 */
+  function step(way) { if (moving() !== way) on.step(way); }
 
   /** 手指著哪一顆。選到的那顆畫得比較大, 差不多近的時候算它, 第二下才不會點到隔壁 */
   function aimed(x, y, mouse) {
@@ -47,16 +44,19 @@ export function makeHands(stage, sky, on) {
     else on.pick(i);
   }
 
+  const between = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  function part(e) { fingers.set(e.pointerId, place(e)); if (fingers.size === 2) { spread = between(); parted = false; } }
   stage.addEventListener('pointerdown', e => {
-    locked = dragged = false; push = 0;
-    if (e.button || !sky.down() || e.target.closest(SOLID)) return;
+    dragged = false;
+    if (e.button || e.target.closest(SOLID)) return;
+    if (!sky.down()) { if (e.pointerType === 'touch') part(e); return; }
     on.touch();
     if (sky.lying < 1) { sky.hurry(); return; }
     const [x, y] = place(e), word = e.target.closest('button, a');
-    fingers.set(e.pointerId, [x, y]); moved = 0;
+    part(e); moved = 0;
     if (!word) stage.setPointerCapture(e.pointerId);   // 按在字上的, 真的拖了才接手, 不然連結自己的點擊會不見
     if (fingers.size === 1) { grip = { x, y, word }; sky.hold(x, y); if (!word && !stage.classList.contains('hot')) stage.classList.add('held'); }
-    else { grip = null; sky.release(-1e9); const [a, b] = [...fingers.values()]; spread = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    else { grip = null; sky.release(-1e9); }
   });
   // 站著的時候點一下天空就躺下。從字上面拖完放手, 不算點了那個字
   stage.addEventListener('click', e => { if (!sky.down() && !e.target.closest('button, a, input, ul')) { on.rise(); return; } if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
@@ -73,15 +73,19 @@ export function makeHands(stage, sky, on) {
     if (e.pointerType === 'mouse' && !e.buttons) return up(e);   // 在畫面外面放開的
     fingers.set(e.pointerId, [x, y]);
     if (fingers.size === 2) {
-      const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      zoom(d / spread, true); spread = d; moved = 99;
+      const k = between() / spread; moved = 99;
+      if (parted) return;
+      if (k > SPREAD || k < 1 / SPREAD) { parted = true; sky.zoomTo(1, .3); step(k > 1 ? 1 : -1); }
+      else if (sky.lying === 1) sky.zoomTo(Math.max(Math.sqrt(k), 1), .03);   // 還沒到的時候跟著手指大一點
     } else if (grip) {
       moved = Math.max(moved, Math.hypot(x - grip.x, y - grip.y));
       if (moved >= 5 && sky.pull(x, y, performance.now())) { point(-1); stage.classList.add('held'); if (!dragged) { dragged = true; stage.setPointerCapture(e.pointerId); } }
     }
   });
   const up = e => {
-    if (!fingers.delete(e.pointerId) || !grip) return;
+    if (!fingers.delete(e.pointerId)) return;
+    if (spread && !parted) sky.zoomTo(1, .3);
+    spread = 0; if (!grip) return;
     const { x, y, word } = grip;
     stage.classList.remove('held'); grip = null; sky.release(performance.now()); setTimeout(() => { dragged = false; });
     if (moved < 5 && !word && e.type === 'pointerup') tap(x, y, e.pointerType === 'mouse');
@@ -89,22 +93,18 @@ export function makeHands(stage, sky, on) {
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
   stage.addEventListener('pointerleave', () => { point(-1); sky.litSong = -1; });
 
-  // 躺著的時候滾輪是拉近、退遠, 退到底就退一層; 站起來以後滾輪又是捲頁面
+  // 滾輪: 往上進一層, 往下退一層; 站著往下是捲頁面。一次手勢只走一層, 後面帶出來的慣性不算
+  for (const t of ['keydown', 'keyup']) addEventListener(t, e => { ctrl = e.ctrlKey; });
   addEventListener('wheel', e => {
-    if (e.ctrlKey || e.target.closest?.('ul')) return;
-    const t = performance.now(), going = t - lastWheel < 260;
-    if (locked && going) { lastWheel = t; e.preventDefault(); return; }
-    if (!sky.down() && e.deltaY < 0 && !scrollY && stage.contains(e.target)) {   // 站著、頁面已經在最上面還往上滾: 躺下。捲回最上面的那一下不算
-      e.preventDefault(); lastWheel = t; if (!going) { locked = true; on.rise(); } return;
-    }
-    if (!sky.down()) lastWheel = t;
-    if (!sky.down() || scrollY > 4 || !stage.contains(e.target)) return;
+    if (e.ctrlKey && ctrl || e.target.closest?.('ul') || !e.deltaY) return;   // 按著 Ctrl 滾是瀏覽器的縮放。沒按卻有 ctrlKey 的是觸控板的兩指
+    const t = performance.now(), d = -e.deltaY * (e.deltaMode === 1 ? 30 : 1) * (e.ctrlKey ? 8 : 1);
+    if (t - last > 260 || Math.sign(d) !== way) { way = Math.sign(d); rolled = 0; spent = false; }
+    last = t;
+    if (!stage.contains(e.target)) return;
+    if (!sky.down() && (way < 0 ? !spent && !sky.lying : scrollY > 0)) { if (way > 0) spent = true; return; }   // 捲回最上面的那一下不算
+    if (sky.down() && scrollY > 4) return;
     e.preventDefault();
-    if (!going) { locked = false; push = 0; }
-    lastWheel = t;
-    if (locked) return;
-    on.touch();
-    if (sky.lying < 1) { if (e.deltaY > 0) step(); else sky.hurry(); return; }
-    zoom(Math.exp(-Math.min(Math.max(e.deltaY * (e.deltaMode === 1 ? 30 : 1), -120), 120) * .0016));
+    rolled += Math.abs(d); if (spent || rolled < ROLL) return;
+    spent = true; if (sky.down() || way > 0) step(way);
   }, { passive: false });
 }

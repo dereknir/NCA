@@ -334,11 +334,12 @@ async function push(page: Page, [x0, y0]: number[], [x1, y1]: number[]) {
   for (let i = 1; i <= 5; i++) await page.mouse.move(x0 + (x1 - x0) * i / 5, y0 + (y1 - y0) * i / 5);
   await frames(page); await page.mouse.up(); await frames(page, 3);
 }
-for (const [way, dx, dy, all] of [['左', -1, 0, true], ['上', 0, -1, false], ['斜的', .8, .6, true]] as const) test(`星座: 往${way}一直推都推得動${all ? ', 每一首都看得到' : ''}; 放手以後有一首剛好在正中間, 底下是它的歌詞`, async ({ page }) => {
-  if (all) test.setTimeout(100_000);   // 43 首要推很多次
+for (const [way, dx, dy, all] of [['左', -1, 0, true], ['上', 0, -1, false], ['斜的', .8, .6, true]] as const) test(`星座: 往${way}一直推都推得動${all ? ', 每一首都看得到' : ''}; 放手以後有一首剛好在正中間, 底下是它的歌詞`, async ({ page, isMobile }) => {
+  const every = all && !(isMobile && way === '斜的');   // 手機一次只推得到一首, 看完 43 首要推四十次: 往左那條推完就好
+  if (every) test.setTimeout(120_000);
   const errors = await open(page), { width, height } = page.viewportSize()!, r = Math.min(width, height) * .36, seen = new Set<string>(), heroes = new Set<string>();
   await at(page, '星座');
-  for (let n = 0; n < (all ? 60 : 12) && seen.size < 43; n++) {
+  for (let n = 0; n < (every ? 60 : 12) && seen.size < 43; n++) {
     const before = await page.locator('#cap-ja').textContent();
     await push(page, [width / 2 - dx * r, height * .45 - dy * r], [width / 2 + dx * r, height * .45 + dy * r]);
     for (const t of await page.locator('.st-name:visible').allTextContents()) seen.add(t);
@@ -348,7 +349,7 @@ for (const [way, dx, dy, all] of [['左', -1, 0, true], ['上', 0, -1, false], [
     expect(heroes.has(name) || await page.locator('#cap-ja').textContent() !== before, name).toBe(true);
     heroes.add(name);
   }
-  if (all) expect(seen.size).toBe(43);
+  if (every) expect(seen.size).toBe(43);
   expect(heroes.size).toBeGreaterThan(5);
   await expect(page.locator('.gd-land')).toBeHidden();
   expect(errors).toEqual([]);
@@ -401,21 +402,66 @@ test('滑鼠碰到星: 那一句出現在旁邊, 整個在畫面裡', async ({ p
   const b = (await page.locator('#tip').boundingBox())!;
   expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(1440);
 });
-test('滾輪: 站著是捲頁面, 躺著往後滾一層一層退, 站起來以後又是捲頁面', async ({ page, isMobile }) => {
+test('滾輪: 往上一層一層進去, 往下一層一層退; 站起來以後又是捲頁面', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機沒有滾輪');
-  await open(page, '#1999.12');
-  await looking(page);
-  await page.mouse.move(700, 450);
-  await page.mouse.wheel(0, 120);
-  await sky(page);
-  await expect(page.locator('html')).toHaveClass(/lying/);
-  await page.waitForTimeout(400);
-  await page.mouse.wheel(0, 120);
-  await expect(page.locator('html')).not.toHaveClass(/lying/);
+  await open(page);
+  const roll = async (d: number) => { await page.waitForTimeout(400); await page.mouse.wheel(0, d); };
+  await cell(page, '地面').click(); await at(page, '地面');
+  await page.mouse.move(700, 300);
+  await roll(-120); await at(page, '星空');
+  await roll(-120); await at(page, '星座'); await sky(page);
+  await roll(-120); await looking(page);
+  await roll(120); await sky(page); await at(page, '星座');
+  await roll(120); await at(page, '星空');
+  await roll(120); await at(page, '地面');
   expect(await page.evaluate(() => scrollY)).toBe(0);
-  await page.waitForTimeout(400);
-  await page.mouse.wheel(0, 300);
+  await roll(300);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(30);
+});
+test('滾輪: 觸控板一滑帶出來的一長串只走一層; 還在躺下的時候再滾, 不會跳過星空', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機沒有滾輪');
+  await open(page);
+  await cell(page, '地面').click(); await at(page, '地面');
+  await page.mouse.move(700, 300); await page.waitForTimeout(400);
+  for (let i = 0; i < 25; i++) await page.mouse.wheel(0, -14);
+  await frames(page); await at(page, '星空');
+  await cell(page, '地面').click(); await at(page, '地面');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.mouse.move(700, 300); await page.waitForTimeout(400);
+  for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(400); }
+  await at(page, '星空');
+  await page.mouse.wheel(0, 120);   // 反方向的隨時可以回頭
+  await at(page, '地面');
+});
+test('手機: 兩指張開進一層, 收攏退一層; 一次只走一層', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '手指才有');
+  await open(page); await up(page);
+  const cdp = await page.context().newCDPSession(page);
+  const fingers = async (from: number, to: number) => {
+    const two = (d: number) => [{ x: 190 - d, y: 300, id: 0 }, { x: 190 + d, y: 300, id: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: two(from) });
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: two(from + (to - from) * i / 8) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await frames(page);
+  };
+  await fingers(30, 150); await at(page, '星座'); await sky(page);
+  await fingers(30, 150); await looking(page);
+  await fingers(150, 30); await sky(page); await at(page, '星座');
+  await fingers(150, 30); await at(page, '星空');
+});
+
+/* ---------- 右下角的小塔 ---------- */
+test('小塔: 每一層畫出來不一樣; 換首歌, 罩子裡的小物跟著換; 停著就不再畫', async ({ page }) => {
+  await open(page);
+  const tower = page.locator('#bed canvas'), look = () => tower.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await expect(tower).toBeVisible();
+  const seen = new Set<string>();
+  for (const name of ['星座', '星空', '地面']) { await cell(page, name).click(); await at(page, name); await page.mouse.move(300, 300); await page.evaluate(() => (document.activeElement as HTMLElement).blur()); await frames(page, 4); seen.add(await look()); }
+  expect(seen.size).toBe(3);
+  const before = await look(); await page.waitForTimeout(1200); expect(await look()).toBe(before);
+  await cell(page, '星座').click(); await at(page, '星座'); await frames(page, 4);
+  const melon = await look();
+  await page.locator('.st-name:not(.on):visible').first().click(); await frames(page, 30);
+  expect(await look()).not.toBe(melon);
 });
 
 /* ---------- 鍵盤、報讀 ---------- */

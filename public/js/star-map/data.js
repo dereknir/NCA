@@ -45,7 +45,7 @@ export function readData(data) {
         faint: [9, 3.3 + r * 1.1, 2.5, 1.7, 1, .3][mag], light: mag > 1 ? 1 : .74 + .26 * hash(i + 5) });
     }
     const ids = lines.map((_, i) => i).slice(first), words = ids.filter(i => !isCry(lines[i].ja)), home = place(...s.at);
-    return { k, id: s.id, title: s.title, tint: Math.min(albums.indexOf(s.album), 2), w: w / DETAIL, h: h / DETAIL, art: { from: [x, y], wh: [w, h] }, ids, home, slot: home,
+    return { k, id: s.id, title: s.title, tint: Math.min(albums.indexOf(s.album), 2), w: w / DETAIL, h: h / DETAIL, art: { from: [x, y], wh: [w, h] }, small: { box: s.small, stars: s.lines.map(l => [l[7], l[8]]) }, ids, home, slot: home,
       brightest: (words.length ? words : ids).reduce((a, b) => lines[b].mag > lines[a].mag ? b : a) };
   });
   const echo = lines.map(() => []);

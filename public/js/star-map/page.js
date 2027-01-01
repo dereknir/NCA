@@ -3,9 +3,9 @@ import { readData } from './data.js';
 import { makeGL } from './gl.js';
 import { makeSky } from './sky.js';
 import { makeGround } from './earth.js';
-import { makeScope } from './scope.js';
 import { makeHands } from './hands.js';
-import { makeFind } from './find.js';
+import { makeFind, makeIndex } from './find.js';
+import { makeTower } from './tower.js';
 import { clamp, smooth } from './math.js';
 
 const root = document.documentElement, $ = (/** @type {string} */ q) => /** @type {any} */ (document.querySelector(q)), main = $('#star-main');
@@ -16,18 +16,18 @@ const songUrl = s => `/translations/${s.id}`;
 const canvas = $('#sky');
 let gl = null;
 try { gl = await makeGL(canvas, lines.length, PICTURES); } catch (e) { console.warn(e); }
-if (gl) run(gl); else { root.classList.add('no-gl'); (await import('./plain.js')).makePlain(main, data, songUrl); }
+if (gl) run(gl); else { root.classList.add('no-gl'); (await import('./plain.js')).makePlain(main, data, songUrl, makeIndex); }
 
 function run(gl) {
   const stage = $('#stage'), names = $('#names'), tip = $('#tip'), cap = $('#cap'), capLine = $('#cap-line'), capJa = $('#cap-ja'), capZh = $('#cap-zh'), capSong = $('#cap-song'), bed = $('#bed'), cursor = $('#cursor'), live = $('#sky-live');
   const NOTE = -2, note = capJa.textContent;   // 開場先說一次這是什麼
   const memory = { has: k => { try { return sessionStorage.getItem(k); } catch { return '1'; } }, set: k => { try { sessionStorage.setItem(k, '1'); } catch {} } };
-  const quiet = matchMedia('(prefers-reduced-motion: reduce)'), asked = new URLSearchParams(location.search).get('t');
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)');
   const byKey = new Map(lines.map((l, i) => [l.key, i])), pinned = () => byKey.get(location.hash.slice(1)) ?? -1;
   // 開場停在這一句, 聚成它的歌
   const START = Math.max(0, lines.findIndex(l => l.ja === '光って飛び散って壊れていく')), first = pinned();
   const ground = makeGround(main);
-  const sky = makeSky({ gl, data, start: START, still: quiet.matches, style: asked === '1' || asked === '2' ? +asked : 3, first: !memory.has('sky-turned'), ground });
+  const sky = makeSky({ gl, data, start: START, still: quiet.matches, first: !memory.has('sky-turned'), ground });
   quiet.addEventListener('change', () => { sky.still = quiet.matches; });
   const say = text => { live.textContent = text; }, told = i => [lines[i].ja, lines[i].zh, songs[lines[i].song].title].filter(Boolean).join('。');
 
@@ -54,6 +54,15 @@ function run(gl) {
     /** 選一句: 金色換過去, 底下換成它 */
     pick(i) { script = null; sky.focus = i; hint(-1); say(told(i)); },
     scope(i) { script = null; hint(-1); if (!sky.down()) act.lie(true); if (!sky.scope(i)) return; if (!sky.gathered && !sky.still) light(SKY); say(told(i)); },   // 還沒聚起來就湊近看: 不聚了
+    /** 滾輪、兩指: 進一層 (1) 或退一層 (-1)。滑鼠指著哪一句, 就往那一句去 */
+    step(way) {
+      if (way < 0) return act.back();
+      if (sky.inScope) return;
+      const i = sky.hover;
+      if (level === GROUND) act.lie();
+      else if (level === SKY) { const at = i >= 0 ? i : sky.focus; act.gather(lines[at].song, i); }
+      else act.scope(i >= 0 && lines[i].song === sky.song ? i : sky.focus);
+    },
     /** 按了開關的那一格 */
     go(n) {
       script = null;
@@ -124,7 +133,7 @@ function run(gl) {
     sky.quiet = on ? box : null;
   }
   function text() {
-    nameTags(); caption(); scope.follow();
+    nameTags(); caption(); scope?.follow();
     const { cam } = sky, i = sky.hover;
     if (i >= 0 && !tip.hidden) { const w = tip.offsetWidth, x = sky.X[i] + 16; put(tip, x + w > cam.W - 8 ? x - 32 - w : x, clamp(sky.Y[i] - 14, 8, cam.H - 60)); }
     if (document.activeElement === cursor && spot >= 0) put(cursor, sky.X[spot] - 12, sky.Y[spot] - 12);
@@ -132,9 +141,11 @@ function run(gl) {
   }
 
   // ---------- 望遠鏡 ----------
-  const scope = makeScope($('#scope'), sky, i => act.scope(i), k => act.gather(k));
+  let scope = null, sent = false;   // 望遠鏡裡的字: 湊近的路上才載, 到的時候已經在了
+  function fetchScope() { sent = true; import('./scope.js').then(m => { scope = m.makeScope($('#scope'), sky, i => act.scope(i), k => act.gather(k)); }, () => { sent = false; }); }
   function reading() {
     const ready = lettered && sky.inScope && sky.lens === 1 && !sky.hopping(), i = sky.scoped;
+    if (!scope) { if (sky.inScope && !sent) fetchScope(); return; }
     if (!ready || sky.roam && sky.middle !== i) { if (scope.laid >= 0) scope.hide(); return; }
     if (scope.laid !== i) { scope.lay(i); if (sky.roam) say(told(i)); }
   }
@@ -165,7 +176,7 @@ function run(gl) {
   });
 
   // ---------- 滑鼠、鍵盤 ----------
-  makeHands(stage, sky, { touch() { touched(); find.close(); }, rise: () => act.lie(), pick: i => act.pick(i), open: i => act.scope(i), gather: (k, i) => act.gather(k, i), back: () => act.back(), point: i => { hint(i === sky.focus ? -1 : i); } });   // 選到的那一句已經寫在底下, 旁邊不用再寫一次
+  makeHands(stage, sky, { touch() { touched(); find.close(); }, rise: () => act.lie(), step: way => { find.close(); act.step(way); }, pick: i => act.pick(i), open: i => act.scope(i), gather: (k, i) => act.gather(k, i), back: () => act.back(), point: i => { hint(i === sky.focus ? -1 : i); } });   // 選到的那一句已經寫在底下, 旁邊不用再寫一次
   cells.forEach((e, n) => e.addEventListener('click', () => act.go(n)));
   capLine.addEventListener('click', () => { if (sky.inScope || sky.focus < 0) return; const keyed = document.activeElement === capLine && capLine.matches(':focus-visible'); act.scope(sky.focus); if (keyed) cursor.focus({ preventScroll: true }); });
   capSong.addEventListener('click', () => { if (sky.focus >= 0) act.gather(lines[sky.focus].song); });
@@ -200,15 +211,14 @@ function run(gl) {
   // ---------- 視窗 ----------
   const size = () => {
     if (stage.clientWidth === sky.cam.W && stage.clientHeight === sky.cam.H && ratio === devicePixelRatio) return;
-    ratio = devicePixelRatio; sky.resize(stage.clientWidth, stage.clientHeight); ground.remeasure(); box = null; tags.forEach(t => { t.half = 0; }); scope.hide(); corners();
+    ratio = devicePixelRatio; sky.resize(stage.clientWidth, stage.clientHeight); ground.remeasure(); box = null; tags.forEach(t => { t.half = 0; }); scope?.hide(); corners();
   };
   let ratio = 0;
   /** 標題和四個角的按鈕在哪裡: 後面的星星、銀河和小物要退開 */
   function corners() {
     const o = stage.getBoundingClientRect(), dp = devicePixelRatio || 1, boxOf = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top, r.width / 2, r.height / 2]; };
-    // 開關上的小圖: 一格是整數個螢幕的點, 也從整數的點開始畫
-    bed.style.setProperty('--lv', `${Math.max(1, Math.round((innerWidth > 860 && innerHeight > 500 ? 3 : 2) * dp)) / dp}px`);
-    for (const e of bed.querySelectorAll('svg')) { e.style.translate = ''; const r = e.getBoundingClientRect(); e.style.translate = `${Math.round(r.left * dp) / dp - r.left}px ${Math.round(r.top * dp) / dp - r.top}px`; }
+    // 小塔: 一格跟天上一樣大, 從整數的點開始畫
+    bed.style.setProperty('--u', `${sky.cam.cell}px`); bed.style.translate = ''; const r = bed.getBoundingClientRect(); bed.style.translate = `${Math.round(r.left * dp) / dp - r.left}px ${Math.round(r.top * dp) / dp - r.top}px`;
     sky.corners = [...document.querySelectorAll('.sh-corner > a'), $('#find button'), bed].map(boxOf).filter(r => r[2]);
     sky.title = [...document.querySelectorAll('.sh-prompt, .sh-title')].map(e => { const words = document.createRange(); words.selectNodeContents(e); return boxOf(words); });
   }
@@ -241,12 +251,15 @@ function run(gl) {
   let fixed = false, last = 0, raf = 0, visible = true, lost = false, frames = 0, spent = 0, slow = 0;
   const awake = () => visible && !lost && !document.hidden && !root.matches('.universe-on, .gd-leave');
   const wake = () => { if (awake()) { if (!raf) { last = 0; frames = spent = 0; raf = requestAnimationFrame(tick); } } else { cancelAnimationFrame(raf); raf = 0; } };
+  let tower = null; makeTower(bed, songs).then(t => { tower = t; }, e => console.warn(e));
   function frame(dt) {
     if (script?.run.next(dt).done) script = null;
     const pin = sky.lying > 0 && !scrollY; if (pin !== fixed) root.classList.toggle('sky-pin', fixed = pin);
-    sky.step(dt * (script?.pace ?? 1)); sky.paint(dt); reading(); text(); address();
+    sky.step(dt * (script?.pace ?? 1)); sky.paint(dt); climb(dt); reading(); text(); address();
     if (sky.formed === 1 && sky.song !== heard) { if (heard >= 0) say(songs[sky.song].title); heard = sky.song; }   // 推到別首面前, 或從望遠鏡出來停在別首
   }
+  /** 小塔跟著走: 人在哪一層, 罩子裡是哪一首, 金色的是哪一句 */
+  function climb(dt) { const i = sky.inScope ? sky.scoped : sky.focus; tower?.step(dt, { level, song: lines[i].song, line: i - songs[lines[i].song].ids[0], phone: sky.cam.phone, still: sky.still }); }
   function tick(t) {
     const real = last ? (t - last) / 1000 : 0, dt = clamp(real, 0, .05);
     last = t; raf = requestAnimationFrame(tick); frame(dt);

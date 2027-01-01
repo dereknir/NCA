@@ -1,8 +1,7 @@
 /* plain.js — 畫不出星空的電腦 (沒有 WebGL2): 改成一份依歌排的歌詞, 能搜尋、能點到歌詞頁。 */
-import { makeIndex } from './find.js';
 
-/** @param {HTMLElement} main @param {{ songs: any[], lines: any[] }} data @param {(song: any) => string} href */
-export function makePlain(main, data, href) {
+/** @param {HTMLElement} main @param {{ songs: any[], lines: any[] }} data @param {(song: any) => string} href @param {typeof import('./find.js').makeIndex} makeIndex */
+export function makePlain(main, data, href, makeIndex) {
   const box = document.createElement('div'), input = document.createElement('input'), none = document.createElement('p'), search = makeIndex(data), rows = [];
   box.className = 'st-plain';
   Object.assign(input, { type: 'search', placeholder: '搜尋歌詞' }); input.setAttribute('aria-label', '搜尋歌詞，日文或中文');

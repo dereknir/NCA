@@ -7,9 +7,10 @@ build_star_map.py — 歌詞星圖的資料、圖、頁面 (不用模型)
   data/lyrics.json         歌詞和翻譯
   data/vectors_q8.json     句向量 (embed_star_map.py 產生, 日文改了才要重跑)
   data/star_figures/       每首歌的小物, 一首一張索引色的圖: 0 是沒有, 1 到 8 由暗到亮
-  data/star_figures.json   每一句的星放在圖上的哪一點, 照唱的順序
+  data/star_figures/small/ 同一個小物縮到右下角的玻璃罩裡: 1 到 5 由暗到亮, 6 暗邊, 7 亮邊, 8 星的連線
+  data/star_figures.json   每一句的星放在圖上的哪一點, 照唱的順序; dome 是縮小的那張放在罩子裡的哪裡 (x、y)、縮成幾分之一、從哪裡切起 (x、y)
   data/star_echo.json      兩首歌之間互相呼應的句子, 和句子裡呼應的字, 最像的在前面
-    → src/data/star_map.json、public/img/star-map/{figures,milky-way}.webp、public/star-map/index.html
+    → src/data/star_map.json、public/img/star-map/{figures,small,milky-way}.webp、public/star-map/index.html
 
 用法: python scripts/build_star_map.py          全部重排 (套件見 requirements-ml.txt)
       python scripts/build_star_map.py --figures   只換小物的圖和星在小物上的位置, 天上的排列不動 (要 numpy、pillow)
@@ -292,6 +293,7 @@ def scatter(V, gathered, count, opening):
 CELL, PER_ROW = 192, 8         # 小物的圖一格 192×192, 一排八個
 DETAIL = 3                     # 圖上三點是鏡頭的一格
 STEP = 28                      # 圖上差一階, 灰差多少
+SMALL, SMALL_ROW = 36, 11      # 縮小的一格 36×36, 一排十一個
 
 
 def draw_figures(songs):
@@ -303,6 +305,22 @@ def draw_figures(songs):
         x, y, w, h = s['fig']
         sheet[y:y + h, x:x + w] = np.array(Image.open(PICTURES / f"{s['id']}.png")) * STEP
     Image.fromarray(sheet).save(OUT_IMG / 'figures.webp', lossless=True, quality=100, method=6)
+    sheet = np.zeros((-(-len(songs) // SMALL_ROW) * SMALL, SMALL_ROW * SMALL), np.uint8)
+    for i, s in enumerate(songs):
+        x, y, (w, h) = i % SMALL_ROW * SMALL, i // SMALL_ROW * SMALL, s['small'][2:4]
+        sheet[y:y + h, x:x + w] = np.array(Image.open(PICTURES / 'small' / f"{s['id']}.png")) * STEP
+    Image.fromarray(sheet).save(OUT_IMG / 'small.webp', lossless=True, quality=100, method=6)
+
+
+def read_small(f):
+    """罩子裡的那一張: 放在哪 (x、y)、多大、縮成幾分之一、從哪裡切起 (x、y)"""
+    from PIL import Image
+    with Image.open(PICTURES / 'small' / f"{f['id']}.png") as im:
+        w, h = im.size
+    if max(w, h) > SMALL:
+        sys.exit(f"{f['object']}: 縮小的圖 {w}×{h} 放不進 {SMALL} 的格子")
+    x, y, *cut = f['dome']
+    return [x, y, w, h, *cut]
 
 
 def read_figures():
@@ -314,6 +332,7 @@ def read_figures():
             f['w'], f['h'] = im.size
         if max(f['w'], f['h']) > CELL:
             sys.exit(f"{f['object']}: 圖 {f['w']}×{f['h']} 放不進 {CELL} 的格子")
+        f['small'] = read_small(f)
     return figures
 
 
@@ -326,6 +345,7 @@ def update_figures():
         if len(f['stars']) != len(s['lines']):
             sys.exit(f"{s['title']}: {len(s['lines'])} 句, 小物上有 {len(f['stars'])} 顆星  → 改 {FIGURES.relative_to(ROOT)}")
         s['object'], s['fig'] = f['object'], [i % PER_ROW * CELL, i // PER_ROW * CELL, f['w'], f['h']]
+        s['small'] = f['small']
         for row, star in zip(s['lines'], f['stars']):
             row[7:9] = star
     draw_figures(data['songs'])
@@ -431,7 +451,7 @@ def build():
         for ln, star in zip(s['lines'], s['stars']):
             rows.append([ln['idx'], ln['ja'], ln['zh'], ln['n'], int(mag[k]), float(ra[k]), float(dec[k]), *star])
             k += 1
-        out.append(dict(id=s['id'], title=s['title'], album=s['album'], object=s['object'], fig=s['fig'],
+        out.append(dict(id=s['id'], title=s['title'], album=s['album'], object=s['object'], fig=s['fig'], small=s['small'],
                         at=[round(at[s['id']][0], 3), at[s['id']][1]], lines=rows))
     data = dict(cols=COLS, songs=out, echo=read_echo(songs))
     OUT_IMG.mkdir(parents=True, exist_ok=True)
