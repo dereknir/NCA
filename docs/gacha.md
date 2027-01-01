@@ -30,5 +30,19 @@ python3 scripts/build_site_charset.py && python3 scripts/build_pixel_fonts.py   
 - 扭蛋機、旋鈕、扭蛋、開蛋是 `art/gacha/*.aseprite` 匯出的 `public/gacha/art/*.png`，場景 160×148，版面數字在 `public/gacha/machine.js`，改圖要一起改。
 - 撥片 `art/gacha/coins.aseprite` → `public/gacha/art/coin-pick-{64,24}.png` (另一版 247 硬幣 `coin-247-*` 也在，換只要改 index.html 的圖檔名)。
 - 側面還沒重畫好的小物列在 `build_objects.py` 的 `FRONT_ONLY`，`objects.json` 會帶 `still`，頁面上只看正面、不能轉。
-- 轉盤照拖的距離轉，放手後靠摩擦慢慢停 (跟 `~/nca-gacha-objects/turntable/index.html` 同一套)。
+- 轉盤照拖的距離轉，放手後靠摩擦慢慢停 (跟 `~/nca-gacha-objects/turntable/index.html` 同一套)。轉盤、出處、彈窗的樣式在 `item.js`、`item.css`，收納房間也用。
 - 字走全站像素字，頁面自己的小檔在 build 時從 index.html + objects.json + machine.js 收字切出來。
+
+## 收納房間 (/gacha/room/)
+
+抽到的小物照真實大小擺進房間，從主房間書桌底下的箱子進去。
+
+```bash
+~/nca-gacha-objects/turntable/.venv/bin/python scripts/gacha/build_room.py   # → public/gacha/room/
+```
+
+- 一件一種視角一張圖 (四個方向 + 影子)，只載自己有的；數字全在 `room.json`。還沒有房間圖的在收納箱裡看得到，拿不出來。
+- 規則在 `src/lib/roomLayout.ts` (只有計算)，畫面和操作在 `src/lib/storageRoom.ts`，收納箱、存檔、鍵盤在 `src/pages/gacha/room/index.astro`。
+- 長邊櫃的格子裡一律靠前緣，只能左右移；比格子高的放不進去。矮桌也要抽到才有，桌上的東西跟著桌子走。
+- 擺法存在 localStorage 的 `nishina-storage-room`：`{ v: 1, view, items: [[id, 哪一面, x, y (牆上是 z), 方向], …] }`。扭蛋的紀錄只讀不寫；紀錄裡沒有的小物，擺法照樣留著。
+- 鍵盤：Tab 走到一件，方向鍵移動 (Shift 一次一公分)，R 轉，PageUp / PageDown 換一面，Delete 收回去，Enter 看出處。
