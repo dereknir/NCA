@@ -144,23 +144,41 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     return z < -.5 ? 9 : Math.max(Math.abs(dot(d, right)) * q - cam.W / 2 / cam.focal, Math.abs(dot(d, up)) * q - cam.H / 2 / cam.focal);
   }
   const GONE = 9 * RAD;   // 中心離畫面這麼遠, 整個小物就都看不到了
-  /** 看不到的小物悄悄補到快看得到、還空著的位置。最久沒看到的先來: 往哪裡推都會輪到每一首 */
+  /**
+   * 看不到的小物悄悄搬到快看得到的位置, 最久沒看到的先來: 往哪裡推都會輪到每一首。
+   * 從同一邊回來的是往回推, 還是原來那一首; 從對面回來的是繞了一圈, 換沒看過的
+   */
   function surround() {
-    const at = facing(), empty = [], spare = [];
+    const at = facing(), { right, up } = cam.view, v = size(sway), half = Math.sin(2 * Math.atan(Math.min(cam.W, cam.H) / 4 / cam.focal) * .85), soon = [], spare = [];
+    const steady = gathered && others.x === 1 && !sweep.on && songs.every(s => s.wave > .99);   // 還在浮出來的時候不換
+    const side = c => { const w = apply(O, c); return [dot(w, right), dot(w, up)]; };
     for (const s of songs) {
-      const d = outside(s.frame.c); if (d < 0) s.met = clock;
+      const d = outside(s.frame.c);
+      if (s.named ?? d < -5 * RAD) s.met = clock;   // 名字出現過才算看到: 只在邊邊露一點的不算
+      if (d < GONE) s.side = side(s.frame.c);
       if (d < GONE || s.k === heading) continue;
       const straight = beside(at, s.frame.c);
       if (dot(straight.u, s.frame.u) < .99) settle(s, s.slot, straight);   // 從別的方向走過來的時候也是正的
-      if (s.k !== hero && s.k !== song) spare.push([d, s]);
+      if (s.k !== hero && s.k !== song) spare.push({ d, s });
     }
-    spots.forEach((c, i) => { const d = outside(c); if (d < 20 * RAD && songs.every(s => dot(s.frame.c, c) < .956)) empty.push([d, i]); });
-    empty.sort((a, b) => a[0] - b[0]); spare.sort((a, b) => a[1].met - b[1].met);
-    for (const [d, i] of empty) {
-      if (!spare.length) break;
-      if (d > GONE && spare[0][0] < d + 5 * RAD) continue;   // 還早: 等它更近一點再說, 不要換來換去
-      const [[, s]] = spare.splice(0, 1);
-      settle(s, slots[i], beside(at, spots[i])); s.fresh = s.show = 0;
+    spare.sort((a, b) => a.s.met - b.s.met);
+    spots.forEach((c, i) => {
+      const d = outside(c); if (d > 20 * RAD) return;
+      const old = songs.find(s => dot(s.frame.c, c) > .956), [x, y] = side(c), aside = v > .03 && Math.abs(dot(sway, apply(O, c))) > half * v;   // aside: 照現在推的方向, 只會從畫面邊邊擦過去
+      if (!old || steady && d > GONE && !aside && old.met > 0 && (!old.side || old.side[0] * x + old.side[1] * y < 0)) soon.push({ d, i, old, aside });
+    });
+    soon.sort((a, b) => a.d - b.d);
+    for (const { d, i, old, aside } of soon) {
+      const n = aside ? spare.length - 1 : spare.findIndex(e => d < GONE || e.s === old || e.d > d + 5 * RAD);   // 剛看過的才放邊邊。自己也快看得到的不搬, 不要換來換去
+      if (n < 0 || aside && d > GONE && spare[n].d < d + 5 * RAD) continue;
+      const [{ s }] = spare.splice(n, 1);
+      if (old) {
+        const m = spare.findIndex(e => e.s === old);
+        if (s !== old && m < 0) { spare.splice(n, 0, { d, s }); continue; }
+        if (s !== old) { settle(old, s.slot, beside(at, s.frame.c)); old.side = null; spare.splice(m, 1); }
+      }
+      if (s !== old) { settle(s, slots[i], beside(at, spots[i])); s.fresh = s.show = 0; }
+      s.side = side(s.frame.c);
     }
   }
 
@@ -214,12 +232,12 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
 
   // ---------- 掃 ----------
   // sweep.js 管星在哪裡, 這裡管什麼時候開始、停在哪裡、中途改主意怎麼收
-  let staying = new Set(), places = null, lead = 0, prior = -1, was = -1, quit = false, wish = -1, swapped = false, hasty = false, ebb = 1;
+  let staying = new Set(), places = null, lead = 0, prior = -1, was = -1, quit = false, wish = -1, brisk = false, swapped = false, hasty = false, ebb = 1;
   /** 小物都排好了, 圖也都在 (或都還沒開始畫): 這時候才能換主角 */
   const settled = () => flow.x === 1 && others.x === 1 && (rest.x === 1 && art.x === 1 || !rest.x && !art.x && !ink.x);
   /** 剛好一個畫面: 對角到對角幾度 */
   const picture = () => 4 * Math.atan(Math.hypot(cam.W, cam.H) / (4 * cam.focal));
-  function ready(from, wait) { prior = from; lead = wait; quit = hasty = false; wish = heading = -1; rush = places = null; halt(); sweep.begin(); }
+  function ready(from, wait) { prior = from; lead = wait; quit = hasty = false; wish = heading = -1; rush = places = null; brisk = false; halt(); sweep.begin(); }
   /** 已經聚好, 要換的那首看不到: 往前掃一個畫面, 它從前面進來。看得到的小物不動, 跟著天出去 */
   function sweepOn(k) {
     staying = new Set(songs.filter(s => inSight(s)).map(s => s.k));
@@ -235,10 +253,10 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     seat(hero, end(1), staying);
     /** 轉了 x 的時候, 畫面的右、上、前在天球的哪個方向 */
     const eyes = x => { const B = flip(end(x)); return [view.right, view.up, view.look].map(d => apply(B, d)); };
-    const gold = focus, seconds = Math.max(first ? 8 : 7.2, pace(whole, 25)), from = seen[gold] > .3 && X[gold] > 0 && X[gold] < W && Y[gold] > 0 && Y[gold] < H ? apply(eyes(0), at(now, gold)) : null;
+    const gold = focus, seconds = first ? Math.max(8, pace(whole, 25)) : Math.max(3.5, pace(whole, 55)), from = seen[gold] > .3 && X[gold] > 0 && X[gold] < W && Y[gold] > 0 && Y[gold] < H ? apply(eyes(0), at(now, gold)) : null;
     sweep.plan({ angle: whole, axis: apply(back, POLE), seconds, middle: songs.map(s => s.frame.c), stay: staying, view: eyes, f: focal, W, H, margin: 8 * cam.lying });
     if (from && lines[gold].song === hero) sweep.hold(gold, from, apply(eyes(1), at(home, gold)));
-    first = false; drag = null;
+    brisk = !first; first = false; drag = null;   // 看過一次以後, 一樣的動作快一點
   }
   /** 天就地停下來, 剩下的不到一秒收完。forward: 收成主角那首; 不然就回到散著的樣子 */
   function shut(forward) {
@@ -372,7 +390,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     if (veil !== veilTo) { veil = clamp(veil + (veilTo ? dt / .5 : -dt / .3), 0, 1); if (!veil && behind) { behind(); behind = null; veilTo = 1; } }
     if (coast.some(v => v)) { const k = .3 * (1 - Math.exp(-dt / .3)); turnBy(times(coast, k)); coast = size(coast) < 5e-4 ? [0, 0, 0] : times(coast, Math.exp(-dt / .3)); }
     if (sweep.on) sweeping(dt);
-    let span = dt;
+    let span = brisk && gathered ? dt * 1.3 : dt;
     if (rush) {
       const run = x => x - Math.sin(2 * PI * x) / (2 * PI), a = Math.min(rush.t / rush.T, 1), b = Math.min((rush.t += dt) / rush.T, 1);
       span = Math.max(rush.all * (run(b) - run(a)), b < 1 ? dt : dt * 6);
@@ -608,7 +626,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   function middle() { let best = -1, least = cam.radius * .8; for (let i = 0; i < N; i++) { const d = Math.hypot(X[i] - cam.W / 2, Y[i] - cam.H / 2); if (d < least) { least = d; best = i; } } return best; }
 
   // ---------- 畫 ----------
-  let cell = 0, cols = 0, rows = 0, away = false, before = null, thrift = 0, box = [0, 0, 0, 0], boxTo = null, hush = 0, shown = [], corners = [];
+  let cell = 0, cols = 0, rows = 0, away = false, before = null, thrift = 0, title = [], box = [0, 0, 0, 0], boxTo = null, hush = 0, shown = [], corners = [];
   function grid(want) {
     if (want === cell) return;
     cell = want; before = null;
@@ -645,9 +663,11 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     hush += ((boxTo ? 1 : 0) - hush) * soon(.25);
     if (boxTo) box = hush < .02 || !box[2] ? [...boxTo] : box.map((v, i) => v + (boxTo[i] - v) * soon(.15));
     const off = ([a, b, w, h], x, y) => Math.hypot(Math.max(Math.abs(x - a) - w, 0), Math.max(Math.abs(y - b) - h, 0)), settled = smooth(.5, 1, lying.x) * veil;
-    const quiet = (x, y) => corners.reduce((v, c) => Math.min(v, 1 - settled * (1 - smooth(2, 30, off(c, x, y)))), 1 - hush * (1 - smooth(2, 30, off(box, x, y))));
+    const standing = 1 - smooth(.1, .6, lying.x);   // 站著的時候, 星星升到標題那裡也退開
+    const quiet = (x, y) => (standing ? title.reduce((v, c) => Math.min(v, 1 - standing * (1 - smooth(4, 40, off(c, x, y)))), 1) : 1) * corners.reduce((v, c) => Math.min(v, 1 - settled * (1 - smooth(2, 30, off(c, x, y)))), 1 - hush * (1 - smooth(2, 30, off(box, x, y))));
     const clear = bare(), landing = sweep.closing?.forward ? smooth(.5, 1, sweep.closing.e) : 0;
     for (const s of songs) {
+      const drawn = s.wave >= .5; s.shift = s.k !== hero && drawn !== s.drawn; s.drawn = drawn;   // 這一格從散著的搬進圖裡, 或搬出來
       s.dir = apply(O, s.frame.c);
       if (clear) { s.hide = 0; continue; }
       const [x, y, z] = cam.project(s.dir), e = f / F;
@@ -659,7 +679,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
       const o = lines[i], S = songs[o.song], main = S.k === hero, gold = i === focus || i === hopTo, moved = Math.abs(x - X[i]) + Math.abs(y - Y[i]);
       X[i] = x; Y[i] = y;
       const plain = z < -.8 ? 0 : clamp((limit - o.faint) / .7, 0, 1), hid = S.hide * (sweep.on && S.late ? smooth(.6, 1, sweep.x) : main ? smooth(.5, 1, flow.x) : S.wave >= .5 ? 1 : 0);
-      const g = gild[i] = clamp(gild[i] + (gold ? dt : -dt) / .35, 0, 1), lit = S.light;
+      const g = gild[i] = S.shift && moved > 90 ? 0 : clamp(gild[i] + (gold ? dt : -dt) / .35, 0, 1), lit = S.light;   // 金色那顆搬遠了: 從暗的再亮起來
       const c = calm[i] += (quiet(x, y) - calm[i]) * (still || moved > 90 ? 1 : 1 - Math.exp(-dt / .12 - moved / 12));
       const h = hit[i] += ((wanted?.has(i) ? 1 : 0) - hit[i]) * soon(.12);
       let v = plain * c * veil * (1 - .5 * hid);
@@ -753,8 +773,19 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   }
   function songAt(x, y) {
     if (SWEEP ? bare() : art.x < .5) return -1;
-    let best = -1, least = 34 * cam.view.f / F;
-    for (const s of songs) { if (!s.dir || s.dir[2] < .05 || s.show < .5) continue; const [a, b, z] = cam.project(s.dir), d = Math.hypot(a - x, b - y); if (z > 0 && d < least) { least = d; best = s.k; } }
+    const at = apply(flip(O), cam.toWorld(cam.unproject(x, y)));
+    let best = -1, least = 1;
+    for (const s of songs) {
+      if (s.show < .5 || s.hide > .5) continue;
+      const { c, r, u } = s.frame, z = 2 * F / Math.max(1 + dot(at, c), 1e-3), d = Math.max(Math.abs(dot(at, r)) * z / (s.w / 2 + 5), Math.abs(dot(at, u)) * z / (s.h / 2 + 5));   // 1 是剛好在圖的邊上
+      if (dot(at, c) > 0 && d < least) { least = d; best = s.k; }
+    }
+    return best;
+  }
+  /** 亮著的小物上, 離這裡最近的那一句 */
+  function lineAt(x, y) {
+    let best = -1, least = 1e9;
+    for (const i of songs[song].ids) { if (seen[i] < .5) continue; const d = Math.hypot(X[i] - x, Y[i] - y); if (d < least) { least = d; best = i; } }
     return best;
   }
   /** 按住的是天上的哪一點 */
@@ -815,13 +846,13 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
   function revive(fresh) { gl = fresh; cell = 0; before = null; dust.forEach(([data, most], i) => gl.stardust(i, data, most)); }
 
   return {
-    revive, cam, songs, lines, echo, X, Y, seen, step, paint, resize, lieDown, standUp, gather, scatter, scope, scopeNow, leave, hurry, starAt, songAt, hold, pull, release, walk, lookAt, zoomTo, facing: d => apply(O, d),
+    revive, cam, songs, lines, echo, X, Y, seen, step, paint, resize, lieDown, standUp, gather, scatter, scope, scopeNow, leave, hurry, starAt, songAt, lineAt, hold, pull, release, walk, lookAt, zoomTo, facing: d => apply(O, d),
     finish, busy, down, hopping, sweep,
     get lying() { return lying.x; }, get lens() { return lens.x; }, get inScope() { return lens.to === 1 || wish >= 0; }, get gathered() { return gathered && !quit; }, get rising() { return rising; },
     /** 聚好了、散好了的時候是 1、0 */
     get formed() { return gathered && !busy() ? 1 : bare() ? 0 : .5; }, get art() { return art.x; }, get bare() { return bare(); }, get veil() { return veil; }, get roam() { return roam; },
     get song() { return song; }, get hero() { return hero; }, get focus() { return focus; }, set focus(i) { focus = i; }, get scoped() { return wish >= 0 ? wish : scoped; }, get middle() { return middle(); },
     get still() { return still; }, set still(v) { still = v; }, get thrift() { return thrift; }, set thrift(v) { thrift = v; cell = 0; },
-    set hover(i) { hover = i; }, get hover() { return hover; }, set litSong(k) { litSong = k; }, get litSong() { return litSong; }, set wanted(s) { wanted = s; }, set quiet(b) { boxTo = b; }, set corners(list) { corners = list; }, get corners() { return corners; }, set shown(list) { shown = list; },
+    set hover(i) { hover = i; }, get hover() { return hover; }, set litSong(k) { litSong = k; }, get litSong() { return litSong; }, set wanted(s) { wanted = s; }, set quiet(b) { boxTo = b; }, set corners(list) { corners = list; }, set title(list) { title = list; }, get corners() { return corners; }, set shown(list) { shown = list; },
   };
 }

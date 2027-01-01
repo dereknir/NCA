@@ -328,6 +328,33 @@ test('推過天空再起身: 地面回到原位', async ({ page }) => {
   await cell(page, '地面').click(); await expect(page.locator('html')).not.toHaveClass(/lying|sky-up/);
   await expect.poll(() => land.boundingBox()).toEqual(stood);
 });
+test('按小物的身體: 暗的到中間亮起來, 亮的按在哪裡都湊近一句; 連按兩下只算選了它', async ({ page, isMobile }) => {
+  const errors = await open(page), { width, height } = page.viewportSize()!;
+  await at(page, '星座'); await expect(lead(page)).toBeVisible();
+  /** 旁邊一首看得到的: 名字上面就是它的身體 */
+  const dim = async () => {
+    for (const a of await page.locator('.st-name:visible:not(.on)').all()) {
+      const b = (await a.boundingBox())!, x = b.x + b.width / 2, y = b.y - 30;
+      if (x > 40 && x < width - 80 && y > 90 && y < height - 190) return { x, y, name: (await a.textContent())! };
+    }
+    throw new Error('旁邊沒有看得到的小物');
+  };
+  const one = await dim();
+  await press(page, isMobile, one.x, one.y);
+  await expect(lead(page)).toHaveText(one.name);
+  expect(await hash(page)).toBe('');
+  await page.waitForTimeout(450);
+  const name = (await lead(page).boundingBox())!;
+  await press(page, isMobile, name.x + name.width / 2, name.y - 30);
+  await looking(page);
+  await expect(page.locator('#scope')).toContainText(one.name);
+  await page.keyboard.press('Escape'); await at(page, '星座'); await expect(lead(page)).toBeVisible();
+  const other = await dim();
+  for (let i = 0; i < 2; i++) if (isMobile) await page.touchscreen.tap(other.x, other.y); else await page.mouse.click(other.x, other.y);
+  await expect(lead(page)).toHaveText(other.name);
+  await expect(page.locator('#scope')).toBeHidden();
+  expect(errors).toEqual([]);
+});
 test('滑鼠碰到星: 那一句出現在旁邊, 整個在畫面裡', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機沒有滑鼠');
   await open(page); await up(page);

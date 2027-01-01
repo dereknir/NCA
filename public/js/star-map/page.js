@@ -92,13 +92,14 @@ function run(gl) {
   function nameTags() {
     const strength = sky.veil * (1 - smooth(0, .25, sky.lens)), on = lettered && strength > .2 && !sky.bare, { cam } = sky;
     names.hidden = !on;
-    if (!on) return;
+    if (!on) { if (lettered) for (const s of songs) s.named = false; return; }
     songs.forEach((s, k) => {
       // 小物歪著的時候, 名字還是在它的正下面
       const t = tags[k], up = sky.facing(s.frame.u), [cx, cy, z] = cam.project(s.dir), [ux, uy] = cam.project(s.dir.map((d, r) => d + .02 * up[r])), l = Math.hypot(ux - cx, uy - cy) || 1;
       const x = cx, y = cy + (s.h * Math.abs(uy - cy) + s.w * Math.abs(ux - cx) + 10 * l) / .02 / 408;
       t.half ||= measure(t);
       const alpha = Math.round(4 * strength * smooth(.55, 1, s.show)) / 4, shown = alpha > 0 && s.dir[2] > .1 && z > .1 && x > t.half + 4 && x < cam.W - t.half - 4 && y > 20 && y < cam.H - 20 && s.hide < .3 && !sky.corners.some(c => Math.abs(x - c[0]) < c[2] + t.half + 8 && Math.abs(y - c[1]) < c[3] + 14);
+      s.named = alpha > .4 && shown;
       if (t.shown !== shown) { t.shown = shown; t.a.style.display = shown ? '' : 'none'; }
       if (!shown) return;
       const lead = k === sky.hero && sky.formed === 1;
@@ -200,13 +201,14 @@ function run(gl) {
     ratio = devicePixelRatio; sky.resize(stage.clientWidth, stage.clientHeight); ground.remeasure(); box = null; tags.forEach(t => { t.half = 0; }); scope.hide(); corners();
   };
   let ratio = 0;
-  /** 四個角的按鈕在哪裡: 後面的銀河和小物要退開 */
+  /** 標題和四個角的按鈕在哪裡: 後面的星星、銀河和小物要退開 */
   function corners() {
-    const o = stage.getBoundingClientRect(), dp = devicePixelRatio || 1;
+    const o = stage.getBoundingClientRect(), dp = devicePixelRatio || 1, boxOf = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top, r.width / 2, r.height / 2]; };
     // 開關上的小圖: 一格是整數個螢幕的點, 也從整數的點開始畫
     bed.style.setProperty('--lv', `${Math.max(1, Math.round((innerWidth > 860 && innerHeight > 500 ? 3 : 2) * dp)) / dp}px`);
     for (const e of bed.querySelectorAll('svg')) { e.style.translate = ''; const r = e.getBoundingClientRect(); e.style.translate = `${Math.round(r.left * dp) / dp - r.left}px ${Math.round(r.top * dp) / dp - r.top}px`; }
-    sky.corners = [...document.querySelectorAll('.sh-corner > a'), $('#find button'), bed].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top, r.width / 2, r.height / 2]);
+    sky.corners = [...document.querySelectorAll('.sh-corner > a'), $('#find button'), bed].map(boxOf).filter(r => r[2]);
+    sky.title = [...document.querySelectorAll('.sh-prompt, .sh-title')].map(e => { const words = document.createRange(); words.selectNodeContents(e); return boxOf(words); });
   }
   addEventListener('resize', size);
 
