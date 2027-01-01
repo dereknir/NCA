@@ -205,24 +205,26 @@ for (const [name, b] of Object.entries(BUDGETS)) {
   });
 }
 
-// 宇宙選單: 平常的頁一個檔都不載, 第一次打開才載 (程式、樣式、圖、演出名稱的字型、自轉的圖)。上限 = 量到的 (電腦 73 KB、手機 61 KB) × 1.12 進位
-test('budget 宇宙選單: 平常不載, 第一次打開 ≤ 85 KB, 圖全部 ≤ 150 KB', async ({ page, context }) => {
+// 宇宙選單: 平常的頁一個檔都不載, 第一次打開才載 (程式、樣式、圖、演出名稱的字型、自轉的圖)。上限 = 量到的 × 1.12 進位
+// 圖畫細以後分開算: 程式、樣式、字型、演出資料 34.4 KB (以前 31.9); 圖 電腦 170.6 KB、手機 114.3 KB (以前 46.5 / 34.1), 其中自轉的是停好以後才抓。資料夾裡有兩種細度, 一個人只會抓到一種
+test('budget 宇宙選單: 平常不載, 第一次打開 程式和字 ≤ 40 KB、圖 ≤ 200 KB (手機 130), 圖全部 ≤ 500 KB', async ({ page, context, isMobile }) => {
   await context.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
   const cdp = await context.newCDPSession(page), urls = new Map<string, string>();
-  let bytes = 0;
+  let art = 0, code = 0;
   await cdp.send('Network.enable');
   cdp.on('Network.responseReceived', (e) => { urls.set(e.requestId, new URL(e.response.url).pathname); });
-  cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
+  cdp.on('Network.loadingFinished', (e) => { if (/\.webp$/.test(urls.get(e.requestId) ?? '')) art += e.encodedDataLength / 1024; else code += e.encodedDataLength / 1024; });
   for (const path of ['/no-such-page/', '/extras/']) {
     await page.goto(path, { waitUntil: 'networkidle' });
     expect([...urls.values()].filter((u) => /\/(js|css|img)\/universe|events\.json/.test(u)), path).toEqual([]);
   }
-  bytes = 0;
+  art = code = 0;
   await page.locator('.sh-corner-uni').click();
   await expect(page.locator('#universe [data-turning]')).toHaveCount(9);
   await page.waitForLoadState('networkidle');
-  console.log(`[perf] 選單第一次打開 ${(bytes / 1024).toFixed(1)}KB`);
-  expect(bytes / 1024).toBeLessThanOrEqual(85);
+  console.log(`[perf] 選單第一次打開 程式和字 ${code.toFixed(1)}KB 圖 ${art.toFixed(1)}KB`);
+  expect(code).toBeLessThanOrEqual(40);
+  expect(art).toBeLessThanOrEqual(isMobile ? 130 : 200);
   const dir = 'public/img/universe/';
-  expect(readdirSync(dir).reduce((n, f) => n + statSync(dir + f).size, 0) / 1024).toBeLessThanOrEqual(150);
+  expect(readdirSync(dir).reduce((n, f) => n + statSync(dir + f).size, 0) / 1024).toBeLessThanOrEqual(500);
 });

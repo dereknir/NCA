@@ -9,7 +9,7 @@
 #universe i { display: block; image-rendering: pixelated; }
 #universe canvas { position: absolute; inset: 0; max-width: none; image-rendering: pixelated; pointer-events: none; }
 
-.uv-sky { position: absolute; inset: 0; background: url(/img/universe/sky.webp) center / calc(640 * var(--u)) calc(360 * var(--u)); image-rendering: pixelated; }
+.uv-sky { position: absolute; inset: 0; background: center / calc(640 * var(--u)) calc(360 * var(--u)); image-rendering: pixelated; }   /* 圖在 universe.js 放, 照螢幕選哪一份 */
 /* 打開時從現在這一站往外退, 出發時往那一站拉近 */
 .uv-map { position: absolute; inset: 0; transform-origin: var(--ox) var(--oy); transform: scale(6); transition: transform .7s cubic-bezier(.16, .8, .24, 1); }
 #universe.on .uv-map { transform: none; }
@@ -19,7 +19,7 @@
 @keyframes uv-dark { from { opacity: 0; } to { opacity: 1; } }
 @keyframes uv-turn { to { background-position-x: var(--turn); } }
 
-.uv-sun { position: absolute; background: url(/img/universe/sun.webp) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+.uv-sun { position: absolute; background: 0 0 / 100% 100% no-repeat; pointer-events: none; }
 .uv-ship { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
 #universe .uv-at { position: absolute; display: block; padding: 0; background: none; text-decoration: none; color: #c8d2ee; font: 12px/16px var(--uv-font); transition: opacity .2s; outline: none; }
 .uv-ball { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }

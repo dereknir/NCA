@@ -129,9 +129,7 @@
   // 這些都打開它 (N247i 裡的「宇宙」由手機自己開: 第一下只是選到)。沒有 JS 就照連結去 /galaxy/
   const root = document.documentElement;
   const door = e => { const n = e.target.closest?.('a[href="/galaxy/"]'); return n && !n.closest('#universe, .n2') ? n : null; };
-  const fetchUniverse = lazy('/css/universe.css', ['/js/universe-data.js', '/js/universe.js'], () => window.__universe);
-  // 第一眼看得到的圖跟程式一起抓, 不等程式跑起來才開始
-  const loadUniverse = () => { if (!window.__universe) for (const f of ['sky', 'sun', 'planets']) new Image().src = `/img/universe/${f}.webp`; return fetchUniverse(); };
+  const loadUniverse = lazy('/css/universe.css', ['/js/universe-data.js', '/js/universe.js'], () => window.__universe);
   // 檔案卡住的話最多要等 8 秒才知道。等的時候換了頁, 或是超過 1 秒、已經往下讀了、按了別的東西: 不打開, 也不把人拉到頁尾
   let uniBusy = false, asked = null, acts = 0, rolled = false;
   const waiting = () => !asked || asked.page === document.body && (performance.now() - asked.t < 1000 || asked.acts === acts && Math.abs(asked.y - scrollY) < 40);

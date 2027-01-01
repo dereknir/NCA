@@ -1,6 +1,7 @@
 /* universe.js — 全站的選單: 一張太陽系的星圖, 每一顆是一頁
    由 site-shell.js 在第一次用到的時候載 (連同 /css/universe.css、/js/universe-data.js), 平常的頁不載。
    - 資料: window.__universeData (src/pages/js/universe-data.js.ts): 每一站的名字、網址、分組、位置, 和圖在 /img/universe/planets.webp 的哪一格
+   - 圖有兩份, 一格切成 2×2 個點的, 和 2.5×2.5 的 (-25), 照螢幕選一份; 位置和大小還是用一格 (C) 算
    - 圖都是元素的背景: 斷線抓不到的時候名字照樣看得到、點得到
    - 打開 / 關掉 / 出發各在 document 上發 universe:open、universe:close、universe:go, 開著的時候 <html> 有 universe-on
    - 換頁以後那一頁要不要播降落, 看 sessionStorage 的 gd-land (目的地的路徑) */
@@ -10,7 +11,7 @@
   const DATA = window.__universeData;
   if (!DATA) { window.__universeStart = start; return; }
 
-  const H = document.documentElement, IMG = '/img/universe/';
+  const H = document.documentElement, { file } = DATA;   // file: 這張圖照螢幕要抓哪一份
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
   const norm = p => p.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -21,8 +22,9 @@
   const LOOP = { comet: 2.8, star: 4.8 };            // 彗星的尾巴、星星閃一輪幾秒
   const FLY = 560;   // 拉近那一段 (和 universe.css 的 .go 一樣長)
 
-  let U, map, orbits, sun, ship, comet, star, phone;
-  let C = 4, sp = false, tuck = false, W = 0, V = 0;   // 一格幾 px、直的一排 (手機)、演出名稱收著、畫面大小
+
+  let U, map, sky, dots, orbits, sun, ship, comet, star, phone;
+  let C = 4, P = 2, sp = false, tuck = false, W = 0, V = 0;   // 一格幾 px、圖上的一點幾 px、直的一排 (手機)、演出名稱收著、畫面大小
   let center = [0, 0], shipAt = [0, 0];
   const pos = new Map();                             // 每一站的中心
   let state = 'shut', cur = null, hot = null, from = null, shut = [], timer = 0, signed = false, settled = false, label = '';
@@ -39,36 +41,41 @@
   // 大張裡的一格。位置、大小照現在一格幾 px 算
   function sprite(el, name) {
     const [x, y, w, h] = ART.at[name], [sw, sh] = ART.sheet;
-    el.style.cssText += `;width:${w * C}px;height:${h * C}px;background:url(${IMG}planets.webp) ${-x * C}px ${-y * C}px/${sw * C}px ${sh * C}px no-repeat;animation:none`;
+    el.style.cssText += `;width:${w * C}px;height:${h * C}px;background:url(${file('planets')}) ${-x * C}px ${-y * C}px/${sw * C}px ${sh * C}px no-repeat;animation:none`;
   }
   const small = id => sp && (id === 'jupiter' || id === 'saturn') ? id + '-sp' : id;   // 手機的木星、土星另外畫了小的
   const picture = url => { const i = new Image(); i.src = url; return i.decode(); };
 
   // 自轉: 一條圖一格一格換, 第一格跟大張裡的一樣, 換上去看不出來。打開的動畫停好以後才抓; 減少動態、開了節省數據的不抓
   const strips = {};
+  // 換格的 @keyframes 放在選單裡面: 換頁的時候跟著選單一起走, 重新建一個就再放一次
+  const reels = () => U.reels ||= new Promise((ok, no) => {
+    const l = make('link'), mine = U; l.rel = 'stylesheet'; l.href = '/css/universe-spin.css';
+    l.onload = ok; l.onerror = () => { mine.reels = null; l.remove(); no(); }; U.append(l);
+  });
   function spin() {
     settled = true;
     map.querySelectorAll('.uv-sign').forEach(e => { e.style.animationPlayState = 'running'; });
     if (still || state !== 'open' || navigator.connection?.saveData) return;
     for (const b of STATIONS) {
-      const name = small(b.id);
       if (!TURN[b.id]) continue;
-      (strips[name] ||= picture(`${IMG}spin-${name}.webp`)).then(() => {
+      const name = small(b.id), src = file(`spin-${name}`);
+      Promise.all([strips[src] ||= picture(src).catch(e => { delete strips[src]; throw e; }), reels()]).then(() => {
         const el = b.link.querySelector('.uv-ball');
-        if (name !== small(b.id) || el.dataset.turning === name + C) return;
-        el.dataset.turning = name + C;
-        const [, , w, h] = ART.at[name], n = ART.frames[name], wide = w * n * C;
-        el.style.background = `url(${IMG}spin-${name}.webp) 0 0/${wide}px ${h * C}px no-repeat`;
-        el.style.setProperty('--turn', `${-wide}px`);
-        el.style.animation = `uv-turn ${TURN[b.id]}s steps(${n}) infinite`;
-      }).catch(() => { delete strips[name]; });
+        if (src !== file(`spin-${small(b.id)}`) || el.dataset.turning === src + C) return;
+        el.dataset.turning = src + C;
+        const [, , w, h] = ART.at[name], [cols, rows] = ART.grid[name];
+        el.style.background = `url(${src}) 0 0/${w * cols * C}px ${h * rows * C}px no-repeat`;
+        el.style.setProperty('--w', `${w * C}px`); el.style.setProperty('--h', `${h * C}px`);
+        el.style.animation = `uv-spin-${name} ${TURN[b.id]}s infinite`;
+      }, () => {});
     }
   }
 
   // 彗星和亮星: 大小各一條, 四條疊在同一張圖裡, 也是一格一格換, 打開的動畫停好以後才動。回傳 [寬, 高, 頭的中心 x, y], 單位 px
   function strip(el, name, little) {
     const [y, w, h, n, hx, hy] = ART.signs[little ? `${name}-sp` : name], [sw, sh] = ART.signs.sheet;
-    box(el, { width: `${w * C}px`, height: `${h * C}px`, background: `url(${IMG}signs.webp) 0 ${-y * C}px/${sw * C}px ${sh * C}px no-repeat`, animation: `uv-turn ${LOOP[name]}s steps(${n}) infinite ${settled ? 'running' : 'paused'}` });
+    box(el, { width: `${w * C}px`, height: `${h * C}px`, background: `url(${file('signs')}) 0 ${-y * C}px/${sw * C}px ${sh * C}px no-repeat`, animation: `uv-turn ${LOOP[name]}s steps(${n}) infinite ${settled ? 'running' : 'paused'}` });
     el.style.setProperty('--turn', `${-w * n * C}px`);
     return [w * C, h * C, (hx + .5) * C, (hy + .5) * C];
   }
@@ -77,7 +84,8 @@
   function build() {
     U = make('nav'); U.id = 'universe'; U.setAttribute('aria-label', '全站');
     map = make('div', 'uv-map'); orbits = make('canvas'); sun = make('i', 'uv-sun'); ship = make('i', 'uv-ship');
-    U.append(make('div', 'uv-sky'), map); map.append(orbits, sun);
+    sky = make('div', 'uv-sky'); dots = make('canvas'); sky.append(dots);
+    U.append(sky, map); map.append(orbits, sun);
     STATIONS.forEach(addStation);
     map.append(ship);
     comet = star = phone = null; signed = false;
@@ -137,7 +145,7 @@
     // 滑過去才看得到的那幾個字: 哪一天、在哪裡 (場地後面括號裡的縣市, 沒有括號就是整句)
     const more = next && [next.t?.replace(/^\d{4}\./, '').replaceAll('.', '/') || `${+next.d.slice(5, 7)}/${+next.d.slice(8)}`, next.s?.match(/（([^（）]+)）$/)?.[1] || next.s].filter(Boolean).join('・');
     const text = ['下一場', when, next?.n, more, ago, then?.n].join('');
-    await Promise.race([Promise.allSettled([picture(`${IMG}signs.webp`), ...['UV-ZH', 'UV-JA'].map(f => document.fonts.load(`12px ${f}`, text))]), new Promise(r => setTimeout(r, 3000))]);
+    await Promise.race([Promise.allSettled([picture(file('signs')), ...['UV-ZH', 'UV-JA'].map(f => document.fonts.load(`12px ${f}`, text))]), new Promise(r => setTimeout(r, 3000))]);
     if (mine !== U) return;
     const line = (a, b) => { const s = make('span'), n = make('span', 'uv-name', `　${b}`); n.lang = 'ja'; s.append(make('span', 'uv-when', a), n); return s; };
     const reveal = e => { e.addEventListener('mouseenter', () => showTip(e)); e.addEventListener('mouseleave', hideTip); };
@@ -166,8 +174,9 @@
   }
 
   /* ---------- 排版 ---------- */
-  const px = n => `${Math.round(n)}px`, box = (el, s) => { for (const k in s) el.style[k] = s[k]; };
-  const wide = b => b.id === 'belt' ? 20 : ART.at[b.id][2], tall = b => b.id === 'belt' ? 45 : ART.at[b.id][3];
+  const snap = n => { const d = devicePixelRatio || 1; return Math.round(n * d) / d; };   // 對齊螢幕的點: 放大 125% 的螢幕, 整數的 px 不一定是整數個點
+  const px = n => `${snap(n)}px`, box = (el, s) => { for (const k in s) el.style[k] = s[k]; };
+  const wide = b => b.id === 'belt' ? 20 : ART.at[b.id][2] - 1, tall = b => b.id === 'belt' ? 45 : ART.at[b.id][3] - 1;   // 圖的框湊成雙數格, 比星球大一格
 
   function layout() {
     U.classList.remove('tall'); W = U.clientWidth; V = U.clientHeight;
@@ -180,8 +189,9 @@
     const top = 168, rows = v => (v - top - 24) / 11.4;
     if (sp && rows(V) < 18) { U.classList.add('tall'); W = U.clientWidth; V = Math.ceil(top + 24 * 11.4 + 24); }
     map.style.height = U.matches('.tall') ? `${V}px` : '';
-    orbits.width = Math.ceil(W / C); orbits.height = Math.ceil(V / C);
-    box(orbits, { width: `${orbits.width * C}px`, height: `${orbits.height * C}px` });
+    sky.style.backgroundImage = `url(${file('sky')})`; sun.style.backgroundImage = `url(${file('sun')})`;
+    P = C / (file('sun').includes('-25') ? 2.5 : 2); orbits.width = Math.ceil(W / P); orbits.height = Math.ceil(V / P);
+    box(orbits, { width: `${orbits.width * P}px`, height: `${orbits.height * P}px` });
     // 橫的排法變窄, 太陽就往左收: 跟水星至少隔這麼遠, 年表、完整 Live 才不會壓在太陽上
     center = sp ? [W * .5, W < 600 ? -100 : -40] : [Math.min(-30, Math.round(STATIONS.find(b => b.id === 'mercury').at[0] / 1440 * W) - 71 * C), V * .53];
     const D = 150 * C;
@@ -189,14 +199,14 @@
     const gap = Math.min(62, rows(V)), narrow = W < 350;
     STATIONS.forEach((b, row) => {
       const dip = b.id === 'saturn' && !low && W < 1160 ? 36 : 0;   // 窄的時候土星低一點, 環不壓到海王星的名字
-      const x = sp ? (narrow ? (b.satellite ? 92 : 54) : b.satellite ? 118 : 74) : Math.round(b.at[0] / 1440 * W), y = Math.round(sp ? top + row * gap : b.at[1] / 900 * V + dip);
+      const x = sp ? (narrow ? (b.satellite ? 92 : 54) : b.satellite ? 118 : 74) : snap(b.at[0] / 1440 * W), y = snap(sp ? top + row * gap : b.at[1] / 900 * V + dip);
       pos.set(b.id, [x, y]);
       place(b, x, y, gap, narrow);
     });
     // N247i: 手機跟最後一站同一列, 大一點的畫面在角落
     if (phone) box(phone, sp && W < 600 ? { top: `${pos.get(STATIONS.at(-1).id)[1]}px`, bottom: 'auto', transform: 'translateY(-50%)' } : { top: 'auto', bottom: '8px', transform: 'none' });
     placeSigns(); placeShip();
-    draw(); if (settled) spin();
+    draw(); starry(); if (settled) spin();
   }
 
   function place(b, x, y, gap, narrow) {
@@ -219,18 +229,35 @@
       : { width: `${s}px`, height: `${saturn ? 32.5 * C : b.id === 'belt' ? 47.5 * C : s}px`, left: '0', borderRadius: '50%' });
   }
 
-  /* 橫的排法, 每一站佔的地方: [中心 x, 中心 y, 半寬, 半高, 哪一顆]。名字是一條字、N247i 是一塊, 沒有最後那一格 */
+  /* 每一站佔的地方: [中心 x, 中心 y, 半寬, 半高, 哪一顆]。名字是一條字、N247i 是一塊, 沒有最後那一格 */
   const taken = () => [...(phone ? [[phone.offsetLeft + phone.offsetWidth / 2, phone.offsetTop + phone.offsetHeight / 2, phone.offsetWidth / 2, phone.offsetHeight / 2]] : []), ...STATIONS.flatMap(b => {
     const [x, y] = pos.get(b.id), name = b.link.lastChild, half = name.offsetWidth / 2;
     return [
       b.id === 'belt' ? [x + C, y - 3 * C, 9 * C, 23 * C, b] : [x, y, wide(b) * C / 2, tall(b) * C / 2, b],
-      [b.label === 'right' ? x + name.offsetLeft + half : x, y + name.offsetTop + 8, half, 8],
+      [sp || b.label === 'right' ? x + name.offsetLeft + half : x, y + name.offsetTop + 8, half, 8],
     ];
   })];
   // 下一場、N 年前的今天的圖和字: [左, 上, 右, 下]
   const edges = (e, x = 0, y = 0) => [e.offsetLeft + x, e.offsetTop + y, e.offsetLeft + x + e.offsetWidth, e.offsetTop + y + e.offsetHeight];
   const cometBoxes = () => comet ? [edges(comet), edges(comet.querySelector('.uv-sign'), comet.offsetLeft, comet.offsetTop)] : [];
   const starBoxes = () => star ? [...star.children].map(e => edges(e)) : [];
+
+  // 沒有標題區的頁 (房間) 還沒載過
+  let asking = false;
+  function loadStars() {
+    if (asking) return;
+    asking = true;
+    const s = make('script'); s.src = '/js/stars.js'; s.onload = () => { asking = false; if (state === 'open' && window.__stars) starry(); }; s.onerror = () => { asking = false; s.remove(); }; document.head.append(s);
+  }
+  // 天上的星星跟每一頁標題區的是同一套 (stars.js), 連光暈都不碰到星球、字和角落。拿不到就沒有星星, 其他照常
+  function starry() {
+    if (!window.__stars) return loadStars();
+    const all = [[...center, 75 * C, 75 * C], ...taken()].map(([x, y, w, h]) => [x - w, y - h, x + w, y + h]).concat(cometBoxes(), starBoxes(),
+      [...document.querySelectorAll('.sh-corner > a')].map(a => edges(a, 0, -scrollY)), [...U.querySelectorAll('.uv-x')].map(e => edges(e)));
+    dots.hidden = false;
+    // 往下捲的時候天空不動, 字從星星上面經過: 那幾欄整條空著
+    window.__stars.fill(dots, U.clientWidth, U.clientHeight, 47, all.map(([l, t, r, b]) => U.matches('.tall') ? [l - 4, 0, r + 4, V] : [l - 4, t - 4, r + 4, b + 4]), U);
+  }
 
   // 船停在現在這一站旁邊的空處: 先試右上, 會碰到別的東西或畫面的邊就換下一個位置; 太擠就靠近一點再試一輪。不在任何一站的頁停在下面中間
   // 直的一排停在左邊; 不在任何一站的停在兩顆衛星左邊的空位
@@ -252,7 +279,7 @@
     }
     sprite(ship, 'ship'); steer(shipAt, 0); aim(c || [W / 2, V / 2]);
   }
-  const steer = ([x, y], angle) => { ship.style.transform = `translate(${px(x - 3.5 * C)},${px(y - 4 * C)}) rotate(${angle}rad)`; };
+  const steer = ([x, y], angle) => { ship.style.transform = `translate(${px(x - 4 * C)},${px(y - 4 * C)}) rotate(${angle}rad)`; };
   const aim = ([x, y]) => { map.style.setProperty('--ox', `${x}px`); map.style.setProperty('--oy', `${y}px`); };   // 放大縮小的中心
 
   // 橫的: 圖在字的上面, 跟星球一樣。直的一排: 圖在字的左邊, 亮星那行疊在彗星上面, 兩行的字對齊
@@ -306,15 +333,15 @@
   /* ---------- 軌道、航線 ---------- */
   // willReadFrequently: 畫布留在一般的記憶體, 不自成一層。自成一層的話, 疊在它上面的小船也要另外一層, WebKit 放大的時候拿原本大小的圖去拉, 船和航線就糊了
   function draw() {
-    const g = orbits.getContext('2d', { willReadFrequently: true }), dot = (x, y) => g.fillRect(Math.round(x / C), Math.round(y / C), 1, 1);
+    const g = orbits.getContext('2d', { willReadFrequently: true }), dot = (x, y, s) => g.fillRect(Math.round(x / P), Math.round(y / P), s, s);
     g.clearRect(0, 0, orbits.width, orbits.height);
     if (!sp) for (const b of STATIONS) {
       if (b.satellite) continue;
-      const [x, y] = pos.get(b.id), r = Math.hypot(x - center[0], y - center[1]), n = Math.round(r * 2.7 / (C * 4));
-      g.fillStyle = hot === b ? 'rgba(232,201,74,.6)' : 'rgba(110,130,190,.26)';
-      for (let i = 0; i < n; i++) { const t = -1.35 + 2.7 * i / n; dot(center[0] + Math.cos(t) * r, center[1] + Math.sin(t) * r); }
+      const [x, y] = pos.get(b.id), r = Math.hypot(x - center[0], y - center[1]), n = Math.round(r * 2.7 / (C * 2.4));
+      g.fillStyle = hot === b ? 'rgba(232,201,74,.75)' : 'rgba(110,130,190,.42)';
+      for (let i = 0; i < n; i++) { const t = -1.35 + 2.7 * i / n; dot(center[0] + Math.cos(t) * r, center[1] + Math.sin(t) * r, 1); }
     }
-    if (hot && hot !== cur) { g.fillStyle = '#e8c94a'; route(shipAt, pos.get(hot.id)).forEach(([x, y], i) => { if (i && i % (3 * C) === 0) dot(x, y); }); }
+    if (hot && hot !== cur) { g.fillStyle = '#e8c94a'; route(shipAt, pos.get(hot.id)).forEach(([x, y], i) => { if (i && i % (3 * C) === 0) dot(x, y, 2); }); }
   }
   // 從船到星球的弧線, 大約一點 1px
   function route([ax, ay], [bx, by]) {
@@ -373,6 +400,7 @@
     clearTimeout(timer); clearTimeout(tipTimer); state = 'shut'; hot = null; settled = false;
     H.classList.remove('universe-on'); H.style.scrollbarGutter = '';
     U?.classList.remove('on'); showTip(null);
+    setTimeout(() => { if (state === 'shut' && dots) dots.hidden = true; }, 500);   // 藏起來的星星就不閃了 (stars.js)
     shut.forEach(e => { e.inert = false; }); shut = [];
     doors(false);
   }
@@ -412,7 +440,7 @@
     if (!still) streak(pos.get(b.id));
   }
   function streak([cx, cy]) {
-    const cv = make('canvas', 'uv-streak'), g = cv.getContext('2d'), P = 4, far = Math.hypot(W, V), t0 = performance.now();
+    const cv = make('canvas', 'uv-streak'), g = cv.getContext('2d'), far = Math.hypot(W, V), t0 = performance.now();
     cv.width = Math.ceil(W / P); cv.height = Math.ceil(V / P); box(cv, { width: `${cv.width * P}px`, height: `${cv.height * P}px` }); map.before(cv);   // 在星球後面
     const stars = Array.from({ length: Math.min(90, Math.round(W * V / 9000)) }, (_, i) => ({ a: i * 2.39996, r: far * (.06 + .5 * ((i * 37) % 90) / 90), s: .5 + ((i * 53) % 90) / 90, c: i % 3 ? '#56628e' : '#9aa7cc' }));
     const frame = t => {
@@ -425,7 +453,7 @@
       for (const s of stars) {
         const head = s.r + far * s.s * k * k, tail = end(s), n = Math.max(1, Math.round((head - tail) / P));
         g.fillStyle = s.c;
-        for (let i = 0; i <= n; i++) { const r = tail + (head - tail) * i / n; g.fillRect(Math.round((cx + Math.cos(s.a) * r) / P), Math.round((cy + Math.sin(s.a) * r) / P), 1, 1); }
+        for (let i = 0; i <= n; i++) { const r = tail + (head - tail) * i / n; g.fillRect(Math.round((cx + Math.cos(s.a) * r) / P), Math.round((cy + Math.sin(s.a) * r) / P), 2, 2); }
       }
       requestAnimationFrame(frame);
     };
@@ -455,6 +483,6 @@
     toggle: opt => state === 'shut' ? open(opt) : close(),
     get state() { return state; },
     // 還沒按下去之前先準備好: 元素、第一眼看得到的圖
-    warm: () => { if (U?.isConnected) return; build(); for (const f of [...['sky', 'sun', 'planets'].map(n => `${IMG}${n}.webp`), '/icons/x.webp']) picture(f).catch(() => {}); },
+    warm: () => { if (U?.isConnected) return; build(); for (const f of [...['sky', 'sun', 'planets'].map(file), '/icons/x.webp']) picture(f).catch(() => {}); },
   };
 })();
