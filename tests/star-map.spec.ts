@@ -450,6 +450,21 @@ test('手機: 兩指張開進一層, 收攏退一層; 一次只走一層', async
 });
 
 /* ---------- 右下角的小塔 ---------- */
+test('小塔: 圖還沒到, 字也先不出現; 到了一起出現。抓不到圖的話字照樣在', async ({ page }) => {
+  const shown = () => page.locator('#bed [aria-pressed=true] span').evaluate(e => getComputedStyle(e).opacity);
+  let send = () => {}; const wait = new Promise<void>(done => { send = done; });
+  await page.route('**/star-map/tower.webp', async r => { await wait; await r.continue(); });
+  await page.goto('/star-map/');
+  await expect(page.locator('html')).toHaveClass(/sky-on/);
+  expect(await shown()).toBe('0');
+  send();
+  await expect.poll(shown).toBe('1');
+  await expect(page.locator('#bed canvas')).toBeVisible();
+  await page.unroute('**/star-map/tower.webp');
+  await page.route('**/star-map/tower.webp', r => r.abort());
+  await page.goto('/star-map/');
+  await expect.poll(shown).toBe('1');
+});
 test('小塔: 每一層畫出來不一樣; 換首歌, 罩子裡的小物跟著換; 停著就不再畫', async ({ page }) => {
   await open(page);
   const tower = page.locator('#bed canvas'), look = () => tower.evaluate((c: HTMLCanvasElement) => c.toDataURL());

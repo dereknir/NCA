@@ -94,6 +94,7 @@
   #star-main #bed button{position:absolute;left:0;top:calc(var(--y)*var(--u));width:100%;height:calc(var(--h)*var(--u));pointer-events:auto;color:var(--gold)}
   #bed span{position:absolute;right:100%;top:50%;margin-top:-16px;padding-right:8px;font:24px/32px var(--px);white-space:nowrap;text-shadow:var(--edge);opacity:0;pointer-events:none}
   #bed [aria-pressed=true] span,#bed :focus-visible span{opacity:1}
+  #bed.on{animation:sky-on .36s steps(5)}#bed:not(.on) button span{opacity:0}   /* 塔和字一起出現 */
   @media(hover:hover){#bed button:hover span{opacity:1}#bed:has(button:hover) button:not(:hover) span{opacity:0}}
 
   /* ---------- 望遠鏡 ---------- */

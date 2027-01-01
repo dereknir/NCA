@@ -251,7 +251,7 @@ function run(gl) {
   let fixed = false, last = 0, raf = 0, visible = true, lost = false, frames = 0, spent = 0, slow = 0;
   const awake = () => visible && !lost && !document.hidden && !root.matches('.universe-on, .gd-leave');
   const wake = () => { if (awake()) { if (!raf) { last = 0; frames = spent = 0; raf = requestAnimationFrame(tick); } } else { cancelAnimationFrame(raf); raf = 0; } };
-  let tower = null; makeTower(bed, songs).then(t => { tower = t; }, e => console.warn(e));
+  let tower = null; makeTower(bed, songs).then(t => { tower = t; }, e => console.warn(e)).then(() => requestAnimationFrame(() => bed.classList.add('on')));   // 塔畫好了, 字才跟著出現
   function frame(dt) {
     if (script?.run.next(dt).done) script = null;
     const pin = sky.lying > 0 && !scrollY; if (pin !== fixed) root.classList.toggle('sky-pin', fixed = pin);
