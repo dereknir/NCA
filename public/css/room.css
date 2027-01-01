@@ -27,7 +27,7 @@
   width: calc(var(--w, 1) * var(--s) * 1px); height: calc(var(--h, 1) * var(--s) * 1px); }
 .rm-px, .rm-sky, .rm-scan, .rm-cv, .rm-box { pointer-events: none; }
 /* 書桌底下的收納箱: 一張圖照現在的光調暗 (桌子底下本來就比較暗) */
-.rm-box { background: url(/img/room/box.webp) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; filter: brightness(.36); }
+.rm-box { background: url(/img/room-box.webp) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; filter: brightness(.36); }
 :root[data-rm-lamp="on"] .rm-box { filter: brightness(.5); }
 :root[data-rm-set="k"] .rm-box { filter: brightness(.55); }
 :root[data-rm-set="h"] .rm-box { filter: brightness(.72); }

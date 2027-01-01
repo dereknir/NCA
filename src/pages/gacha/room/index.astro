@@ -4,6 +4,7 @@
  * 讀扭蛋的存檔 (nishina-gacha-objects, 只讀不寫) 決定有哪些東西, 擺法另外存 nishina-storage-room。
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageGround from '../../../components/PageGround.astro';
 ---
 
 <BaseLayout title="收納房間" description="將收集到的小物依實際尺寸擺進房間。" width="stage">
@@ -12,18 +13,16 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     <link rel="preload" as="fetch" crossorigin href="/gacha/objects.json">
     <link rel="stylesheet" href="/gacha/item.css">
   </Fragment>
-  <section class="sr" id="sr">
+  <section class="sr" id="sr" data-planet="jupiter">
+    <PageGround part="scene" />
     <h1 class="sr-only">收納房間</h1>
     <div class="sr-bar">
-      <span role="group" aria-label="視角"><button type="button" class="sr-btn" data-view="iso" aria-pressed="false">等角</button><button type="button" class="sr-btn" data-view="front" aria-pressed="false">正面</button></span>
+      <span role="group" aria-label="視角"><button type="button" class="sr-btn" data-view="iso" aria-pressed="false">斜角</button><button type="button" class="sr-btn" data-view="front" aria-pressed="false">正面</button></span>
       <span role="group" aria-label="縮放">
         <button type="button" class="sr-btn" id="srOut" aria-label="縮小"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 5h10v2H1z" /></svg></button><button type="button" class="sr-btn" id="srIn" aria-label="放大"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 5h4V1h2v4h4v2H7v4H5V7H1z" /></svg></button>
       </span>
     </div>
     <div class="sr-vp" id="srVp"><canvas id="srCv" role="img" aria-label="收納房間"></canvas><div id="srKeys" role="group" aria-label="房間裡的小物"></div></div>
-    <button type="button" class="sr-chest" id="srChest" aria-label="收納箱" aria-expanded="false" aria-controls="srBox" hidden>
-      <img src="/img/room/box.webp" width="120" height="62" alt="">
-    </button>
     <div class="sr-box" id="srBox" role="group" aria-label="收納箱"></div>
     <div class="sr-ghost" id="srGhost" aria-hidden="true" hidden><i></i></div>
     <dialog id="srDlg" aria-labelledby="itemName">
@@ -40,6 +39,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   /* 整頁剛好一個畫面: 上面 56 是兩個角落, 房間拿走剩下的高度, 收納箱在最下面 */
   .sh-main:has(> .sr) { padding-top: 0; padding-bottom: 0; }
   .sr { position: relative; display: flex; flex-direction: column; height: calc(100svh - 56px); min-height: 420px; --th: 48px; }
+  /* 房間站在扭蛋那顆木衛二上 (風景的樣式在 ground.css): --hz 地平線在畫面多高, 船停在房間左邊 */
+  html.gd-gacha { --gd-c: 2px; --hz: 52svh; --gx: calc(50vw - 520 * var(--gd-c)); }
+  .gd-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .gd-gacha .gd-land { left: var(--gx); top: calc(var(--hz) - 110 * var(--gd-c)); width: calc(1040 * var(--gd-c)); height: calc(300 * var(--gd-c)); --img: url(/img/ground/europa/ground.webp); --img-25: url(/img/ground/europa/ground-25.webp); }
+  .gd-gacha .gd-sky { left: calc(50vw + 180 * var(--gd-c)); top: calc(var(--hz) - 92 * var(--gd-c)); width: calc(196 * var(--gd-c)); height: calc(196 * var(--gd-c)); --img: url(/img/ground/europa/jupiter-low.webp); --img-25: url(/img/ground/europa/jupiter-low-25.webp); background: var(--img) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+  .gd-gacha .gd-ship { left: max(24px, 50vw - 270 * var(--gd-c)); top: calc(var(--hz) - 30 * var(--gd-c)); width: calc(28 * var(--gd-c)); height: calc(40 * var(--gd-c)); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sr-bar { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 12px; }
   .sr-bar span { display: flex; }
@@ -48,7 +53,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   .sr-btn[aria-pressed='true'] { color: #fff; border-color: rgb(var(--sh-accent)); }
   .sr-btn:disabled { opacity: .35; cursor: default; }
   .sr-btn svg { width: 12px; height: 12px; fill: currentColor; }
-  .sr-btn:focus-visible, .sr-chest:focus-visible, .sr-box button:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
+  .sr-btn:focus-visible, .sr-box button:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
   .sr-vp { flex: 1; min-height: 0; overflow: hidden; position: relative; touch-action: none; cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .sr-vp.fit { touch-action: pan-y; }
   .sr-vp.over { cursor: grab; }
@@ -80,22 +85,17 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   .sr-ghost { position: fixed; z-index: 50; left: -28px; top: -28px; pointer-events: none; }
   .sr-ghost[hidden] { display: none; }
 
-  /* 甲: 下面一排, 往上拖出來、拖回來收 */
-  .sr[data-box='a'] .sr-box { display: flex; height: 72px; flex: none; margin: 0 0 8px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  /* 下面一排, 往上拖出來、拖回來收 */
+  .sr-box { display: flex; height: 72px; flex: none; margin: 0 0 8px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; scrollbar-width: thin; overscroll-behavior-x: contain; }
   /* 直的畫面: 房間照寬度排, 剩下的高度都給收納箱 */
   @media (max-width: 699px) and (orientation: portrait) {
+    html.gd-gacha { --hz: 100px; }   /* 下面都是收納箱: 地平線在房間的上緣, 船小一號停在遠處 */
+    .gd-gacha .gd-sky { display: none; }
+    .gd-gacha .gd-ship { --gd-c: 1px; left: 24px; top: 62px; }
     .sr-bar { position: static; justify-content: flex-end; }
     .sr-vp { flex: none; aspect-ratio: 1.03; }
-    .sr[data-box='a'] .sr-box { flex: 1; min-height: 72px; max-height: 296px; display: grid; grid: repeat(auto-fill, 56px) / auto-flow 56px; align-content: start; margin-top: 12px; }
+    .sr-box { flex: 1; min-height: 72px; max-height: 296px; display: grid; grid: repeat(auto-fill, 56px) / auto-flow 56px; align-content: start; margin-top: 12px; }
   }
-  /* 乙: 房間角落的箱子, 點了打開 */
-  .sr-chest { position: absolute; z-index: 3; left: 0; bottom: 12px; width: 120px; height: 62px; padding: 0; border: 0; background: none; cursor: pointer; }
-  .sr-chest[hidden] { display: none; }
-  .sr-chest img { display: block; image-rendering: pixelated; }
-  .sr-chest:hover img, .sr.taking .sr-chest img { filter: brightness(1.15); }
-  .sr[data-box='b'] .sr-box { position: absolute; z-index: 2; left: 0; bottom: 84px; width: min(360px, 100%); max-height: min(50%, 300px); padding: 6px; display: flex; flex-wrap: wrap; align-content: flex-start; border: 2px solid #243154; background: #10162a; box-shadow: 6px 6px 0 rgb(0 0 0 / .45); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .sr[data-box='b'] .sr-box[hidden] { display: none; }
-  .sr[data-box='b'] .sr-box button { cursor: pointer; }
 </style>
 
 <script>
@@ -112,19 +112,19 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
   (async () => {
     const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
-    const root = $('sr'), vp = $('srVp'), box = $('srBox'), chest = $<HTMLButtonElement>('srChest'), ghost = $('srGhost');
-    const q = new URLSearchParams(location.search), mode = root.dataset.box = q.get('box') === 'b' ? 'b' : 'a';   // 試玩: ?box=a|b 換收納箱的玩法, ?own=all 全部都有
+    const root = $('sr'), vp = $('srVp'), box = $('srBox'), ghost = $('srGhost');
+    const all = new URLSearchParams(location.search).get('own') === 'all';   // 試玩: ?own=all 全部都有
     const name = new Map(objs.objects.map(o => [o.id, o]));
-    const owned = () => { const own = read(GACHA)?.own ?? {}; return new Set(objs.objects.filter(o => q.get('own') === 'all' || own[o.id] > 0).map(o => o.id)); };
+    const owned = () => { const own = read(GACHA)?.own ?? {}; return new Set(objs.objects.filter(o => all || own[o.id] > 0).map(o => o.id)); };
     let own = owned(), lost: unknown[] = [];   // lost: 存檔裡有、現在沒有的小物 (紀錄被換掉了), 照樣留在存檔裡
 
     const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), {
       overBox(x, y) {
-        const r = (mode === 'a' || (!box.hidden && box.matches(':hover')) ? box : chest).getBoundingClientRect();
+        const r = box.getBoundingClientRect();
         return x >= r.left && x <= r.right && y >= r.top - 8 && y <= r.bottom + 8;
       },
       ghost(id, x, y) {
-        ghost.hidden = !id; root.classList.toggle('taking', !!id);
+        ghost.hidden = !id;
         if (id) { art(ghost.firstElementChild as HTMLElement, id); ghost.style.transform = `translate(${x}px, ${y}px)`; }
       },
       open: id => void details(id),
@@ -184,14 +184,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (it && !e.detail) keys.querySelector<HTMLElement>(`[data-id="${it.id}"]`)?.focus();   // 鍵盤拿出來的: 接著就能移動它
     });
     box.addEventListener('dragstart', e => e.preventDefault());
-    if (mode === 'a') box.addEventListener('wheel', e => { if (!e.deltaX) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-    else {
-      chest.hidden = false; box.hidden = true;
-      chest.onclick = () => { box.hidden = !box.hidden; chest.setAttribute('aria-expanded', String(!box.hidden)); };
-    }
+    box.addEventListener('wheel', e => { if (!e.deltaX) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
     /* ---------- 點一下看出處 (轉盤和說明跟扭蛋頁同一支, 第一次點才載) ---------- */
-    const dlg = $<HTMLDialogElement>('srDlg'), code = '/gacha/item.js';
+    const dlg = $<HTMLDialogElement>('srDlg'), code = `${location.origin}/gacha/item.js`;
     let spin: Spinner | null = null;
     async function details(id: string) {
       const { Spinner, fillInfo } = await import(/* @vite-ignore */ code) as ItemCode, o = name.get(id)!;
@@ -225,7 +221,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         const faces: Where[] = ['floor', 'table', 1, 2, 3, 4, 5, 6, 7, 8, 'top'], n = faces.indexOf(i.on), s = e.key === 'PageUp' ? 1 : -1;
         for (let m = n + s; m >= 0 && m < faces.length; m += s) if (room.toFace(i, faces[m])) break;
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        room.putAway(i); if (box.hidden) chest.focus(); else box.querySelector<HTMLElement>(`[data-id="${i.id}"]`)?.focus(); e.preventDefault(); return;
+        room.putAway(i); box.querySelector<HTMLElement>(`[data-id="${i.id}"]`)?.focus(); e.preventDefault(); return;
       } else return;
       e.preventDefault(); e.stopPropagation(); room.paint(); ring(); save();
     });

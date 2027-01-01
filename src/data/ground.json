@@ -75,6 +75,7 @@
         ] } } },
     "/gacha": { "world": "europa",
       "thing": { "id": "drawer", "join": "ground" } },
+    "/gacha/room": { "world": "europa" },
     "/setlists": { "world": "iapetus", "height": { "wide": 108, "tablet": 72, "phone": 72 }, "down": 10,
       "thing": { "id": "corkboard", "x": -18, "y": 12, "join": "stand",
         "prop": { "img": "legs", "x": -18, "w": 62, "h": 56 } } },
