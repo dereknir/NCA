@@ -102,7 +102,7 @@ function run(gl) {
       if (t.shown !== shown) { t.shown = shown; t.a.style.display = shown ? '' : 'none'; }
       if (!shown) return;
       const lead = k === sky.hero && sky.formed === 1;
-      if (t.main !== lead) { t.main = lead; t.a.classList.toggle('on', lead); t.a.tabIndex = lead ? 0 : -1; t.half = 0; }
+      if (t.main !== lead) { t.main = lead; t.a.classList.toggle('on', lead); t.a.tabIndex = lead ? 0 : -1; t.half = measure(t); }
       put(t.a, x - t.half, y - 12);
       if (t.alpha !== alpha) { t.alpha = alpha; t.a.style.opacity = String(alpha); }
     });

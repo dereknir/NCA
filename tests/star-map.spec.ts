@@ -293,6 +293,41 @@ test('拖曳: 按著的那顆星跟著手走', async ({ page, isMobile }) => {
   await looking(page);
   expect(s.text).toContain((await line(page).textContent())!);
 });
+/** 按住從 (x0, y0) 推到 (x1, y1), 停住再放 (不帶慣性) */
+async function push(page: Page, [x0, y0]: number[], [x1, y1]: number[]) {
+  await page.mouse.move(x0, y0); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8);
+  await frames(page); await page.mouse.up(); await frames(page, 3);
+}
+for (const [way, dx, dy, all] of [['左', -1, 0, true], ['上', 0, -1, false], ['斜的', .8, .6, true]] as const) test(`星座: 往${way}一直推都推得動${all ? ', 每一首都看得到' : ''}; 放手以後有一首剛好在正中間, 底下是它的歌詞`, async ({ page }) => {
+  const errors = await open(page), { width, height } = page.viewportSize()!, r = Math.min(width, height) * .36, seen = new Set<string>(), heroes = new Set<string>();
+  await at(page, '星座');
+  for (let n = 0; n < (all ? 60 : 12) && seen.size < 43; n++) {
+    const before = await page.locator('#cap-ja').textContent();
+    await push(page, [width / 2 - dx * r, height * .45 - dy * r], [width / 2 + dx * r, height * .45 + dy * r]);
+    for (const t of await page.locator('.st-name:visible').allTextContents()) seen.add(t);
+    await expect(lead(page)).toHaveCount(1);
+    const box = (await lead(page).boundingBox())!, name = (await lead(page).textContent())!;
+    expect(Math.abs(box.x + box.width / 2 - width / 2), name).toBeLessThan(10);   // 主角的名字後面有箭頭, 差一點點
+    expect(heroes.has(name) || await page.locator('#cap-ja').textContent() !== before, name).toBe(true);
+    heroes.add(name);
+  }
+  if (all) expect(seen.size).toBe(43);
+  expect(heroes.size).toBeGreaterThan(5);
+  await expect(page.locator('.gd-land')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+test('推過天空再起身: 地面回到原位', async ({ page }) => {
+  await open(page);
+  const { width, height } = page.viewportSize()!, land = page.locator('.gd-land');
+  await cell(page, '地面').click(); await expect(page.locator('html')).not.toHaveClass(/lying|sky-up/);
+  const stood = await land.boundingBox();
+  await cell(page, '星座').click(); await at(page, '星座');
+  for (let i = 0; i < 4; i++) await push(page, [width * .3, height * .2], [width * .7, height * .6]);
+  await expect(land).toBeHidden();
+  await cell(page, '地面').click(); await expect(page.locator('html')).not.toHaveClass(/lying|sky-up/);
+  await expect.poll(() => land.boundingBox()).toEqual(stood);
+});
 test('滑鼠碰到星: 那一句出現在旁邊, 整個在畫面裡', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機沒有滑鼠');
   await open(page); await up(page);

@@ -8,7 +8,7 @@ export const F = 204;
 const plate = (x, y) => { const a = x / (2 * F), b = y / (2 * F), k = a * a + b * b; return [2 * a / (1 + k), (1 - k) / (1 + k), 2 * b / (1 + k)]; };
 
 // 天衛五永遠同一面朝著天王星, 天空繞著天王星的自轉軸轉。軸的方向從圖上那條環的斜度算出來 (環就是赤道, 離軸 90 度)
-export const URANUS = plate(150, 7.5);
+const URANUS = plate(150, 7.5);
 const along = plate(150 - 5.6, 7.5 + 13).map((v, i) => v - URANUS[i]), off = dot(along, URANUS);
 const axis = unit(cross(URANUS, unit(along.map((v, i) => v - URANUS[i] * off))));
 const pole = axis[2] > 0 ? axis : axis.map(v => -v);
@@ -20,7 +20,7 @@ export const TURN = cross(pole, URANUS)[2] > 0 ? 1 : -1;
 export const toWorld = (v, a) => { const [x, y, z] = spin(v, a); return M.map(m => m[0] * x + m[1] * y + m[2] * z); };
 /** 只有感嘆詞的句子 (Ah、Oh oh、あーあー): 不拿來當一首歌的代表 */
 const CRY = /^(?:[\s\p{P}ー~]|a+h*|o+h+|u+h+|wo+w*|hey+|ay+|ye+a+h*|l+a+|[あぁおぉうぅえぇらっ])+$/u;
-export const isCry = ja => CRY.test(ja.normalize('NFKC').toLowerCase());
+const isCry = ja => CRY.test(ja.normalize('NFKC').toLowerCase());
 const toSky = v => [0, 1, 2].map(c => M[0][c] * v[0] + M[1][c] * v[1] + M[2][c] * v[2]);
 
 /** 赤經、赤緯 (度) → 天球上的方向 */
