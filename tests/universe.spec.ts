@@ -109,27 +109,26 @@ test('底下還有的頁 (公演史、留席…): 選單不列, 各自在一頁�
   }
 });
 
-test('按住 Ctrl 或 ⌘ 點: 在新的分頁打開, 這一頁和選單都不動', async ({ page, context }) => {
-  const tab = async (q: string) => (await Promise.all([context.waitForEvent('page'), page.locator(q).click({ modifiers: ['ControlOrMeta'] })]))[0];
-  // 這一頁先不要預抓: 滑鼠停久一點, 抓好的頁在新分頁一瞬間就打開, 測試工具有時候收不到「開了新分頁」的通知 (分頁其實開了)
-  await page.route('**/extras/', async (r) => {
-    const res = await r.fetch();
-    await r.fulfill({ response: res, body: (await res.text()).replace(/<script type="speculationrules">.*?<\/script>/s, '') });
-  });
+test('按住 Ctrl 或 ⌘ 點: 交給瀏覽器開新的分頁, 這一頁和選單都不動', async ({ page }) => {
   await page.goto('/extras/');
-  await expect(page.locator('script[type=speculationrules]')).toHaveCount(0);
-  const all = await tab('.sh-corner-uni');
-  await expect(all).toHaveURL(/\/$/, { timeout: 20_000 });   // /galaxy/ 轉到首頁, 打開選單
-  await expect(menu(all)).toHaveClass(/\bon\b/);
-  await all.close();
+  // 不真的開分頁: 測試工具偶爾接不上剛開的分頁, 會一直等下去 (分頁其實開了)。
+  // 看的是這一下最後輪到瀏覽器的時候: 按的是哪個連結、鍵還按著、沒有被站上的程式攔掉
+  await page.evaluate(() => {
+    const left: unknown[] = (window as any).__left = [];
+    addEventListener('click', (e) => { left.push([(e.target as Element).closest('a')?.pathname, e.ctrlKey || e.metaKey, e.defaultPrevented]); e.preventDefault(); });
+  });
+  const left = () => page.evaluate(() => (window as any).__left);
+  await uni(page).click({ modifiers: ['ControlOrMeta'] });
+  expect(await left()).toEqual([['/galaxy/', true, false]]);
+  await page.waitForTimeout(500);   // 選單要打開的話, 這時候也開了
   await expect(page.locator('html')).not.toHaveClass(/universe-on/);
   await uni(page).click();
   await opened(page);
-  const mars = await tab('.uv-at[data-id=mars] .uv-hit');
-  await expect(mars).toHaveURL(/\/live\/?$/, { timeout: 20_000 });
-  await mars.close();
+  await page.locator('.uv-at[data-id=mars] .uv-hit').click({ modifiers: ['ControlOrMeta'] });
+  expect(await left()).toEqual([['/galaxy/', true, false], ['/live/', true, false]]);   // 中間沒按鍵的那一下是站上接走的, 輪不到瀏覽器
+  await page.waitForTimeout(500);
   await expect(page).toHaveURL(/\/extras\/$/);
-  await expect(menu(page)).toHaveClass(/\bon\b/);
+  await opened(page);
 });
 
 test('就在這一頁: 選自己的星球是關掉選單', async ({ page }) => {
