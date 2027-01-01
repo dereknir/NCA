@@ -73,75 +73,19 @@
   const fresh = k => { scope[k]?.abort(); return (scope[k] = new AbortController()).signal; };
 
   /* ---------- 畫圖 ---------- */
-  // rAF 迴圈: 滾出畫面、切到別的分頁就整個停掉 (不是空轉), 回來再接著跑; 元素離開 DOM (換頁) 就收工。
-  // fps: 像素畫一秒十幾格就夠了, 不用每一幀都重畫
-  function loop(el, frame, fps = 60) {
-    frame(0);
-    if (still) return;
-    const gap = 1000 / fps, ac = new AbortController();
-    let raf = 0, last = -1e9, vis = true;
-    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
-    const f = t => {
-      raf = 0;
-      if (!el.isConnected) { ac.abort(); io.disconnect(); return; }
-      if (t - last >= gap) { last = t; frame(t); }
-      raf = requestAnimationFrame(f);
-    };
-    const run = () => { if (!raf && vis && !document.hidden && el.isConnected) raf = requestAnimationFrame(f); };
-    const io = new IntersectionObserver(es => { vis = es[0].isIntersecting; vis ? run() : stop(); });
-    io.observe(el);
-    document.addEventListener('visibilitychange', () => document.hidden ? stop() : run(), { signal: ac.signal });
-    run();
-  }
-
-  function starfield(bg, seed) {
-    const c = document.createElement('canvas');
-    bg.append(c);
-    // 寬固定 320 格, 高照 hero 比例算 — 手機 hero 又窄又高, 固定 120 會把星星拉成直線
-    // 收成一行的 (播放頁) 又寬又矮, 照同一個算法星星會被壓成一條橫線: 改成一格 2 px
-    const bw = bg.clientWidth || 320, bh = bg.clientHeight || 120, line = bg.closest('.sh-hero--line') && bh / bw < .18;
-    const W = c.width = line ? Math.round(bw / 2) : 320, H = c.height = line ? Math.round(bh / 2) : Math.max(60, Math.round(W * bh / bw));
-    const g = c.getContext('2d');
-    let s = (seed * 9301 | 0) % 2147483646 + 1;
-    const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-    const st = Array.from({ length: line ? 32 : Math.round(90 * H / 120) }, () => ({ x: r() * W | 0, y: r() * H | 0, p: r() * 6.28, b: r() < .15 }));
-    const draw = t => {
-      g.clearRect(0, 0, W, H);
-      for (const p of st) {
-        if (p.off) continue;
-        const a = still ? .7 : .35 + .65 * Math.abs(Math.sin(t / 900 + p.p));
-        g.fillStyle = p.b ? `rgba(232,201,74,${a})` : `rgba(205,214,238,${a})`;
-        g.fillRect(p.x, p.y, 1, 1);
-      }
-    };
-    // 落在字上的星星不畫: 跟字一樣亮, 疊上去像多出來的標點 (「1,025」的 0 上多一點)。緊跟在一行字左右的也不畫: 標題後面多一顆, 讀起來像句點。
-    // 量標題區裡每一段字、每顆按鈕實際佔的範圍 (多留一格), 換算成畫布的格子; 字型到了、標題區大小變了再量一次
-    const hero = bg.parentElement;
-    const mask = () => {
-      const b = bg.getBoundingClientRect();
-      if (!b.width || !b.height) return;
-      const sx = W / b.width, sy = H / b.height, boxes = [], rg = document.createRange();
-      const add = (q, side = 0) => { if (q.width && q.height) boxes.push([(q.left - side - b.left) * sx - 1, (q.top - b.top) * sy - 1, (q.right + side - b.left) * sx + 1, (q.bottom - b.top) * sy + 1]); };
-      const inner = hero.querySelector('.sh-hero-inner') || hero;
-      const tw = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
-      for (let n; (n = tw.nextNode());) {
-        if (!n.nodeValue.trim()) continue;
-        rg.selectNodeContents(n);
-        for (const q of rg.getClientRects()) add(q, 28);
-      }
-      inner.querySelectorAll('.sh-btn, .sh-chip, .sh-tag, .sh-cover, button, input, select, img').forEach(el => add(el.getBoundingClientRect()));
-      // 左上的窗和「西窗」、右上的圖示周圍也不放。它們釘在畫面上 (往下捲還會收上去), 用排版的位置算: 捲到最上面的時候會在哪裡
-      document.querySelectorAll('.sh-corner > a').forEach(a => { const x = a.offsetLeft, y = a.offsetTop - scrollY; add({ left: x, right: x + a.offsetWidth, top: y, bottom: y + a.offsetHeight, width: a.offsetWidth, height: a.offsetHeight }); });
-      // 有整片天色的頁 (火星、金星、地球), 那張圖蓋在星星上面: 剛好壓在它上緣的會只剩半顆, 不畫
-      const air = bg.querySelector('.gd-air'), edge = air ? air.offsetTop * sy : -9;
-      for (const p of st) p.off = boxes.some(m => p.x >= m[0] && p.x < m[2] && p.y >= m[1] && p.y < m[3]) || (p.y < edge && p.y + 1 > edge);
-      if (still) draw(0);
-    };
-    mask();
-    document.fonts?.ready.then(() => c.isConnected && mask());
-    if ('ResizeObserver' in window) new ResizeObserver(() => c.isConnected && mask()).observe(hero);
-    loop(c, draw, 20);
-  }
+  // 星星自己一支 (stars.js): 頁首有星空的頁才載, 跟選單的資料同時去拿。拿不到就沒有星星, 其他照常。
+  // 有封面的是封面放大; 星圖有自己的天空 (這一塊不顯示); 扭蛋的星星畫在風景那一層, 在木星後面
+  let starsP = null;
+  const loadStars = hero => {
+    const bg = hero?.querySelector('.sh-hero-bg');
+    if (!bg || hero.dataset.cover || getComputedStyle(bg).display === 'none' || document.querySelector('.gd-scene canvas')) return;
+    starsP ||= new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = '/js/stars.js'; s.onload = ok; s.onerror = () => { starsP = null; s.remove(); no(); };
+      document.head.append(s);
+    });
+    return starsP;
+  };
 
   function mosaic(bg, src) {
     const c = document.createElement('canvas');
@@ -567,6 +511,7 @@
   async function init() {
     const hero = document.querySelector('[data-sh-hero]');
     wireRoll();
+    loadStars(hero)?.catch(() => {});
     // 最多等 8 秒就先往下走 (星空照畫); 資料晚到再跑一次把指令列、快捷鍵補上
     const got = await Promise.race([loadIndex(), new Promise(r => setTimeout(r, 8000))]);
     if (got === undefined && !indexLate) {
@@ -584,7 +529,7 @@
       hero.dataset.drawn = '1';
       const bg = hero.querySelector('.sh-hero-bg');
       if (hero.dataset.cover) mosaic(bg, hero.dataset.cover);
-      else starfield(bg, pkey ? pkey.length * 7.3 : 3);
+      else loadStars(hero)?.then(() => window.__stars.hero(bg, pkey ? pkey.length * 7.3 : 3), () => {});
     }
     if (idx) { buildCli(idx); buildHelp(idx); }   // ClientRouter 換頁會換掉 body, 指令列、說明要重建 (自己防重複)
     if (idx && !window.__shellKeys) {

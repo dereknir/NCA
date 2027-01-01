@@ -1318,24 +1318,21 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
   });
 }
 
-// 星空是站殼載入時照標題區的大小畫的 (一行的標題區一格 2px)。不重新整理把視窗拉到手機那麼窄, 一格會變成又窄又高的一條線
-test('不重新整理從兩欄拉窄到手機的寬度再拉回來: 星空被拉長時不顯示, 拉回來再顯示', async ({ page }, info) => {
+// 視窗大小變了, 星空照新的大小重畫: 不重新整理把視窗拉到手機那麼窄, 一格還是方的, 不會變成又窄又高的一條線
+test('不重新整理從兩欄拉窄到手機的寬度再拉回來: 星空的一格一直是方的, 一直看得到', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
   await page.setViewportSize({ width: 1404, height: 825 });
   await page.goto(PAGE);
-  const sky = page.locator('.sh-hero-bg canvas');
-  // 一格的寬 ÷ 高: 剛畫好是 1
-  const cell = () => sky.evaluate((c: HTMLCanvasElement) => { const b = c.parentElement!; return (b.clientWidth / c.width) / (b.clientHeight / c.height); });
-  await expect(sky).toBeVisible();
-  expect(await cell()).toBeCloseTo(1, 1);
-  await page.setViewportSize({ width: 800, height: 825 });      // 標題區還是一行: 只窄一點, 照樣顯示
-  expect(await cell()).toBeGreaterThan(0.5);
-  await expect(sky).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(await cell()).toBeLessThan(0.5);
-  await expect(sky).toBeHidden();
-  await page.setViewportSize({ width: 1404, height: 825 });
-  await expect(sky).toBeVisible();
+  const sky = page.locator('.gd-scene canvas');
+  // 一格的寬 ÷ 高, 還有畫布有沒有跟上畫面的寬
+  const cell = () => sky.evaluate((c: HTMLCanvasElement) => { const b = c.getBoundingClientRect(); return (b.width / c.width) / (b.height / c.height); });
+  const short = () => sky.evaluate((c: HTMLCanvasElement) => Math.abs(innerWidth - c.getBoundingClientRect().width));
+  for (const [width, height] of [[1404, 825], [800, 825], [390, 844], [1404, 825]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(short, { message: `${width}` }).toBeLessThan(3);
+    expect(await cell(), `${width}`).toBeCloseTo(1, 1);
+    await expect(sky).toBeVisible();
+  }
 });
 
 test('單欄 768×1024: 舞台再寬機台也只放大 3 倍, 面板不撐到視窗高, 收藏冊排在下面', async ({ page }, info) => {

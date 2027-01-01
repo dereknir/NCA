@@ -240,7 +240,6 @@ addEventListener('hashchange', takeArrived);
   .gd-measure :is(.gd-scene,.gd-thing){visibility:hidden}
   .gd-gacha.gd-measure .gd-sky{background-image:none}
   /* 頁面的東西站在風景前面: 舞台的面板拿掉, 次數列墊一塊底才看得清楚 */
-  html.gd.gd-gacha .sh-hero-bg{top:0}   /* 這一頁的星星畫在風景那一層, 標題區的不用往上蓋到畫面最上面 */
   /* 提示列後面是木星: 電腦、平板只墊在那幾個字後面, 整條都墊的話會把木星切成兩半 (或切平它的頂端); 手機的字從左到右都是, 整條墊。左右多 12px 用 border-image 畫, 框的位置不變, 照樣跟面板的左緣切齊 */
   html.gd-gacha .sh-hero--line{background:rgb(10 11 20/.86)}
   @media (min-width:761px){html.gd-gacha .sh-hero--line{background:none} .gd-gacha .sh-hero--line .sh-prompt{padding:8px 0;border-image:linear-gradient(rgb(10 11 20/.86) 0 0) fill 0/0/0 12px}}
@@ -261,6 +260,7 @@ addEventListener('hashchange', takeArrived);
 <link rel="stylesheet" href="/css/scrollbar.css">
 <link rel="stylesheet" href="/css/site-shell.css">
 <script src="/js/site-shell.js" defer></script>
+<script src="/js/stars.js" defer></script>
 </head>
 <body data-sh-foot>
 <script>document.documentElement.classList.add('gd-measure');</script>
@@ -319,27 +319,16 @@ addEventListener('hashchange', takeArrived);
     return hit ? Math.max(0, Math.ceil((end - up) / cell)) : 0;
   }
 
-  // 天上的星星: 一顆一格, 亂數固定, 每次打開都在同樣的位置; 兩個角落後面、提示列墊的底那裡不放 (會剩半顆)
+  // 天上的星星跟其他頁是同一套 (stars.js, 還沒到的話等它到了再畫), 每次打開都在同樣的位置; 兩個角落後面、提示列墊的底那裡不放 (會剩半顆; 手機整條都墊)
   let drawn = '';
-  function stars(cell, bottom) {
-    const p = line.querySelector('.sh-prompt').getBoundingClientRect(), [left, up, right, down] = [p.left - 12, p.top + scrollY, p.right + 12, p.bottom + scrollY];
-    const w = Math.ceil(innerWidth / cell), h = Math.ceil(bottom / cell), key = [w, h, left, up, right, down].join();
-    if (key === drawn || h < 4) return;
+  function stars(bottom) {
+    const p = (innerWidth < 761 ? line : line.querySelector('.sh-prompt')).getBoundingClientRect(), edge = innerWidth - 176, bar = [p.left - 12, p.top + scrollY, p.right + 12, p.bottom + scrollY];
+    const key = [innerWidth, bottom, devicePixelRatio, ...bar].join();
+    if (key === drawn || bottom < 16 || !window.__stars) return;
     drawn = key;
-    const c = scene.querySelector('canvas');
-    c.width = w; c.height = h;
-    c.style.width = `${w * cell}px`; c.style.height = `${h * cell}px`;
-    const g = c.getContext('2d');
-    let seed = 77;
-    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    for (let i = 0; i < w * h / 330; i++) {
-      const a = rnd(), x = rnd() * w | 0, y = rnd() * h | 0;
-      if (y * cell < CORNER && (x * cell < 176 || x * cell > innerWidth - 176)) continue;
-      if ((x + 1) * cell > left && x * cell < right && (y + 1) * cell > up && y * cell < down) continue;
-      g.fillStyle = a > .9 ? 'rgba(232,201,74,.6)' : `rgba(205,214,238,${.2 + a * .6})`;
-      g.fillRect(x, y, 1, 1);
-    }
+    __stars.fill(scene.querySelector('canvas'), innerWidth, bottom, 77, [[0, 0, 176, CORNER], [edge, 0, innerWidth, CORNER], bar]);
   }
+  addEventListener('DOMContentLoaded', () => fit());
 
   function fit() {
     const r = machine.getBoundingClientRect(), moved = new DOMMatrix(getComputedStyle(machine).transform);   // 轉的時候機台會抖, 量它原本的位置
@@ -354,7 +343,7 @@ addEventListener('hashchange', takeArrived);
     set('--ds', Math.min(18, Math.max(0, edge - 199)));
     set('--jy', drop); page.classList.toggle('gd-low', drop > 0);
     page.classList.remove('gd-measure');
-    stars(cell, gy + 116 * cell);
+    stars(gy + 116 * cell);
   }
   fit();
   addEventListener('resize', fit);
@@ -953,19 +942,6 @@ function askRestore() {
   $('arriveNo').focus();
 }
 addEventListener('hashchange', () => { if (state) askRestore(); });   // 資料還沒載好就等載好再問 (boot)
-
-/* ---------- 標題區的星空 ---------- */
-// 星空是站殼在載入時照標題區當時的大小畫的 (一行的標題區一格 2px), 之後只會跟著拉伸。
-// 不重新整理把視窗拉窄或拉寬很多的話星星會被拉成一條一條的線: 一格的寬和高差到兩倍以上就先不顯示, 拉回來再顯示
-if ('ResizeObserver' in window) {
-  const sky = document.querySelector('.sh-hero-bg');
-  new ResizeObserver(() => {
-    const c = sky.querySelector('canvas');
-    if (!c || !sky.clientHeight) return;
-    const k = (sky.clientWidth / c.width) / (sky.clientHeight / c.height);
-    c.style.visibility = k > 2 || k < .5 ? 'hidden' : '';
-  }).observe(sky);
-}
 
 /* ---------- 啟動 ---------- */
 function fetchJson(url, ms) {

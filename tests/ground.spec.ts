@@ -190,7 +190,7 @@ test('兩個角落: 每一頁都在左上和右上; 房間沒有', async ({ page
 
 test('標題區的星星: 兩個角落周圍、一行字的左右沒有, 天色的圖上緣沒有只剩半顆的; 捲下去再改大小也一樣', async ({ page, isMobile }) => {
   test.slow();
-  // 星星在畫布的哪幾格。閃得最暗也看得到 (濃度 .35), 所以看一次就好
+  // 星星在畫布的哪幾格, 光暈也算。閃的時候只會換小一號, 所以看一次就好
   const look = () => page.evaluate(() => {
     const c = document.querySelector<HTMLCanvasElement>('.sh-hero-bg > canvas')!, bg = c.parentElement!, b = bg.getBoundingClientRect(), k = b.height / c.height, w = b.width / c.width;
     const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height), top = b.top + scrollY, air = bg.querySelector<HTMLElement>('.gd-air')?.offsetTop ?? -99;
@@ -281,14 +281,15 @@ test('扭蛋: 提示列墊的底那裡沒有星星, 不會露出半顆', async (
     await page.setViewportSize({ width, height });
     await page.goto('/gacha/');
     await page.evaluate(() => document.fonts.ready);
-    const { total, under } = await page.evaluate(() => {
-      const c = document.querySelector<HTMLCanvasElement>('.gd-scene canvas')!, at = c.getBoundingClientRect(), cell = at.width / c.width, p = document.querySelector('.sh-hero--line .sh-prompt')!.getBoundingClientRect();
+    const { total, under, front } = await page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>('.gd-scene canvas')!, at = c.getBoundingClientRect(), cell = at.width / c.width, p = document.querySelector(innerWidth < 761 ? '.sh-hero--line' : '.sh-hero--line .sh-prompt')!.getBoundingClientRect();   // 手機整條都墊
       const dots = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, stars: number[][] = [];
       for (let i = 0; i < c.width * c.height; i++) if (dots[i * 4 + 3]) stars.push([at.left + i % c.width * cell, at.top + Math.floor(i / c.width) * cell]);
-      return { total: stars.length, under: stars.filter(([x, y]) => x + cell > p.left - 12 && x < p.right + 12 && y + cell > p.top && y < p.bottom) };
+      return { total: stars.length, under: stars.filter(([x, y]) => x + cell > p.left - 12 && x < p.right + 12 && y + cell > p.top + .5 && y < p.bottom - .5), front: document.querySelectorAll('.sh-hero-bg canvas').length };
     });
     expect(total, `${width}`).toBeGreaterThan(20);
     expect(under, `${width}`).toEqual([]);
+    expect(front, '標題區不另外畫一層, 不然星星會壓在木星上').toBe(0);
   }
 });
 

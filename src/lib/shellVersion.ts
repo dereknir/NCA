@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 /** 翻譯頁那一圈換頁的時候, 這幾支會留在原地不重抓 (網址一樣)。內容算成一個代號寫進每一頁, 換了版才認得出來 (BaseLayout) */
 const STAYS = ['css/scrollbar.css', 'css/site-shell.css', 'css/ground.css', 'css/universe.css', 'css/n247i.css',
-  'js/site-shell.js', 'js/ground.js', 'js/universe.js', 'js/n247i.js'];
+  'js/site-shell.js', 'js/stars.js', 'js/ground.js', 'js/universe.js', 'js/n247i.js'];
 
 let version = '';
 export function shellVersion() {
