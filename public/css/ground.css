@@ -102,6 +102,9 @@ html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼
   :is(.gd-land, .gd-air)::before, :is(.gd-land, .gd-air)::after { content: ''; position: absolute; inset: 0; background: inherit; image-rendering: pixelated; transform: translateX(-100%) scaleX(-1); }
   :is(.gd-land, .gd-air)::after { transform: translateX(100%) scaleX(-1); }
 }
+/* 扭蛋那頁的一格照機台挑, 小的時候 640 格比畫面窄: 多寬都接 */
+.gd-gacha .gd-land::before, .gd-gacha .gd-land::after { content: ''; position: absolute; inset: 0; background: inherit; image-rendering: pixelated; transform: translateX(-100%) scaleX(-1); }
+.gd-gacha .gd-land::after { transform: translateX(100%) scaleX(-1); }
 
 /* ---------- 播放頁: 帶來的海報靠在舞台前緣上 (HallStage 的 back 裡, 所以算得到舞台多高) ---------- */
 .gd-hall .gd-thing { z-index: 5; width: 72px; height: 72px; margin: calc(var(--top) + var(--open) - 72px) 0 0 28px; background-size: 100% 100%; box-shadow: 4px 2px 0 rgb(6 6 16 / .5); image-rendering: auto; }

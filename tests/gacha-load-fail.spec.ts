@@ -1234,12 +1234,12 @@ test('兩欄: 收藏冊夠寬就把歌排成兩排, 不夠寬一排; 縮圖一�
     const th = document.querySelector('#book .th')!.getBoundingClientRect();
     return { columns: new Set(rows).size, th: [th.width, th.height] };
   });
-  await page.setViewportSize({ width: 1280, height: 720 });      // 3 倍的機台, 收藏冊 510 寬
+  await page.setViewportSize({ width: 1280, height: 720 });      // 小的機台, 收藏冊 510 寬
   await page.goto(PAGE);
   await loaded(page);
   expect(await columns()).toEqual({ columns: 2, th: [52, 52] });
-  await page.setViewportSize({ width: 1404, height: 825 });      // 4 倍的機台, 收藏冊 350 寬
-  expect(await columns()).toEqual({ columns: 1, th: [52, 52] });
+  await page.setViewportSize({ width: 1404, height: 825 });      // 一格 4px 的機台, 收藏冊 350 寬
+  await expect.poll(columns).toEqual({ columns: 1, th: [52, 52] });
 });
 
 // 次數的量表: 9 格 (最多存 9 次) 分三組 (一天補 3 次), 亮的是剩下的次數; 旁邊標下一次補的時間和補幾次, 存滿就不標

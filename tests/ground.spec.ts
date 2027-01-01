@@ -266,7 +266,7 @@ test('扭蛋: 木星不碰到兩個角落, 兩張只抓一張; 船的腳踩在�
 });
 
 test('扭蛋: 往下移過的木星整顆在提示列底下, 頂端不會被墊的底切平; 大紅斑不沉到地平線下', async ({ page, isMobile }) => {
-  for (const [width, height] of isMobile ? [[390, 844], [360, 740], [320, 640]] : [[1512, 861], [1440, 789], [1280, 720], [1024, 768], [820, 1180], [2560, 1240], [2560, 1305], [1280, 1271]]) {
+  for (const [width, height] of isMobile ? [[390, 844], [360, 740], [320, 640]] : [[1512, 861], [1440, 789], [1280, 720], [1024, 768], [820, 1180], [1440, 700], [1920, 700], [2560, 1240], [2560, 1305], [1280, 1271]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/gacha/');
     await expect(page.locator('html')).toHaveClass(/gd-low/);
@@ -369,6 +369,24 @@ for (const [scale, fine] of [[1, false], [1.25, true], [1.5, false], [2, false],
   await context.close();
 });
 
+// 扭蛋機那頁在矮的視窗自己挑 (gd-20、gd-25), 跟上面的倍率剛好相反: 一樣一張都不能混
+for (const [scale, width, height, fine] of [[1, 1280, 720, true], [1.25, 1536, 730, false]] as const) test(`扭蛋 ${width}×${height} 螢幕 ${scale} 倍: 整頁都用${fine ? '細的' : '平常的'}那一份`, async ({ browser, isMobile }) => {
+  test.skip(isMobile, '自己開視窗, 跑一次就好');
+  const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width, height }, serviceWorkers: 'block' }), page = await context.newPage(), { got, failed } = groundImages(page);
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.abort());
+  for (const room of [false, true]) {
+    got.length = 0;
+    await page.goto('/404.html');
+    await page.evaluate(yes => { sessionStorage.clear(); if (yes) sessionStorage.setItem('gd-via', '/gacha/'); }, room);
+    got.length = 0;
+    await page.goto('/gacha/', { waitUntil: 'networkidle' });
+    expect(got.length).toBeGreaterThan(2);
+    expect(got.filter(n => n.endsWith('-25.webp') !== fine), room ? '從房間來' : '').toEqual([]);
+  }
+  expect(failed).toEqual([]);
+  await context.close();
+});
+
 test('挑哪一份圖的條件, 樣式檔和程式寫的是同一句', async ({ isMobile }) => {
   test.skip(isMobile, '不開頁面, 跑一次就好');
   expect(readFileSync('public/css/ground.css', 'utf8')).toContain(`@media ${FINE} {`);
@@ -406,6 +424,19 @@ for (const [scale, width, height, fine] of [[1, 1440, 900, false], [1.25, 2048, 
     await context.close();
   });
 }
+test('扭蛋: 地面鋪滿整個寬度, 左右兩邊不露出底色', async ({ page, isMobile }) => {
+  for (const [width, height] of isMobile ? [[390, 844], [740, 360]] : [[901, 700], [1280, 720], [1366, 768], [1440, 700], [1536, 790], [1920, 700], [1920, 1080], [2560, 700], [2560, 1240]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/gacha/', { waitUntil: 'networkidle' });
+    const land = await page.evaluate(() => { const r = document.querySelector('.gd-land')!.getBoundingClientRect(), c = r.width / 640; return { y: Math.ceil(r.top + 120 * c), h: Math.floor(30 * c), w: document.documentElement.clientWidth }; });   // 圖上第 120 到 150 列: 整列都是冰原
+    await page.addStyleTag({ content: 'body > :not(.gd-scene){visibility:hidden!important}' });
+    for (const x of [0, land.w - 4]) {
+      const { data, info } = await sharp(await page.screenshot({ clip: { x, y: land.y, width: 4, height: land.h } })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      let bare = 0; for (let i = 0; i < data.length; i += info.channels) if (data[i] + data[i + 1] + data[i + 2] < 70) bare++;
+      expect(bare / (data.length / info.channels), `${width}×${height} ${x ? '右' : '左'}邊沒有地面的地方`).toBeLessThan(.5);
+    }
+  }
+});
 test('扭蛋機: 視窗拉矮再拉高, 機台和地面一起換大小、換圖', async ({ browser, isMobile }) => {
   test.skip(isMobile, '自己開視窗, 跑一次就好');
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }), page = await context.newPage();

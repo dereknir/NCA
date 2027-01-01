@@ -18,12 +18,12 @@ addEventListener('hashchange', takeArrived);
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>
 // 機台和地面的一格 (--mc) 要剛好是整數個螢幕點, 不然點有寬有窄。圖有兩套: 一格切成 2 點的 (gd-20) 和 2.5 點的 (gd-25)。
-// 一格最多 4px, 視窗不夠大就 3.2px, 在這裡面挑最大的。手機固定 2px, 圖照螢幕倍率挑 (/css/ground.css)
+// 一格最多 4px, 視窗不夠大就 3.2px, 在這裡面挑最大的, 一樣大就用細的。手機固定 2px, 圖照螢幕倍率挑 (/css/ground.css)
 (() => {
   const root = document.documentElement, roomy = matchMedia('(min-width:1072px) and (min-height:816px)');
   const pick = () => {
     const most = roomy.matches ? 4 : innerWidth > 560 ? 3.2 : 3, k = devicePixelRatio;
-    const [cell, cut] = innerWidth > 507 ? [2, 2.5].map(n => [Math.floor(most * k / n + .01) * n / k, n]).sort((a, b) => b[0] - a[0])[0] : [0];
+    const [cell, cut] = innerWidth > 507 ? [2.5, 2].map(n => [Math.floor(most * k / n + .01) * n / k, n]).sort((a, b) => b[0] - a[0])[0] : [0];
     if (cell) root.style.setProperty('--mc', cell + 'px'); else root.style.removeProperty('--mc');
     root.classList.toggle('gd-20', !!cell && cut === 2); root.classList.toggle('gd-25', !!cell && cut === 2.5); root.classList.toggle('gd-tall', cell > 3 && !roomy.matches);
   };
@@ -326,10 +326,11 @@ addEventListener('hashchange', takeArrived);
   const set = (name, v) => page.style.setProperty(name, v);
   const CORNER = 56;   // 兩個角落的高度
 
-  // 木星 (圓, 直徑 196 格) 碰到左上或右上的角落, 或頂端剛好在提示列附近: 要往下移幾格才會整顆在提示列底下。那幾個字後面墊著底, 頂端落在那裡會被切平
+  // 木星 (圓, 直徑 196 格) 碰到左上或右上的角落, 或頂端剛好在提示列附近: 要往下移幾格才會整顆在提示列底下。那幾個字後面墊著底, 頂端落在那裡會被切平。
+  // 一格不是整數 px 的時候 (矮的視窗) 木星比較小, 一律整顆在提示列底下
   function jupiterDrop(cell, gx, gy) {
     const r = 98 * cell, x = gx + 145 * cell + r, y = gy - 40 * cell + r, up = y - r, end = line.offsetTop + line.offsetHeight;
-    const hit = up > line.offsetTop - 40 && up < end || [...document.querySelectorAll('.sh-corner > a')].some(a => {
+    const hit = up < end && (up > line.offsetTop - 40 || Math.abs(cell - Math.round(cell)) > .05) || [...document.querySelectorAll('.sh-corner > a')].some(a => {
       const near = Math.max(a.offsetLeft, Math.min(x, a.offsetLeft + a.offsetWidth));
       return Math.hypot(near - x, Math.min(y, CORNER) - y) < r;
     });
