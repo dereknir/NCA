@@ -18,6 +18,10 @@ async function open(page: Page, tail = '', { moving = false } = {}) {
   return errors;
 }
 const frames = (page: Page, n = 2) => page.evaluate((n) => new Promise<void>((done) => { const next = () => (n-- ? requestAnimationFrame(next) : done()); next(); }), n);
+/** 隔開來, 下一次滾輪、下一次點才算新的一次。天空的時鐘一格最多走 .05 秒, 畫得慢的機器光等時間不夠 */
+const apart = async (page: Page) => { await page.waitForTimeout(450); await frames(page, 12); };
+/** 畫得很慢的電腦: 一格 0.3 秒 */
+const slowly = (page: Page) => page.addInitScript(() => { window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 300); window.cancelAnimationFrame = (id) => clearTimeout(id); });
 /** 鍵盤現在在哪顆星上 */
 const here = (page: Page) => page.locator('#cursor').evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, text: e.getAttribute('aria-label') ?? '' }; });
 async function walk(page: Page, key: string) { await page.keyboard.press(key); await frames(page); return here(page); }
@@ -304,7 +308,7 @@ test('站在地面: 點一下天空就躺下; 滾輪往上也是', async ({ page
   if (isMobile) return;
   await cell(page, '地面').click();
   await at(page, '地面');
-  await page.waitForTimeout(400);
+  await apart(page);
   await page.mouse.move(600, 300); await page.mouse.wheel(0, -120);
   await at(page, '星空');
 });
@@ -472,32 +476,43 @@ test('推過天空再起身: 地面回到原位', async ({ page }) => {
   await cell(page, '地面').click(); await expect(page.locator('html')).not.toHaveClass(/lying|sky-up/);
   await expect.poll(() => land.boundingBox()).toEqual(stood);
 });
+/** 旁邊一首看得到的小物: 名字上面就是它的身體 */
+async function dim(page: Page) {
+  const { width, height } = page.viewportSize()!;
+  for (const a of await page.locator('.st-name:visible:not(.on)').all()) {
+    const b = (await a.boundingBox())!, x = b.x + b.width / 2, y = b.y - 30;
+    if (x > 40 && x < width - 80 && y > 90 && y < height - 190) return { x, y, name: (await a.textContent())! };
+  }
+  throw new Error('旁邊沒有看得到的小物');
+}
 test('按小物的身體: 暗的到中間亮起來, 亮的按在哪裡都湊近一句; 連按兩下只算選了它', async ({ page, isMobile }) => {
-  const errors = await open(page), { width, height } = page.viewportSize()!;
+  const errors = await open(page);
   await at(page, '星座'); await expect(lead(page)).toBeVisible();
-  /** 旁邊一首看得到的: 名字上面就是它的身體 */
-  const dim = async () => {
-    for (const a of await page.locator('.st-name:visible:not(.on)').all()) {
-      const b = (await a.boundingBox())!, x = b.x + b.width / 2, y = b.y - 30;
-      if (x > 40 && x < width - 80 && y > 90 && y < height - 190) return { x, y, name: (await a.textContent())! };
-    }
-    throw new Error('旁邊沒有看得到的小物');
-  };
-  const one = await dim();
+  const one = await dim(page);
   await press(page, isMobile, one.x, one.y);
   await expect(lead(page)).toHaveText(one.name);
   expect(await hash(page)).toBe('');
-  await page.waitForTimeout(450);
+  await apart(page);
   const name = (await lead(page).boundingBox())!;
   await press(page, isMobile, name.x + name.width / 2, name.y - 30);
   await looking(page);
   await expect(page.locator('#scope')).toContainText(one.name);
   await page.keyboard.press('Escape'); await at(page, '星座'); await expect(lead(page)).toBeVisible();
-  const other = await dim();
+  const other = await dim(page);
   for (let i = 0; i < 2; i++) if (isMobile) await page.touchscreen.tap(other.x, other.y); else await page.mouse.click(other.x, other.y);
   await expect(lead(page)).toHaveText(other.name);
   await expect(page.locator('#scope')).toBeHidden();
   expect(errors).toEqual([]);
+});
+test('按小物的身體: 畫得很慢的電腦, 連按兩下中間隔得久, 也只算選了它', async ({ page, isMobile }) => {
+  await slowly(page);
+  await open(page);
+  await at(page, '星座'); await expect(lead(page)).toBeVisible();
+  const { x, y, name } = await dim(page), tap = () => isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+  await tap(); await page.waitForTimeout(700); await tap();   // 才過兩三格, 還沒轉到中間
+  await expect(lead(page)).toHaveText(name, { timeout: 20_000 });
+  await frames(page, 5);
+  await expect(page.locator('#scope')).toBeHidden();
 });
 test('滑鼠碰到星: 那一句出現在旁邊, 整個在畫面裡', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機沒有滑鼠');
@@ -512,7 +527,7 @@ test('滑鼠碰到星: 那一句出現在旁邊, 整個在畫面裡', async ({ p
 test('滾輪: 往上一層一層進去, 往下一層一層退; 站起來以後又是捲頁面', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機沒有滾輪');
   await open(page);
-  const roll = async (d: number) => { await page.waitForTimeout(400); await page.mouse.wheel(0, d); };
+  const roll = async (d: number) => { await apart(page); await page.mouse.wheel(0, d); };
   await cell(page, '地面').click(); await at(page, '地面');
   await page.mouse.move(700, 300);
   await roll(-120); await at(page, '星空');
@@ -529,12 +544,12 @@ test('滾輪: 觸控板一滑帶出來的一長串只走一層; 還在躺下的�
   test.skip(isMobile, '手機沒有滾輪');
   await open(page);
   await cell(page, '地面').click(); await at(page, '地面');
-  await page.mouse.move(700, 300); await page.waitForTimeout(400);
+  await page.mouse.move(700, 300); await apart(page);
   for (let i = 0; i < 25; i++) await page.mouse.wheel(0, -14);
   await frames(page); await at(page, '星空');
   await cell(page, '地面').click(); await at(page, '地面');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.mouse.move(700, 300); await page.waitForTimeout(400);
+  await page.mouse.move(700, 300); await apart(page);
   for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(400); }
   await at(page, '星空');
   await page.mouse.wheel(0, 120);   // 反方向的隨時可以回頭
@@ -542,7 +557,7 @@ test('滾輪: 觸控板一滑帶出來的一長串只走一層; 還在躺下的�
 });
 test('滾輪: 畫得很慢的電腦, 一長串滾動中間隔得久, 也只走一層', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機沒有滾輪');
-  await page.addInitScript(() => { window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 300); window.cancelAnimationFrame = (id) => clearTimeout(id); });   // 一格 0.3 秒
+  await slowly(page);
   await open(page);
   await cell(page, '地面').click(); await at(page, '地面');
   await page.mouse.move(700, 300); await frames(page);
@@ -723,6 +738,12 @@ test('上一頁: 從望遠鏡回到天空; 重新整理還在那一句; 換了�
 });
 
 /* ---------- 畫不出來的時候 ---------- */
+test('顯示卡編不過畫星的程式: 一樣換成歌詞清單', async ({ page }) => {
+  await page.addInitScript(() => { const p = WebGL2RenderingContext.prototype, put = p.shaderSource; p.shaderSource = function (s, text) { put.call(this, s, `${text}\n!`); }; });
+  await page.goto('/star-map/');
+  await expect(page.locator('.st-plain li').first()).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/no-gl/);
+});
 test('沒有 WebGL: 一份依歌排的歌詞, 能搜尋、能點到歌詞頁; 地面照樣在, 頁尾不壓到', async ({ page }) => {
   await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; (HTMLCanvasElement.prototype as any).getContext = function (kind: string, ...rest: unknown[]) { return /webgl/.test(kind) ? null : (get as any).call(this, kind, ...rest); }; });
   await page.goto('/star-map/');

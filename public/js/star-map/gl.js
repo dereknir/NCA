@@ -189,8 +189,7 @@ export async function makeGL(canvas, stars, pictures) {
 
   const shader = (type, src) => {
     const s = g.createShader(type);
-    g.shaderSource(s, src); g.compileShader(s);
-    if (!g.getShaderParameter(s, g.COMPILE_STATUS) && !g.isContextLost()) throw new Error(g.getShaderInfoLog(s));
+    g.shaderSource(s, src); g.compileShader(s);   // 編不過的話下面連結一定失敗, 在那裡一起查
     return s;
   };
   const program = (v, f) => {

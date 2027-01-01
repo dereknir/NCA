@@ -7,7 +7,7 @@ const SOLID = 'button:not(#cap-line), a:not(.st-name), input, ul';
 /** @param {HTMLElement} stage @param {any} sky @param {{ touch(): void, rise(): void, step(way: number): void, pick(i: number): void, open(i: number): void, gather(k: number, i?: number): void, back(): void, point(i: number): void }} on */
 export function makeHands(stage, sky, on) {
   const { cam } = sky, fingers = new Map();
-  let grip = null, picked = 0, moved = 0, dragged = false, spread = 0, parted = false, way = 0, rolled = 0, spent = false, last = 0, ctrl = false;
+  let grip = null, picked = -1, moved = 0, dragged = false, spread = 0, parted = false, way = 0, rolled = 0, spent = false, last = 0, ctrl = false;
   const place = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const point = i => { if (i !== sky.hover) { sky.hover = i; on.point(i); } };
 
@@ -35,8 +35,8 @@ export function makeHands(stage, sky, on) {
       if (i >= 0 && i !== sky.scoped) on.open(i);
       return;
     }
-    const { i, k } = under(x, y, mouse), t = performance.now(), again = t - picked < 400;
-    if (k >= 0 && k !== sky.song) { picked = t; on.gather(k, i >= 0 && sky.hover === i ? i : -1); }   // 暗的小物: 轉到中間。滑鼠旁邊寫著哪一句, 轉過去就是哪一句
+    const { i, k } = under(x, y, mouse), again = sky.clock - picked < .4;   // 天空的時鐘, 理由跟下面的滾輪一樣
+    if (k >= 0 && k !== sky.song) { picked = sky.clock; on.gather(k, i >= 0 && sky.hover === i ? i : -1); }   // 暗的小物: 轉到中間。滑鼠旁邊寫著哪一句, 轉過去就是哪一句
     else if (k >= 0 && again) return;   // 習慣按兩下的: 只算選了它
     else if (!ready(i)) sky.hurry();   // 還在聚或散: 快點收完
     else if (i < 0) return;
