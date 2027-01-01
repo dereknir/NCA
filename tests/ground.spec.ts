@@ -372,6 +372,46 @@ for (const [scale, fine] of [[1, false], [1.25, true], [1.5, false], [2, false],
 test('挑哪一份圖的條件, 樣式檔和程式寫的是同一句', async ({ isMobile }) => {
   test.skip(isMobile, '不開頁面, 跑一次就好');
   expect(readFileSync('public/css/ground.css', 'utf8')).toContain(`@media ${FINE} {`);
+  expect(readFileSync('public/gacha/index.html', 'utf8')).toContain(`matchMedia('${FINE}')`);
+});
+
+// 扭蛋機是畫布: 一格也切成 2 或 2.5 個點, 跟後面的地面同一種; 左上角要落在整個螢幕點上, 不然細的線會糊
+const machineOf = (page: Page) => page.evaluate(() => {
+  const m = document.getElementById('machine') as HTMLCanvasElement, r = m.getBoundingClientRect(), css = getComputedStyle(document.documentElement), v = (n: string) => parseFloat(css.getPropertyValue(n)), k = devicePixelRatio;
+  const off = (n: number) => Math.abs(n * k - Math.round(n * k));
+  return { size: [m.width, m.height], drawn: m.getContext('2d')!.getImageData(m.width >> 1, m.height >> 1, 1, 1).data[3], off: Math.max(off(r.left + scrollX), off(r.top + scrollY)),
+    cell: r.width / 160 - v('--gd-c'), foot: (r.left + scrollX + r.width / 2 - v('--gx')) / v('--gd-c'), floor: (r.top + scrollY + r.height * 143 / 148 - v('--gy')) / v('--gd-c') };
+});
+async function machineStands(page: Page, points: number, when: string) {
+  await expect.poll(async () => { const m = await machineOf(page); return [m.size, m.drawn]; }, when).toEqual([[160 * points, 148 * points], 255]);
+  const m = await machineOf(page);
+  expect(m.off, `${when}: 對齊螢幕點`).toBeLessThan(.02);
+  expect(Math.abs(m.cell), `${when}: 一格跟地面一樣大`).toBeLessThan(.001);
+  expect(Math.abs(m.foot - 275), `${when}: 左右站在同一個地方`).toBeLessThan(.3);
+  expect(Math.abs(m.floor - 174), `${when}: 腳踩在地上`).toBeLessThan(.3);
+}
+for (const [scale, width, height, fine] of [[1, 1440, 900, false], [1.25, 2048, 1000, true], [2, 1470, 840, false], [2, 820, 1180, false], [3, 390, 844, false]] as const) {
+  test(`扭蛋機 ${width}×${height} 螢幕 ${scale} 倍: 用${fine ? '細的' : '平常的'}那一份, 站在地面上、對齊螢幕點`, async ({ browser, isMobile }) => {
+    test.skip(isMobile, '自己開視窗, 跑一次就好');
+    const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width, height }, serviceWorkers: 'block' }), page = await context.newPage(), got: string[] = [];
+    page.on('request', r => { const m = r.url().match(/\/gacha\/art\/((?:machine|knob|capsule).*)/); if (m) got.push(m[1]); });
+    await page.goto('/gacha/', { waitUntil: 'networkidle' });
+    await machineStands(page, fine ? 2.5 : 2, '打開');
+    expect(got.sort()).toEqual(['capsule', 'capsule-open', 'knob', 'machine'].map(n => `${n}${fine ? '-25' : ''}.webp`).sort());
+    await context.close();
+  });
+}
+test('扭蛋機: 視窗拖到另一種倍率的螢幕, 換成那一份圖; 拖回來再換回來', async ({ browser, isMobile }) => {
+  test.skip(isMobile, '自己開視窗, 跑一次就好');
+  const context = await browser.newContext({ deviceScaleFactor: 1.25, viewport: { width: 2048, height: 1000 }, serviceWorkers: 'block' }), page = await context.newPage(), cdp = await context.newCDPSession(page);
+  const screen = (width: number, deviceScaleFactor: number) => cdp.send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor, mobile: false });
+  await page.goto('/gacha/', { waitUntil: 'networkidle' });
+  await machineStands(page, 2.5, '1.25 倍');
+  await screen(1440, 2);
+  await machineStands(page, 2, '拖到 2 倍');
+  await screen(2048, 1.25);
+  await machineStands(page, 2.5, '拖回 1.25 倍');
+  await context.close();
 });
 
 test('靜態子站放進去的跟一般頁面同一支程式印的一樣', async ({ request, isMobile }) => {

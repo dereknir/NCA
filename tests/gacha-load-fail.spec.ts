@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import qrcode from 'qrcode-generator';
 
-// 小物ガチャ: 資料 (objects.json)、機台的圖 (art/*.png) 抓不到或卡住時講人話 + 「再試一次」; 像素字型抓不到照常能抽。
+// 小物ガチャ: 資料 (objects.json)、機台的圖 (art/*.webp) 抓不到或卡住時講人話 + 「再試一次」; 像素字型抓不到照常能抽。
 // 另外是規則本身: 每天 3 次存到 9、重複給撥片、撥片指定歌 / ？？？、引繼 (引繼碼、QR、帶碼的網址)。
 // 還有版面: 兩欄時整頁一個畫面、兩個面板一樣高, 機台只放大整數倍; 次數用量表表示。
 const PAGE = '/gacha/';
 const DATA = '**/gacha/objects.json';
 const FONT = '**/fonts/pixel/**/*.woff2';
-const ART = /\/gacha\/art\/(machine|knob|capsule|capsule-open)\.png$/;   // 機台場景的圖 (撥片小圖是 <img>, 不算)
+const ART = /\/gacha\/art\/(machine|knob|capsule|capsule-open)(-25)?\.webp$/;   // 機台場景的圖 (撥片小圖是 <img>, 不算)
 const KEY = 'nishina-gacha-objects';
 
 // 演出用 rAF 計時, 假時鐘下不會自己走: 一律關掉演出, 只看抽不抽得出來。

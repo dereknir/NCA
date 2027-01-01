@@ -333,9 +333,11 @@ addEventListener('hashchange', takeArrived);
   function fit() {
     const r = machine.getBoundingClientRect(), moved = new DOMMatrix(getComputedStyle(machine).transform);   // 轉的時候機台會抖, 量它原本的位置
     if (!r.width) return;
-    const cell = r.width / machine.width;
+    const cell = r.width / 160;   // 場景寬 160 格 (machine.js 的 SCENE_W)
     const dot = v => Math.round(v * devicePixelRatio) / devicePixelRatio;   // 對齊螢幕點, 風景的線才不會糊
-    const footX = dot(r.left - moved.e + scrollX + r.width / 2), footY = dot(r.top - moved.f + scrollY + r.height * 143 / 148);
+    const [ox, oy = 0] = (machine.style.translate || '0 0').split(' ').map(parseFloat), left = r.left - moved.e - ox + scrollX, top = r.top - moved.f - oy + scrollY;
+    machine.style.translate = `${dot(left) - left}px ${dot(top) - top}px`;   // 機台自己也對齊
+    const footX = dot(left) + r.width / 2, footY = dot(dot(top) + r.height * 143 / 148);
     const gx = footX - 275 * cell, gy = footY - 174 * cell;
     const edge = Math.ceil((8 - gx) / cell);   // 畫面左邊留 8px 是地面圖的第幾格
     const aside = Math.max(0, edge - 167), drop = jupiterDrop(cell, gx, gy);
@@ -396,7 +398,7 @@ addEventListener('hashchange', takeArrived);
 <script type="module">
 // 一律絕對路徑: 從 /gacha (沒斜線) 進來時, 相對路徑會解析錯
 import { SCENE_W, SCENE_H, CHUTE, KNOB_MS, OPEN_MS, OPEN_GLOW, CAP_COLORS, CAP_LIGHT, CONFETTI, KNOB_HIT,
-         JIGGLE, DROP, HOP, HOP_MS, FLOOR_Y, paintMachine } from '/gacha/machine.js';
+         JIGGLE, DROP, HOP, HOP_MS, FLOOR_Y, artScale, paintMachine } from '/gacha/machine.js';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -471,25 +473,28 @@ function roll(choice) {
 
 /* ---------- 美術 (機台 sprite) ---------- */
 const ART_FILES = { machine: 'machine', knob: 'knob', capsule: 'capsule', open: 'capsule-open' };
+const ART_25 = matchMedia('(1.24dppx < resolution < 1.26dppx) or (2.49dppx < resolution < 2.51dppx) or (3.74dppx < resolution < 3.76dppx)');   // 圖有兩套: 一格切成 2×2 點, 和 2.5×2.5 的 (-25), 條件跟 /css/ground.css 一樣
 let ART = null, artJob = null;
 function loadArt() {
   if (artJob) return artJob;
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000), fine = ART_25.matches;
   return artJob = Promise.all(Object.entries(ART_FILES).map(async ([k, f]) => {
-    const r = await fetch(`/gacha/art/${f}.png`, { signal: ctl.signal });
+    const r = await fetch(`/gacha/art/${f}${fine ? '-25' : ''}.webp`, { signal: ctl.signal });
     if (!r.ok) throw { status: r.status };
     let bmp;
     try { bmp = await createImageBitmap(await r.blob()); } catch { throw { bad: true }; }
     const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext('2d');
     x.drawImage(bmp, 0, 0);
     return [k, x.getImageData(0, 0, bmp.width, bmp.height)];
-  })).then(list => { clearTimeout(timer); return (ART = Object.fromEntries(list)); },
+  })).then(list => { clearTimeout(timer); const a = Object.fromEntries(list); if (!ART || fine === ART_25.matches) ART = a; return a; },
            e => { const late = ctl.signal.aborted; clearTimeout(timer); ctl.abort(); artJob = null; throw late ? { late: true } : e; });
 }
 loadArt().catch(() => {});
+ART_25.addEventListener('change', () => { artJob = null; loadArt().then(() => { sceneDirty = true; }, () => {}); });   // 視窗拖到另一個螢幕: 換另一套, 抓到之前照舊
 
 /* ---------- 場景 ---------- */
-const mCv = $('machine'), mCtx = mCv.getContext('2d'), mImg = mCtx.createImageData(SCENE_W, SCENE_H);
+const mCv = $('machine'), mCtx = mCv.getContext('2d');
+let mImg = null;
 const SCENE0 = { knob: 0, pile: [0, 0], cap: null, open: null, confetti: [] };
 const scene = { ...SCENE0 };
 let sceneDirty = true;
@@ -507,7 +512,10 @@ function burst(x, y, color) {
     if (p.y >= CF_FLOOR) { p.y = CF_FLOOR; p.landed = true; }
     sceneDirty = true;
   }
-  if (sceneDirty && ART) { paintMachine(mImg, ART, scene); mCtx.putImageData(mImg, 0, 0); sceneDirty = false; }
+  if (sceneDirty && ART) {
+    const S = artScale(ART);
+    if (mImg?.width !== SCENE_W * S) { mCv.width = SCENE_W * S; mCv.height = SCENE_H * S; mImg = mCtx.createImageData(mCv.width, mCv.height); }
+    paintMachine(mImg, ART, scene); mCtx.putImageData(mImg, 0, 0); sceneDirty = false; }
   requestAnimationFrame(loop);
 })(performance.now());
 

@@ -1,6 +1,9 @@
 /**
- * gacha/machine.js — 扭蛋機場景: 把 art/gacha/*.aseprite 匯出的 sprite (public/gacha/art/) 疊成一張 ImageData。純 JS, 不碰 DOM。
+ * gacha/machine.js — 扭蛋機場景: 把機台、旋鈕、扭蛋的 sprite (public/gacha/art/) 疊成一張 ImageData。純 JS, 不碰 DOM。
  * 版面數字照 art/gacha/machine.aseprite / capsule_open.aseprite (改圖要一起改)。
+ *
+ * 位置和大小一律用「格」寫 (一格 = 原本的 1 點, 網頁 4px)。圖是細的, 一格切成 S×S 個點: 2.5 (螢幕放大 125% 的倍數) 或 2。S 看圖的寬度算, 換圖不用改這裡。
+ * 位置乘 S 之後落在半點的 (單數格 × 2.5) 一律四捨五入到整點, 產圖的程式也是同一個收法。
  *
  * 場景 160×148: 機台 88×140 置中, 右邊那塊地板給滾出來的扭蛋開蛋 (左邊同寬留空, 待機時機台才在正中間)。
  * 疊法 (由下往上): interior → pile (轉旋鈕時整層晃, 切在窗洞裡) → [取物口裡的扭蛋, 切在洞裡] → body → overlay → 旋鈕
@@ -9,8 +12,8 @@
 export const SCENE_W = 160, SCENE_H = 148;
 export const MX = 36, MY = 4;                         // 機台左上角
 const MW = 88;
-const WIN = [MX + 8, MY + 29, MX + 79, MY + 76];      // 窗洞 (含頭含尾)
-const HOLE = [MX + 51, MY + 96, MX + 76, MY + 120];   // 取物口洞
+const WIN = [MX + 7, MY + 28, MX + 80, MY + 77];      // 窗洞往外多一格 (含頭含尾): 多的那圈被機身的框蓋住, 晃的時候邊邊才不會空掉
+const HOLE = [MX + 50, MY + 95, MX + 77, MY + 119];   // 取物口的洞, 上左右多一格 (被框蓋住)
 export const CHUTE = [MX + 52, MY + 97];              // 取物口裡的扭蛋左上角 (art_machine.CHUTE_CAP)
 export const KNOB_AT = [MX + 10, MY + 86], KNOB = 36;
 export const FLOOR_Y = MY + 139 - 23;                 // 地板上的扭蛋左上角 y: 底邊跟機台腳同一列
@@ -32,23 +35,22 @@ export const HOP = [[3, -6, 1], [7, -9, 2], [11, -8, 3], [14, -3, 4], [17, 5, 5]
   .concat([[MX + 77, FLOOR_Y, 6], [MX + 84, FLOOR_Y, 7], [MX + 90, FLOOR_Y, 0]]);
 export const HOP_MS = [40, 40, 40, 40, 40, 40, 60, 80, 110];
 
-// sheet 的 (sx, sy, w, h) 貼到 dst 的 (dx, dy); alpha < 128 不畫; clip = [x0, y0, x1, y1] 含頭含尾
-function blit(dst, sheet, sx, sy, w, h, dx, dy, clip = null) {
-  const [x0, y0, x1, y1] = clip ?? [0, 0, dst.width - 1, dst.height - 1];
+// sheet 第 i 張 (每張 w×h 格) 貼到 dst 的 (dx, dy); clip = [x0, y0, x1, y1] 含頭含尾。alpha 不到 255 的是玻璃反光和框的影子: 照比例跟底下混
+function blit(dst, sheet, S, i, w, h, dx, dy, clip = null) {
+  const R = v => Math.round(v * S), W = w * S, H = h * S, X0 = R(dx), Y0 = R(dy), sx = i * W;
+  const [x0, y0, x1, y1] = clip ? [R(clip[0]), R(clip[1]), R(clip[2] + 1) - 1, R(clip[3] + 1) - 1] : [0, 0, dst.width - 1, dst.height - 1];
   const sd = sheet.data, dd = dst.data;
-  for (let y = 0; y < h; y++) {
-    const Y = dy + y;
-    if (Y < y0 || Y > y1) continue;
-    for (let x = 0; x < w; x++) {
-      const X = dx + x;
-      if (X < x0 || X > x1) continue;
-      const s = ((sy + y) * sheet.width + sx + x) * 4;
-      if (sd[s + 3] < 128) continue;
-      const d = (Y * dst.width + X) * 4;
-      dd[d] = sd[s]; dd[d + 1] = sd[s + 1]; dd[d + 2] = sd[s + 2]; dd[d + 3] = 255;
-    }
+  for (let y = Math.max(0, y0 - Y0); y < H && Y0 + y <= y1; y++) for (let x = Math.max(0, x0 - X0); x < W && X0 + x <= x1; x++) {
+    const s = (y * sheet.width + sx + x) * 4, a = sd[s + 3];
+    if (!a) continue;
+    const d = ((Y0 + y) * dst.width + X0 + x) * 4, k = a / 255;
+    for (let c = 0; c < 3; c++) dd[d + c] = a === 255 ? sd[s + c] : dd[d + c] * (1 - k) + sd[s + c] * k;
+    dd[d + 3] = 255;
   }
 }
+
+/** 這套圖一格切成幾點 (2.5 或 2) */
+export const artScale = art => art.machine.width / (4 * MW);
 
 /**
  * s = { knob: 0..3, pile: [dx, dy],
@@ -58,22 +60,27 @@ function blit(dst, sheet, sx, sy, w, h, dx, dy, clip = null) {
  */
 export function paintMachine(img, art, s) {
   img.data.fill(0);
-  const layer = k => blit(img, art.machine, k * MW, 0, MW, 140, MX, MY);
+  const S = artScale(art), layer = k => blit(img, art.machine, S, k, MW, 140, MX, MY);
   layer(0);
-  blit(img, art.machine, MW, 0, MW, 140, MX + s.pile[0], MY + s.pile[1], WIN);
-  if (s.cap?.inChute) blit(img, art.capsule, (s.cap.color * 8 + s.cap.d) * CAP, 0, CAP, CAP, s.cap.x, s.cap.y, HOLE);
+  const [jx, jy] = s.pile.map(v => Math.trunc(v * S) / S);   // 晃 1 格 = 2 個點, 左右一樣多
+  blit(img, art.machine, S, 1, MW, 140, MX + jx, MY + jy, WIN);
+  if (s.cap?.inChute) blit(img, art.capsule, S, s.cap.color * 8 + s.cap.d, CAP, CAP, s.cap.x, s.cap.y, HOLE);
   layer(2); layer(3);
-  blit(img, art.knob, s.knob * KNOB, 0, KNOB, KNOB, KNOB_AT[0], KNOB_AT[1]);
-  if (s.cap && !s.cap.inChute) blit(img, art.capsule, (s.cap.color * 8 + s.cap.d) * CAP, 0, CAP, CAP, s.cap.x, s.cap.y);
-  for (const p of s.confetti) {   // 紙花在開蛋圖後面: 從殼裡往外飛, 不蓋在紙條上
-    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      const X = Math.round(p.x) + i, Y = Math.round(p.y) + j;
-      if (X < 0 || Y < 0 || X >= SCENE_W || Y >= SCENE_H) continue;
-      const d = (Y * SCENE_W + X) * 4;
-      img.data[d] = p.c[0]; img.data[d + 1] = p.c[1]; img.data[d + 2] = p.c[2]; img.data[d + 3] = 255;
+  blit(img, art.knob, S, s.knob, KNOB, KNOB, KNOB_AT[0], KNOB_AT[1]);
+  if (s.cap && !s.cap.inChute) blit(img, art.capsule, S, s.cap.color * 8 + s.cap.d, CAP, CAP, s.cap.x, s.cap.y);
+  // 紙花在開蛋圖後面: 從殼裡往外飛, 不蓋在紙條上。一張 2×2 格的紙, 邊掉邊翻: 正面 → 斜的 → 側邊 → 背面斜的; 落地就躺平
+  s.confetti.forEach((p, i) => {
+    const X = Math.round(p.x * S), Y = Math.round(p.y * S), n = Math.round(2 * S), turn = p.landed ? 4 : (i + Math.floor(p.y / 3) + 64) % 4, back = turn === 2 || turn === 3;
+    const tall = [n, n - 2, 1, n - 2, 2][turn], skew = [0, 1, 0, -1, 0][turn], lie = i % 2 && !p.landed, off = p.landed ? n - tall : (n - tall) >> 1;
+    const c = back ? p.c.map(v => Math.round(v * .68)) : p.c;
+    for (let v = 0; v < tall; v++) for (let u = 0; u < n; u++) {
+      const a = u + (v * 2 < tall ? skew : 0), b = v + off, x = X + (lie ? b : a), y = Y + (lie ? a : b);
+      if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+      const d = (y * img.width + x) * 4;
+      img.data[d] = c[0]; img.data[d + 1] = c[1]; img.data[d + 2] = c[2]; img.data[d + 3] = 255;
     }
-  }
-  if (s.open) blit(img, art.open, (s.open.color * 8 + s.open.frame) * OPEN, 0, OPEN, OPEN, s.open.x - OPEN_BX, s.open.y - OPEN_BY);
+  });
+  if (s.open) blit(img, art.open, S, s.open.color * 8 + s.open.frame, OPEN, OPEN, s.open.x - OPEN_BX, s.open.y - OPEN_BY);
 }
 
 /** 旋鈕的圓 (場景座標) — 點擊判定用 */
