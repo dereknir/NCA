@@ -11,7 +11,7 @@ interface Near { size: [number, number]; at: [number, number]; vh: number; back:
 interface Hooks { open(id: string): void; close(): void; changed(): void; save(): void }
 interface Press { pid: number; type: string; it: Model | null; from: { x: number; y: number; k: number }; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; z: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan'; n: number; done: number; rx: number; timer: number; beside: boolean }
 
-// 火車和平交道 (1:64, 真實時間)。公分、秒: 起步加速、煞車是真車的 0.9、1.0 m/s² ÷ 64
+// 火車和平交道 (1:64, 真實時間)。公分、秒: 起步和減速是真車的 0.9、1.0 m/s² 的 1/64
 const ACC = 1.4, BRK = 1.5, DT = 1 / 120, WARN = 1, CLEAR = .25;   // 警報燈先閃一秒; 車尾離開平交道這麼遠才算通過
 const FIRST = 1500, STAY = 3000;   // 打開之後多久發車、到站停多久 (毫秒)
 const NEAR = 10, LIFT = 6, OFF = 12;
@@ -164,7 +164,7 @@ export class TownNear extends Stage {
   }
   /** 點在箱子外面 */
   private outside(x: number, y: number) {
-    const a = 1, h = 27.7, p = new Path2D(); for (const q of [[-a, -a, h], [TOWN_W + a, -a, h], [TOWN_W + a, -a, -1.8], [TOWN_W + a, TOWN_D + a, -1.8], [-a, TOWN_D + a, -1.8], [-a, TOWN_D + a, h]] as const) p.lineTo(...this.at(...q));
+    const a = 1, h = 27.7, p = new Path2D(), edge: [number, number, number][] = [[-a, -a, h], [TOWN_W + a, -a, h], [TOWN_W + a, -a, -1.8], [TOWN_W + a, TOWN_D + a, -1.8], [-a, TOWN_D + a, -1.8], [-a, TOWN_D + a, h]]; for (const q of edge) p.lineTo(...this.at(...q));
     return !this.ctx.isPointInPath(p, x, y);
   }
   private down(e: PointerEvent) {
