@@ -144,9 +144,10 @@
 
   /* ---------- 船 ---------- */
   let burn = 0;   // 每次起飛、降落換一個號碼: 上一次的收尾晚到了就不算
-  function engine() {   // 火和地上的光: 第一次飛才放進去。火另外一層跟著船走, 但是只到地面為止
+  function engine() {   // 火、地上的光、吹起來的土: 第一次飛才放進去。火另外一層跟著船走, 但是只到地面為止
     const { ship } = at;
-    if (!ship.querySelector('.gd-jet')) { const hull = ship.firstElementChild, jet = add(ship, 'gd-jet'); add(add(jet, 'gd-ride'), 'gd-fire'); hull.before(add(ship, 'gd-glow'), jet); }
+    if (!ship.querySelector('.gd-jet')) { const hull = ship.firstElementChild, jet = add(ship, 'gd-jet'); add(add(jet, 'gd-ride'), 'gd-fire'); hull.before(add(ship, 'gd-glow'), jet);
+      const soil = `/img/ground/${root.className.match(/gd-w-(\w+)/)?.[1]}/blow`; if (at.dust?.length) add(ship, 'gd-blow', `--img:url(${soil}.webp);--img-25:url(${soil}-25.webp)`); }
     return { hull: ship.querySelector('.gd-hull'), ride: ship.querySelector('.gd-ride'), glow: ship.querySelector('.gd-glow') };
   }
   // 影子: 標題區是跟地面一樣大的一層, 扭蛋那頁畫在船的 ::before
@@ -154,22 +155,11 @@
   function calm() {
     burn++;
     at.ship.classList.remove('gd-burn', 'gd-off');
-    at.ship.querySelectorAll('.gd-blow').forEach(e => e.remove());
     for (const a of all(at.ship.getAnimations({ subtree: true }), at.shade?.getAnimations())) if (!(a instanceof CSSAnimation)) a.cancel();
   }
   const away = () => -Math.max(60 * cell(), at.ship.getBoundingClientRect().bottom + 22 * cell());   // 飛到畫面外面要多高
-  // 吹起來的土貼著地面往兩邊散 (沒有空氣, 不會捲成一團); 遠遠的小船吹得近
-  function blow(n, start) {
-    const { ship } = at, u = cell(), w = ship.offsetWidth, h = ship.offsetHeight, small = ship.classList.contains('gd-small'), reach = small ? 15 : 44;
-    if (!at.dust?.length) return;
-    for (let i = 0; i < n; i++) {
-      const dir = i % 2 ? 1 : -1, long = (i * 3 % 4 + 2) * (small ? .5 : 1), far = reach * (.55 + i * 7 % 10 / 22), up = i * 5 % 3;
-      const e = add(ship, 'gd-blow', `left:${w / 2 + dir * (3 + i * 5 % 5) * u - (dir < 0 ? long * u : 0)}px;top:${h - (1 + i % 2) * u}px;width:${Math.max(1, long) * u}px;height:${u}px;background:${at.dust[i % 3]}`);
-      e.animate([{ transform: 'none', opacity: 0 }, { transform: 'none', opacity: 1, offset: .04 },
-        { transform: `translate(${dir * far * .7 * u}px,${-up * .5 * u}px)`, opacity: .9, offset: .45 }, { transform: `translate(${dir * far * u}px,${-up * u}px)`, opacity: 0 }],
-      { duration: 420 + i % 5 * 45, delay: start + i * 22, easing: 'steps(10)', fill: 'both' }).onfinish = () => e.remove();
-    }
-  }
+  // 吹起來的土貼著地面往兩邊散: 一條 16 格的圖, 播一次
+  const blow = start => at.ship.querySelector('.gd-blow')?.animate({ visibility: ['visible', 'visible'], backgroundPositionX: ['0%', '100%'] }, { duration: 896, delay: start, easing: 'steps(16,jump-none)' });
   function land(T = 1050, delay = 100) {
     const { hull, ride, glow } = engine(), { ship } = at, u = cell();
     calm();
@@ -177,7 +167,7 @@
     ship.classList.add('gd-burn');
     glow.animate({ opacity: [0, 0, 1, 1] }, { duration: T, delay, easing: 'steps(8)', fill: 'backwards' });
     shade({ opacity: [0, 0, 1], offset: [0, .55, 1] }, { duration: T, delay, easing: 'steps(12)', fill: 'backwards' });
-    blow(14, delay + T * .58);
+    blow(delay + T * .58);
     ride.animate(keys, move);
     hull.animate(keys, move).onfinish = () => {   // 腳著地, 沉一格再站直
       if (mine !== burn) return;
@@ -190,7 +180,7 @@
     calm();
     const mine = burn, keys = [{ transform: 'none' }, { transform: `translateY(${away()}px)` }], move = { duration: 540, delay: 50, easing: 'cubic-bezier(.5,0,.8,.45)', fill: 'both' };
     ship.classList.add('gd-burn');
-    blow(12, 0);
+    blow(0);
     glow.animate({ opacity: [1, 0] }, { duration: 340, delay: 100, easing: 'steps(5)', fill: 'both' });
     shade({ opacity: [1, 0] }, { duration: 260, delay: 90, easing: 'steps(4)', fill: 'both' });
     ride.animate(keys, move);
@@ -201,7 +191,7 @@
     setTimeout(() => root.classList.remove('gd-fly', 'gd-down'), 1700);
     const mine = burn;
     engine();
-    await settled(1500, [...at.ship.querySelectorAll('.gd-fire, .gd-glow')].map(e => picture(shown(e))));
+    await settled(1500, [...at.ship.querySelectorAll('.gd-fire, .gd-glow, .gd-blow')].map(e => picture(shown(e))));
     if (!root.classList.contains('gd-fly') || mine !== burn) return;   // 等圖的時候選單開過了: 船跟著選單起降
     reveal();
     root.classList.add('gd-down');

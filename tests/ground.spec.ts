@@ -362,9 +362,8 @@ for (const [scale, fine] of [[1, false], [1.25, true], [1.5, false], [2, false],
     await page.goto('/404.html');
     await page.evaluate(([p, print, yes]) => { sessionStorage.clear(); if (yes) { sessionStorage.setItem('gd-via', p); for (const id of ['calendar', 'poster']) sessionStorage.setItem(`gd-print:${id}`, print); } }, [path, PRINT, room ? '1' : ''] as const);
     await page.goto(path, { waitUntil: 'networkidle' });
-    const mine = got.filter(n => !n.startsWith('planets/'));
-    expect(mine.length, path).toBeGreaterThan(2);
-    expect(mine.filter(n => n.endsWith('-25.webp') !== fine), `${path}${room ? ' 從房間來' : ''}`).toEqual([]);
+    expect(got.length, path).toBeGreaterThan(2);
+    expect(got.filter(n => n.endsWith('-25.webp') !== fine), `${path}${room ? ' 從房間來' : ''}`).toEqual([]);
   }
   expect(failed).toEqual([]);
   await context.close();
@@ -445,8 +444,9 @@ test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', asy
   const source = ['public/css/ground.css', 'public/css/site-shell.css', 'public/gacha/index.html'].map(f => readFileSync(f, 'utf8')).join('')
     + PAGES.map(p => Object.values(groundParts(groundOf(ground, p.path))).join('')).join('');
   const used = new Set([...source.matchAll(/\/img\/ground\/([\w/-]+\.webp)/g)].map(m => m[1]));
-  // 動起來才用到的: 船的火和光、打開的動作、房間裁下來的那一塊的形狀、帶在路上的圖、櫃子裡面、名牌前面的星球
+  // 動起來才用到的: 船的火和光、吹起來的土、打開的動作、房間裁下來的那一塊的形狀、帶在路上的圖、櫃子裡面、名牌前面的星球
   for (const n of ['ship', 'ship-far']) used.add(`${n}-fire.webp`).add(`${n}-glow.webp`);
+  for (const [w, { dust }] of Object.entries(ground.worlds)) if (dust?.length) used.add(`${w}/blow.webp`);
   for (const p of PAGES) { const act = groundOf(ground, p.path)!.thing?.act; for (const a of act ? [act, ...act.idle] : []) used.add(`things/${a.img}.webp`); }
   const { pages, things } = roomCarry(ground);
   for (const { id, img } of Object.values(pages).filter(p => p !== null)) {
@@ -455,8 +455,8 @@ test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', asy
     if (things[id].inside) used.add(`things/${things[id].inside.img}.webp`);
   }
   for (const [, planet] of readFileSync('dist/index.html', 'utf8').matchAll(/data-planet="(\w+)"/g)) used.add(`planets/${planet}.webp`);
-  // 每一張都有兩份 (-25 是放大 125% 的螢幕用的); 房間裁下來的形狀、櫃子裡面、名牌前面的星球只有一份
-  for (const f of [...used]) if (!/^planets\/|-mask\.|cabinet-in\.|-25\./.test(f)) used.add(f.replace('.webp', '-25.webp'));
+  // 每一張都有兩份 (-25 是放大 125% 的螢幕用的); 房間裁下來的形狀、櫃子裡面只有一份
+  for (const f of [...used]) if (!/-mask\.|cabinet-in\.|-25\./.test(f)) used.add(f.replace('.webp', '-25.webp'));
   expect(files.filter(f => !used.has(f)), '沒有人用的圖').toEqual([]);
   expect([...used].filter(f => !files.includes(f)), '缺圖').toEqual([]);
 });

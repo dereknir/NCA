@@ -52,17 +52,17 @@
     if (!el.dataset.sub) return tip.classList.remove('show');   // しっぽ 只框不寫
     place(el); tip.classList.add('show');
   }
-  // 名牌前面那顆星球: 圖到了才放 (放大兩倍)
+  // 名牌前面那顆星球: 圖到了才放。圖有兩份 (ground.css), 一格 2px
   function planet(name) {
     tip.classList.remove('planet');
     if (!name) return;
-    const i = new Image(), who = cur;
+    const i = new Image(), who = cur, fine = matchMedia(JSON.parse(document.getElementById('rm-carry').textContent).fine).matches, k = fine ? .8 : 1;
     i.onload = () => {
       if (cur !== who) return;
-      tip.style.setProperty('--pw', i.naturalWidth * 2 + 'px'); tip.style.setProperty('--ph', i.naturalHeight * 2 + 'px'); tip.style.setProperty('--planet', `url(${i.src})`);
+      tip.style.setProperty('--pw', i.naturalWidth * k + 'px'); tip.style.setProperty('--ph', i.naturalHeight * k + 'px'); tip.style.setProperty('--planet', `url(${i.src})`);
       tip.classList.add('planet'); place(who);
     };
-    i.src = `/img/ground/planets/${name}.webp`;
+    i.src = `/img/ground/planets/${name}${fine ? '-25' : ''}.webp`;
   }
   function hideTip() { if (cur) cur.classList.remove('on'); cur = null; tip.classList.remove('show'); }
 

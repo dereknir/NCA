@@ -531,6 +531,24 @@ for (const path of ['/live/timeline/', '/live/', '/translations/', '/star-map/',
   expect(log.some(([block, part]) => (hero ? block : part) < 1), '看得到亮起來').toBe(true);
   await expect.poll(() => read(LAYERS)).toEqual(still);
 });
+// 吹起來的土是一條 16 格的圖, 播完就看不見; 太空站的平台上沒有土
+for (const [path, soil] of [['/about/', 'triton'], ['/star-map/', 'miranda'], ['/gacha/', 'europa'], ['/kwic/', '']]) test(`${path} 船降落: ${soil ? '土吹起來一次, 播完就沒有' : '沒有土'}`, async ({ page }) => {
+  await page.addInitScript(p => {
+    sessionStorage.setItem('gd-land', p);
+    const log: string[] = (window as any).__soil = [], look = () => { const e = document.querySelector('.gd-blow'); if (e) { const s = getComputedStyle(e); log.push(s.visibility === 'visible' ? s.backgroundPositionX : ''); } requestAnimationFrame(look); };
+    look();
+  }, path);
+  await page.goto(path);
+  await settled(page);
+  await expect(page.locator('.gd-ship.gd-if-ship')).not.toHaveClass(/gd-burn/);
+  await page.waitForTimeout(700);
+  const log = await page.evaluate(() => (window as any).__soil as string[]), shown = log.filter(Boolean).map(parseFloat);
+  if (!soil) return expect(log).toEqual([]);
+  expect(await page.locator('.gd-blow').evaluate(e => getComputedStyle(e).backgroundImage)).toMatch(new RegExp(`/${soil}/blow(-25)?\\.webp`));
+  expect(new Set(shown).size, '看得到幾格').toBeGreaterThan(4);
+  expect(shown, '從頭播到尾, 只播一次').toEqual([...shown].sort((a, b) => a - b));
+  expect(log.at(-1), '播完看不見').toBe('');
+});
 test('帶著東西來的: 打開選單地面往下沉, 關掉升回來; 選一站再按上一頁, 東西還在', async ({ page, isMobile }) => {
   test.slow();
   await openRoom(page);

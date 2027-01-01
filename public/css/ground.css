@@ -11,13 +11,13 @@ html.gd-by-room .gd-if-ship, html:not(.gd-by-room) .gd-if-room { display: none; 
 html.gd { --gd-c: 4px; --gd-mid: 0; }
 html.gd body { background: #0a0b14; }   /* 跟地面圖最下面那幾列同一個顏色, 才接得起來 */
 .gd-air, .gd-sky, .gd-far, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-ship, .gd-ship i, .gd-thing, .gd-fit, .gd-open, .gd-near, .gd-strip, .gd-digits { position: absolute; pointer-events: none; }
-.gd-air, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-thing, .gd-fit, .gd-open, .gd-near, .gd-strip {
+.gd-air, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-blow, .gd-thing, .gd-fit, .gd-open, .gd-near, .gd-strip {
   image-rendering: pixelated; background-position: 0 0; background-size: 100% 100%; background-repeat: no-repeat; }
 .gd-digits { image-rendering: pixelated; }
 /* 圖有兩份: 一格切成 2×2 個點的, 和 2.5×2.5 的 (-25)。螢幕放大 125% 的倍數時一格是 5 個螢幕點, 切成 2 分不平均, 用 -25 的 */
-:is(.gd-air, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-thing, .gd-fit, .gd-open, .gd-strip) { background-image: var(--img); }
+:is(.gd-air, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-blow, .gd-thing, .gd-fit, .gd-open, .gd-strip) { background-image: var(--img); }
 @media (1.24dppx < resolution < 1.26dppx) or (2.49dppx < resolution < 2.51dppx) or (3.74dppx < resolution < 3.76dppx) {
-  :is(.gd-air, .gd-sky, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-thing, .gd-fit, .gd-open, .gd-strip, .gd-mast, .gd-mast i) { --img: var(--img-25) !important; --img-n: var(--img-n-25) !important; --near: var(--near-25) !important; }
+  :is(.gd-air, .gd-sky, .gd-land, .gd-shade, .gd-body, .gd-prop, .gd-hull, .gd-fire, .gd-glow, .gd-blow, .gd-thing, .gd-fit, .gd-open, .gd-strip, .gd-mast, .gd-mast i) { --img: var(--img-25) !important; --img-n: var(--img-n-25) !important; --near: var(--near-25) !important; }
 }
 
 /* ---------- 標題區的風景 ----------
@@ -134,6 +134,9 @@ html:is(.gd-carry, .gd-leave) .gd-shade, .gd-thing.gd-aloft::before, .gd-thing.g
 .gd-ship:not(.gd-burn) .gd-fire { animation: none; }
 @keyframes gd-fire { from { background-position-x: 0; } to { background-position-x: 100%; } }
 .gd-dust { position: absolute; pointer-events: none; }
+/* 降落、起飛吹起來的土: 播的時候才看得到 (ground.js), 哪個星球的由它寫 --img */
+.gd-blow { visibility: hidden; left: calc(-39 * var(--gd-c)); bottom: calc(-3 * var(--gd-c)); width: calc(120 * var(--gd-c)); height: calc(16 * var(--gd-c)); background-size: 1600% 100%; }
+.gd-small .gd-blow { left: calc(-12 * var(--gd-c)); width: calc(52 * var(--gd-c)); height: calc(12 * var(--gd-c)); }
 
 /* 從房間來: 地面接住東西以前, 內容先不出現 */
 html.gd-carry :is(.sh-hd, .sh-corner, .sh-hero-text, .sh-hero--line, main:not(#star-main), #star-main > :not([class*="gd-"]), footer, .sh-cli) { visibility: hidden; }
