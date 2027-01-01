@@ -66,7 +66,7 @@ function run(gl) {
     names.hidden = !on;
     if (!on) return;
     songs.forEach((s, k) => {
-      const t = tags[k], h = (s.h / 2 + 5) / 408, up = sky.facing(s.slot.u), [x, y, z] = cam.project(s.dir.map((d, r) => (-2 * h * up[r] + (1 - h * h) * d) / (1 + h * h)));
+      const t = tags[k], h = (s.h / 2 + 5) / 408, up = sky.facing(s.frame.u), [x, y, z] = cam.project(s.dir.map((d, r) => (-2 * h * up[r] + (1 - h * h) * d) / (1 + h * h)));
       t.half ||= measure(t);
       const alpha = Math.round(4 * strength * smooth(.55, 1, s.show)) / 4, shown = alpha > 0 && s.dir[2] > .1 && z > .1 && x > t.half + 4 && x < cam.W - t.half - 4 && y > 20 && y < cam.H - 20 && s.hide < .3 && !sky.corners.some(c => Math.abs(x - c[0]) < c[2] + t.half + 8 && Math.abs(y - c[1]) < c[3] + 14);
       if (t.shown !== shown) { t.shown = shown; t.a.style.display = shown ? '' : 'none'; }

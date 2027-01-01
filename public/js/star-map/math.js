@@ -18,6 +18,28 @@ export function arc(a, b, t) {
   const p = Math.sin(o * (1 - t)) / s, q = Math.sin(o * t) / s;
   return [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q];
 }
+// ---------- 旋轉 ----------
+// 矩陣是三列 [x 列, y 列, z 列]; 旋轉也寫成一個向量: 方向是軸, 長度是轉多少
+export const mul = (A, B) => A.map(r => [0, 1, 2].map(c => r[0] * B[0][c] + r[1] * B[1][c] + r[2] * B[2][c]));
+export const flip = A => [0, 1, 2].map(r => [A[0][r], A[1][r], A[2][r]]);
+export const apply = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+export function rotation([x, y, z]) {
+  const a = Math.hypot(x, y, z), c = Math.cos(a), s = a > 1e-9 ? Math.sin(a) / a : 1, t = a > 1e-5 ? (1 - c) / (a * a) : .5;
+  return [[c + t * x * x, t * x * y - s * z, t * x * z + s * y], [t * x * y + s * z, c + t * y * y, t * y * z - s * x], [t * x * z - s * y, t * y * z + s * x, c + t * z * z]];
+}
+/** 反過來: 這個矩陣是繞哪裡轉多少 */
+export function turnOf(A) {
+  const v = [A[2][1] - A[1][2], A[0][2] - A[2][0], A[1][0] - A[0][1]], l = Math.hypot(...v), a = Math.atan2(l, A[0][0] + A[1][1] + A[2][2] - 1);
+  if (l > 1e-4) return v.map(x => x * a / l);
+  if (a < 1) return v.map(x => x / 2);
+  const k = [0, 1, 2].reduce((m, i) => A[i][i] > A[m][m] ? i : m, 0), e = unit([0, 1, 2].map(i => A[i][k] + (i === k ? 1 : 0)));   // 剛好半圈
+  return e.map(x => x * a);
+}
+/** 從方向 a 到方向 b 最短的轉法 */
+export function swing(a, b) { const v = cross(a, b), l = Math.hypot(...v); return l < 1e-9 ? [0, 0, 0] : v.map(x => x * Math.atan2(l, dot(a, b)) / l); }
+/** 一直乘下去會慢慢歪掉: 收正 */
+export function square([x, y]) { const a = unit(x), c = unit(cross(a, y)); return [a, cross(c, a), c]; }
+
 /** 固定的亂數: 每次打開都一樣 */
 export const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 

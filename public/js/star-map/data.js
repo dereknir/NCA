@@ -22,11 +22,11 @@ const toSky = v => [0, 1, 2].map(c => M[0][c] * v[0] + M[1][c] * v[1] + M[2][c] 
 
 /** 赤經、赤緯 (度) → 天球上的方向 */
 export const point = (ra, dec) => { const r = ra * RAD, d = dec * RAD; return [Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d)]; };
-/** 小物放在這裡: 升到最高的時候 (在 top 那個方向), 躺著的人看過去是正的。c 中心、r 畫面的右、u 畫面的上 */
+/** 小物放在這裡的時候, 哪邊是正的: c 中心、r 右、u 上。同一圈的並排著, 鄰居之間差不多都是正的 */
 export function place(ra, dec) {
   const d = toWorld(point(0, dec), 0), s = Math.sqrt(1 - d[1] * d[1]), a = Math.atan2(d[0], d[2]);
   const at = v => spin(toSky(v), ra * RAD);
-  return { ra, dec, top: d, c: at(d), r: at([Math.cos(a), 0, -Math.sin(a)]), u: at([d[1] * Math.sin(a), -s, d[1] * Math.cos(a)]) };
+  return { ra, dec, c: at(d), r: at([Math.cos(a), 0, -Math.sin(a)]), u: at([d[1] * Math.sin(a), -s, d[1] * Math.cos(a)]) };
 }
 
 /** @param {{ songs: any[], echo: [number, number, string, string][] }} data */
@@ -47,7 +47,7 @@ export function readData(data) {
   });
   const echo = lines.map(() => []);
   for (const [a, b, mine, theirs] of data.echo) { echo[a].push({ i: b, mine, theirs }); echo[b].push({ i: a, mine: theirs, theirs: mine }); }
-  // 三圈是歌的位置; 上下再多兩圈空位, 換到外圈的歌時拿來補滿四周
-  const spare = [[-22, 15], [66, 6]].flatMap(([dec, n]) => Array.from({ length: n }, (_, i) => place((i + .5) * 360 / n, dec)));
+  // 三圈是歌的位置; 其他空位鋪滿整片天, 推到哪裡都有地方放小物
+  const spare = [[-22, 15], [66, 7], [-44, 12], [88, 1], [-66, 7], [-88, 1]].flatMap(([dec, n]) => Array.from({ length: n }, (_, i) => place((i + .5) * 360 / n, dec)));
   return { songs, lines, echo, slots: [...songs.map(s => s.home), ...spare] };
 }

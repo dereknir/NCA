@@ -1,7 +1,7 @@
-// 一次掃過: 整片天往前轉剛好一個畫面, 舊的星從一邊出去, 小物的星從另一邊鬆鬆地進來, 天慢下來的同時聚攏。
-// 這裡管轉到幾成 (x 從 0 到 1)、每顆星這時候在天球的哪裡。每顆星都在畫面外面搬家, 看得到的時候只跟著天走。
-// 往回走就是 x 變小, 同一條路。不想等的時候 (close) 天就地停下來, 近的星直接過去, 遠的原地暗下去、在新的地方亮起來。
-import { RAD, arc, between, clamp, dot, smooth, spin, unit } from './math.js';
+/* sweep.js — 一次掃過: 整片天往前轉剛好一個畫面, 舊的星從一邊出去, 小物的星從另一邊鬆鬆地進來, 天慢下來的同時聚攏。
+   這裡管轉到幾成 (x 從 0 到 1)、每顆星這時候在天球的哪裡。每顆星都在畫面外面搬家, 看得到的時候只跟著天走。
+   往回走就是 x 變小, 同一條路。不想等的時候 (close) 天就地停下來, 近的星直接過去, 遠的原地暗下去、在新的地方亮起來。 */
+import { RAD, arc, between, clamp, dot, smooth, unit } from './math.js';
 
 /** 剛進畫面的小物散開成幾倍大 (多出來的部分) */
 const LOOSE = 3;
@@ -22,7 +22,7 @@ export function makeSweep({ now, home, songOf }) {
   const when = new Float32Array(N), early = new Float32Array(N), late = new Float32Array(N), mode = new Uint8Array(N), turned = new Uint8Array(N);
   const RIDE = 0, STAY = 1, HELD = 2, FADE = 3;
   const old = new Uint8Array(STEPS), fresh = new Uint8Array(STEPS), spreadCos = new Float64Array(STEPS);
-  let centres = [], way = 1, T = 8, v = 0, held = null, ending = null;
+  let centres = [], axis = [0, 0, 1], T = 8, v = 0, held = null, ending = null;
   const S = {
     on: false, moving: false, x: 0, to: 1, angle: 0, held: -1, haste: 1,
     /** 這一格剛搬家的星: 尾巴不要連過去 */
@@ -31,36 +31,38 @@ export function makeSweep({ now, home, songOf }) {
     glow: new Float32Array(N).fill(1),
     begin, plan, close, step, end, hold,
     get closing() { return ending; },
-    /** 天現在每秒轉多少 (弧度, 帶方向) */
-    get rate() { return S.moving && !ending ? way * S.angle * v * S.haste : 0; },
+    /** 天現在每秒轉多少 (弧度) */
+    get rate() { return S.moving && !ending ? S.angle * v * S.haste : 0; },
   };
 
   function begin() { Object.assign(S, { on: true, moving: false, x: 0, to: 1, held: -1, haste: 1 }); v = 0; ending = held = null; S.jumped.fill(0); S.glow.fill(1); }
   function end() { S.on = S.moving = false; S.held = -1; ending = held = null; v = 0; S.haste = 1; }
 
   /** 天球上的位置繞著軸轉, 寫進 now */
-  const put = (j, x, y, z, a) => { if (a) { const c = Math.cos(a), s = Math.sin(a); now[j] = x * c - y * s; now[j + 1] = x * s + y * c; } else { now[j] = x; now[j + 1] = y; } now[j + 2] = z; };
+  const put = (j, x, y, z, a) => {
+    if (a) { const [p, q, r] = axis, c = Math.cos(a), s = Math.sin(a), t = (p * x + q * y + r * z) * (1 - c); [x, y, z] = [x * c + (q * z - r * y) * s + p * t, y * c + (r * x - p * z) * s + q * t, z * c + (p * y - q * x) * s + r * t]; }
+    now[j] = x; now[j + 1] = y; now[j + 2] = z;
+  };
   /** 還在舊的位置 / 已經在新的位置, 走到 q 的時候在哪裡 */
-  const leaving = (i, j, q) => put(j, from[j], from[j + 1], from[j + 2], way * early[i] * q);
+  const leaving = (i, j, q) => put(j, from[j], from[j + 1], from[j + 2], early[i] * q);
   const coming = (i, j, q, wide) => {
     const h = spread[i] * wide, c = Math.cos(h), s = Math.sin(h), m = centres[songOf[i]];
-    put(j, m[0] * c + side[j] * s, m[1] * c + side[j + 1] * s, m[2] * c + side[j + 2] * s, -way * late[i] * (1 - q));
+    put(j, m[0] * c + side[j] * s, m[1] * c + side[j + 1] * s, m[2] * c + side[j + 2] * s, -late[i] * (1 - q));
   };
 
   /**
    * 開始轉之前, 先算好每顆星在哪裡搬家。
-   * middle: 每首歌的小物中心 (已經轉到停下來的方向), psi 是小物那一層轉了多少; stay: 看得到、整塊跟著天走的歌; view(q): 那時候畫面的右、上、前在天球的哪個方向
-   * @param {{ angle: number, way: number, seconds: number, psi: number, middle: number[][], stay: Set<number>, view(q: number): number[][], f: number, W: number, H: number, margin: number }} o
+   * axis: 天繞著哪裡轉 (天球); middle: 每首歌的小物中心; stay: 看得到、整塊跟著天走的歌; view(q): 那時候畫面的右、上、前在天球的哪個方向
+   * @param {{ angle: number, axis: number[], seconds: number, middle: number[][], stay: Set<number>, view(q: number): number[][], f: number, W: number, H: number, margin: number }} o
    */
-  function plan({ angle, way: w, seconds, psi, middle, stay, view, f, W, H, margin }) {
-    S.angle = angle; way = w; T = seconds; centres = middle; S.moving = true; v = 0;
+  function plan({ angle, axis: a0, seconds, middle, stay, view, f, W, H, margin }) {
+    S.angle = angle; axis = a0; T = seconds; centres = middle; S.moving = true; v = 0;
     from.set(now); early.fill(0); late.fill(0); turned.fill(0);
-    const eyes = Array.from({ length: STEPS }, (_, k) => view(k / (STEPS - 1)).flat()), a = W / 2 + margin, b = H / 2 + margin, last = STEPS - 1, c = Math.cos(psi), s = Math.sin(psi);
+    const eyes = Array.from({ length: STEPS }, (_, k) => view(k / (STEPS - 1)).flat()), a = W / 2 + margin, b = H / 2 + margin, last = STEPS - 1;
     for (let k = 0; k < STEPS; k++) spreadCos[k] = looseAt(k / last);
     const sees = (j, k) => { const e = eyes[k], x = now[j], y = now[j + 1], z = now[j + 2], d = e[6] * x + e[7] * y + e[8] * z; if (d < -.5) return 0; const g = 2 * f / (1 + d); return Math.abs((e[0] * x + e[1] * y + e[2] * z) * g) < a && Math.abs((e[3] * x + e[4] * y + e[5] * z) * g) < b ? 1 : 0; };
-    let faded = 0, shifted = 0;
     for (let i = 0, j = 0; i < N; i++, j += 3) {
-      const k = songOf[i], m = centres[k], h = [home[j] * c - home[j + 1] * s, home[j] * s + home[j + 1] * c, home[j + 2]], d = clamp(dot(m, h), -1, 1);
+      const k = songOf[i], m = centres[k], h = [home[j], home[j + 1], home[j + 2]], d = clamp(dot(m, h), -1, 1);
       if (stay.has(k)) { mode[i] = STAY; continue; }
       spread[i] = Math.acos(d); side.set(spread[i] > 1e-6 ? unit(h.map((x, r) => x - d * m[r])) : [0, 0, 0], j);
       mode[i] = RIDE;
@@ -72,13 +74,12 @@ export function makeSweep({ now, home, songOf }) {
       let n = free();
       for (let more = 6; n < 0 && more <= 180; more += 6) for (const [x, y] of old[0] ? [[more / 2, more / 2], [more, 0], [0, more], [more, more]] : [[0, more]]) {
         early[i] = x * RAD; late[i] = y * RAD; lookOld(); lookNew();
-        if ((n = free()) >= 0) { shifted++; break; }
+        if ((n = free()) >= 0) break;
       }
-      if (n < 0) { early[i] = late[i] = 0; mode[i] = FADE; n = STEPS >> 1; faded++; }
+      if (n < 0) { early[i] = late[i] = 0; mode[i] = FADE; n = STEPS >> 1; }
       when[i] = n / last;
     }
     now.set(from);
-    S.info = { faded, shifted };
   }
   /** 金色那顆一路都在畫面裡: 在畫面上從 a 慢慢走到 b (鏡頭裡的方向) */
   function hold(i, a, b) { S.held = i; mode[i] = HELD; held = { a, b }; }
@@ -106,7 +107,7 @@ export function makeSweep({ now, home, songOf }) {
     let x = S.x + v * dt * S.haste;
     if (d === 0 || (S.to - x) * d <= 0 || Math.abs(d) < 2e-5) { x = S.to; v = 0; }
     S.x = clamp(x, 0, 1); ride(S.x);
-    return way * S.angle * (S.x - x0);
+    return S.angle * (S.x - x0);
   }
   function ride(q) {
     const wide = looseAt(q);

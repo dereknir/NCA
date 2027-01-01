@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// 星圖、歌詞宇宙不用滑鼠也要能用: Tab 進圖 → 方向鍵換節點 → Enter 開側欄 → Esc 收起、焦點回原節點。
-// 整張圖只佔一個 Tab 停點 (roving tabindex), 不然星圖 1000 多顆星要 Tab 到天荒地老。
+// 歌詞宇宙不用滑鼠也要能用: Tab 進圖 → 方向鍵換節點 → Enter 開側欄 → Esc 收起、焦點回原節點。
+// 整張圖只佔一個 Tab 停點 (roving tabindex)。星圖的鍵盤在 star-map.spec.ts。
 
 async function open(page: Page, path: string) {
   const errors: string[] = [];

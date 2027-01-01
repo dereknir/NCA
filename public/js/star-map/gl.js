@@ -246,7 +246,7 @@ export async function makeGL(canvas, stars, pictures) {
 
     g.disable(g.BLEND); fill(P.sky, { tex: TEX.milky, galaxy: s.galaxy, milky: s.milky, ...s.haze }); brightest();
     if (s.figures.length) {
-      use(P.figure, { tex: TEX.figures, unit: s.unit, sky: s.figureSky }); g.bindVertexArray(sheet);
+      use(P.figure, { tex: TEX.figures, unit: s.unit }); g.bindVertexArray(sheet);
       for (const q of s.figures) { set(P.figure, { fc: q.c, fr: q.r, fu: q.u, wh: [q.w, q.h], from: q.at, lit: q.lit ? 1 : 0, level: q.level, show: q.show }); g.drawArrays(g.TRIANGLES, 0, mesh.length / 2); }
     }
     if (tailing) fill(P.tails, { tex: TEX.tails });
