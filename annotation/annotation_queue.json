@@ -1,9 +1,9 @@
 {
   "meta": {
     "topN": 0,
-    "totalInQueue": 1464,
+    "totalInQueue": 1465,
     "songCount": 43,
-    "unmatchedCount": 847
+    "unmatchedCount": 848
   },
   "queue": {
     "nishina-tadaima-sokari": [
@@ -6263,6 +6263,16 @@
       }
     ],
     "__unmatched": [
+      {
+        "videoId": "x3XFqatHGBg",
+        "title": "COUNTDOWN JAPAN 26/27🌏 #にしな #nishina #ライブ #フェス #shorts",
+        "viewCount": 0,
+        "thumbnail": "https://i.ytimg.com/vi/x3XFqatHGBg/hqdefault.jpg",
+        "songId": null,
+        "lineHint": null,
+        "matchScore": 50.0,
+        "matchMethod": "out_of_catalog"
+      },
       {
         "videoId": "7JQ4NoxzbPU",
         "title": "台灣的大家！我要去台中的「浮現祭 EMERGE FEST 2027」表演啦🇹🇼 #nishina #台中 #newmusic #浮現祭 #shorts",
