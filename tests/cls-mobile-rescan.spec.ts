@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // N61 手機慢網路重掃: 全部 layout-shift 都算 (不過濾 hadRecentInput, 手機模擬時載入初期的位移會被標成有輸入)。
 // 字型擋掉: 像素字 / 粉圓晚到的重排是另一個問題, 這裡只抓 script 跑完才改版面的頁。
-// - 星圖: 句數 script 才填, 空著時搜尋框先擠上第一排、填了又掉下去 (0.09)
+// - 星圖: 天空、按鈕都是 script 跑起來才有的, 不能把標題和地面推走
 // - 長歌名: 打字機清空標題, 手機上兩行的歌名先縮一行再撐回來, 整頁跳兩次 (0.05)
 const PAGES = [
   '/star-map/',
@@ -26,8 +26,8 @@ for (const path of PAGES) {
       }).observe({ type: 'layout-shift', buffered: true });
     });
     await page.goto(path, { waitUntil: 'load' });
-    // 等 script 真的跑完: 星圖句數填好 / 歌名打完 (打完會放掉 min-height), 再多等一下讓位移記錄進來
-    if (path === '/star-map/') await expect(page.locator('#meta')).not.toBeEmpty();
+    // 等 script 真的跑完: 星圖的天空畫出來 / 歌名打完 (打完會放掉 min-height), 再多等一下讓位移記錄進來
+    if (path === '/star-map/') await expect(page.locator('html')).toHaveClass(/sky-on/);
     else await expect.poll(() => page.locator('#songTitle').evaluate((el) => el.dataset.typed === '1' && el.style.minHeight === ''), { timeout: 10_000 }).toBe(true);
     await page.waitForTimeout(500);
     const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);

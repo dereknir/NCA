@@ -1,5 +1,5 @@
-// 鏡頭: 站著、躺著、湊近望遠鏡都是同一個鏡頭 (焦距 F 格), 視窗大小不同就換一格是幾個螢幕的點。
-// p 是抬頭的角度 (0 看地平線, 90 度看天頂), u 是往左右偏。看得到的範圍不准碰到地平線。
+/* camera.js — 鏡頭: 站著、躺著、湊近望遠鏡都是同一個鏡頭 (焦距 F 格), 視窗大小不同就換一格是幾個螢幕的點。
+   p 是抬頭的角度 (0 看地平線, 90 度看天頂), u 是往左右偏。看得到的範圍不准碰到地平線。 */
 import { F } from './data.js';
 import { PI, RAD, clamp, dot, mix, smooth } from './math.js';
 
@@ -18,7 +18,7 @@ export const angles = d => ({ p: Math.acos(clamp(d[1], -1, 1)), u: Math.atan2(d[
 export function makeCamera() {
   const cam = {
     p: ZENITH, u: 0, zoom: 1, zoomTo: 1, zoomTime: .12,
-    W: 0, H: 0, phone: false, stand: 4, lying: 4, fine: 2, focal: 0, radius: 0, tele: 0,
+    W: 0, H: 0, phone: false, stand: 4, lying: 4, fine: 2, focal: 0, radius: 0, tele: 0, near: 0,
     view: { ...basis(0, 0), f: 1, sx: 0, sy: 0 },
     measure, room, slope, fit, seat, nudge, project, unproject, toWorld, look, reach, base: () => cam.focal * cam.zoom,
   };
@@ -44,7 +44,7 @@ export function makeCamera() {
   /** 看向 (p, u)、焦距 f 的時候, 最低的那個角離界線還有幾度; near 是靠近望遠鏡的程度, round 把角和角之間磨圓 */
   function room(p, u, f, near, round = 0) {
     const a = cam.W / (4 * f), b = cam.H / (4 * f), k = a * a + b * b, sp = Math.sin(p), cp = Math.hypot(Math.cos(p), round), cu = Math.cos(u), su = Math.hypot(Math.sin(u), round);
-    const m = Math.asin(clamp((-2 * a * su + cu * ((1 - k) * sp - 2 * b * cp)) / (1 + k), -1, 1)) - LOWEST;
+    const m = Math.asin(clamp(((1 - k) * sp * cu - 2 * a * su - 2 * b * cp * Math.abs(cu)) / (1 + k), -1, 1)) - LOWEST;
     return near > 0 ? mix(m, Math.asin(clamp(sp * cu, -1, 1)) - 2 * Math.atan(cam.radius / (2 * f)) - LOWEST, smooth(.22, .68, near)) : m;
   }
   /** 往哪邊轉, 離界線會變遠 */
@@ -53,12 +53,13 @@ export function makeCamera() {
     return [(room(p + h, u, f, near, e) - room(p - h, u, f, near, e)) / (2 * h), (room(p, u + h, f, near, e) - room(p, u - h, f, near, e)) / (2 * h)];
   }
   function fit(p, u, f, near, min = 0) {
-    for (let i = 0; i < 12; i++) {
+    p = clamp(p, .02, PI - .02); u = clamp(u, .02 - PI / 2, PI / 2 - .02);   // 再過去就是地平線下面, 會從背後翻出來
+    for (let i = 0; i < 40; i++) {
       const m = room(p, u, f, near) - min;
       if (m >= -1e-7) break;
       const [a, b] = slope(p, u, f, near), l = a * a + b * b;
       if (l < 1e-8) break;
-      const k = Math.min(-m / l * 1.02, .3 / Math.sqrt(l));
+      const k = Math.min(-m / l * 1.02, .08 / Math.sqrt(l));
       p += a * k; u += b * k;
     }
     return [p, u];

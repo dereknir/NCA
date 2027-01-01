@@ -121,6 +121,11 @@ export default defineConfig({
         faces: [{ family: 'HL-JA', from: 'PX-JA', text: d => Object.values(d).flat().map(l => l[0]).join('') },
           { family: 'HL-ZH', from: 'PX-ZH', text: d => Object.values(d).flat().map(l => l.slice(1).join('')).join('') }],
       }, {
+        // 星圖: 歌詞躺下以後才出現 (一句 = [星等, 日文, 中文, …])
+        pages: ['star-map'], data: ['star-map/index.html'],
+        faces: [{ family: 'SKY-JA', from: 'PX-JA', text: d => d.songs.flatMap(s => [s.title, ...s.lines.map(l => l[1])]).join('') },
+          { family: 'SKY-ZH', from: 'PX-ZH', text: d => d.songs.flatMap(s => s.lines.map(l => l[2])).join('') }],
+      }, {
         // 宇宙選單: 下一場、N 年前的今天的演出名稱, 每一頁都打得開, 所以寫在選單自己的樣式裡
         css: 'css/universe.css', data: ['live/events.json'],
         faces: [{ family: 'UV-ZH', from: 'PX-ZH', text: eventText }, { family: 'UV-JA', from: 'PX-JA', text: eventText }],

@@ -1,4 +1,4 @@
-// 星圖共用的算式。向量是 [x, y, z]; 世界座標 x 右、y 前 (站著面對的方向)、z 天頂, 角度都是弧度。
+/* math.js — 星圖共用的算式。向量是 [x, y, z]; 世界座標 x 右、y 前 (站著面對的方向)、z 天頂, 角度都是弧度。 */
 export const { PI } = Math, RAD = PI / 180;
 export const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const mix = (a, b, t) => a + (b - a) * t;

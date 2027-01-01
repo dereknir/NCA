@@ -1,4 +1,4 @@
-// 搜尋: 打字的時候符合的星亮起來、其他暗下去; 選一句就湊近看, 選歌名就聚成那首歌的小物。
+/* find.js — 搜尋: 打字的時候符合的星亮起來、其他暗下去; 選一句就湊近看, 選歌名就聚成那首歌的小物。 */
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) { e.textContent = text; e.lang = 'ja'; } return e; };
 const fold = s => s.normalize('NFKC').toLowerCase();
 const MOST = 40;

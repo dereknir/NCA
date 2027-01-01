@@ -27,7 +27,8 @@
 <style>
   /* 字跟站上其他頁同一套像素字 (12 / 24 / 36px)。天空的顏色和一格一格的畫法在 /js/star-map/gl.js */
   :root{--bg:#0a0a15;--panel:#0f0f1d;--line:#243154;--text:#e8ecf6;--ink2:#c3cce4;--dim:#8b95b3;--gold:#e8c94a;
-        --px:var(--sh-px,'PX-ZH','PX-JA',sans-serif);--ja:'PX-JA','PX-ZH',sans-serif;
+        --px:var(--sh-px,'PX-ZH','PX-JA',sans-serif);--ja:'SKY-JA','PX-JA','PX-ZH',sans-serif;--zh:'SKY-ZH',var(--sh-px,'PX-ZH','PX-JA',sans-serif);   /* SKY-* 是歌詞的字, 躺下才抓 (astro.config.mjs 的 pixelLater) */
+
         --edge:2px 0 #07070f,-2px 0 #07070f,0 2px #07070f,0 -2px #07070f,1px 1px #07070f,-1px 1px #07070f}
   *{box-sizing:border-box;margin:0;padding:0}
   html{background:var(--bg)}
@@ -51,7 +52,10 @@
   #sky{position:absolute;display:block;image-rendering:pixelated;visibility:hidden}
   .sky-on #sky{visibility:visible;animation:sky-on .5s steps(5)}
   @keyframes sky-on{from{opacity:0}}
-  html:is(.gd-carry,.gd-show) #star-main>#stage{visibility:visible;animation:none}   /* 帶著東西來的: 天空跟地面一起出現, 不等落地 */
+  /* 帶著東西來的: 天空跟地面一起出現, 按鈕和字等落地 */
+  html:is(.gd-carry,.gd-show) #star-main>#stage{visibility:visible;animation:none}
+  html.gd-carry #stage>:not(#sky){visibility:hidden}
+  html.gd-show #stage>:not(#sky){animation:sky-on .36s steps(5)}
   .sky-up :is(.gd-scene,.gd-front,.gd-thing,.gd-spot){visibility:hidden!important}
 
   /* 小物的名字 */
@@ -71,7 +75,7 @@
   #cap>*{display:block;width:max-content;max-width:100%;margin:0 auto}
   #cap-ja{font:24px/32px var(--ja);color:#fff;text-wrap:balance;word-break:auto-phrase}
   #cap:not(.note) #cap-ja::before{content:'';display:inline-block;width:18px;height:18px;margin-right:10px;vertical-align:-1px;background:linear-gradient(#ffd46b,#ffd46b) 50% 50%/2px 18px,linear-gradient(#ffd46b,#ffd46b) 50% 50%/18px 2px,linear-gradient(#fff,#fff) 50% 50%/6px 6px;background-repeat:no-repeat}
-  #cap-zh{font:12px/18px var(--px);letter-spacing:1px;color:var(--ink2);min-height:18px}
+  #cap-zh{font:12px/18px var(--zh);letter-spacing:1px;color:var(--ink2);min-height:18px}
   #star-main #cap-song{position:relative;font:12px/18px var(--ja);letter-spacing:1px;color:var(--dim);min-height:18px;text-shadow:inherit;text-decoration:underline dotted;text-underline-offset:4px}
   #cap-song::after{content:'';position:absolute;inset:-6px -24px -10px}
   #cap.on #cap-song{pointer-events:auto}
@@ -79,13 +83,15 @@
   #cap:is(.named,.note,:not(.on)) #cap-song{visibility:hidden}
   #star-main #bed{position:absolute;right:20px;bottom:14px;z-index:4;font:24px/36px var(--px);color:var(--ink2);padding:0 8px;text-shadow:var(--edge)}
   #star-main #bed:hover{color:#fff}
+  #bed span:last-child,.lying #bed span:first-child{display:none}
+  .lying #bed span:last-child{display:inline}
 
   /* ---------- 望遠鏡 ---------- */
   #scope{position:absolute;inset:0;pointer-events:none;opacity:0;text-shadow:var(--edge)}
   #scope.on{opacity:1;transition:opacity .5s steps(5)}
   .st-main{position:absolute;left:0;top:0;width:max-content;max-width:min(560px,84vw);text-align:center}
   .st-ja{font:36px/46px var(--ja);color:#fff;text-wrap:balance;word-break:auto-phrase}
-  .st-zh{font:12px/20px var(--px);letter-spacing:1px;color:var(--ink2)}
+  .st-zh{font:12px/20px var(--zh);letter-spacing:1px;color:var(--ink2)}
   #star-main .st-song{pointer-events:auto;font:12px/28px var(--ja);letter-spacing:1px;color:#9fb0d8;padding:0 8px;text-shadow:inherit;text-decoration:underline dotted;text-underline-offset:4px}
   #star-main .st-song:hover{color:var(--gold)}
   #scope mark{background:none;color:var(--gold)}
@@ -120,13 +126,15 @@
   #find li:is(:hover,[aria-selected=true]){background:#1b2340}
   #find p{padding:4px 12px;color:var(--ink2)}
 
-  @media(max-width:860px){#find{right:74px;width:calc(100% - 158px)}}
+  @media(max-width:860px){#find{right:74px;width:min(360px,calc(100% - 158px))}}
   @media(max-width:600px){
     .st-ja{font-size:24px;line-height:32px}
     #cap{width:calc(100% - 24px);bottom:52px}
     #star-main #bed{right:8px;bottom:8px}
-    #find.on{right:0;width:100%;background:var(--bg)}
-    #find.on .bar{padding:0 74px 0 16px}
+    #find.on{right:0;width:100%;background:rgb(10 10 21/.97)}
+    #find.on .bar{flex-wrap:wrap;height:auto;padding:0 16px 8px}   /* 輸入框自己一排, 不跟西窗搶位置 */
+    #find.on button{margin-right:58px}
+    #find.on input{order:1}
     #find.on :is(ul,p){width:calc(100% - 32px);margin:0 16px}
   }
   @media(max-width:359px){#find{right:62px}}
@@ -140,7 +148,7 @@
   .st-plain ul{list-style:none}
   .st-plain li{padding:6px 0}
   .st-plain li b{display:block;font:400 12px/20px var(--ja)}
-  .st-plain li span{display:block;line-height:20px;color:var(--dim)}
+  .st-plain li span{display:block;font:12px/20px var(--zh);color:var(--dim)}
   .st-plain li:target b{color:var(--gold)}
   html.no-gl.gd-floor body{height:auto}
 
@@ -151,7 +159,7 @@
   html.gd-floor body{background:#0a0b14;height:100vh;height:100svh;min-height:0}
   html.no-gl body{min-height:100svh}
   html.gd-floor .sh-hero{background:none}
-  html.gd-floor #star-main{position:relative;clip-path:inset(-100vh 0 0)}
+  html.gd-floor #star-main{position:relative;overflow-x:clip;clip-path:inset(-100vh 0 0)}
   .gd-floor .gd-scene{position:absolute;inset:0;z-index:0;pointer-events:none}
   .gd-floor .gd-sky{left:50%;bottom:calc(8*var(--gd-c));width:0;height:0;margin-left:calc(var(--gd-mid)*var(--gd-c))}
   .gd-floor .gd-front{position:absolute;left:0;right:0;bottom:0;z-index:1;height:calc(116*var(--gd-c));overflow-x:clip;overflow-y:visible;pointer-events:none}
@@ -191,9 +199,9 @@
   <button id="cursor" type="button" aria-describedby="sh-title"></button>
   <div id="names" hidden></div>
   <div id="tip" hidden></div>
-  <div id="cap"><p id="cap-ja" lang="ja"></p><p id="cap-zh"></p><button id="cap-song" type="button" lang="ja"></button></div>
+  <div id="cap"><p id="cap-ja">一顆星，一句歌詞</p><p id="cap-zh"></p><button id="cap-song" type="button" lang="ja"></button></div>
   <div id="scope" hidden><div class="st-main"><p class="st-ja" lang="ja"></p><p class="st-zh"></p><button class="st-song" type="button" lang="ja"></button></div></div>
-  <button id="bed" type="button">躺下</button>
+  <button id="bed" type="button"><span>躺下</span><span>起身</span></button>
   <div id="sky-live" class="sr-only" aria-live="polite"></div>
 </div>
 <!-- ground:back -->
@@ -201,8 +209,7 @@
 <!-- ground:spot -->
 </main>
 
-<!-- 資料放 application/json: 這頁的像素字小檔會把裡面的字一起收進去 -->
-<script type="application/json" id="page-data">/*__DATA__*/null</script>
+<script type="application/json" id="page-data" data-later>/*__DATA__*/null</script>
 <script type="module" src="/js/star-map/page.js"></script>
 </body>
 </html>

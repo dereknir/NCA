@@ -1,5 +1,5 @@
-// 望遠鏡裡的字: 中間那一句大字和翻譯, 旁邊意思近的小字, 虛線連到別首歌裡呼應的句子。
-// 字只放在圓裡面、不互相壓到, 也不壓到虛線; 放不下的不放。
+/* scope.js — 望遠鏡裡的字: 中間那一句大字和翻譯, 旁邊意思近的小字, 虛線連到別首歌裡呼應的句子。
+   字只放在圓裡面、不互相壓到, 也不壓到虛線; 放不下的不放。 */
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const put = (e, x, y) => { e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; };
 const ja = (tag, cls, text) => { const e = el(tag, cls, text); e.lang = 'ja'; return e; };
