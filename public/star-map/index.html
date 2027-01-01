@@ -47,7 +47,7 @@
   #stage{position:absolute;left:0;right:0;bottom:0;height:100vh;height:100svh;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   .lying #stage{touch-action:none;cursor:grab}
   .lying #stage.hot{cursor:pointer}
-  #stage.grab,#stage.grab *{cursor:grabbing!important}
+  #stage.held,#stage.held *{cursor:grabbing!important}
   #sky{position:absolute;display:block;image-rendering:pixelated;visibility:hidden}
   .sky-on #sky{visibility:visible;animation:sky-on .5s steps(5)}
   @keyframes sky-on{from{opacity:0}}
@@ -69,9 +69,13 @@
   #cursor{position:absolute;left:0;top:0;width:25px;height:25px;pointer-events:none;opacity:0}
   #star-main #cursor.on:focus-visible{opacity:1;box-shadow:0 0 0 2px var(--gold),0 0 0 4px #0a0a15}
   /* 金色那顆星的歌詞 */
-  #cap{position:absolute;left:50%;bottom:10px;width:min(860px,calc(100% - 220px));transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .4s steps(4);text-shadow:var(--edge)}
-  #cap.on{opacity:1}
+  #cap{position:absolute;left:50%;bottom:10px;width:min(860px,calc(100% - 288px));transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s steps(4),visibility 0s .4s;text-shadow:var(--edge)}
+  #cap.on{opacity:1;visibility:visible;transition-delay:0s}
   #cap>*{display:block;width:max-content;max-width:100%;margin:0 auto}
+  #star-main #cap-line{padding:0;text-shadow:inherit}
+  #cap.on #cap-line:enabled{pointer-events:auto}
+  #cap-line span{display:block}
+  #cap-line:enabled:hover #cap-zh{color:#fff}
   #cap-ja{font:24px/32px var(--ja);color:#fff;text-wrap:balance;word-break:auto-phrase}
   #cap:not(.note) #cap-ja::before{content:'';display:inline-block;width:18px;height:18px;margin-right:10px;vertical-align:-1px;background:linear-gradient(#ffd46b,#ffd46b) 50% 50%/2px 18px,linear-gradient(#ffd46b,#ffd46b) 50% 50%/18px 2px,linear-gradient(#fff,#fff) 50% 50%/6px 6px;background-repeat:no-repeat}
   #cap-zh{font:12px/18px var(--zh);letter-spacing:1px;color:var(--ink2);min-height:18px}
@@ -80,10 +84,18 @@
   #cap.on #cap-song{pointer-events:auto}
   #star-main #cap-song:hover{color:#fff}
   #cap:is(.named,.note,:not(.on)) #cap-song{visibility:hidden}
-  #star-main #bed{position:absolute;right:20px;bottom:14px;z-index:4;font:24px/36px var(--px);color:var(--ink2);padding:0 8px;text-shadow:var(--edge)}
-  #star-main #bed:hover{color:#fff}
-  #bed span:last-child,.lying #bed span:first-child{display:none}
-  .lying #bed span:last-child{display:inline}
+  /* 三格開關: 由下往上是地面、星空、星座。一格 (--lv) 剛好是整數個螢幕的點 (page.js 算) */
+  #bed{--lv:2px;position:absolute;right:20px;bottom:14px;z-index:4;display:flex;flex-direction:column-reverse;padding-left:56px;pointer-events:none}
+  #star-main #bed button{position:relative;display:grid;place-items:center;width:56px;height:48px;pointer-events:auto;color:var(--gold)}
+  #bed svg{width:calc(17*var(--lv));height:calc(12*var(--lv));overflow:visible}
+  #bed path{transition:fill .3s steps(3)}
+  #bed .o{fill:#07070f;stroke:#07070f;stroke-width:2}
+  #bed .w{fill:#8b95b3}#bed .a{fill:#6d7799}#bed .b{fill:#49527a}#bed .c{fill:#2e3658}
+  html:not(.lying) #bed .w{fill:#fff}html:not(.lying) #bed .a{fill:#c3cce4}html:not(.lying) #bed .b{fill:#8b95b3}html:not(.lying) #bed .c{fill:#5b6588}   /* 站著的時候後面是亮的崖壁 */
+  #star-main #bed button:hover .w{fill:#fff}#star-main #bed button:hover .a{fill:#e8ecf6}#star-main #bed button:hover .b{fill:#aab4d2}#star-main #bed button:hover .c{fill:#6d7799}
+  #star-main #bed [aria-pressed=true] .w{fill:#fff}#star-main #bed [aria-pressed=true] .a{fill:#ffd46b}#star-main #bed [aria-pressed=true] .b{fill:#c99434}#star-main #bed [aria-pressed=true] .c{fill:#7a5628}
+  #bed span{position:absolute;right:100%;padding-right:8px;font:24px/48px var(--px);white-space:nowrap;text-shadow:var(--edge);opacity:0;pointer-events:none}
+  #bed [aria-pressed=true] span{opacity:1}
 
   /* ---------- 望遠鏡 ---------- */
   #scope{position:absolute;inset:0;pointer-events:none;opacity:0;text-shadow:var(--edge)}
@@ -128,8 +140,10 @@
   @media(max-width:860px){#find{right:74px;width:min(360px,calc(100% - 158px))}}
   @media(max-width:600px){
     .st-ja{font-size:24px;line-height:32px}
-    #cap{width:calc(100% - 24px);bottom:52px}
-    #star-main #bed{right:8px;bottom:8px}
+    #cap{width:calc(100% - 116px);bottom:12px}
+    #bed{right:6px;bottom:8px;padding-left:0}
+    #star-main #bed button{width:48px;height:46px;align-content:center}
+    #bed span{position:static;padding:0;font-size:12px;line-height:14px}
     #find.on{right:0;width:100%;background:rgb(10 10 21/.97)}
     #find.on .bar{flex-wrap:wrap;height:auto;padding:0 16px 8px}   /* 輸入框自己一排, 不跟西窗搶位置 */
     #find.on button{margin-right:58px}
@@ -198,9 +212,13 @@
   <button id="cursor" type="button" aria-describedby="sh-title"></button>
   <div id="names" hidden></div>
   <div id="tip" hidden></div>
-  <div id="cap"><p id="cap-ja">一顆星，一句歌詞</p><p id="cap-zh"></p><button id="cap-song" type="button" lang="ja"></button></div>
+  <div id="cap" class="note"><button id="cap-line" type="button" disabled><span id="cap-ja">一顆星，一句歌詞</span><span id="cap-zh"></span></button><button id="cap-song" type="button" lang="ja"></button></div>
   <div id="scope" hidden><div class="st-main"><p class="st-ja" lang="ja"></p><p class="st-zh"></p><button class="st-song" type="button" lang="ja"></button></div></div>
-  <button id="bed" type="button"><span>躺下</span><span>起身</span></button>
+  <div id="bed" role="group" aria-label="位置">
+    <button type="button" aria-pressed="true"><svg viewBox="0 0 17 12" shape-rendering="crispEdges" aria-hidden="true"><path class="o" d="M13 2h3v1h-3zM12 3h2v1h-2zM16 3h1v1h-1zM11 4h2v1h-2zM3 5h2v1h-2zM11 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM10 6h2v1h-2zM0 7h2v1h-2zM6 7h2v1h-2zM9 7h2v1h-2zM8 8h2v1h-2zM14 3h2v1h-2zM13 4h1v1h-1zM16 4h1v1h-1zM12 5h2v1h-2zM15 5h2v1h-2zM3 6h2v1h-2zM12 6h2v1h-2zM16 6h1v1h-1zM2 7h2v1h-2zM5 7h1v1h-1zM11 7h2v1h-2zM15 7h2v1h-2zM0 8h3v1h-3zM5 8h3v1h-3zM10 8h2v1h-2zM14 8h3v1h-3zM0 9h15v1h-15zM3 10h4v1h-4zM10 10h4v1h-4zM0 11h4v1h-4zM6 11h6v1h-6zM15 11h2v1h-2zM14 4h2v1h-2zM14 5h1v1h-1zM14 6h2v1h-2zM4 7h1v1h-1zM13 7h2v1h-2zM3 8h2v1h-2zM12 8h2v1h-2zM15 9h2v1h-2zM0 10h3v1h-3zM7 10h3v1h-3zM14 10h3v1h-3zM4 11h2v1h-2zM12 11h3v1h-3z"/><path class="a" d="M13 2h3v1h-3zM12 3h2v1h-2zM16 3h1v1h-1zM11 4h2v1h-2zM3 5h2v1h-2zM11 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM10 6h2v1h-2zM0 7h2v1h-2zM6 7h2v1h-2zM9 7h2v1h-2zM8 8h2v1h-2z"/><path class="b" d="M14 3h2v1h-2zM13 4h1v1h-1zM16 4h1v1h-1zM12 5h2v1h-2zM15 5h2v1h-2zM3 6h2v1h-2zM12 6h2v1h-2zM16 6h1v1h-1zM2 7h2v1h-2zM5 7h1v1h-1zM11 7h2v1h-2zM15 7h2v1h-2zM0 8h3v1h-3zM5 8h3v1h-3zM10 8h2v1h-2zM14 8h3v1h-3zM0 9h15v1h-15zM3 10h4v1h-4zM10 10h4v1h-4zM0 11h4v1h-4zM6 11h6v1h-6zM15 11h2v1h-2z"/><path class="c" d="M14 4h2v1h-2zM14 5h1v1h-1zM14 6h2v1h-2zM4 7h1v1h-1zM13 7h2v1h-2zM3 8h2v1h-2zM12 8h2v1h-2zM15 9h2v1h-2zM0 10h3v1h-3zM7 10h3v1h-3zM14 10h3v1h-3zM4 11h2v1h-2zM12 11h3v1h-3z"/></svg><span>地面</span></button>
+    <button type="button" aria-pressed="false"><svg viewBox="0 0 17 12" shape-rendering="crispEdges" aria-hidden="true"><path class="o" d="M12 2h1v1h-1zM4 5h1v1h-1zM8 10h1v1h-1zM12 1h1v1h-1zM4 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM12 3h1v1h-1zM4 4h1v1h-1zM1 5h3v1h-3zM5 5h3v1h-3zM4 6h1v1h-1zM4 7h1v1h-1zM13 7h2v1h-2zM4 8h1v1h-1zM13 8h2v1h-2zM8 9h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM8 11h1v1h-1zM8 1h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM1 10h1v1h-1z"/><path class="w" d="M12 2h1v1h-1zM4 5h1v1h-1zM8 10h1v1h-1z"/><path class="a" d="M12 1h1v1h-1zM4 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM12 3h1v1h-1zM4 4h1v1h-1zM1 5h3v1h-3zM5 5h3v1h-3zM4 6h1v1h-1zM4 7h1v1h-1zM13 7h2v1h-2zM4 8h1v1h-1zM13 8h2v1h-2zM8 9h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM8 11h1v1h-1z"/><path class="b" d="M8 1h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM1 10h1v1h-1z"/></svg><span>星空</span></button>
+    <button type="button" aria-pressed="false"><svg viewBox="0 0 17 12" shape-rendering="crispEdges" aria-hidden="true"><path class="o" d="M1 1h1v1h-1zM8 5h1v1h-1zM15 5h1v1h-1zM1 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM1 2h1v1h-1zM4 2h2v1h-2zM4 3h2v1h-2zM8 4h1v1h-1zM15 4h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM8 6h1v1h-1zM15 6h1v1h-1zM8 9h2v1h-2zM13 9h2v1h-2zM8 10h2v1h-2zM13 10h2v1h-2zM3 2h1v1h-1zM6 3h1v1h-1zM7 4h1v1h-1zM10 5h4v1h-4zM8 7h1v1h-1zM15 7h1v1h-1zM9 8h1v1h-1zM14 8h1v1h-1zM10 10h3v1h-3z"/><path class="w" d="M1 1h1v1h-1zM8 5h1v1h-1zM15 5h1v1h-1z"/><path class="a" d="M1 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM1 2h1v1h-1zM4 2h2v1h-2zM4 3h2v1h-2zM8 4h1v1h-1zM15 4h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM8 6h1v1h-1zM15 6h1v1h-1zM8 9h2v1h-2zM13 9h2v1h-2zM8 10h2v1h-2zM13 10h2v1h-2z"/><path class="b" d="M3 2h1v1h-1zM6 3h1v1h-1zM7 4h1v1h-1zM10 5h4v1h-4zM8 7h1v1h-1zM15 7h1v1h-1zM9 8h1v1h-1zM14 8h1v1h-1zM10 10h3v1h-3z"/></svg><span>星座</span></button>
+  </div>
   <div id="sky-live" class="sr-only" aria-live="polite"></div>
 </div>
 <!-- ground:back -->

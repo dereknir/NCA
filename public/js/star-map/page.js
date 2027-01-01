@@ -19,7 +19,7 @@ try { gl = await makeGL(canvas, lines.length, PICTURES); } catch (e) { console.w
 if (gl) run(gl); else { root.classList.add('no-gl'); (await import('./plain.js')).makePlain(main, data, songUrl); }
 
 function run(gl) {
-  const stage = $('#stage'), names = $('#names'), tip = $('#tip'), cap = $('#cap'), capJa = $('#cap-ja'), capZh = $('#cap-zh'), capSong = $('#cap-song'), bed = $('#bed'), cursor = $('#cursor'), live = $('#sky-live');
+  const stage = $('#stage'), names = $('#names'), tip = $('#tip'), cap = $('#cap'), capLine = $('#cap-line'), capJa = $('#cap-ja'), capZh = $('#cap-zh'), capSong = $('#cap-song'), bed = $('#bed'), cursor = $('#cursor'), live = $('#sky-live');
   const NOTE = -2, note = capJa.textContent;   // 開場先說一次這是什麼
   const memory = { has: k => { try { return sessionStorage.getItem(k); } catch { return '1'; } }, set: k => { try { sessionStorage.setItem(k, '1'); } catch {} } };
   const quiet = matchMedia('(prefers-reduced-motion: reduce)'), asked = new URLSearchParams(location.search).get('t');
@@ -31,15 +31,46 @@ function run(gl) {
   quiet.addEventListener('change', () => { sky.still = quiet.matches; });
   const say = text => { live.textContent = text; }, told = i => [lines[i].ja, lines[i].zh, songs[lines[i].song].title].filter(Boolean).join('。');
 
+  // ---------- 三格開關 ----------
+  // 地面、星空、星座。望遠鏡不算一格: 亮著的還是進去之前的那一格
+  const GROUND = 0, SKY = 1, FIGURES = 2, cells = [...bed.querySelectorAll('button')];
+  let level = GROUND;
+  function light(n) { level = n; cells.forEach((e, i) => { e.setAttribute('aria-pressed', String(i === n)); }); }
+
   // ---------- 做一件事 ----------
-  let script = null;   // 開場正在演到哪裡
+  let script = null;   // 正在自己演的: 開場, 或從地面直接到星座
   const act = {
-    lie(quick) { letters(); sky.lieDown(quick); dress(); if (scrollY) scrollTo({ top: 0, behavior: sky.still || quick ? 'instant' : 'smooth' }); },
-    stand() { script = null; find.close(); sky.standUp(); dress(); },
-    back() { script = null; sky.back(); dress(); },
-    gather(k) { script = null; memory.set('sky-turned'); sky.gather(k); say(songs[k].title); },
-    scope(i) { script = null; hint(-1); if (!sky.down()) act.lie(true); if (sky.scope(i)) say(told(i)); },
+    lie(quick) { letters(); sky.lieDown(quick); light(SKY); dress(); if (scrollY) scrollTo({ top: 0, behavior: sky.still || quick ? 'instant' : 'smooth' }); },
+    stand() { script = null; find.close(); if (level === FIGURES && !sky.gathered) sky.scatter(); sky.standUp(); light(GROUND); dress(); },
+    /** 退一層 */
+    back() {
+      script = null;
+      if (sky.inScope) {
+        sky.leave();
+        const k = lines[sky.focus].song;
+        if (level === FIGURES && k !== sky.song) sky.gather(k);   // 在望遠鏡裡看到別首歌去了: 出來就是那一首
+      } else if (level === FIGURES) act.scatter(); else if (level === SKY) act.stand();
+    },
+    scatter() { script = null; if (sky.inScope) sky.leave(); sky.scatter(); light(SKY); dress(); },
+    /** i 是指名要哪一句, 沒有就用最亮的 */
+    gather(k, i = -1) { script = null; if (!sky.down()) act.lie(); if (i >= 0) sky.focus = i; form(k); hint(-1); say(i < 0 ? songs[k].title : told(i)); },
+    /** 選一句: 金色換過去, 底下換成它 */
+    pick(i) { script = null; sky.focus = i; hint(-1); say(told(i)); },
+    scope(i) { script = null; hint(-1); if (!sky.down()) act.lie(true); if (!sky.scope(i)) return; if (!sky.gathered && !sky.still) light(SKY); say(told(i)); },   // 還沒聚起來就湊近看: 不聚了
+    /** 按了開關的那一格 */
+    go(n) {
+      script = null;
+      if (n === level) { if (sky.inScope) act.back(); else sky.hurry(); }
+      else if (n === GROUND) act.stand();
+      else if (n === SKY) { if (level === GROUND) act.lie(); else act.scatter(); }
+      else if (level === SKY) act.gather(lines[sky.focus].song);
+      else play(soon());
+    },
   };
+  function form(k) { memory.set('sky-turned'); sky.gather(k); light(FIGURES); }
+  function play(run) { script = { run, note: false, pace: 1 }; run.next(); }
+  /** 從地面直接到星座: 躺下、聚起來都用快的, 再放慢一點, 合計兩秒半 */
+  function* soon() { script.pace = .65; act.lie(); sky.hurry(); while (sky.lying < 1) yield; form(lines[sky.focus].song); sky.hurry(); while (sky.formed < 1) yield; }
   function dress() { const down = sky.down(); root.classList.toggle('lying', down); if (!down) hint(-1); }
 
   // ---------- 字 ----------
@@ -83,7 +114,7 @@ function run(gl) {
     const { cam } = sky, want = script?.note ? NOTE : sky.focus, on = lettered && want !== -1 && !sky.rising && sky.lying > .75 && sky.lens < .1 && !find.active;
     cap.classList.toggle('on', on); cap.classList.toggle('named', sky.art > .55);
     if (on && said !== want) {
-      said = want; box = null; cap.classList.toggle('note', want === NOTE);
+      said = want; box = null; cap.classList.toggle('note', want === NOTE); capLine.disabled = want === NOTE;
       if (want === NOTE) { capJa.lang = 'zh-Hant'; capJa.textContent = note; capZh.textContent = capSong.textContent = ''; }
       else { capJa.lang = 'ja'; capJa.textContent = lines[want].ja; capZh.textContent = lines[want].zh; capSong.textContent = songs[lines[want].song].title; }
     }
@@ -132,14 +163,15 @@ function run(gl) {
   });
 
   // ---------- 滑鼠、鍵盤 ----------
-  makeHands(stage, sky, { touch() { script = null; find.close(); }, open: i => act.scope(i), gather: k => act.gather(k), back: () => act.back(), point: i => { hint(i); } });
-  bed.addEventListener('click', () => { if (sky.down()) act.stand(); else { script = null; act.lie(); } });
+  makeHands(stage, sky, { touch() { script = null; find.close(); }, pick: i => act.pick(i), open: i => act.scope(i), gather: (k, i) => act.gather(k, i), back: () => act.back(), point: i => { hint(i === sky.focus ? -1 : i); } });   // 選到的那一句已經寫在底下, 旁邊不用再寫一次
+  cells.forEach((e, n) => e.addEventListener('click', () => act.go(n)));
+  capLine.addEventListener('click', () => { if (sky.inScope || sky.focus < 0) return; const keyed = document.activeElement === capLine && capLine.matches(':focus-visible'); act.scope(sky.focus); if (keyed) cursor.focus({ preventScroll: true }); });
   capSong.addEventListener('click', () => { if (sky.focus >= 0) act.gather(lines[sky.focus].song); });
 
   // Tab 走到天空只有一站, 進去以後方向鍵在星和星之間走
   let spot = -1;
-  const stand = i => { spot = i; cursor.setAttribute('aria-label', told(i)); if (sky.inScope) return; sky.hover = i; hint(i); sky.lookAt(i); };
-  cursor.addEventListener('focus', () => { script = null; if (!sky.down()) act.lie(); stand(sky.inScope ? sky.scoped : sky.hover >= 0 ? sky.hover : sky.focus); });
+  const stand = i => { spot = i; cursor.setAttribute('aria-label', told(i)); if (sky.inScope) return; sky.hover = i; if (level === FIGURES && lines[i].song !== sky.song) return act.gather(lines[i].song, i); sky.focus = i; hint(-1); sky.lookAt(i); };   // 走到別首的星: 那一首轉到中間
+  cursor.addEventListener('focus', () => { script = null; if (!sky.down()) act.lie(); stand(sky.inScope ? sky.scoped : sky.focus); });
   cursor.addEventListener('blur', () => { spot = -1; sky.hover = -1; hint(-1); });
   cursor.addEventListener('click', () => { if (spot >= 0 && !sky.inScope) act.scope(spot); });
   cursor.addEventListener('keydown', e => {
@@ -156,7 +188,8 @@ function run(gl) {
     if (e.key === 'Escape') { if (sky.down()) { e.preventDefault(); act.back(); } return; }
     if (['Tab', 'Shift', 'Control', 'Alt', 'Meta', '/', '?'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, dialog, .sh-cli, footer')) return;
     if (e.key.startsWith('Arrow') && sky.down()) { cursor.focus({ preventScroll: true }); cursor.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, cancelable: true })); return e.preventDefault(); }   // 躺著就能直接按, 不用先 Tab 到天空
-    if (sky.busy() || sky.lying > 0 && sky.lying < 1) sky.hurry();   // 不想等: 任何一鍵都收快
+    if (sky.down()) script = null;
+    if (sky.busy() || sky.lying > 0 && sky.lying < 1) sky.hurry();   // 不想等: 任何一鍵都收快, 開場也不再往下演
   });
 
   // 選單會等船起飛才出現; 躺著的時候看不到船, 不用等
@@ -170,33 +203,35 @@ function run(gl) {
   let ratio = 0;
   /** 四個角的按鈕在哪裡: 後面的銀河和小物要退開 */
   function corners() {
-    const o = stage.getBoundingClientRect();
+    const o = stage.getBoundingClientRect(), dp = devicePixelRatio || 1;
+    // 開關上的小圖: 一格是整數個螢幕的點, 也從整數的點開始畫
+    bed.style.setProperty('--lv', `${Math.max(1, Math.round((innerWidth > 820 ? 3 : 2) * dp)) / dp}px`);
+    for (const e of bed.querySelectorAll('svg')) { e.style.translate = ''; const r = e.getBoundingClientRect(); e.style.translate = `${Math.round(r.left * dp) / dp - r.left}px ${Math.round(r.top * dp) / dp - r.top}px`; }
     sky.corners = [...document.querySelectorAll('.sh-corner > a'), $('#find button'), bed].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top, r.width / 2, r.height / 2]);
   }
   addEventListener('resize', size);
 
   // ---------- 開場 ----------
-  // 有進場動畫的 (從房間、開船) 等落地才躺下。第一次來才演到聚起來; 網址帶著一句的直接打開那一句
-  function* opening(whole) {
-    const wait = function* (s) { for (let t = 0; t < s;) t += yield; };
-    let calm = 0;
-    while (calm < .3) { const dt = yield; calm = ground.busy ? 0 : calm + dt; }
-    if (whole) yield* wait(1.3);
+  // 每次都停在星座。第一次來演完整的, 之後兩三秒; 有進場動畫的 (從房間、開船) 等落地才躺下。途中碰一下就停在那裡。網址帶著一句的直接打開那一句
+  function* opening(whole, wait) {
+    const pause = function* (s) { for (let t = 0; t < s;) t += yield; };
+    if (wait) for (let calm = 0; calm < .3;) { const dt = yield; calm = ground.busy ? 0 : calm + dt; }
+    if (whole) yield* pause(1.3);
     if (scrollY > 4 || find.active) return;
+    if (!whole) return yield* soon();
     act.lie();
-    if (!whole) return;
     script.note = true;
     while (sky.lying < 1) yield;
-    yield* wait(3); script.note = false;
-    yield* wait(4.1);
-    memory.set('sky-turned'); sky.gather(lines[START].song);
+    yield* pause(3); script.note = false;
+    yield* pause(4.1);
+    form(lines[START].song);
   }
   size();
   const arriving = root.matches('.gd-carry, .gd-fly, .gd-show'), known = memory.has('sky-seen');
   memory.set('sky-seen');
   if (first >= 0) { act.lie(true); sky.scopeNow(first); say(told(first)); }
-  else if (sky.still || known && !arriving) act.lie(true);
-  else { script = { run: opening(!known), note: false }; script.run.next(); }
+  else if (sky.still) { act.lie(true); sky.finish(lines[START].song); light(FIGURES); }
+  else play(opening(!known, !known || arriving));
   dress(); document.fonts.ready.then(corners);
 
   // ---------- 每一格畫面 ----------
@@ -205,7 +240,7 @@ function run(gl) {
   const wake = () => { if (awake()) { if (!raf) { last = 0; frames = spent = 0; raf = requestAnimationFrame(tick); } } else { cancelAnimationFrame(raf); raf = 0; } };
   function frame(dt) {
     if (script?.run.next(dt).done) script = null;
-    sky.step(dt); sky.paint(dt); reading(); text(); address();
+    sky.step(dt * (script?.pace ?? 1)); sky.paint(dt); reading(); text(); address();
   }
   function tick(t) {
     const real = last ? (t - last) / 1000 : 0, dt = clamp(real, 0, .05);
