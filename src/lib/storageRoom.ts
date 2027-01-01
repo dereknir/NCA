@@ -50,6 +50,7 @@ const sized = (p: Pic) => { if (!p.g) { p.g = canvas(); p.g.canvas.width = p.w; 
 export class StorageRoom {
   readonly layout: RoomLayout;
   view: View = 'iso';
+  want: View = 'iso';   // 最後選的視角 (圖可能還在載)
   readonly zoom = { s: 1, tx: 0, ty: 0, fit: true };
   private ctx: CanvasRenderingContext2D;
   private art = new Map<string, Promise<Art>>(); private ready = new Map<string, Art>();
@@ -99,13 +100,17 @@ export class StorageRoom {
   private artOf(id: string) { return this.ready.get(`${id}-${this.view}`); }
   private body(i: Item) { const a = this.artOf(i.id); return a && a.body[i.k % a.body.length]; }
 
+  /** 換視角。載圖的時候又選了另一個就不換, 回傳 false */
   async show(view: View) {
+    this.want = view;
     const d = this.data.views[view], [W, H] = d.size, url = (t: string, v: string) => load(`/gacha/room/room-${view}${t}.webp?v=${v}`);
     const plate = this.plate.get(view) ? null : Promise.all([url('', d.v), url('-dark', d.dark), url('-cells', d.cells)]);
     await Promise.all([plate, ...[SHELF_ID, ...this.layout.items.map(i => i.id)].map(id => this.fetch(id, view))]);
+    const got = await plate;
+    if (this.want !== view) return false;
     this.view = view;
-    if (plate) {
-      const [lit, dark, cells] = await plate, [w, h, ax, ay] = d.shelf, [X, Y] = this.corner(SHELF.x, SHELF.y, 0);
+    if (got) {
+      const [lit, dark, cells] = got, [w, h, ax, ay] = d.shelf, [X, Y] = this.corner(SHELF.x, SHELF.y, 0);
       const pic = (im: HTMLImageElement, sx: number, sy: number, w: number, h: number): Pic => ({ im, sx, sy, w, h, ax: 0, ay: 0 });
       let sy = 0;
       const [floor, ...walls] = d.faces.map(([w, h, x, y], n): Face => { const f = { pic: pic(dark, 0, sy, w, h), x, y, deep: [0, 0, 4, 2][n] }; sy += h; return f; });
@@ -118,6 +123,7 @@ export class StorageRoom {
     this.cv.width = Math.ceil(W / GRID) * GRID; this.cv.height = Math.ceil(H / GRID) * GRID;
     this.ctx.beginPath(); this.ctx.rect(0, 0, W, H); this.ctx.clip();
     this.start(); this.paint();
+    return true;
   }
 
   /* ---------- 房間的公分和圖上的像素互換 ---------- */
@@ -314,6 +320,11 @@ export class StorageRoom {
     const it: Item = { id, on: 'floor', x: 0, y: 0, z: 0, k: 0 };
     if (!this.layout.spot(it)) return null;
     this.layout.add(it); this.paint(); this.on.changed(); return it;
+  }
+  /** 換到另一面上的空位 (鍵盤) */
+  toFace(it: Item, on: Where) {
+    const t = this.layout.table, [x, y] = on === 'table' && t ? [t.x + 30, t.y + 30] : on === 'top' ? [250, 15] : typeof on === 'number' ? [CELLS[on - 1].x, 12] : [150, 165];
+    return this.layout.put(it, on, x, y, on === 'floor' ? 200 : on === 'top' ? 90 : 36);
   }
   putAway(it: Item) { this.layout.remove(it, ...this.layout.kids(it)); this.paint(); this.on.changed(); }
 

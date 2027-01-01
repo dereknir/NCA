@@ -121,6 +121,11 @@ export default defineConfig({
         faces: [{ family: 'HL-JA', from: 'PX-JA', text: d => Object.values(d).flat().map(l => l[0]).join('') },
           { family: 'HL-ZH', from: 'PX-ZH', text: d => Object.values(d).flat().map(l => l.slice(1).join('')).join('') }],
       }, {
+        // 收納房間: 點了小物才出現的名字、歌詞、說明 (扭蛋的 item.js 畫的)
+        pages: ['gacha/room'], data: ['gacha/objects.json'],
+        faces: [{ family: 'GR-JA', from: 'PX-JA', text: d => d.songs.map((/** @type {any} */ s) => `〈${s.title}〉`).join('') + d.objects.map((/** @type {any} */ o) => o.ja ?? '').join('') },
+          { family: 'GR-ZH', from: 'PX-ZH', text: d => '出現在 MV 裡的這一幕出自歌名▶ 聽看這首的現場歌詞這一段 ↗' + d.objects.map((/** @type {any} */ o) => o.name + (o.zh ?? '') + (o.scene ?? '')).join('') }],
+      }, {
         // 星圖: 歌詞躺下以後才出現 (一句 = [星等, 日文, 中文, …])
         pages: ['star-map'], data: ['star-map/index.html'],
         faces: [{ family: 'SKY-JA', from: 'PX-JA', text: d => d.songs.flatMap((/** @type {any} */ s) => [s.title, ...s.lines.map((/** @type {string[]} */ l) => l[1])]).join('') },

@@ -124,3 +124,44 @@ test('箱子的玩法: 點開、點一件放進房間, 拖到箱子上收好', a
   await drag(page, await at(page, CAT), { x: c.x + c.width / 2, y: c.y + c.height / 2 });
   expect(await where(page, CAT)).toBeUndefined();
 });
+
+test('點小物看出處: 轉盤、歌詞、連結; 沒點之前不載', async ({ page }) => {
+  const got: string[] = []; page.on('request', r => got.push(new URL(r.url()).pathname));
+  await own(page, [CAT], [[CAT, 'floor', 150, 180, 0]]); await open(page);
+  expect(got).not.toContain('/gacha/item.js');
+  const c = await at(page, CAT); await page.mouse.click(c.x, c.y);
+  const dlg = page.locator('#srDlg'); await expect(dlg).toBeVisible();
+  await expect(dlg.locator('h2')).toHaveText('野貓');
+  await expect(dlg.locator('a').first()).toHaveAttribute('href', /\/translations\/nishina-tokyo-marble\/#L19/);
+  await expect.poll(() => page.evaluate(() => (document.getElementById('srSpin') as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 256, 256).data.some(v => v > 0))).toBe(true);
+  await dlg.locator('.sh-x').click(); await expect(dlg).toBeHidden();
+  expect((await where(page, CAT))).toMatchObject({ x: 150, y: 180, k: 0 });
+});
+
+test('只用鍵盤: 拿出來、移動、轉、換到櫃頂、收回去', async ({ page, isMobile }) => {
+  test.skip(isMobile, '鍵盤在桌機上測');
+  await own(page, [CAT, MUG]); await open(page);
+  await page.locator(`#srBox [data-id="${MUG}"]`).focus(); await page.keyboard.press('Enter');
+  const key = page.locator(`#srKeys [data-id="${MUG}"]`); await expect(key).toBeFocused();
+  await page.keyboard.press('PageDown'); await expect.poll(async () => (await where(page, MUG))?.on).not.toBe('top');
+  for (let n = 0; n < 9; n++) await page.keyboard.press('PageDown');
+  const a = (await where(page, MUG))!; expect(a.on).toBe('floor');
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('Shift+ArrowDown'); await page.keyboard.press('r');
+  const b = (await where(page, MUG))!; expect(b.k).toBe(1); expect(b.x).toBeGreaterThan(a.x);
+  await page.keyboard.press('Delete'); expect(await where(page, MUG)).toBeUndefined();
+  await expect(page.locator(`#srBox [data-id="${MUG}"]`)).toBeFocused();
+});
+
+test('存檔: 壞掉的跳過, 現在沒有的小物留著不刪, 扭蛋的紀錄不動', async ({ page }) => {
+  await own(page, [CAT, TABLE, MUG], [[MUG, 'table', 150, 140, 0], [CAT, 'floor', 'x', 1, 0], [CLOCK, 'wall', 40, 100, 0], null, [TABLE, 'floor', 125, 117, 0], [CAT, 'floor', 20, 200, 2]]);
+  await open(page);
+  expect(await where(page, MUG)).toMatchObject({ on: 'table', x: 150, y: 140, z: 35 });   // 桌子排在後面也先放
+  expect(await where(page, CAT)).toMatchObject({ x: 20, y: 200, k: 2 });
+  expect(await where(page, CLOCK)).toBeUndefined();
+  const gacha = await page.evaluate(() => localStorage.getItem('nishina-gacha-objects'));
+  await page.locator('[data-view=iso]').click(); await page.locator('[data-view=front]').click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('nishina-storage-room')!).view)).toBe('front');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nishina-storage-room')!).items);
+  expect(saved).toContainEqual([CLOCK, 'wall', 40, 100, 0]); expect(saved).toHaveLength(4);
+  expect(await page.evaluate(() => localStorage.getItem('nishina-gacha-objects'))).toBe(gacha);
+});
