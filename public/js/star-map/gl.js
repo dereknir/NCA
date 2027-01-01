@@ -18,6 +18,25 @@ const FULL = `${HEAD}void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_Verte
 
 /** 望遠鏡裡最多幾團雲氣 */
 export const CLOUDS = 10;
+/** 算好的銀河涵蓋銀緯幾度以內 */
+const BAND = 52;
+// 銀河的細節算一次就好, 存成一張: 紅是多亮, 綠是多暖, 藍是紅色的星雲。橫的是銀經, 直的是銀緯
+const MILKY = `${HEAD}uniform sampler2D tex; out vec4 o;
+// 沿著銀道面繞一圈接得起來的雜訊: per 是一圈有幾格
+float ring(vec2 p, float per){ vec2 i = floor(p), u = p - i; u = u * u * (3. - 2. * u); float x0 = mod(i.x, per), x1 = mod(i.x + 1., per); return mix(mix(hash(vec2(x0, i.y)), hash(vec2(x1, i.y)), u.x), mix(hash(vec2(x0, i.y + 1.)), hash(vec2(x1, i.y + 1.)), u.x), u.y); }
+float cloudy(vec2 p, float per){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * ring(p, per); p = p * 2. + vec2(0., 17.3); per *= 2.; a *= .5; } return s / .97; }
+float ridge(vec2 p, float per){ float s = 0., a = .55; for (int i = 0; i < 4; i++){ float r = 1. - abs(2. * ring(p, per) - 1.); s += a * r * r; p = p * 2. + vec2(0., 9.1); per *= 2.; a *= .5; } return s; }
+// 幾團紅的星雲: 銀經、銀緯 (度)、多大。位置是真的: 船底座、礁湖、老鷹、北美洲、薔薇、獵戶座
+const vec3 NEBULA[6] = vec3[6](vec3(-72.4, -.7, 1.5), vec3(6., -1.3, 1.), vec3(17., .8, .8), vec3(85., -1., 1.6), vec3(-153.7, -2., 1.2), vec3(-151., -19.4, 1.1));
+void main(){
+  vec2 deg = vec2(gl_FragCoord.x / size.x * 360. - 180., (gl_FragCoord.y / size.y * 2. - 1.) * ${BAND}.), p = vec2(deg.x + 180., deg.y) / 10.; vec4 t = textureLod(tex, vec2(deg.x / 360. + .5, .5 - deg.y / 180.), 0.);
+  float n = cloudy(p * vec2(1., 1.6) + vec2(0., 3.), 36.), m = cloudy(p * vec2(2., 3.) + vec2(0., 40.), 72.);
+  vec2 w = vec2(n, m) - .5, q = vec2(p.x, p.y + .5 * w.x);
+  float veil = ridge(q * vec2(2., 7.) + w * vec2(1.6, 3.) + vec2(0., 80.), 72.), near = exp(-deg.y * deg.y / 110.);
+  float dust = ridge(q * vec2(1., 4.) + w * vec2(.7, 1.3) + vec2(0., 130.), 36.) * (.7 + .5 * near), lane = (.5 * smoothstep(.60, .645, dust) + .5 * smoothstep(.72, .76, dust)) * near;   // 暗帶: 兩層, 邊緣清楚
+  float v = t.r * (.5 + .8 * n * n + 1.5 * (m - .25) * veil) * (1. - .78 * lane), warm = clamp(t.g * 1.5 + .5 * lane + .9 * (n - .52), 0., 1.), red = 0.;
+  for (int i = 0; i < 6; i++){ vec2 e = (deg - NEBULA[i].xy) / NEBULA[i].z; float r = dot(e, e); if (r < 9.) red = max(red, exp(-r) * (.35 + 2.08 * m * veil)); }
+  o = vec4(clamp(vec3(v, warm, red * (1. - lane)), 0., 1.), 1.); }`;
 // 銀河二十階、望遠鏡裡的雲氣十階, 階和階之間用一點點網點。
 // 雲氣一顆亮星一團: cloud 是離主星幾度 (東, 北)、多亮、多大 (度); drift 是多暖 (0 灰藍、1 金)、往哪一邊散、偏一邊多少
 const SKY = `${HEAD}
@@ -29,26 +48,13 @@ float noise3(vec2 p){ float s = 0., a = .57; for (int i = 0; i < 3; i++){ s += a
 const vec3 COLD[7] = vec3[7](vec3(10,10,21), vec3(13,15,33), vec3(19,24,50), vec3(31,40,78), vec3(52,65,114), vec3(88,102,154), vec3(140,150,196));
 const vec3 WARM[7] = vec3[7](vec3(10,10,21), vec3(17,15,29), vec3(33,25,40), vec3(58,42,54), vec3(95,70,72), vec3(146,112,100), vec3(202,168,142));
 vec3 ramp(vec3 a[7], float t){ int i = int(min(floor(t * 6.), 5.)); return mix(a[i], a[i + 1], t * 6. - float(i)); }
-// 沿著銀道面繞一圈接得起來的雜訊: per 是一圈有幾格
-float ring(vec2 p, float per){ vec2 i = floor(p), u = p - i; u = u * u * (3. - 2. * u); float x0 = mod(i.x, per), x1 = mod(i.x + 1., per); return mix(mix(hash(vec2(x0, i.y)), hash(vec2(x1, i.y)), u.x), mix(hash(vec2(x0, i.y + 1.)), hash(vec2(x1, i.y + 1.)), u.x), u.y); }
-float cloudy(vec2 p, float per){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * ring(p, per); p = p * 2. + vec2(0., 17.3); per *= 2.; a *= .5; } return s / .97; }
-float ridge(vec2 p, float per){ float s = 0., a = .55; for (int i = 0; i < 4; i++){ float r = 1. - abs(2. * ring(p, per) - 1.); s += a * r * r; p = p * 2. + vec2(0., 9.1); per *= 2.; a *= .5; } return s; }
-// 幾團紅的星雲: 銀經、銀緯 (度)、多大。位置是真的: 船底座、礁湖、老鷹、北美洲、薔薇、獵戶座
-const vec3 NEBULA[6] = vec3[6](vec3(-72.4, -.7, 1.5), vec3(6., -1.3, 1.), vec3(17., .8, .8), vec3(85., -1., 1.6), vec3(-153.7, -2., 1.2), vec3(-151., -19.4, 1.1));
-vec3 milk(vec3 g, float d){
-  vec2 at = vec2(atan(g.y, g.x), asin(clamp(g.z, -1., 1.))); vec4 t = textureLod(tex, vec2(at.x / 6.2831853 + .5, .5 - at.y / 3.14159265), 0.);
-  vec2 deg = at * 57.2958, p = vec2(deg.x + 180., deg.y) / 10.; float n = cloudy(p * vec2(1., 1.6) + vec2(0., 3.), 36.), m = cloudy(p * vec2(2., 3.) + vec2(0., 40.), 72.);
-  vec2 w = vec2(n, m) - .5; vec2 q = vec2(p.x, p.y + .5 * w.x);
-  float veil = ridge(q * vec2(2., 7.) + w * vec2(1.6, 3.) + vec2(0., 80.), 72.), near = exp(-deg.y * deg.y / 110.);
-  float dust = ridge(q * vec2(1., 4.) + w * vec2(.7, 1.3) + vec2(0., 130.), 36.) * (.7 + .5 * near), lane = (.5 * smoothstep(.60, .645, dust) + .5 * smoothstep(.72, .76, dust)) * near;   // 暗帶: 兩層, 邊緣清楚
-  float v = t.r * (.5 + .8 * n * n + 1.5 * (m - .25) * veil) * (1. - .78 * lane), warm = clamp(t.g * 1.5 + .5 * lane + .9 * (n - .52), 0., 1.), red = 0.;
-  for (int i = 0; i < 6; i++){ vec2 e = (deg - NEBULA[i].xy) / NEBULA[i].z; float r = dot(e, e); if (r < 9.) red = max(red, exp(-r) * (.35 + 1.3 * m * veil * 1.6)); }
-  float k = (clamp(v * milky, 0., 1.) * 20. + mix(.5, d, .55)); k = min(floor(k), 20.) / 20.;
-  vec3 c = mix(ramp(COLD, k), ramp(WARM, k), floor(warm * 5. + d) / 5.); red = floor(clamp(red * milky * 1.5, 0., 1.) * 8. + mix(.5, d, .55)) / 8.;
-  return c + vec3(92., 26., 48.) * red * (1. - lane);
-}
 const vec3 GREY[10] = vec3[10](vec3(10,10,21), vec3(14,16,29), vec3(20,23,40), vec3(28,33,54), vec3(39,47,72), vec3(54,65,95), vec3(74,88,122), vec3(100,117,153), vec3(134,152,186), vec3(178,193,220));
 const vec3 GOLD[10] = vec3[10](vec3(10,10,21), vec3(17,16,25), vec3(27,24,31), vec3(40,34,38), vec3(58,48,46), vec3(82,67,56), vec3(113,92,69), vec3(150,123,86), vec3(191,161,112), vec3(228,202,150));
+vec3 milk(vec3 g, float d){
+  float b = degrees(asin(clamp(g.z, -1., 1.))); if (abs(b) > ${BAND}.) return ramp(COLD, 0.);
+  vec3 t = textureLod(tex, vec2(atan(g.y, g.x) / 6.2831853 + .5, b / ${2 * BAND}. + .5), 0.).rgb; float soft = mix(.5, d, .55), k = min(floor(clamp(t.r * milky, 0., 1.) * 20. + soft), 20.) / 20.;
+  return mix(ramp(COLD, k), ramp(WARM, k), floor(t.g * 5. + d) / 5.) + vec3(92., 26., 48.) * floor(clamp(t.b * milky * 1.5, 0., 1.) * 8. + soft) / 8.;
+}
 void main(){
   float d = bayer(gl_FragCoord.xy), dd = mix(.5, d, .92);
   o = vec4(vec3(10., 10., 21.) / 255., 1.);
@@ -174,7 +180,7 @@ const CORNER = `${HEAD}out vec4 o; void main(){ float k = 1. - smoothstep(.1, 1.
 const TUBE = `${HEAD}uniform float radius; uniform vec2 hole; out vec4 o;
 void main(){ float r = length(gl_FragCoord.xy - hole), a = clamp((r - radius + 7.) / 7., 0., 1.); a = r > radius ? 1. : floor(a * a * 5. + bayer(gl_FragCoord.xy) * .98) / 5.; if (a <= 0.) discard; o = vec4(vec3(4., 4., 8.) / 255., a); }`;
 
-const TEX = { tails: 0, milky: 1, figures: 2, stars: 3 }, MESH = 9;
+const TEX = { tails: 0, milky: 1, figures: 2, stars: 3, band: 4 }, MESH = 9;
 
 /** @param {HTMLCanvasElement} canvas @param {number} stars 歌詞的星有幾顆 @param {{ milky: string, figures: string, stars: string }} pictures */
 export async function makeGL(canvas, stars, pictures) {
@@ -195,8 +201,18 @@ export async function makeGL(canvas, stars, pictures) {
     for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const u = g.getActiveUniform(p, i); uniforms[u.name.replace('[0]', '')] = [g.getUniformLocation(p, u.name), u.type]; }
     return { p, uniforms };
   };
+  /** 可以畫上去的一張圖 */
+  const texture = (w, h, format, type, unit, filter) => {
+    const t = g.createTexture(), target = g.createFramebuffer();
+    g.activeTexture(g.TEXTURE0 + unit); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, format, w, h, 0, g.RGBA, type, null);
+    for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, filter);
+    g.bindFramebuffer(g.FRAMEBUFFER, target); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0);
+    g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); g.bindFramebuffer(g.FRAMEBUFFER, null);
+    return { t, target };
+  };
+  const none = g.createVertexArray();
   const P = {
-    sky: program(FULL, SKY), figure: program(FIGURE_V, FIGURE_F), lyric: program(LYRIC_V, STAR_F), dust: program(DUST_V, STAR_F), line: program(LINE_V, LINE_F),
+    milky: program(FULL, MILKY), sky: program(FULL, SKY), figure: program(FIGURE_V, FIGURE_F), lyric: program(LYRIC_V, STAR_F), dust: program(DUST_V, STAR_F), line: program(LINE_V, LINE_F),
     tail: program(TAIL_V, LINE_F), dustTail: program(DUST_TAIL_V, LINE_F), tails: program(FULL, TAILS), flat: program(FULL, FLAT), tube: program(FULL, TUBE), corner: program(FULL, CORNER),
   };
   const put = {
@@ -233,22 +249,28 @@ export async function makeGL(canvas, stars, pictures) {
     const a = buffer(n * 16), b = buffer(n * 16), v = layout([[a, 4, 16, 0], [b, 4, 16, 0]], each);
     return { v, fill(x, y, count) { for (const [buf, data] of [[a, x], [b, y]]) { g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferSubData(g.ARRAY_BUFFER, 0, data, 0, count * 4); } } };
   };
-  const none = g.createVertexArray(), mesh = [];
+  // 銀河分 16 段算, 一格畫面算一段, 不會頓一下
+  const wide = Math.min(innerWidth > 820 ? 4096 : 2048, g.getParameter(g.MAX_TEXTURE_SIZE)), tall = Math.round(wide * 2 * BAND / 360), STRIPS = 16;
+  let strip = 0;
+  const band = texture(wide, tall, g.RGBA8, g.UNSIGNED_BYTE, TEX.band, g.LINEAR);
+  g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
+  function bake() {
+    g.bindFramebuffer(g.FRAMEBUFFER, band.target); g.viewport(0, 0, wide, tall); g.disable(g.BLEND); g.enable(g.SCISSOR_TEST);
+    const y = Math.floor(tall * strip / STRIPS); g.scissor(0, y, wide, Math.ceil(tall / STRIPS) + 1); strip++;
+    g.useProgram(P.milky.p); set(P.milky, { size: [wide, tall], tex: TEX.milky }); g.bindVertexArray(none); g.drawArrays(g.TRIANGLES, 0, 3);
+    g.disable(g.SCISSOR_TEST); g.bindFramebuffer(g.FRAMEBUFFER, null);
+  }
+  const mesh = [];
   for (let y = 0; y < MESH; y++) for (let x = 0; x < MESH; x++) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]) mesh.push((x + i) / MESH, (y + j) / MESH);
   const sheet = layout([[buffer(new Float32Array(mesh)), 2, 8, 0]]), lyric = pair(stars), tail = pair(stars, true), line = pair(1600, true), dust = [];
-  let tails = null, target = null, tw = 0, th = 0, tailing = false, idle = 0;
+  let tails = null, tw = 0, th = 0, tailing = false, idle = 0;
 
   function resize(w, h) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     if (tw === w && th === h) return;
     tw = w; th = h; tailing = false;
-    if (tails) { g.deleteTexture(tails); g.deleteFramebuffer(target); }
-    tails = g.createTexture(); target = g.createFramebuffer();
-    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, tails);
-    g.texImage2D(g.TEXTURE_2D, 0, half ? g.RGBA16F : g.RGBA8, w, h, 0, g.RGBA, half ? g.HALF_FLOAT : g.UNSIGNED_BYTE, null);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
-    g.bindFramebuffer(g.FRAMEBUFFER, target); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tails, 0);
-    g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); g.bindFramebuffer(g.FRAMEBUFFER, null);
+    if (tails) { g.deleteTexture(tails.t); g.deleteFramebuffer(tails.target); }
+    tails = texture(w, h, half ? g.RGBA16F : g.RGBA8, half ? g.HALF_FLOAT : g.UNSIGNED_BYTE, TEX.tails, g.NEAREST);
   }
 
   /** 背景的小星換一批。每顆六個數字: 方向、多暗、亮度、顏色; 亮的排前面, 尾巴只給前 most 顆 */
@@ -265,12 +287,12 @@ export async function makeGL(canvas, stars, pictures) {
     const fill = (prog, values) => { use(prog, values); g.bindVertexArray(none); g.drawArrays(g.TRIANGLES, 0, 3); };
     // 望遠鏡裡的兩批 (1、2) 靠近了才畫
     const each = (prog, gain, job) => dust.forEach((d, i) => { if (!d.n || i && s.deep < .01) return; set(prog, { gain: i ? gain * s.deep : gain }); job(d); });
-    g.disable(g.DEPTH_TEST); g.viewport(0, 0, canvas.width, canvas.height);
+    g.disable(g.DEPTH_TEST); if (strip < STRIPS) bake(); g.viewport(0, 0, canvas.width, canvas.height);
     const brightest = () => { g.enable(g.BLEND); g.blendEquation(g.MAX); g.blendFunc(g.ONE, g.ONE); };
 
     if (s.tail > .01) { tailing = true; idle = 0; }
     if (tailing) {
-      g.bindFramebuffer(g.FRAMEBUFFER, target); g.enable(g.BLEND);
+      g.bindFramebuffer(g.FRAMEBUFFER, tails.target); g.enable(g.BLEND);
       if (half) { const k = Math.exp(-s.dt / s.fade); g.blendEquation(g.FUNC_ADD); g.blendFunc(g.ZERO, g.CONSTANT_COLOR); g.blendColor(k, k, k, 1); fill(P.flat, { colour: [0, 0, 0, 1] }); }
       else { const k = Math.max(1 / 255, s.dt / s.fade * .4); g.blendEquation(g.FUNC_REVERSE_SUBTRACT); g.blendFunc(g.ONE, g.ONE); fill(P.flat, { colour: [k, k, k, 0] }); }
       brightest();
@@ -281,7 +303,7 @@ export async function makeGL(canvas, stars, pictures) {
       g.bindFramebuffer(g.FRAMEBUFFER, null);
     }
 
-    g.disable(g.BLEND); fill(P.sky, { tex: TEX.milky, galaxy: s.galaxy, milky: s.milky, ...s.haze }); brightest();
+    g.disable(g.BLEND); fill(P.sky, { tex: TEX.band, galaxy: s.galaxy, milky: s.milky, ...s.haze }); brightest();
     if (s.figures.length) {
       use(P.figure, { tex: TEX.figures, unit: s.unit }); g.bindVertexArray(sheet);
       for (const q of s.figures) { set(P.figure, { fc: q.c, fr: q.r, fu: q.u, wh: [q.w, q.h], from: q.at, lit: q.lit ? 1 : 0, level: q.level, show: q.show }); g.drawArrays(g.TRIANGLES, 0, mesh.length / 2); }
