@@ -38,7 +38,7 @@ function run(gl) {
     stand() { script = null; find.close(); sky.standUp(); dress(); },
     back() { script = null; sky.back(); dress(); },
     gather(k) { script = null; memory.set('sky-turned'); sky.gather(k); say(songs[k].title); },
-    scope(i) { script = null; if (!sky.down()) act.lie(true); if (sky.scope(i)) say(told(i)); },
+    scope(i) { script = null; hint(-1); if (!sky.down()) act.lie(true); if (sky.scope(i)) say(told(i)); },
   };
   function dress() { const down = sky.down(); root.classList.toggle('lying', down); if (!down) hint(-1); }
 

@@ -11,7 +11,7 @@ const HIGH = Math.sin(18 * RAD);
 /** 銀道座標。天王星的自轉軸 (赤經 257.31、赤緯 −15.18) 是真的, 銀河就在真的位置 */
 const GALACTIC = [[-.0548755604, -.8734370902, -.4838350155], [.4941094279, -.44482963, .7469822445], [-.867666149, -.1980763734, .4559837762]];
 
-/** @param {{ gl: any, data: any, start: number, turnFirst: boolean, still: boolean, ground: { move(x: number, y: number, standing: boolean): boolean } }} o */
+/** @param {{ gl: any, data: any, start: number, turnFirst: boolean, still: boolean, ground: { move(x: number, y: number, standing: boolean, flat: boolean): boolean } }} o */
 export function makeSky({ gl, data, start, turnFirst, still, ground }) {
   const { songs, lines, echo } = data, N = lines.length, cam = makeCamera();
   const dome = new Float64Array(N * 3), home = new Float64Array(N * 3), from = new Float64Array(N * 3);   // 散著的、聚起來的、流過去的起點
@@ -44,7 +44,7 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     Object.assign(turning, { x: 0, v: v / d, to: 1, T });
   }
   /** 不轉了: 慢慢停下來。回傳會停在哪裡 */
-  function halt() { if (turning.x < 1) { coast = arcLength * turning.v; turning.set(1); } return total() + coast * .3; }
+  function halt() { if (turning.x < 1) { coast = arcLength * turning.v; turning.set(1); if (auto) aim(auto.target, ease(.7)); } return total() + coast * .3; }
   /** 要轉多少, 這顆星才升到看得到的高度 */
   function lift(i) {
     const c = at(now, i), z = q => facing(c, total() + q)[2];
@@ -76,10 +76,13 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
   });
   /** 主星在的那一小片天: 往東、往北是哪個方向 */
   const patch = id => { const c = at(now, id), east = unit(cross([0, 0, 1], c)); return { c, east, north: cross(c, east) }; };
+  let haze = { id: -1, list: [] };
+  let fieldAt = null;   // 這一批是繞著哪裡撒的
   /** 望遠鏡裡才看得到的星, 越暗越多; 同一句每次都一樣 */
   function deepField(batch, id) {
     const { c, east, north } = patch(id), many = 11000, faintest = 11.2, close = mates(id), out = new Float32Array((many + close.length) * 6);
     let o = 0, k = id * 7919 + 1;
+    fieldAt = c; haze.id = -1;
     const random = () => hash(k++ * .731 + .3);
     const put = (x, y, m, light, tint) => {
       const a = c[0] + x * east[0] + y * north[0], b = c[1] + x * east[1] + y * north[1], d = c[2] + x * east[2] + y * north[2], l = Math.hypot(a, b, d);
@@ -93,7 +96,6 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     stardust(batch, out);
   }
   /** 哪幾顆星有雲氣: 主星一定有, 再來是圓裡的歌詞星, 越亮越濃越大, 不夠就用伴星補。散的方向都差不多, 像被同一陣風吹 */
-  let haze = { id: -1, list: [] };
   function clouds(id) {
     if (haze.id === id) return haze.list;
     const { c, east, north } = patch(id), list = [], wind = (id % 97) * 1.7;
@@ -132,29 +134,34 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
   // 聚: 這首歌的星在原地亮起來、其他暗下去 → 天先轉一段 (第一次) → 這首歌的星流到中間 → 連線 → 圖 → 其他小物由近到遠浮出來
   // 散: 圖和線先淡掉 → 星沿原路回去 → 其他星亮回來 → 銀河最後
   const flow = new Glide(0, 3.2), line = new Glide(0, .8), ink = new Glide(0, .4), art = new Glide(0, 1.2), others = new Glide(0, 2.1), dim = new Glide(0, .8), milk = new Glide(0, .9), acts = [flow, line, ink, art, others, dim, milk];
-  let gathered = false, song = lines[start].song, hero = -1, next = -1, psi = 0, since = 0, turned = false, seated = false, rush = null, tidy = 0;
+  let gathered = false, song = lines[start].song, hero = -1, next = -1, psi = 0, slip = 0, since = 0, turned = false, seated = false, rush = null, tidy = 0;
   let veil = 1, veilTo = 1, behind = null;
-  const bare = () => !flow.x && !art.x && !others.x && !ink.x;
+  const bare = () => !flow.x && !art.x && !others.x && !ink.x && !slip && songs.every(s => !s.wave);
   const busy = () => gathered ? others.x < 1 || next >= 0 || turning.x < 1 : !bare();
   const fade = job => { veilTo = 0; behind = job; };   // 減少動態: 暗一下, 換好再亮
   const ease = T => { const t = clock; return () => smooth(0, T, clock - t); };
+
+  const sit = top => () => cam.seat(top);   // 先記住要停在哪裡: 小物之後可能又換位置
 
   function begin(k) {
     const S = songs[k], midway = gathered && turned && !seated;
     gathered = true; hero = k; next = -1; seated = false;
     songs.forEach(s => { settle(s, s.home); s.fresh = 1; }); surround(S, true);
-    if (midway) { psi = near(-S.slot.ra * RAD - (phi + spin0 + arcLength)); aim(() => cam.seat(S.top), ease(1.6)); }   // 天已經在轉: 只換目的地
+    if (midway) { psi = near(-S.slot.ra * RAD - (phi + spin0 + arcLength)); aim(sit(S.top), ease(1.6)); }   // 天已經在轉: 只換目的地
     else { since = 0; turned = false; }
   }
   /** 直接擺好, 不演 */
   function finish(k) {
     const S = songs[k];
-    songs.forEach(s => { settle(s, s.home); s.fresh = 1; s.light = 0; }); surround(S, true);
+    songs.forEach(s => { settle(s, s.home); s.fresh = s.wave = 1; s.light = 0; }); surround(S, true);
     gathered = turned = seated = true; hero = k; next = -1; rush = null; S.light = 1; psi = near(-S.slot.ra * RAD - total());
-    acts.forEach(a => a.set(1)); Object.assign(cam, cam.seat(S.top)); auto = null; launch();
+    acts.forEach(a => a.set(1)); slip = 1; Object.assign(cam, cam.seat(S.top)); auto = null; launch();
   }
-  function clearAll() { gathered = false; hero = next = -1; rush = null; acts.forEach(a => a.set(0)); songs.forEach(s => { s.light = 0; }); }
-  function turnFor(k, soon) { const { slot, top } = songs[k]; turnTo(-slot.ra * RAD - psi, 25, soon); aim(() => cam.seat(top), () => turning.x); }
+  function clearAll() { gathered = false; hero = next = -1; rush = null; slip = 0; acts.forEach(a => a.set(0)); songs.forEach(s => { s.light = s.wave = 0; }); }
+  function turnFor(k, soon) {
+    const { slot, top } = songs[k]; turnTo(-slot.ra * RAD - psi, 25, soon);
+    aim(sit(top), Math.abs(turning.v) * turning.T > .5 ? ease(turning.T) : () => turning.x);   // 天已經轉得很快、剩下的又很短: 頭照時間轉, 不跟著衝
+  }
   /** 換到很遠的那一首: 它還看不到, 先悄悄搬到就在畫面外面的位置, 不用轉半個天空 */
   function fetch(k) {
     const S = songs[k], eye = cam.view.look, far = p => between(facing(p.c, total() + psi), eye), edge = cam.reach() + 9 * RAD, d = far(S.slot);
@@ -189,10 +196,10 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     if (lying.to && lying.x < 1) { lying.T = Math.min(lying.T, 1.1); awake = true; return true; }
     if (!busy()) return false;
     if (rush) return true;
-    if (gathered && seated && others.x === 1) { if (turning.T > 1.3 && turning.x < .9) turnFor(song, .95); return true; }
+    if (gathered && seated && others.x === 1) { if (!lens.to && turning.T > 1.3 && turning.x < .9) turnFor(song, .95); return true; }
     if (gathered && !seated) {
       const S = songs[hero];
-      psi = near(-S.slot.ra * RAD - halt()); aim(() => cam.seat(S.top), ease(.6)); turned = seated = true; launch();
+      psi = near(-S.slot.ra * RAD - halt()); aim(sit(S.top), ease(.6)); turned = seated = true; launch();
     }
     rush = { t: 0, all: gathered ? (1 - flow.x) * 3.2 + (1 - line.x) * .6 + (1 - art.x) * .6 + (1 - others.x) * 2.1 : .5 + flow.x * 2.4 };
     return true;
@@ -212,12 +219,13 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       if (!busy()) rush = null;
     }
     for (let n = Math.ceil(span / .02), i = 0; i < n; i++) act(span / n);
-    if (next >= 0) { if (gathered && others.x === 1) { hero = next; next = -1; launch(); } else if (!gathered && bare()) begin(next); }
+    slip = still ? +(flow.x > 0) : clamp(slip + (flow.x > .01 && flow.to ? dt : flow.x > .04 ? 0 : -dt) / .4, 0, 1);
+    if (next >= 0) { if (gathered && others.x === 1 && songs.every(s => s.wave === 1)) { hero = next; next = -1; launch(); } else if (!gathered && bare()) begin(next); }
     if (gathered && (others.x > 0 || art.x > .4) && (tidy -= dt) < 0) { tidy = .2; surround(songs[song], false); }
-    const c = hero < 0 ? null : songs[hero].slot.c;
+    const c = hero < 0 ? null : songs[hero].slot.c, most = dt / .3;   // 收得再快, 搬家的那一下也要先暗下去
     for (const s of songs) {
       s.fresh = Math.min(1, s.fresh + dt / .7);
-      s.wave = c ? clamp(others.x * 1.9 - Math.min(between(s.slot.c, c) / RAD / 70, 1) * .9, 0, 1) : 0;
+      s.wave += clamp((c ? clamp(others.x * 1.9 - Math.min(between(s.slot.c, c) / RAD / 70, 1) * .9, 0, 1) : 0) - s.wave, -most, most);
       s.show = s.fresh * (s.k === hero && others.x < 1 ? art.x : clamp(s.wave * 2 - 1, 0, 1));
     }
   }
@@ -231,7 +239,7 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
         const d = turnFirst ? TURN * 45 * RAD : 0, seat = cam.seat(S.top), there = Math.hypot(cam.p - seat.p, cam.u - seat.u) < .02;
         psi = near(-S.slot.ra * RAD - total() - d);
         if (d) turnTo(total() + d, 20);
-        aim(() => cam.seat(S.top), d ? () => turning.x : there ? () => 1 : ease(1.6));
+        aim(sit(S.top), d ? () => turning.x : ease(there ? .8 : 1.6));
         turnFirst = false;   // 天先轉的只有第一次
       }
       if (turned && !seated && turning.x > .975 && (!auto || auto.how() > .975) && since > .9) { seated = true; launch(); }
@@ -254,11 +262,14 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
 
   // ---------- 鏡頭 ----------
   const lying = new Glide(0, 5.4), lens = new Glide(0, 2.7), hop = new Glide(0, 2);
-  let rising = false, awake = false, adapt = 0, auto = null, fling = null, drag = null;
+  let rising = false, awake = false, adapt = 0, auto = null, fling = null, drag = null, sway = [0, 0], push = [0, 0], shove = [0, 0], eyed = null, headAt = 0, stiff = 12, wideF = 0;
   let focus = start, scoped = -1, hopTo = -1, hopFrom = null, hopFar = 0, stay = 0, batch = 1, roam = false, hover = -1, litSong = -1, seek = 0, wanted = null;
   const down = () => lying.to === 1 && !rising, hopping = () => hop.to === 1;
   /** 自動轉頭: how() 從 0 走到 1 的時候, 頭從現在的位置轉到 target() */
-  function aim(target, how) { auto = { p: cam.p, u: cam.u, target, how, from: how() }; fling = null; }
+  function aim(target, how) { auto = { ...pose(), target, how, from: how() }; fling = null; }
+  /** 現在的頭在哪裡。本來在轉的, 順著慢下來, 不會突然停住 */
+  function pose() { push = [0, 0]; shove = [0, 0]; return { p: cam.p, u: cam.u, v: sway, t: headAt }; }
+  const follow = o => { const k = .3 * (1 - Math.exp((o.t - clock) / .3)); return [o.p + o.v[0] * k, o.u + o.v[1] * k]; };
   function zoomTo(z, time = .5) { cam.zoomTo = z; cam.zoomTime = time; }
   /** 鏡頭的路不往地面以下走: 太低的方向先抬到 14 度 */
   function above(d) { const h = Math.hypot(d[0], d[1]), z = Math.sin(14 * RAD); if (d[2] >= z || h < 1e-6) return d; const k = Math.sqrt(1 - z * z) / h; return [d[0] * k, d[1] * k, z]; }
@@ -280,17 +291,18 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
   function scope(i) {
     roam = false;
     if (lens.to && scoped >= 0 && i !== scoped) return jump(i);
-    if (busy()) hurry();
+    if (!gathered) next = -1;
+    if (busy() || lying.x < 1) hurry();
     scoped = focus = i; stay = 0; batch = 1; hover = -1;
     const q = lift(i), x0 = lens.x;
     if (q) turnTo(total() + q);
     deepField(1, i); stardust(2, new Float32Array(0));
     lens.T = 2.7; lens.to = 1;
-    aim(() => angles(above(at(world, i))), () => smooth(x0, x0 + (1 - x0) * .48, lens.x));
+    aim(() => angles(above(at(world, i))), x0 < .4 ? () => smooth(x0, x0 + (1 - x0) * .48, lens.x) : ease(1.2));
     return true;
   }
   /** 直接在望遠鏡裡打開 */
-  function scopeNow(i) { phi += lift(i); step(0); scope(i); turning.set(1); step(0); lens.set(1); Object.assign(cam, angles(above(at(world, i)))); auto = null; }
+  function scopeNow(i) { phi += lift(i); step(0); scope(i); turning.set(1); step(0); lens.set(1); cam.near = 1; Object.assign(cam, angles(above(at(world, i)))); auto = null; }
   /** 離開望遠鏡。keep 是接著要聚, 頭不用轉回去 */
   function leave(keep) {
     if (hopping()) {
@@ -301,14 +313,14 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     }
     roam = false; lens.to = 0; lens.T = 2.1;
     if (keep) return;
-    const x0 = lens.x || 1;
-    aim(gathered && flow.x === 1 ? () => cam.seat(songs[song].top) : () => ({ p: ZENITH, u: 0 }), () => smooth(.15, 1, 1 - lens.x / x0));
+    const x0 = lens.x, { top } = songs[song];
+    aim(gathered && flow.x === 1 ? sit(top) : () => ({ p: ZENITH, u: 0 }), x0 > .5 ? () => smooth(.15, 1, 1 - lens.x / x0) : ease(1.1));   // 才剛湊近就反悔: 用時間算, 頭不會一下子甩回去
   }
   /** 望遠鏡裡從這一句到另一句 */
   function jump(i) {
     if (i === scoped || hopping() || lens.x < 1) return false;
     roam = false; hopTo = i; batch = 3 - batch; deepField(batch, i);
-    hopFar = between(at(world, scoped), at(world, i)); hopFrom = { p: cam.p, u: cam.u };
+    hopFar = between(at(world, scoped), at(world, i)); hopFrom = pose();
     Object.assign(hop, { x: 0, v: 0, to: 1, T: clamp(1.5 + hopFar * 1.5, 1.7, 3.6) });
     const q = lift(i);
     if (q) { turnTo(total() + q); hop.T = Math.max(hop.T, turning.T); }
@@ -332,7 +344,18 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     seek += ((wanted ? 1 : 0) - seek) * (still ? 1 : 1 - Math.exp(-dt / .12)); if (!wanted && seek < .01) seek = 0;
     const pace = still ? 0 : lens.to ? 2 / cam.tele : mix(.17, .055, dim.x) * RAD;
     omega += (pace - omega) * (1 - Math.exp(-dt / .5)); phi += TURN * omega * dt;
-    moveStars(); moveHead(dt);
+    moveStars();
+    // 聚到一半就湊近看的: 星到了新的位置, 背景跟著重撒 (這時候還看不到背景)
+    const who = hopping() ? hopTo : scoped;
+    if (lens.to && who >= 0 && !busy()) {
+      if (dot(at(now, who), fieldAt) < 1 - 1e-9) deepField(batch, who);
+      if (!hopping() && world[who * 3 + 2] < Math.sin(11 * RAD)) { turnTo(total() + lift(who)); aim(() => angles(above(at(world, who))), ease(1.2)); }   // 新的位置太低: 天再轉一點, 讓它升上來
+    }
+    // 要看的那顆星搬了家: 頭慢慢跟過去
+    const spot = lens.to && who >= 0 ? at(world, who) : null;
+    if (spot && eyed && eyed.who === who && auto && between(spot, eyed.spot) > 2 * RAD) aim(auto.target, ease(1));
+    eyed = spot && { who, spot };
+    moveHead(dt);
   }
 
   const columns = a => { const c = Math.cos(a), s = Math.sin(a); return M.map(m => [m[0] * c + m[1] * s, m[1] * c - m[0] * s, m[2]]); };
@@ -346,7 +369,7 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     for (let i = 0, j = 0; i < N; i++, j += 3) {
       const S = songs[lines[i].song], main = S.k === hero;
       let p = dome[j], q = dome[j + 1], r = dome[j + 2];
-      if (main ? x > 0 && !(cut[i] && x < .03) : S.wave >= .5) {
+      if (main ? cut[i] ? slip >= .5 : x > 0 : S.wave >= .5) {
         p = home[j] * c - home[j + 1] * s; q = home[j] * s + home[j + 1] * c; r = home[j + 2];
         if (main && x < 1) [p, q, r] = arc(at(from, i), arc(centre, [p, q, r], grow), come);
       }
@@ -357,7 +380,8 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
 
   let blur = 0;
   function moveHead(dt) {
-    const near_ = hopping() ? 1 : lens.x, { f: seenF } = cam.view;
+    // 望遠鏡的圓關上、打開都有最快的速度: 換句換到一半離開, 圓也不會一下子不見
+    const shut = hopping() ? 1 : lens.x, near_ = cam.near = still ? shut : cam.near + clamp(shut - cam.near, -dt / .6, dt / .6), { f: seenF } = cam.view, p0 = cam.p, u0 = cam.u;
     if (fling && !drag) {
       const v = Math.hypot(fling.u, fling.p), k = Math.max(0, v - fling.a * dt) / (v || 1);
       fling.u *= k; fling.p *= k;
@@ -370,9 +394,10 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       [cam.p, cam.u] = cam.fit(cam.p + fling.p * dt, cam.u + fling.u * dt, seenF, near_);
       if (!k || Math.hypot(fling.u, fling.p) < 2e-3) fling = null;
     }
+    const led = auto || hopping();
     if (auto && !drag) {
-      const e = auto.from < 1 ? clamp((auto.how() - auto.from) / (1 - auto.from), 0, 1) : 1, t = auto.target();
-      cam.p = mix(auto.p, t.p, e); cam.u = auto.u + near(t.u - auto.u) * e;
+      const e = auto.from < 1 ? clamp((auto.how() - auto.from) / (1 - auto.from), 0, 1) : 1, t = auto.target(), [p, u] = follow(auto), to = cam.fit(t.p, t.u, wideF || cam.focal, near_);   // 很低的星: 等望遠鏡收小了, 頭才低到那裡
+      cam.p = mix(p, to[0], e); cam.u = u + near(to[1] - u) * e;
       if (e >= 1 && turning.x >= 1) auto = null;
     }
     const wide = Math.log(cam.base()), deep = Math.log(cam.tele);
@@ -380,8 +405,8 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     blur = 0;
     if (hopping()) {
       stay *= Math.exp(-dt / 1.1);
-      const h = hop.x, t = angles(above(arc(above(at(world, scoped)), above(at(world, hopTo)), h))), k = smooth(0, .18, h), z = Math.sin(PI * h) ** 2;
-      cam.p = mix(hopFrom.p, t.p, k); cam.u = hopFrom.u + near(t.u - hopFrom.u) * k;
+      const h = hop.x, t = angles(above(arc(above(at(world, scoped)), above(at(world, hopTo)), h))), k = smooth(0, .18, h), z = Math.sin(PI * h) ** 2, [p, u] = follow(hopFrom);
+      cam.p = mix(p, t.p, k); cam.u = u + near(t.u - u) * k;
       f = Math.exp(mix(deep, Math.log(clamp(1.5 * cam.radius / Math.max(hopFar, .02), cam.focal, cam.tele)), z));
       blur = 16 * smooth(.55, .8, h) * (1 - smooth(.86, 1, h));
     } else if (lens.x > 0) {
@@ -392,13 +417,24 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       }
     }
     if (still) blur = 0;
-    if (lying.x === 1) [cam.p, cam.u] = cam.fit(cam.p, cam.u, f, near_);
+    wideF = f;
+    {   // 自動轉的路碰到界線: 慢慢推開, 不硬擋。還沒躺平就先算好, 躺平的那一下才不會跳
+      const legal = cam.fit(cam.p, cam.u, f, near_), at0 = [cam.p, cam.u], deep = Math.max(0, -.05 - cam.room(cam.p + (led ? push[0] : 0), cam.u + (led ? push[1] : 0), f, near_));
+      const w = stiff += (12 + 120 * deep - stiff) * (1 - Math.exp(-dt / .12));   // 越低推得越快
+      if (still || drag) { [cam.p, cam.u] = legal; push = [0, 0]; shove = [0, 0]; }
+      else {
+        const go = [0, 1].map(i => { shove[i] = (shove[i] + (legal[i] - at0[i] - (led ? push[i] : 0)) * w * w * dt) / (1 + w * dt) ** 2; return push[i] = (led ? push[i] : 0) + shove[i] * dt; });
+        cam.p += go[0]; cam.u += go[1];
+      }
+    }
+    if (dt) sway = [(cam.p - p0) / dt, near(cam.u - u0) / dt];
+    headAt = clock;
     // 站著的一格跟地面的圖一樣大, 躺好的一格由視窗決定: 焦距在抬頭的途中慢慢換過去, 格子等地面離開畫面以後才換
     const L = lying.x * lying.x * (3 - 2 * lying.x), { W, H, stand } = cam;
     f = Math.exp(mix(Math.log(F * stand), Math.log(f), smooth(.3, 1, L)));
     cam.look(cam.p * L, cam.u * L, f, (cam.phone ? -50 * stand : 0) * (1 - L), -(H / 2 - 26.5 * stand) * (1 - L));
     const [x, y] = cam.project([0, 1, 0]);
-    away = ground.move(x - (W / 2 - (cam.phone ? 50 * stand : 0)), y - (H - 26.5 * stand), !lying.x);
+    away = ground.move(x - (W / 2 - (cam.phone ? 50 * stand : 0)), y - (H - 26.5 * stand), !lying.x, lying.x === 1);
     grid(lens.x > .5 ? thrift > 1 ? cam.lying : cam.fine : away ? cam.lying : stand);
   }
   /** 停在望遠鏡裡: 停得越久看到越多; 拖到別的星上面就換成那一句, 沒拖遠的慢慢回到中間 */
@@ -455,10 +491,12 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       const c = calm[i] += (quiet(x, y) - calm[i]) * (still || moved > 90 ? 1 : 1 - Math.exp(-dt / .12 - moved / 12));
       const h = hit[i] += ((wanted?.has(i) ? 1 : 0) - hit[i]) * soon(.12);
       let v = plain * c * veil * (1 - .5 * hid);
-      v *= mix(main || S.wave < .5 ? (main ? 1 : 1 - 2 * S.wave) * mix(1 - .5 * dim.x, 1, lit) : (2 * S.wave - 1) * S.fresh * mix(.72, 1, lit), 1, lens.x);
+      // 搬家的那一下是暗的, 望遠鏡裡也一樣; 其他歌比較暗只在望遠鏡外面
+      const placed = main || S.wave < .5;
+      v *= (main ? 1 : placed ? 1 - 2 * S.wave : (2 * S.wave - 1) * S.fresh) * mix(mix(placed ? 1 - .5 * dim.x : .72, 1, lit), 1, lens.x);
       if (g) v = mix(v, z < -.8 ? 0 : Math.max(plain, lying.x > .02 || adapt ? 1 : 0) * mix(c, 1, lens.x) * mix(main ? 1 : clamp(Math.abs(1 - 2 * S.wave) * 1.6, 0, 1), 1, lens.x), g);
       if (seek) v = mix(v, mix(v * .2, z < -.8 ? 0 : 1, h), seek);
-      if (main && cut[i]) v *= clamp(Math.abs(flow.x / .03 - 1) * 1.3 - .3, 0, 1);
+      if (main && cut[i]) v *= Math.abs(1 - 2 * slip);
       seen[i] = d[2] > .02 ? v : 0;
 
       const bright = gild[i] > .5, px = cols / 2 + (x - W / 2) / cell, py = (H - y) / cell, tint = TINT[S.tint];
@@ -523,8 +561,8 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
       galaxy, milky: smooth(.55, 1, adapt) * (1 - .6 * milk.x) * (1 - .72 * lens.x), haze: mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F,
       figures: show < .01 ? [] : songs.filter(s => s.show > .01 && dot(s.dir, look) > -.35).map(s => ({ ...s.slot, w: s.w, h: s.h, at: s.at, lit: s.k === song || s.k === litSong, show: smooth(0, 1, s.show) * (1 - s.hide) * show, level: mix(.62, 1, s.k === litSong ? 1 : smooth(0, 1, s.light)) * (1 - .45 * seek) })),
       lines: segments, lineColour: segmentColour, lineCount: count, stars, starColour,
-      box: cells(box), hush: hush * .75, edge: 28 / cell, corners: settled > .05 ? corners.map(b => ({ box: cells(b), hush: settled, edge: 44 / cell })) : [],
-      radius: lens.x > .02 ? mix(Math.hypot(W, H) * .55, cam.radius, smooth(.22, .68, lens.x)) / cell : 0, hole: [cols / 2, H / 2 / cell],
+      box: cells(box), hush: hush * .75, edge: 28 / cell, corners: settled > .05 ? corners.map(b => ({ box: cells(b), hush: settled * .85, edge: 110 / cell })) : [],
+      radius: cam.near > .02 ? mix(Math.hypot(W, H) * .55, cam.radius, smooth(.22, .68, cam.near)) / cell : 0, hole: [cols / 2, H / 2 / cell],
     });
     const xy = before?.xy || new Float32Array(N * 2);
     for (let i = 0; i < N; i++) { xy[i * 2] = stars[i * 4]; xy[i * 2 + 1] = stars[i * 4 + 1]; }
@@ -544,9 +582,10 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
     for (const s of songs) { if (!s.dir || s.dir[2] < .05 || s.show < .5) continue; const [a, b, z] = cam.project(s.dir), d = Math.hypot(a - x, b - y); if (z > 0 && d < least) { least = d; best = s.k; } }
     return best;
   }
-  function hold(x, y) { fling = null; drag = { world: cam.toWorld(cam.unproject(x, y)), trace: [] }; }
+  function hold(x, y) { fling = null; drag = lens.x > 0 && lens.x < 1 || hopping() ? null : { world: cam.toWorld(cam.unproject(x, y)), trace: [] }; }
   /** 拖: 手指按著的那一點天空一直在手指下面 */
   function pull(x, y, t) {
+    if (!drag) hold(x, y);   // 按下去的時候還在拉近: 等停好了, 從手指現在的位置開始拖
     if (!drag || hopping() || lens.x > 0 && lens.x < 1) return false;
     auto = null; if (lens.x === 1) roam = true;
     const c = cam.unproject(x, y), w = drag.world, a = Math.atan2(c[1], c[2]), b = Math.acos(clamp(w[1] / Math.hypot(c[1], c[2]), -1, 1));
@@ -560,6 +599,7 @@ export function makeSky({ gl, data, start, turnFirst, still, ground }) {
   function release(t) {
     const trace = drag?.trace, last = trace?.at(-1);
     drag = null;
+    if (auto) return aim(auto.target, ease(.7));   // 按了一下沒有拖: 接著轉
     if (still || !last || trace.length < 2 || t - last[0] > 60) return;
     const k = 1000 / Math.max(last[0] - trace[0][0], 8), u = (last[1] - trace[0][1]) * k, p = (last[2] - trace[0][2]) * k, v = Math.hypot(u, p) || 1, q = 2.3 * Math.tanh(v / 2.3) / v;
     fling = { u: u * q, p: p * q, a: 1500 / cam.view.f };

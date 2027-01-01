@@ -137,7 +137,7 @@ const TAILS = `${HEAD}uniform sampler2D tex; out vec4 o;
 void main(){ vec3 c = texelFetch(tex, ivec2(gl_FragCoord.xy), 0).rgb * (1. - min(hush * 1.33, 1.) * (1. - open(gl_FragCoord.xy))); float m = max(c.r, max(c.g, c.b)), l = floor(m * 18. + .5) / 18.; if (m < .035 || l <= 0.) discard; o = vec4(c * l / m, 1.); }`;
 const FLAT = `${HEAD}uniform vec4 colour; out vec4 o; void main(){ o = colour; }`;
 // 四個角的按鈕後面: 銀河、小物、亮的星往底色退, 字才看得清楚
-const CORNER = `${HEAD}out vec4 o; void main(){ float a = floor(hush * (1. - open(gl_FragCoord.xy)) * 7. + bayer(gl_FragCoord.xy)) / 8.; if (a <= 0.) discard; o = vec4(vec3(10., 10., 21.) / 255., a); }`;
+const CORNER = `${HEAD}out vec4 o; void main(){ float k = 1. - open(gl_FragCoord.xy), a = floor(hush * k * k * (1.6 - .6 * k) * 7. + bayer(gl_FragCoord.xy)) / 8.; if (a <= 0.) discard; o = vec4(vec3(10., 10., 21.) / 255., a); }`;
 // 望遠鏡的圓
 const TUBE = `${HEAD}uniform float radius; uniform vec2 hole; out vec4 o;
 void main(){ float r = length(gl_FragCoord.xy - hole), a = clamp((r - radius + 7.) / 7., 0., 1.); a = r > radius ? 1. : floor(a * a * 5. + bayer(gl_FragCoord.xy) * .98) / 5.; if (a <= 0.) discard; o = vec4(vec3(4., 4., 8.) / 255., a); }`;
@@ -254,12 +254,12 @@ export async function makeGL(canvas, stars, pictures) {
     use(P.dust, { limit: s.limit, soft: s.soft }); each(P.dust, s.dust, d => { g.bindVertexArray(d.points); g.drawArrays(g.POINTS, 0, Math.ceil(d.n * s.share)); });
     lyric.fill(s.stars, s.starColour, stars); use(P.lyric, { soft: s.soft }); g.bindVertexArray(lyric.v); g.drawArrays(g.POINTS, 0, stars);
     g.blendEquation(g.FUNC_ADD); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
-    if (s.radius) fill(P.tube, { radius: s.radius, hole: s.hole });
     if (s.corners.length) {
       g.enable(g.SCISSOR_TEST);
       for (const c of s.corners) { const [x, y, w, h] = c.box, e = c.edge; g.scissor(Math.floor(x - w - e), Math.floor(y - h - e), Math.ceil(2 * (w + e)) + 1, Math.ceil(2 * (h + e)) + 1); fill(P.corner, c); }
       g.disable(g.SCISSOR_TEST);
     }
+    if (s.radius) fill(P.tube, { radius: s.radius, hole: s.hole });
     g.bindVertexArray(null);
   }
   return { canvas, draw, resize, stardust };

@@ -15,10 +15,11 @@ export function makeGround(main) {
   }
   function hide(yes) { if (gone !== yes) { gone = yes; root.classList.toggle('sky-up', yes); } }
   return {
-    /** 地平線離站著的位置多遠 (px)。回傳地面是不是已經出了畫面 */
-    move(x, y, standing) {
+    /** 地平線離站著的位置多遠 (px)。flat 是躺好了: 頭怎麼轉都看不到地面, 不用再看它在哪。回傳地面是不是已經出了畫面 */
+    move(x, y, standing, flat) {
       if (standing) { if (shift || gone) { shift = 0; parts.forEach(e => { e.style.translate = ''; }); hide(false); } tall = 0; return false; }
       tall ||= height();
+      if (flat) { hide(true); return true; }
       const c = cell(), to = Math.min(Math.round(y / c), Math.ceil(tall / c) + 1) * c, side = Math.round(x / c) * c;
       if (to !== shift || side) { shift = to; for (const e of parts) e.style.translate = `${side}px ${to}px`; }
       hide(to >= tall);
