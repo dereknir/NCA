@@ -102,7 +102,7 @@ html.gd-gap main { margin-top: calc(8 * var(--gd-c) + 12px); }   /* 內容緊貼
   :is(.gd-land, .gd-air)::before, :is(.gd-land, .gd-air)::after { content: ''; position: absolute; inset: 0; background: inherit; image-rendering: pixelated; transform: translateX(-100%) scaleX(-1); }
   :is(.gd-land, .gd-air)::after { transform: translateX(100%) scaleX(-1); }
 }
-/* 扭蛋那頁的一格照機台挑, 小的時候 640 格比畫面窄: 多寬都接 */
+/* 扭蛋那頁的一格照機台挑, 小的時候 1040 格還是比很寬的畫面窄: 多寬都接 */
 .gd-gacha .gd-land::before, .gd-gacha .gd-land::after { content: ''; position: absolute; inset: 0; background: inherit; image-rendering: pixelated; transform: translateX(-100%) scaleX(-1); }
 .gd-gacha .gd-land::after { transform: translateX(100%) scaleX(-1); }
 

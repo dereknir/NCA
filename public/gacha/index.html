@@ -232,7 +232,7 @@ addEventListener('hashchange', takeArrived);
 <style>
   /* ---------- 地面: 機台站在木衛二的冰原上, 後面是木星 ----------
      (零件的樣式在 /css/ground.css, 站著什麼在 src/data/ground.json)
-     一格跟機台的一格一樣大, 位置照機台的腳: --gx、--gy 是地面圖的左上角 (機台的腳落在圖的 275, 174 那一格), 由 <main> 後面那段 script 量。
+     一格跟機台的一格一樣大, 位置照機台的腳: --gx、--gy 是地面圖中間那 640 格的左上角 (機台的腳落在那裡的 275, 174 那一格; 左右各多畫 200 格, 寬的視窗才看不到接縫), 由 <main> 後面那段 script 量。
      這裡的數字是沒有 JS 的時候用的, 照機台的大小估 */
   html.gd.gd-gacha{--gd-c:3px;--left:calc(max(24px,50vw - 512px) + 250px);--gx:calc(var(--left) - 275*var(--gd-c));--gy:calc(50vh - 220px)}
   @media (min-width:1072px) and (min-height:816px){html.gd.gd-gacha{--gd-c:4px;--left:calc(max(24px,50vw - 512px) + 330px);--gy:calc(50vh - 414px)}}
@@ -244,7 +244,7 @@ addEventListener('hashchange', takeArrived);
   .gd-gacha .gd-sky{left:calc(var(--gx) + 145*var(--gd-c));top:calc(var(--gy) + (var(--jy,0) - 40)*var(--gd-c));width:calc(196*var(--gd-c));height:calc(196*var(--gd-c));
     --img:url(/img/ground/europa/jupiter.webp);--img-25:url(/img/ground/europa/jupiter-25.webp);background:var(--img) 0 0/100% 100% no-repeat;image-rendering:pixelated}
   .gd-gacha.gd-low .gd-sky{--img:url(/img/ground/europa/jupiter-low.webp);--img-25:url(/img/ground/europa/jupiter-low-25.webp)}   /* 往下移過的木星: 大紅斑在上半邊, 不會沉到地平線下 */
-  .gd-gacha .gd-land{left:var(--gx);top:var(--gy);width:calc(640*var(--gd-c));height:calc(300*var(--gd-c));--img:url(/img/ground/europa/ground.webp);--img-25:url(/img/ground/europa/ground-25.webp)}
+  .gd-gacha .gd-land{left:calc(var(--gx) - 200*var(--gd-c));top:var(--gy);width:calc(1040*var(--gd-c));height:calc(300*var(--gd-c));--img:url(/img/ground/europa/ground.webp);--img-25:url(/img/ground/europa/ground-25.webp)}
   /* 船停在遠遠的冰原上, 影子往右拉。--ds 左邊放不下的時候往右挪幾格 */
   .gd-gacha .gd-ship{left:calc(var(--gx) + (199 + var(--ds,0))*var(--gd-c));top:calc(var(--gy) + 77*var(--gd-c));width:calc(28*var(--gd-c));height:calc(40*var(--gd-c))}
   .gd-gacha .gd-ship::before{content:'';position:absolute;left:calc(8*var(--gd-c));top:calc(39*var(--gd-c));width:calc(34*var(--gd-c));height:var(--gd-c);background:#2c365c}

@@ -426,10 +426,11 @@ for (const [scale, width, height, fine] of [[1, 1440, 900, false], [1.25, 2048, 
   });
 }
 test('扭蛋: 地面鋪滿整個寬度, 左右兩邊不露出底色', async ({ page, isMobile }) => {
-  for (const [width, height] of isMobile ? [[390, 844], [740, 360]] : [[901, 700], [1280, 720], [1366, 768], [1440, 700], [1536, 790], [1920, 700], [1920, 1080], [2560, 700], [2560, 1240]]) {
+  for (const [width, height] of isMobile ? [[390, 844], [740, 360]] : [[901, 700], [1280, 720], [1366, 768], [1366, 650], [1440, 700], [1536, 790], [1920, 620], [1920, 700], [1920, 1080], [2560, 700], [2560, 1240], [3440, 1440]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/gacha/', { waitUntil: 'networkidle' });
-    const land = await page.evaluate(() => { const r = document.querySelector('.gd-land')!.getBoundingClientRect(), c = r.width / 640; return { y: Math.ceil(r.top + 120 * c), h: Math.floor(30 * c), w: document.documentElement.clientWidth }; });   // 圖上第 120 到 150 列: 整列都是冰原
+    const land = await page.evaluate(() => { const r = document.querySelector('.gd-land')!.getBoundingClientRect(), c = r.width / 1040; return { y: Math.ceil(r.top + 120 * c), h: Math.floor(30 * c), w: document.documentElement.clientWidth, left: r.left, right: r.right }; });   // 圖上第 120 到 150 列: 整列都是冰原
+    if (width <= 1920) expect([land.left <= 0, land.right >= land.w], `${width}×${height} 看得到左右相反的接縫`).toEqual([true, true]);
     await page.addStyleTag({ content: 'body > :not(.gd-scene){visibility:hidden!important}' });
     for (const x of [0, land.w - 4]) {
       const { data, info } = await sharp(await page.screenshot({ clip: { x, y: land.y, width: 4, height: land.h } })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
