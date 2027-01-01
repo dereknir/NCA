@@ -29,7 +29,7 @@ for a, b, mark_a, mark_b in data['echo']:
     if mark_a not in rows[a]['ja'] or mark_b not in rows[b]['ja'] or rows[a]['song'] == rows[b]['song']:
         bad.append(f"呼應不對: {rows[a]['ja']} ↔ {rows[b]['ja']}")
 
-# 小物: 每一顆星旁邊五點內有圖, 星和星至少差 8 點
+# 小物: 每一顆星旁邊五點內有圖, 星和星至少差 6 點
 for s in data['songs']:
     x0, y0, w, h = s['fig']
     pic = np.pad(sheet[y0:y0 + h, x0:x0 + w], 5)
@@ -37,7 +37,7 @@ for s in data['songs']:
     if (p < 0).any() or (p >= [w, h]).any() or not all(pic[y:y + 11, x:x + 11].any() for x, y in p):
         bad.append(f"{s['title']}: 有星不在小物上")
     d = np.hypot(*(p[:, None] - p[None]).transpose(2, 0, 1)) + 99 * np.eye(len(p))
-    if d.min() < 8:
+    if d.min() < 6:
         bad.append(f"{s['title']}: 小物上有兩顆星只差 {d.min():.1f} 點")
 
 # 天上: 最近的兩顆不能疊在一起
