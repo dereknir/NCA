@@ -19,7 +19,8 @@
       { "name": "花絮", "href": "/extras/", "key": "X", "planet": "phobos", "path": "~/mars/phobos/extras" }
     ] },
     { "name": "遊樂", "items": [
-      { "name": "小物ガチャ", "href": "/gacha/", "key": "G", "planet": "jupiter", "path": "~/jupiter/gacha" }
+      { "name": "小物ガチャ", "href": "/gacha/", "key": "G", "planet": "jupiter", "path": "~/jupiter/gacha",
+        "sub": [{ "name": "收納房間", "href": "/gacha/room/" }] }
     ] },
     { "name": "本站", "items": [
       { "name": "關於本站", "href": "/about", "key": "A", "planet": "neptune", "path": "~/neptune/about" },
