@@ -250,7 +250,7 @@ test('站著的時候: 碰到星球、斷崖、地面的星整顆不畫, 不切�
   await page.addStyleTag({ content: `.sh-hero,.sh-corner,.sh-cli,#bed,#find,#cap,footer,#stage>:not(#sky):not([class*=gd-])${GONE}` });
   const shot = async (css: string) => {
     const style = css ? await page.addStyleTag({ content: css }) : null, png = await page.screenshot();
-    await style?.evaluate((e) => e.remove());
+    await style?.evaluate((e) => (e as Element).remove());
     return sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   };
   // 地面的形狀是量出來的: 躺著的時候量一次 (一打開就躺著), 站著改視窗大小的時候再量一次
