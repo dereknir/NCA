@@ -1,6 +1,6 @@
 /* sky.js — 星空: 每顆星在哪裡、多亮, 鏡頭怎麼走。step(dt) 把時間往前推一格, paint(dt) 才畫。
    三層: 整片天空 → 聚起來 (一首歌的星排成它的小物) → 望遠鏡 (湊近一句)。聚和散一次只動一樣, 中途改主意也不會跳。 */
-import { F, M, TURN } from './data.js';
+import { DETAIL, F, M, TURN } from './data.js';
 import { CLOUDS } from './gl.js';
 import { FLAT, ZENITH, makeCamera } from './camera.js';
 import { makeSweep, pace } from './sweep.js';
@@ -753,8 +753,8 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
       tail, fade: flying ? .1 : flow.x && !sweep.on ? .2 : .5, dustTail: flying && !thrift, path, pathColour,
       limit: limit + (SWEEP ? .45 * smooth(0, 1, adapt) * (1 - smooth(0, .4, lens.x)) : 0), dust: (1 - (SWEEP ? .1 : .5 - .1 * others.x) * dim.x * (1 - lens.x)) * (1 - .55 * seek), share: [1, .55, .35][thrift], deep: smooth(Math.log(cam.tele * .07), Math.log(cam.tele * .6), deep), soft: .2,
       focus: close ? cam.fine / cell : 0, blur: blur / 2,
-      galaxy, milky: smooth(.55, 1, adapt) * (1 - (SWEEP ? .38 : .6) * milk.x) * (1 - .72 * lens.x), haze: mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F,
-      figures: show < .01 ? [] : songs.filter(s => s.show > .01 && dot(s.dir, look) > -.35).map(s => ({ ...s.frame, w: s.w, h: s.h, at: s.at, lit: s.k === song || s.k === litSong, show: smooth(0, 1, s.show) * (1 - s.hide) * show, level: mix(.62, 1, s.k === litSong ? 1 : smooth(0, 1, s.light)) * (1 - .45 * seek) })),
+      galaxy, milky: smooth(.55, 1, adapt) * (1 - (SWEEP ? .38 : .6) * milk.x) * (1 - .72 * lens.x), haze: mist, snap: main >= 0 && close ? star(main) : snap, grow: smooth(0, 12, long), unit: F * DETAIL,
+      figures: show < .01 ? [] : songs.filter(s => s.show > .01 && dot(s.dir, look) > -.35).map(s => ({ ...s.frame, art: s.art, lit: s.k === song || s.k === litSong, show: smooth(0, 1, s.show) * (1 - s.hide) * show, level: mix(.62, 1, s.k === litSong ? 1 : smooth(0, 1, s.light)) * (1 - .45 * seek) })),
       lines: segments, lineColour: segmentColour, lineCount: count, stars, starColour,
       box: cells(box), hush: hush * .75, edge: 28 / cell, corners: shade > .05 ? shades().map(b => ({ box: cells(b), hush: shade * .92 })) : [],
       radius: cam.near > .02 ? mix(Math.hypot(W, H) * .55, cam.radius, smooth(.22, .68, cam.near)) / cell : 0, hole: [cols / 2, H / 2 / cell],

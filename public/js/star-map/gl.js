@@ -84,20 +84,18 @@ void main(){ vec2 a = (uv - .5) * wh * vec2(1., -1.) / (2. * unit); float k = do
   t = from + uv * wh; gl_Position = c.z < -.6 ? NOWHERE : at(proj(c)); }`;
 const FIGURE_F = `${HEAD}
 in vec2 t; uniform sampler2D tex; uniform vec2 wh, from; uniform float show, lit, level; out vec4 o;
-const vec3 TONE[7] = vec3[7](vec3(0), vec3(16,21,41), vec3(23,30,60), vec3(31,41,80), vec3(41,54,103), vec3(55,71,129), vec3(76,96,160));
-float tone(ivec2 p){ return texelFetch(tex, p, 0).r * 5.1; }
-// 圖本來一格一階, 畫的格子比它細: 每一階自己的邊順成曲線, 還是一刀切開不糊; 階和階之間補半階。光從上面偏左來, 邊緣亮一格、暗一格
+const vec3 TONE[10] = vec3[10](vec3(10,10,21), vec3(16,21,42), vec3(21,28,57), vec3(28,38,76), vec3(37,50,98), vec3(48,65,122), vec3(62,83,147), vec3(81,105,173), vec3(107,133,199), vec3(140,166,222));
+float tone(ivec2 p){ return texelFetch(tex, p, 0).r * 255. / 28.; }
+// 圖上一點差不多是畫面上一格, 歪著、拉近的時候才對不齊: 每一階自己的邊順成曲線, 還是一刀切開不糊; 階和階之間補半階
 void main(){
   if (show < bayer(gl_FragCoord.xy)) discard;
-  vec2 i = floor(t), x = t - i - .5, uv = (t - from) / wh, slope = vec2(0.); float part[6] = float[6](0., 0., 0., 0., 0., 0.), sum = 0.;
+  vec2 i = floor(t), x = t - i - .5; float part[9] = float[9](0., 0., 0., 0., 0., 0., 0., 0., 0.), sum = 0.;
   vec3 wx = vec3(.5 * (.5 - x.x) * (.5 - x.x), .75 - x.x * x.x, .5 * (.5 + x.x) * (.5 + x.x)), wy = vec3(.5 * (.5 - x.y) * (.5 - x.y), .75 - x.y * x.y, .5 * (.5 + x.y) * (.5 + x.y));
   for (int b = 0; b < 3; b++) for (int a = 0; a < 3; a++){ ivec2 c = ivec2(i) + ivec2(a - 1, b - 1); bool out_ = c.x < int(from.x) || c.y < int(from.y) || c.x >= int(from.x + wh.x) || c.y >= int(from.y + wh.y);
-    int l = out_ ? 0 : int(tone(c) + .5); float w = wx[a] * wy[b]; part[l] += w; sum += w * float(l); if (l > 0) slope += w * (vec2(a, b) - 1. - x); }
+    int l = out_ ? 0 : int(tone(c) + .5); float w = wx[a] * wy[b]; part[l] += w; sum += w * float(l); }
   float cover = 1. - part[0]; if (cover < .5) discard;
-  int k = 1; for (int l = 2; l < 6; l++) if (part[l] > part[k]) k = l;
-  float near = clamp(sum / cover - float(k), -.5, .5), rim = cover < .8 ? dot(slope, normalize(vec2(.5, 1.))) : 0., sun = dot(.5 - uv, vec2(.35, 1.)) * 1.5;
-  float l = float(k) + floor(near * 2. + .5) * .5 + floor(sun * 2. + .5) * .5 + (rim > .06 ? 1. : rim < -.06 ? -.5 : 0.) + (lit > .5 ? 1. : 0.);
-  l = clamp(l, .5, 6.); int n = int(l); o = vec4(mix(TONE[n], TONE[min(n + 1, 6)], l - float(n)) / 255. * level, .86); }`;
+  int k = 1; for (int l = 2; l < 9; l++) if (part[l] > part[k]) k = l;
+  float l = float(k) + floor(clamp(sum / cover - float(k), -.5, .5) * 2. + .5) * .5 + (lit > .5 ? 1. : 0.); int n = int(l); o = vec4(mix(TONE[n], TONE[min(n + 1, 9)], l - float(n)) / 255. * level, .86); }`;
 
 // 望遠鏡裡星的八種大小: 0 一格、1 加淡淡的四邊、2 小十字、3 三格見方加短芒、4 到 6 白圓點加光暈和十字光芒、7 金色主星。
 // CORE 是白圓點的半徑, SPIKE 是光芒多長, 都是格
@@ -311,7 +309,7 @@ export async function makeGL(canvas, stars, pictures) {
     if (s.figures.length) {
       g.blendEquation(g.FUNC_ADD); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);   // 蓋在銀河上, 只透一點點
       use(P.figure, { tex: TEX.figures, unit: s.unit }); g.bindVertexArray(sheet);
-      for (const q of s.figures) { set(P.figure, { fc: q.c, fr: q.r, fu: q.u, wh: [q.w, q.h], from: q.at, lit: q.lit ? 1 : 0, level: q.level, show: q.show }); g.drawArrays(g.TRIANGLES, 0, mesh.length / 2); }
+      for (const q of s.figures) { set(P.figure, { fc: q.c, fr: q.r, fu: q.u, ...q.art, lit: q.lit ? 1 : 0, level: q.level, show: q.show }); g.drawArrays(g.TRIANGLES, 0, mesh.length / 2); }
       brightest();
     }
     if (tailing) fill(P.tails, { tex: TEX.tails });

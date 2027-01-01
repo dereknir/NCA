@@ -3,7 +3,7 @@
 import { RAD, cross, dot, hash, spin, unit } from './math.js';
 
 /** 焦距, 單位是格: 從天衛五看天王星約 22.7 度寬, 地面圖上畫 92 格。站著、躺著、聚起來都是同一個鏡頭 */
-export const F = 204;
+export const F = 204, DETAIL = 3;   // 焦距是幾格; 小物的圖三點是一格
 /** 站著的畫面上的一格 (地平線正前方是 0,0) 對到哪個方向。立體投影, 小範圍的形狀不變形 */
 const plate = (x, y) => { const a = x / (2 * F), b = y / (2 * F), k = a * a + b * b; return [2 * a / (1 + k), (1 - k) / (1 + k), 2 * b / (1 + k)]; };
 
@@ -40,12 +40,12 @@ export function readData(data) {
     for (const [idx, ja, zh, n, mag, ra, dec, gx, gy] of s.lines) {
       const i = lines.length, r = hash(i);
       lines.push({ ja, zh, n, mag, song: k, key: `${s.id.replace('nishina-', '')}.${idx}`, dome: point(ra, dec),
-        grid: [(gx - (w - 1) / 2) / (2 * F), ((h - 1) / 2 - gy) / (2 * F)],
+        grid: [(gx - (w - 1) / 2) / (2 * F * DETAIL), ((h - 1) / 2 - gy) / (2 * F * DETAIL)],
         // 多亮的時候才看得到 (越小越先出來)、亮度
         faint: [9, 3.3 + r * 1.1, 2.5, 1.7, 1, .3][mag], light: mag > 1 ? 1 : .74 + .26 * hash(i + 5) });
     }
     const ids = lines.map((_, i) => i).slice(first), words = ids.filter(i => !isCry(lines[i].ja)), home = place(...s.at);
-    return { k, id: s.id, title: s.title, tint: Math.min(albums.indexOf(s.album), 2), w, h, at: [x, y], ids, home, slot: home,
+    return { k, id: s.id, title: s.title, tint: Math.min(albums.indexOf(s.album), 2), w: w / DETAIL, h: h / DETAIL, art: { from: [x, y], wh: [w, h] }, ids, home, slot: home,
       brightest: (words.length ? words : ids).reduce((a, b) => lines[b].mag > lines[a].mag ? b : a) };
   });
   const echo = lines.map(() => []);

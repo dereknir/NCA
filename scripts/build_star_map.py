@@ -6,11 +6,13 @@ build_star_map.py — 歌詞星圖的資料、圖、頁面 (不用模型)
 
   data/lyrics.json         歌詞和翻譯
   data/vectors_q8.json     句向量 (embed_star_map.py 產生, 日文改了才要重跑)
-  data/star_figures.json   每首歌的小物: 圖 (一個字一格, 1 到 5 是由暗到亮) 和每一句的星放在哪一格, 照唱的順序
+  data/star_figures/       每首歌的小物, 一首一張索引色的圖: 0 是沒有, 1 到 8 由暗到亮
+  data/star_figures.json   每一句的星放在圖上的哪一點, 照唱的順序
   data/star_echo.json      兩首歌之間互相呼應的句子, 和句子裡呼應的字, 最像的在前面
     → src/data/star_map.json、public/img/star-map/{figures,milky-way}.webp、public/star-map/index.html
 
 用法: python scripts/build_star_map.py          全部重排 (套件見 requirements-ml.txt)
+      python scripts/build_star_map.py --figures   只換小物的圖和星在小物上的位置, 天上的排列不動 (要 numpy、pillow)
       python scripts/build_star_map.py --text   只把歌詞和翻譯換成最新的, 位置不動 (只用標準庫, 排程會跑)
 """
 import argparse
@@ -25,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LYRICS = ROOT / 'data' / 'lyrics.json'
 VECTORS = ROOT / 'data' / 'vectors_q8.json'
 FIGURES = ROOT / 'data' / 'star_figures.json'
+PICTURES = ROOT / 'data' / 'star_figures'
 ECHO = ROOT / 'data' / 'star_echo.json'
 TEMPLATE = ROOT / 'scripts' / 'star-map.template.html'
 OUT_JSON = ROOT / 'src' / 'data' / 'star_map.json'
@@ -107,7 +110,7 @@ def update_text():
 
 
 # ---------- 小物聚在天上的位置 ----------
-FOCAL = 204.0                  # 頁面鏡頭的焦距, 單位是小物的一格
+FOCAL = 204.0                  # 頁面鏡頭的焦距, 單位是鏡頭的一格
 POLE = (131.1, 22.0)           # 天球的極在地平座標的方位和高度 (頁面用的同一個天空)
 RINGS = [44, 22, 0]            # 小物排成三圈, 中間那一圈從頭頂經過
 MIN_GAP = 20                   # 兩個小物的中心至少差幾度
@@ -156,7 +159,7 @@ def place_figures(songs):
         flat = math.hypot(look[0], look[2])
         right = np.array([math.cos(turn), 0, -math.sin(turn)])
         up = np.array([look[1] * math.sin(turn), -flat, look[1] * math.cos(turn)])
-        x, y = ((np.array(s['stars']) - [(s['w'] - 1) / 2, (s['h'] - 1) / 2]) / (2 * FOCAL)).T
+        x, y = ((np.array(s['stars']) - [(s['w'] - 1) / 2, (s['h'] - 1) / 2]) / (2 * FOCAL * DETAIL)).T
         spin = np.array([[math.cos(ra), math.sin(ra), 0], [-math.sin(ra), math.cos(ra), 0], [0, 0, 1]])
         dirs.append(unproject(x, -y, right, up, look) @ rot @ spin)
     c = np.array([sky(*at[s['id']]) for s in songs])
@@ -286,18 +289,48 @@ def scatter(V, gathered, count, opening):
 
 
 # ---------- 圖 ----------
-CELL, PER_ROW = 60, 8          # 小物的圖一格 60×60, 一排八個
+CELL, PER_ROW = 192, 8         # 小物的圖一格 192×192, 一排八個
+DETAIL = 3                     # 圖上三點是鏡頭的一格
+STEP = 28                      # 圖上差一階, 灰差多少
 
 
 def draw_figures(songs):
-    """全部的小物併成一張。灰階: 沒有是 0, 五階是 50 到 250"""
+    """全部的小物併成一張。灰階: 沒有是 0, 八階是 28 到 224"""
     import numpy as np
     from PIL import Image
     sheet = np.zeros((-(-len(songs) // PER_ROW) * CELL, PER_ROW * CELL), np.uint8)
     for s in songs:
         x, y, w, h = s['fig']
-        sheet[y:y + h, x:x + w] = [[0 if c == '.' else int(c) * 50 for c in row] for row in s['art']]
+        sheet[y:y + h, x:x + w] = np.array(Image.open(PICTURES / f"{s['id']}.png")) * STEP
     Image.fromarray(sheet).save(OUT_IMG / 'figures.webp', lossless=True, quality=100, method=6)
+
+
+def read_figures():
+    """每首歌的小物: 圖多大、每一句的星在哪一點"""
+    from PIL import Image
+    figures = json.loads(FIGURES.read_text(encoding='utf-8'))
+    for f in figures:
+        with Image.open(PICTURES / f"{f['id']}.png") as im:
+            f['w'], f['h'] = im.size
+        if max(f['w'], f['h']) > CELL:
+            sys.exit(f"{f['object']}: 圖 {f['w']}×{f['h']} 放不進 {CELL} 的格子")
+    return figures
+
+
+def update_figures():
+    """小物的圖和星在小物上的位置換成最新的, 其他都不動"""
+    data = json.loads(OUT_JSON.read_text(encoding='utf-8'))
+    figures = {f['id']: f for f in read_figures()}
+    for i, s in enumerate(data['songs']):
+        f = figures[s['id']]
+        if len(f['stars']) != len(s['lines']):
+            sys.exit(f"{s['title']}: {len(s['lines'])} 句, 小物上有 {len(f['stars'])} 顆星  → 改 {FIGURES.relative_to(ROOT)}")
+        s['object'], s['fig'] = f['object'], [i % PER_ROW * CELL, i // PER_ROW * CELL, f['w'], f['h']]
+        for row, star in zip(s['lines'], f['stars']):
+            row[7:9] = star
+    draw_figures(data['songs'])
+    write_outputs(data)
+    print(f"✓ 換了 {len(data['songs'])} 個小物的圖")
 
 
 def draw_milky_way():
@@ -365,10 +398,10 @@ def read_echo(songs):
 def build():
     import numpy as np
     lyrics = {s['id']: s for s in read_lyrics()}
-    figures = json.loads(FIGURES.read_text(encoding='utf-8'))
+    figures = read_figures()
     if set(lyrics) != {f['id'] for f in figures}:
         sys.exit(f"歌和小物對不起來: {sorted(set(lyrics) ^ {f['id'] for f in figures})}  → 補 {FIGURES.relative_to(ROOT)}")
-    songs = [dict(lyrics[f['id']], **f, w=len(f['art'][0]), h=len(f['art'])) for f in figures]
+    songs = [dict(lyrics[f['id']], **f) for f in figures]
     songs.sort(key=lambda s: ALBUMS.index(s['album']) if s['album'] in ALBUMS else len(ALBUMS))
     for i, s in enumerate(songs):
         if len(s['stars']) != len(s['lines']):
@@ -413,4 +446,6 @@ def build():
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='歌詞星圖的資料、圖、頁面')
     ap.add_argument('--text', action='store_true', help='只把歌詞和翻譯換成最新的, 位置不動')
-    update_text() if ap.parse_args().text else build()
+    ap.add_argument('--figures', action='store_true', help='只換小物的圖和星在小物上的位置')
+    args = ap.parse_args()
+    update_text() if args.text else update_figures() if args.figures else build()

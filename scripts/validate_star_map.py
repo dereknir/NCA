@@ -12,7 +12,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-from build_star_map import COLS, OPENING, OUT_IMG, OUT_JSON, SOUTH, VECTORS, key, sky
+from build_star_map import COLS, OPENING, OUT_IMG, OUT_JSON, SOUTH, STEP, VECTORS, key, sky
 
 data = json.loads(OUT_JSON.read_text(encoding='utf-8'))
 sheet = np.array(Image.open(OUT_IMG / 'figures.webp').convert('L'))
@@ -21,24 +21,24 @@ bad = []
 
 if data['cols'] != COLS or any(len(ln) != len(COLS) for s in data['songs'] for ln in s['lines']):
     sys.exit('✗ 欄位不對')
-if not set(np.unique(sheet)) <= {0, 50, 100, 150, 200, 250}:
-    bad.append('小物的圖有五階以外的灰')
+if not set(np.unique(sheet)) <= {STEP * i for i in range(9)}:
+    bad.append('小物的圖有八階以外的灰')
 if any(not 1 <= r['mag'] <= 5 or not 0 <= r['ra'] < 360 or r['dec'] < SOUTH for r in rows):
     bad.append('亮度或位置超出範圍')
 for a, b, mark_a, mark_b in data['echo']:
     if mark_a not in rows[a]['ja'] or mark_b not in rows[b]['ja'] or rows[a]['song'] == rows[b]['song']:
         bad.append(f"呼應不對: {rows[a]['ja']} ↔ {rows[b]['ja']}")
 
-# 小物: 每一顆星旁邊兩格內有圖, 星和星至少差 3 格
+# 小物: 每一顆星旁邊五點內有圖, 星和星至少差 8 點
 for s in data['songs']:
     x0, y0, w, h = s['fig']
-    pic = np.pad(sheet[y0:y0 + h, x0:x0 + w], 2)
+    pic = np.pad(sheet[y0:y0 + h, x0:x0 + w], 5)
     p = np.array([ln[7:9] for ln in s['lines']])
-    if (p < 0).any() or (p >= [w, h]).any() or not all(pic[y:y + 5, x:x + 5].any() for x, y in p):
+    if (p < 0).any() or (p >= [w, h]).any() or not all(pic[y:y + 11, x:x + 11].any() for x, y in p):
         bad.append(f"{s['title']}: 有星不在小物上")
     d = np.hypot(*(p[:, None] - p[None]).transpose(2, 0, 1)) + 99 * np.eye(len(p))
-    if d.min() < 3:
-        bad.append(f"{s['title']}: 小物上有兩顆星只差 {d.min():.1f} 格")
+    if d.min() < 8:
+        bad.append(f"{s['title']}: 小物上有兩顆星只差 {d.min():.1f} 點")
 
 # 天上: 最近的兩顆不能疊在一起
 C = np.array([sky(r['ra'], r['dec']) for r in rows])
