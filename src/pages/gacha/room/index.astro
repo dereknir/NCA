@@ -1,0 +1,189 @@
+---
+/**
+ * 收納房間 (/gacha/room/): 扭蛋抽到的小物照真實大小擺進房間。引擎在 src/lib/storageRoom.ts, 規則在 src/lib/roomLayout.ts。
+ * 讀扭蛋的存檔 (nishina-gacha-objects, 只讀不寫) 決定有哪些東西, 擺法另外存 nishina-storage-room。
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="收納房間" description="將收集到的小物依實際尺寸擺進房間。" width="stage">
+  <Fragment slot="head">
+    <link rel="preload" as="fetch" crossorigin href="/gacha/room/room.json">
+    <link rel="preload" as="fetch" crossorigin href="/gacha/objects.json">
+  </Fragment>
+  <section class="sr" id="sr">
+    <h1 class="sr-only">收納房間</h1>
+    <div class="sr-bar">
+      <span role="group" aria-label="視角"><button type="button" class="sr-btn" data-view="iso" aria-pressed="false">等角</button><button type="button" class="sr-btn" data-view="front" aria-pressed="false">正面</button></span>
+      <span role="group" aria-label="縮放">
+        <button type="button" class="sr-btn" id="srOut" aria-label="縮小"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 5h10v2H1z" /></svg></button><button type="button" class="sr-btn" id="srIn" aria-label="放大"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 5h4V1h2v4h4v2H7v4H5V7H1z" /></svg></button>
+      </span>
+    </div>
+    <div class="sr-vp" id="srVp"><canvas id="srCv" role="img" aria-label="收納房間"></canvas></div>
+    <button type="button" class="sr-chest" id="srChest" aria-label="收納箱" aria-expanded="false" aria-controls="srBox" hidden>
+      <svg viewBox="0 0 32 22" aria-hidden="true" shape-rendering="crispEdges"><path fill="#3a2a22" d="M0 2h32v20H0z" /><path fill="#b98a55" d="M1 3h30v5H1z" /><path fill="#9a6f42" d="M1 9h30v12H1z" /><path fill="#d2a76d" d="M1 3h30v1H1zM1 9h30v1H1z" /><path fill="#3a2a22" d="M12 13h8v3h-8z" /><path fill="#e9dcc0" d="M13 14h6v1h-6z" /></svg>
+    </button>
+    <div class="sr-box" id="srBox" role="group" aria-label="收納箱"></div>
+    <div class="sr-ghost" id="srGhost" aria-hidden="true" hidden><i></i></div>
+  </section>
+</BaseLayout>
+
+<style is:global>
+  /* 整頁剛好一個畫面: 上面 56 是兩個角落, 房間拿走剩下的高度, 收納箱在最下面 */
+  .sh-main:has(> .sr) { padding-top: 0; padding-bottom: 0; }
+  .sr { position: relative; display: flex; flex-direction: column; height: calc(100svh - 56px); min-height: 420px; --th: 48px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sr-bar { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 12px; }
+  .sr-bar span { display: flex; }
+  .sr-btn { min-width: 40px; height: 40px; padding: 0 10px; font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink3); background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; display: grid; place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .sr-btn:hover:not(:disabled) { color: var(--sh-ink); }
+  .sr-btn[aria-pressed='true'] { color: #fff; border-color: rgb(var(--sh-accent)); }
+  .sr-btn:disabled { opacity: .35; cursor: default; }
+  .sr-btn svg { width: 12px; height: 12px; fill: currentColor; }
+  .sr-btn:focus-visible, .sr-chest:focus-visible, .sr-box button:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
+  .sr-vp { flex: 1; min-height: 0; overflow: hidden; position: relative; touch-action: none; cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .sr-vp.fit { touch-action: pan-y; }
+  .sr-vp.over { cursor: grab; }
+  .sr-vp.holding, .sr-vp.panning { cursor: grabbing; }
+  .sr-vp canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; image-rendering: pixelated; max-width: none; }
+  .sr-vp canvas.smooth { image-rendering: auto; }
+
+  /* 收納箱裡的小圖: 扭蛋收藏冊的那一張 */
+  .sr-box button, .sr-ghost { width: 56px; height: 56px; flex: none; padding: 0; display: grid; place-items: center; background: none; border: 0; cursor: grab; }
+  .sr-box i, .sr-ghost i { display: block; width: var(--th); height: var(--th); background: var(--img) var(--bx) var(--by) / var(--bw) auto no-repeat; image-rendering: auto; }
+  .sr-box button:hover:not(:disabled) { background: rgb(255 255 255 / .07); }
+  .sr-box button:disabled { opacity: .35; cursor: default; }
+  .sr-box button.out { visibility: hidden; }
+  .sr-box a { font: 12px/56px var(--sh-pxja); margin: 0 auto; }
+  .sr-ghost { position: fixed; z-index: 50; left: -28px; top: -28px; pointer-events: none; }
+  .sr-ghost[hidden] { display: none; }
+
+  /* 甲: 下面一排, 往上拖出來、拖回來收 */
+  .sr[data-box='a'] .sr-box { display: flex; height: 72px; flex: none; margin: 0 0 8px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  /* 直的畫面: 房間照寬度排, 剩下的高度都給收納箱 */
+  @media (max-width: 699px) and (orientation: portrait) {
+    .sr-bar { position: static; justify-content: flex-end; }
+    .sr-vp { flex: none; aspect-ratio: 1.03; }
+    .sr[data-box='a'] .sr-box { flex: 1; min-height: 72px; max-height: 296px; display: grid; grid: repeat(auto-fill, 56px) / auto-flow 56px; align-content: start; margin-top: 12px; }
+  }
+  /* 乙: 房間角落的箱子, 點了打開 */
+  .sr-chest { position: absolute; z-index: 3; left: 0; bottom: 12px; width: 96px; height: 66px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .sr-chest[hidden] { display: none; }
+  .sr-chest svg { width: 96px; height: 66px; display: block; }
+  .sr-chest:hover svg, .sr.taking .sr-chest svg { filter: brightness(1.15); }
+  .sr[data-box='b'] .sr-box { position: absolute; z-index: 2; left: 0; bottom: 84px; width: min(360px, 100%); max-height: min(50%, 300px); padding: 6px; display: flex; flex-wrap: wrap; align-content: flex-start; border: 2px solid #243154; background: #10162a; box-shadow: 6px 6px 0 rgb(0 0 0 / .45); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .sr[data-box='b'] .sr-box[hidden] { display: none; }
+  .sr[data-box='b'] .sr-box button { cursor: pointer; }
+</style>
+
+<script>
+  import { StorageRoom, type RoomData, type View } from '../../../lib/storageRoom';
+  import { TABLE, type Where } from '../../../lib/roomLayout';
+
+  interface Thing { id: string; at: number; name: string }
+  const GACHA = 'nishina-gacha-objects', KEY = 'nishina-storage-room', TH = 48;
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const json = (url: string) => fetch(url).then(r => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
+  const read = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
+
+  (async () => {
+    const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[] }];
+    const root = $('sr'), vp = $('srVp'), box = $('srBox'), chest = $<HTMLButtonElement>('srChest'), ghost = $('srGhost');
+    const q = new URLSearchParams(location.search), mode = root.dataset.box = q.get('box') === 'b' ? 'b' : 'a';   // 試玩: ?box=a|b 換收納箱的玩法, ?own=all 全部都有
+    const name = new Map(objs.objects.map(o => [o.id, o]));
+    const owned = () => { const own = read(GACHA)?.own ?? {}; return new Set(objs.objects.filter(o => q.get('own') === 'all' || own[o.id] > 0).map(o => o.id)); };
+    let own = owned(), lost: unknown[] = [];   // lost: 存檔裡有、現在沒有的小物 (紀錄被換掉了), 照樣留在存檔裡
+
+    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), {
+      overBox(x, y) {
+        const r = (mode === 'a' || (!box.hidden && box.matches(':hover')) ? box : chest).getBoundingClientRect();
+        return x >= r.left && x <= r.right && y >= r.top - 8 && y <= r.bottom + 8;
+      },
+      ghost(id, x, y) {
+        ghost.hidden = !id; root.classList.toggle('taking', !!id);
+        if (id) { art(ghost.firstElementChild as HTMLElement, id); ghost.style.transform = `translate(${x}px, ${y}px)`; }
+      },
+      open() {},
+      changed() { save(); fill(); },
+    });
+    const L = room.layout;
+
+    function save() {
+      const items = L.items.map(i => [i.id, i.on, i.x, i.on === 'wall' ? i.z : i.y, i.k]);
+      try { localStorage.setItem(KEY, JSON.stringify({ v: 1, view: room.view, items: [...items, ...lost] })); } catch {}
+    }
+    function restore(): View | null {
+      const s = read(KEY); L.items = []; lost = [];
+      if (s?.v !== 1 || !Array.isArray(s.items)) return null;
+      // 桌子先放, 桌上的才有地方站; 放不下的 (圖或尺寸改過) 回收納箱
+      for (const r of [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE))) {
+        if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || L.items.some(i => i.id === r[0])) continue;
+        const [id, on, x, v, k] = r as [string, Where, number, number, number];
+        if (!own.has(id) || !room.has(id)) { lost.push(r); continue; }
+        if (![x, v].every(Number.isFinite) || ![0, 1, 2, 3].includes(k) || !(['floor', 'table', 'top', 'wall'].includes(on as string) || (Number.isInteger(on) && +on >= 1 && +on <= 8))) continue;
+        const it = { id, on, x, y: 0, z: 0, k }; if (L.put(it, on, x, v, 3)) L.add(it);
+      }
+      return s.view === 'iso' || s.view === 'front' ? s.view : null;
+    }
+
+    function art(el: HTMLElement, id: string) {
+      const { at } = name.get(id)!, c = objs.cols;
+      el.style.cssText = `--img:url(/gacha/obj/atlas.png?v=${objs.atlas});--bw:${c * TH}px;--bx:${-(at % c) * TH}px;--by:${-Math.floor(at / c) * TH}px`;
+    }
+    function fill() {
+      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id)).sort((a, b) => +room.has(b) - +room.has(a));
+      const left = box.scrollLeft;
+      box.replaceChildren(...inside.map(id => {
+        const b = document.createElement('button'), i = document.createElement('i');
+        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.disabled = !room.has(id); art(i, id); b.append(i); return b;
+      }));
+      if (!own.size) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
+      box.scrollLeft = left;
+    }
+
+    // 收納箱: 拖出來, 或點一下 (鍵盤的 Enter 也是) 放到空位
+    let start: PointerEvent | null = null;
+    const thumb = (e: Event) => (e.target as Element).closest<HTMLButtonElement>('button[data-id]:not(:disabled)');
+    box.addEventListener('pointerdown', e => { start = e.button === 0 && thumb(e) ? e : null; if (start) void room.fetch(thumb(e)!.dataset.id!); });
+    addEventListener('pointermove', e => {
+      if (!start || e.pointerId !== start.pointerId) return;
+      const dx = Math.abs(e.clientX - start.clientX), dy = Math.abs(e.clientY - start.clientY);
+      if (Math.max(dx, dy) < 5 || (e.pointerType !== 'mouse' && dx > dy)) return;
+      const b = thumb(start)!; start = null; b.classList.add('out'); dragged = true;
+      void room.takeOut(b.dataset.id!, e);
+    });
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { start = null; });
+    let dragged = false;
+    box.addEventListener('click', async e => {
+      const b = thumb(e); if (dragged) { dragged = false; return; }
+      if (b) await room.putOut(b.dataset.id!);
+    });
+    box.addEventListener('dragstart', e => e.preventDefault());
+    if (mode === 'a') box.addEventListener('wheel', e => { if (!e.deltaX) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    else {
+      chest.hidden = false; box.hidden = true;
+      chest.onclick = () => { box.hidden = !box.hidden; chest.setAttribute('aria-expanded', String(!box.hidden)); };
+    }
+
+    const zoomUi = () => { $<HTMLButtonElement>('srIn').disabled = !room.next; $<HTMLButtonElement>('srOut').disabled = room.prev === undefined; vp.classList.toggle('fit', room.prev === undefined); };
+    vp.addEventListener('zoom', zoomUi);
+    $('srIn').onclick = () => room.zoomIn(); $('srOut').onclick = () => room.zoomOut();
+    const views = root.querySelectorAll<HTMLButtonElement>('[data-view]');
+    async function show(view: View) {
+      await room.show(view);
+      for (const b of views) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+      for (const id of own) if (room.has(id)) void room.fetch(id).catch(() => {});   // 其他擁有的接著載, 拿出來才不用等
+    }
+    for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.view) { await show(b.dataset.view as View); save(); } };
+
+    // 別的分頁抽到新的、改了擺法: 跟著換
+    addEventListener('storage', async e => {
+      if ((e.key !== GACHA && e.key !== KEY) || room.holding) return;
+      own = owned(); restore(); fill(); await show(room.view);
+    });
+
+    const saved = restore(); fill();
+    await show(saved ?? (innerWidth >= 700 ? 'iso' : 'front'));
+    (window as unknown as { __storage: StorageRoom }).__storage = room;
+  })();
+</script>

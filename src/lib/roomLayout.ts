@@ -1,0 +1,168 @@
+/**
+ * 收納房間的擺放規則: 每件東西能放在哪、擋不擋得住、怎麼滑、怎麼轉。只有計算, 不碰畫面 (畫面在 storageRoom.ts)。
+ *
+ * 單位是房間的公分: x 沿後牆往右、y 離後牆、z 往上。位置是佔位轉完之後的左後角, x、y 永遠是整公分。
+ * 東西能放哪看它自己的 rest: 站著的 (floor / tabletop / flat) 放地上、矮桌、長邊櫃頂、長邊櫃八格; 靠牆的四種只沿著後牆移動, 不能轉。
+ */
+export type Rest = 'floor' | 'tabletop' | 'flat' | 'wall' | 'hook' | 'hang' | 'lean';
+export interface Kind { size: [number, number, number]; rest: Rest; hook?: number }
+/** 1–8 是長邊櫃的格子 (下排 1–4、上排 5–8) */
+export type Where = 'floor' | 'table' | 'top' | 'wall' | number;
+export interface Item { id: string; on: Where; x: number; y: number; z: number; k: number }
+type Box = [number, number, number, number, number, number];
+
+export const TABLE = 'one-room-03', TABLE_Z = 35;
+export const ROOM_W = 360, ROOM_D = 270;
+export const SHELF = { x: 187, y: 4, w: 165, d: 42, h: 68 };
+/** 左緣、底; 每格寬 38.75、深 40.5 (y 5.5–46)、高 26.75 */
+export const CELLS = Array.from({ length: 8 }, (_, i) => ({ x: 189 + (i % 4) * 40.75, z: i < 4 ? 10 : 38.75 }));
+const CELL_W = 38.75, CELL_Y = 5.5, CELL_H = 26.75, TABLE_R = 38, RAIL = 188, EPS = 1e-6;
+/** 貼牆的能掛的兩塊: 牆面、窗上的白牆 [x0, x1, z0, z1] */
+const WALLS = [[10, 178, 20, 174], [190, 349, 190, 228]];
+
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const hit = (a: Box, b: Box) => a[0] < b[3] - EPS && b[0] < a[3] - EPS && a[1] < b[4] - EPS && b[1] < a[4] - EPS && a[2] < b[5] - EPS && b[2] < a[5] - EPS;
+
+const NUDGE = new Map<number, [number, number][]>();
+/** 半徑 r 公分以內的整數位移, 由近到遠 (找遠一點的空位時四公分一格) */
+function nudges(r: number) {
+  const q = r > 40 ? 4 : 1;
+  r = Math.floor(r / q) * q;
+  let a = NUDGE.get(r);
+  if (!a) {
+    a = [];
+    for (let dy = -r; dy <= r; dy += q) for (let dx = -r; dx <= r; dx += q) if (dx * dx + dy * dy <= r * r) a.push([dx, dy]);
+    a.sort((p, q) => p[0] ** 2 + p[1] ** 2 - q[0] ** 2 - q[1] ** 2);
+    NUDGE.set(r, a);
+  }
+  return a;
+}
+
+export class RoomLayout {
+  items: Item[] = [];
+  constructor(readonly kinds: Record<string, Kind>) {}
+
+  get table() { return this.items.find(i => i.id === TABLE); }
+  hung(id: string) { return !['floor', 'tabletop', 'flat'].includes(this.kinds[id].rest); }
+  /** 轉了 k 次之後的寬、深、高 */
+  dims(id: string, k: number): [number, number, number] { const [w, d, h] = this.kinds[id].size; return k % 2 ? [d, w, h] : [w, d, h]; }
+  box(i: Item): Box { const [w, d, h] = this.dims(i.id, i.k); return [i.x, i.y, i.z, i.x + w, i.y + d, i.z + h]; }
+  /** 放在桌上的東西跟著桌子走 */
+  kids(i: Item) { return i.id === TABLE ? this.items.filter(o => o.on === 'table') : []; }
+
+  /** 靠牆的能待的範圍 [x0, x1, z0, z1] */
+  areas(id: string) {
+    const [w, , h] = this.kinds[id].size, { rest, hook } = this.kinds[id];
+    if (rest === 'lean') return [[0, SHELF.x, 0, h]];
+    if (rest !== 'wall') return [[10, 178, RAIL - (hook ?? h), RAIL - (hook ?? h) + h]];
+    const fit = WALLS.filter(a => w <= a[1] - a[0] && h <= a[3] - a[2]);
+    return fit.length ? fit : [[2, 186, RAIL - h, RAIL]];   // 整面的窗簾: 從長押掛下來
+  }
+
+  /** 這件東西 (不管現在有沒有別的東西) 放不放得進那一面 */
+  takes(id: string, on: Where, k = 0) {
+    if (this.hung(id)) return on === 'wall';
+    const [w, d, h] = this.dims(id, k);
+    if (on === 'floor') return true;
+    if (id === TABLE || on === 'wall') return false;
+    if (on === 'table') return !!this.table && Math.hypot(w, d) <= 2 * TABLE_R;
+    return on === 'top' ? w <= SHELF.w && d <= SHELF.d : w <= CELL_W - .5 && d <= 40 && h <= CELL_H;
+  }
+
+  fits(i: Item) {
+    const b = this.box(i), [x0, y0, z0, x1, y1, z1] = b;
+    const within = (l: number, r: number, n: number, f: number) => x0 >= l - EPS && x1 <= r + EPS && y0 >= n - EPS && y1 <= f + EPS;
+    if (!this.takes(i.id, i.on, i.k)) return false;
+    if (i.on === 'wall') { if (!this.areas(i.id).some(a => x0 >= a[0] - EPS && x1 <= a[1] + EPS && z0 >= a[2] - EPS && z1 <= a[3] + EPS)) return false; }
+    else if (i.on === 'floor') { if (!within(0, ROOM_W, 0, ROOM_D) || hit(b, [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SHELF.h])) return false; }
+    else if (i.on === 'top') { if (!within(SHELF.x, SHELF.x + SHELF.w, SHELF.y, SHELF.y + SHELF.d)) return false; }
+    else if (i.on === 'table') {
+      const t = this.table!;
+      if ([x0, x1].some(x => [y0, y1].some(y => Math.hypot(x - t.x - 40, y - t.y - 40) > TABLE_R + EPS))) return false;
+    } else { const c = CELLS[i.on - 1]; if (!within(c.x, c.x + CELL_W, CELL_Y, SHELF.y + SHELF.d)) return false; }
+    return this.items.every(o => o === i || !hit(b, this.box(o)));
+  }
+
+  /** 走一步; 桌上的東西一起走, 有一件過不去就都不動 */
+  private step(i: Item, dx: number, dv: number) {
+    const all = [i, ...this.kids(i)], v = i.on === 'wall' ? 'z' : 'y';
+    for (const o of all) { o.x += dx; o[v] += dv; }
+    if (all.every(o => this.fits(o))) return true;
+    for (const o of all) { o.x -= dx; o[v] -= dv; }
+    return false;
+  }
+
+  /** 在同一面上往 (tx, tv) 走, 一公分一公分走、不會穿過別的東西; 被擋住就沿著還能走的方向滑。tv 在牆上是 z, 其他是 y */
+  slide(i: Item, tx: number, tv: number) {
+    const v = i.on === 'wall' ? 'z' : 'y', x0 = i.x, v0 = i[v], n = Math.max(Math.abs(tx - x0), Math.abs(tv - v0));
+    const go = (gx: number, gv: number) => {
+      const sx = Math.sign(gx - i.x), sv = Math.sign(gv - i[v]);
+      return (sx && sv && this.step(i, sx, sv)) || (sx && this.step(i, sx, 0)) || (sv && this.step(i, 0, sv)) || false;
+    };
+    for (let s = 1; s <= n; s++) {
+      const gx = x0 + Math.round((tx - x0) * s / n), gv = v0 + Math.round((tv - v0) * s / n);
+      for (let g = 0; g < 3 && (i.x !== gx || i[v] !== gv) && go(gx, gv); g++);
+    }
+    for (let g = 0; g < 800 && (i.x !== tx || i[v] !== tv) && go(tx, tv); g++);
+  }
+
+  /** 放到某一面上最靠近 (x, v) 的空位, 最多挪 reach 公分。放不下就不動, 回傳 false */
+  put(i: Item, on: Where, x: number, v: number, reach: number) {
+    if (!this.takes(i.id, on, i.k)) return false;
+    const was = { ...i }, [w, d, h] = this.dims(i.id, i.k);
+    i.on = on; i.y = 0;
+    i.z = on === 'table' ? TABLE_Z : on === 'top' ? SHELF.h : typeof on === 'number' ? CELLS[on - 1].z : 0;
+    let lo = [0, 0], hi = [ROOM_W - w, ROOM_D - d];
+    if (on === 'wall') {
+      const near = this.areas(i.id).map(a => [a[0], a[2], a[1] - w, a[3] - h])
+        .sort((a, b) => Math.hypot(x - clamp(x, a[0], a[2]), v - clamp(v, a[1], a[3])) - Math.hypot(x - clamp(x, b[0], b[2]), v - clamp(v, b[1], b[3])))[0];
+      lo = [near[0], near[1]]; hi = [near[2], near[3]];
+    } else if (on === 'top') { lo = [SHELF.x, SHELF.y]; hi = [SHELF.x + SHELF.w - w, SHELF.y + SHELF.d - d]; }
+    else if (typeof on === 'number') { const c = CELLS[on - 1]; lo = [Math.ceil(c.x), Math.ceil(CELL_Y)]; hi = [c.x + CELL_W - w, SHELF.y + SHELF.d - d]; }
+    // 高度固定的 (掛在長押下的、靠牆腳的) 不取整
+    const px = clamp(Math.round(x), lo[0], Math.floor(hi[0])), pv = hi[1] - lo[1] < 1 ? lo[1] : clamp(Math.round(v), lo[1], Math.floor(hi[1]));
+    for (const [dx, dv] of nudges(reach)) {
+      i.x = px + dx; if (on === 'wall') i.z = pv + dv; else i.y = pv + dv;
+      if (this.fits(i)) return true;
+    }
+    Object.assign(i, was);
+    return false;
+  }
+
+  /** 轉四分之一圈 (dk = 1 從上面看是順時針), 以佔位的中心為軸; 放不下就挪到最近放得下的地方, 還是不行就完全不動 */
+  turn(i: Item, dk: number) {
+    if (this.hung(i.id)) return false;
+    const half = (id: string, k: number) => this.dims(id, k).slice(0, 2).map(n => Math.round(n / 2));
+    const kids = this.kids(i), all = [i, ...kids], was = all.map(o => ({ ...o }));
+    const h1 = half(i.id, i.k), px = i.x + h1[0], py = i.y + h1[1], k2 = (i.k + dk + 4) % 4, h2 = half(i.id, k2);
+    const rel = kids.map(o => {
+      const h = half(o.id, o.k), vx = o.x + h[0] - px, vy = o.y + h[1] - py, k = (o.k + dk + 4) % 4, n = half(o.id, k);
+      return { o, k, dx: (dk > 0 ? -vy : vy) - n[0], dy: (dk > 0 ? vx : -vx) - n[1] };
+    });
+    this.items = this.items.filter(o => !kids.includes(o));
+    for (const [nx, ny] of nudges(Math.max(...this.dims(i.id, k2).slice(0, 2)) / 2)) {
+      i.k = k2; i.x = px - h2[0] + nx; i.y = py - h2[1] + ny;
+      if (!this.fits(i)) continue;
+      const on = this.items;
+      // 桌上的逐件放回去, 取整之後超出桌面的往旁邊挪一點
+      if (rel.every(q => { q.o.k = q.k; const ok = this.put(q.o, 'table', i.x + h2[0] + q.dx, i.y + h2[1] + q.dy, 6); if (ok) this.items = [...this.items, q.o]; return ok; })) return true;
+      this.items = on;
+    }
+    all.forEach((o, n) => Object.assign(o, was[n])); this.items = [...this.items, ...kids];
+    return false;
+  }
+
+  /** 替它找一個空位 (從收納箱點出來的、鍵盤拿出來的): 小的先上矮桌, 再來長邊櫃, 大的在地上 */
+  spot(i: Item) {
+    const [w, d, h] = this.dims(i.id, i.k);
+    if (this.hung(i.id)) return this.put(i, 'wall', 94 - w / 2, 110 - h / 2, 200);
+    const t = this.table, small = this.kinds[i.id].rest !== 'floor' && Math.max(w, d, h) <= 40;
+    if (small && t && this.put(i, 'table', t.x + 40 - w / 2, t.y + 40 - d / 2, TABLE_R)) return true;
+    if (small && this.put(i, 'top', 270 - w / 2, 25 - d / 2, 90)) return true;
+    if (this.put(i, 'floor', 150 - w / 2, 165 - d / 2, 260)) return true;
+    return CELLS.some((c, n) => this.put(i, n + 1, c.x, 46 - d, 30));
+  }
+
+  add(i: Item) { this.items = [...this.items, i]; }
+  remove(...gone: Item[]) { this.items = this.items.filter(o => !gone.includes(o)); }
+}
