@@ -26,6 +26,7 @@ addEventListener('hashchange', takeArrived);
     const [cell, cut] = innerWidth > 507 ? [2.5, 2].map(n => [Math.floor(most * k / n + .01) * n / k, n]).sort((a, b) => b[0] - a[0])[0] : [0];
     if (cell) root.style.setProperty('--mc', cell + 'px'); else root.style.removeProperty('--mc');
     root.classList.toggle('gd-20', !!cell && cut === 2); root.classList.toggle('gd-25', !!cell && cut === 2.5); root.classList.toggle('gd-tall', cell > 3 && !roomy.matches);
+    root.classList.toggle('gd-tight', innerWidth > 900 && innerHeight < 148 * cell + 224);   // 224 = 機台以外的高度 (#stagePanel 那裡算的 120 + 104)
   };
   pick();
   addEventListener('resize', pick);
@@ -78,8 +79,8 @@ addEventListener('hashchange', takeArrived);
   #play{display:flex;flex-direction:column;align-items:center}
   /* 兩欄: 角落那一條 56 + 標題區 40 + 間距 12 + 面板 + 底下 12 (陰影 6 + 留空 6) = 視窗高, 所以面板 = 視窗高 - 120。
      取偶數: 機台上下置中, 單數會落在 .5px (不認 round() 的舊瀏覽器用前面那條)。
-     最矮 548 = 一格 3px 的機台 444 + 提示 24 + 次數列 44 + 面板的框和內距 36 (機台再大就跟著加): 視窗比那樣矮就不硬塞, 整頁可以捲 */
-  @media not all and (max-width:900px){#stagePanel{min-height:max(548px,calc(100vh - 120px));min-height:max(548px,round(up,148*var(--mpx) + 104px,2px),round(down,100dvh - 120px,2px))}}
+     機台要 148 格 + 提示 24 + 次數列 44 + 面板的框和內距 36。放不下就收掉空白 (gd-tight, 下面), 最矮 500 = 抽到的卡片、收緊的機台都剛好: 視窗比 620 矮就不硬塞, 整頁可以捲 */
+  @media not all and (max-width:900px){#stagePanel{min-height:max(500px,calc(100vh - 120px));min-height:max(500px,round(down,100dvh - 120px,2px))}}
   /* 機台: 場景 160×148, 一格 --mpx; 單欄的舞台窄就一格 2px。
      兩欄的舞台內寬是畫布寬 - 16, 不會落到 2 倍 */
   #machine{margin-top:auto;cursor:default;max-width:calc(100% + 32px);width:var(--mw);height:auto}
@@ -266,6 +267,13 @@ addEventListener('hashchange', takeArrived);
   @media not all and (max-width:900px){@media (max-height:687px){.gd-gacha #status{padding-block:0;margin-top:8px}}}
   @media (min-width:1072px) and (min-height:816px) and (max-height:835px){.gd-gacha #status{padding-block:0;margin-top:8px}}
   @media not all and (max-width:900px){@media (max-height:717px){.gd-gacha.gd-tall #status{padding-block:0;margin-top:8px}}}   /* 機台一格超過 3px */
+  /* 放不下的時候: 機台圖的上下各有 4 格是空的, 次數列靠上去; 提示平常沒有字, 不佔高度 (載入中的時候疊在機台腳邊) */
+  @media not all and (max-width:900px){
+    .gd-tight #stagePanel{padding-block:0}
+    .gd-tight #play{margin-top:-10px}
+    .gd-tight #hint{position:relative;margin-top:-16px}
+    .gd-gacha.gd-tight #status{position:relative;padding-block:0;margin-top:-4px}
+  }
   /* 更窄就排成兩行。次數是 script 填的: 先把兩行的高度留好, 填上去機台才不會往上跳 */
   @container stage (width < 450px){.gd-gacha #status{min-height:86px}}
   @container stage (width < 324px){.gd-gacha #status{min-height:82px}}
@@ -273,6 +281,7 @@ addEventListener('hashchange', takeArrived);
   .gd-gacha #hero{position:relative;z-index:2}
   .gd-gacha #hero.show{background:#0c1020;border:2px solid #2b385f;padding:20px 28px;align-self:center;justify-self:center}
   @media (min-width:901px) and (max-height:690px){.gd-gacha #hero.show{padding-block:10px}}   /* 矮的視窗: 說明有三行的小物也要放得下, 不然整頁會被撐高 */
+  @media (min-width:901px) and (max-height:667px){#stagePanel{padding-block:0} .gd-gacha #hero.show{padding-block:4px;gap:6px} #heroInfo{gap:6px}}
 </style>
 <link rel="stylesheet" href="/css/scrollbar.css">
 <link rel="stylesheet" href="/css/site-shell.css">

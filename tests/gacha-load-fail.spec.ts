@@ -1154,7 +1154,7 @@ test('兩欄: 抽到的東西比面板高, 舞台長高, 收藏冊跟著一樣�
 
 // 兩欄整頁剛好一個畫面 (全站頁尾接在下面, 往下捲才看得到): 頁首 56 + 一行的標題區 40 + 間距 12 + 面板 + 底下 12 (陰影 6 + 留空 6) = 視窗高, 面板高取偶數。
 // 機台 (160×148) 的一格: 視窗寬 1072、高 816 以上 4px, 不然在螢幕倍率 1 是 2.5px (圖上一點剛好一個螢幕點, 其他倍率在 ground.spec.ts); 左欄只留機台的寬度, 哪一種都要點得到旋鈕
-const LAYOUTS: [number, number, number][] = [[901, 700, 2.5], [1024, 768, 2.5], [1280, 720, 2.5], [1280, 668, 2.5], [1071, 900, 2.5], [1404, 815, 2.5],
+const LAYOUTS: [number, number, number][] = [[901, 700, 2.5], [1024, 768, 2.5], [1280, 720, 2.5], [1280, 668, 2.5], [1280, 620, 2.5], [901, 620, 2.5], [1071, 900, 2.5], [1404, 815, 2.5],
   [1072, 816, 4], [1404, 825, 4], [1920, 1080, 4]];
 for (const [width, height, scale] of LAYOUTS) {
   test(`兩欄 ${width}×${height}: 整頁一個畫面不用捲, 機台一格 ${scale}px、上下置中, 點旋鈕才抽`, async ({ page }, info) => {
@@ -1204,15 +1204,41 @@ for (const [width, height, scale] of LAYOUTS) {
   });
 }
 
-test('兩欄, 視窗比 668 矮: 不縮機台, 面板維持最矮的 548, 整頁可以捲', async ({ page }, info) => {
+test('兩欄, 視窗比 620 矮: 不縮機台, 面板維持最矮的 500, 整頁可以捲', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto(PAGE);
   await loaded(page);
   const m = await page.evaluate(() => ({ page: document.body.offsetHeight, foot: document.querySelector('.site-footer')!.getBoundingClientRect().top, panel: document.getElementById('stagePanel')!.getBoundingClientRect().height,
     w: document.getElementById('machine')!.getBoundingClientRect().width }));
-  expect(m).toEqual({ page: 668, foot: 668, panel: 548, w: 400 });
+  expect(m).toEqual({ page: 620, foot: 620, panel: 500, w: 400 });
   await expectLevel(page, '剛載入');
+});
+
+// 1920×1080 的筆電放大 150%, 視窗大約 1280×620: 說明最長的那幾個抽到了也要整頁放得下, 按鈕看得到; 後面的地面照機台擺, 抽到的時候不能動
+for (const [scale, height] of [[1, 620], [1.25, 620], [1.5, 620], [1.25, 660], [2, 620]]) test(`1280×${height} 螢幕 ${scale} 倍: 抽到說明最長的 25 個, 新的、重複的都不用捲`, async ({ browser }, info) => {
+  test.skip(info.project.name !== 'desktop', '自己開視窗大小, 跑一次就好');
+  const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1280, height }, reducedMotion: 'reduce', serviceWorkers: 'block' }), page = await context.newPage();
+  await page.goto(PAGE); await loaded(page);
+  const all = (await objects(page)).objects, long = (o: { scene?: string; ja?: string; zh?: string }) => Math.max((o.scene ?? '').length, (o.ja ?? '').length, (o.zh ?? '').length);
+  const most = all.map((o, i) => [long(o), i]).sort((a, b) => b[0] - a[0]).slice(0, 25).map(([, i]) => (i + .5) / all.length);
+  const out = await page.evaluate(async ([key, most]) => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r)), machine = document.getElementById('machine')!, real = Math.random, ground = () => parseFloat(document.documentElement.style.getPropertyValue('--gy')), before = ground();
+    const got: { scroll: number; button: number; again: boolean; moved: number }[] = [];
+    for (const at of [...most, ...most]) {
+      const own = JSON.parse(localStorage.getItem(key) ?? 'null'); if (own) { own.stock = 9; localStorage.setItem(key, JSON.stringify(own)); }
+      Math.random = () => at; machine.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); Math.random = real;
+      for (let t = 0; t < 30 && !document.querySelector('#hero.show'); t++) await frame();
+      await frame();
+      got.push({ scroll: document.body.offsetHeight - innerHeight, button: innerHeight - document.getElementById('heroOk')!.getBoundingClientRect().bottom, again: !!document.querySelector('#heroInfo .tag.coin'), moved: Math.abs(ground() - before) });
+      document.getElementById('heroOk')!.click(); await frame();
+    }
+    return got;
+  }, [KEY, most] as const);
+  expect(out.filter((o) => o.again)).toHaveLength(25);
+  expect(out.filter((o) => o.scroll > 0 || o.button < 12), '要捲、或按鈕太靠邊').toEqual([]);
+  expect(Math.max(...out.map((o) => o.moved)), '地面動了幾 px').toBeLessThan(.1);
+  await context.close();
 });
 
 test('兩欄: 標題區只有提示列一行, 頁名留給讀螢幕的人, 沒有行星', async ({ page }, info) => {

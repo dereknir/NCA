@@ -266,7 +266,7 @@ test('扭蛋: 木星不碰到兩個角落, 兩張只抓一張; 船的腳踩在�
 });
 
 test('扭蛋: 往下移過的木星整顆在提示列底下, 頂端不會被墊的底切平; 大紅斑不沉到地平線下', async ({ page, isMobile }) => {
-  for (const [width, height] of isMobile ? [[390, 844], [360, 740], [320, 640]] : [[1512, 861], [1440, 789], [1280, 720], [1024, 768], [820, 1180], [1440, 700], [1920, 700], [2560, 1240], [2560, 1305], [1280, 1271]]) {
+  for (const [width, height] of isMobile ? [[390, 844], [360, 740], [320, 640]] : [[1512, 861], [1440, 789], [1280, 720], [1024, 768], [820, 1180], [1280, 620], [1440, 700], [1920, 700], [2560, 1240], [2560, 1305], [1280, 1271]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/gacha/');
     await expect(page.locator('html')).toHaveClass(/gd-low/);
@@ -412,7 +412,8 @@ async function machineStands(page: Page, points: number, when: string) {
 }
 for (const [scale, width, height, fine] of [[1, 1440, 900, false], [1.25, 2048, 1000, true], [2, 1470, 840, false], [2, 820, 1180, false], [3, 390, 844, false],
   // 矮的視窗放不下 4px 一格: 一格小一點, 一點還是整數個螢幕點
-  [1, 1280, 660, true], [1, 1280, 720, true], [1, 1366, 768, true], [1.25, 1536, 730, false], [1.25, 1280, 660, false], [1.5, 1280, 720, false], [1.75, 1097, 617, true], [2, 1280, 720, false]] as const) {
+  [1, 1280, 660, true], [1, 1280, 720, true], [1, 1366, 768, true], [1.25, 1536, 730, false], [1.25, 1280, 660, false], [1.5, 1280, 720, false], [1.75, 1097, 617, true], [2, 1280, 720, false],
+  [1, 1280, 620, true], [1.25, 1280, 620, false], [1.5, 1280, 620, false], [2, 1280, 620, false]] as const) {
   test(`扭蛋機 ${width}×${height} 螢幕 ${scale} 倍: 用${fine ? '細的' : '平常的'}那一份, 站在地面上、對齊螢幕點`, async ({ browser, isMobile }) => {
     test.skip(isMobile, '自己開視窗, 跑一次就好');
     const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width, height }, serviceWorkers: 'block' }), page = await context.newPage(), got: string[] = [];
@@ -420,7 +421,7 @@ for (const [scale, width, height, fine] of [[1, 1440, 900, false], [1.25, 2048, 
     await page.goto('/gacha/', { waitUntil: 'networkidle' });
     await machineStands(page, fine ? 2.5 : 2, '打開');
     expect(got.sort()).toEqual(['capsule', 'capsule-open', 'knob', 'machine'].map(n => `${n}${fine ? '-25' : ''}.webp`).sort());
-    if (height >= 700 && width > 900) expect((await machineOf(page)).fit, '整頁一個畫面').toBe(true);
+    if (height >= 620 && width > 900) expect((await machineOf(page)).fit, '整頁一個畫面').toBe(true);
     await context.close();
   });
 }
