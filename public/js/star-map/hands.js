@@ -4,7 +4,7 @@ const PUSH = .12;
 /** 從這些東西上面按下去不算在碰天空。歌詞和小物的名字不在裡面: 從字上面也拖得動天空 */
 const SOLID = 'button:not(#cap-line), a:not(.st-name), input, ul';
 
-/** @param {HTMLElement} stage @param {any} sky @param {{ touch(): void, pick(i: number): void, open(i: number): void, gather(k: number, i?: number): void, back(): void, point(i: number): void }} on */
+/** @param {HTMLElement} stage @param {any} sky @param {{ touch(): void, rise(): void, pick(i: number): void, open(i: number): void, gather(k: number, i?: number): void, back(): void, point(i: number): void }} on */
 export function makeHands(stage, sky, on) {
   const { cam } = sky, fingers = new Map();
   let grip = null, picked = 0, moved = 0, dragged = false, spread = 0, push = 0, lastWheel = 0, locked = false;
@@ -58,8 +58,8 @@ export function makeHands(stage, sky, on) {
     if (fingers.size === 1) { grip = { x, y, word }; sky.hold(x, y); if (!word && !stage.classList.contains('hot')) stage.classList.add('held'); }
     else { grip = null; sky.release(-1e9); const [a, b] = [...fingers.values()]; spread = Math.hypot(a[0] - b[0], a[1] - b[1]); }
   });
-  // 從字上面拖完放手, 不算點了那個字
-  stage.addEventListener('click', e => { if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  // 站著的時候點一下天空就躺下。從字上面拖完放手, 不算點了那個字
+  stage.addEventListener('click', e => { if (!sky.down() && !e.target.closest('button, a, input, ul')) { on.rise(); return; } if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
   stage.addEventListener('pointermove', e => {
     const [x, y] = place(e);
     if (!fingers.has(e.pointerId)) {
@@ -94,6 +94,10 @@ export function makeHands(stage, sky, on) {
     if (e.ctrlKey || e.target.closest?.('ul')) return;
     const t = performance.now(), going = t - lastWheel < 260;
     if (locked && going) { lastWheel = t; e.preventDefault(); return; }
+    if (!sky.down() && e.deltaY < 0 && !scrollY && stage.contains(e.target)) {   // 站著、頁面已經在最上面還往上滾: 躺下。捲回最上面的那一下不算
+      e.preventDefault(); lastWheel = t; if (!going) { locked = true; on.rise(); } return;
+    }
+    if (!sky.down()) lastWheel = t;
     if (!sky.down() || scrollY > 4 || !stage.contains(e.target)) return;
     e.preventDefault();
     if (!going) { locked = false; push = 0; }

@@ -790,7 +790,7 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     return best;
   }
   /** 按住的是天上的哪一點 */
-  function hold(x, y) { fling = null; coast = [0, 0, 0]; drag = sweep.on || lens.x > 0 && lens.x < 1 || hopping() ? null : { sky: apply(flip(O), cam.toWorld(cam.unproject(x, y))), trace: [] }; }
+  function hold(x, y) { const rested = gathered && !busy() && !fling; fling = null; coast = [0, 0, 0]; drag = sweep.on || lens.x > 0 && lens.x < 1 || hopping() ? null : { sky: apply(flip(O), cam.toWorld(cam.unproject(x, y))), trace: [], rested }; }
   /** 推: 按著的那一點天空一直在手指下面, 往哪裡都推得動 */
   function pull(x, y, t) {
     if (sweep.on) { hurry(); return false; }   // 還在掃: 先快點收完
@@ -802,8 +802,9 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     return true;
   }
   function release(t) {
-    const held = !!drag, trace = drag?.trace, last = trace?.at(-1);
+    const held = !!drag, trace = drag?.trace, last = trace?.at(-1), rested = drag?.rested && !last;
     drag = null;
+    if (rested) return;   // 停好了才按, 也沒有推: 什麼都不用收, 歌名的連結才點得到
     if (sweep.on || auto && !held) return;
     if (auto) { const { to, seat, pick, stand } = auto; aim(to, .7); return void Object.assign(auto, { seat, pick, stand }); }   // 按了一下沒有推: 接著轉
     let w = [0, 0, 0];

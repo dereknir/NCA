@@ -79,15 +79,30 @@ test('網址帶著一句: 不演開場, 直接是那一句; 第二次打開演�
   await expect(lead(page)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('#cap-ja')).not.toHaveText('一顆星，一句歌詞');
 });
-test('開場演到一半碰一下: 停在星空, 不再自己聚起來', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('sky-seen', '1'));
+test('開場躺好以後碰一下: 停在星空, 不再自己聚起來', async ({ page }) => {
   await open(page, '', { moving: true });
-  await expect(page.locator('html')).toHaveClass(/lying/);
+  await expect(page.locator('#cap.on')).toHaveText('一顆星，一句歌詞', { timeout: 30_000 });
+  await expect(page.locator('#cap-ja')).not.toHaveText('一顆星，一句歌詞', { timeout: 30_000 });   // 躺好了一會兒, 還沒聚
   await page.keyboard.press('Space');
-  await expect(page.locator('#cap.on')).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(9000);
   await at(page, '星空');
   await expect(lead(page)).toBeHidden();
+});
+test('開場還沒躺好就碰一下: 只是快一點, 照樣到星座', async ({ page, isMobile }) => {
+  await open(page, '', { moving: true });
+  await expect(page.locator('html')).toHaveClass(/lying/, { timeout: 20_000 });
+  await press(page, isMobile, page.viewportSize()!.width * .4, page.viewportSize()!.height * .4);
+  await at(page, '星座');
+  await expect(lead(page)).toBeVisible({ timeout: 20_000 });
+});
+test('躺下、起身的時候頁面一直一樣高, 走到頁尾不會捲出一片空的', async ({ page }) => {
+  await open(page, '', { moving: true });
+  const tall = () => page.evaluate(() => document.documentElement.scrollHeight), stood = await tall(), seen = new Set<number>();
+  for (let i = 0; i < 40 && !(await page.locator('html.sky-up').count()); i++) { seen.add(await tall()); await page.waitForTimeout(200); }
+  seen.add(await tall());
+  await cell(page, '地面').click();
+  for (let i = 0; i < 12; i++) { seen.add(await tall()); await page.waitForTimeout(200); }
+  expect([...seen]).toEqual([stood]);
 });
 test('天空畫得出來, 不是空的一片', async ({ page }) => {
   const errors = await open(page);
@@ -205,6 +220,26 @@ test('點一下是選: 底下換成那一句, 還在原地; 再點一下才湊�
   await looking(page);
   expect(a.text).toContain((await line(page).textContent())!);
 });
+test('星座: 正中間那首的名字是連結, 按下去就是它的歌詞', async ({ page }) => {
+  await open(page);
+  const to = (await lead(page).getAttribute('href'))!, box = (await lead(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down(); await frames(page, 4); await page.mouse.up();
+  await page.waitForURL(`**${to}*`);
+});
+test('站在地面: 點一下天空就躺下; 滾輪往上也是', async ({ page, isMobile }) => {
+  await open(page);
+  await cell(page, '地面').click();
+  await at(page, '地面');
+  await press(page, isMobile, page.viewportSize()!.width * .4, page.viewportSize()!.height * .35);
+  await at(page, '星空');
+  if (isMobile) return;
+  await cell(page, '地面').click();
+  await at(page, '地面');
+  await page.waitForTimeout(400);
+  await page.mouse.move(600, 300); await page.mouse.wheel(0, -120);
+  await at(page, '星空');
+});
 test('星座: 點別首的名字轉到中間; 在望遠鏡裡看到別首歌去了, 退出來就是那一首', async ({ page }) => {
   await open(page);
   const other = page.locator('.st-name:not(.on):visible').first(), title = (await other.textContent())!;
@@ -296,10 +331,11 @@ test('拖曳: 按著的那顆星跟著手走', async ({ page, isMobile }) => {
 /** 按住從 (x0, y0) 推到 (x1, y1), 停住再放 (不帶慣性) */
 async function push(page: Page, [x0, y0]: number[], [x1, y1]: number[]) {
   await page.mouse.move(x0, y0); await page.mouse.down();
-  for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8);
+  for (let i = 1; i <= 5; i++) await page.mouse.move(x0 + (x1 - x0) * i / 5, y0 + (y1 - y0) * i / 5);
   await frames(page); await page.mouse.up(); await frames(page, 3);
 }
 for (const [way, dx, dy, all] of [['左', -1, 0, true], ['上', 0, -1, false], ['斜的', .8, .6, true]] as const) test(`星座: 往${way}一直推都推得動${all ? ', 每一首都看得到' : ''}; 放手以後有一首剛好在正中間, 底下是它的歌詞`, async ({ page }) => {
+  if (all) test.setTimeout(100_000);   // 43 首要推很多次
   const errors = await open(page), { width, height } = page.viewportSize()!, r = Math.min(width, height) * .36, seen = new Set<string>(), heroes = new Set<string>();
   await at(page, '星座');
   for (let n = 0; n < (all ? 60 : 12) && seen.size < 43; n++) {

@@ -57,6 +57,7 @@
   html.gd-carry #stage>:not(#sky){visibility:hidden}
   html.gd-show #stage>:not(#sky){animation:sky-on .36s steps(5)}
   .sky-up :is(.gd-scene,.gd-front,.gd-thing,.gd-spot){visibility:hidden!important}
+  .sky-pin #star-main>:is(.gd-scene,.gd-front,.gd-thing,.gd-spot,.gd-ship){position:fixed}   /* 抬頭時往下移出去的地面不把頁面撐高。頁面在最上面的時候才換, 看起來一樣 */
 
   /* 小物的名字 */
   #names{position:absolute;inset:0;pointer-events:none}
