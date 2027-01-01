@@ -1,0 +1,78 @@
+/**
+ * 像素圖的共用零件: 圖怎麼切、在視窗裡多大、移到哪 (收納房間和收藏盤近看都用)。
+ * 圖上一個像素是整數個螢幕點時最銳利; 全景可以不是整數。
+ */
+export type Cut = [number, number, number, number];   // 寬、高、佔位的角在這一塊裡的 x、y
+/** 圖上的一塊: 從 im 的 (sx, sy) 切 w × h, (ax, ay) 對到佔位的角 */
+export interface Pic { im: HTMLImageElement; sx: number; sy: number; w: number; h: number; ax: number; ay: number; alpha?: Uint8ClampedArray; g?: CanvasRenderingContext2D }
+
+export const load = (src: string) => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
+export const canvas = (w = 1, h = 1) => { const g = document.createElement('canvas').getContext('2d')!; g.canvas.width = w; g.canvas.height = h; g.imageSmoothingEnabled = false; return g; };
+/** 跟這一塊一樣大的暫存畫布, 清空 */
+export const sized = (p: Pic) => { const g = p.g ??= canvas(p.w, p.h); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, p.w, p.h); return g; };
+export const blit = (g: CanvasRenderingContext2D, p: Pic, x: number, y: number) => g.drawImage(p.im, p.sx, p.sy, p.w, p.h, x, y, p.w, p.h);
+/** 一張圖切成幾排 (build_room.py 的 sheet()) */
+export function cutUp(im: HTMLImageElement, at: Cut[][]) {
+  let sy = 0;
+  return at.map(row => {
+    let sx = 0;
+    const out = row.map(([w, h, ax, ay]): Pic => { const p = { im, sx, sy, w, h, ax, ay }; sx += w; return p; });
+    sy += Math.max(0, ...row.map(c => c[1]));
+    return out;
+  });
+}
+/** 這一塊的 (x, y) 有沒有畫東西 */
+export function solid(p: Pic, x: number, y: number) {
+  if (x < 0 || y < 0 || x >= p.w || y >= p.h) return false;
+  if (!p.alpha) { const g = canvas(p.w, p.h); blit(g, p, 0, 0); const d = g.getImageData(0, 0, p.w, p.h).data; p.alpha = new Uint8ClampedArray(p.w * p.h).map((_, n) => d[n * 4 + 3]); }
+  return p.alpha[y * p.w + x] > 0;
+}
+
+export class Stage {
+  readonly zoom = { s: 1, tx: 0, ty: 0, fit: true };
+  private auto = true;   // 沒按過放大縮小: 跟著視窗的大小
+
+  /** size: 圖多大; 還沒有圖就回傳 null */
+  constructor(protected vp: HTMLElement, protected cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
+    new ResizeObserver(() => this.auto ? this.start() : this.place()).observe(vp);
+  }
+  private fitScale() { const [W, H] = this.size() ?? [1, 1]; return Math.min(this.vp.clientWidth / W, this.vp.clientHeight / H); }
+  private levels() { const d = devicePixelRatio || 1; return Array.from({ length: 12 }, (_, n) => (n + 1) / d).filter(s => s >= .2 && s <= 4); }
+  protected place() {
+    const size = this.size(); if (!size || !this.vp.clientWidth) return;
+    const [W, H] = size, z = this.zoom, d = devicePixelRatio || 1, vw = this.vp.clientWidth, vh = this.vp.clientHeight;
+    if (z.fit) z.s = this.fitScale();
+    const fix = (t: number, room: number, size: number) => Math.round((size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, t))) * d) / d;
+    z.tx = fix(z.tx, vw, W * z.s); z.ty = fix(z.ty, vh, H * z.s);
+    this.cv.style.width = `${this.cv.width * z.s}px`; this.cv.style.height = `${this.cv.height * z.s}px`;
+    this.cv.style.transform = `translate(${z.tx}px, ${z.ty}px)`;
+    this.cv.classList.toggle('smooth', Math.abs(z.s * d - Math.round(z.s * d)) > 1e-3);
+    this.vp.dispatchEvent(new Event('zoom'));
+  }
+  private scale(s: number, fit = false) {
+    const z = this.zoom, cx = (this.vp.clientWidth / 2 - z.tx) / z.s, cy = (this.vp.clientHeight / 2 - z.ty) / z.s;
+    z.fit = fit; z.s = fit ? this.fitScale() : s;
+    z.tx = this.vp.clientWidth / 2 - cx * z.s; z.ty = this.vp.clientHeight / 2 - cy * z.s; this.place();
+  }
+  /** 一開始整張放進畫面; 有差不多大的整數倍就用它 */
+  protected start() {
+    this.zoom.fit = true; this.place();
+    if (!this.size()) return;
+    this.auto = true;
+    const f = this.fitScale(), s = this.levels().filter(s => s <= f && s >= f * .8).pop(); if (s) this.scale(s);
+  }
+  get next() { return this.levels().find(s => s > this.zoom.s + 1e-6); }
+  get prev() { const f = this.fitScale(); return this.zoom.fit || this.zoom.s <= f * 1.02 ? undefined : this.levels().filter(s => s < this.zoom.s - 1e-6 && s > f).pop() ?? 0; }
+  zoomIn() { const s = this.next; if (s) { this.auto = false; this.scale(s); } }
+  zoomOut() { const s = this.prev; if (s) this.scale(s); else if (s === 0) this.start(); }
+  /** 放大之後, 移到看得到這一塊的地方 (鍵盤) */
+  reach(r: { x: number; y: number; w: number; h: number } | null) {
+    const z = this.zoom; if (!r) return;
+    const near = (t: number, a: number, n: number, room: number) => a < 8 ? t + 8 - a : a + n > room - 8 ? t + room - 8 - a - n : t;
+    z.tx = near(z.tx, r.x, r.w, this.vp.clientWidth); z.ty = near(z.ty, r.y, r.h, this.vp.clientHeight); this.place();
+  }
+  /** 螢幕上的點是圖上的哪裡 */
+  protected artXY(x: number, y: number): [number, number] { const r = this.cv.getBoundingClientRect(); return [(x - r.left) / this.zoom.s, (y - r.top) / this.zoom.s]; }
+  /** 圖上的一塊在視窗的哪裡 */
+  protected onScreen(x: number, y: number, w: number, h: number) { const { s, tx, ty } = this.zoom; return { x: tx + x * s, y: ty + y * s, w: w * s, h: h * s }; }
+}

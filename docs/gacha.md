@@ -44,5 +44,6 @@ python3 scripts/build_site_charset.py && python3 scripts/build_pixel_fonts.py   
 - 一件一種視角一張圖 (四個方向 + 影子)，只載自己有的；數字全在 `room.json`。還沒有房間圖的在收納箱裡看得到，拿不出來。
 - 規則在 `src/lib/roomLayout.ts` (只有計算)，畫面和操作在 `src/lib/storageRoom.ts`，收納箱、存檔、鍵盤在 `src/pages/gacha/room/index.astro`。
 - 長邊櫃的格子裡一律靠前緣，只能左右移；比格子高的放不進去。矮桌也要抽到才有，桌上的東西跟著桌子走。
-- 擺法存在 localStorage 的 `nishina-storage-room`：`{ v: 1, view, items: [[id, 哪一面, x, y (牆上是 z), 方向], …] }`。扭蛋的紀錄只讀不寫；紀錄裡沒有的小物，擺法照樣留著。
+- 最長邊八公分以下的 14 件只放長邊櫃頂上的收藏盤 (4 × 3 格，有這些東西才有盤子)。一格一件，換格就互換；戒指、鑽石、彈珠的位子是照它們做的，不能換。點盤子靠近看 (`src/lib/trayNear.ts`，程式和圖點開才載，圖來自 `room/tray_web.py`)，點旁邊或按 Esc 回房間。
+- 擺法存在 localStorage 的 `nishina-storage-room`：`{ v: 1, view, items: [[id, 哪一面, x, y (牆上是 z), 方向], …] }`。收藏盤上的寫 `[id, "tray", 第幾格 (0–11，由左到右、由後到前), 0, 0]`。扭蛋的紀錄只讀不寫；紀錄裡沒有的小物，擺法照樣留著。
 - 鍵盤：Tab 走到一件，方向鍵移動 (Shift 一次一公分)，R 轉，PageUp / PageDown 換一面，Delete 收回去，Enter 看出處。

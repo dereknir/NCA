@@ -1,6 +1,7 @@
 ---
 /**
  * 收納房間 (/gacha/room/): 扭蛋抽到的小物照真實大小擺進房間。畫面和操作在 src/lib/storageRoom.ts, 規則在 src/lib/roomLayout.ts。
+ * 八公分以下的小東西只放櫃頂的收藏盤, 點盤子靠近看 (src/lib/trayNear.ts)。
  * 讀扭蛋的存檔 (nishina-gacha-objects, 只讀不寫) 決定有哪些東西, 擺法另外存 nishina-storage-room。
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
@@ -17,12 +18,17 @@ import PageGround from '../../../components/PageGround.astro';
     <PageGround part="scene" />
     <h1 class="sr-only">收納房間</h1>
     <div class="sr-bar">
-      <span role="group" aria-label="視角"><button type="button" class="sr-btn" data-view="iso" aria-pressed="false">斜角</button><button type="button" class="sr-btn" data-view="front" aria-pressed="false">正面</button></span>
+      <button type="button" class="sr-btn" id="srBack" hidden>房間</button>
+      <span role="group" aria-label="視角" id="srViews"><button type="button" class="sr-btn" data-view="iso" aria-pressed="false">斜角</button><button type="button" class="sr-btn" data-view="front" aria-pressed="false">正面</button></span>
       <span role="group" aria-label="縮放">
         <button type="button" class="sr-btn" id="srOut" aria-label="縮小"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 5h10v2H1z" /></svg></button><button type="button" class="sr-btn" id="srIn" aria-label="放大"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 5h4V1h2v4h4v2H7v4H5V7H1z" /></svg></button>
       </span>
     </div>
-    <div class="sr-vp" id="srVp"><canvas id="srCv" role="img" aria-label="收納房間"></canvas><div id="srKeys" role="group" aria-label="房間裡的小物"></div></div>
+    <div class="sr-view">
+      <div class="sr-vp" id="srVp"><canvas id="srCv" role="img" aria-label="收納房間"></canvas><div id="srKeys" role="group" aria-label="房間裡的小物"></div></div>
+      <div class="sr-dim" id="srDim" hidden></div>
+      <div class="sr-vp sr-near" id="srNear" hidden><canvas id="srNearCv" role="img" aria-label="收藏盤"></canvas><div id="srNearKeys" role="group" aria-label="收藏盤裡的小物"></div></div>
+    </div>
     <div class="sr-box" id="srBox" role="group" aria-label="收納箱"></div>
     <div class="sr-ghost" id="srGhost" aria-hidden="true" hidden><i></i></div>
     <dialog id="srDlg" aria-labelledby="itemName">
@@ -54,12 +60,22 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-btn[aria-disabled='true'] { opacity: .35; cursor: default; }
   .sr-btn svg { width: 12px; height: 12px; fill: currentColor; }
   .sr-btn:focus-visible, .sr-box button:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
-  .sr-vp { flex: 1; min-height: 0; overflow: hidden; position: relative; touch-action: pinch-zoom; cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .sr-view { flex: 1; min-height: 0; position: relative; }
+  .sr-vp { position: absolute; inset: 0; overflow: hidden; touch-action: pinch-zoom; cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .sr-vp.fit { touch-action: pan-y pinch-zoom; }
   .sr-vp.over { cursor: grab; }
+  .sr-vp.on-tray { cursor: pointer; }
   .sr-vp.holding, .sr-vp.panning { cursor: grabbing; }
   .sr-vp canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; image-rendering: pixelated; max-width: none; }
   .sr-vp canvas.smooth { image-rendering: auto; }
+
+  /* 收藏盤近看: 從房間裡盤子的位置 (--ox、--oy) 放大出來, 房間在後面暗下去 */
+  .sr-dim { position: fixed; inset: 0; background: rgb(9 12 24 / .78); animation: sr-dim .22s; }
+  .sr-near { inset: 0 0 12px; transform-origin: var(--ox, 50%) var(--oy, 50%); animation: sr-near .22s cubic-bezier(.2, .8, .3, 1); }
+  .sr-near[hidden], .sr-dim[hidden] { display: none; }
+  @keyframes sr-dim { from { opacity: 0; } }
+  @keyframes sr-near { from { opacity: 0; transform: scale(.3); } }
+  @media (prefers-reduced-motion: reduce) { .sr-near, .sr-dim { animation: none; } }
 
   /* 鍵盤走到的那一件: 框跟著它 */
   .sr-vp button { position: absolute; padding: 0; border: 0; background: none; pointer-events: none; }
@@ -79,6 +95,8 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-box button, .sr-ghost { width: 56px; height: 56px; flex: none; padding: 0; display: grid; place-items: center; background: none; border: 0; cursor: grab; }
   .sr-box i, .sr-ghost i { display: block; width: var(--th); height: var(--th); background: var(--img) var(--bx) var(--by) / var(--bw) auto no-repeat; image-rendering: auto; }
   .sr-box button:hover { background: rgb(255 255 255 / .07); }
+  .sr-box button.tray { background: #333543; box-shadow: inset 0 0 0 2px #6c4b37, inset 0 0 0 3px #4a3326; }   /* 收藏盤的: 底下是盤子的絨布和胡桃木框 */
+  .sr-box button.tray:hover { background: #4a4d5b; }
   .sr-box button.soon { opacity: .35; cursor: pointer; }   /* 還沒有房間圖的: 點了看出處 */
   .sr-box button.no { animation: sr-no .3s steps(2, jump-none); }   /* 沒有地方放 */
   @keyframes sr-no { 0%, 50%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
@@ -89,14 +107,15 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-ghost[hidden] { display: none; }
 
   /* 下面一排, 往上拖出來、拖回來收 */
-  .sr-box { display: flex; height: 72px; flex: none; margin: 0 0 8px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .sr-box { position: relative; z-index: 1; display: flex; height: 72px; flex: none; margin: 0 0 8px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .sr-box.still { touch-action: none !important; }
   /* 直的畫面: 房間照寬度排, 剩下的高度都給收納箱 */
   @media (max-width: 699px) and (orientation: portrait) {
     html.gd-gacha { --hz: 100px; }   /* 下面都是收納箱: 地平線在房間的上緣, 船小一號停在遠處 */
     .gd-gacha .gd-sky { display: none; }
     .gd-gacha .gd-ship { --gd-c: 1px; left: 24px; top: 62px; }
     .sr-bar { position: static; justify-content: flex-end; }
-    .sr-vp { flex: none; aspect-ratio: 1.03; }
+    .sr-view { flex: none; aspect-ratio: 1.03; }
     .sr-box { flex: 1; min-height: 72px; max-height: 296px; display: grid; grid: repeat(auto-fill, 56px) / auto-flow 56px; align-content: start; margin-top: 12px; }
   }
   /* 橫的手機: 收納箱在右邊, 往左拖出來 */
@@ -109,7 +128,8 @@ import PageGround from '../../../components/PageGround.astro';
 
 <script>
   import { StorageRoom, type RoomData, type View } from '../../../lib/storageRoom';
-  import { TABLE, type Item, type Where } from '../../../lib/roomLayout';
+  import type { TrayNear } from '../../../lib/trayNear';
+  import { TABLE, TRAY, type Item, type Where } from '../../../lib/roomLayout';
 
   interface Thing { id: string; at: number; name: string; song: string }
   type Spinner = { load(o: Thing, push: number): void; stop(): void };
@@ -128,22 +148,27 @@ import PageGround from '../../../components/PageGround.astro';
     let stale = false;   // 手上拿著東西的時候, 別的分頁改了存檔
     let own = owned(), lost: unknown[][] = [];   // lost: 存檔裡有、現在沒有的小物 (紀錄被換掉了), 照樣留在存檔裡
 
-    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), {
-      overBox(x, y) {
+    const hooks = {
+      overBox(x: number, y: number) {
         const r = box.getBoundingClientRect();
         return x >= r.left && x <= r.right && y >= r.top - 8 && y <= r.bottom + 8;
       },
-      ghost(id, x, y) {
+      ghost(id: string | null, x: number, y: number) {
         ghost.hidden = !id;
         if (id) { art(ghost.firstElementChild as HTMLElement, id); ghost.style.transform = `translate(${x}px, ${y}px)`; }
       },
-      open: id => void details(id),
-      changed(it) { if (stale) { stale = false; merge(it); } save(); fill(); },
-    });
-    const L = room.layout;
+      open: (id: string) => void details(id),
+      changed(it?: Item) { if (stale) { stale = false; merge(it); } save(); fill(); room.paint(); },
+    };
+    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: () => void openNear() });
+    const L = room.layout, nearVp = $('srNear');
+    let near: TrayNear | null = null;   // 收藏盤近看: 第一次打開才載
+    const stage = () => near?.opened ? near : room;
+    const onTray = (id: string) => !!data.things[id]?.tray;
+    const has = () => { L.tray = [...own].some(onTray); }; has();   // 有盤子的東西才有盤子
 
     function save() {
-      const items = L.items.map(i => [i.id, i.on, i.x, i.on === 'wall' ? i.z : i.y, i.k]);
+      const items = L.items.map(i => [i.id, ...L.spotOf(i), i.k]);
       try { localStorage.setItem(KEY, JSON.stringify({ v: 1, view: room.view, items: [...items, ...lost.filter(r => !L.items.some(i => i.id === r[0]))] })); } catch {}
     }
     function restore(): View | null {
@@ -154,8 +179,9 @@ import PageGround from '../../../components/PageGround.astro';
         if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || L.items.some(i => i.id === r[0])) continue;
         const [id, on, x, v, k] = r as [string, Where, number, number, number];
         if (!own.has(id) || !room.has(id)) { lost.push(r); continue; }
-        if (![x, v].every(Number.isFinite) || ![0, 1, 2, 3].includes(k) || !(['floor', 'table', 'top', 'wall'].includes(on as string) || (Number.isInteger(on) && +on >= 1 && +on <= 8))) continue;
-        const it = { id, on, x, y: 0, z: 0, k }; if (L.put(it, on, x, v, 3)) L.add(it); else if (on === 'table' && !L.table) lost.push(r);
+        if (![x, v].every(Number.isFinite) || ![0, 1, 2, 3].includes(k) || !(['floor', 'table', 'top', 'wall', 'tray'].includes(on as string) || (Number.isInteger(on) && +on >= 1 && +on <= 8))) continue;
+        // 以前直接擺在房間裡的小東西、占到收藏盤位置的: 挪過去
+        const it = { id, on, x, y: 0, z: 0, k }, ok = onTray(id) ? L.seat(it, on === 'tray' ? x : undefined) : L.put(it, on, x, v, on === 'top' ? 90 : 3); if (ok) L.add(it); else if (on === 'table' && !L.table) lost.push(r);
       }
       return s.view === 'iso' || s.view === 'front' ? s.view : null;
     }
@@ -163,11 +189,11 @@ import PageGround from '../../../components/PageGround.astro';
     /** 照別的分頁存的擺, 再放回剛放手的那一件 */
     function merge(it?: Item) {
       const mine = it && L.items.includes(it) ? { ...it } : null, v = (i: Item) => i.on === 'wall' ? i.z : i.y;
-      own = owned(); restore();
+      own = owned(); has(); restore();
       const old = it && L.items.find(i => i.id === it.id);
       if (old && mine && old.id === TABLE) { while (old.k !== mine.k && L.turn(old, 1)); L.hop(old, mine.x, v(mine)) || L.slide(old, mine.x, v(mine)); return; }
       if (old) L.remove(old, ...L.kids(old));
-      if (mine && own.has(mine.id) && L.put(mine, mine.on, mine.x, v(mine), 20)) L.add(mine);
+      if (mine && own.has(mine.id) && (mine.on === 'tray' ? L.seat(mine, mine.cell, true) : L.put(mine, mine.on, mine.x, v(mine), 20))) L.add(mine);
     }
 
     function art(el: HTMLElement, id: string) {
@@ -179,23 +205,29 @@ import PageGround from '../../../components/PageGround.astro';
       const { scrollLeft, scrollTop } = box;
       box.replaceChildren(...inside.map(id => {
         const b = document.createElement('button'), i = document.createElement('i');
-        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !room.has(id)); b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
+        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !room.has(id)); b.classList.toggle('tray', onTray(id)); b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
       }));
       if (!own.size) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
-      box.scrollLeft = scrollLeft; box.scrollTop = scrollTop; listKeys();
+      box.scrollLeft = scrollLeft; box.scrollTop = scrollTop; still(); listKeys();
     }
+
+    // 東西少、不用捲的時候, 手指往哪個方向都是拖
+    const still = () => { box.classList.toggle('still', box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight); };
+    new ResizeObserver(still).observe(box);
 
     // 收納箱: 拖出來, 或點一下 (鍵盤的 Enter 也是) 放到空位
     let start: PointerEvent | null = null;
     const thumb = (e: Event) => (e.target as Element).closest<HTMLButtonElement>('button[data-id]');
-    box.addEventListener('pointerdown', e => { const b = thumb(e); dragged = false; start = e.button === 0 && b && room.has(b.dataset.id!) ? e : null; if (start) void room.fetch(b!.dataset.id!).catch(() => {}); });
+    box.addEventListener('pointerdown', e => { const b = thumb(e); dragged = false; start = e.button === 0 && b && room.has(b.dataset.id!) ? e : null; if (start) void (onTray(b!.dataset.id!) ? stage() : room).fetch(b!.dataset.id!).catch(() => {}); });
     addEventListener('pointermove', e => {
       if (!start || e.pointerId !== start.pointerId) return;
       if (e.pointerType === 'mouse' && !e.buttons) { start = null; return; }   // 放開的那一下沒有送到
       const dx = Math.abs(e.clientX - start.clientX), dy = Math.abs(e.clientY - start.clientY);
-      if (Math.max(dx, dy) < 5 || (e.pointerType !== 'mouse' && (getComputedStyle(box).touchAction === 'pan-y' ? dy > dx : dx > dy))) return;   // 順著收納箱捲的方向是在捲它
+      if (Math.max(dx, dy) < 5 || (e.pointerType !== 'mouse' && !box.classList.contains('still') && (getComputedStyle(box).touchAction === 'pan-y' ? dy > dx : dx > dy))) return;   // 順著收納箱捲的方向是在捲它
       const b = thumb(start)!; start = null; b.classList.add('out'); dragged = true;
-      void room.takeOut(b.dataset.id!, e);
+      const id = b.dataset.id!;
+      if (near?.opened && onTray(id)) { near.takeOut(id, e); return; }
+      closeNear(); void room.takeOut(id, e);
     });
     for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { start = null; });
     let dragged = false;
@@ -204,10 +236,32 @@ import PageGround from '../../../components/PageGround.astro';
       if (!room.has(id)) { void details(id); return; }
       b.classList.add('out'); const it = await room.putOut(id);
       if (!it && !room.taking.has(id)) { fill(); box.querySelector(`[data-id="${id}"]`)?.classList.add('no'); }
+      if (it?.on === 'tray') { await openNear(); if (!e.detail) nearKeys.querySelector<HTMLElement>(`[data-id="${it.id}"]`)?.focus(); return; }
+      if (it) closeNear();
       if (it && !e.detail) keys.querySelector<HTMLElement>(`[data-id="${it.id}"]`)?.focus();   // 鍵盤拿出來的: 接著就能移動它
     });
     box.addEventListener('dragstart', e => e.preventDefault());
     box.addEventListener('wheel', e => { if (!e.deltaX && box.scrollWidth > box.clientWidth) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+
+    /* ---------- 收藏盤近看 ---------- */
+    async function openNear() {
+      if (near?.opened) { near.paint(); return; }
+      const r = room.trayRect;
+      if (r) { nearVp.style.setProperty('--ox', `${r.x + r.w / 2}px`); nearVp.style.setProperty('--oy', `${r.y + r.h / 2}px`); }
+      try {
+        const { TrayNear } = await import('../../../lib/trayNear');
+        near ??= new TrayNear(L, nearVp, $<HTMLCanvasElement>('srNearCv'), { ...hooks, close: () => closeNear() });
+        Object.assign(window, { __tray: near });
+        const ready = near.open(); nearUi(true); await ready; listNear(); zoomUi(); } catch { closeNear(); }
+    }
+    function nearUi(on: boolean) { nearVp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; zoomUi(); }
+    function closeNear() {
+      if (!near?.opened) return;
+      const back = nearVp.contains(document.activeElement) || document.activeElement === $('srBack');
+      near.close(); nearUi(false); if (back) keys.querySelector<HTMLElement>('[data-id="tray"]')?.focus();
+    }
+    $('srBack').onclick = $('srDim').onclick = closeNear;
+    addEventListener('keydown', e => { if (e.key === 'Escape' && near?.opened && !dlg.open) { closeNear(); e.preventDefault(); } });
 
     /* ---------- 點一下看出處 (轉盤和說明跟扭蛋頁同一支, 第一次點才載) ---------- */
     const dlg = $<HTMLDialogElement>('srDlg'), code = `${location.origin}/gacha/item.js`;
@@ -221,23 +275,27 @@ import PageGround from '../../../components/PageGround.astro';
     dlg.addEventListener('close', () => spin?.stop());
 
     /* ---------- 鍵盤: Tab 走到一件, 方向鍵移動 (Shift 細調), R 轉, PageUp / PageDown 換一面, Delete 收回去, Enter 看出處 ---------- */
-    const keys = $('srKeys');
-    const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上' }[i.on];
-    function listKeys() {
-      for (const b of [...keys.children] as HTMLElement[]) if (!L.items.some(i => i.id === b.dataset.id)) b.remove();
-      for (const i of L.items) if (!keys.querySelector(`[data-id="${i.id}"]`)) {
-        const b = document.createElement('button'); b.type = 'button'; b.dataset.id = i.id; b.ariaLabel = name.get(i.id)!.name;
-        b.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight R PageUp PageDown Delete'); keys.append(b);
+    const keys = $('srKeys'), nearKeys = $('srNearKeys');
+    const sync = (el: HTMLElement, list: [string, string, string][]) => {   // [id, 名字, 按鍵]
+      for (const b of [...el.children] as HTMLElement[]) if (!list.some(([id]) => id === b.dataset.id)) b.remove();
+      for (const [id, label, short] of list) if (!el.querySelector(`[data-id="${id}"]`)) {
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.ariaLabel = label; if (short) b.setAttribute('aria-keyshortcuts', short); el.append(b);
       }
+    };
+    const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上', tray: `收藏盤第 ${i.cell! + 1} 格` }[i.on];
+    function listKeys() {
+      sync(keys, [...L.tray ? [['tray', '收藏盤', ''] as [string, string, string]] : [], ...L.items.filter(i => i.on !== 'tray').map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R PageUp PageDown Delete'] as [string, string, string])]);
+      listNear();
     }
+    function listNear() { if (near?.opened) sync(nearKeys, near.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight Delete'])); }
     const ring = () => {
-      const b = keys.querySelector<HTMLElement>(':focus'), i = b && L.items.find(i => i.id === b.dataset.id), r = i && room.rect(i);
-      if (i) b.ariaLabel = `${name.get(i.id)!.name}，${place(i)}`;
-      if (r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+      const b = (near?.opened ? nearKeys : keys).querySelector<HTMLElement>(':focus'), i = b && L.items.find(i => i.id === b.dataset.id), r = i ? stage().rect(i) : b && room.trayRect;
+      if (b && i) b.ariaLabel = `${name.get(i.id)!.name}，${place(i)}`;
+      if (b && r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
     };
     const focused = (e: Event) => L.items.find(i => i.id === (e.target as HTMLElement).dataset.id);
-    keys.addEventListener('focusin', e => { vp.scrollTo(0, 0); const i = focused(e); if (i) room.reveal(i); ring(); }); vp.addEventListener('zoom', ring);
-    keys.addEventListener('click', e => void details((e.target as HTMLElement).dataset.id!));
+    keys.addEventListener('focusin', e => { vp.scrollTo(0, 0); const i = focused(e); if (i) room.reveal(i); else room.reach(room.trayRect); ring(); }); vp.addEventListener('zoom', ring);
+    keys.addEventListener('click', e => { const id = (e.target as HTMLElement).dataset.id!; if (id === 'tray') void openNear().then(() => (nearKeys.firstElementChild as HTMLElement | null ?? $('srBack')).focus()); else void details(id); });
     keys.addEventListener('keydown', e => {
       const i = focused(e), d = e.shiftKey ? 1 : 5; if (!i || e.ctrlKey || e.metaKey || e.altKey) return;
       const dir = ({ ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] } as Record<string, number[]>)[e.key], wall = i.on === 'wall';
@@ -252,9 +310,24 @@ import PageGround from '../../../components/PageGround.astro';
       e.preventDefault(); e.stopPropagation(); room.paint(); room.reveal(i); ring(); save();
     });
 
-    const zoomUi = () => { $('srIn').ariaDisabled = String(!room.next); $('srOut').ariaDisabled = String(room.prev === undefined); vp.classList.toggle('fit', room.prev === undefined); };
+    // 收藏盤裡: 方向鍵換格
+    nearKeys.addEventListener('focusin', e => { nearVp.scrollTo(0, 0); const i = focused(e); if (i) near!.reach(near!.rect(i)); ring(); }); nearVp.addEventListener('zoom', () => { ring(); zoomUi(); });
+    nearKeys.addEventListener('click', e => void details((e.target as HTMLElement).dataset.id!));
+    nearKeys.addEventListener('keydown', e => {
+      const i = focused(e); if (!i || e.ctrlKey || e.metaKey || e.altKey) return;
+      const go = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.key];
+      if (go) {   // 珠寶的那一格跳過去
+        const ok = L.seats(i.id); let c = i.cell! % TRAY.cols + go[0], r = Math.floor(i.cell! / TRAY.cols) + go[1];
+        while (c >= 0 && c < TRAY.cols && r >= 0 && r < TRAY.rows) { const n = c + TRAY.cols * r; if (ok.includes(n)) { L.seat(i, n, true); break; } c += go[0]; r += go[1]; }
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        L.remove(i); hooks.changed(); near!.paint(); box.querySelector<HTMLElement>(`[data-id="${i.id}"]`)?.focus(); e.preventDefault(); return;
+      } else return;
+      e.preventDefault(); e.stopPropagation(); near!.paint(); room.paint(); near!.reach(near!.rect(i)); ring(); save();
+    });
+
+    function zoomUi() { const s = stage(); $('srIn').ariaDisabled = String(!s.next); $('srOut').ariaDisabled = String(s.prev === undefined); (s === room ? vp : nearVp).classList.toggle('fit', s.prev === undefined); }
     vp.addEventListener('zoom', zoomUi);
-    $('srIn').onclick = () => room.zoomIn(); $('srOut').onclick = () => room.zoomOut();
+    $('srIn').onclick = () => stage().zoomIn(); $('srOut').onclick = () => stage().zoomOut();
     const views = root.querySelectorAll<HTMLButtonElement>('[data-view]');
     async function show(view: View) {
       if (!await room.show(view).catch(() => false)) return;
@@ -266,8 +339,8 @@ import PageGround from '../../../components/PageGround.astro';
     // 別的分頁抽到新的、改了擺法: 跟著換
     addEventListener('storage', e => {
       if (e.key && e.key !== GACHA && e.key !== KEY) return;
-      if (room.holding) { stale = true; return; }
-      own = owned(); restore(); fill(); room.paint();
+      if (room.holding || near?.holding) { stale = true; return; }
+      own = owned(); has(); if (!L.tray) closeNear(); restore(); fill(); room.paint(); near?.paint();
     });
 
     const saved = restore(); fill();

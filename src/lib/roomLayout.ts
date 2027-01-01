@@ -4,12 +4,15 @@
  * 單位是房間的公分: x 沿後牆往右、y 離後牆、z 往上。位置是佔位轉完之後的左後角, x、y 永遠是整公分。
  * 東西能放哪看它自己的 rest: 站著的 (floor / tabletop / flat) 放地上、矮桌、長邊櫃頂、長邊櫃八格; 靠牆的四種只沿著後牆移動, 不能轉。
  * 格子裡的一律靠前緣, 只能左右移: 放在裡面的話從正面看, 腳在暗處像浮著, 頭被上面的板子切掉。
+ * 最長邊八公分以下的只放收藏盤 (長邊櫃頂上, 4 × 3 格): 一格一件, 三件珠寶的位子是照它們做的, 不能換。
  */
 export type Rest = 'floor' | 'tabletop' | 'flat' | 'wall' | 'hook' | 'hang' | 'lean';
-export interface Kind { size: [number, number, number]; rest: Rest; hook?: number }
+export interface Kind { size: [number, number, number]; rest: Rest; hook?: number; tray?: Seat }
+/** 收藏盤上的位置: 自己的那一格 (由左到右、由後到前 0–11)、離格子左後角多遠、高出絨布多少 (公分) */
+export interface Seat { cell: number; dx: number; dy: number; z: number; own?: boolean }
 /** 1–8 是長邊櫃的格子 (下排 1–4、上排 5–8) */
-export type Where = 'floor' | 'table' | 'top' | 'wall' | number;
-export interface Item { id: string; on: Where; x: number; y: number; z: number; k: number }
+export type Where = 'floor' | 'table' | 'top' | 'wall' | 'tray' | number;
+export interface Item { id: string; on: Where; x: number; y: number; z: number; k: number; cell?: number }
 type Box = [number, number, number, number, number, number];
 
 export const TABLE = 'one-room-03', TABLE_Z = 35;
@@ -17,6 +20,9 @@ export const ROOM_W = 360, ROOM_D = 270;
 export const SHELF = { x: 187, y: 4, w: 165, d: 42, h: 68 };
 /** 左緣、底; 每格寬 38.75、深 40.5 (前緣 y 46)、高 26.75 */
 export const CELLS = Array.from({ length: 8 }, (_, i) => ({ x: 189 + (i % 4) * 40.75, z: i < 4 ? 10 : 38.75 }));
+/** 收藏盤: 左後角、大小、絨布高出櫃頂多少; 格子的大小和間隔 */
+export const TRAY = { x: 291, y: 11, w: 42.3, d: 28.6, h: 2.2, felt: .6, cols: 4, rows: 3, cw: 9.6, cd: 8.4, rim: 1.2, gap: .5 };
+export const trayCell = (n: number) => ({ x: TRAY.rim + n % TRAY.cols * (TRAY.cw + TRAY.gap), y: TRAY.rim + Math.floor(n / TRAY.cols) * (TRAY.cd + TRAY.gap) });
 const CELL_W = 38.75, CELL_H = 26.75, TABLE_R = 38, RAIL = 188, EPS = 1e-6;
 /** 貼牆的能掛的兩塊: 牆面、窗上的白牆 [x0, x1, z0, z1] */
 const WALLS = [[10, 178, 20, 174], [190, 349, 190, 228]];
@@ -43,6 +49,7 @@ function nudges(r: number) {
 
 export class RoomLayout {
   items: Item[] = [];
+  tray = false;   // 櫃頂有沒有收藏盤 (有盤子的東西才有)
   constructor(readonly kinds: Record<string, Kind>) {}
 
   get table() { return this.items.find(i => i.id === TABLE); }
@@ -64,6 +71,7 @@ export class RoomLayout {
 
   /** 這件東西 (不管現在有沒有別的東西) 放不放得進那一面 */
   takes(id: string, on: Where, k = 0) {
+    if (this.kinds[id].tray || on === 'tray') return !!this.kinds[id].tray && on === 'tray' && this.tray;
     if (this.hung(id)) return on === 'wall';
     const [w, d, h] = this.dims(id, k);
     if (on === 'floor') return true;
@@ -76,15 +84,43 @@ export class RoomLayout {
     const b = this.box(i), [x0, y0, z0, x1, y1, z1] = b;
     const within = (l: number, r: number, n: number, f: number) => x0 >= l - EPS && x1 <= r + EPS && y0 >= n - EPS && y1 <= f + EPS;
     if (!this.takes(i.id, i.on, i.k)) return false;
+    if (i.on === 'tray') return this.seats(i.id).includes(i.cell!) && !this.items.some(o => o !== i && o.on === 'tray' && o.cell === i.cell && !this.kinds[i.id].tray!.own);
     if (i.on === 'wall') { if (!this.areas(i.id).some(a => x0 >= a[0] - EPS && x1 <= a[1] + EPS && z0 >= a[2] - EPS && z1 <= a[3] + EPS)) return false; }
     else if (i.on === 'floor') { if (!within(0, ROOM_W, 0, ROOM_D) || hit(b, [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SHELF.h])) return false; }
-    else if (i.on === 'top') { if (!within(SHELF.x, SHELF.x + SHELF.w, SHELF.y, SHELF.y + SHELF.d)) return false; }
+    else if (i.on === 'top') { if (!within(SHELF.x, SHELF.x + SHELF.w, SHELF.y, SHELF.y + SHELF.d) || (this.tray && hit(b, [TRAY.x, TRAY.y, SHELF.h, TRAY.x + TRAY.w, TRAY.y + TRAY.d, SHELF.h + TRAY.h]))) return false; }
     else if (i.on === 'table') {
       const t = this.table!;
       if ([x0, x1].some(x => [y0, y1].some(y => Math.hypot(x - t.x - 40, y - t.y - 40) > TABLE_R + EPS))) return false;
     } else { const c = CELLS[i.on - 1]; if (!within(c.x, c.x + CELL_W, front(y1 - y0), front(0))) return false; }
     return this.items.every(o => o === i || !hit(b, this.box(o)));
   }
+
+  /** 收藏盤上放得下它的格子, 自己原本的那一格排最前面 */
+  seats(id: string) {
+    const t = this.kinds[id].tray!, kept = new Set(Object.values(this.kinds).flatMap(k => k.tray?.own ? [k.tray.cell] : []));
+    return t.own ? [t.cell] : [t.cell, ...Array.from({ length: TRAY.cols * TRAY.rows }, (_, n) => n).filter(n => n !== t.cell && !kept.has(n))];
+  }
+  /** 放進收藏盤的第 cell 格 (沒有說就是自己的)。那一格有東西: 跟它換; 從收納箱來的, 原本那件挪到最近的空格 */
+  seat(i: Item, cell = this.kinds[i.id].tray!.cell, swap = false) {
+    if (!this.takes(i.id, 'tray')) return false;
+    const all = this.seats(i.id), far = (n: number) => { const a = trayCell(n), b = trayCell(cell); return Math.hypot(a.x - b.x, a.y - b.y); };
+    const at = (n: number, not?: Item) => this.items.find(o => o !== i && o !== not && o.on === 'tray' && o.cell === n && !this.kinds[o.id].tray!.own);
+    const free = (not: number[] = []) => all.filter(n => !not.includes(n) && !at(n)).sort((a, b) => far(a) - far(b))[0];
+    let n = all.includes(cell) ? cell : free(); const o = n === undefined ? undefined : at(n);
+    if (o && swap) { const to = i.on === 'tray' && this.items.includes(i) ? i.cell : free([n]); if (to === undefined) return false; this.sit(o, to); }
+    else if (o) n = free();
+    if (n === undefined) return false;
+    this.sit(i, n); return true;
+  }
+  private sit(i: Item, cell: number) {
+    const t = this.kinds[i.id].tray!, c = trayCell(cell);
+    // 落在小圖的格線上: 半公分一格, 而且 x + y 是整數 (斜角的圖是照這個算的)
+    const u = (c.x + t.dx) * 2, v = (c.y + t.dy) * 2; let x = Math.round(u), y = Math.round(v);
+    if ((x + y) % 2) { if (Math.abs(u - x) >= Math.abs(v - y)) x += u >= x ? 1 : -1; else y += v >= y ? 1 : -1; }
+    Object.assign(i, { on: 'tray', cell, x: TRAY.x + x / 2, y: TRAY.y + y / 2, z: SHELF.h + TRAY.felt + t.z, k: 0 });
+  }
+  /** 存檔裡的寫法: 哪一面、第二和第三個數字 */
+  spotOf(i: Item): [Where, number, number] { return i.on === 'tray' ? [i.on, i.cell!, 0] : [i.on, i.x, i.on === 'wall' ? i.z : i.y]; }
 
   /** 走一步; 桌上的東西一起走, 有一件過不去就都不動 */
   private step(i: Item, dx: number, dv: number) {
@@ -97,6 +133,7 @@ export class RoomLayout {
 
   /** 在同一面上往 (tx, tv) 走, 一公分一公分走, 被擋住就沿著還能走的方向滑 (目的地放不下時用的)。tv 在牆上是 z, 其他是 y */
   slide(i: Item, tx: number, tv: number) {
+    if (i.on === 'tray') return;
     const v = i.on === 'wall' ? 'z' : 'y', x0 = i.x, v0 = i[v], n = Math.max(Math.abs(tx - x0), Math.abs(tv - v0));
     const go = (gx: number, gv: number) => {
       const sx = Math.sign(gx - i.x), sv = Math.sign(gv - i[v]);
@@ -123,6 +160,7 @@ export class RoomLayout {
 
   /** 放到某一面上最靠近 (x, v) 的空位, 最多挪 reach 公分。放不下就不動, 回傳 false */
   put(i: Item, on: Where, x: number, v: number, reach: number) {
+    if (on === 'tray') return this.seat(i, x);
     if (!this.takes(i.id, on, i.k)) return false;
     const was = { ...i }, [w, d, h] = this.dims(i.id, i.k);
     i.on = on; i.y = 0;
@@ -146,7 +184,7 @@ export class RoomLayout {
 
   /** 轉四分之一圈 (dk = 1 從上面看是順時針), 以佔位的中心為軸; 放不下就挪到最近放得下的地方, 還是不行就完全不動 */
   turn(i: Item, dk: number) {
-    if (this.hung(i.id)) return false;
+    if (this.hung(i.id) || i.on === 'tray') return false;
     const half = (id: string, k: number) => this.dims(id, k).slice(0, 2).map(n => Math.round(n / 2));
     const kids = this.kids(i), all = [i, ...kids], was = all.map(o => ({ ...o }));
     const h1 = half(i.id, i.k), px = i.x + h1[0], py = i.y + h1[1], k2 = (i.k + dk + 4) % 4, h2 = half(i.id, k2);
@@ -170,6 +208,7 @@ export class RoomLayout {
   /** 替它找一個空位 (從收納箱點出來的、鍵盤拿出來的): 小的先上矮桌, 再來長邊櫃, 大的在地上 */
   spot(i: Item) {
     const [w, d, h] = this.dims(i.id, i.k);
+    if (this.kinds[i.id].tray) return this.seat(i);
     if (this.hung(i.id)) return this.put(i, 'wall', 94 - w / 2, 110 - h / 2, 200);
     const t = this.table, small = this.kinds[i.id].rest !== 'floor' && Math.max(w, d, h) <= 40;
     if (small && t && this.put(i, 'table', t.x + 40 - w / 2, t.y + 40 - d / 2, TABLE_R)) return true;
