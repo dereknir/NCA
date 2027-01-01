@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import sharp from 'sharp';
+import { makeSweep } from '../public/js/star-map/sweep.js';
 
 // 歌詞星圖: 整片天空畫在一張 canvas 上, 星不是元素。要知道星在哪裡, 就用鍵盤走過去, 看 #cursor 在哪、唸哪一句。
 // 除了開場那幾條, 都開「減少動態」: 直接躺好、聚成小物, 天不會自己轉, 位置不會變。要在散開的星空裡找星的, 先 up()。
@@ -54,6 +55,25 @@ async function two(page: Page, near = 1e9) {
 async function press(page: Page, isMobile: boolean, x: number, y: number) { if (isMobile) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await frames(page); }
 
 /* ---------- 開場 ---------- */
+// 一千多顆星要先算好在哪裡搬家才能轉。全擠在同一格的話, 慢的手機第一次聚起來會頓一下
+test('聚起來之前的計算分成幾格做, 算完才開始轉; 每顆都到得了', async ({ isMobile }) => {
+  test.skip(isMobile, '不開頁面, 跑一次就好');
+  const N = 1200, songs = 40, unit = (v: number[]) => v.map((x) => x / Math.hypot(...v)), ball = (n: number) => { const z = 1 - 2 * ((n * .618034) % 1), r = Math.sqrt(1 - z * z); return [r * Math.cos(n * 2.4), r * Math.sin(n * 2.4), z]; };
+  const middle = Array.from({ length: songs }, (_, k) => ball(k + 1)), songOf = Array.from({ length: N }, (_, i) => i % songs);
+  const home = new Float64Array(N * 3), now = new Float64Array(N * 3);
+  for (let i = 0; i < N; i++) { home.set(unit(middle[songOf[i]].map((c, r) => c + .1 * Math.sin(i * (r + 2)))), i * 3); now.set(ball(i + 99), i * 3); }
+  const sweep = makeSweep({ now, home, songOf });
+  let done = 0; const stay = { has() { done++; return false; } } as unknown as Set<number>;   // 算一顆問一次
+  sweep.begin();
+  sweep.plan({ angle: 1.2, axis: [0, 0, 1], seconds: 3, middle, stay, view: (x: number) => [[Math.cos(x), Math.sin(x), 0], [0, 0, 1], [Math.sin(x), -Math.cos(x), 0]], f: 900, W: 1440, H: 900, margin: 32 });
+  const each = [done];
+  while (sweep.x === 0 && each.length < 20) { done = 0; sweep.step(1 / 60); each.push(done); }
+  expect(each.reduce((a, b) => a + b, 0)).toBe(N);
+  expect(Math.max(...each), '同一格最多算幾顆').toBeLessThanOrEqual(N / 4);
+  expect(each.length, '出發前最多等幾格').toBeLessThanOrEqual(7);
+  for (let k = 0; k < 600 && sweep.x < 1; k++) sweep.step(1 / 60);
+  expect(Math.max(...now.map((v, j) => Math.abs(v - home[j])))).toBeLessThan(1e-6);
+});
 test('第一次打開: 自己躺下, 地面整個離開畫面, 先說一次這是什麼; 起身地面回到原位', async ({ page }) => {
   const errors = await open(page, '', { moving: true });
   const land = page.locator('.gd-land'), html = page.locator('html'), stood = await land.boundingBox();

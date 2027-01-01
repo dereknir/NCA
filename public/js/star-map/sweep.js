@@ -11,6 +11,8 @@ const UP = .32, DOWN = .52, FULL = 1 - (UP + DOWN) / 2;
 const STEPS = 49;
 /** 收尾的時候, 離目標這麼近的直接過去 */
 const CLOSE = 22 * RAD;
+/** 搬家的時間分幾格畫面算完才出發: 擠在同一格, 慢的手機會頓一下 */
+const PARTS = 4;
 
 /** 轉 angle (弧度) 要 T 秒的話, 最快每秒幾度; 反過來算也一樣 */
 export const pace = (angle, T) => angle / RAD / FULL / T;
@@ -22,7 +24,7 @@ export function makeSweep({ now, home, songOf }) {
   const when = new Float32Array(N), early = new Float32Array(N), late = new Float32Array(N), mode = new Uint8Array(N), turned = new Uint8Array(N);
   const RIDE = 0, STAY = 1, HELD = 2, FADE = 3;
   const old = new Uint8Array(STEPS), fresh = new Uint8Array(STEPS), spreadCos = new Float64Array(STEPS);
-  let centres = [], axis = [0, 0, 1], T = 8, v = 0, held = null, ending = null;
+  let centres = [], axis = [0, 0, 1], T = 8, v = 0, held = null, ending = null, plot = null, todo = N;
   const S = {
     on: false, moving: false, x: 0, to: 1, angle: 0, held: -1, haste: 1,
     /** 這一格剛搬家的星: 尾巴不要連過去 */
@@ -36,7 +38,7 @@ export function makeSweep({ now, home, songOf }) {
   };
 
   function begin() { Object.assign(S, { on: true, moving: false, x: 0, to: 1, held: -1, haste: 1 }); v = 0; ending = held = null; S.jumped.fill(0); S.glow.fill(1); }
-  function end() { S.on = S.moving = false; S.held = -1; ending = held = null; v = 0; S.haste = 1; }
+  function end() { S.on = S.moving = false; S.held = -1; ending = held = null; todo = N; v = 0; S.haste = 1; }
 
   /** 天球上的位置繞著軸轉, 寫進 now */
   const put = (j, x, y, z, a) => {
@@ -51,21 +53,21 @@ export function makeSweep({ now, home, songOf }) {
   };
 
   /**
-   * 開始轉之前, 先算好每顆星在哪裡搬家。
+   * 開始轉之前, 先算好每顆星在哪裡搬家 (step 一格算一份, 算完才轉)。
    * axis: 天繞著哪裡轉 (天球); middle: 每首歌的小物中心; stay: 看得到、整塊跟著天走的歌; view(q): 那時候畫面的右、上、前在天球的哪個方向
    * @param {{ angle: number, axis: number[], seconds: number, middle: number[][], stay: Set<number>, view(q: number): number[][], f: number, W: number, H: number, margin: number }} o
    */
   function plan({ angle, axis: a0, seconds, middle, stay, view, f, W, H, margin }) {
     S.angle = angle; axis = a0; T = seconds; centres = middle; S.moving = true; v = 0;
-    from.set(now); early.fill(0); late.fill(0); turned.fill(0);
+    from.set(now); early.fill(0); late.fill(0); turned.fill(0); mode.fill(RIDE);
     const eyes = Array.from({ length: STEPS }, (_, k) => view(k / (STEPS - 1)).flat()), a = W / 2 + margin, b = H / 2 + margin, last = STEPS - 1;
     for (let k = 0; k < STEPS; k++) spreadCos[k] = looseAt(k / last);
     const sees = (j, k) => { const e = eyes[k], x = now[j], y = now[j + 1], z = now[j + 2], d = e[6] * x + e[7] * y + e[8] * z; if (d < -.5) return 0; const g = 2 * f / (1 + d); return Math.abs((e[0] * x + e[1] * y + e[2] * z) * g) < a && Math.abs((e[3] * x + e[4] * y + e[5] * z) * g) < b ? 1 : 0; };
-    for (let i = 0, j = 0; i < N; i++, j += 3) {
+    todo = 0; plot = i => {
+      const j = i * 3; if (mode[i] === HELD) return;
       const k = songOf[i], m = centres[k], h = [home[j], home[j + 1], home[j + 2]], d = clamp(dot(m, h), -1, 1);
-      if (stay.has(k)) { mode[i] = STAY; continue; }
+      if (stay.has(k)) { mode[i] = STAY; return; }
       spread[i] = Math.acos(d); side.set(spread[i] > 1e-6 ? unit(h.map((x, r) => x - d * m[r])) : [0, 0, 0], j);
-      mode[i] = RIDE;
       // 第一個舊的、新的位置都在畫面外面的時候。沒有的話, 這顆早一點走、晚一點到
       const free = () => { for (let n = 0; n < STEPS; n++) if (!old[n] && !fresh[n]) return n; return -1; };
       const lookOld = () => { for (let n = 0; n < STEPS; n++) { leaving(i, j, n / last); old[n] = sees(j, n); } };
@@ -77,9 +79,8 @@ export function makeSweep({ now, home, songOf }) {
         if ((n = free()) >= 0) break;
       }
       if (n < 0) { early[i] = late[i] = 0; mode[i] = FADE; n = STEPS >> 1; }
-      when[i] = n / last;
-    }
-    now.set(from);
+      when[i] = n / last; now.set(from.subarray(j, j + 3), j);
+    };
   }
   /** 金色那顆一路都在畫面裡: 在畫面上從 a 慢慢走到 b (鏡頭裡的方向) */
   function hold(i, a, b) { S.held = i; mode[i] = HELD; held = { a, b }; }
@@ -93,13 +94,14 @@ export function makeSweep({ now, home, songOf }) {
       const g = to(i), d = between([now[j], now[j + 1], now[j + 2]], g);
       goal.set(g, j); mode[i] = d < 1e-6 ? STAY : d < CLOSE || i === gold && d < 1.6 * CLOSE ? RIDE : FADE; turned[i] = 0;
     }
-    ending = { t: 0, T: seconds, e: 0, forward }; S.held = -1; held = null; v = 0; S.haste = 1;
+    todo = N; ending = { t: 0, T: seconds, e: 0, forward }; S.held = -1; held = null; v = 0; S.haste = 1;
   }
 
   /** 時間往前一格。回傳這一格天轉了多少 */
   function step(dt) {
     if (ending) { ending.e = Math.min(1, (ending.t += dt) / ending.T); settle(smooth(0, 1, ending.e), ending.e); return 0; }
     if (!S.moving) return 0;
+    if (todo < N) { for (let n = N / PARTS; n-- > 0 && todo < N;) plot(todo++); return 0; }
     // 往前: 起步 UP、慢下來 DOWN 那麼久。往回: 最快每秒 25 度, 起步和停都是一秒左右
     const x0 = S.x, d = S.to - x0, top = S.to ? 1 / (FULL * T) : 25 * RAD / S.angle, up = S.to ? top / (UP * T) : top, down = S.to ? top / (DOWN * T) : top / 1.2;
     const want = Math.sign(d) * Math.min(top, Math.sqrt(2 * down * Math.abs(d))), k = dt * (want * v < 0 ? 2 : 1);
