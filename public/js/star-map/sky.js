@@ -405,10 +405,10 @@ export function makeSky({ gl, data, start, style, first, still, ground }) {
     const c = hero < 0 ? null : songs[hero].frame.c, most = dt / .3;   // 收得再快, 搬家的那一下也要先暗下去
     for (const s of songs) {
       const after = c ? Math.min(between(s.frame.c, c) / RAD / 70, 1) * .9 : 0;   // 離主角遠的晚一點
-      s.fresh = Math.min(1, s.fresh + dt / .7);
+      s.fresh = still ? 1 : Math.min(1, s.fresh + dt / .7);
       s.wave += clamp((c ? clamp(others.x * 1.9 - after, 0, 1) : 0) - s.wave, -most, most);
       const show = s.fresh * (s.k === hero && (others.x < 1 || rest.x < 1) ? art.x : clamp(s.wave * 2 - 1, 0, 1) * (s.late ? clamp(rest.x * 1.9 - after, 0, 1) : 1));
-      s.show = SWEEP ? s.show + clamp(ebb * show - s.show, -dt / .12, dt / .12) : show;   // 收得再快, 圖也是浮出來的, 不是一下子出現
+      s.show = SWEEP && !still ? s.show + clamp(ebb * show - s.show, -dt / .12, dt / .12) : show;   // 收得再快, 圖也是浮出來的, 不是一下子出現
     }
   }
   function act(dt) {
