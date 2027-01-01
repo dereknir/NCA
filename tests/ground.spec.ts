@@ -238,7 +238,7 @@ test('星圖: 躺下以後地面、船 (或帶來的窗)、天王星都出了畫
     if (room) { await page.evaluate(() => sessionStorage.setItem('gd-via', '/star-map/')); await page.goto('/star-map/?room'); }
     await expect(page.locator('html'), where).toHaveClass(/sky-up/);
     expect(await page.evaluate(() => [...document.querySelectorAll('.gd-body, .gd-land, .gd-ship, .gd-thing, .gd-prop')].filter(e => getComputedStyle(e).visibility !== 'hidden').length), where).toBe(0);
-    await page.locator('#bed').click();
+    await page.getByRole('button', { name: '地面' }).click();
     await expect(page.locator('html'), where).not.toHaveClass(/sky-up|lying/);
     const seen = await page.evaluate(() => {
       const planet = document.querySelector('.gd-body')!.getBoundingClientRect(), hit = (e: Element) => { const r = e.getBoundingClientRect(); return r.width && r.right > planet.left && r.left < planet.right && r.bottom > planet.top && r.top < planet.bottom; };
