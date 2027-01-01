@@ -35,7 +35,7 @@ export function makeFind(box, data, on) {
   }
   function open() {
     button.setAttribute('aria-expanded', 'true'); input.hidden = false; box.classList.add('on'); input.focus(); on.open();
-    if (input.value) look();
+    if (input.value) { input.select(); look(); }   // 直接打字就是找新的
   }
   function close(back) {
     if (!active()) return false;
