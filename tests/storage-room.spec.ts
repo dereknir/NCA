@@ -472,6 +472,35 @@ test('情景箱: 主線的電車自己開, 等柵欄放下; 關掉就停; 不要
   await page.emulateMedia({ reducedMotion: 'reduce' }); await openTown(page); await page.waitForTimeout(2500); expect(await model(page, TRAIN)).toEqual(x);
 });
 
+/** 電車和平交道現在的樣子 */
+const cars = (page: Page) => page.evaluate(() => { const t = (window as unknown as Win).__town as unknown as { gate: { angle: number; lamp: string } }, T = (window as unknown as Win).__storage.town; return { ...t.gate, cars: Object.fromEntries(T.items.map(i => [i.id, { x: i.x, on: i.track?.name ?? null, go: !!i.run }])), bad: T.items.filter(i => !T.valid(i)).map(i => i.id) }; });
+
+test('情景箱的電車: 拿離軌道就停, 放回去再開; 關在平交道上, 打開等柵欄放下才走', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); test.slow();
+  await page.clock.install(); await own(page, [TRAIN, INOKASHIRA]); await open(page); await openTown(page);
+  const up = (await cars(page)).angle;
+  // 開到一半拿到馬路上
+  await page.clock.runFor(10000); let n = await cars(page); expect(n.angle).toBe(0); expect(n.cars[TRAIN].go).toBe(true); expect(n.cars[TRAIN].x).toBeLessThan(46);
+  await drag(page, await inTown(page, TRAIN), await inTown(page, TRAIN, [20, 31])); n = await cars(page); expect(n.cars[TRAIN]).toMatchObject({ on: null, go: false });
+  const off = n.cars[TRAIN].x; await page.clock.runFor(12000); n = await cars(page); expect(n.cars[TRAIN].x).toBe(off); expect(n.lamp).toBe('off'); expect(n.angle).toBe(up);
+  await drag(page, await inTown(page, TRAIN), await inTown(page, TRAIN, [46, 23.2])); expect((await cars(page)).cars[TRAIN].on).toBe('main');
+  // 停在平交道上的時候關掉
+  await page.clock.runFor(10000); n = await cars(page); expect(n.cars[TRAIN].go).toBe(true); expect(n.cars[TRAIN].x).toBeLessThan(44); expect(n.cars[TRAIN].x + 31.3).toBeGreaterThan(46.2);
+  await page.locator('#srBack').click(); await expect(page.locator('#srTown')).toBeHidden(); const x = (await model(page, TRAIN))![0];
+  await page.reload(); await page.waitForFunction(() => '__storage' in window); expect((await model(page, TRAIN))![0]).toBe(x);
+  await openTown(page); await page.clock.runFor(3000); n = await cars(page); expect(n.cars[TRAIN].x).toBe(x); expect(n.lamp).not.toBe('off');
+  await page.clock.runFor(25000); n = await cars(page); expect(n.cars[TRAIN].x).not.toBe(x); expect(n.bad).toEqual([]);
+});
+
+test('情景箱: 兩台電車都在主線時輪流開, 不相撞', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); test.slow();
+  await page.clock.install(); await own(page, [TRAIN, INOKASHIRA]); await page.addInitScript(([a, b]) => localStorage.setItem('nishina-storage-room', JSON.stringify({ v: 1, items: [], town: [[a, 46.5, 23.2, 0], [b, 1.8, 23.3, 3]] })), [TRAIN, INOKASHIRA]);
+  await open(page); await openTown(page);
+  const seen: Record<string, Set<number>> = { [TRAIN]: new Set(), [INOKASHIRA]: new Set() };
+  for (let k = 0; k < 16; k++) { await page.clock.runFor(2500); const n = await cars(page); expect(n.bad).toEqual([]); for (const id of [TRAIN, INOKASHIRA]) { expect(n.cars[id].on).toBe('main'); seen[id].add(n.cars[id].x); } }
+  expect(seen[TRAIN].size).toBeGreaterThan(3); expect(seen[INOKASHIRA].size).toBeGreaterThan(3);
+});
+
 test('情景箱只用鍵盤: 打開、移動、轉、回房間', async ({ page, isMobile }) => {
   test.skip(isMobile, '鍵盤在桌機上測');
   await own(page, [CAR, MUG]); await open(page); const spot = page.locator('#srKeys [data-id="town"]'); await expect(spot).toHaveAttribute('aria-label', '情景箱');

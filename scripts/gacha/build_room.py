@@ -128,6 +128,7 @@ def tray_near():
     (OUT / 'tray/tray.json').write_text(json.dumps(out, separators=(',', ':')) + '\n')
 
 
+GLINT = ([31, 24, 56], [43, 34, 73])   # 情景箱罩子上的反光
 EMPTY = (np.zeros((1, 1, 4), np.uint8), (0, 0))
 
 
@@ -154,7 +155,11 @@ def town_near(D):
     """情景箱近看 (12 像素 = 1 公分)。模型和街景一件一排: 四個方向的圖、四個方向的影子。回傳擺放規則要用的數字 (寫進 room.json)"""
     im = lambda uri: np.array(Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGBA'))
     (OUT / 'town').mkdir(exist_ok=True); S = D['sprites']
-    back, shade, front = (im(D[k]) for k in ('back', 'shade', 'front')); back[(back[..., :3] == [int(D['dayBg'][i:i + 2], 16) for i in (1, 3, 5)]).all(2)] = 0
+    back, shade, front = (im(D[k]) for k in ('back', 'shade', 'front')); bg = [int(D['dayBg'][i:i + 2], 16) for i in (1, 3, 5)]
+    # 背景挖空, 底座裡同色的留著; 罩子上的反光原本是畫死在背景上的顏色, 換成半透明的白
+    at = lambda x, y, z: (12 + x * 12 - 12 - y * 12 + D['ax'], (24 + x * 12 + y * 12) / 2 - z * D['VH'] + D['ay'])
+    base = Image.new('L', back.shape[1::-1]); ImageDraw.Draw(base).polygon([at(-1, -1, 0), at(81, -1, 0), at(81, -1, -1.8), at(81, 41, -1.8), at(-1, 41, -1.8), at(-1, 41, 0)], fill=1)
+    for c in (bg, *GLINT): back[(back[..., :3] == c).all(2) & (np.array(base) == 0)] = (255, 255, 255, round(255 * (c[0] - bg[0]) / (255 - bg[0]))) if c != bg else 0
     ys, xs = np.nonzero(back[..., 3] | front[..., 3]); x0, y0, x1, y1 = (int(v) for v in (xs.min() - 6, ys.min() - 6, xs.max() + 7, ys.max() + 7)); x0 = max(0, x0); y0 = max(0, y0)
     out = {'at': [D['ax'] - x0, D['ay'] - y0], 'vh': D['VH'], 'angles': D['gateAngles']}
     for k, a in (('back', back), ('shade', shade), ('front', front)): a = a[y0:y1, x0:x1]; out['size'] = [a.shape[1], a.shape[0]]; out[k] = save(f'town/{k}', a)
