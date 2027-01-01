@@ -256,6 +256,7 @@ addEventListener('hashchange', takeArrived);
   .gd-gacha #hint{text-shadow:0 0 4px #000}
   .gd-gacha #hero{position:relative;z-index:2}
   .gd-gacha #hero.show{background:#0c1020;border:2px solid #2b385f;padding:20px 28px;align-self:center;justify-self:center}
+  @media (min-width:901px) and (max-height:690px){.gd-gacha #hero.show{padding-block:10px}}   /* 矮的視窗: 說明有三行的小物也要放得下, 不然整頁會被撐高 */
 </style>
 <link rel="stylesheet" href="/css/scrollbar.css">
 <link rel="stylesheet" href="/css/site-shell.css">

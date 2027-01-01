@@ -47,7 +47,7 @@ const daysAgo = (n: number) => { const d = new Date(Date.now() - n * 864e5); ret
 const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
 // 開頁前先放好存檔 (只放一次, reload 不會蓋掉)
 const seed = (page: Page, s: object) => page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [KEY, JSON.stringify(s)]);
-type Obj = { id: string; song: string; name: string; v: string };
+type Obj = { id: string; song: string; name: string; v: string; scene?: string; ja?: string; zh?: string };
 async function objects(page: Page): Promise<{ cols: number; atlas: string; songs: { id: string; title: string }[]; objects: Obj[] }> {
   return (await page.request.get('/gacha/objects.json')).json();
 }
@@ -1192,6 +1192,10 @@ for (const [width, height, scale] of LAYOUTS) {
     await page.locator('#machine').click({ position: { x: 8, y: 8 } });
     await expect(stock(page)).toHaveCount(3);
     await expect(page.locator('#hero')).toBeHidden();
+    // 抽說明最長的那一個: 卡片最高, 它放得下別的就放得下
+    const long = (o: { scene?: string; ja?: string; zh?: string }) => Math.max((o.scene ?? '').length, (o.ja ?? '').length, (o.zh ?? '').length);
+    const all = (await objects(page)).objects, most = Math.max(...all.map(long));
+    await luck(page, (all.findIndex(o => long(o) === most) + .5) / all.length);
     await clickKnob(page);
     await expect(page.locator('#hero')).toBeVisible();
     await expect(stock(page)).toHaveCount(2);
