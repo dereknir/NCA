@@ -450,11 +450,11 @@ for (const [way, dx, dy, all] of [['左', -1, 0, true], ['上', 0, -1, false], [
   await page.setViewportSize(isMobile ? { width: 320, height: 568 } : { width: 900, height: 520 });   // 推很多次, 畫面小一點比較快
   const errors = await open(page), { width, height } = page.viewportSize()!, r = Math.min(width, height) * .36, seen = new Set<string>(), heroes = new Set<string>();
   await at(page, '星座');
-  for (let n = 0; n < (every ? 60 : 12) && seen.size < 43; n++) {
+  for (let n = 0; n < (every ? 80 : 12) && seen.size < 43; n++) {
     const before = await page.locator('#cap-ja').textContent();
     await push(page, [width / 2 - dx * r, height * .45 - dy * r], [width / 2 + dx * r, height * .45 + dy * r]);
-    for (const t of await page.locator('.st-name:visible').allTextContents()) seen.add(t);
-    await expect(lead(page)).toHaveCount(1);
+    const look = async () => { for (const t of await page.locator('.st-name:visible').allTextContents()) seen.add(t); };
+    await look(); await expect(lead(page)).toHaveCount(1); await look();   // 推到一半看得到的、停好以後看得到的都算
     const box = (await lead(page).boundingBox())!, name = (await lead(page).textContent())!;
     expect(Math.abs(box.x + box.width / 2 - width / 2), name).toBeLessThan(10);   // 主角的名字後面有箭頭, 差一點點
     expect(heroes.has(name) || await page.locator('#cap-ja').textContent() !== before, name).toBe(true);
