@@ -72,6 +72,6 @@ export class Scenery {
 }
 
 export async function open() {
-  window.__hung = hung; if (!window.RoomWindow) await import(/* @vite-ignore */ `${location.origin}/js/room-window.js`);   // 完整的網址: 開發伺服器才不會當成自己的模組
+  window.__hung = hung; if (!window.RoomWindow) await import(/* @vite-ignore */ `${location.origin}/js/room-window.js`);   // 完整的網址: 開發的時候才不會當成自己的模組
   return new Scenery();
 }
