@@ -501,6 +501,16 @@ test('情景箱: 兩台電車都在主線時輪流開, 不相撞', async ({ page
   expect(seen[TRAIN].size).toBeGreaterThan(3); expect(seen[INOKASHIRA].size).toBeGreaterThan(3);
 });
 
+test('示範房間: 照擺好的樣子出現, 拖了不動到存檔', async ({ page }) => {
+  const mine = JSON.stringify({ v: 1, view: 'iso', items: [[CAT, 'floor', 100, 200, 0]], town: [] }), spots = () => page.evaluate(() => { const L = (window as unknown as Win).__storage.layout; return L.items.map(i => [i.id, ...L.spotOf(i), i.k] as unknown[]); }), flat = (l: unknown[][]) => l.map(r => r[1] === 'wall' ? [r[0], r[1], r[2], r[4]] : r).sort();   // 掛著的, 高度由掛勾決定
+  await page.addInitScript(s => localStorage.setItem('nishina-storage-room', s), mine);
+  for (const n of ['music', 'life', 'odd']) {
+    await open(page, `?own=all&room=${n}`); const want = JSON.parse(readFileSync(`public/gacha/room/rooms/${n}.json`, 'utf8')).items as unknown[][]; expect(flat(await spots()), n).toEqual(flat(want));
+    await page.locator('#srBox button:not(.soon)').first().focus(); await page.keyboard.press('Enter'); await expect.poll(async () => (await spots()).length).toBe(want.length + 1);
+    expect(await page.evaluate(() => localStorage.getItem('nishina-storage-room'))).toBe(mine);
+  }
+});
+
 test('情景箱只用鍵盤: 打開、移動、轉、回房間', async ({ page, isMobile }) => {
   test.skip(isMobile, '鍵盤在桌機上測');
   await own(page, [CAR, MUG]); await open(page); const spot = page.locator('#srKeys [data-id="town"]'); await expect(spot).toHaveAttribute('aria-label', '情景箱');
