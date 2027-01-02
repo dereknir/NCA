@@ -113,8 +113,8 @@ const MASK_F = 'in vec2 uv; uniform sampler2D im; out vec4 c; void main() { if (
 const DOWN = `in vec2 uv; uniform sampler2D im, ids, deep; uniform int N, rim; out vec4 c;
 void main() {
   ivec2 b = ivec2(gl_FragCoord.xy) * N, m = b + N / 2; c = vec4(0); for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) c += texelFetch(im, b + ivec2(x, y), 0); c /= float(N * N); if (rim == 0) return;
-  float me = texelFetch(ids, m, 0).r, z = texelFetch(deep, m, 0).r;
-  for (int i = 0; i < 4; i++) { ivec2 q = m + (i == 0 ? ivec2(1, 0) : i == 1 ? ivec2(-1, 0) : i == 2 ? ivec2(0, 1) : ivec2(0, -1)) * rim * N; if (q.x < 0 || q.y < 0 || q.x >= textureSize(ids, 0).x || q.y >= textureSize(ids, 0).y) continue; vec4 w = texelFetch(ids, q, 0); if (w.g > .5 && abs(w.r - me) > .002 && texelFetch(deep, q, 0).r < z) { c = vec4(1, .984, .902, 1); return; } }
+  float me = texelFetch(ids, m, 0).r, z = texelFetch(deep, m, 0).r, near = (float(rim) * 3. + 2.) / 3000.;   // near: 東西腳前的地面比東西近一點點, 也要亮, 不然下緣只剩一條細線
+  for (int i = 0; i < 4; i++) { ivec2 q = m + (i == 0 ? ivec2(1, 0) : i == 1 ? ivec2(-1, 0) : i == 2 ? ivec2(0, 1) : ivec2(0, -1)) * rim * N; if (q.x < 0 || q.y < 0 || q.x >= textureSize(ids, 0).x || q.y >= textureSize(ids, 0).y) continue; vec4 w = texelFetch(ids, q, 0); if (w.g > .5 && abs(w.r - me) > .002 && texelFetch(deep, q, 0).r < z + near) { c = vec4(1, .984, .902, 1); return; } }
 }`;
 
 interface Prog { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> }
