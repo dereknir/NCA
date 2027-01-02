@@ -1,12 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import sharp from 'sharp';
-import { PANE, type Night, type Pane } from '../src/lib/roomNight';
+import { PANE, type Night } from '../src/lib/roomNight';
 import type { RoomTower } from '../src/lib/roomTower';
 import type { StorageRoom } from '../src/lib/storageRoom';
 
 // 收納房間和小樓的窗外: 主房間掛哪一張 (存檔 nishina-window), 這裡就是哪一張
-type Inner = Night & { sky: string; still: Uint32Array; pane: Map<string, Pane> };
-type Win = Window & { __storage: StorageRoom; __tower: RoomTower; __night: Inner };
+type Win = Window & { __storage: StorageRoom; __tower: RoomTower; __night: Night };
 const IMG = 'public/img/room', SEA = { far: 'rendezvous_sea-far' }, TOWN = { far: 'tadaima_shibuya-far' }, BRANCH = { near: 'plum_branch-near' }, FIRE = { sky: 'hanabi1999-sky' };
 const LIGHTS = [['d', '12:00'], ['h', '17:00'], ['k', '17:10'], ['n', '21:00']] as const;
 
@@ -24,10 +23,10 @@ async function expected(page: Page, t: string, h: { far?: string; near?: string 
 const far = (a: number, b: Buffer, i: number) => [0, 1, 2].some(c => Math.abs((a >> (c * 8) & 255) - b[i * 4 + c]) > 3);
 /** 畫面上窗玻璃的每一格跟窗外那張對不上的有幾成 (前面擋著小物的本來就對不上) */
 const wrong = (page: Page) => page.evaluate(() => { const { __night: n, __storage: s } = window as unknown as Win, p = n.pane.get(s.view)!, px = new Uint32Array(s.ctx.getImageData(...p.box).data.buffer); return p.to.filter((to, i) => px[to] !== n.still[p.from[i]]).length / p.to.length; });
-/** 小樓每一格中間那一塊的平均顏色: 第 n 間的窗 */
+/** 小樓第 2 到 8 間的窗, 中間那一塊的平均顏色 (第一間的燈剛開頁的時候還在亮起來, 不看) */
 const small = (page: Page) => page.evaluate(async () => {
   const c = document.querySelector<HTMLCanvasElement>('#srTower canvas')!, { rooms, size } = (window as unknown as { __tower: { data: { rooms: number[][]; size: number[] } } }).__tower.data;
-  return rooms.map(([x, w, f]) => { const h = Math.round(w * 682 / 716), d = c.getContext('2d')!.getImageData(Math.round(x + w * .6), Math.round(size[2] - f - h + h * .24), 5, 3).data, sum = [0, 0, 0]; for (let i = 0; i < d.length; i++) if (i % 4 < 3) sum[i % 4] += d[i] / 15; return sum.map(Math.round); });
+  return rooms.slice(1).map(([x, w, f]) => { const h = Math.round(w * 682 / 716), d = c.getContext('2d')!.getImageData(Math.round(x + w * .6), Math.round(size[2] - f - h + h * .24), 5, 3).data, sum = [0, 0, 0]; for (let i = 0; i < d.length; i++) if (i % 4 < 3) sum[i % 4] += d[i] / 15; return sum.map(Math.round); });
 });
 
 for (const [t, time] of LIGHTS) test(`掛哪一張, 窗外就是哪一張: ${t}`, async ({ page }) => {
@@ -48,10 +47,11 @@ test('只有近景: 後面還是天空和大樓; 窗框、窗簾、房間一格�
 });
 
 test('小樓每一間的窗外都是同一張, 換一張一眼看得出來; 沒掛的時候照舊', async ({ page }) => {
-  await open(page); await expect.poll(async () => (await small(page))[6][2]).toBeGreaterThan(60); const plain = await small(page);
+  await open(page); await expect.poll(async () => (await small(page))[5][2]).toBeGreaterThan(60); const plain = await small(page);
   const swap = async (h: object) => { const was = JSON.stringify(await small(page)); await page.evaluate(h => { localStorage.setItem('nishina-window', JSON.stringify({ v: 1, hang: h })); dispatchEvent(new StorageEvent('storage', { key: 'nishina-window' })); }, h); await expect.poll(async () => JSON.stringify(await small(page))).not.toBe(was); return small(page); };
-  const sea = await swap(SEA), town = await swap(TOWN); for (let n = 1; n < 8; n++) { const d = (a: number[], b: number[]) => Math.hypot(...a.map((v, c) => v - b[c])); expect(d(sea[n], plain[n]), `第 ${n + 1} 間`).toBeGreaterThan(40); expect(d(sea[n], town[n]), `第 ${n + 1} 間`).toBeGreaterThan(25); }
-  expect((await swap({})).slice(1)).toEqual(plain.slice(1));   // 第一間的燈剛開頁的時候還在亮起來
+  const sea = await swap(SEA), town = await swap(TOWN); for (let n = 0; n < 7; n++) { const d = (a: number[], b: number[]) => Math.hypot(...a.map((v, c) => v - b[c])); expect(d(sea[n], plain[n]), `第 ${n + 2} 間`).toBeGreaterThan(40); expect(d(sea[n], town[n]), `第 ${n + 2} 間`).toBeGreaterThan(25); }
+  await page.evaluate(h => localStorage.setItem('nishina-window', JSON.stringify({ v: 1, hang: h })), SEA); await page.reload(); await ready(page); await expect.poll(async () => JSON.stringify(await small(page)), '一開頁就掛著的').toBe(JSON.stringify(sea));
+  expect(await swap({})).toEqual(plain);
 });
 
 test('兩個分頁: 主房間那邊換了, 這邊馬上換', async ({ page, context }) => {

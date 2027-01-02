@@ -88,7 +88,7 @@ export class Night {
   outside(scene = this.scene) {
     const { x, y, w, h } = PANE, { out, behind } = this; this.scene = scene; if (!behind.length) return;
     const on = scene?.tone === this.tone && scene.layers.length > 0; behind.forEach((im, n) => { if (!n || !on || !scene.covered) out.drawImage(im, x, y, w, h, 0, 0, w, h); });
-    if (on) scene.draw(out); this.still = new Uint32Array(out.getImageData(0, 0, w, h).data.buffer); this.mark++; this.tell?.(this.small = on ? scene.small : null);
+    if (on) scene.draw(out); this.still = new Uint32Array(out.getImageData(0, 0, w, h).data.buffer); this.mark++; this.small = on ? scene.small : null; this.tell?.(this.small);
   }
   /** 小樓: 窗外換了就叫 f */
   watch(f: (o: Small | null) => void) { this.tell = f; f(this.small); }
