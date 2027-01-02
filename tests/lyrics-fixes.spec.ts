@@ -111,6 +111,21 @@ test('#3 目錄會標出現在讀到的那一節 (中文 id)', async ({ page }) 
   await expect(cur).toHaveText('翻譯筆記');
 });
 
+test('手機: 介紹 → 歌詞 → 各版本, 電腦: 各版本在歌詞前面; 目錄的順序跟著', async ({ page, isMobile }) => {
+  await page.goto(SONG);
+  await expect(page.locator('#toc-btn')).toHaveAttribute('data-ready', '1');
+  const order = isMobile ? ['歌曲介紹', '歌詞 / 翻譯', '現場 & 版本', '翻譯筆記'] : ['歌曲介紹', '現場 & 版本', '歌詞 / 翻譯', '翻譯筆記'];
+  expect((await page.locator('.toc-list .toc-item-l2').allTextContents()).slice(0, 4)).toEqual(order);
+  const tops = await page.evaluate(() => ['.shelf', '.lyrics-line', '.lyrics-section'].map(s => document.querySelector('article ' + s)!.getBoundingClientRect()).map(r => [r.top, r.bottom]));
+  if (isMobile) expect(tops[0][0], '各版本在整段歌詞後面').toBeGreaterThan(tops[2][1]);
+  else expect(tops[0][1], '各版本在第一句前面').toBeLessThan(tops[1][0]);
+  // 網址指到某一句: 照樣停在那一句
+  await page.goto('about:blank');
+  await page.goto(SONG + '#L12');
+  await expect(page.locator('#L12')).toHaveClass(/is-hit/);
+  await expect(page.locator('#L12')).toBeInViewport();
+});
+
 test('#4 桌機 shorts 架超出時, 一開始就看得到右箭頭', async ({ page, isMobile }) => {
   test.skip(isMobile, '手機沒有箭頭 (用滑的)');
   await page.goto(SONG);
