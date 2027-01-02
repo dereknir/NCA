@@ -1,11 +1,12 @@
 import { test, expect, type Page, type Request, type Route } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import sharp from 'sharp';
 import { hallRows, type HallRow } from '../src/lib/liveHall';
 import { planOf, type PLReal, type PLSong } from '../src/lib/partialLive';
 import { castOf, PEOPLE, perRow, rowsOf } from '../src/lib/hallStageSeats';
 import { lineBreaks, widthOf } from '../src/lib/lineBreaks';
-import { POOLS } from '../src/lib/hallCurtain';
+import { Curtain, POOLS } from '../src/lib/hallCurtain';
 import { ARM_H, ARM_W, ARM_X, drawArm, joints, PEOPLE as ARMS, type Pose } from '../src/lib/hallArm';
 import { atRest, lookOf, move, newArm, waveOf } from '../src/lib/hallWave';
 
@@ -38,7 +39,7 @@ const TALL = 114;                          // 台上最高的人 (鍵盤手) 頭
 
 const asked = new WeakMap<Page, { art: Set<string>; busy: Set<string>; urls: string[] }>();
 /** 開播放頁, 時間停在那裡 */
-async function open(page: Page, r: HallRow, { q = '', still = false, broken, api, wait }: { q?: string; still?: boolean; broken?: RegExp; api?: string; wait?: Route[] } = {}) {
+async function open(page: Page, r: HallRow, { q = '', still = false, broken, api, wait, late }: { q?: string; still?: boolean; broken?: RegExp; api?: string; wait?: Route[]; late?: Route[] } = {}) {
   if (asked.has(page)) { await page.goto('about:blank'); asked.get(page)!.busy.clear(); }      // 上一頁還沒抓完的不等了
   else {
     const log = { art: new Set<string>(), busy: new Set<string>(), urls: [] as string[] };
@@ -50,6 +51,7 @@ async function open(page: Page, r: HallRow, { q = '', still = false, broken, api
     if (broken) await page.route(broken, r => r.fulfill({ status: 404, body: '' }));
     if (api) await page.route('https://www.youtube.com/iframe_api*', r => r.fulfill({ contentType: 'text/javascript', body: api }));
     if (wait) await page.route('https://www.youtube.com/iframe_api*', r => void wait.push(r));      // 真的播放器, 可是 YouTube 的程式一直不來
+    if (late) await page.route(/\/_astro\/hallStage\.[^/]*\.js/, r => void late.push(r));      // 廳的程式先扣著, 由測試放行
     await page.addInitScript(() => {
       const w = window as any;
       w.Worker = undefined;                                  // 另外打拍子的那顆不歸這裡的時間管: 拿掉, 改由頁面自己的計時器打
@@ -68,7 +70,7 @@ async function open(page: Page, r: HallRow, { q = '', still = false, broken, api
   }
   await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
   await page.goto(api || wait ? r.href : `${r.href}?mock=1${q}`, { waitUntil: 'load' });
-  if (!q.includes('embed') && !broken) await expect(seats(page), r.href).toHaveCount(r.seats.length);
+  if (!q.includes('embed') && !broken && !late) await expect(seats(page), r.href).toHaveCount(r.seats.length);
   await run(page, .1);
 }
 const seats = (page: Page) => page.locator('.hl-seats > button');
@@ -683,6 +685,27 @@ test('完整 Live 開演前: 幕後打著光, 樂手的影子映在幕上; 客�
   expect(merged.pool, '布比光圈亮, 不是先暗下去').toBeGreaterThan(dim.pool * .9);
 });
 
+test('幕後的光圈和影子: 每一格都跟看過的那一版一樣 (要改樣子就重看一次圖, 再換下面的代號)', async ({ isMobile }) => {
+  test.skip(isMobile, '不開頁面, 跑一次就好');
+  const had = (globalThis as any).document;
+  for (const [name, w, h, want] of [['silhouette', 1280, 590, '3585ae894fba'], ['silhouette-sp', 440, 420, '3b284accb12a']] as const) {
+    // 假的畫布: 只有把影子那張圖貼上去、讀回來, 其他的都用不到
+    const { data, info } = await sharp(`public/img/hall/play/${name}.webp`).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), im = { width: info.width, height: info.height };
+    const canvas = () => { const c = { width: 0, height: 0, getContext: () => {
+      const px = new Uint8ClampedArray(c.width * c.height * 4);
+      return { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: () => ({ data: px }), drawImage: (_: unknown, left: number, top: number) => {
+        for (let y = Math.max(0, top); y < c.height; y++) for (let x = Math.max(0, left); x < Math.min(c.width, left + im.width); x++) for (let k = 0; k < 4; k++) px[(y * c.width + x) * 4 + k] = data[((y - top) * im.width + x - left) * 4 + k];
+      } };
+    } }; return c; };
+    try {
+      (globalThis as any).document = { createElement: canvas };
+      const cloth = new Curtain(canvas() as unknown as HTMLCanvasElement, w, h); cloth.backlight(im as HTMLImageElement);
+      const light = Uint8Array.from((cloth as unknown as { shadow: Float32Array }).shadow, v => Math.round(v * 255));
+      expect(light.filter(v => v > 0).length, `${name} 有光`).toBeGreaterThan(w * 100);
+      expect(createHash('sha1').update(light).digest('hex').slice(0, 12), name).toBe(want);
+    } finally { (globalThis as any).document = had; }
+  }
+});
 test('完整 Live 開頭是 MV 或錄音室版: 影片一出聲, 幕後的燈就關掉', async ({ page }) => {
   test.skip(!late, '沒有開頭不是現場的歌');
   await open(page, late!);
@@ -1126,6 +1149,22 @@ test('揮手的程式抓不到: 沒有人舉手, 唱到的那個人還是會亮�
   await open(page, r, { broken: /\/_astro\/hallWave\.[^/]*\.js/ }); await expect(seats(page)).toHaveCount(r.seats.length); await play(page, g.from); await until(page, '現場', s => s.light === 'live', 40); await goto(page, far); await until(page, '別的句子', s => s.seat === far, 40); await run(page, 3);
   const was = mean(await lit(page, l)); await goto(page, l); await until(page, `唱到第 ${l + 1} 句`, s => s.seat === l, 40); await run(page, .5);
   expect(mean(await lit(page, l)) / was, '亮了幾倍').toBeGreaterThan(1.1);
+});
+
+test('廳的程式比播放晚到: 一到就跟上正在播的那一段, 不用等換段', async ({ page }) => {
+  const late: Route[] = [];
+  for (const r of [early ?? full[0], keep].filter(r => !!r)) {
+    const g = sung(r).find(g => g.live && g.cues.length)!;
+    late.length = 0; await open(page, r, { late }); await expect(seats(page), '廳還沒到').toHaveCount(0);
+    await page.evaluate(i => document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.click(), g.i);
+    await until(page, `${r.song.id} 第 ${g.i + 1} 格唱第一句`, s => s.v === g.v && s.line === g.from, 3 + lead(g), .2);
+    await page.evaluate(() => { const w = window as any; w.__again = []; document.querySelector('[data-flp]')!.addEventListener('flp:seg', e => w.__again.push((e as CustomEvent).detail.seg)); });
+    await expect.poll(() => late.length).toBeGreaterThan(0); await late[0].continue(); await expect(seats(page)).toHaveCount(r.seats.length);
+    await run(page, .5); await expect(page.locator('.hall')).toHaveAttribute('data-on', ''); await art(page);
+    await until(page, `${r.song.id} 燈和幕跟上, 唱到的座位亮起來`, s => s.light === 'live' && s.curtain === (r.complete ? 'open' : 'closed') && s.seat === s.line, 6);
+    expect((await look(page)).seg, `${r.song.id} 還在同一段`).toBe(g.i);
+    expect(await page.evaluate(() => (window as any).__again), '補講的話只有廳聽到, 頁面上其他的 (票根) 不會再聽一次').toEqual([]);
+  }
 });
 
 test('減少動態: 幕直接打開, 換燈不漸變, 觀眾站好不晃', async ({ page }) => {

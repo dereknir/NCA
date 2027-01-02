@@ -117,7 +117,7 @@ Commit 訊息使用英文 [Conventional Commits](https://www.conventionalcommits
 | `/live/full/` | 完整 Live | `src/data/full_live.json` (`scripts/build_full_live.py`) |
 | `/live/partial/` | 留席: 現場短片還沒有湊齊的歌,缺的句子以錄音室版補上 | `src/data/partial_live.json` (`scripts/build_full_live.py`) |
 | `/setlists/` | 歷年巡演曲目 | `scripts/scrape_setlists.py` |
-| `/lyric-universe/` | 歌詞宇宙: 意象 / 色彩 / 詞彙統計 | `scripts/analyze_lyrics.py` |
+| `/lyric-universe/` | 歌詞宇宙: 意象 / 人稱 / 色彩 / 時刻 / 食物 / 重複的句子 / 詞彙統計 | `scripts/analyze_lyrics.py` |
 | `/kwic/` | 歌詞索引 (KWIC,依 lemma 倒排) | `scripts/build_kwic.py` |
 | `/star-map/` | 歌詞星圖: 一顆星一句歌詞,意思相近的聚成一團,同一首歌的星排成一個小物 | `scripts/embed_star_map.py` (句向量,本機執行) → `scripts/build_star_map.py` |
 | `/extras/` | 音樂以外的 shorts | `src/data/shorts_extras.json` |

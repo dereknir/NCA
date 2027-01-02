@@ -444,6 +444,28 @@ test('橫的排法: 亮星和它的字不頂到左上角的窗、不碰彗星和
   }
 });
 
+test('很矮的手機橫放: 月曆按得到的範圍不疊到任何一顆星球, 下一場的名稱長短都一樣', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '電腦的月曆滑過去才出現');
+  for (const n of ['短', '浮現祭 EMERGE FEST 2027', '名稱很長很長的一場公演, 一行放不下要折成兩行的那一種']) {
+    // 第一個大小是還沒打開選單就設好的 (打開時有放大的動畫), 其他的是開著的時候改的
+    await page.setViewportSize({ width: 640, height: 280 });
+    await openOn(page, DAY, [{ d: '2024-05-01', n: 'COUNTDOWN JAPAN 23/24', s: '' }, { d: '2028-05-04', n, s: '' }]);
+    for (const [k, [w, h]] of [[640, 280], [640, 256], [640, 280], [640, 296], [667, 300], [740, 280], [844, 390]].entries()) {
+      if (k) await page.setViewportSize({ width: w, height: h });
+      await expect(menu(page)).toHaveJSProperty('clientWidth', w);
+      const near = () => page.evaluate(() => {
+        const c = document.querySelector('.uv-cal')!.getBoundingClientRect(), gap = (lo: number, hi: number, x: number) => Math.max(lo - x, 0, x - hi);
+        return [...document.querySelectorAll('.uv-at:not([data-id=belt])')].filter(a => {
+          const r = a.querySelector('.uv-ball')!.getBoundingClientRect();
+          return Math.hypot(gap(c.left, c.right, r.left + r.width / 2), gap(c.top, c.bottom, r.top + r.height / 2)) < Math.min(r.width, r.height) / 2 - 1;
+        }).map(a => (a as HTMLElement).dataset.id);
+      });
+      await expect.poll(near, { message: `${w}×${h} ${n}${k ? '' : ' (剛打開)'}` }).toEqual([]);
+      expect(await page.locator('.uv-star > span').evaluate(e => e.scrollHeight - e.clientHeight), `${w}×${h}: 亮星的名稱沒有切掉`).toBeLessThanOrEqual(h < 320 ? 16 : 1);
+    }
+  }
+});
+
 test('彗星和亮星只是資訊: 點圖、點字都留在這一頁, 選單開著; 手機點最上面的空白會關掉選單', async ({ page, isMobile }) => {
   await openOn(page, DAY, EVENTS);
   await expect(page.locator('.uv-star > span')).toBeVisible();
