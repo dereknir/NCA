@@ -6,8 +6,11 @@
 不需要音檔或模型: 量過的 (.npz) 用算的做出來。
 """
 import json
+import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
@@ -95,3 +98,16 @@ def test_cut_off_measurement_is_measured_again(run, tmp_path):
     half = tmp_path / 'beats' / 'A3.npz'
     half.write_bytes(half.read_bytes()[:400])
     assert run([], '--new')['b'] == OLD['b'] and not half.exists()
+
+
+def test_one_broken_audio_does_not_stop_the_others(run, tmp_path, monkeypatch):
+    (tmp_path / 'none').mkdir()
+    (tmp_path / 'none' / 'A3.m4a').write_bytes(b'x')
+    for m in ('librosa', 'torch', 'beat_this', 'beat_this.inference'):
+        monkeypatch.setitem(sys.modules, m, MagicMock())
+
+    def ffmpeg(cmd, check):
+        raise subprocess.CalledProcessError(1, cmd)
+    monkeypatch.setattr(lb.subprocess, 'run', ffmpeg)
+    monkeypatch.setattr(lb, 'ProcessPoolExecutor', ThreadPoolExecutor)
+    assert run([], '--new')['b'] == OLD['b']

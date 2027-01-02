@@ -79,7 +79,11 @@ def measure(job, cache: Path = CACHE):
     a, b = part or (0., 420.)
     with tempfile.TemporaryDirectory() as d:
         wav = f'{d}/a.wav'
-        subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(src), '-vn', '-ac', '1', '-ar', str(SR), wav], check=True)
+        try:
+            subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', str(src), '-vn', '-ac', '1', '-ar', str(SR), wav], check=True)
+        except subprocess.CalledProcessError as e:          # 這支的音檔壞了: 跳過, 不擋其他的
+            print(f'{v}: 音檔讀不出來, 跳過 (ffmpeg {e.returncode})')
+            return False
         beats, _ = _model(wav)
         y, _ = librosa.load(wav, sr=SR)
     env = librosa.onset.onset_strength(y=librosa.effects.percussive(y), sr=SR, hop_length=HOP)
