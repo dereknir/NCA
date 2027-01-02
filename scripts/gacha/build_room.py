@@ -1,6 +1,6 @@
 """收納房間 (/gacha/room/): 把本機算好的房間和小物整理成網站用的圖和資料。
 
-    python3 scripts/gacha/build_room.py [--town] [房間資料夾]      預設 ~/nca-gacha-objects/room; --town 只重做情景箱
+    python3 scripts/gacha/build_room.py [--town | --tray] [房間資料夾]      預設 ~/nca-gacha-objects/room; --town 只重做情景箱, --tray 只重做收藏盤和裡面的 14 件
 
 讀 (房間資料夾底下):
   sprites/<視角>/<id>-<方向>{,-shade,-shadow,-wall}.png、<id>.json    每件四個方向的圖、影子遮罩、接地點、能放哪
@@ -18,7 +18,7 @@
   town-<iso|front>.webp   房間裡的情景箱和 13 件模型
   town/                   情景箱近看: back、shade、front (空的小鎮)、scenery (街景)、<id>、town.json
   room.json               大小、能放哪、每塊圖在哪 (格式見 sheet())
-  tray/                   收藏盤近看: level0–4 (空盤子在五種光裡)、walls (隔板)、<id>、tray.json
+  tray/                   收藏盤近看: level0–4 (空盤子在五種光裡)、walls (隔板、每一點多高)、<id>、tray.json
 """
 import base64, hashlib, io, json, sys
 from multiprocessing import Pool, cpu_count
@@ -27,7 +27,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-ARGS = [a for a in sys.argv[1:] if a != '--town']
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 SRC = Path(ARGS[0]).expanduser() if ARGS else Path.home() / 'nca-gacha-objects/room'
 OUT = ROOT / 'public/gacha/room'
 VIEWS = {'iso': 'iso2', 'front': 'A2'}
@@ -39,8 +39,6 @@ HUNG = ('wall', 'hook', 'hang', 'lean')      # 靠牆的: 只有正面那一個�
 TRAY_SRC = SRC / 'out/tray-web'
 TRAY = {v: json.loads((TRAY_SRC / f'tray-{c}.json').read_text()) for v, c in VIEWS.items()}
 NEAR = json.loads((TRAY_SRC / 'tray-iso24.json').read_text())
-MATCH = 'yoru-ni-natte-03'                    # 點著的火柴: 圖和佔位都連瓷碟
-JEWELS = ('darling-03', 'eden-02', 'tokyo-marble-04')      # 盤子上有照它們做的位子
 
 
 def rgba(path): return np.array(Image.open(path).convert('RGBA'))
@@ -90,13 +88,13 @@ def pack(oid, view):
     """第一排是四個方向的圖 (靠牆的、收藏盤上的只有一個), 第二排是它們的影子, 第三排是牆上的影子 (靠牆的) 或桌面在影子裡的樣子 (矮桌, 四個方向)。"""
     d = SRC / 'sprites' / VIEWS[view]; j = json.loads((d / f'{oid}.json').read_text()); rows = [[], [], []]
     hung = j['rest'] in HUNG; seat = TRAY[view]['things'].get(oid)
-    if oid == MATCH:     # 連瓷碟一起
-        t = TRAY[view]['dish']; p = TRAY_SRC / VIEWS[view]; j.update(envelope_cm=t['size'])
-        return j, sheet(f'{oid}-{view}', [[(rgba(p / 'dish.png'), t['anchor'])], [(mask(rgba(p / 'dish-shadow.png')[..., 3]), t['shadow'])], []])
+    if seat: j['envelope_cm'] = [seat[c] for c in 'wdh']
+    if oid in TRAY[view]['sets']:     # 連底座一起 (火柴和瓷碟、戒指和絨布捲、鑽石和寶石盒、彈珠和凹座)
+        t = TRAY[view]['sets'][oid]; p = TRAY_SRC / VIEWS[view]
+        return j, sheet(f'{oid}-{view}', [[(rgba(p / f'{oid}.png'), t['anchor'])], [(mask(rgba(p / f'{oid}-shadow.png')[..., 3]), t['shadow'])], []])
     for o in [j['orientations'][seat['k']]] if seat else j['orientations'][:1 if hung else 4]:
         k = o['k']; a = rgba(d / f'{oid}-{k}.png')
         rows[0].append((a, o['anchor_px']))
-        if seat and k % 2: w, dd, h = j['envelope_cm']; j['envelope_cm'] = [dd, w, h]
         if j.get('casts', True) and (not hung or j['rest'] == 'lean'):
             rows[1].append((mask(rgba(d / f'{oid}-{k}-shadow.png')[..., 3]), o.get('shadow_px') or o['anchor_px']))
         if k == 0 and 'wall_px' in o: rows[2].append((mask(rgba(d / f'{oid}-0-wall.png')[..., 3]), o['wall_px']))
@@ -116,15 +114,16 @@ def tray(view):
 
 
 def tray_near():
-    """收藏盤近看 (24 像素 = 1 公分)。每件一張: 圖 / 四種深淺的影子 / 擋在它前面的盤子、後面要提亮一階和兩階的地方 (透明方塊)"""
-    p = TRAY_SRC / 'iso24'; j = NEAR; out = {k: j[k] for k in ('size', 'origin', 'margin', 'lift', 'g', 'vh')}
+    """收藏盤近看 (24 像素 = 1 公分)。每件一張: 圖 / 影子在三個高度各是幾階 (R、G、B) /
+    隔板的影子裡的顏色、每一點要多高的隔板才照不到 (R 左邊、G 前面)、後面要提亮一階和兩階的地方 (透明方塊)"""
+    p = TRAY_SRC / 'iso24'; j = NEAR; out = {k: j[k] for k in ('size', 'origin', 'margin', 'lift', 'g', 'vh', 'planes', 'ray', 'slope', 'rim', 'div')}
     (OUT / 'tray').mkdir(exist_ok=True)
-    out['levels'] = [save(f'tray/level{n}', rgba(p / f'level{n}.png')) for n in range(5)]; out['walls'] = save('tray/walls', walls(p / 'walls.png')); out['things'] = {}
+    out['levels'] = [save(f'tray/level{n}', rgba(p / f'level{n}.png')) for n in range(5)]; a = rgba(p / 'walls.png'); out['walls'] = save('tray/walls', a); out['things'] = {}
     for oid, t in j['things'].items():
-        g = lambda tag: np.array(Image.open(p / f'{oid}-{tag}.png')) if tag in t else np.zeros((1, 1), np.uint8)
-        soft, clear = g('soft'), g('clear')
-        out['things'][oid] = dict(sheet(f'tray/{oid}', [[(rgba(p / f'{oid}.png'), t['body'])], [(mask(soft == n * 51), t.get('soft', [0, 0])) for n in range(1, 5)],
-                                                       [(mask(g('front') > 0), t.get('front', [0, 0])), *((mask(clear == n * 85), t.get('clear', [0, 0])) for n in (1, 2))]]), dx=t['dx'], dy=t['dy'], z=t['z'])
+        clear = np.array(Image.open(p / f'{oid}-clear.png')) if 'clear' in t else np.zeros((1, 1), np.uint8); none = np.zeros((1, 1, 4), np.uint8)
+        soft = rgba(p / f'{oid}-soft.png'); soft[..., 3] = np.where(soft[..., :3].any(2), 255, 0); dim, gap = (rgba(p / f'{oid}-{n}.png') if 'dim' in t else none for n in ('dim', 'gap'))
+        out['things'][oid] = sheet(f'tray/{oid}', [[(rgba(p / f'{oid}.png'), t['body'])], [(soft, t['soft'])],
+                                                  [(dim, t.get('dim', [0, 0])), (gap, t.get('dim', [0, 0])), *((mask(clear == n * 85), t.get('clear', [0, 0])) for n in (1, 2))]])
     (OUT / 'tray/tray.json').write_text(json.dumps(out, separators=(',', ':')) + '\n')
 
 
@@ -220,26 +219,36 @@ def unchecked():
             for i in json.loads((SRC / f'batch/list/{r[1]}.json').read_text())}
 
 
+def thing(oid, packed):
+    """room.json 裡的一件"""
+    t = {}
+    for v in VIEWS: j, t[v] = packed[v]
+    t['size'] = j['envelope_cm']; t['rest'] = j['rest']
+    if 'hook' in j: t['hook'] = j['hook']['z']
+    if oid in TRAY['iso']['things']: t['tray'] = {k: TRAY['iso']['things'][oid][k] for k in ('cell', 'dx', 'dy')}
+    return t
+
+
+def add_tray(room):
+    room['things']['tray'] = dict(size=TRAY['iso']['size_cm'], rest='tabletop', **{v: tray(v) for v in VIEWS}); tray_near()
+
+
 def main():
     if '--town' in sys.argv:
         room = json.loads((OUT / 'room.json').read_text()); add_town(room); (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n'); return
+    if '--tray' in sys.argv:
+        room = json.loads((OUT / 'room.json').read_text()); add_tray(room)
+        for oid in TRAY['iso']['things']: room['things'][oid] = thing(oid, {v: pack(oid, v) for v in VIEWS})
+        (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n'); return
     OUT.mkdir(parents=True, exist_ok=True)
     for f in OUT.rglob('*.*'): f.unlink()
     ids = [o['id'] for o in json.loads((ROOT / 'public/gacha/objects.json').read_text())['objects']]
     HOME_IDS = {i['id'] for i in diorama()['items']}
     have = [i for i in ids if i not in HOME_IDS and i not in unchecked() and all((SRC / 'sprites' / c / f'{i}{t}').exists() for c in VIEWS.values() for t in ('.json', '-3-shade.png'))]
-    room = {'views': {v: plates(v) for v in VIEWS}, 'things': {'tray': dict(size=TRAY['iso']['size_cm'], rest='tabletop', **{v: tray(v) for v in VIEWS})}}; tray_near(); add_town(room)
+    room = {'views': {v: plates(v) for v in VIEWS}, 'things': {}}; add_tray(room); add_town(room)
     jobs = [(oid, v) for oid in [SHELF] + have for v in VIEWS]
     with Pool(max(1, cpu_count() - 4)) as pool: packed = dict(zip(jobs, pool.starmap(pack, jobs, chunksize=4)))
-    for oid in [SHELF] + have:
-        t = {}
-        for v in VIEWS: j, t[v] = packed[oid, v]
-        t['size'] = j['envelope_cm']; t['rest'] = j['rest']
-        if 'hook' in j: t['hook'] = j['hook']['z']
-        if oid in TRAY['iso']['things']:
-            s = TRAY['iso']['things'][oid]; s = dict(s, **{k: TRAY['iso']['dish'][k] for k in ('dx', 'dy')}, z=0) if oid == MATCH else s
-            t['tray'] = {k: s[k] for k in ('cell', 'dx', 'dy', 'z')} | ({'own': True} if oid in JEWELS else {})
-        room['things'][oid] = t
+    for oid in [SHELF] + have: room['things'][oid] = thing(oid, {v: packed[oid, v] for v in VIEWS})
     (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n')
     kb = [f.stat().st_size / 1024 for f in OUT.rglob('*.webp')]
     print(f'{len(have)} 件 (還沒有房間圖的 {len(ids) - len(have)} 件), {len(kb)} 張圖共 {sum(kb):.0f} KB, 最大一張 {max(kb):.1f} KB, room.json {(OUT / "room.json").stat().st_size / 1024:.1f} KB')

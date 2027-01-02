@@ -7,7 +7,7 @@
  * 影子不用算模型: 每件有一張「影子落在它站的那一面」的遮罩, 透過遮罩露出那一面在影子裡的樣子;
  * 落到更低或更高的面, 遮罩順著光平移; 落到後牆是同一張遮罩的斜投影。
  */
-import { CELLS, RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, type Item, type Kind, type Where } from './roomLayout';
+import { CELLS, RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, cellAt, type Item, type Kind, type Where } from './roomLayout';
 import { TOWN_W, TownLayout, depthOrder, type Model, type TownData } from './townLayout';
 import { SLOP, Stage, blit, canvas, cutUp, load, sized, solid, type Cut, type Pic } from './stage';
 
@@ -304,8 +304,8 @@ export class StorageRoom extends Stage {
   /** 收藏盤的隔板和框擋在格子裡的東西前面 */
   private rim(i: Item, p: Pic, x: number, y: number) {
     const a = this.artOf(TRAY_ID); if (!a) return;
-    const key = `${this.view}-${i.cell}`, [X, Y] = this.corner(TRAY.x, TRAY.y, SHELF.h), lit = a.body[0], m = a.extra[1]; let c = this.rims.get(key);
-    if (!c) { const g = inFront(m, i.cell!); g.globalCompositeOperation = 'source-in'; blit(g, lit, m.ax - lit.ax, m.ay - lit.ay); this.rims.set(key, c = g.canvas); }
+    const cell = cellAt(i.u!, i.v!), key = `${this.view}-${cell}`, [X, Y] = this.corner(TRAY.x, TRAY.y, SHELF.h), lit = a.body[0], m = a.extra[1]; let c = this.rims.get(key);
+    if (!c) { const g = inFront(m, cell); g.globalCompositeOperation = 'source-in'; blit(g, lit, m.ax - lit.ax, m.ay - lit.ay); this.rims.set(key, c = g.canvas); }
     const g = sized(p); blit(g, p, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(c, X - m.ax - x, Y - m.ay - y); this.ctx.drawImage(g.canvas, x, y);
   }
   /** 亮邊: 同一個輪廓往四邊各移一點, 中間挖掉 (箱子是透明的) */
@@ -397,12 +397,10 @@ export class StorageRoom extends Stage {
   }
   putAway(it: Item) { this.layout.remove(it, ...this.layout.kids(it)); this.paint(); this.on.changed(); }
 
-  /** 螢幕上這一點落在收藏盤的第幾格 (盤子很小, 旁邊也算); null = 不在附近 */
+  /** 螢幕上這一點在收藏盤的哪裡 (從盤子的左後角算; 盤子很小, 旁邊也算); null = 不在附近 */
   private trayAt(cx: number, cy: number) {
     const [gx, gy] = this.ground(...this.artXY(cx, cy), SHELF.h + TRAY.felt), x = gx - TRAY.x, y = gy - TRAY.y, near = Math.max(6, 28 / this.zoom.s / 2);
-    if (x < -near || y < -near * 1.5 || x > TRAY.w + near || y > TRAY.d + near * 1.5) return null;
-    const at = (v: number, size: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor((v - TRAY.rim + TRAY.gap / 2) / (size + TRAY.gap))));
-    return at(x, TRAY.cw, TRAY.cols) + TRAY.cols * at(y, TRAY.cd, TRAY.rows);
+    return x < -near || y < -near * 1.5 || x > TRAY.w + near || y > TRAY.d + near * 1.5 ? null : [x, y];
   }
 
   private drag(p: Press) {
@@ -413,9 +411,9 @@ export class StorageRoom extends Stage {
     }
     if (!this.artOf(it.id)) { this.on.ghost(it.id, p.cx, p.cy); return; }
     if (L.kinds[it.id].tray) {   // 只進收藏盤: 靠近就落進格子, 離開就回到手上
-      const n = this.trayAt(p.cx, p.cy);
-      if (n !== null && L.seat(it, n)) { if (!inside) L.add(it); } else if (inside) L.remove(it);
-      this.on.ghost(n === null ? it.id : null, p.cx, p.cy); this.paint(); return;
+      const at = this.trayAt(p.cx, p.cy), [w, d] = L.kinds[it.id].size;
+      if (at && L.seat(it, at[0] - w / 2, at[1] - d / 2)) { if (!inside) L.add(it); } else if (inside) L.remove(it);
+      this.on.ghost(at ? null : it.id, p.cx, p.cy); this.paint(); return;
     }
     const [x, y] = this.artXY(p.cx, p.cy), [on, tx, tv] = this.aim(it, x + p.dx, y + p.dy), [w, d] = L.dims(it.id, it.k);
     if (!inside) {
@@ -472,11 +470,11 @@ const SHELF_BOX = [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SH
 const TRAY_ID = 'tray', TRAY_ITEM: Item = { id: TRAY_ID, on: 'top', x: TRAY.x, y: TRAY.y, z: SHELF.h, k: 0 };
 const TOWN_ID = 'town', TOWN_ITEM: Item = { id: TOWN_ID, on: 'top', x: TOWN.x, y: TOWN.y, z: SHELF.h, k: 0 };
 
-/** 收藏盤的隔板裡, 擋在第 cell 格前面的那些 (號碼 = 1 + 欄 * 4 + 列, 見 tray_web.py), 畫在跟 m 一樣大的畫布上 */
+/** 收藏盤的隔板裡, 擋在第 cell 格前面的那些 (號碼 = 1 + 欄 * 8 + 列, 見 tray_web.py), 畫在跟 m 一樣大的畫布上 */
 export function inFront(m: Pic, cell: number) {
   const g = canvas(m.w, m.h); blit(g, m, 0, 0);
   const d = g.getImageData(0, 0, m.w, m.h), c = cell % TRAY.cols, r = Math.floor(cell / TRAY.cols);
-  for (let n = 0; n < d.data.length; n += 4) { const v = d.data[n] - 1; d.data[n + 3] = v >= 0 && (v >> 2 > c || (v & 3) > r) ? 255 : 0; }
+  for (let n = 0; n < d.data.length; n += 4) { const v = d.data[n] - 1; d.data[n + 3] = v >= 0 && (v >> 3 > c || (v & 7) > r) ? 255 : 0; }
   g.putImageData(d, 0, 0); return g;
 }
 

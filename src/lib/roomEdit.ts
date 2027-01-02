@@ -3,7 +3,7 @@
  * 鍵盤: Tab 走到一件, 方向鍵移動 (Shift 細調), R 或 Enter 轉, PageUp / PageDown 換一面, Delete 收回去。
  */
 import { flat, quarter, sway, tall, type Side } from './quarter';
-import { TRAY, type Item, type Where } from './roomLayout';
+import { type Item, type Where } from './roomLayout';
 import type { Pic, Stage } from './stage';
 import type { NearKind, StorageRoom } from './storageRoom';
 import type { Model } from './townLayout';
@@ -61,7 +61,7 @@ export function start({ room, box, keys, ...page }: Page) {
     if (T.items.includes(it as Model)) n = turnModel(it as Model, dk);
     else if ((it as Item).on === 'tray') shake(near!, it, near?.body(it.id));
     else n = turnItem(it as Item, dk);
-    if (n) page.save(it);
+    if (n) { page.save(it); room.paint(); page.town()?.paint(); }
     return n;
   }
 
@@ -115,10 +115,10 @@ export function start({ room, box, keys, ...page }: Page) {
     } else if (!turnKey(i, e)) return;
     room.paint(); room.reveal(i); return true;
   });
-  on(keys.tray, () => L.items, (i, e) => {   // 換格; 珠寶的那一格跳過去
-    const go = arrow(e, 1), near = page.near()!; if (!go) return turnKey(i, e);
-    const ok = L.seats(i.id); let c = i.cell! % TRAY.cols + go[0], r = Math.floor(i.cell! / TRAY.cols) + go[1];
-    while (c >= 0 && c < TRAY.cols && r >= 0 && r < TRAY.rows) { const n = c + TRAY.cols * r; if (ok.includes(n)) { L.seat(i, n, true); break; } c += go[0]; r += go[1]; }
+  on(keys.tray, () => L.items, (i, e) => {   // 隔板和別件跳過去; 正對著的都滿了才往旁邊繞
+    const go = arrow(e, e.shiftKey ? .2 : 1), near = page.near()!; if (!go) return turnKey(i, e);
+    const { u, v } = i, on = (x: number, y: number) => (x - u!) * go[0] + (y - v!) * go[1] > 1e-6, to = [u! + go[0], v! + go[1]] as const;
+    if (!L.seat(i, ...to, (x, y) => on(x, y) && (go[0] ? y === v : x === u))) L.seat(i, ...to, on);
     near.paint(); room.paint(); near.reach(near.rect(i)); return true;
   });
   on(keys.town, () => T.items, (i, e) => {

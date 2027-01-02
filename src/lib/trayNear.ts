@@ -1,13 +1,15 @@
 /**
- * 收藏盤近看: 24 像素 = 1 公分的斜角圖。點盤子旁邊回房間。觀賞: 點一下看出處。布置 (收納箱開著): 拖到別格就跟那一格的換, 拖到收納箱收起來。
- * 圖由 scripts/gacha/build_room.py 打包: 空盤子在五種光裡各一張, 每件帶著自己的影子遮罩, 透過遮罩露出盤子暗下來的樣子。
+ * 收藏盤近看: 24 像素 = 1 公分的斜角圖。點盤子旁邊回房間。觀賞: 點一下看出處。布置 (收納箱開著): 拖到格子裡的任何地方, 拖到收納箱收起來。
+ * 圖由 scripts/gacha/build_room.py 打包: 空盤子在五種光裡各一張, 每件帶著自己的影子, 照它站的地方落在絨布和隔板上, 透過影子露出盤子暗下來的樣子。
  */
-import { TRAY, trayCell, type Item, type RoomLayout } from './roomLayout';
+import { TRAY, cellAt, trayCell, type Item, type RoomLayout } from './roomLayout';
 import { SLOP, Stage, around, blit, canvas, cutUp, load, sized, type Cut, type Pic } from './stage';
 import { inFront } from './storageRoom';
+import { depthOrder } from './townLayout';
 
-interface Thing { v: string; at: Cut[][]; dx: number; dy: number; z: number }
-interface Near { size: [number, number]; origin: [number, number]; margin: number; lift: number; g: number; vh: number; levels: string[]; walls: string; things: Record<string, Thing> }
+interface Thing { v: string; at: Cut[][] }
+/** planes: 影子算的三個高度 (圖上幾個像素); ray: 高一個像素的地方, 影子在圖上偏多少; slope: 光線走一公分降多少; rim、div: 框和隔板比絨布高幾公分 (tray_web.py) */
+interface Near { size: [number, number]; origin: [number, number]; margin: [number, number]; lift: number; g: number; vh: number; planes: number[]; ray: [number, number]; slope: number; rim: number; div: number; levels: string[]; walls: string; things: Record<string, Thing> }
 interface Hooks {
   edit(): boolean;
   turn(it: Item, dk: number): number;
@@ -17,21 +19,24 @@ interface Hooks {
   close(): void;
   changed(it?: Item): void;
 }
-interface Press { pid: number; it: Item | null; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'pan' | 'idle'; cell: number | null; see?: string; beside: boolean }
+interface Press { pid: number; it: Item | null; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'pan' | 'idle'; at: [number, number] | null; see?: string; beside: boolean }
 
 const HEAD = 96;           // 盤子上緣再往上留的高度: 最高的打火機站在最後一排也畫得下
 const NEAR = 10;
 const LIFT = 8;            // 拿在手上的離開絨布幾個像素
 const CLEAR = 'rgb(255 255 255 / .075)';   // 透明方塊後面提亮一階
 
+/** 這一塊的每個像素 */
+const pixels = (p: Pic) => { const g = canvas(p.w, p.h); blit(g, p, 0, 0); return g.getImageData(0, 0, p.w, p.h).data; };
+
 export class TrayNear extends Stage {
   opened = false;
   private ctx: CanvasRenderingContext2D;
   private near: Near | null = null;
-  private light: HTMLImageElement[] = []; private walls!: Pic;
+  private light: HTMLImageElement[] = []; private walls!: Pic; private relief!: Uint8ClampedArray;   // 盤子的每一點多高
   private tray = canvas();   // 盤子加上所有的影子
   private art = new Map<string, Pic[][]>(); private jobs = new Map<string, Promise<void>>();
-  private fronts = new Map<string, HTMLCanvasElement>();
+  private looks = new Map<string, { key: string; body: Pic; front: HTMLCanvasElement; clear: HTMLCanvasElement[]; cast: Pic[] }>();   // 每一件在它現在的位置上的樣子
   private press: Press | null = null;
   private frame = 0; private sig = ''; private ready: Promise<void> | null = null;
 
@@ -60,7 +65,7 @@ export class TrayNear extends Stage {
   private async load() {
     const r = await fetch('/gacha/room/tray/tray.json'); if (!r.ok) throw new Error(`tray.json ${r.status}`);
     const near = await r.json() as Near, [walls, ...levels] = await Promise.all([load(`/gacha/room/tray/walls.webp?v=${near.walls}`), ...near.levels.map((v, n) => load(`/gacha/room/tray/level${n}.webp?v=${v}`))]);
-    this.light = levels; this.walls = { im: walls, sx: 0, sy: 0, w: walls.width, h: walls.height, ax: 0, ay: 0 };
+    this.light = levels; this.walls = { im: walls, sx: 0, sy: 0, w: walls.width, h: walls.height, ax: 0, ay: 0 }; this.relief = pixels(this.walls);
     this.cv.width = near.size[0]; this.cv.height = near.size[1] + HEAD; this.tray = canvas(...near.size); this.near = near;
   }
   close() { this.opened = false; this.drop(); }
@@ -76,96 +81,106 @@ export class TrayNear extends Stage {
   }
 
   /* ---------- 公分和像素 ---------- */
-  /** 這一件放在第 cell 格時, 佔位的角畫在哪裡 */
-  private corner(id: string, cell: number): [number, number] {
-    const { g, vh, margin, lift, origin, things } = this.near!, t = things[id], c = trayCell(cell);
-    let X = Math.round((c.x + t.dx + margin) * g); const Y = Math.round((c.y + t.dy + margin) * g); X += (X + Y) % 2;
-    return [X - Y + origin[0], (X + Y) / 2 - Math.round((TRAY.felt + t.z + lift) * vh) + origin[1] + HEAD];
+  /** 盤子上的一點 (公分) 在圖上的哪裡 */
+  private corner(u: number, v: number): [number, number] {
+    const { g, vh, margin, lift, origin } = this.near!; let X = Math.round((u + margin[0]) * g); const Y = Math.round((v + margin[1]) * g); X += (X + Y) % 2;
+    return [X - Y + origin[0], (X + Y) / 2 - Math.round((TRAY.felt + lift) * vh) + origin[1] + HEAD];
   }
   /** 圖上的一點落在絨布上的哪裡 (從盤子的左後角算) */
-  private plan(px: number, py: number, z = 0): [number, number] {
-    const { g, vh, margin, lift, origin } = this.near!, u = (px - origin[0]) / 2, v = py - HEAD - origin[1] + (TRAY.felt + z + lift) * vh;
-    return [(v + u) / g - margin, (v - u) / g - margin];
+  private plan(px: number, py: number): [number, number] {
+    const { g, vh, margin, lift, origin } = this.near!, u = (px - origin[0]) / 2, v = py - HEAD - origin[1] + (TRAY.felt + lift) * vh;
+    return [(v + u) / g - margin[0], (v - u) / g - margin[1]];
   }
-  private cellAt(x: number, y: number, slack: number) {
-    if (x < -slack || y < -slack || x > TRAY.w + slack || y > TRAY.d + slack) return null;
-    const at = (v: number, size: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor((v - TRAY.rim + TRAY.gap / 2) / (size + TRAY.gap))));
-    return at(x, TRAY.cw, TRAY.cols) + TRAY.cols * at(y, TRAY.cd, TRAY.rows);
-  }
+  private onTray(x: number, y: number, slack: number) { return x >= -slack && y >= -slack && x <= TRAY.w + slack && y <= TRAY.d + slack; }
 
   /* ---------- 畫 ---------- */
   paint() { if (this.opened && !this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); }); }
 
-  /** 拿在手上的那一件會落在哪一格; 那一格原本的那件會去哪裡。回傳現在看起來的樣子 */
+  /** 現在看起來的擺法: 拿在手上的那一件在它會落下的地方 */
   private shown() {
-    const p = this.press, now = new Map(this.items.map(i => [i.id, i.cell!]));
-    if (p?.it && p.mode === 'move' && p.cell !== null) {
-      const was = this.layout.items.map(i => ({ ...i })), list = this.layout.items, it = { ...p.it };
-      this.layout.items = list.map(i => i === p.it ? it : { ...i }); this.layout.seat(it, p.cell, true);
-      for (const i of this.layout.items) if (i.on === 'tray') now.set(i.id, i.cell!);
-      now.set(it.id, it.cell!); this.layout.items = list; list.forEach((i, n) => Object.assign(i, was[n]));
+    const p = this.press; if (!p?.it || p.mode !== 'move') return this.items;
+    const it = { ...p.it }, rest = this.items.filter(i => i !== p.it); return p.at && this.layout.seat(it, ...p.at) ? [...rest, it] : rest;
+  }
+
+  /** 這一件站在這裡的樣子: 隔板的影子落在它身上、它的影子落在絨布和隔板上、隔板擋在它前面 */
+  private look(i: Item) {
+    const key = `${i.u} ${i.v}`, old = this.looks.get(i.id); if (old?.key === key) return old;
+    const [[body], [soft], [dim, gap, ...clear]] = this.art.get(i.id)!, [X, Y] = this.corner(i.u!, i.v!), cell = cellAt(i.u!, i.v!), front = (m: Pic) => inFront({ ...this.walls, sx: X - m.ax, sy: Y - m.ay - HEAD, w: m.w, h: m.h }, cell).canvas;
+    const now = { key, body: this.dimmed(i, cell, body, dim, gap), cast: this.cast(soft, X, Y - HEAD), front: front(body), clear: clear.map(front) };
+    this.looks.set(i.id, now); return now;
+  }
+  /** 光從左前方來: 光線經過左邊、前面那片隔板的地方比隔板低, 就照不到 */
+  private dimmed(i: Item, cell: number, b: Pic, dim: Pic, gap: Pic): Pic {
+    if (dim.w < 2) return b;
+    const { slope, rim, div } = this.near!, c = trayCell(cell), [, d] = this.layout.kinds[i.id].size, row = Math.floor(cell / TRAY.cols);
+    const left = ((cell % TRAY.cols ? div : rim) - (i.u! - c.x) * slope) * 100, front = ((row < TRAY.rows - 1 ? div : rim) - (c.y + TRAY.cd - i.v! - d) * slope) * 100; if (left <= 0 && front <= 0) return b;
+    const g = canvas(dim.w, dim.h), at = pixels(gap), px = (blit(g, dim, 0, 0), g.getImageData(0, 0, dim.w, dim.h));
+    for (let n = 0; n < at.length; n += 4) if (!at[n + 3] || (at[n] >= left && at[n + 1] >= front)) px.data[n + 3] = 0;
+    g.putImageData(px, 0, 0); const o = canvas(b.w, b.h); blit(o, b, 0, 0); o.drawImage(g.canvas, b.ax - dim.ax, b.ay - dim.ay);
+    return { im: o.canvas, sx: 0, sy: 0, w: b.w, h: b.h, ax: b.ax, ay: b.ay };
+  }
+  /** 影子: 盤子的每一點照它的高度, 找最近的那一層, 差的高度順著光線偏過去。四種深淺各一張, 角在 (X, Y) */
+  private cast(s: Pic, X: number, Y: number): Pic[] {
+    const { planes, ray, size: [W, H] } = this.near!, from = pixels(s), pad = 24, w = s.w + 2 * pad, h = s.h + 2 * pad, x0 = X - s.ax - pad, y0 = Y - s.ay - pad, out = Array.from({ length: 4 }, () => new ImageData(w, h));
+    for (let y = Math.max(0, -y0); y < h && y0 + y < H; y++) for (let x = Math.max(0, -x0); x < w && x0 + x < W; x++) {
+      const up = this.relief[((y0 + y) * W + x0 + x) * 4 + 1]; if (!up) continue;
+      const z = up - 64, k = z > (planes[1] + planes[2]) / 2 ? 2 : z > planes[1] / 2 ? 1 : 0, sx = x - pad + Math.round((z - planes[k]) * ray[0]), sy = y - pad + Math.round((z - planes[k]) * ray[1]);
+      const l = sx < 0 || sy < 0 || sx >= s.w || sy >= s.h ? 0 : from[(sy * s.w + sx) * 4 + k]; if (l) out[l - 1].data[(y * w + x) * 4 + 3] = 255;
     }
-    return now;
+    return out.map(d => { const g = canvas(w, h); g.putImageData(d, 0, 0); return { im: g.canvas, sx: 0, sy: 0, w, h, ax: X - x0, ay: Y - y0 }; });
   }
 
   /** 盤子和影子: 擺法變了才重算。五張圖由亮到暗, 後畫的是比較暗的, 所以疊在一起取最暗的 */
-  private ground(at: Map<string, number>, lit: number | null) {
-    const sig = JSON.stringify([[...at], lit, [...at.keys()].map(i => this.art.has(i))]); if (sig === this.sig) return; this.sig = sig;
+  private ground(list: Item[], lit: Item | null) {
+    const sig = JSON.stringify([list.map(i => [i.id, i.u, i.v, this.art.has(i.id)]), !!lit]); if (sig === this.sig) return; this.sig = sig;
     const { tray, light: levels } = this; tray.clearRect(0, 0, tray.canvas.width, tray.canvas.height); tray.drawImage(levels[0], 0, 0);
-    if (lit !== null) {   // 手上這件會落進去的那一格亮一階
-      const c = trayCell(lit), { g, vh, margin, lift, origin } = this.near!, at = (x: number, y: number): [number, number] => { const X = (x + margin) * g, Y = (y + margin) * g; return [X - Y + origin[0], (X + Y) / 2 - (TRAY.felt + lift) * vh + origin[1]]; };
+    if (lit) {   // 手上這件會落進去的那一格亮一階
+      const c = trayCell(cellAt(lit.u!, lit.v!)), { g, vh, margin, lift, origin } = this.near!, at = (x: number, y: number): [number, number] => { const X = (x + margin[0]) * g, Y = (y + margin[1]) * g; return [X - Y + origin[0], (X + Y) / 2 - (TRAY.felt + lift) * vh + origin[1]]; };
       tray.save(); tray.beginPath(); for (const [x, y] of [[0, 0], [TRAY.cw, 0], [TRAY.cw, TRAY.cd], [0, TRAY.cd]]) tray.lineTo(...at(c.x + x, c.y + y)); tray.clip(); tray.drawImage(levels[4], 0, 0); tray.restore();
     }
-    for (let n = 1; n <= 4; n++) for (const [id, cell] of at) {
-      const m = this.art.get(id)?.[1][n - 1]; if (!m || m.w < 2) continue;
-      const [X, Y] = this.corner(id, cell), x = X - m.ax, y = Y - HEAD - m.ay, s = sized(m);
+    const cast = list.filter(i => this.art.has(i.id)).map(i => ({ m: this.look(i).cast, at: this.corner(i.u!, i.v!) }));
+    for (let n = 1; n <= 4; n++) for (const { m: all, at: [X, Y] } of cast) {
+      const m = all[n - 1], x = X - m.ax, y = Y - HEAD - m.ay, s = sized(m);
       blit(s, m, 0, 0); s.globalCompositeOperation = 'source-in'; s.drawImage(levels[n], -x, -y); tray.drawImage(s.canvas, x, y);
     }
   }
 
-  /** 擋在它前面的隔板 (三件珠寶: 底座前半) */
-  private front(id: string, cell: number, p: Pic, x: number, y: number) {
-    const own = this.art.get(id)![2][0], key = `${id} ${cell}`; let c = this.fronts.get(key);
-    if (!c) {
-      if (own.w > 1) { const g = canvas(p.w, p.h), [X, Y] = this.corner(id, cell); blit(g, own, X - own.ax - x, Y - own.ay - y); c = g.canvas; }
-      else c = inFront({ ...this.walls, sx: x, sy: y - HEAD, w: p.w, h: p.h }, cell).canvas;
-      this.fronts.set(key, c);
-    }
+  /** 擋在它前面的隔板 */
+  private front(c: HTMLCanvasElement, p: Pic, x: number, y: number) {
     const g = sized(p); blit(g, p, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(c, 0, 0); g.drawImage(this.tray.canvas, -x, HEAD - y); this.ctx.drawImage(g.canvas, x, y);
   }
 
   draw() {
     if (!this.near) return;
-    const { ctx } = this, p = this.press, held = p?.it && p.mode === 'move' ? p.it : null, at = this.shown(), mid = ([id, cell]: [string, number]) => { const [w, d] = this.layout.kinds[id].size, c = trayCell(cell), t = this.near!.things[id]; return c.x + t.dx + w / 2 + c.y + t.dy + d / 2; };
+    const { ctx } = this, p = this.press, held = p?.it && p.mode === 'move' ? p.it : null, list = this.shown();
     for (const i of this.items) if (!this.art.has(i.id)) this.fetch(i.id).catch(() => {});
-    if (held && p!.cell === null) at.delete(held.id);
-    this.ground(at, held ? at.get(held.id) ?? null : null);
+    this.ground(list, held && list.find(i => i.id === held.id) || null);
     ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height); ctx.drawImage(this.tray.canvas, 0, HEAD);
-    const put = (id: string, X: number, Y: number, cell: number | null) => {
-      const a = this.art.get(id); if (!a) return;
-      const b = a[0][0], x = X - b.ax, y = Y - b.ay;
-      a[2].slice(1).forEach((m, n) => {   // 透明方塊: 看得到後面, 亮一兩階
+    const put = (i: Item, X: number, Y: number, here: boolean) => {
+      const a = this.art.get(i.id); if (!a) return;
+      const l = here ? this.look(i) : null, b = l?.body ?? a[0][0];
+      a[2].slice(2).forEach((m, n) => {   // 透明方塊: 看得到後面, 亮一兩階
         if (m.w < 2) return;
-        const g = sized(m); blit(g, m, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = CLEAR; g.fillRect(0, 0, m.w, m.h);
+        const g = sized(m); blit(g, m, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = CLEAR; g.fillRect(0, 0, m.w, m.h); if (l) { g.globalCompositeOperation = 'destination-out'; g.drawImage(l.clear[n], 0, 0); }
         for (let k = 0; k <= n; k++) ctx.drawImage(g.canvas, X - m.ax, Y - m.ay);
       });
-      const w = this.now(this.items.find(i => i.id === id) ?? b, b); blit(ctx, w, X - w.ax, Y - w.ay); if (cell !== null) this.front(id, cell, b, x, y);
+      const w = this.now(i, b); blit(ctx, w, X - w.ax, Y - w.ay); if (l) this.front(l.front, b, X - b.ax, Y - b.ay);
     };
-    for (const [id, cell] of [...at].sort((a, b) => mid(a) - mid(b))) if (id !== held?.id) put(id, ...this.corner(id, cell), cell);
-    if (held && !this.on.overBox(p!.cx, p!.cy)) { const [x, y] = this.artXY(p!.cx, p!.cy); put(held.id, Math.round(x + p!.dx), Math.round(y + p!.dy) - LIFT, null); }
+    for (const { i } of depthOrder(list.filter(i => i.id !== held?.id).map(i => { const [w, d] = this.layout.kinds[i.id].size; return { i, box: [i.u!, i.v!, i.u! + w, i.v! + d] as [number, number, number, number] }; }))) put(i, ...this.corner(i.u!, i.v!), true);
+    if (held && !this.on.overBox(p!.cx, p!.cy)) { const [x, y] = this.artXY(p!.cx, p!.cy); put(held, Math.round(x + p!.dx), Math.round(y + p!.dy) - LIFT, false); }
   }
 
   /* ---------- 指標 ---------- */
   /** 點到哪一件: 先看圖 (戒指中間的洞也算), 再看那一格 (小的東西不用點得很準) */
   private pick(px: number, py: number, type: string) {
-    const list = this.items.filter(i => this.art.has(i.id)).sort((a, b) => b.x + b.y - a.x - a.y), x = Math.floor(px), y = Math.floor(py);
-    const hit = list.find(i => { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.id, i.cell!); return around(b, x - X + b.ax, y - Y + b.ay); }); if (hit) return hit;
-    const cell = this.cellAt(...this.plan(px, py), 0), far = (i: Item) => { const r = this.box(i); return Math.hypot(Math.max(r.x - px, px - r.x - r.w, 0), Math.max(r.y - py, py - r.y - r.h, 0)); };
-    const near = list.filter(i => i.cell === cell).sort((a, b) => far(a) - far(b))[0];
+    const list = this.items.filter(i => this.art.has(i.id)).sort((a, b) => b.u! + b.v! - a.u! - a.v!), x = Math.floor(px), y = Math.floor(py);
+    const hit = list.find(i => { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.u!, i.v!); return around(b, x - X + b.ax, y - Y + b.ay); }); if (hit) return hit;
+    const at = this.plan(px, py), cell = this.onTray(...at, 0) ? cellAt(...at) : null, far = (i: Item) => { const r = this.box(i); return Math.hypot(Math.max(r.x - px, px - r.x - r.w, 0), Math.max(r.y - py, py - r.y - r.h, 0)); };
+    const near = list.filter(i => cellAt(i.u!, i.v!) === cell).sort((a, b) => far(a) - far(b))[0];
     return near && (far(near) < 24 || far(near) * this.zoom.s < (type === 'mouse' ? 4 : NEAR)) ? near : null;
   }
   body(id: string) { return this.art.get(id)?.[0][0]; }
-  private box(i: Item) { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.id, i.cell!); return { x: X - b.ax, y: Y - b.ay, w: b.w, h: b.h }; }
+  private box(i: Item) { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.u!, i.v!); return { x: X - b.ax, y: Y - b.ay, w: b.w, h: b.h }; }
 
   /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
   private cancel() { const it = this.press!.it; this.drop(); this.paint(); if (it) this.on.changed(it); }
@@ -173,12 +188,12 @@ export class TrayNear extends Stage {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0 || !this.near) return;
     const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(x, y, e.pointerType), it = this.on.edit() ? hit : null, p = this.grab(e, it); p.see = hit?.id;
-    if (it) { const [X, Y] = this.corner(it.id, it.cell!); p.dx = X - x; p.dy = Y - y; p.cell = it.cell!; }
-    else p.beside = !hit && this.cellAt(...this.plan(x, y), .3) === null;
+    if (it) { const [X, Y] = this.corner(it.u!, it.v!); p.dx = X - x; p.dy = Y - y; p.at = [it.u!, it.v!]; }
+    else p.beside = !hit && !this.onTray(...this.plan(x, y), .3);
     e.preventDefault();
   }
   private grab(e: PointerEvent, it: Item | null): Press {
-    return this.press = { pid: e.pointerId, it, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: 0, dy: 0, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', cell: null, beside: false };
+    return this.press = { pid: e.pointerId, it, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: 0, dy: 0, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', at: null, beside: false };
   }
   /** 從收納箱拖出來 */
   takeOut(id: string, e: PointerEvent) {
@@ -188,9 +203,8 @@ export class TrayNear extends Stage {
   }
   private drag(p: Press) {
     const it = p.it!; if (!this.near) { this.on.ghost(it.id, p.cx, p.cy); return; }   // 還在載: 先只有小圖跟著
-    const t = this.near.things[it.id], [w, d] = this.layout.kinds[it.id].size, out = this.on.overBox(p.cx, p.cy);
-    const [x, y] = this.artXY(p.cx, p.cy), [gx, gy] = this.plan(x + p.dx, y + p.dy, t.z);
-    p.cell = out ? null : this.cellAt(gx + w / 2, gy + d / 2, 3);
+    const [w, d] = this.layout.kinds[it.id].size, out = this.on.overBox(p.cx, p.cy), [x, y] = this.artXY(p.cx, p.cy), at = this.plan(x + p.dx, y + p.dy);
+    p.at = !out && this.onTray(at[0] + w / 2, at[1] + d / 2, 3) ? at : null;
     this.on.ghost(out || !this.art.has(it.id) ? it.id : null, p.cx, p.cy); this.paint();
   }
   private move(e: PointerEvent) {
@@ -211,7 +225,7 @@ export class TrayNear extends Stage {
     if (!p.it) return;
     const inside = this.layout.items.includes(p.it);
     if (this.on.overBox(p.cx, p.cy)) { if (inside) this.layout.remove(p.it); }
-    else if (p.cell !== null && e.type === 'pointerup' && this.layout.seat(p.it, p.cell, true) && !inside) this.layout.add(p.it);
+    else if (p.at && e.type === 'pointerup' && this.layout.seat(p.it, ...p.at) && !inside) this.layout.add(p.it);
     this.paint(); this.on.changed(p.it);
   }
   private drop() { if (this.press) { this.press = null; this.vp.classList.remove('holding', 'panning'); this.on.ghost(null, 0, 0); } }

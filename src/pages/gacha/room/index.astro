@@ -161,7 +161,7 @@ import PageGround from '../../../components/PageGround.astro';
   import type { TrayNear } from '../../../lib/trayNear';
   import type { Model } from '../../../lib/townLayout';
   import type { TownNear } from '../../../lib/townNear';
-  import { TABLE, type Item, type Row, type Where } from '../../../lib/roomLayout';
+  import { TABLE, cellAt, type Item, type Row, type Where } from '../../../lib/roomLayout';
 
   interface Thing { id: string; at: number; name: string; song: string }
   type Spinner = { load(o: Thing, push: number): void; stop(): void };
@@ -241,7 +241,7 @@ import PageGround from '../../../components/PageGround.astro';
       if (old && mine && old.id === TABLE) { L.turn(old, mine.k - old.k); L.hop(old, mine.x, v(mine)) || L.slide(old, mine.x, v(mine)); return; }
       if (old) L.remove(old, ...L.kids(old));
       if (mine?.on === 'tray' && !L.tray) L.raise('tray');
-      if (mine && own.has(mine.id) && (mine.on === 'tray' ? L.seat(mine, mine.cell, true) : L.put(mine, mine.on, mine.x, v(mine), 20))) L.add(mine);
+      if (mine && own.has(mine.id) && (mine.on === 'tray' ? L.seat(mine, mine.u, mine.v) : L.put(mine, mine.on, mine.x, v(mine), 20))) L.add(mine);
     }
 
     function refresh(it?: Item | Model) {
@@ -342,7 +342,7 @@ import PageGround from '../../../components/PageGround.astro';
         if (edit && short) b.setAttribute('aria-keyshortcuts', short); else b.removeAttribute('aria-keyshortcuts');
       }
     };
-    const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上', tray: `收藏盤第 ${i.cell! + 1} 格` }[i.on];
+    const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上', tray: `收藏盤第 ${i.on === 'tray' ? cellAt(i.u!, i.v!) + 1 : 0} 格` }[i.on];
     function listKeys() {
       sync(keys, [...(['tray', 'town'] as const).filter(k => L[k]).map(k => [k, UI[k].name, ''] as [string, string, string]), ...L.items.filter(i => i.on !== 'tray').map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R PageUp PageDown Delete'] as [string, string, string])]);
       listNear();
