@@ -17,8 +17,8 @@ export class Plain extends Turner {
   private show!: Uint32Array<ArrayBuffer>; private was: { key: string; puts: string[] } | null = null; private dirty = new Uint8Array(0);      // show: 加上亮邊、真的拿去顯示的; dirty: 上一張改過的地方 (16×16 一格)
   /** 停著、只有幾件在動: 其他的先畫好留著, 之後只補動到的那一塊 */
   private layer: { key: string; puts: string[]; move: Map<number, number>; deep: Float32Array; ix: Int32Array; who: Uint8Array; im: Uint32Array; rim: number; sunW: Float32Array; sunI: Uint8Array } | null = null;
-  private f = 1; private w = 0; private h = 0; private rate = 1; private rough = false; private low = .5; private avg = 20;   // 轉著的時候畫幾倍大 (停著一定是 1), 這一張幾乘幾, 要不要用粗一倍的
-  private M = BIG; private reach = new Int32Array(9); private tiles = [new Float32Array(0), new Float32Array(0)]; private span = [0, 0]; private far = [new Float32Array(0), new Float32Array(0)]; private old: { key: string; age: number; now: Pick<Now, 'c' | 'u' | 'w'>[] } | null = null;   // M: 太陽那張圖多大 (連著畫的時候用一半); reach: 附近九個點; tiles: 每 8×8 格最近的, 一眼看出這附近有沒有影子 (全部的、只算東西的)
+  private f = 1; private w = 0; private h = 0; private rate = .55; private low = .5; private avg = 20;   // 轉著的時候畫幾倍大 (停著一定是 1), 這一張幾乘幾
+  private M = BIG; private reach = new Int32Array(9); private tiles = [new Float32Array(0), new Float32Array(0)]; private span = [0, 0]; private lit = false; private far = [new Float32Array(0), new Float32Array(0)]; private old: { key: string; age: number; now: Pick<Now, 'c' | 'u' | 'w'>[] } | null = null;   // M: 太陽那張圖多大 (連著畫的時候用一半); reach: 附近九個點; tiles: 每 8×8 格最近的, 一眼看出這附近有沒有影子 (全部的、只算東西的)
   private g: CanvasRenderingContext2D; private out!: ImageData; private im: Uint32Array; private deep: Float32Array; private ix: Int32Array; private who: Uint8Array; private mask: Uint8Array;
   private sunW = new Float32Array(BIG * BIG); private sunI = new Uint8Array(BIG * BIG); private stamps: { w: number; on: Uint8Array } | null = null; private last: Put[] = []; private stars: boolean[] = [];
   constructor(cv: HTMLCanvasElement, plan: Plan) {
@@ -29,8 +29,8 @@ export class Plain extends Turner {
   /** 這一張畫多大: 畫布跟著換, 顯示的大小不變 */
   private size2(f: number) { const [W, H] = this.plan.size, w = Math.round(W * f), h = Math.round(H * f); this.f = f; if (w === this.w && h === this.h) return; this.w = this.cv.width = w; this.h = this.cv.height = h; this.out = new ImageData(new Uint8ClampedArray(this.show.buffer, 0, w * h * 4), w, h); }
   get lost() { return false; }
-  /** 轉著用的粗一倍的, 打開之後空檔一件一件先做好, 第一下拖才不會卡 */
-  warm(_: number, list: Put[]) { for (const id of new Set(list.map(i => i.id))) window.setTimeout(() => this.coarse(this.items.get(id) as unknown as Dots), 0); }
+  /** 轉著用的 (粗一倍的、四個方向的顏色), 打開之後空檔一件一件先做好, 第一下拖才不會卡 */
+  warm(_: number, list: Put[]) { const jobs = [...new Set(list.map(i => i.id))].flatMap(id => [0, 1, 2, 3].map(k => () => { const m = this.items.get(id) as unknown as Dots | undefined; if (m) this.sorts(this.coarse(m), k); })), next = () => { jobs.shift()?.(); if (jobs.length) window.setTimeout(next, 0); }; next(); }
   shadows(im: ImageBitmap) { const c = new OffscreenCanvas(im.width, im.height).getContext('2d')!; c.drawImage(im, 0, 0); const px = c.getImageData(0, 0, im.width, im.height).data, on = new Uint8Array(im.width * im.height); for (let i = 0; i < on.length; i++) on[i] = px[i * 4] > 127 ? 1 : 0; this.stamps = { w: im.width, on }; }
 
   protected upload(m: Part, bytes: Uint8Array) {
@@ -58,7 +58,7 @@ export class Plain extends Turner {
 
   /** 粗一倍的: 每 2×2×2 格, 每一個露在外面的面只留一點。點少了, 畫的時候記憶體才讀得快 */
   private coarse(m: Dots): Dots {
-    if (m.small) return m.small; if (m.n < 4000) return m.small = m;
+    if (m.small) return m.small; if (m.n < 4000 || m.clear) return m.small = m;      // 玻璃的框只有一格粗, 粗了會斷
     const { n, rec, same } = m, [nx, ny, nz] = m.shape, cy = (ny + 1) >> 1, cz = (nz + 1) >> 1, cell = new Uint8Array(((nx + 1) >> 1) * cy * cz), to = new Int32Array(n + 1);
     for (let k = 0; k < (same ? 1 : 4); k++) { if (k) cell.fill(0); for (const [j0, j1] of m.parts) for (let j = j0; j < j1; j++) { const J = j * 4, op = rec[J + 3] >> k * 8 & 31; if (!same && !(rec[J + 1] >> k & 1)) continue; const X = rec[J], c = (((X & 2047) >> 1) * cy + ((X >>> 11 & 2047) >> 1)) * cz + (X >>> 23); if (op & ~cell[c]) { cell[c] |= op; to[j] = 1; } } }
     let all = 0; for (let j = 0; j <= n; j++) { const on = to[j]; to[j] = on ? all : ~all; all += on; } const at = (j: number) => to[j] < 0 ? ~to[j] : to[j], thin = new Uint32Array(all * 4), over = m.over?.map(() => new Uint8Array(all)) ?? null;
@@ -104,11 +104,10 @@ export class Plain extends Turner {
 
   /** 轉著的時候太陽那張圖用一半大, 整張也照實際速度畫小一點; 停下來一定是完整的 */
   draw(angle: number, list: Put[], S: number, look: Look = {}) {
-    if (!list.every(i => this.items.has(i.id))) return; const t = performance.now(), still = Math.abs(angle / 45 - Math.round(angle / 45)) < 1e-6, most = Math.min(1, Math.max(.5, this.cv.getBoundingClientRect().width / this.plan.size[0] * devicePixelRatio));      // 螢幕上看到多大就畫多大, 再多也看不出來
+    if (!list.every(i => this.items.has(i.id))) return; const t = performance.now(), { iso, t: part } = pose(angle), still = iso || Math.abs(part - .5) < 1e-6, most = Math.min(1, Math.max(.5, this.cv.getBoundingClientRect().width / this.plan.size[0] * devicePixelRatio));      // 螢幕上看到多大就畫多大, 再多也看不出來
     this.rate = Math.min(this.rate, most); this.size2(still ? 1 : this.rate); this.one(angle, list, look, still); const ms = performance.now() - t; if (still) return;
     this.avg += (ms - this.avg) * .15; if (this.avg > 32) this.low = .42; else if (this.avg < 18) this.low = .5;      // 電腦正在忙的時候, 可以再小一點
-    if (ms > 25) { this.rate *= Math.max(.8, Math.sqrt(22 / ms)); if (!this.rough && this.rate < .62) { this.rough = true; this.rate = .62; } this.rate = Math.max(this.low, this.rate); }      // 慢就畫小一點, 再慢就用粗一倍的; 快了再回來
-    else if (ms < 16) { this.rate = Math.min(this.rough ? .62 : 1, this.rate * 1.02); if (ms < 7) this.rough = false; }
+    if (ms > 25) this.rate = Math.max(this.low, this.rate * Math.max(.8, Math.sqrt(22 / ms))); else if (ms < 16) this.rate = Math.min(.62, this.rate * 1.02);      // 慢就畫小一點, 快就畫大一點
   }
   private one(angle: number, list: Put[], { rim = 0, foot = null, lit = null }: Look, still: boolean) {
     const M = still ? BIG : BIG / 2;
@@ -119,7 +118,7 @@ export class Plain extends Turner {
     const sun = (x: number, y: number, z: number) => { const w = (x * L[0] + y * L[1]) / m2; return [(x * L[1] - y * L[0]) * a * fx, (z - L[2] * w) * fy, w]; };
     const rows = (f: (x: number, y: number, z: number) => number[], c: number[][], n: number) => { const o = f(c[0][0], c[1][0], c[2][0]); return [o[n], f(c[0][1], c[1][1], 0)[n], f(c[0][2], c[1][2], 0)[n], f(0, 0, 1)[n]]; };
     const now = list.map((i, n): Now => {
-      const whole = this.items.get(i.id) as unknown as Dots, thin = still ? whole : this.coarse(whole), m = !still && this.rough ? thin : whole, [sx, sy] = m.shape, self = i.spin ? pose(angle + i.spin.a) : { v, t, cs }, [aw, ad] = i.k & 1 ? [sy, sx] : [sx, sy], [x, y] = i.spin?.c ?? [i.o[0] + aw / 2, i.o[1] + ad / 2], X = x - NX / 2, Y = y - NY / 2, hx = X * cs[0] - Y * cs[1], hy = X * cs[1] + Y * cs[0], [qx, qy] = quarter(sx, sy, i.k), [c, s] = self.cs, ox = qx[0] + .5 - aw / 2, oy = qy[0] + .5 - ad / 2;
+      const whole = this.items.get(i.id) as unknown as Dots, m = still ? whole : this.coarse(whole), [sx, sy] = m.shape, self = i.spin ? pose(angle + i.spin.a) : { v, t, cs }, [aw, ad] = i.k & 1 ? [sy, sx] : [sx, sy], [x, y] = i.spin?.c ?? [i.o[0] + aw / 2, i.o[1] + ad / 2], X = x - NX / 2, Y = y - NY / 2, hx = X * cs[0] - Y * cs[1], hy = X * cs[1] + Y * cs[0], [qx, qy] = quarter(sx, sy, i.k), [c, s] = self.cs, ox = qx[0] + .5 - aw / 2, oy = qy[0] + .5 - ad / 2;
       const r = [[hx + ox * c - oy * s, qx[1] * c - qy[1] * s, qx[2] * c - qy[2] * s], [hy + ox * s + oy * c, qx[1] * s + qy[1] * c, qx[2] * s + qy[2] * c], [i.o[2] + .5 + (i.spin?.up ?? 0)]], mode = i.spin ? 'move' as const : iso ? 'rest' as const : face ? 'front' as const : 'move' as const, w = face && !i.spin ? (v + 1) & 3 : self.v;
       const q: Now = { i, m, n, soft: d.soft && !n, v: w, t: self.t, cs: self.cs, ka: (i.k + w) & 3, spin: !!i.spin, r: r.flat(), c: rows(sun, r, 0), u: rows(sun, r, 1), w: rows(sun, r, 2), lut: im, mode, home: mode === 'move' ? [0, 0] : this.home(i, w, mode === 'rest' && !!n) };
       q.lut = mode === 'move' ? this.blend(q, i.spin ? 0 : smooth(.75, 1, cam[2])) : this.flat(m, q.soft); return q;
@@ -135,6 +134,7 @@ export class Plain extends Turner {
       const out = [wrap(on.map(a => a[0]), on.map(a => a[1]))]; if (i.noShadow) return out; const xs = low.map(a => a[0]), ys = low.map(a => a[1]); if (!d.soft && iso) { const k = this.spot(i, v); return k ? [...out, wrap([k[0], k[0] + k[4]], [k[1], k[1] + k[5]])] : out; } return [...out, wrap(xs, ys)];
     };
     const plot = (q: number[] | null) => { if (!q) return []; const p = [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]].flatMap(([x, y]) => [this.at(x, y, 0), this.at(x, y, 160)]); return [wrap(p.map(a => a[0]), p.map(a => a[1]))]; };
+    if (!sunny && this.lit) { this.sunW.fill(FAR); this.lit = false; }      // 停在斜角的小鎮不算太陽: 正在轉的那一件不能問到上一個角度的
     if (!sunny && this.stamps) this.stamp(list, v); let fix = [all]; const clear = new Set<Now>(); if (this.dirty.length !== ((W + 15) >> 4) * ((H + 15) >> 4)) this.dirty = new Uint8Array(((W + 15) >> 4) * ((H + 15) >> 4));
     if (moved && (moved.length || keep) && moved.length <= 4) {      // 一次換很多件的 (開始整理), 整張重畫
       let at = keep; if (!at || at.key !== key || puts.some((p, n) => !at!.move.has(n) && p !== at!.puts[n])) {      // 多一件在動: 不動的重畫一次
@@ -163,7 +163,7 @@ export class Plain extends Turner {
 
   /** 從太陽看一次: 每一格往太陽最近的是多遠、是哪一件。face: 箱子的哪幾面朝著太陽 */
   private cast(now: Now[], face: boolean[], more?: number[]) {
-    const { sunW, sunI, M } = this, soft = this.plan.soft, full = M === BIG, N = M * M; let lo = M, hi = 0; if (!more) { sunW.fill(FAR, 0, N); sunI.fill(0, 0, N); }
+    this.lit = true; const { sunW, sunI, M } = this, soft = this.plan.soft, full = M === BIG, N = M * M; let lo = M, hi = 0; if (!more) { sunW.fill(FAR, 0, N); sunI.fill(0, 0, N); }
     for (const q of now) {
       if (q.i.noShadow || (!q.n && !soft)) continue; const { m, c, u, w } = q, bit = q.mode === 'front' || q.t >= .25 ? q.mode === 'front' ? q.ka : (q.ka + 1) & 3 : q.ka, T = m.tone, { rec } = m, sh = bit * 8, list = this.seen(m, bit), solid = new Uint8Array(256), c0 = c[0] + M / 2 - this.plan.sun[0] * M / this.plan.sun[2] - (full ? 0 : .5), u0 = u[0] + M / 2 - this.plan.sun[1] * M / this.plan.sun[3] - (full ? 0 : .5), c1 = c[1], c2 = c[2], u1 = u[1], u2 = u[2], u3 = u[3], w0 = w[0], w1 = w[1], w2 = w[2];
       for (let x = 0; x < m.kinds; x++) { const a = T[x * 4 + 3]; solid[x] = a < 102 ? 0 : a < 191 ? q.n | 128 : q.n; if (a >= 102 && !q.n) solid[x] = 64; } let see = 1; if (!q.spin) for (let g = 0; g < 4; g++) if (face[g]) see |= 2 << ((g - q.i.k) & 3); if (q.spin || !m.same) see = 31;   // 四個方向不一樣的, 背面的格子不齊, 全部都要算
@@ -214,7 +214,7 @@ export class Plain extends Turner {
       return;
     }
     const { r, cs: [c, s], t } = q, at = t < .25 ? ka : kb, sh = at * 8, sm = (t < .5 ? ka : kb) * 8, list = this.seen(m, at), f = camera0(cam, r), fat = m.step, hw = fat * cam[0] * Math.max(Math.abs(c), Math.abs(s)), hh = fat * cam[1] * Math.max(Math.abs(c), Math.abs(s)), cx = mid[0] + hx + .5 - .5 * cam[2], cy = mid[1] + hy + .5, near = q.spin ? 0 : smooth(.75, 1, cam[2]), lid = m.clear ? Math.round(m.clear[2][1] * this.plan.vh) - 1 : 9999, keep = t < .25 ? 1 - smooth(.06, .24, t) : smooth(.26, .44, t), half = (NX + NY) / 2 + up;
-    const [sx, sy] = m.shape, slide = near ? new Float32Array(2048).map((_, x) => (m.to[kb][x] + .5 + m.two[kb][x] * .5 - 1.25 * (x + .5)) * near * F) : null, [qx] = quarter(sx, sy, kb), gx = c + s > 0 ? 0 : 2, gy = c - s > 0 ? 1 : 3, see = 1 | 2 << ((gx - i.k) & 3) | 2 << ((gy - i.k) & 3), side = see & 30, mv = (fat - 1) / 2, x1 = f[1] * F, x2 = f[2] * F, y1 = f[4] * F, y2 = f[5] * F, z1 = f[7], z2 = f[8], x0 = (cx + f[0] - hw) * F - .5 + mv * (x1 + x2), y0 = (cy + f[3] - hh - .5 - mv * 2) * F - .5 + mv * (y1 + y2), z0 = f[6] + half, tall = (hh * 2 + fat) * F, flat = hh * 2 * F, width = hw * 2 * F, soft = n > 0, lidded = lid < 999, z9 = z0 + mv * (z1 + z2 + 1.6);
+    const [sx, sy] = m.shape, [qx] = quarter(sx, sy, kb), ends = (x: number) => { const y = Math.max(0, x + (m.step - 1) * (qx[1] + qx[2])), a = Math.min(x, y), b = Math.max(x, y); return [m.to[kb][a], m.to[kb][b] + m.two[kb][b] + 1, 1.25 * (a + b + 1) / 2]; }, slide = near ? new Float32Array(2048).map((_, x) => { const [a, b, c] = ends(x); return ((a + b) / 2 - c) * near * F; }) : null, swell = near ? new Float32Array(2048).map((_, x) => { const [a, b] = ends(x); return mix(1, (b - a) / (1.25 * m.step), near); }) : null, gx = c + s > 0 ? 0 : 2, gy = c - s > 0 ? 1 : 3, see = 1 | 2 << ((gx - i.k) & 3) | 2 << ((gy - i.k) & 3), side = see & 30, mv = (fat - 1) / 2, x1 = f[1] * F, x2 = f[2] * F, y1 = f[4] * F, y2 = f[5] * F, z1 = f[7], z2 = f[8], x0 = (cx + f[0] - hw) * F - .5 + mv * (x1 + x2), y0 = (cy + f[3] - hh - .5 - mv * 2) * F - .5 + mv * (y1 + y2), z0 = f[6] + half, tall = (hh * 2 + fat) * F, flat = Math.max(1, hh * 2 * F), thick = Math.max(1, hw * 2 * F), soft = n > 0, lidded = lid < 999, z9 = z0 + mv * (z1 + z2 + 1.6);
     const half2 = m.step - 1, ty = (((sy + half2) >> half2) + 7) >> 3, det = x1 * y2 - x2 * y1, ax = y2 / det, ay = -y1 / det, bx = -x2 / det, by = x1 / det;      // 往右一個像素、往下一個像素, 是平面上的幾格
     for (const { z, grid } of m.flats) for (let row = 0; row < H; row++) {
       const P = .5 - (cx + f[0]) * F, Q = row + .5 - (cy + f[3] - .5 - z) * F; let u = P * ax + Q * bx + .5, v = P * ay + Q * by + .5, c0 = 0, c1 = W; for (const [k, g, n] of [[u, ax, sx], [v, ay, sy]]) { if (Math.abs(g) < 1e-9) { if (k < 0 || k >= n) c1 = 0; continue; } const a = -k / g, b = (n - k) / g; c0 = Math.max(c0, Math.ceil(Math.min(a, b))); c1 = Math.min(c1, Math.ceil(Math.max(a, b))); }
@@ -227,7 +227,7 @@ export class Plain extends Turner {
       for (let g = j0, g1 = list ? list.length : j1; g < g1; g++) {
         const j = list ? list[g] : g, J = j * 4, op0 = rec[J + 3] >> sh; if (!(op0 & see) || !(rec[J + 1] >> at & 1)) continue; const X = rec[J], x = X & 2047, y = X >>> 11 & 2047, z = X >>> 22; let id = n, add = 0; if (soft && foot[rec[J + 2] >> sm & 255]) { if (lift && foot[rec[J + 2] >> ka * 8 & 255]) continue; id = n | 128; add = .6; }
         if (lidded && z >= lid) { const ex = rec[J + 1] & 15; if (!(ex & (ex - 1))) { const g = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; if (g - Math.floor(g) > keep) continue; } }
-        let px = x0 + x1 * x + x2 * y; if (slide) px += slide[qx[0] + qx[1] * x + qx[2] * y]; const py = y0 + y1 * x + y2 * y - z * F, l = Math.ceil(px), e = Math.floor(px + width), b = Math.floor(py + (op0 & side ? tall : flat)); let p = Math.ceil(py); if (l < 0 || p < 0 || e >= W || b >= H) continue;
+        let px = x0 + x1 * x + x2 * y, width = thick; if (slide) { const at = qx[0] + qx[1] * x + qx[2] * y; width *= swell![at]; px += slide[at] - (width - thick) / 2; } const py = y0 + y1 * x + y2 * y - z * F, l = Math.ceil(px), e = Math.floor(px + width), b = Math.floor(py + (op0 & side ? tall : flat)); let p = Math.ceil(py); if (l < 0 || p < 0 || e >= W || b >= H) continue;
         const dz = z9 + z1 * x + z2 * y + z + add; for (; p <= b; p++) for (let o = p * W + l, o1 = p * W + e; o <= o1; o++) if (dz > deep[o]) { deep[o] = dz; ix[o] = j; who[o] = id; }
       }
     }

@@ -93,3 +93,21 @@ test('小鎮轉到別的角度, 也能拖回收納箱、再拖進去', async ({ 
   const b = (await page.locator(`#srBox .town [data-id="${CAR}"]`).boundingBox())!; await go({ x: b.x + 28, y: b.y + 28 }, await middle(page, 'town')); expect(await ids()).toEqual([CAR]);
   expect(await page.evaluate(() => { const T = (window as unknown as Win).__storage.town; return T.items.every(i => T.valid(i)); })).toBe(true); await expect(page.locator(`#srBox [data-id="${CAR}"]`)).toHaveCount(0);
 });
+
+test('沒有顯示卡: 轉到快正面的時候, 畫面沒有一條一條的縫', async ({ page, isMobile }) => {
+  heavy(isMobile);
+  for (const kind of ['tray', 'town'] as const) {
+    if (kind === 'tray') await start(page, kind); else { await page.keyboard.press('Escape'); await expect(page.locator(VP.tray)).toBeHidden(); await open(page, kind); }
+    for (const a of [318, 313, 138, 42]) { await face(page, kind, a); const [holes, all] = await page.evaluate(k => {
+      const { cv } = (window as unknown as Win)[`__${k}`] as unknown as { cv: HTMLCanvasElement }, { width: w, height: h } = cv, d = cv.getContext('2d')!.getImageData(0, 0, w, h).data, on = (o: number) => d[o * 4 + 3] === 255; let holes = 0, all = 0;
+      for (let y = 0; y < h; y++) for (let o = y * w + 1; o < y * w + w - 1; o++) { if (on(o)) all++; else if (on(o - 1) && on(o + 1)) holes++; } return [holes, all];
+    }, kind); expect(all).toBeGreaterThan(20000); expect(holes, `${kind} ${a}`).toBeLessThan(all * .005); }
+  }
+});
+
+test('情景箱八個角度: 點箱子裡面不會關掉, 點外面才回房間', async ({ page, isMobile }) => {
+  heavy(isMobile); await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, 'town'); const near = page.locator(VP.town);
+  const on = (x: number, y: number) => page.evaluate(([x, y]) => { const t = (window as unknown as Win).__town as unknown as { turner: { at(x: number, y: number, z: number): number[]; plan: { box: number[] } }; cv: HTMLCanvasElement; zoom: { s: number } }, [a, b] = t.turner.at(t.turner.plan.box[0] * x, t.turner.plan.box[1] * y, 30), r = t.cv.getBoundingClientRect(); return { x: r.left + a * t.zoom.s, y: r.top + b * t.zoom.s }; }, [x, y] as const);
+  for (const a of [0, 45, 90, 135, 180, 225, 270, 315]) { await face(page, 'town', a); for (const [x, y] of [[.5, .5], [.1, .9], [.9, .1]]) { const p = await on(x, y); await page.mouse.click(p.x, p.y); if (await page.locator('#srDlg').isVisible()) await page.keyboard.press('Escape'); await expect(near, `${a} 度 ${x} ${y}`).toBeVisible(); } }
+  const b = (await near.boundingBox())!; await page.mouse.click(b.x + 12, b.y + b.height - 12); await expect(near).toBeHidden();
+});
