@@ -13,7 +13,17 @@
 .rm-pan::-webkit-scrollbar { display: none; }
 .rm-stage { --s: var(--rm-s, 2); position: relative; flex: none; margin: auto; width: calc(480px * var(--s)); height: calc(270px * var(--s)); }
 .rm-bg, .rm-shippo, .rm-loupe { position: absolute; inset: 0; background: var(--rm-room, url(/img/room/room.webp)) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
-.rm-bg { background-image: var(--rm-room, url(/img/room/room.webp)), var(--rm-city, url(/img/room/city-n.webp)), var(--rm-sky, url(/img/room/sky/a0.webp)); }   /* 窗的玻璃是透明的, 大樓和天空疊在後面 */
+/* 窗的玻璃是透明的, 後面墊大樓和天空; 掛在窗外的風景 (room-window.js) 夾在中間, 換掉大樓的時候這裡只剩天空 */
+.rm-back { position: absolute; inset: 0; background: var(--rm-city, url(/img/room/city-n.webp)) 0 0 / 100% 100% no-repeat, var(--rm-sky, url(/img/room/sky/a0.webp)) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.rm-hung .rm-back { background-image: none, var(--rm-sky); }
+.rm-win, .rm-pull { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--y) * var(--s) * 1px); width: calc(var(--w) * var(--s) * 1px); height: calc(var(--h) * var(--s) * 1px); }
+.rm-win { image-rendering: pixelated; pointer-events: none; }
+.rm-win:not(.on) { visibility: hidden; }
+.rm-soft :is(.rm-back, .rm-win) { image-rendering: auto; }
+/* 百葉窗、紗簾的把手: 看不到, 鍵盤選到才框起來 */
+.rm-pull { touch-action: none; outline: none; cursor: ew-resize; -webkit-tap-highlight-color: transparent; }
+.rm-pull[data-axis="y"] { cursor: ns-resize; }
+.rm-pull:focus-visible { outline: calc(var(--s) * 1px) solid #ece8ff; }
 .rm-shippo { background-image: var(--rm-shippo, url(/img/room/shippo.webp)); }
 .rm-loupe { background-image: var(--rm-loupe, url(/img/room/loupe.webp)); pointer-events: none; }   /* 筆筒裡的放大鏡, 點的是上面的熱區 */
 /* 畫面比房間寬或高的時候, 牆、地板、天花板一路接到畫面邊: 房間外面那一圈像素拉長 (border-image 畫在外面, 不算進捲動範圍) */

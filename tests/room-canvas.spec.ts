@@ -31,7 +31,7 @@ test.describe('首頁房間的圖和畫布', () => {
     for (const f of edges) expect(await size(`${f}.webp`), f).toBe('962×542');
     for (const f of ['poster-d', 'poster-n', ...readdirSync(`${DIR}/posters`).map((f) => `posters/${f.replace(/\.webp$/, '')}`)]) expect(await size(`${f}.webp`), f).toBe('132×132');
     // x2/: 先放大成兩倍的同一套 (一格不是整數個點的螢幕用), 一張對一張
-    const names = (d: string) => readdirSync(d, { recursive: true }).map(String).filter((f) => f.endsWith('.webp') && !/^(x2|poster)/.test(f)).sort();
+    const names = (d: string) => readdirSync(d, { recursive: true }).map(String).filter((f) => f.endsWith('.webp') && !/^(x2|poster|win\/)/.test(f)).sort();
     expect(names(`${DIR}/x2`)).toEqual(names(DIR));
     for (const f of [...layers, 'sky/a0']) expect(await size(`x2/${f}.webp`), f).toBe('1920×1080');
     for (const f of ['window-d', 'window-sash-n', 'sky/a0-out']) expect(await size(`x2/${f}.webp`), f).toBe('1920×1600');
@@ -253,7 +253,7 @@ test.describe('窗是一整片玻璃', () => {
       await page.clock.setFixedTime(at(t));
       await page.goto('/');
       await expect(page.locator('html')).toHaveAttribute('data-rm-set', set);
-      const urls = await page.locator('.rm-bg').evaluate((e) => [...getComputedStyle(e).backgroundImage.matchAll(/room\/(?:x2\/)?([\w\/-]+)\.webp/g)].map((m) => m[1]));
+      const urls = (await page.locator('.rm-stage').evaluate((st) => ['.rm-bg', '.rm-back'].map((q) => getComputedStyle(st.querySelector(q)!).backgroundImage).join())).match(/room\/(?:x2\/)?[\w/-]+\.webp/g)!.map((u) => u.replace(/^room\/(x2\/)?|\.webp$/g, ''));
       expect(urls.length).toBe(3);
       expect(urls[0]).toMatch(/^room/); expect(urls[1]).toBe(`city-${set}`); expect(urls[2]).toMatch(/^sky\//);
     }

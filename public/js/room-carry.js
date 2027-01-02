@@ -39,8 +39,9 @@
     return o;
   }
   function piece(id, t, v) {
-    const { s } = v, [x, y] = t.crop, at = `${-x * s}px ${-y * s}px/${480 * s}px ${270 * s}px no-repeat`, mask = t.plain ? '' : `url(${thingUrl(id + '-mask')}) 0 0/100% 100%`;
-    const e = layer('cut', place(v, t.crop), `background:var(--rm-room) ${at}${t.sky ? `,var(--rm-city) ${at},var(--rm-sky) ${at}` : ''};${mask && `-webkit-mask:${mask};mask:${mask}`}`), ink = inked(t);
+    const { s } = v, [x, y] = t.crop, at = `${-x * s}px ${-y * s}px/${480 * s}px ${270 * s}px no-repeat`, mask = t.plain ? '' : `url(${thingUrl(id + '-mask')}) 0 0/100% 100%`, win = t.sky && one('.rm-win.on');
+    const hung = win ? `url(${win.toDataURL()}) ${(152 - x) * s}px ${(20 - y) * s}px/${176 * s}px ${104 * s}px no-repeat,` : '';   // 掛在窗外的風景
+    const e = layer('cut', place(v, t.crop), `background:var(--rm-room) ${at}${t.sky ? `,${hung}${root.classList.contains('rm-hung') ? '' : `var(--rm-city) ${at},`}var(--rm-sky) ${at}` : ''};${mask && `-webkit-mask:${mask};mask:${mask}`}`), ink = inked(t);
     if (ink) { const [, a, b, w, h] = t.ink; ink.style.cssText = `position:absolute;left:${(a - x) * s}px;top:${(b - y) * s}px;width:${w * s}px;height:${h * s}px`; e.append(ink); }
     return e;
   }

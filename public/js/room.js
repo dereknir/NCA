@@ -84,11 +84,8 @@
 
   // 連結: 帶著那件東西過去 (room-carry.js)。那支滑到東西上、碰到螢幕、或閒下來才載; 載不到就直接換頁
   let carryP = null;
-  const loadCarry = () => window.__roomCarry ? Promise.resolve() : carryP ||= new Promise((ok, no) => {
-    const sc = document.createElement('script');
-    sc.src = '/js/room-carry.js'; sc.onload = ok; sc.onerror = () => { carryP = null; no(); };
-    document.head.append(sc);
-  });
+  const script = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+  const loadCarry = () => window.__roomCarry ? Promise.resolve() : carryP ||= script('/js/room-carry.js').catch(e => { carryP = null; throw e; });
   const readyCarry = () => loadCarry().catch(() => {});
   // 海報要等今天那首歌挑好、封面貼好 (picked) 才知道帶什麼、去哪; 挑不到就不帶東西, 直接去完整 Live
   function take(el) {
@@ -119,7 +116,8 @@
     .filter(([n]) => html.classList.contains('rm-intro') || !OUTSIDE.includes(n)).map(([, u]) => load(u, pri))]);
   function change(w) {
     want = w;
-    Promise.all([ready(w.s, w.on, w.k), hung && pick(hung, tone(w.s)).catch(() => {})]).then(() => { if (want === w) { sun.paint(w.s, w.on, w.k); set = w.s; lampOn = w.on; dress(); } });
+    Promise.all([ready(w.s, w.on, w.k), hung && pick(hung, tone(w.s)).catch(() => {}), win?.prepare(w.s).catch(() => {})])
+      .then(([, , view]) => { if (want === w) { sun.paint(w.s, w.on, w.k); if (view) win.show(view); set = w.s; lampOn = w.on; dress(); } });
   }
   function go(st, on, k) {
     if (st !== want.s || on !== want.on || k !== want.k) change({ s: st, on, k });
@@ -139,10 +137,20 @@
     lampSpot.dataset.sub = lampOn ? '關燈' : '開燈';
     if (cur === lampSpot) showTip(lampSpot);
     const [when, out] = want.k[0] === 'r' && DAWN[set] || WHEN[set];
-    bg.setAttribute('aria-label', `${when}的房間：書桌上有${lampOn ? '亮著的' : ''}檯燈、插在充電座上的折疊手機、CRT 電腦和收音機，窗開著，外面是${out}`);
+    const view = win?.names() ?? [];
+    bg.setAttribute('aria-label', `${when}的房間：書桌上有${lampOn ? '亮著的' : ''}檯燈、插在充電座上的折疊手機、CRT 電腦和收音機，窗開著，外面是${view.length ? view.join('、') : out}`);
     paintPoster(); drawCal(); tickClock();
     ready(set, !lampOn, want.k, 'low');   // 另一盞燈的圖先載好, 開關的時候馬上換
   }
+  // 掛在窗外的風景: 有掛才載。載不到就放回原本那排大樓
+  let win = null, winP = null;
+  const bare = () => html.classList.remove('rm-hung');
+  const loadWin = () => winP ||= script('/js/room-window.js').then(() => {
+    win = RoomWindow.create({ canvas: stage.querySelector('.rm-win'), city: sun.city, fine: () => sun.soft.in, still, before: stage.querySelector('[data-k="moon"]'),
+      cover: on => html.classList.toggle('rm-hung', on), asleep: () => html.classList.contains('rm-intro') });
+  }).catch(e => { winP = null; throw e; });
+  if (Object.keys(window.__hung()).length) loadWin().then(() => win.refresh(set)).then(dress).catch(bare);
+
   // 每 15 秒看一次天色 (天亮天黑的時候天空幾分鐘就換一套)
   setInterval(() => { const n = sun.now(); go(n.s, sun.lamp(n.s), n.k); }, sun.speed > 1 ? 250 : 15000);
 
@@ -447,7 +455,7 @@
     const pane = stage.querySelector('.rm-sky');
     const shoot = () => {
       setTimeout(shoot, 7000 + Math.random() * 11000);
-      if (set !== 'n') return;
+      if (set !== 'n' || win?.bare() === false) return;   // 掛了天色、窗簾那種的, 不從它前面劃過去
       const st = document.createElement('i');
       const x0 = 18 + Math.random() * (v(pane, 'w') - 18), y0 = Math.random() * v(pane, 'h') * .45;
       st.style.left = x0 * s + 'px'; st.style.top = y0 * s + 'px';

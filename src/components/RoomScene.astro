@@ -7,6 +7,7 @@
  * 連到別頁的東西點了就帶著一起過去, 從那一頁按左上的窗就放回來 (/js/room-carry.js; 哪一頁帶什麼在 src/data/ground.json)。
  * 房間跟著東京現在的天色: 白天、薄明 (太陽在地平線下、天還亮)、傍晚、晚上四種光, 檯燈開關各一張;
  * 窗是一整片玻璃, 圖上是透明的: 後面墊窗外的大樓 (/img/room/city-*.webp) 和天空 (/img/room/sky/, 照東京灣直播抄的天色, 太陽高度一格一套)。
+ * 中間夾一張 canvas, 掛在窗外的風景畫在上面 (/js/room-window.js, 有掛才載; 掛了什麼看 src/lib/window-hang.mjs)。
  * 凌晨 2:47 那一分鐘是原本那片夜空 (前後一小時慢慢接回去)。
  * 窗外的牆 (window-*) 也是這四種, 跟房間同一個時間換; 只有白天牆上有斜影。
  * 用哪幾張由下面那段 script 在畫面出來之前決定 (網址放進 --rm-room 這些 CSS 變數), 之後 room.js 每隔一陣子再看一次。
@@ -18,6 +19,7 @@
 import { getCollection } from 'astro:content';
 import ground from '../data/ground.json';
 import { groundOf, homeHead, roomCarry } from '../lib/ground.mjs';
+import { hung } from '../lib/window-hang.mjs';
 
 interface Spot { k: string; sub: string; x: number; y: number; w: number; h: number; href?: string; act?: string }
 
@@ -68,6 +70,7 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
 <Fragment set:html={homeHead} />
 <!-- 在畫面出來之前先決定房間的樣子 (晚一點才換會先閃一下別的房間):
      現在是哪一種光 (東京的太陽高度)、檯燈開著沒、這次打開網站從窗外進來過沒有 (分享出去的 ?n2= 連結直接進房間) -->
+<script is:inline set:html={`window.__hung=${hung}`}></script>
 <script is:inline>
   (() => {
     const h = document.documentElement, q = new URLSearchParams(location.search);
@@ -147,6 +150,8 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
     }
     const { s, k } = room.now();
     room.paint(s, room.lamp(s), k);
+    const hang = window.__hung();
+    if (hang.sky || hang.far || hang.special) h.classList.add('rm-hung');   // 原本那排大樓會換掉, 先不放, 不然會閃一下
     try { if (!sessionStorage.getItem('rm-intro') && !q.has('n2')) h.classList.add('rm-intro'); } catch (e) {}
     // 第一眼看到的那幾張先抓 (CSS 背景圖要等樣式算完瀏覽器才知道要載, 這裡先講):
     // 開場是窗外 + 窗外的天 + 窗扇和窗框, 不然是房間 + 大樓 + 天空
@@ -163,6 +168,8 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
   <h1 class="sr-only">西窗</h1>
   <div class="rm-pan">
     <div class="rm-stage">
+      <div class="rm-back" aria-hidden="true"></div>
+      <canvas class="rm-win" width="352" height="208" style={pos({ x: 152, y: 20, w: 176, h: 104 })} aria-hidden="true"></canvas>
       <div class="rm-bg" role="img" aria-label="我的房間：書桌上有檯燈、插在充電座上的折疊手機、CRT 電腦和收音機，窗開著"></div>
       <canvas class="rm-cv rm-poster" width="132" height="132" style={pos({ x: 31, y: 33, w: 66, h: 66 })} aria-hidden="true"></canvas>
       <canvas class="rm-cv rm-cal" width="88" height="108" style={pos({ x: 395, y: 23, w: 44, h: 54 })} aria-hidden="true"></canvas>
