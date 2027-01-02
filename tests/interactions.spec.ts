@@ -356,6 +356,20 @@ test('日文詞小卡: 點詞打開 (有讀音), Esc 關掉、焦點回到詞上
   expect(errors).toEqual([]);
 });
 
+test('日文詞小卡: 能點的詞一定有別首歌的例句, 沒有的不畫虛線', async ({ page }) => {
+  await page.goto('/translations/nishina-heavy-smoke/');
+  await expect(words(page).first()).toBeAttached();
+  const { shown, all, empty } = await page.evaluate(() => {
+    const D = JSON.parse(document.querySelector('[data-lyric-words]')!.textContent!), ws = [...document.querySelectorAll<HTMLElement>('[data-song-content] .lyrics-line .ja .w')];
+    const lines = [...document.querySelectorAll('[data-song-content] .lyrics-line .ja')].map((e) => D.toks[e.textContent!.trim()] ?? []);
+    return { shown: ws.length, all: lines.flat().length, empty: ws.filter((w) => !D.words[w.dataset.l!]?.ex.length).length };
+  });
+  expect(empty).toBe(0);
+  expect(shown).toBeGreaterThan(50);
+  expect(shown).toBeLessThan(all);   // 這首有只用過一次的詞 (セブン), 照樣是字, 但不是按鈕
+  await expect(words(page).filter({ hasText: /^セブン$/ })).toHaveCount(0);
+});
+
 test('日文詞小卡: 只用鍵盤 Tab 到詞、Enter 打開、Esc 關掉', async ({ page, isMobile }) => {
   test.skip(isMobile, '鍵盤操作看桌機');
   await page.goto(SONG);

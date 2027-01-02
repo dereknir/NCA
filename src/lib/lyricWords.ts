@@ -1,7 +1,7 @@
 /**
  * 翻譯頁「點歌詞裡的詞」要用的資料: 從歌詞索引 (src/data/kwic_index.json, scripts/build_kwic.py 產生) 挑出這首歌用到的詞,
  * 每個詞附上讀音、詞性、在幾首歌出現幾句、常見的變化形、其他歌裡的例句 (一首一句, 最多 3 句)。
- * 只帶這首歌自己的份, 不把整份索引 (~400KB) 塞進每一頁。
+ * 別首歌沒用過的詞沒有例句, 不帶。只帶這首歌自己的份, 不把整份索引 (~400KB) 塞進每一頁。
  */
 import kwic from '../data/kwic_index.json';
 
@@ -49,6 +49,7 @@ export function lyricWordsFor(songId: string): LyricWords | null {
         ex.push({ ja: L.ja, zh: L.zh ?? '', s, e, title: L.title, id: L.song });
         if (ex.length === 3) break;
       }
+      if (!ex.length) continue;
       const v = vocab.get(lemma);
       songs.delete(songId);
       words[lemma] = {

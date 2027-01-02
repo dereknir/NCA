@@ -3,7 +3,7 @@
  * LyricWords — 翻譯頁歌詞裡的日文詞可以點: 跳出一張小卡, 讀音、詞性、在幾首歌出現、常見的變化形、
  * 其他歌裡的例句 (附中文、連到那首歌), 最下面連到歌詞索引看全部。
  * - 資料在 build 時從歌詞索引挑這首歌用到的 (src/lib/lyricWords.ts), 放在頁面裡的 JSON
- * - 只包名詞 / 動詞 / 形容詞 / 副詞 / 代名詞 (歌詞索引收的那幾種), 助詞不包
+ * - 只包名詞 / 動詞 / 形容詞 / 副詞 / 代名詞 (歌詞索引收的那幾種), 助詞不包; 別首歌沒用過的詞也不包 (點了沒有例句)
  * - 手機: 小卡從底部滑出; 鍵盤: Tab 到詞上 Enter 打開, Esc 關掉、焦點回到那個詞
  * - LIVE 播放會複製整段歌詞過去, 那邊把按鈕還原成純文字 (LiveStage.astro 的 cloneLyricsInto)
  * 翻譯頁圈內是 ClientRouter 換頁, script 掛 astro:page-load, 每頁重新包一次。
@@ -35,17 +35,17 @@ const data = lyricWordsFor(Astro.props.songId);
         // 一段一個 .nb (折行用的) 照原本的分; 分在詞中間的接起來, 除非那個詞比一行還長 (イッタイボクノナニヲシッテンノ): 分成兩顆
         var cuts = [], n = 0, html = '', at = 0;
         el.firstElementChild.childNodes.forEach(function (c) { if (n && c.nodeType === 1) cuts.push(n); n += c.textContent.length; });
-        // 印到第 to 個字; tag = 包在外面的按鈕
+        // 印到第 to 個字; tag = 包在外面的按鈕, 空的 = 是一個詞但是不能點 (一樣不從中間折)
         var upTo = function (to, tag) {
           var put = function (x) { if (x > at) html += (tag || '') + esc(t.slice(at, x)) + (tag ? '</button>' : ''); at = x; };
-          for (; cuts[0] <= to; cuts.shift()) if (!tag || cuts[0] === to || to - at > 12) { put(cuts[0]); html += '</span><span class="nb">'; }
+          for (; cuts[0] <= to; cuts.shift()) if (tag == null || cuts[0] === to || to - at > 12) { put(cuts[0]); html += '</span><span class="nb">'; }
           put(to);
         };
         spans.forEach(function (sp) {
           var s = sp[0], e = sp[1], lemma = sp[2];
-          if (s < at || !D.words[lemma]) return;
+          if (s < at) return;
           upTo(s);
-          upTo(e, '<button type="button" class="w" data-l="' + esc(lemma) + '" aria-expanded="false" aria-haspopup="dialog">');
+          upTo(e, D.words[lemma] ? '<button type="button" class="w" data-l="' + esc(lemma) + '" aria-expanded="false" aria-haspopup="dialog">' : '');
         });
         upTo(t.length);
         el.firstElementChild.innerHTML = ('<span class="nb">' + html + '</span>').replace(/ <\/span>/g, '</span> ');
@@ -70,11 +70,9 @@ const data = lyricWordsFor(Astro.props.songId);
         '<button type="button" class="x sh-x" aria-label="關閉">esc</button></div>' +
         '<div class="wcard-meta">' + (w.pos ? '<span class="tag">' + esc(w.pos) + '</span>' : '') + w.songs + ' 首歌<i>·</i>' + w.lines + ' 句</div>' +
         (w.forms.length > 1 ? '<div class="wcard-forms">變化: ' + w.forms.map(function (f) { return '<span lang="ja">' + esc(f[0]) + '</span>×' + f[1]; }).join('　') + '</div>' : '') +
-        (w.ex.length
-          ? '<ul class="wcard-ex">' + w.ex.map(function (x) {
-              return '<li><div class="ja" lang="ja">' + mark(x.ja, x.s, x.e) + '</div><div class="zh">' + esc(x.zh) + '</div><a href="/translations/' + esc(x.id) + '/">— ' + esc(x.title) + '</a></li>';
-            }).join('') + '</ul>'
-          : '<div class="wcard-none">只有這首歌用過這個詞</div>') +
+        '<ul class="wcard-ex">' + w.ex.map(function (x) {
+          return '<li><div class="ja" lang="ja">' + mark(x.ja, x.s, x.e) + '</div><div class="zh">' + esc(x.zh) + '</div><a href="/translations/' + esc(x.id) + '/">— ' + esc(x.title) + '</a></li>';
+        }).join('') + '</ul>' +
         '<div class="wcard-ft"><span>' + (w.more ? '還有 ' + w.more + ' 首' : '') + '</span><a href="/kwic/?q=' + encodeURIComponent(lemma) + '">在歌詞索引看全部 →</a></div>';
       card.hidden = false;
       place();
@@ -139,7 +137,6 @@ const data = lyricWordsFor(Astro.props.songId);
   .wcard-ex .zh { font: 14px/1.6 var(--sh-read); color: var(--sh-ink3); }
   .wcard-ex a { color: var(--sh-ink2); text-decoration: underline dotted; text-underline-offset: 3px; }
   .wcard-ex a:hover, .wcard-ex a:focus-visible { color: var(--sh-gold); }
-  .wcard-none { padding: 8px 14px 10px; color: var(--sh-ink3); border-top: 1px dashed #2b2249; }
   .wcard-ft { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px 12px; border-top: 1px dashed #2b2249; color: var(--sh-ink3); }
   .wcard-ft a { color: #0a0a15; background: rgb(var(--sh-accent)); padding: 4px 10px; text-decoration: none; border: 2px solid rgb(var(--sh-accent)); }
   .wcard-ft a:hover, .wcard-ft a:focus-visible { background: var(--sh-gold); border-color: var(--sh-gold); outline: none; }
