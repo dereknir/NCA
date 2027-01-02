@@ -67,7 +67,7 @@
   function hideTip() { if (cur) cur.classList.remove('on'); cur = null; tip.classList.remove('show'); }
 
   /* ---------- 點了之後 ---------- */
-  const ACTS = { phone: pickUp, cli: () => window.__shellCli?.open(), shippo: swing, lamp: () => setLamp(!want.on), stats: openStats, none() {} };
+  const ACTS = { phone: pickUp, cli: () => window.__shellCli?.open('/'), shippo: swing, lamp: () => setLamp(!want.on), stats: openStats, none() {} };
   stage.querySelectorAll('.rm-hs').forEach(el => {
     el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { showTip(el); if (el.dataset.act === 'shippo') swing(); } });
     el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && cur === el) hideTip(); });

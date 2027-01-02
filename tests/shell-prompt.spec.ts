@@ -39,3 +39,16 @@ test('按住 Enter 打開指令列: 停在清單, 不會接著選到第一項', 
   await page.waitForTimeout(300);
   await expect(page).toHaveURL(/\/about\/$/);
 });
+
+test('點房間的電腦: 所有指令直接列出來, 接著打字就是搜歌名', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('rm-intro', '1'));   // 直接站在房間裡 (不從窗外進去)
+  await page.goto('/');
+  await expect(page.locator('.sh-cli')).toBeAttached();   // 選單資料到了才有指令列
+  await page.locator('.rm-hs[data-k="crt"]').click();
+  const input = page.locator('.sh-cli.open input'), rows = page.locator('#sh-cli-out a');
+  await expect(input).toBeFocused();
+  await expect(rows.filter({ hasText: '/help' })).toBeVisible();
+  expect(await rows.count()).toBeGreaterThan(15);
+  await page.keyboard.type('わをん');
+  await expect(rows.first()).toHaveAttribute('href', '/translations/nishina-wawon');
+});
