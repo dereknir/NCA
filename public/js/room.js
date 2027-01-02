@@ -189,6 +189,7 @@
   // 剛集滿一首歌, 第一次回到房間: 窗簾是拉上的, 停一下自己慢慢拉開, 窗外就是新的那張。一首歌只演一次, 演過就從 due 拿掉
   async function premiere(fresh) {
     const hang = { ...window.__hung() }, over = () => html.classList.remove('rm-due'), calm = ms => new Promise(ok => setTimeout(ok, ms));
+    if (fresh.some(d => d.id.endsWith('-far'))) delete hang.near;   // 換遠景: 原本掛著的近景一起拿下來
     for (const { id } of fresh) { const kind = id.split('-').pop(); hang[kind] = id; if (kind !== 'special') delete hang.special; }
     try {
       await Promise.race([Promise.all([loadWin(), loadDrape()]), calm(4000).then(() => Promise.reject())]);

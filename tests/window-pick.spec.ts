@@ -145,6 +145,15 @@ test.describe('挑窗景: 夾在布上的小圖', () => {
     await open(page); await pin(page, FAR2).click(); await shut(page); expect(await view(page)).toBe(''); await expect(page.locator('html')).not.toHaveClass(/rm-hung/);
   });
 
+  test('換遠景: 掛著的近景一起拿下來, 挑哪張窗外就是哪張; 換天色不動近景', async ({ page }) => {
+    const gold = () => group(page).locator('.rm-pin[aria-pressed="true"]').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label'))), pick = async (id: string) => { await pin(page, id).click(); await shut(page); await open(page); };
+    await room(page, all(FAR, FAR2, NEAR, SKY), { v: 1, hang: { far: FAR2, near: NEAR } }); await open(page); expect((await gold()).sort(), '自己加了近景: 兩張').toEqual([label(FAR2), label(NEAR)].sort());
+    await pick(FAR); expect(await hung(page)).toEqual({ far: FAR }); expect(await gold()).toEqual([label(FAR)]);
+    await pick(NEAR); expect(await hung(page), '近景加在現在的遠景前面').toEqual({ far: FAR, near: NEAR });
+    await pick(SKY); expect(await hung(page)).toEqual({ sky: SKY, far: FAR, near: NEAR });
+    await pin(page, FAR).click(); await shut(page); expect(await hung(page), '只拿下遠景').toEqual({ sky: SKY, near: NEAR });
+  });
+
   for (const size of [null, [2048, 1000], [1536, 730], [360, 640]] as const) test(`64 張, ${size ? size.join('×') : '這台的大小'}: 一次看得到幾張、不重疊、不躲在電腦後面、不捲整頁`, async ({ page, isMobile }) => {
     test.skip(!!size && (size[0] < 500) !== isMobile, '另一種畫面');
     if (size) await page.setViewportSize({ width: size[0], height: size[1] });
@@ -243,13 +252,18 @@ test.describe('剛集滿一首歌的那一幕', () => {
   const log = (page: Page) => page.evaluate(() => (window as any).__log as { first: boolean | null; open: number });
 
   test('房間出現的時候是拉上的, 慢慢拉開, 掛著新的那張; 只演一次', async ({ page, isMobile }) => {
-    await watch(page); await room(page, all(FAR, FAR2), { v: 1, hang: { far: FAR2 }, due: [due(FAR)] });
+    await watch(page); await room(page, all(FAR, FAR2), { v: 1, hang: { far: FAR2, near: NEAR }, due: [due(FAR)] });
     await expect.poll(async () => (await log(page)).open, { timeout: 9000 }).toBeGreaterThan(0); const l = await log(page);
     expect(l.first).toBe(true); expect(l.open).toBeGreaterThan(1800); expect(l.open).toBeLessThan(4500);
-    expect(await stored(page)).toMatchObject({ hang: { far: FAR }, due: [] }); await expect.poll(() => view(page)).not.toBe('');
+    expect(await stored(page)).toMatchObject({ due: [] }); expect(await hung(page), '換了遠景, 近景一起拿下來').toEqual({ far: FAR }); await expect.poll(() => view(page)).not.toBe('');
     if (isMobile) { const b = (await page.locator('.rm-win').boundingBox())!, c = (await page.locator('.rm-hs[data-k="curtain-l"]').boundingBox())!; expect(390 - b.x, '手機停在窗戶').toBeGreaterThan(300); expect(c.x + c.width, '收好的窗簾也看得到').toBeGreaterThan(48); }
     await page.locator('.rm-hs[data-k="sky"]').click({ trial: true });
     await page.reload(); await expect.poll(() => view(page)).not.toBe(''); await expect(drape(page)).toHaveCount(0); expect((await log(page)).first).toBe(false);
+  });
+
+  test('一次集滿兩首, 一張近景一張遠景: 一起掛上, 只演一次', async ({ page }) => {
+    await watch(page); await room(page, all(FAR, NEAR), { v: 1, hang: { far: FAR2 }, due: [due(NEAR), due(FAR)] });
+    await expect.poll(async () => (await log(page)).open, { timeout: 9000 }).toBeGreaterThan(0); expect(await stored(page)).toMatchObject({ due: [] }); expect(await hung(page)).toEqual({ far: FAR, near: NEAR });
   });
 
   test('現在這種光看不出來的留著, 等看得出來的時候再演', async ({ page }) => {

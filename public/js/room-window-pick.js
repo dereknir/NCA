@@ -58,10 +58,10 @@ window.RoomWindowPick = ({ kit, drape, stage, pan, spot, sky, room, tag, hideTip
     box.append(row);
     const say = (b, hold) => b.item ? label(b, b.item.s.title + when(b.item), hold) : hush();
     const mark = (h = window.__hung()) => { const on = kit.seen(h); for (const b of pins) if (b.item?.shut == null) b.setAttribute('aria-pressed', b.item ? on.includes(b.item.s.id) : !on.length); };
-    // 掛上去, 已經掛著就拿下來; 改挑別層 = 不要整片的了; 沒給 = 原本的窗外
+    // 掛上去, 已經掛著就拿下來; 改挑別層 = 不要整片的了; 換遠景 = 前面掛著的近景一起拿下來; 沒給 = 原本的窗外
     function choose(s) {
       const h = s ? { ...window.__hung() } : {};
-      if (s && kit.seen(h).includes(s.id)) delete h[s.kind]; else if (s) { h[s.kind] = s.id; if (s.kind !== 'special') delete h.special; }
+      if (s && kit.seen(h).includes(s.id)) delete h[s.kind]; else if (s) { h[s.kind] = s.id; if (s.kind !== 'special') delete h.special; if (s.kind === 'far') delete h.near; }
       mark(h); close(h);
     }
     // 小圖: 現在這種光掛上去的樣子
