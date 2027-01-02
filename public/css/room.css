@@ -30,8 +30,8 @@
 .rm-box { image-rendering: pixelated; }
 .rm-box, .rm-box::after { background: var(--rm-box, url(/img/room/box.webp)) 0 0 / 100% 100% no-repeat; }
 .rm-box::after { content: ''; position: absolute; inset: 0; background-image: var(--rm-box-open, url(/img/room/box-open.webp)); opacity: 0; }
-.rm-stage:has([data-k="box"]:is(:hover, :focus-visible)) .rm-box { background-image: none; }
-.rm-stage:has([data-k="box"]:is(:hover, :focus-visible)) .rm-box::after { opacity: 1; }
+.rm-stage:has([data-k="box"].on) .rm-box { background-image: none; }
+.rm-stage:has([data-k="box"].on) .rm-box::after { opacity: 1; }
 /* 海報、月曆、鬧鐘: room.js 畫好才顯示, 還沒畫好看到的是圖上乾淨的底 */
 .rm-cv { image-rendering: pixelated; }
 .rm-cv:not(.on) { visibility: hidden; }
