@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { StorageRoom } from '../src/lib/storageRoom';
 
 // 房間裡的小物轉四分之一圈: 中間每一張是真的轉過去的樣子 (src/lib/itemTurn.ts), 停下來是原本的圖
-const CAT = 'tokyo-marble-01', MUG = 'hot-milk-04', OVEN = 'yakan-hikou-03', FILES = JSON.parse(readFileSync('public/gacha/room/turn/turn.json', 'utf8')) as Record<string, string>;
+const CAT = 'tokyo-marble-01', MUG = 'hot-milk-04', OVEN = 'are-ga-koi-02', TUB = 'cranberry-jam-02', FILES = JSON.parse(readFileSync('public/gacha/room/turn/turn.json', 'utf8')) as Record<string, string>;
 type View = 'iso' | 'front';
 type Shot = { from: number; to: number; t: number; drawn: boolean };
 type Win = Window & { __storage: StorageRoom; __night?: { turn(n: number): void; step: number; tone: string; lights?: { job: unknown; cur: unknown } }; shots: Shot[] };
@@ -56,6 +56,16 @@ test('畫到一半剛好轉完: 再畫一次, 不會一直當成還在轉', asyn
     performance.now = () => now; S.order = i => { now = a.from + a.ms + 1; return order.call(s, i); }; cancelAnimationFrame(S.frame); S.frame = 0; s.draw(); performance.now = real; S.order = order; a.from = -1e6; return s.spinning;
   }, CAT);
   expect(mid).toBe(true); await stopped(page); expect(await jump(page)).toBe(0);
+});
+
+test('格子最多的那一件轉到一半沒有破洞', async ({ page, isMobile }) => {
+  test.skip(isMobile, '跟桌機同一段'); await start(page, { own: [TUB], items: [[TUB, 'floor', 130, 150, 0]] }); await loaded(page, TUB);
+  const holes = await page.evaluate(id => [0, 1, 2, 3].map(k => {
+    const p = (window as unknown as Win).__storage.between!({ id, view: 'iso', from: k, to: (k + 1) % 4, t: .5, up: 0, at: [0, 0] })!, g = document.createElement('canvas'); g.width = p.w; g.height = p.h; const c = g.getContext('2d')!; c.drawImage(p.im, 0, 0); const d = c.getImageData(0, 0, p.w, p.h).data, on = (x: number, y: number) => d[(y * p.w + x) * 4 + 3] > 0;
+    const out = new Uint8Array(p.w * p.h), todo = [0]; while (todo.length) { const q = todo.pop()!, x = q % p.w, y = q / p.w | 0; if (out[q] || on(x, y)) continue; out[q] = 1; if (x) todo.push(q - 1); if (x < p.w - 1) todo.push(q + 1); if (y) todo.push(q - p.w); if (y < p.h - 1) todo.push(q + p.w); }   // 從外面走得到的不算洞
+    let n = 0; for (let q = 0; q < out.length; q++) if (!out[q] && !on(q % p.w, q / p.w | 0)) n++; return n;
+  }), TUB);
+  expect(Math.max(...holes), holes.join()).toBeLessThan(40);
 });
 
 test('減少動態: 直接換面, 中間一張都不畫', async ({ page, isMobile }) => {

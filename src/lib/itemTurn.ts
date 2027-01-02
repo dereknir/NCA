@@ -15,7 +15,7 @@ export type Between = (q: { id: string; view: View; from: number; to: number; t:
 const SUN = { iso: [-1, 1, 1.685, 2.5], front: [-1, .75, 1.5, 2] };   // 往光的方向 (公分), 一公分幾個像素高
 // 停著的圖一格對一個整數像素, 這裡是連續的: 差的零點幾格補回來 (身體 x y, 影子 x y); grow: 影子的點往哪補才沒有縫
 const SEAT = { iso: [0, .25, -.5, .5], front: [0, .8, 0, .5], grow: { iso: [[0, 0], [1, 0]], front: [[0, 0]] } };
-const SLOW = 14, MANY = 1e5;   // 好幾張都超過這麼多毫秒, 這一件改畫兩倍細; 格子特別多的一開始就是, 而且只畫停著的時候看得到的
+const SLOW = [0, 0, 28, 14], MANY = 1e5, HUGE = 3e5;   // 畫兩倍細、三倍細的時候, 好幾張都超過這麼多毫秒就少畫一倍; 格子特別多的一開始就是
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), ease = (a: number, b: number, t: number) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
 /** 像用手轉: 提起來一點, 轉過去, 放下。u = 0–1, h: 這件多高 */
@@ -31,7 +31,7 @@ async function open(key: string, v: string): Promise<Cells> {
   const bytes = Uint8Array.from(atob((await r.json()).gz), c => c.charCodeAt(0)), b = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const len = new DataView(b.buffer).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + len))); let at = 4 + len;
   const u8 = () => b.subarray(at, at += h.n), u16 = () => new Uint16Array(b.slice(at, at += h.n * 2).buffer), [x, y, z] = [u16(), u16(), u16()];
-  const has = u8(), ix = [0, 1, 2, 3].map(() => h.wide ? u16() : u8()); return { ...h, x, y, z, has, ix, s: h.n > MANY ? 2 : 3, late: 0 };
+  const has = u8(), ix = [0, 1, 2, 3].map(() => h.wide ? u16() : u8()); return { ...h, x, y, z, has, ix, s: h.n > HUGE ? 1 : h.n > MANY ? 2 : 3, late: 0 };
 }
 /** 先載好這幾件, 一次四件。房間每畫一次就問一次, 載過的、在載的跳過。載不到的先直接換面, 三秒後再試 */
 export function warm(ids: string[], view: View) {
@@ -46,7 +46,7 @@ export const ready = (id: string, view: View) => !!store.get(`${id}-${view}`);
 
 /* ---------- 畫 ---------- */
 let near = new Float32Array(0), who = new Int32Array(0), soil = new Uint8Array(0);   // 一直用同一塊, 不用每張重新要
-export const between: Between = ({ id, view, ...q }) => { const v = store.get(`${id}-${view}`); if (!v) return null; const from = performance.now(), p = pose(v, view, q); if (performance.now() - from > SLOW && ++v.late > 3) v.s = 2; return p; };
+export const between: Between = ({ id, view, ...q }) => { const v = store.get(`${id}-${view}`); if (!v) return null; const from = performance.now(), p = pose(v, view, q); if (v.s > 1 && performance.now() - from > SLOW[v.s] && ++v.late > 3) { v.s--; v.late = 0; } return p; };
 
 function pose(v: Cells, view: View, { from: k0, to: k1, t, up, at: [fx, fy] }: { from: number; to: number; t: number; up: number; at: number[] }) {
   const S = v.s, iso = view === 'iso', [bx, by, cx, cy] = SEAT[view] as number[], a = (k0 + ((k1 - k0 + 4) % 4 === 3 ? -t : t)) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), [lx, ly, lz, tall] = SUN[view], [mx, my] = v.mid, lift = up * tall;
@@ -58,17 +58,15 @@ function pose(v: Cells, view: View, { from: k0, to: k1, t, up, at: [fx, fy] }: {
   const stamp: number[] = [], rim: number[] = [], e = iso ? [c + s, c - s, 1] : [s, c, .4], det = ux[0] * uy[1] - ux[1] * uy[0];
   const inside = (px: number, py: number) => { let lo = -1e9, hi = 1e9; [(px * uy[1] - py * uy[0]) / det, (ux[0] * py - ux[1] * px) / det, 0].forEach((o, n) => { const g = e[n]; if (Math.abs(g) < 1e-6) { if (Math.abs(o) > .5) hi = -1e9; return; } const p = (-.5 - o) / g, q = (.5 - o) / g; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); }); return lo <= hi; };
   for (let j = Math.floor(-hh * S); j <= hh * S; j++) for (let i = Math.floor(-hw * S) - 1; i <= hw * S + 1; i++) { const px = (i + .5) / S, py = (j + .5) / S; if (inside(px, py)) stamp.push(j * w + i); else if (inside(px - .5 / S, py) || inside(px + .5 / S, py)) rim.push(j * w + i); }
-  const PAD = Math.ceil((v.shape[2] / tall + up) * 2 * Math.abs(lx / lz) * (iso ? 2 : 1)) + 8, SW = W + 2 * PAD, SH = T + 64, sx = -lx / lz, sy = -ly / lz, bit = 1 << (t < .5 ? k0 : k1), seen = v.n > MANY ? 16 << k0 | 16 << k1 : 255, grow = SEAT.grow[view];
+  const PAD = Math.ceil((v.shape[2] / tall + up) * 2 * Math.abs(lx / lz) * (iso ? 2 : 1)) + 8, SW = W + 2 * PAD, SH = T + 64, sx = -lx / lz, sy = -ly / lz, bit = 1 << (t < .5 ? k0 : k1), grow = SEAT.grow[view];
   if (soil.length < SW * SH) soil = new Uint8Array(SW * SH); else soil.fill(0, 0, SW * SH);
   let x0 = SW, x1 = -1, y0 = SH, y1 = -1; const nx = stamp.length, nr = rim.length;
   for (let n = 0; n < v.n; n++) {
     if (!(v.has[n] & bit)) continue;
     const x = v.x[n] + .5 - mx, y = v.y[n] + .5 - my, X = x * c - y * s, Y = x * s + y * c, z = v.z[n];
-    if (v.has[n] & seen) {
-      const dep = iso ? X + Y + z : Y + .4 * z, at = Math.round(((iso ? (X + Y) / 2 : .4 * Y) + H - z - .5 - lift + by + fy) * S) * w + Math.round(((iso ? X - Y : X) + R + bx + fx) * S);
-      for (let m = 0; m < nx; m++) { const q = at + stamp[m]; if (q >= 0 && q < size && dep > near[q]) { near[q] = dep; who[q] = n; } }
-      for (let m = 0; m < nr; m++) { const q = at + rim[m]; if (q >= 0 && q < size && dep - 1.5 > near[q]) { near[q] = dep - 1.5; who[q] = n; } }
-    }
+    const dep = iso ? X + Y + z : Y + .4 * z, at = Math.round(((iso ? (X + Y) / 2 : .4 * Y) + H - z - .5 - lift + by + fy) * S) * w + Math.round(((iso ? X - Y : X) + R + bx + fx) * S);
+    for (let m = 0; m < nx; m++) { const q = at + stamp[m]; if (q >= 0 && q < size && dep > near[q]) { near[q] = dep; who[q] = n; } }
+    for (let m = 0; m < nr; m++) { const q = at + rim[m]; if (q >= 0 && q < size && dep - 1.5 > near[q]) { near[q] = dep - 1.5; who[q] = n; } }
     if (n >= v.cast) continue;
     const q = (z / tall + up) * 2, gx = X + sx * q, gy = Y + sy * q, u = Math.floor((iso ? gx - gy : gx) + R + PAD + cx + fx), r = Math.floor((iso ? (gx + gy) / 2 : .4 * gy) + H + cy + fy);   // 沿著光走到地上
     for (const [i, j] of grow) { const f = u + i, o = r + j; if (f < 0 || o < 0 || f >= SW || o >= SH) continue; soil[o * SW + f] = 1; if (f < x0) x0 = f; if (f > x1) x1 = f; if (o < y0) y0 = o; if (o > y1) y1 = o; }
