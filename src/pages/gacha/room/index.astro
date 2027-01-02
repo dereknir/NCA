@@ -290,9 +290,8 @@ import PageGround from '../../../components/PageGround.astro';
         if (kind === 'tray') { const { TrayNear } = await import('../../../lib/trayNear'); n = near ??= new TrayNear(L, el, c, { ...hooks, close: closeNear }); }
         else { const { TownNear } = await import('../../../lib/townNear'); n = town ??= new TownNear(T, el, c, { ...hooks, close: closeNear, save }); }
         Object.assign(window, { [`__${kind}`]: n });
-        if (opened()) return;
-        if (!history.state?.near) history.pushState({ near: kind }, '');   // 按上一頁是回房間
-        const ready = n.open(); nearUi(kind, true); await ready; listNear(); zoomUi(); } catch { if (opened() === kind) closeNear(); }
+        await left(); if (opened()) return;
+        const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch { if (opened() === kind) closeNear(); }
     }
     function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; zoomUi();
       if (kind === 'tray') { const was = on ? [0, 0] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(was[0], was[1]); }   // 捲到放得進去的那幾件
@@ -303,14 +302,16 @@ import PageGround from '../../../components/PageGround.astro';
       const kind = opened(), held = near?.holding; if (!kind) return;
       const back = UI[kind].vp.contains(document.activeElement) || document.activeElement === $('srBack');
       (kind === 'tray' ? near : town)!.close(); nearUi(kind, false); if (held) fill(); room.paint(); if (back) keys.querySelector<HTMLElement>(`[data-id="${kind}"]`)?.focus();
-      if (!pop && history.state?.near) { leaving = true; history.back(); }
+      if (!pop) step();
     }
-    let leaving = false;   // 自己退的那一步
-    addEventListener('popstate', () => {
-      const own = leaving, kind = opened(); leaving = false; if (own) return;
-      if (dlg.open && kind) { dlg.close(); history.pushState({ near: kind }, ''); } else closeNear(true);   // 小卡開著: 先關小卡
-    });
-    if (history.state?.near) { leaving = true; history.back(); }   // 近看時重新整理: 近看沒了, 多的那一步也退掉
+    // 近看和小卡在瀏覽紀錄裡各記一步, 按一次上一頁關一層。都在點下去的時候記: 沒有點過、網頁自己補的, Chrome 的上一頁會跳過
+    const depth = () => history.state?.depth ?? 0, layers = () => +!!opened() + +dlg.open;
+    let going = false;
+    /** 紀錄跟上現在開了幾層: 多開的記一步, 自己關掉的 (和重新整理之後沒了的) 退回去 */
+    const step = () => { const n = layers(), d = n - depth(); if (d > 0) history.pushState({ depth: n }, ''); else if (d && !going) { going = true; history.go(d); } };
+    /** 等它退完, 才能再記下一步 */
+    const left = async () => { for (let n = 50; going && n--;) await new Promise(r => setTimeout(r, 9)); going = false; };
+    addEventListener('popstate', () => { going = false; while (depth() < layers()) if (dlg.open) dlg.close(); else closeNear(true); step(); });
     $('srBack').onclick = $('srDim').onclick = () => closeNear();
     addEventListener('keydown', e => { if (e.key === 'Escape' && opened() && !dlg.open) { closeNear(); e.preventDefault(); } });
 
@@ -319,11 +320,13 @@ import PageGround from '../../../components/PageGround.astro';
     let spin: Spinner | null = null;
     async function details(id: string) {
       const { Spinner, fillInfo } = await import(/* @vite-ignore */ code) as ItemCode, o = name.get(id)!;
+      await left(); if (dlg.open) return;
       spin ??= new Spinner($('srSpin'));
-      fillInfo($('srInfo'), o, objs.songs.find(s => s.id === o.song)); spin.load(o, 2.4); dlg.showModal(); dlg.focus();   // 不要一打開就框住關閉鈕
+      fillInfo($('srInfo'), o, objs.songs.find(s => s.id === o.song)); spin.load(o, 2.4); dlg.showModal(); step(); dlg.focus();   // 不要一打開就框住關閉鈕
     }
     dlg.addEventListener('click', e => { if ((e.target === dlg && e.detail < 2) || (e.target as Element).closest('.sh-x')) dlg.close(); });
-    dlg.addEventListener('close', () => spin?.stop());
+    dlg.addEventListener('close', () => { spin?.stop(); step(); });
+    step();
 
     /* ---------- 鍵盤: Tab 走到一件, 方向鍵移動 (Shift 細調), R 轉, PageUp / PageDown 換一面, Delete 收回去, Enter 看出處 ---------- */
     const keys = $('srKeys'), nearKeys = UI.tray.keys, townKeys = UI.town.keys;

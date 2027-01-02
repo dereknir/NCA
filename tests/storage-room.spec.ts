@@ -250,8 +250,7 @@ test('2 倍螢幕: 沒按過放大, 房間就跟著視窗; 放大之後鍵盤走
   await own(page, [CAT, TABLE], [[CAT, 'floor', 20, 220, 0], [TABLE, 'floor', 125, 117, 0]]); await open(page);
   const room = () => page.evaluate(() => { const s = (window as unknown as Win).__storage, v = document.getElementById('srVp')!; return { h: 1281 * s.zoom.s, vh: v.clientHeight }; });
   for (const size of [{ width: 1440, height: 650 }, { width: 1900, height: 1050 }]) {
-    await page.setViewportSize(size); await page.waitForTimeout(150);
-    const { h, vh } = await room(); expect(h, `${size.height}`).toBeLessThanOrEqual(vh + 1); expect(h, `${size.height}`).toBeGreaterThan(vh * .78);
+    await page.setViewportSize(size); await expect(async () => { const { h, vh } = await room(); expect(h, `${size.height}`).toBeLessThanOrEqual(vh + 1); expect(h, `${size.height}`).toBeGreaterThan(vh * .78); expect(vh).toBeLessThanOrEqual(size.height); }).toPass({ timeout: 3000 });
   }
   for (let n = 0; n < 8; n++) await page.locator('#srIn').evaluate(b => (b as HTMLElement).click());
   await expect(page.locator('#srIn')).toHaveAttribute('aria-disabled', 'true');
@@ -715,6 +714,24 @@ test('近看: 小卡開著按上一頁先關小卡; 近看時重新整理, 按�
   await page.evaluate(() => history.back()); await expect(dlg).toBeHidden(); await expect(near).toBeVisible();
   await page.evaluate(() => history.back()); await expect(near).toBeHidden(); expect(new URL(page.url()).pathname).toBe('/gacha/room/');
   await openTray(page); await page.reload(); await page.waitForFunction(() => '__storage' in window); await expect.poll(() => page.evaluate(() => history.state?.near ?? null)).toBeNull();
+  await page.evaluate(() => history.back()); await page.waitForURL(/\/gacha\/$/);
+});
+
+test('小卡: 怎麼關都只退自己那一步; 按上一頁一次關一層, 不在這時候補紀錄 (Chrome 會跳過)', async ({ page }) => {
+  await page.addInitScript(() => { const w = window as unknown as { added: number }, push = history.pushState.bind(history); w.added = 0; let busy = false; addEventListener('popstate', () => { busy = true; setTimeout(() => { busy = false; }, 100); }, true); history.pushState = (...a) => { if (busy) w.added++; push(...a); }; });
+  await own(page, [CAT, 'mashiro-04'], [['mashiro-04', 'tray', 2, 0, 0], [CAT, 'floor', 150, 200, 0]]); await page.goto('/gacha/'); await open(page); await page.waitForTimeout(500); const near = page.locator('#srNear'), dlg = page.locator('#srDlg');
+  const depth = () => page.evaluate(() => history.state?.depth ?? 0), back = async () => { await page.evaluate(() => history.back()); await page.waitForTimeout(200); };
+  const card = async (inTray: boolean) => { const c = inTray ? await close(page, 'mashiro-04') : await at(page, CAT); await page.mouse.click(c.x, c.y); await expect(dlg).toBeVisible(); await expect.poll(depth).toBe(inTray ? 2 : 1); };
+  for (const inTray of [false, true]) {
+    if (inTray) await openTray(page);
+    for (const how of ['x', 'esc', 'beside', 'back']) {
+      await card(inTray); if (how === 'x') await page.locator('#srDlg .sh-x').click(); else if (how === 'esc') await page.keyboard.press('Escape'); else if (how === 'beside') await page.mouse.click(4, 300); else await back();
+      await expect(dlg, how).toBeHidden(); await expect.poll(depth, how).toBe(+inTray); expect(await near.isVisible(), how).toBe(inTray); await page.waitForTimeout(250);
+    }
+  }
+  await card(true); await back(); await expect(dlg).toBeHidden(); await back(); await expect(near).toBeHidden(); expect(await page.evaluate(() => (window as unknown as { added: number }).added)).toBe(0);
+  await openTray(page); await card(true); await page.reload(); await page.waitForFunction(() => '__storage' in window); await expect.poll(depth).toBe(0);   // 兩層都開著重新整理
+  await openTray(page); await card(true); await page.evaluate(() => { document.querySelector<HTMLElement>('#srDlg .sh-x')!.click(); document.getElementById('srBack')!.click(); }); await expect(near).toBeHidden(); await expect.poll(depth).toBe(0); await page.waitForTimeout(300); expect(new URL(page.url()).pathname).toBe('/gacha/room/');   // 連著關兩層, 不會多退
   await page.evaluate(() => history.back()); await page.waitForURL(/\/gacha\/$/);
 });
 
