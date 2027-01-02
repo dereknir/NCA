@@ -86,6 +86,13 @@ test.describe('挑窗景: 窗簾拉上、拉開', () => {
     await pin(page, FAR).click(); await expect(group(page)).toHaveCount(0, { timeout: 500 }); await expect(drape(page)).toHaveCount(0, { timeout: 500 }); await expect.poll(() => view(page)).not.toBe('');
   });
 
+  test('布還在晃就點: 晃的那一塊收掉, 不疊在拉動的布上面', async ({ page, isMobile }) => {
+    test.skip(isMobile, '只有滑鼠'); await room(page); await page.waitForLoadState('networkidle'); await open(page); await page.keyboard.press('Escape'); await shut(page); await page.mouse.move(5, 5); await page.waitForTimeout(400);
+    const b = (await curtain(page).boundingBox())!; await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await expect(page.locator('.rm-sway.on')).toHaveCount(1);
+    const both = page.evaluate(() => new Promise<number>((ok) => { let n = 0; const t0 = performance.now(); (function f() { if (document.querySelector('.rm-drape.on') && document.querySelector('.rm-sway.on')) n++; performance.now() - t0 > 800 ? ok(n) : requestAnimationFrame(f); })(); }));
+    await page.mouse.down(); await page.mouse.up(); expect(await both).toBeLessThanOrEqual(1);
+  });
+
   test('手機: 換完停在看得到窗和窗簾的地方, 想再換不用找; 沒換就回到原來的位置', async ({ page, isMobile }) => {
     test.skip(!isMobile, '桌機整個房間都看得到'); await room(page, all(FAR, FAR2));
     const left = () => page.locator('.rm-pan').evaluate((e) => e.scrollLeft), box = (k: string) => page.locator(k).evaluate((e) => { const r = e.getBoundingClientRect(); return Math.max(0, Math.min(390, r.right) - Math.max(0, r.left)); });
@@ -238,6 +245,106 @@ test('挑窗景: 整片的蓋掉全部; 地球一開始就送', async ({ page })
   const go = async (n: string, on: number) => { await open(page); await group(page).getByRole('button', { name: n }).click(); await shut(page); await open(page); await expect(group(page).locator('[aria-pressed="true"]')).toHaveCount(on); await page.keyboard.press('Escape'); await shut(page); };
   await go('地球', 1); await go(far.name, 2); expect(await hung(page)).toEqual({ sky: 'kyomo-sky', far: FAR });
   await go('整片', 1); await go('整片', 2); await go('整片', 1); await go('地球', 2); expect((await hung(page)).special).toBeUndefined();
+});
+
+/* 小圖多到放不下的時候, 窗簾桿上的夾子帶著小圖走: 停在哪個夾子, 小圖就滑到那一段 (public/js/rail.js) */
+test.describe('窗簾桿上的夾子', () => {
+  const rail = (page: Page) => page.locator('.rm-rail'), row = (page: Page) => page.locator('.rm-pins'), left = (page: Page) => row(page).evaluate((e) => e.scrollLeft);
+  // 每個夾子現在是哪一種: on 亮的、here 正在掛的 (黃的)、off; y 是夾子最低到第幾格 (指著的會沉下去)。讀畫出來的顏色, 不看程式裡記的
+  const clips = (page: Page) => page.locator('.rm-clips').evaluate((c: HTMLCanvasElement) => {
+    const q = c.width / 488, d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, kind = (x: number, y: number) => { const i = (Math.floor((y + .5) * q) * c.width + Math.floor((x + .5) * q)) * 4, [r, g, b] = [d[i], d[i + 1], d[i + 2]]; return r - b > 60 && r > 150 ? 'here' : b > 200 ? 'on' : r >= 85 && b >= 115 && b - g > 25 ? 'off' : ''; };
+    const out: { x: number; k: string; y: number }[] = []; for (let x = 0; x < 488; x++) { const k = kind(x, 9); if (k && (!out.length || x / 2 + 118 - out.at(-1)!.x > 2.5)) { let y = 9; while (y < 17 && kind(x, y + 1)) y++; out.push({ x: x / 2 + 118, k, y }); } } return out; });
+  // rail: 1 = 已經用過夾子了, 拉上的時候不再跑一趟
+  const open64 = async (page: Page, win?: object) => { await many(page); await room(page, all(FAR), { v: 1, rail: 1, ...win }); await open(page); await expect(rail(page)).toBeVisible(); await page.waitForTimeout(350); };
+  const spot = async (page: Page, f: number) => { const b = (await rail(page).boundingBox())!; return { x: b.x + b.width * f, y: b.y + b.height * .4, b }; };
+  const settled = async (page: Page) => { let was = -1; await expect.poll(async () => { const n = await left(page), same = Math.abs(n - was) < .6; was = n; return same; }, { intervals: [120] }).toBe(true); return was; };
+
+  test('停在夾子上: 小圖滑到那一段, 正好在夾子下面; 離開停在原地; 亮的夾子就是看得到的那一段', async ({ page, isMobile }) => {
+    test.skip(isMobile, '滑鼠'); await open64(page); await expect(rail(page)).toHaveAttribute('aria-hidden', 'true');
+    // 沒掛東西的時候, 黃的是第一個 (原本的窗外): 旁邊那個亮著才算在看得到的那一段裡
+    const lit = async () => { const c = await clips(page); return c.map((e, i) => e.k === 'on' || e.k === 'here' && c[i + 1]?.k === 'on' ? i : -1).filter((i) => i >= 0); }, first = await lit();
+    expect((await clips(page)).length).toBe(24); expect(first[0]).toBe(0); expect(first.length).toBeGreaterThan(3); expect(first.length).toBeLessThan(12);
+    for (const f of [.75, .3, .97, .03]) {
+      const { x, y, b } = await spot(page, f); await page.mouse.move(x, y); await settled(page); const now = await settled(page);
+      const under = await page.evaluate(([x, y]) => { const e = document.elementsFromPoint(x, y).find((e) => e.closest('.rm-pin'))?.closest('.rm-pin'), l = [...document.querySelectorAll('.rm-pin')]; return e ? l.indexOf(e) / l.length : -1; }, [x, b.y + b.height + 30]);
+      expect(Math.abs(under - f), `指著 ${f}, 底下是 ${under}`).toBeLessThan(.07);
+      const c = await clips(page), on = await lit(), at = c.findIndex((e) => e.y === Math.max(...c.map((e) => e.y))); expect(on).toEqual(Array.from({ length: on.length }, (_, i) => on[0] + i)); expect(on).toContain(at); expect(c[at].y - c[(at + 5) % 24].y, '指著的往下沉').toBeGreaterThanOrEqual(1);
+      await page.mouse.move(x, b.y + b.height + 30, { steps: 4 }); await page.waitForTimeout(350); expect(Math.abs(await left(page) - now), '離開之後停在原地').toBeLessThan(40);
+    }
+    const before = await lit(); await page.mouse.wheel(0, 900); await settled(page); expect((await lit())[0], '滾輪: 亮的跟著走').toBeGreaterThan(before[0]);
+  });
+
+  test('跟著手走有緩衝, 不用跳的; 很快掃過不算; 沿著桿子移就動', async ({ page, isMobile }) => {
+    test.skip(isMobile, '滑鼠'); await open64(page); const { x, y, b } = await spot(page, .8);
+    for (let i = 0; i < 3; i++) { await page.mouse.move(x - 100 + i * 40, b.y + b.height + 40); await page.mouse.move(x - 100 + i * 40, b.y - 8, { steps: 6 }); } await page.waitForTimeout(300); expect(await left(page), '掃過去').toBe(0);
+    const trace = page.evaluate(() => new Promise<number[]>((ok) => { const e = document.querySelector('.rm-pins')!, l: number[] = [], t0 = performance.now(); (function f() { l.push(e.scrollLeft); performance.now() - t0 > 1500 ? ok(l) : requestAnimationFrame(f); })(); }));
+    await page.mouse.move(x, y); const l = await trace, d = l.slice(1).map((v, i) => v - l[i]), all = l.at(-1)!;
+    expect(all).toBeGreaterThan(200); expect(Math.min(...d), '不會衝過頭再回來').toBeGreaterThan(-1.5); expect(d.filter((v) => v > .5).length, '分好幾格走到').toBeGreaterThan(6); expect(Math.max(...d)).toBeLessThan(all * .5);
+    await page.mouse.move(b.x + b.width * .3, b.y - 20); await page.waitForTimeout(150); await page.mouse.move(b.x + b.width * .3, y);
+    for (let i = 1; i < 14; i++) { await page.mouse.move(b.x + b.width * .3 + i * 5, y); await page.waitForTimeout(16); } expect(await left(page), '一路沒停也會動').toBeLessThan(all - 30);
+  });
+
+  test('按下去直接到, 窗簾不會拉開; 正在掛的那張的夾子是黃的, 跟黃框同一個黃', async ({ page, isMobile }) => {
+    await open64(page, { v: 1, hang: { far: 'xbk-far' } }); const c = await clips(page), here = c.filter((e) => e.k === 'here'); expect(here).toHaveLength(1);
+    const at = await page.evaluate(() => { const b = document.querySelector<HTMLElement>('.rm-pin[aria-pressed="true"]')!, e = b.closest<HTMLElement>('.rm-pins')!, r = document.querySelector('.rm-rail')!.getBoundingClientRect(), s = document.querySelector('.rm-stage')!.getBoundingClientRect(); return { c: (b.offsetLeft + b.offsetWidth / 2) / e.scrollWidth, l: (r.left - s.left) / s.width * 480, w: r.width / s.width * 480, gold: getComputedStyle(b).getPropertyValue('--gold').trim() }; });
+    expect(Math.abs((here[0].x - at.l) / at.w - at.c), '夾子在桿子上的位置 = 那張在全部裡的位置').toBeLessThan(.08);
+    expect(await page.locator('.rm-clips').evaluate((c: HTMLCanvasElement, [x, gold]) => { const q = c.width / 488, d = c.getContext('2d')!.getImageData((+x - 118) * 2 * q, 0, 4 * q, c.height).data; for (let i = 0; i < d.length; i += 4) if ('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('') === gold) return true; return false; }, [here[0].x, at.gold] as const)).toBe(true);
+    const { x, y } = await spot(page, .9), was = await left(page); if (isMobile) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await settled(page); expect(await left(page)).toBeGreaterThan(was + 60); await expect(group(page)).toBeVisible(); await expect(curtain(page)).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape'); await shut(page); await expect(rail(page)).toHaveCount(0); await expect(page.locator('.rm-clips')).toHaveCount(0);
+  });
+
+  test('手指沿著桿子滑: 碰得到的高度夠, 小圖跟著走, 房間不動, 放開停在原地', async ({ page, isMobile }) => {
+    test.skip(!isMobile, '手指'); await open64(page); const { x, y, b } = await spot(page, .2); expect(b.height).toBeGreaterThanOrEqual(44); const pan = () => page.locator('.rm-pan').evaluate((e) => e.scrollLeft), was = await pan();
+    const cdp = await page.context().newCDPSession(page), touch = (type: string, x?: number) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: x == null ? [] : [{ x, y }] });
+    await touch('touchStart', x); const seen = []; for (let i = 1; i <= 20; i++) { await touch('touchMove', x + b.width * .03 * i); await page.waitForTimeout(16); seen.push(await left(page)); } await settled(page); const end = await left(page); await touch('touchEnd');
+    expect(new Set(seen).size, '邊滑邊動').toBeGreaterThan(8); expect(end).toBeGreaterThan(600); await page.waitForTimeout(300); expect(Math.abs(await left(page) - end)).toBeLessThan(2); expect(await pan()).toBe(was); await expect(group(page)).toBeVisible();
+    for (const [w, h] of [[360, 640], [844, 390]]) { await page.keyboard.press('Escape'); await shut(page); await page.setViewportSize({ width: w, height: h }); await open(page); await expect(rail(page)).toBeVisible();
+      const r = await page.evaluate(() => { const a = document.querySelector('.rm-rail')!.getBoundingClientRect(), p = Math.min(...[...document.querySelectorAll('.rm-pin canvas')].map((c) => c.getBoundingClientRect().top)); return [a.height, a.bottom - p]; }); expect(r[0], `${w}×${h}`).toBeGreaterThanOrEqual(44); expect(r[1], '不蓋住小圖').toBeLessThanOrEqual(1); }
+  });
+
+  test('放得下的時候就只是夾子: 停上去、按下去都跟布一樣', async ({ page, isMobile }) => {
+    await many(page, 5); await room(page, all(FAR)); await open(page); await page.waitForTimeout(350); await expect(rail(page)).toHaveCount(0); await expect(page.locator('.rm-clips')).toHaveCount(0);
+    if (!isMobile) await expect.poll(() => row(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+    await at(page, 240, 8); await shut(page);
+  });
+
+  test('鍵盤: Home 到第一張、End 到最後一張, 亮的夾子跟著', async ({ page, isMobile }) => {
+    test.skip(isMobile, '鍵盤在桌機上測'); await open64(page); const on = async () => (await clips(page)).map((c, i) => c.k === 'off' ? -1 : i).filter((i) => i >= 0);
+    await page.keyboard.press('End'); await expect(group(page).getByRole('button').last()).toBeFocused(); await expect.poll(async () => (await on()).at(-1)).toBe(23);
+    await page.keyboard.press('Home'); await expect(group(page).getByRole('button').first()).toBeFocused(); await expect.poll(async () => (await on())[0]).toBe(0);
+  });
+
+  test('剛拉上的時候亮的那一段沿著桿子跑一趟, 經過的夾子往下沉, 小圖不動; 用過夾子就不再跑', async ({ page }) => {
+    const log = () => page.evaluate(() => new Promise<{ on: number; low: number; left: number }[]>((ok) => {
+      const out: { on: number; low: number; left: number }[] = []; let t0 = 0; document.querySelector<HTMLElement>('.rm-hs[data-k="curtain"]')!.click();
+      (function f() { const c = document.querySelector<HTMLCanvasElement>('.rm-clips'); if (c?.width) { t0 ||= performance.now(); const q = c.width / 488, d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, at = (y: number, x: number) => (Math.floor((y + .5) * q) * c.width + Math.floor((x + .5) * q)) * 4; let on = -1, low = -1;
+          for (let x = 0; x < 488; x++) { if (d[at(9, x) + 2] > 200 && d[at(9, x)] > 190) on = x; if (d[at(14, x) + 2] > 200 && d[at(14, x)] > 190) low = x; } out.push({ on, low, left: document.querySelector('.rm-pins')!.scrollLeft }); }
+        t0 && performance.now() - t0 > 2200 ? ok(out) : requestAnimationFrame(f); })(); }));
+    await many(page); await room(page, all(FAR)); await page.waitForLoadState('networkidle'); const l = await log(), far = Math.max(...l.map((e) => e.on)), seen = await rail(page).evaluate((e) => (e.getBoundingClientRect().right - document.querySelector('.rm-clips')!.getBoundingClientRect().left) / document.querySelector('.rm-clips')!.getBoundingClientRect().width * 488);
+    expect(far, '跑到最右邊').toBeGreaterThan(seen - 40); expect(l.at(-1)!.on, '跑回來').toBe(l[0].on); expect(new Set(l.map((e) => e.low)).size, '一個一個往下沉').toBeGreaterThan(5); expect(l.at(-1)!.low).toBe(-1); expect(new Set(l.map((e) => e.left)).size, '小圖不動').toBe(1);
+    const { x, y } = await spot(page, .8); if (page.viewportSize()!.width < 500) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await settled(page); await page.keyboard.press('Escape'); await shut(page);
+    const m = await log(); expect(new Set(m.map((e) => e.on)).size, '用過了, 不再跑').toBe(1);
+  });
+
+  test('一開始捲, 下一段就先畫好, 不會先空著', async ({ page, isMobile }) => {
+    test.skip(isMobile, '滑鼠'); await open64(page); const ready = () => row(page).evaluate((e) => [...e.querySelectorAll<HTMLElement>('.rm-pin.in')].length); const n = await ready();
+    await page.mouse.move(700, 250); await page.mouse.wheel(0, 120); await expect.poll(ready).toBeGreaterThan(n + 15); expect(await ready()).toBeLessThan(60);
+  });
+
+  test('減少動態: 直接到那一段', async ({ page, isMobile }) => {
+    test.skip(isMobile, '滑鼠'); await page.emulateMedia({ reducedMotion: 'reduce' }); await open64(page);
+    const steps = page.evaluate(() => new Promise<number>((ok) => { const e = document.querySelector('.rm-pins')!, l = new Set<number>(), t0 = performance.now(); (function f() { l.add(e.scrollLeft); performance.now() - t0 > 700 ? ok(l.size) : requestAnimationFrame(f); })(); }));
+    const { x, y } = await spot(page, .7); await page.mouse.move(x, y); expect(await steps).toBe(2);
+  });
+
+  // 別的地方也能用: 直的一排、自己的記號, 只認得幾段和現在看到哪裡
+  test('rail.js 自己一支: 直的也行, 只回去哪裡, 不碰別人的東西', async ({ page, isMobile }) => {
+    test.skip(isMobile, '滑鼠'); await page.goto('/'); await page.setContent('<div id="r" style="position:fixed;left:50px;top:100px;width:20px;height:400px"></div>'); await page.addScriptTag({ url: '/js/rail.js' });
+    await page.evaluate(() => { const w = window as any; w.out = []; w.looks = []; w.rail = w.Rail({ el: document.getElementById('r'), at: [.1, .3, .5, .7, .9], along: 'y', go: (f: number) => { w.out.push(f); w.rail.see(f * .8, f * .8 + .2); }, draw: (s: object) => w.looks.push(JSON.stringify(s)) }); w.rail.see(0, .2); });
+    await page.mouse.move(60, 380); await page.waitForTimeout(700);
+    const r = await page.evaluate(() => { const w = window as any; return { last: w.out.at(-1), n: w.out.length, look: JSON.parse(w.looks.at(-1)), near: w.rail.near(.95) }; });
+    expect(Math.abs(r.last - .75)).toBeLessThan(.01); expect(r.n).toBeGreaterThan(5); expect(r.look).toEqual({ on: [false, false, false, true, false], at: 3 }); expect(r.near).toBe(4);
+  });
 });
 
 /* 剛集滿一首歌, 第一次回到房間: 窗簾是拉上的, 停一下自己拉開, 窗外就是新的那張。扭蛋頁把它寫進 due */

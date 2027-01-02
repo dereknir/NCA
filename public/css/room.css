@@ -154,6 +154,8 @@ body:has(.sh-cli.open) .rm-snd { visibility: hidden; }   /* 指令列打開時�
 /* 窗簾拉上的時候, 窗那一塊原本的入口 (星圖、月亮、望遠鏡、窗簾) 先不能點, 流星也不從布前面劃過去; 手機的房間停在窗戶, 左右滑的是小圖 */
 .picking .rm-hs:is([data-k="sky"], [data-k="moon"], [data-k="telescope"], [data-k^="curtain"]), .picking :is(.rm-pull, .rm-sky) { visibility: hidden; }
 .rm-pan:has(.picking) { overflow-x: hidden; }
+/* 放不下的時候, 窗簾桿上的夾子 (畫在 .rm-clips) 帶著小圖走: 碰得到的是桿子到窗簾最上面那一條, 手指至少 44px: 不夠就往上長, 不蓋到小圖 */
+.rm-rail { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: min(0px, calc(var(--s) * 14px - 44px)); width: calc(var(--w) * var(--s) * 1px); height: max(44px, calc(var(--s) * 14px)); cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
 /* 小圖夾在布上: --tw --th 一張的寬高、--rows 幾排, 都是 room-window-pick.js 算的。紙框的顏色跟著天光 */
 .rm-pins { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--s) * 12px); width: calc(var(--w) * var(--s) * 1px); height: calc(var(--s) * 105px);
   --paper: #efe6d2; --gold: #e8c94a; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x; outline: none; }

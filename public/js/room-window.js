@@ -7,7 +7,7 @@
  *   百葉窗放手就停在那裡, 拉繩的卡榫會咬住; 紗簾照放手時的速度滑出去, 被軌道的摩擦力等減速到停。
  * 減少動態的時候 loop 停在代表的那一格, once 不放, 紗簾放手不滑。
  * 挑窗景在 room-window-pick.js (點窗簾才載)。
- * 存檔 nishina-window: { v: 1, hang: { 哪一層: 代號 }, pos: { 代號: 拉到哪 }, got: [歌的 id] }, 別的欄位照留。
+ * 存檔 nishina-window: { v: 1, hang: { 哪一層: 代號 }, pos: { 代號: 拉到哪 }, got: [歌的 id], rail: 用過窗簾桿上的夾子 }, 別的欄位照留。
  */
 (() => {
   const GW = 352, GH = 208, X0 = 304, Y0 = 40, KINDS = ['sky', 'far', 'weather', 'near', 'glass'], DIR = '/img/room/win/', KEY = 'nishina-window';
@@ -22,7 +22,13 @@
   const save = patch => { try { localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...patch })); } catch {} };
   const json = url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(r.status));
   let listP = null;
-  const list = () => listP ||= json(DIR + 'scenes.json').then(j => new Map(j.scenes.map(s => [s.id, s]))).catch(e => { listP = null; throw e; });
+  // 試看用: 網址加 ?many=64, 拿現有的圖湊成 64 張 (換一種光就當作另一張; 有公路的只有一張)
+  const MANY = +new URLSearchParams(location.search).get('many');
+  const more = l => { const some = l.filter(s => s.fn !== 'slow_pampas' && !s.id.startsWith('slow_pampas')), L = 'dhkn'; return [...Array.from({ length: Math.max(0, Math.min(200, MANY) - l.length) }, (_, i) => {
+    const s = some[i % some.length], mix = o => o && Object.fromEntries([...L].map((t, k) => [t, o[L[(k + 1 + (i / some.length | 0)) % 4]] ?? o[t]]).filter(e => e[1]));
+    return { ...s, id: `x${i}_${s.id}`, name: `${s.name} ${i + 2}`, t: mix(s.t), ...s.front && { front: mix(s.front) } };
+  }), ...l]; };
+  const list = () => listP ||= json(DIR + 'scenes.json').then(j => new Map((MANY ? more(j.scenes) : j.scenes).map(s => [s.id, s]))).catch(e => { listP = null; throw e; });
 
   /** canvas: 夾在天空和房間圖中間的那張。city(光): 原本那排大樓的網址。fine(): 一格不是整數個點, 放大兩倍畫讓瀏覽器平均縮小。
    *  before: 把手放在誰前面 (月亮的前面, 月亮才永遠點得到)。cover(要不要): 原本那排大樓被換掉、或改由這裡畫。asleep(): 現在看不到窗, 先不動。changed(): 窗外換好了 */

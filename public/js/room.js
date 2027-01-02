@@ -160,7 +160,7 @@
   // 點窗簾: 拉上, 挑窗景 (room-window-pick.js)
   const viewSpot = stage.querySelector('[data-k="curtain"]');
   let picker = null, pickP = null;
-  const loadPick = () => pickP ||= Promise.all([loadWin(), loadDrape(), window.RoomWindowPick || script('/js/room-window-pick.js')]).then(() => {
+  const loadPick = () => pickP ||= Promise.all([loadWin(), loadDrape(), window.RoomWindowPick || script('/js/room-window-pick.js'), window.Rail || script('/js/rail.js')]).then(() => {
     picker = RoomWindowPick({ kit: win.kit, drape, stage, pan, spot: viewSpot, sky: () => sun.urls(set, lampOn, want.k).sky, room: () => sun.urls(set, lampOn, want.k).room, tag, hideTip });
   }).catch(e => { pickP = null; throw e; });
   function openView() {
@@ -177,7 +177,7 @@
       const f = i.naturalWidth / 960, q = sun.soft.in ? 2 : 1, x0 = left ? 256 : 656, t0 = performance.now();
       c.style.cssText = `--x:${(x0 - 4) / 2};--y:${Y0 / 2};--w:${WW / 2};--h:${HH / 2}`; c.width = WW * q; c.height = HH * q; c.classList.add('on'); bg.after(c);
       const go = t => {
-        const u = (t - t0) / 900; if (u >= 1) return c.remove();
+        const u = (t - t0) / 900; if (u >= 1 || stage.classList.contains('picking')) return c.remove();   // 還在晃就點了: 收掉, 不疊在拉動的布上
         x.clearRect(0, 0, c.width, c.height);
         for (let y = 0; y < HH; y++) { const d = Math.round(2.2 * Math.sin(Math.PI * y / HH) ** 2 * Math.sin(2 * Math.PI * (u * 1.25 - y / HH * .25)) * (1 - u) ** 1.5) * (left ? 1 : -1); if (d) x.drawImage(i, x0 * f, (Y0 + y) * f, 48 * f, f, (4 + d) * q, y * q, 48 * q, q); }
         swayRaf = requestAnimationFrame(go);

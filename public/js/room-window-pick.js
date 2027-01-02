@@ -1,12 +1,12 @@
 /* room-window-pick.js — 點窗簾, 挑窗外掛什麼 (點了才載; 畫窗外的是 room-window.js, 拉窗簾的是 room-drape.js)
  *
  * 集滿一首歌的小物, 那首歌的窗景就能掛; 解鎖過的歌記在 got, 之後那首歌多了小物也不收回 (扭蛋頁集滿的當下就記, 這裡再補一次)。
- * 點窗簾: 兩片拉上, 小圖夾在布上, 一欄一欄往右排, 放不下的左右滑。第一張是原本的窗外。
+ * 點窗簾: 兩片拉上, 小圖夾在布上, 一欄一欄往右排, 放不下的左右滑; 窗簾桿上的夾子也帶得動 (rail.js)。第一張是原本的窗外。
  * 挑一張就存, 窗簾拉開, 窗外已經換好; 挑正在掛的那張 = 拿下來。點布、點房間別的地方、Esc 是不換了, 原樣拉開。
  */
 window.RoomWindowPick = ({ kit, drape, stage, pan, spot, sky, room, tag, hideTip }) => {
   const { canvas, still } = kit, GW = 352, GH = 208, X0 = 304, Y0 = 40, DRAG = .35 * 980 * 2, FREE = 'kyomo-sky';
-  const ALL = /[?&]own=all\b/.test(location.search);   // 試看用: 網址加 ?own=all 全部能掛
+  const ALL = /[?&](own=all|many=)/.test(location.search);   // 試看用: 網址加 ?own=all (或 ?many=64) 全部能掛
   const el = (t, c, a = {}) => { const e = document.createElement(t); e.className = c; for (const k in a) e.setAttribute(k, a[k]); return e; };
   let now = null, turn = 0, down = false, wide = 0, bye = 0, x0 = 0;   // now = 夾著的那些小圖; turn: 拉到一半又點了, 前一次的就不算
   // 名牌停一下就收, 不一直蓋著景色 (hold = 滑鼠還停在上面)
@@ -40,7 +40,7 @@ window.RoomWindowPick = ({ kit, drape, stage, pan, spot, sky, room, tag, hideTip
     const cols = wide < 224 || wide * px < 400 ? 3 : n > 10 ? 6 : 5, rows = Math.min(3, Math.ceil(n / cols)), step = n > cols * rows ? (wide - 1.5) / (cols + .42) : (wide - 12) / cols, w = Math.round((Math.min(step, 51) - 4.5) * 2);
     return { rows, w, h: Math.round(w * GH / GW) };
   }
-  function prints(items, wide) {
+  function prints(items, x0, wide) {
     const box = el('div', 'rm-pins', { role: 'group', 'aria-label': '窗景' }), row = el('div', ''), songs = new Set();
     const KINDS = ['sky', 'far', 'special', 'weather', 'near', 'glass'], now0 = kit.light(), order = items.slice().sort((a, b) => (a.shut != null) - (b.shut != null) || !has(a.s, now0) - !has(b.s, now0) || KINDS.indexOf(a.s.kind) - KINDS.indexOf(b.s.kind))
       .filter(i => i.shut == null || !songs.has(i.s.song) && songs.add(i.s.song));
@@ -87,14 +87,25 @@ window.RoomWindowPick = ({ kit, drape, stage, pan, spot, sky, room, tag, hideTip
       c.putImageData(o, 0, 0);
     }
     // 一格畫面畫一張, 拉窗簾的時候才不會卡; 畫好了才夾上去, 不會先看到白紙
-    let line = Promise.resolve(), up = false;
-    const queue = b => { line = line.then(() => new Promise(requestAnimationFrame)).then(() => paint(b)).catch(() => {}).then(() => { b.done = true; if (up) clip(b); }); };
+    const want = new Set(); let up = 0, busy = false;
+    const queue = b => { const i = b.item; if (i?.shut == null && i) kit.prepare(kit.light(), { [i.s.kind]: i.s.id }).catch(() => {}); want.add(b); if (!busy) { busy = true; next(); } };   // 圖先一起載, 畫的時候再排隊
+    // 先畫離現在看到的地方最近的: 沿著桿子滑很快的時候, 停下來的那一段先有
+    async function next() {
+      await new Promise(requestAnimationFrame); if (!box.isConnected) return;
+      const mid = box.scrollLeft + box.clientWidth / 2, far = b => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid), b = [...want].reduce((m, b) => !m || far(b) < far(m) ? b : m, null);
+      if (!b) { busy = false; return; }
+      want.delete(b); try { await paint(b); } catch {} b.done = true; if (up) clip(b); next();
+    }
     function clip(b) {
       if (b.classList.contains('in')) return; b.classList.add('in'); if (still) return;
-      const x = (b.offsetLeft - box.scrollLeft) / box.clientWidth; if (x > -.3 && x < 1) b.animate([{ opacity: 0, translate: '0 -4px' }, { opacity: 1, translate: '0 0' }], { duration: 90, delay: Math.max(0, x) * 200, easing: 'steps(3)', fill: 'backwards' });
+      const x = (b.offsetLeft - box.scrollLeft) / box.clientWidth; if (x > -.3 && x < 1) b.animate([{ opacity: 0, translate: '0 -4px' }, { opacity: 1, translate: '0 0' }], { duration: 90, delay: performance.now() - up < 250 ? Math.max(0, x) * 200 : 0, easing: 'steps(3)', fill: 'backwards' });
+    }
+    function watch(rootMargin) {
+      eye?.disconnect(); eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && !e.target.seen) { e.target.seen = true; queue(e.target); } }, { root: box, rootMargin });
+      for (const b of pins) if (!b.seen) eye.observe(b);
     }
     const edge = b => { const l = b.offsetLeft, r = l + b.offsetWidth; if (l < box.scrollLeft + 8) box.scrollLeft = l - 24; else if (r > box.scrollLeft + box.clientWidth - 8) box.scrollLeft = r - box.clientWidth + 24; };
-    function focus(b, go = true) { for (const p of pins) p.tabIndex = p === b ? 0 : -1; if (go) { edge(b); b.focus({ preventScroll: true }); } }
+    function focus(b, go = true) { rail?.stop(); for (const p of pins) p.tabIndex = p === b ? 0 : -1; if (go) { edge(b); b.focus({ preventScroll: true }); } }
     box.addEventListener('keydown', e => {
       moved = false;   // 剛剛拖過的不算數, Enter 要挑得到
       const i = pins.indexOf(document.activeElement), n = pins.length - 1, to = { ArrowDown: i + 1, ArrowUp: i - 1, ArrowRight: i + rows, ArrowLeft: i - rows, PageDown: i + 3 * rows, PageUp: i - 3 * rows, Home: 0, End: n }[e.key];
@@ -102,7 +113,7 @@ window.RoomWindowPick = ({ kit, drape, stage, pan, spot, sky, room, tag, hideTip
       e.preventDefault(); if (to >= 0 && to <= n) focus(pins[to]); else if (to > n && Math.floor(i / rows) < Math.floor(n / rows) || /^Page/.test(e.key)) focus(pins[to < 0 ? 0 : n]);
     });
     // 滑鼠: 拖著走, 放手照桿子的摩擦力滑到停 (手指用瀏覽器自己的捲動)
-    box.addEventListener('pointerdown', e => { cancelAnimationFrame(raf); moved = false; if (e.pointerType === 'mouse' && !e.button) held = { x: e.clientX, left: box.scrollLeft, log: [] }; });
+    box.addEventListener('pointerdown', e => { cancelAnimationFrame(raf); rail?.stop(); moved = false; if (e.pointerType === 'mouse' && !e.button) held = { x: e.clientX, left: box.scrollLeft, log: [] }; });
     const drag = e => {
       if (!held) return; const d = e.clientX - held.x, t = performance.now();
       if (!moved && Math.abs(d) < 4) return;
@@ -115,31 +126,45 @@ window.RoomWindowPick = ({ kit, drape, stage, pan, spot, sky, room, tag, hideTip
       if (!v || still) return;
       const go = n => { const u = Math.min(dur, (n - t) / 1000); box.scrollLeft = x0 + v * u - dir * acc * u * u / 2; if (u < dur) raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go);
     };
+    // 放不下的時候, 桿子上的夾子帶著小圖走: 亮的是現在看得到的那一段, 黃的是正在掛的那張。跟小圖重複, 不念給讀螢幕的聽
+    let rail = null, strip = null;
+    const see = () => rail?.see(box.scrollLeft / box.scrollWidth, (box.scrollLeft + box.clientWidth) / box.scrollWidth);
+    function ride() {
+      if (box.scrollWidth <= box.clientWidth + 1) return;
+      const all = drape.spots().map(x => (x - x0) / wide), k0 = all.findIndex(f => f > 0), at = all.filter(f => f > 0 && f < 1);   // 手機只看得到一段桿子
+      strip = el('div', 'rm-rail', { 'aria-hidden': 'true' }); strip.style.cssText = `--x:${x0};--w:${wide}`; box.after(strip);
+      let used = !!kit.stored().rail;   // 用過夾子沒
+      rail = Rail({ el: strip, at, still, go: f => { if (!used) { used = true; kit.save({ rail: 1 }); } cancelAnimationFrame(raf); box.scrollLeft = f * (box.scrollWidth - box.clientWidth); }, draw: ({ on, at: low }) => {
+        const here = pins.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => rail.near((b.offsetLeft + b.offsetWidth / 2) / box.scrollWidth));
+        drape.clips(all.map((_, i) => i < k0 || i >= k0 + at.length ? null : { tone: here.includes(i - k0) ? 'here' : on[i - k0] ? 'on' : '', low: i - k0 === low }));
+      } });
+      box.addEventListener('scroll', see, { passive: true }); box.addEventListener('scroll', () => watch('0px 100%'), { once: true, passive: true }); see();   // 一開始捲, 前後一整段就先畫
+      if (!used) setTimeout(() => rail.run(1100), 350);   // 還沒用過: 小圖夾好之後, 亮的那一段沿著桿子跑一趟
+    }
     addEventListener('pointermove', drag); addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
-    box.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); box.scrollLeft += e.deltaY; } cancelAnimationFrame(raf); }, { passive: false });
+    box.addEventListener('wheel', e => { rail?.stop(); if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); box.scrollLeft += e.deltaY; } cancelAnimationFrame(raf); }, { passive: false });
     return {
-      box, moved: () => moved,
+      box, moved: () => moved, has: e => box.contains(e) || !!strip?.contains(e),
       // 還在拉的時候先排好、先畫; 拉上了從左到右很快地夾上去 (全部 .3 秒內), 焦點在正在掛的那張
       lay() {
         mark(); const on = pins.find(b => b.getAttribute('aria-pressed') === 'true') ?? pins[0];
         if (on.offsetLeft + on.offsetWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2;   // 第一眼就看得到的不用捲, 每次打開都從同一個地方開始
         this.light = kit.light(); this.on = on;
-        eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && !e.target.seen) { e.target.seen = true; queue(e.target); } }, { root: box, rootMargin: '0px 80px' });
-        for (const b of pins) eye.observe(b);
+        watch('0px 80px');
       },
-      start() { up = true; box.classList.remove('off'); for (const b of pins) if (b.done) clip(b); focus(this.on, false); this.on.focus({ preventScroll: true }); },
+      start() { up = performance.now(); ride(); box.classList.remove('off'); for (const b of pins) if (b.done) clip(b); focus(this.on, false); this.on.focus({ preventScroll: true }); },
       shown() { mark(); if (this.light !== kit.light()) { this.light = kit.light(); for (const b of pins) if (b.seen) queue(b); } },
-      end() { eye?.disconnect(); cancelAnimationFrame(raf); removeEventListener('pointermove', drag); removeEventListener('pointerup', drop); removeEventListener('pointercancel', drop); },
+      end() { eye?.disconnect(); cancelAnimationFrame(raf); rail?.end(); strip?.remove(); drape.clips(null); removeEventListener('pointermove', drag); removeEventListener('pointerup', drop); removeEventListener('pointercancel', drop); },
     };
   }
 
   /* ---------- 拉上、拉開 ---------- */
   // 小圖夾在看得到的那一段布上 (手機放不下整片窗)
   const seen = move => { const c = drape.canvas.getBoundingClientRect(), s = c.width / 244, x = c.left - move, l = Math.max(9.5, -x / s), r = Math.min(234.5, (innerWidth - x) / s); return { l, w: r - l }; };   // move: 房間還要往左捲多少
-  const press = e => { down = !!now?.box.contains(e.target); };   // 從裡面拖出來放手的, 不算點外面
+  const press = e => { down = !!now?.has(e.target); };   // 從裡面拖出來放手的, 不算點外面
   // 點了小圖以外的地方 (布也算): 不換了。那一下只管拉開, 不會順便點到房間裡的東西
   const away = e => {
-    if (e.target.closest?.('.rm-pin, .rm-snd') || down && !(now?.box.contains(e.target) && !now.moved())) return;
+    if (e.target.closest?.('.rm-pin, .rm-rail, .rm-snd') || down && !(now?.box.contains(e.target) && !now.moved())) return;
     if (pan.contains(e.target)) { e.preventDefault(); e.stopPropagation(); }
     close();
   };
@@ -153,7 +178,7 @@ window.RoomWindowPick = ({ kit, drape, stage, pan, spot, sky, room, tag, hideTip
     const pulled = drape.pull(1, 600, p => { pan.scrollLeft = from + (x1 - from) * p; });
     try {
       const items = await shelf(); if (my !== turn) return;
-      const { l, w } = seen(x1 - pan.scrollLeft); now = prints(items, w); now.box.classList.add('off'); now.box.style.cssText += `;--x:${118 + l};--w:${w}`; stage.append(now.box); now.lay();
+      const { l, w } = seen(x1 - pan.scrollLeft); now = prints(items, 118 + l, w); now.box.classList.add('off'); now.box.style.cssText += `;--x:${118 + l};--w:${w}`; stage.append(now.box); now.lay();
       kit.watch(() => now?.shown()); await pulled; if (my === turn) now.start();
     } catch (e) { if (my === turn) close(); throw e; }
   }

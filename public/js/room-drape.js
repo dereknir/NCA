@@ -4,6 +4,7 @@
  * 左右各一片, 外側那邊不動。一片十二道褶: 收著的時候看得到六道, 另外六道夾在中間 (寬度是 0), 拉上的時候一道一道從靠窗的那邊攤開。
  * 每一格都重新算在哪道褶的哪裡, 不是把圖拉寬。布的顏色是房間圖上同一塊布的色階, 深淺照褶的剖面挑。
  * 手拉的是上面的環, 下襬晚 LAG 秒才到; 到了就停, 不晃。
+ * 小圖多到放不下的時候, 桿子上的環夾著夾子帶小圖走 (clips): 另外一張只有桿子那一條的 canvas, 換顏色不用重算整片布。
  * 電腦和檯燈在窗簾前面: FRONT 是它們的輪廓, 那幾格不畫。
  */
 (() => {
@@ -15,6 +16,8 @@
     k: '0f0c1e14102619152f1c18331f1a37221d3b251f402722442a25492d274d2d274d302a52332d56332d56362f5b362f5b3932603d35653d3565403869403869403869433a6e433a6e463d73463d734940784940784940784c437d4c437d',
   };
   ROW.n = ROW.d;
+  // 夾子: 看得到的那一段 (亮、暗面)、其他的 (亮、暗面)、正在掛的那張 (黃框的黃 --gold、暗面)
+  const CLIP = { d: ['f6f2ff', 'cfc9ed', '8f88b4', '6f6994', 'e8c94a', 'b08c2c'], h: ['ddd6f8', 'aca4d4', '7d77a2', '625c86', 'd9b944', 'a3832a'], k: ['d2ccfa', '9c95d0', '726c98', '59537e', 'd0b043', '9a7c2a'], n: ['cbc5f8', '938cc8', '6b6591', '534d78', 'c9a93c', '927526'] }, CH = 18;
   const FRONT = 'data:image/webp;base64,UklGRsIAAABXRUJQVlA4TLUAAAAvlcEOEAoIbhs5kvb/356A2QlVtRdNIKL/E5CGv8qZGVTQCVDU9ilr75S2cYrbNfXtmRI3TJG7pdCtUuo+KXeTFLxFSt6hVCwdVvIGKXp7lP3ff79YOPB/Ew4eP4d/S/DGkeMTYXXhrdPmtMPmxJPm1IMGyWlMGSRbOYEZgySxTD4EkCUkiVPOFyQJZOmkwwVZQj4GkCSQdacdLMgSsu7EYwVJAtkeP8gSsu3UI7VMEshOJ58oAA==';
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
   const bell = (x, m, s) => Math.exp(-(((x - m) / s) ** 2));
@@ -90,10 +93,10 @@
     return out;
   }
   const shade = (c, f) => (0xff000000 | ((c >> 16 & 255) * f) << 16 | ((c >> 8 & 255) * f) << 8 | (c & 255) * f) >>> 0;
-  // 第 k 個環掛在哪 (單位): 夾在中間那六道的環, 收著的時候躲在旁邊那個後面
+  // 第 k 個環掛在哪 (單位): 夾在中間那六道的環, 收著的時候躲在旁邊那個後面; 兩片疊起來的地方, 最裡面那兩個各讓開一點, 整排才勻
   function rings(E) {
     const out = [], y = 8;
-    for (const side of 'LR') { const p = PANEL[side], e = y * 2 * N + (side === 'L' ? 0 : N); let x = 128, last = 0; for (let k = 0; k < N; k++) { const v = E[e + k], w = mix(...p.w[k].top, v), c = x + w / 2, r = k % 2 ? mix(last, c, Math.min(1, v * 2)) : c; last = c; x += w; out.push(side === 'L' ? r : 480 - r); } }
+    for (const side of 'LR') { const p = PANEL[side], e = y * 2 * N + (side === 'L' ? 0 : N); let x = 128, last = 0; for (let k = 0; k < N; k++) { const v = E[e + k], w = mix(...p.w[k].top, v), c = x + w / 2, r = (k % 2 ? mix(last, c, Math.min(1, v * 2)) : c) - (k === N - 1 ? 1.95 * v : 0); last = c; x += w; out.push(side === 'L' ? r : 480 - r); } }
     return out;
   }
 
@@ -104,18 +107,40 @@
   async function create({ under, still, fine, look }) {
     const small = document.createElement('canvas'), g = small.getContext('2d'), canvas = document.createElement('canvas'), E = new Float32Array(H * 2 * N), from = new Float32Array(E.length), front = new Uint8Array(W * H);
     small.width = W; small.height = H; canvas.className = 'rm-cv rm-drape'; canvas.style.cssText = `--x:${OX};--y:${OY};--w:${W / 2};--h:${H / 2}`; canvas.setAttribute('aria-hidden', 'true');
-    const px = new ImageData(W, H), cells = new Uint32Array(px.data.buffer); let room, src = '', raf = 0, drawn = 0, end = null;
+    const px = new ImageData(W, H), cells = new Uint32Array(px.data.buffer); let room, src = '', raf = 0, drawn = 0, end = null, list = null;
+    const bare = document.createElement('canvas'), rod = document.createElement('canvas'); bare.width = W; bare.height = CH; rod.className = 'rm-cv rm-clips'; rod.style.cssText = `--x:${OX};--y:${OY};--w:${W / 2};--h:${CH / 2}`; rod.setAttribute('aria-hidden', 'true');
     const [cut] = await Promise.all([load(FRONT), relight()]);
     g.drawImage(cut, 64, 230); g.getImageData(0, 0, W, H).data.forEach((v, i) => { if (i % 4 === 3 && v) front[i >> 2] = 1; });
     async function relight(now) { const u = look().room; if (now && canvas.isConnected) paint(); if (u === src) return; const i = await load(u); if (look().room === u) { room = i; src = u; if (canvas.isConnected) paint(); } }
     function paint() {
-      const f = room.naturalWidth / 960, q = fine() ? 2 : 1, c = canvas.getContext('2d'), copy = (x, y, w, h, dx, dy = y) => g.drawImage(room, x * f, y * f, w * f, h * f, dx - OX * 2, dy - OY * 2, w, h);
+      const q = fine() ? 2 : 1, c = canvas.getContext('2d');
       weave(E, look().light, front, cells); g.imageSmoothingEnabled = false; g.putImageData(px, 0, 0);
-      copy(320, 11, 52, 5, 256); copy(588, 11, 52, 5, 652);   // 圖上的環先用旁邊的桿子蓋掉, 再掛到新的位置: 環、落在桿子上的影子、勾著布頭的勾子
-      for (const r of rings(E)) { const x = Math.round((r - .5) * 2); copy(259, 11, 2, 6, x); copy(261, 12, 1, 4, x + 2); copy(259, 17, 1, 3, x); }
+      copy(g, 320, 11, 52, 5, 256); copy(g, 588, 11, 52, 5, 652);   // 圖上的環先用旁邊的桿子蓋掉, 再掛到新的位置: 環、落在桿子上的影子、勾著布頭的勾子
+      const b = bare.getContext('2d'); b.clearRect(0, 0, W, CH); b.drawImage(small, 0, 0);
+      for (const r of rings(E)) { const x = Math.round((r - .5) * 2); ring(g, x); copy(g, 259, 17, 1, 3, x); }
+      if (list) hang();
       if (canvas.width !== W * q) { canvas.width = W * q; canvas.height = H * q; }
       c.imageSmoothingEnabled = false; c.clearRect(0, 0, W * q, H * q); c.drawImage(small, 0, 0, W * q, H * q); canvas.classList.add('on');
     }
+    const copy = (c, x, y, w, h, dx, dy = y) => { const f = room.naturalWidth / 960; c.drawImage(room, x * f, y * f, w * f, h * f, dx - OX * 2, dy - OY * 2, w, h); };
+    const ring = (c, x) => { copy(c, 259, 11, 2, 6, x); copy(c, 261, 12, 1, 4, x + 2); };
+    // 環下面夾著夾子: 兩格寬的脖子、六格寬的身體, 右半邊是暗面; 指著的往下沉兩格
+    const pole = document.createElement('canvas'); pole.width = W; pole.height = CH;
+    function hang() {
+      const c = pole.getContext('2d'), o = rod.getContext('2d'), q = fine() ? 2 : 1, tone = CLIP[look().light], box = (i, x, y, w, h) => { c.fillStyle = '#' + tone[i]; c.fillRect(x - OX * 2, y - OY * 2, w, h); };
+      c.imageSmoothingEnabled = false; c.clearRect(0, 0, W, CH); c.drawImage(bare, 0, 0);
+      spots().forEach((r, k) => {
+        const x = Math.round((r - .5) * 2), s = list[k], t = { on: 0, here: 4 }[s?.tone] ?? 2, d = s?.low ? 2 : 0;
+        ring(c, x); if (!s) return copy(c, 259, 17, 1, 3, x);
+        box(t, x, 12, 1, 5 + d); box(t + 1, x + 1, 12, 1, 5 + d); box(t, x - 1, 17 + d, 2, 1); box(t + 1, x + 1, 17 + d, 2, 1); box(t, x - 2, 18 + d, 3, 6); box(t + 1, x + 1, 18 + d, 3, 6); box(t + 1, x - 2, 23 + d, 3, 1);
+      });
+      if (rod.width !== W * q) { rod.width = W * q; rod.height = CH * q; }
+      o.imageSmoothingEnabled = false; o.clearRect(0, 0, W * q, CH * q); o.drawImage(pole, 0, 0, W * q, CH * q); rod.classList.add('on'); if (!rod.isConnected) canvas.after(rod);
+    }
+    /** 每個環掛在哪 (單位), 由左到右 */
+    const spots = () => rings(E).sort((a, b) => a - b);
+    /** 由左到右每個夾子的樣子: { tone: 'on' 亮的、'here' 正在掛的那張、其他是暗的, low: 往下沉 }; 那一格是空的就照平常的環。沒給就全部收起來 */
+    function clips(l) { list = l; if (l) hang(); else rod.remove(); }
     /** 拉到 to (1 拉上、0 拉開), 花 ms。step(0–1): 同一個步調要跟著動的。拉到一半可以改拉回去, 從現在的樣子接著走 */
     function pull(to, ms, step) {
       cancelAnimationFrame(raf); end?.(false); from.set(E); drawn = 1;
@@ -135,7 +160,7 @@
         raf = requestAnimationFrame(go);
       });
     }
-    return { canvas, pull, relight, drawn: () => drawn };   // drawn: 拉上了、或還在拉 (剛停下來的那一下也算)
+    return { canvas, pull, relight, spots, clips, drawn: () => drawn };   // drawn: 拉上了、或還在拉 (剛停下來的那一下也算)
   }
 
   window.RoomDrape = { W, H, N, weave, rings, FRONT, create };

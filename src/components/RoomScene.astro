@@ -8,7 +8,7 @@
  * 房間跟著東京現在的天色: 白天、薄明 (太陽在地平線下、天還亮)、傍晚、晚上四種光, 檯燈開關各一張;
  * 窗是一整片玻璃, 圖上是透明的: 後面墊窗外的大樓 (/img/room/city-*.webp) 和天空 (/img/room/sky/, 照東京灣直播抄的天色, 太陽高度一格一套)。
  * 中間夾一張 canvas, 掛在窗外的風景畫在上面 (/js/room-window.js, 有掛才載; 掛了什麼看 src/lib/window-hang.mjs)。
- * 點窗簾會拉上, 小圖夾在布上, 挑一張就拉開 (/js/room-drape.js、/js/room-window-pick.js, 點了才載)。
+ * 點窗簾會拉上, 小圖夾在布上, 挑一張就拉開 (/js/room-drape.js、/js/room-window-pick.js、/js/rail.js, 點了才載)。
  * 凌晨 2:47 那一分鐘是原本那片夜空 (前後一小時慢慢接回去)。
  * 窗外的牆 (window-*) 也是這四種, 跟房間同一個時間換; 只有白天牆上有斜影。
  * 用哪幾張由下面那段 script 在畫面出來之前決定 (網址放進 --rm-room 這些 CSS 變數), 之後 room.js 每隔一陣子再看一次。
