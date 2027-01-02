@@ -431,6 +431,15 @@
     }
     return false;
   }
+  // 長頁面右邊的小橫線 (page-rail.js): 有滑鼠、比三個畫面高的頁才載, 載好以後每次重算都叫它
+  let railAsked = false;
+  function pageRail() {
+    if (window.__pageRail) return window.__pageRail();
+    if (railAsked || root.scrollHeight <= innerHeight * 3 || !matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1160px)').matches) return;
+    railAsked = true;
+    const s = document.createElement('script');
+    s.src = '/js/page-rail.js'; document.head.append(s);
+  }
   function wireRoll() {
     const box = document.querySelector('.sh-corner');
     if (!box || box.dataset.wired) return;
@@ -473,6 +482,7 @@
     const later = () => { clearTimeout(mt); mt = setTimeout(measure, 160); };
     function measure() {
       if (root.matches('.gd-carry, .gd-show, .gd-fly, .gd-leave, .universe-on')) return later();   // 地面還在動, 停了再量
+      pageRail();
       const now = !under(home, uni, top);   // stay 一開始是 null: 第一次量完一定往下走, 停在頁面中間打開的才會收
       if (now === stay) return;
       root.classList.toggle('hd-stay', stay = now);

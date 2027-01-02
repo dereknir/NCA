@@ -243,6 +243,21 @@ html.universe-wait .sh-corner-uni i { opacity: .5; }
 html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) { background: none; }
 html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) .sh-hero-bg { background: radial-gradient(110% 90% at 85% 40%, rgb(var(--sh-accent) / .16), transparent 62%); }
 
+/* ---------- 長頁面右邊的小橫線 (page-rail.js) ----------
+   一條是一段, --step 是線和線的距離。小卡跟音樂廳的提示同一種框; 停一下才出來, 沿著這一排移動就直接換 */
+.pr { position: fixed; right: 0; z-index: 44; width: 44px; cursor: pointer; }
+.pr i { display: block; position: relative; height: var(--step); }
+.pr i::before { content: ''; position: absolute; right: 12px; top: calc(var(--step) / 2 - 1px); width: 16px; height: 2px; background: var(--sh-ink3); opacity: .5; }
+.pr .on::before { width: 24px; background: var(--sh-ink); opacity: 1; }
+.pr .at::before { background: var(--sh-gold); opacity: 1; }
+.pr-card { position: absolute; right: 100%; width: max-content; max-width: 280px; box-sizing: border-box; padding: 8px 12px; pointer-events: none; color: var(--sh-ink);
+  background: #0a0a15; border: 2px solid var(--sh-ink3); opacity: 0; }
+.pr .at ~ .pr-card { opacity: 1; transition: opacity .12s steps(2) .09s; }
+.pr-card p { margin: 0; font-size: 12px; line-height: 20px; }
+.pr-card p:has(+ small:not(:empty)) { font-size: 16px; line-height: 24px; }
+.pr-card small { display: block; font: 13px/20px var(--sh-read); color: var(--sh-ink2); }
+html:is(.gd-leave, .universe-on) .pr { opacity: 0; transition: opacity .14s steps(3); pointer-events: none; }
+
 /* ---------- 換到房間、打開宇宙選單 (ground.js、room-carry.js) ----------
    #gd-hand 手上拿著的東西: 後面的燈暗下來, 蓋在最上面一路帶到下一頁 */
 #gd-hand { position: fixed; inset: 0; z-index: 9999; overflow: hidden; pointer-events: none; }
@@ -488,7 +503,7 @@ label:hover > .sh-opt, .sh-opt:checked { border-color: var(--sh-gold); }
 .sh-cli-keys kbd { font: inherit; color: var(--sh-ink2); padding: 0 4px; border: 1px solid var(--sh-line); }
 @media (pointer: coarse), (max-width: 640px) { .sh-cli-keys { display: none; } }
 @media (max-width: 640px) { .sh-cli { left: 12px; bottom: 12px; } .sh-cli-pill .hint { display: none; } }
-@media print { .sh-cli, .sh-hd, .sh-corner { display: none; } }
+@media print { .sh-cli, .sh-hd, .sh-corner, .pr { display: none; } }
 
 /* ---------- 滾動驅動 (純 CSS; 不支援的瀏覽器就是靜態, 不會壞) ---------- */
 @supports (animation-timeline: scroll()) {
