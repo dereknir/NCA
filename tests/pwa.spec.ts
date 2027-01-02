@@ -164,7 +164,7 @@ test.describe('service worker', () => {
   test('換版後第一次開: 樣式檔再慢也等新的, 不拿舊的配新的頁面; 頁面本身拿快取的時候才拿一起存的那一份, 不再等', async ({ page, context }) => {
     test.setTimeout(60_000);
     const css = '/css/site-shell.css', age = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--age').trim());
-    const keep = () => page.evaluate(async (css) => (await caches.open('shell-v3')).put(css, new Response(':root { --age: old }', { headers: { 'content-type': 'text/css' } })), css);
+    const keep = () => page.evaluate(async (css) => (await caches.open('shell-v2')).put(css, new Response(':root { --age: old }', { headers: { 'content-type': 'text/css' } })), css);
     await withSW(page, '/about/');
     await expect.poll(async () => (await cached(page)).includes(css)).toBe(true);
     await keep();
@@ -179,6 +179,16 @@ test.describe('service worker', () => {
     await page.goto('/about/', { waitUntil: 'load' });
     expect(await age(), '頁面是快取裡的').toBe('old');
     expect(Date.now() - t0, '只等頁面那 4 秒').toBeLessThan(8000);
+  });
+
+  // 存的東西和網址都沒變的時候不換快取的名字: 換了名字, 每個人看過的頁會一次清光, 連正在看的這頁斷線都打不開
+  test('來過的人拿到新的 sw: 之前存的頁還在, 斷線照樣打得開', async ({ page, context }) => {
+    await page.goto('/about/');
+    await page.evaluate(async () => { for (const p of ['/about/', '/setlists/']) await (await caches.open('pages-v2')).put(p, await fetch(p)); });      // 現在線上那一版存的
+    await withSW(page, '/about/');
+    await context.setOffline(true);
+    expect((await page.goto('/setlists/'))?.status()).toBe(200);
+    await context.setOffline(false);
   });
 
   test('資料檔、標注工具、404 不進快取; css 部署後馬上拿新版', async ({ page }) => {
@@ -197,7 +207,7 @@ test.describe('service worker', () => {
     expect(keys).not.toContain('/no-such-page-xyz/');
     // 未 hash 的 css: 先走網路 → 回應要跟伺服器上的一樣, 不是快取的舊版
     const css = await page.evaluate(async () => {
-      const c = await caches.open('shell-v3');
+      const c = await caches.open('shell-v2');
       await c.put('/css/site-shell.css', new Response('/* stale */', { headers: { 'content-type': 'text/css' } }));
       return (await fetch('/css/site-shell.css')).text();
     });

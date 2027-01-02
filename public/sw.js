@@ -9,8 +9,8 @@
      資料一變就換檔名, 舊檔不會再用到, 放在外殼快取裡會越積越多、把 CSS/JS 擠掉 (看 30 頁就有 81 個)
    - /fonts/pixel/page/ (每頁自己的像素字小檔, 一樣是內容 hash): 同上, 再另外一個快取 (一頁最多 5 個, 40 頁 = 200)
    - 標注工具 (/annotate/)、後台 (/admin/)、跨網域、Range 請求、預抓都不存
-   改快取規則時把 VERSION 加一, 舊的快取會在 activate 時清掉 */
-const VERSION = 'v3';
+   存的東西或網址的寫法變了才把 VERSION 加一: 舊的快取會在 activate 時清掉, 每個人看過的頁斷線就打不開了, 要再看一次才有 */
+const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const FONTS = `page-fonts-${VERSION}`;
