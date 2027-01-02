@@ -53,6 +53,24 @@ test.describe('現場熱度: 拖曳的邊角', () => {
     await expect(popJa(page)).toHaveText((await lineJa(page, now[4].i))!);
   });
 
+  // 手指剛放開又點 (約 0.1 秒內), 瀏覽器有時候只送按下和放開, 不補 click
+  test('點了但瀏覽器沒有補 click: 照樣跳到手指點的那根, 只跳一次', async ({ page }) => {
+    await page.goto(SONG);
+    await page.evaluate(() => { (window as any).__no = true; addEventListener('click', (e) => { if ((window as any).__no) e.stopImmediatePropagation(); }, true); });
+    const [, , , b] = await liveBars(page);
+    await page.touchscreen.tap(b.x, b.y);
+    await expect(popJa(page)).toHaveText((await lineJa(page, b.i))!);
+    // 平常有 click 的: 照舊, 不會再跳第二次 (再跳一次焦點會回到小卡的第一顆)
+    await page.evaluate(() => { (window as any).__no = false; });
+    await page.keyboard.press('Escape');      // 手機的小卡是底部抽屜, 開著會蓋到聲波
+    const c = (await liveBars(page))[5];
+    await page.touchscreen.tap(c.x, c.y);
+    await expect(popJa(page)).toHaveText((await lineJa(page, c.i))!);
+    await page.locator('[data-ll-pop] [data-p=close]').focus();
+    await page.waitForTimeout(150);
+    await expect(page.locator('[data-ll-pop] [data-p=close]')).toBeFocused();
+  });
+
   test('直的拖: 照樣捲頁, 沒有選句、沒有標籤、沒有打開小卡', async ({ page }) => {
     await page.goto(SONG);
     const touch = await finger(page);
