@@ -17,7 +17,7 @@ export class TownTurn extends TownNear {
   private get info() { return this.turner.plan as unknown as Floor; }
   private got = new Map<string, Promise<void>>(); private loaded: Promise<void> | null = null;
   private spins = new Map<Model, { k: number; n: number; from: XY; at: number }>(); private sways = new Map<object, { at: number; ms: number }>();
-  private last2 = '';
+  private last2 = ''; private drawn: CSSNumberish | null = null; private faced = 315;   // 上一張畫的是哪個角度: 變了, 按鈕的框要跟著走
 
   constructor(town: TownLayout, vp: HTMLElement, cv: HTMLCanvasElement, on: Hooks, private turner: Turner) {
     super(town, vp, cv, on); this.pad = this.info.pad; turner.lines = glass(turner.plan, this.info.glass); keys(this, vp);
@@ -70,10 +70,11 @@ export class TownTurn extends TownNear {
   }
   private who: (Model | null)[] = []; private puts: Put[] = [];
   draw() {
-    if (!this.near || !this.opened) return; this.dial.step(performance.now());
+    if (!this.near || !this.opened) return; const at = document.timeline.currentTime; if (this.dial.busy && at !== null && at === this.drawn) { this.paint(); return; }   // 電車在跑的時候轉: 兩邊都會叫, 一張只畫一次
+    this.drawn = at; this.dial.step(performance.now());
     const { all, who, busy } = this.list(), rim = loose.rim ? Math.max(1, Math.round(1.2 / this.zoom.s)) : 0, held = this.press?.it && this.press.mode !== 'pending' ? this.press.it : null, foot = held && this.town.valid(held) ? held.box.map(v => this.info.glass.edge + Math.round(v * G)) : null;
     const sig = JSON.stringify([this.dial.angle, all, rim, foot, this.zoom.s]); const S = this.dial.fine(this.zoom.s);
-    if (sig !== this.last2) { this.last2 = sig; this.who = who; this.puts = all; this.turner.draw(this.dial.angle, all, S, { rim, foot }); }
+    if (sig !== this.last2) { this.last2 = sig; this.who = who; this.puts = all; this.turner.draw(this.dial.angle, all, S, { rim, foot }); if (this.dial.angle !== this.faced) { this.faced = this.dial.angle; this.vp.dispatchEvent(new Event('zoom')); } }
     if (busy) this.paint();
   }
   play(it: object, ms: number, pic: (t: number) => Pic, go?: (t: number) => number[]) { if (this.spins.has(it as Model)) this.paint(); else super.play(it, ms, pic, go); }

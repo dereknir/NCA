@@ -15,7 +15,7 @@ interface Info { pad: number[]; turn: Record<string, [number, number]>; files: R
 export class TrayTurn extends TrayNear {
   readonly dial = new Dial(() => Math.hypot(...this.turner.plan.box) / Math.SQRT2 * this.zoom.s, () => this.paint());
   private get info() { return this.turner.plan as unknown as Info; }
-  private sways = new Map<object, { at: number; ms: number }>(); private puts: Put[] = []; private who: (Item | null)[] = []; private last2 = '';
+  private sways = new Map<object, { at: number; ms: number }>(); private puts: Put[] = []; private who: (Item | null)[] = []; private last2 = ''; private faced = 315;   // 上一張畫的是哪個角度: 變了, 按鈕的框要跟著走
 
   constructor(layout: RoomLayout, vp: HTMLElement, cv: HTMLCanvasElement, on: Hooks, private turner: Turner) {
     super(layout, vp, cv, on); this.pad = this.info.pad; keys(this, vp);
@@ -56,7 +56,7 @@ export class TrayTurn extends TrayNear {
     }
     let lit: number[] | null = null; if (lands) { const c = trayCell(cellAt(lands.u!, lands.v!)), { g, margin } = this.near; lit = [c.x + margin[0], c.y + margin[1], c.x + TRAY.cw + margin[0], c.y + TRAY.cd + margin[1]].map(v => v * g); }
     const rim = loose.rim ? Math.max(1, Math.round(1.2 / this.zoom.s)) : 0, sig = JSON.stringify([this.dial.angle, all, rim, lit, this.zoom.s]); const S = this.dial.fine(this.zoom.s);
-    if (sig !== this.last2) { this.last2 = sig; this.who = who; this.puts = all; this.turner.draw(this.dial.angle, all, S, { rim, lit }); }
+    if (sig !== this.last2) { this.last2 = sig; this.who = who; this.puts = all; this.turner.draw(this.dial.angle, all, S, { rim, lit }); if (this.dial.angle !== this.faced) { this.faced = this.dial.angle; this.vp.dispatchEvent(new Event('zoom')); } }
     if (busy) this.paint();
   }
   sway(it: object, ms: number) { this.sways.set(it, { at: performance.now(), ms }); this.paint(); }

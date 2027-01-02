@@ -48,31 +48,33 @@ float floorDark(vec3 a) { ${soft ? 'return steps(AROUND(tap));' : 'return tap(a,
 /** 材質 m 的第 f 面 (0 上, 1 左, 2 右), 影子 d */
 vec3 paint(uint m, int f, float d) { ${soft ? 'int l = int(d); return mix(tone(m, f * 4 + l), tone(m, f * 4 + min(l + 1, 3)), fract(d));' : 'return mix(tone(m, f), tone(m, f + 3), d);'} }
 `;
-const OUT = `flat in vec3 col; uniform int own, star; layout(location = 0) out vec4 c; layout(location = 1) out vec4 who;
+const OUT = `flat in vec3 col; flat in float mine; uniform int own, star; layout(location = 0) out vec4 c; layout(location = 1) out vec4 who;
 `;
-const DOT = OUT + 'void main() { c = vec4(col, 1); who = vec4(float(own) / 255., float(star), 0, 1); }';
+const DOT = OUT + 'void main() { c = vec4(col, 1); who = vec4(float(own) * mine / 255., float(star) * mine, 0, 1); }';
 /** 停在斜角 */
-const rest = (soft: boolean, tray: boolean) => ATTR + tones(soft, tray) + `uniform sampler2D mask; flat out vec3 col;
+const rest = (soft: boolean, tray: boolean) => ATTR + tones(soft, tray) + `uniform sampler2D mask; flat out vec3 col; flat out float mine;   // mine: 算不算這一件的 (腳邊那一圈不算, 亮邊才貼著東西)
 void main() {
+  mine = 1.;
   int ka = (k + v) & 3, z = int(p.z) + o.z, wd = (v & 1) == 1 ? box.y - box.x : box.x - box.y; uint op = of(opens, ka); ivec2 q = quarter(ivec2(p.xy), n, ka), h = q + home, i = ivec2(p.xy) - 12; gl_Position = vec4(3, 3, 3, 1); gl_PointSize = 1.; col = vec3(0); if ((p.w >> ka & 1u) == 0u) return;
-  int f = (op & 1u) > 0u ? 0 : (op >> (((1 - ka) & 3) + 1) & 1u) > 0u ? 1 : (op >> (((0 - ka) & 3) + 1) & 1u) > 0u ? 2 : 0; vec2 px = mid + vec2(h.x - h.y - wd / 2, ((h.x + h.y) >> 1) - (box.x + box.y) / 4 - z); uint m = of(mats, ka); float d = float(p.w >> (ka + 4) & 1u), near = 0.; if (own > 0 && foot1(m)) { if (hop != vec2(0) || up != 0.) return; near = .6; }
+  int f = (op & 1u) > 0u ? 0 : (op >> (((1 - ka) & 3) + 1) & 1u) > 0u ? 1 : (op >> (((0 - ka) & 3) + 1) & 1u) > 0u ? 2 : 0; vec2 px = mid + vec2(h.x - h.y - wd / 2, ((h.x + h.y) >> 1) - (box.x + box.y) / 4 - z); uint m = of(mats, ka); float d = float(p.w >> (ka + 4) & 1u), near = 0.; if (own > 0 && foot1(m)) { if (hop != vec2(0) || up != 0.) return; near = .6; mine = 0.; }
 ${soft ? '  vec3 a = spot() + (f == 0 ? vec3(0, 0, 1) : f == 1 ? vec3(0, 1, 0) : vec3(1, 0, 0)); d = float(more.x >> uint(2 * ka) & 3u); if (f < 2) d = max(d, steps(AROUND(itemDark)));' : tray ? '  d = max(d, wallDark(spot() + (f == 0 ? vec3(0, 0, 1) : f == 1 ? vec3(0, 1, 0) : vec3(1, 0, 0))));' : '  if (own == 0) d = f == 0 && i.x >= 0 && i.y >= 0 && i.x < box.x - 24 && i.y < box.y - 24 ? max(step(.5, texelFetch(mask, ivec2(px), 0).r), float(inside(foot))) : 0.;'}
   col = mark(paint(m, f, d), f == 0); put(px, float(h.x + h.y + z) + near);
 }`;
 /** 停在正面: 高一格一個像素, 深兩格一個, 寬照 wide 這張表 (有的欄畫兩次, again) */
-const front = (soft: boolean, tray: boolean) => ATTR + tones(soft, tray) + `uniform int again; flat out vec3 col;
+const front = (soft: boolean, tray: boolean) => ATTR + tones(soft, tray) + `uniform int again; flat out vec3 col; flat out float mine;
 void main() {
+  mine = 1.; uint u = ${soft ? '0u' : 'of(more, (k + v) & 3)'};   // u: 正面自己的材質 + 1; 255 是正面沒有這一格
   int ka = (k + v) & 3, z = int(p.z) + o.z; uint bits = p.w >> 8; ivec2 q = quarter(ivec2(p.xy), n, ka), h = q + home, b = (v & 1) == 1 ? box.yx : box, i = ivec2(p.xy) - 12; vec4 w = texelFetch(wide, ivec2(q.x, mapRow + ka), 0) * 255.;
-  bool face = (bits >> (ka + 4) & 1u) > 0u, flag = (bits >> ka & 1u) > 0u; gl_PointSize = 1.; gl_Position = vec4(3, 3, 3, 1); col = vec3(0); if ((p.w >> ka & 1u) == 0u || (again == 1 && w.z < .5)) return;
-  vec2 px = mid + vec2(int(floor(float(home.x) * 1.25 + .5)) + int(w.x + w.y * 256. + .5) + again - b.x * 5 / 8, (h.y >> 1) - b.y / 4 - z); float d = flag ? 1. : 0.; vec3 r = spot(), a = r + (face ? vec3(.7071, .7071, 0) : vec3(0, 0, 1)); uint m = of(mats, ka); if (own > 0 && gone(m)) return;
-${soft ? '  d = face ? 2. * tap(a, ivec2(0)) : floorDark(a);' : `  uint u = of(more, ka); if (u > 0u) m = u - 1u;
-${tray ? '  d = max(d, wallDark(a));' : '  if (own == 0) d = i.x >= 0 && i.y >= 0 && i.x < box.x - 24 && i.y < box.y - 24 ? max(tap(a, ivec2(0)), float(!face && inside(foot))) : 0.;'}`}
+  bool face = (bits >> (ka + 4) & 1u) > 0u, flag = (bits >> ka & 1u) > 0u; gl_PointSize = 1.; gl_Position = vec4(3, 3, 3, 1); col = vec3(0); if (u == 255u || ((p.w >> ka & 1u) == 0u && u == 0u) || (again == 1 && w.z < .5)) return;
+  vec2 px = mid + vec2(int(floor(float(home.x) * 1.25 + .5)) + int(w.x + w.y * 256. + .5) + again - b.x * 5 / 8, (h.y >> 1) - b.y / 4 - z); float d = flag ? 1. : 0.; vec3 r = spot(), a = r + (face ? vec3(.7071, .7071, 0) : vec3(0, 0, 1)); uint m = u > 0u ? u - 1u : of(mats, ka); if (own > 0 && foot1(m)) { if (gone(m)) return; mine = 0.; }
+${soft ? '  d = face ? 2. * tap(a, ivec2(0)) : floorDark(a);' : `${tray ? '  d = max(d, wallDark(a));' : '  if (own == 0) d = i.x >= 0 && i.y >= 0 && i.x < box.x - 24 && i.y < box.y - 24 ? max(tap(a, ivec2(0)), float(!face && inside(foot))) : 0.;'}`}
   col = mark(paint(m, face ? 1 : 0, d), !face); put(px, (float(h.y) + .5 - float(b.y) / 2.) * 1.41421 + float(b.x + b.y) / 2. + float(z) + (own == 0 && flag ? 2.2 : own > 0 && foot1(m) ? .6 : 0.));
 }`;
 /** 轉著: 一格一個顏色, 從這一面走到正面, 再走到下一面; 快停住的時候融成停著的顏色, 停住那一刻就不會跳 */
-const move = (soft: boolean, tray: boolean) => ATTR + tones(soft, tray) + `uniform float t; flat out vec3 col; flat out vec2 ctr; flat out float fat;
+const move = (soft: boolean, tray: boolean) => ATTR + tones(soft, tray) + `uniform float t; uniform int lid; flat out vec3 col; flat out float mine; flat out vec2 ctr; flat out float fat;
 void main() {
-  int ka = (k + v) & 3, kb = (ka + 1) & 3, at = t < .25 ? ka : kb; uint ma = of(mats, ka), mb = of(mats, kb), op = of(opens, at); bool top = (op & 1u) > 0u; gl_Position = vec4(3, 3, 3, 1); gl_PointSize = ceil(S * 2.3) + 1.; col = vec3(0); ctr = vec2(0); fat = 1.; if ((p.w >> at & 1u) == 0u) return; bool low = own > 0 && foot1(t < .5 ? ma : mb); if (low && gone(ma)) return;
+  int ka = (k + v) & 3, kb = (ka + 1) & 3, at = t < .25 ? ka : kb; uint ma = of(mats, ka), mb = of(mats, kb), op = of(opens, at); bool top = (op & 1u) > 0u; gl_Position = vec4(3, 3, 3, 1); gl_PointSize = ceil(S * 2.3) + 1.; col = vec3(0); ctr = vec2(0); fat = 1.; if ((p.w >> at & 1u) == 0u) return; bool low = own > 0 && foot1(t < .5 ? ma : mb); if (low && gone(ma)) return; mine = low ? 0. : 1.;
+  uint ex = p.w & 15u; if (int(p.z) >= lid && (ex & (ex - 1u)) == 0u && fract(sin(dot(vec2(p.xy), vec2(12.9898, 78.233))) * 43758.5453) > (t < .25 ? 1. - smoothstep(.06, .24, t) : smoothstep(.26, .44, t))) return;   // 玻璃蓋上的反光只有停著的那一面有: 轉開就散掉, 到了下一面再長出來
   vec2 dir = vec2(cs.x + cs.y, cs.x - cs.y); vec3 r = spot(); ctr = mid + hop + .5 + vec2(cam.x * (r.x - r.y) - .5 * cam.z, cam.y * (r.x + r.y) - r.z);
   float near = mapRow < 0 ? 0. : smoothstep(.75, 1., cam.z); if (near > 0.) { int x = quarter(ivec2(p.xy), n, kb).x; vec4 w = texelFetch(wide, ivec2(x, mapRow + kb), 0) * 255.; float u = w.z > .5 ? 1. : 0.; ctr.x += (w.x + w.y * 256. + .5 + u * .5 - 1.25 * (float(x) + .5)) * near; fat = mix(1., (1. + u) / 1.25, near); }   // 轉近正面: 每一欄慢慢變成停著的寬度
   // 影子: 朝上的看上面; 直的看朝光的那一面, 光快要跟牆平行的時候淡掉, 不然牆上會有一條一條的
@@ -85,7 +87,7 @@ void main() {
   uint bits = mapRow < 0 ? 0u : p.w >> 8; int fa = top ? 0 : (of(opens, ka) >> (((1 - ka) & 3) + 1) & 1u) > 0u ? 1 : 2, fc = top ? 0 : (of(opens, kb) >> (((1 - kb) & 3) + 1) & 1u) > 0u ? 1 : 2, ff = top && (bits >> (kb + 4) & 1u) == 0u ? 0 : 1;
 ${soft ? '  d = mix(d, max(d, float(more.x >> uint(2 * at) & 3u)), w);' : ''}
   if (t < .5) { float u = smoothstep(0., .5, t), m = smoothstep(${soft || tray ? '.18, .36' : '.05, .45'}, t); col = mix(mix(paint(ma, fa, d), paint(ma, ff, d), u), mix(paint(mb, fa, d), paint(mb, ff, d), u), m); } else col = mix(paint(mb, ff, d), paint(mb, fc, d), smoothstep(.5, 1., t));
-${soft ? '' : `  if (own > 0) { int fe = t < .5 ? fa : fc; float wall = ${tray ? 'top ? tap(r + vec3(0, 0, 1), ivec2(0)) : d' : '0.'}; col = mix(col, paint(t < .5 ? ma : mb, fe, max(wall, float(p.w >> (at + 4) & 1u))), w); uint m = of(more, kb); col = mix(col, paint(m > 0u ? m - 1u : mb, ff, max(wall, float(bits >> kb & 1u))), near); }`}
+${soft ? '' : `  if (own > 0) { int fe = t < .5 ? fa : fc; float wall = ${tray ? 'top ? tap(r + vec3(0, 0, 1), ivec2(0)) : d' : '0.'}; col = mix(col, paint(t < .5 ? ma : mb, fe, max(wall, float(p.w >> (at + 4) & 1u))), w); uint m = of(more, kb); if (m == 255u) m = 0u; col = mix(col, paint(m > 0u ? m - 1u : mb, ff, max(wall, float(bits >> kb & 1u))), near); }`}
   gl_Position = vec4(ctr.x / size.x * 2. - 1., 1. - ctr.y / size.y * 2., -(r.x + r.y + r.z + float(box.x + box.y) / 2. + (low ? .6 : 0.) - 1100.) / 1500. - ahead, 1);
 }`;
 const CUBE = OUT + `flat in vec2 ctr; flat in float fat; uniform vec2 cs, size; uniform vec3 cam; uniform float S;
@@ -93,7 +95,7 @@ void main() {
   vec2 d = vec2(gl_FragCoord.x / S, size.y - gl_FragCoord.y / S) - ctr; d.x /= fat; vec2 q = vec2(d.y / cam.y + d.x / cam.x, d.y / cam.y - d.x / cam.x) / 2.;
   vec3 a = vec3(q.x * cs.x + q.y * cs.y, q.y * cs.x - q.x * cs.y, 0), e = vec3(cs.x + cs.y, cs.x - cs.y, 2. * cam.y); if (abs(e.x) < 1e-4) e.x = 1e-4; if (abs(e.y) < 1e-4) e.y = 1e-4;
   vec3 h = (sign(e) * .502 - a) / e, l = (-sign(e) * .502 - a) / e; if (max(l.x, max(l.y, l.z)) > min(h.x, min(h.y, h.z))) discard;
-  c = vec4(col, 1); who = vec4(float(own) / 255., float(star), 0, 1);
+  c = vec4(col, 1); who = vec4(float(own) * mine / 255., float(star) * mine, 0, 1);
 }`;
 const SHADE = ATTR + `uniform float t; flat out float self;
 void main() {
@@ -234,7 +236,7 @@ export class Turner {
     /** 每一件自己的數字: 中心轉過去在哪裡、現在朝哪裡 */
     const each = (p: Prog, pick: (n: number, i: Put) => boolean, extra: (i: Put) => Values) => list.forEach((i, n) => {
       if (!pick(n, i)) return; const m = this.items.get(i.id)!, [a, b] = i.k & 1 ? [m.shape[1], m.shape[0]] : m.shape, [x, y] = i.spin?.c ?? [i.o[0] + a / 2, i.o[1] + b / 2], X = x - NX / 2, Y = y - NY / 2, self = i.spin ? pose(angle + i.spin.a) : { v, t, cs };
-      use(p, { o: i.o, n: m.shape.slice(0, 2), k: i.k, row: m.row, mapRow: i.spin ? -1 : m.map, own: own(n), star: !!i.star, hub: [X * cs[0] - Y * cs[1], X * cs[1] + Y * cs[0]], up: i.spin?.up ?? 0, hop: i.hop ?? [0, 0], ahead: i.top ? .6 : 0, ...(i.spin ? { v: self.v, t: self.t, cs: self.cs } : extra(i)) }); gl.bindVertexArray(m.vao); gl.drawArrays(gl.POINTS, 0, m.n);
+      use(p, { o: i.o, n: m.shape.slice(0, 2), k: i.k, row: m.row, lid: m.clear ? Math.round(m.clear[2][1] * d.vh) - 1 : 9999, mapRow: i.spin ? -1 : m.map, own: own(n), star: !!i.star, hub: [X * cs[0] - Y * cs[1], X * cs[1] + Y * cs[0]], up: i.spin?.up ?? 0, hop: i.hop ?? [0, 0], ahead: i.top ? .6 : 0, ...(i.spin ? { v: self.v, t: self.t, cs: self.cs } : extra(i)) }); gl.bindVertexArray(m.vao); gl.drawArrays(gl.POINTS, 0, m.n);
     });
     for (let n = 0; n < 4; n++) bind(n, null); gl.vertexAttribI4ui(3, 0, 0, 0, 0); gl.disable(gl.BLEND);
     if (iso && !d.soft) {   // 停在斜角, 地上的影子: 每一件算好的影子蓋上去
