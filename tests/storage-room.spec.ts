@@ -587,6 +587,21 @@ for (const on of ['房間', '情景箱', '收藏盤']) test(`兩指放大 (${on}
   else { await openTray(page); await pinch(await page.evaluate(() => { const t = (window as unknown as Win).__tray, r = t.rect(t.items[0])!, v = document.getElementById('srNear')!.getBoundingClientRect(); return { x: v.left + r.x + r.w / 2, y: v.top + r.y + r.h / 2 }; })); }
 });
 
+test('近看: 按上一頁回房間, 再按才離開; 關掉再按上一頁不會多按一次; 收藏盤放得進去的排前面', async ({ page, isMobile }) => {
+  await own(page, [CAT, MUG, CLOCK, 'clover-01', 'mashiro-04', CAR]); await page.goto('/gacha/'); await open(page); const near = page.locator('#srNear'), town = page.locator('#srTown');
+  const first = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#srBox button')].sort((a, b) => a.offsetTop - b.offsetTop || a.offsetLeft - b.offsetLeft)[0].dataset.id); expect(await first()).not.toBe('mashiro-04');
+  await openTray(page); expect(await first()).toBe('mashiro-04'); await page.goBack(); await expect(near).toBeHidden(); expect(new URL(page.url()).pathname).toBe('/gacha/room/'); expect(await first()).not.toBe('mashiro-04');
+  await openTown(page); if (isMobile) await page.locator('#srBack').tap(); else await page.keyboard.press('Escape'); await expect(town).toBeHidden(); await page.waitForTimeout(200);
+  await page.goBack(); await page.waitForURL(/\/gacha\/$/);
+});
+
+test('桌機放大後畫到視窗邊, 沒有左右捲; 橫的手機小卡的字看得到', async ({ page, isMobile }) => {
+  await own(page, [CAT], [[CAT, 'floor', 150, 200, 0]]); if (isMobile) await page.setViewportSize({ width: 844, height: 390 }); await open(page); await page.waitForTimeout(400);
+  if (isMobile) { await page.evaluate(() => document.querySelector<HTMLElement>('#srKeys button:last-child')!.click()); await expect(page.locator('#srDlg')).toBeVisible(); await page.waitForTimeout(300); expect(await page.evaluate(() => { const d = document.getElementById('srDlg')!; return d.scrollHeight - d.clientHeight; })).toBeLessThanOrEqual(1); return; }
+  const v = (await page.locator('#srVp').boundingBox())!; expect([v.x, v.x + v.width]).toEqual([0, await page.evaluate(() => document.documentElement.clientWidth)]);
+  for (let n = 0; n < 3; n++) await page.evaluate(() => document.getElementById('srIn')!.click()); expect(await page.evaluate(() => { scrollTo(50, 0); return [scrollX, document.documentElement.scrollWidth - document.documentElement.clientWidth]; })).toEqual([0, 0]);
+});
+
 test('小卡: 打開時不框住關閉鈕, Tab 才到; 第一次用鍵盤放進收藏盤, 框在那一件上', async ({ page, isMobile }) => {
   test.skip(isMobile, '桌機'); await own(page, [CAT, 'mashiro-04'], [[CAT, 'floor', 60, 200, 0]]); await open(page); await page.waitForTimeout(400);
   const c = await at(page, CAT), x = page.locator('#srDlg .x'); await page.mouse.click(c.x, c.y); await expect(page.locator('#srDlg')).toBeVisible(); await expect(x).not.toBeFocused(); await page.keyboard.press('Tab'); await expect(x).toBeFocused(); await page.keyboard.press('Escape');

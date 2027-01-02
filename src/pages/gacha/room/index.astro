@@ -74,7 +74,7 @@ import PageGround from '../../../components/PageGround.astro';
 
   /* 收藏盤、情景箱近看: 從它在房間裡的位置 (--ox、--oy) 放大出來, 房間在後面暗下去 */
   .sr-dim { position: fixed; inset: 0; background: rgb(9 12 24 / .78); animation: sr-dim .22s; }
-  .sr-near { inset: 0 0 12px; transform-origin: var(--ox, 50%) var(--oy, 50%); animation: sr-near .22s cubic-bezier(.2, .8, .3, 1); }
+  .sr-near { bottom: 12px; transform-origin: var(--ox, 50%) var(--oy, 50%); animation: sr-near .22s cubic-bezier(.2, .8, .3, 1); }
   .sr-near[hidden], .sr-dim[hidden] { display: none; }
   @keyframes sr-dim { from { opacity: 0; } }
   @keyframes sr-near { from { opacity: 0; transform: scale(.3); } }
@@ -105,6 +105,7 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-box button.no { animation: sr-no .3s steps(2, jump-none); }   /* 沒有地方放 */
   @keyframes sr-no { 0%, 50%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .sr-box button.out { visibility: hidden; }
+  .sr-box.first button.tray { order: -1; }
   .sr-box a { font: 12px/56px var(--sh-pxja); margin: 0 auto; }
   .sr-box .sh-btn { margin: auto; width: auto; height: auto; padding: 0 16px; cursor: pointer; }
   .sr-ghost { position: fixed; z-index: 50; left: -28px; top: -28px; pointer-events: none; }
@@ -113,6 +114,7 @@ import PageGround from '../../../components/PageGround.astro';
   /* 下面一排, 往上拖出來、拖回來收 */
   .sr-box { position: relative; z-index: 1; display: flex; height: 72px; flex: none; margin: 0 0 8px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; scrollbar-width: thin; overscroll-behavior-x: contain; }
   .sr-box.still { touch-action: none !important; }
+  @media (min-width: 700px) and (min-height: 481px) { .sr-vp { left: calc((100% - var(--full, 100%)) / 2); right: calc((100% - var(--full, 100%)) / 2); } }
   /* 直的畫面: 房間照寬度排, 剩下的高度都給收納箱 */
   @media (max-width: 699px) and (orientation: portrait) {
     html.gd-gacha { --hz: 100px; }   /* 下面都是收納箱: 地平線在房間的上緣, 船小一號停在遠處 */
@@ -126,6 +128,9 @@ import PageGround from '../../../components/PageGround.astro';
   @media (max-height: 480px) and (orientation: landscape) {
     .sr { flex-direction: row; min-height: 0; }
     .sr-bar { right: 148px; }
+    #srDlg { width: min(640px, calc(100vw - 24px)); }
+    #srDlg .body { flex-direction: row; justify-content: center; gap: 20px; }
+    #srDlg .info { flex: 1; min-width: 0; padding-top: 24px; }
     .sr-box { width: 136px; height: auto; margin: 0 0 8px 12px; flex-wrap: wrap; align-content: start; overflow: hidden auto; touch-action: pan-y; }
   }
 </style>
@@ -235,6 +240,7 @@ import PageGround from '../../../components/PageGround.astro';
     // 東西少、不用捲的時候, 手指往哪個方向都是拖
     const still = () => { box.classList.toggle('still', box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight); };
     new ResizeObserver(still).observe(box);
+    new ResizeObserver(() => root.style.setProperty('--full', `${document.documentElement.clientWidth}px`)).observe(document.documentElement);   // 視窗扣掉捲軸的寬: 放大的圖畫到兩邊
 
     // 收納箱: 拖出來, 或點一下 (鍵盤的 Enter 也是) 放到空位
     let start: PointerEvent | null = null;
@@ -267,7 +273,7 @@ import PageGround from '../../../components/PageGround.astro';
     /* ---------- 近看: 收藏盤、情景箱, 一次開一個 ---------- */
     async function openNear(kind: NearKind) {
       if (opened() === kind) { stage().paint(); return; }
-      closeNear();
+      closeNear(true);
       const r = room.nearRect(kind), { vp: el, cv } = UI[kind], c = $<HTMLCanvasElement>(cv);
       if (r) { el.style.setProperty('--ox', `${r.x + r.w / 2}px`); el.style.setProperty('--oy', `${r.y + r.h / 2}px`); }
       try {
@@ -276,15 +282,23 @@ import PageGround from '../../../components/PageGround.astro';
         else { const { TownNear } = await import('../../../lib/townNear'); n = town ??= new TownNear(T, el, c, { ...hooks, close: closeNear, save }); }
         Object.assign(window, { [`__${kind}`]: n });
         if (opened()) return;
+        if (!history.state?.near) history.pushState({ near: kind }, '');   // 按上一頁是回房間
         const ready = n.open(); nearUi(kind, true); await ready; listNear(); zoomUi(); } catch { if (opened() === kind) closeNear(); }
     }
-    function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; zoomUi(); }
-    function closeNear() {
+    function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; zoomUi();
+      if (kind === 'tray') { const was = on ? [0, 0] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.classList.toggle('first', on); box.scrollTo(was[0], was[1]); }   // 放得進去的排前面
+    }
+    let scrolled = [0, 0];
+    /** pop: 瀏覽紀錄不用退 (按上一頁來的, 或是要換開另一個) */
+    function closeNear(pop = false) {
       const kind = opened(), held = near?.holding; if (!kind) return;
       const back = UI[kind].vp.contains(document.activeElement) || document.activeElement === $('srBack');
       (kind === 'tray' ? near : town)!.close(); nearUi(kind, false); if (held) fill(); room.paint(); if (back) keys.querySelector<HTMLElement>(`[data-id="${kind}"]`)?.focus();
+      if (!pop && history.state?.near) { leaving = true; history.back(); }
     }
-    $('srBack').onclick = $('srDim').onclick = closeNear;
+    let leaving = false;   // 自己退的那一步
+    addEventListener('popstate', () => { if (!leaving) closeNear(true); leaving = false; });
+    $('srBack').onclick = $('srDim').onclick = () => closeNear();
     addEventListener('keydown', e => { if (e.key === 'Escape' && opened() && !dlg.open) { closeNear(); e.preventDefault(); } });
 
     /* ---------- 點一下看出處 (轉盤和說明跟扭蛋頁同一支, 第一次點才載) ---------- */
@@ -366,8 +380,8 @@ import PageGround from '../../../components/PageGround.astro';
     /** 右上角按鈕底下畫到東西的時候, 按鈕墊底色 */
     const peek = Object.assign(document.createElement('canvas'), { width: 24, height: 6 }).getContext('2d', { willReadFrequently: true })!;
     function backBar(kind: NearKind | null) {
-      const view = vp.parentElement!, bar = $('srBar'), { s, tx, ty } = stage().zoom; peek.clearRect(0, 0, 24, 6);
-      if (bar.offsetTop + bar.offsetHeight > view.offsetTop) peek.drawImage($<HTMLCanvasElement>(kind ? UI[kind].cv : 'srCv'), (bar.offsetLeft - view.offsetLeft - tx) / s, (bar.offsetTop - view.offsetTop - ty) / s, bar.offsetWidth / s, bar.offsetHeight / s, 0, 0, 24, 6);
+      const view = vp.parentElement!, left = view.offsetLeft + vp.offsetLeft, bar = $('srBar'), { s, tx, ty } = stage().zoom; peek.clearRect(0, 0, 24, 6);
+      if (bar.offsetTop + bar.offsetHeight > view.offsetTop) peek.drawImage($<HTMLCanvasElement>(kind ? UI[kind].cv : 'srCv'), (bar.offsetLeft - left - tx) / s, (bar.offsetTop - view.offsetTop - ty) / s, bar.offsetWidth / s, bar.offsetHeight / s, 0, 0, 24, 6);
       bar.classList.toggle('back', peek.getImageData(0, 0, 24, 6).data.some((v, i) => i % 4 === 3 && v > 0));
     }
     vp.addEventListener('zoom', zoomUi);
