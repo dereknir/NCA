@@ -1,16 +1,16 @@
 /**
- * 收納房間的畫面和操作 (/gacha/room/)。擺放規則在 roomLayout.ts, 圖和數字由 scripts/gacha/build_room.py 產生。
+ * 收納房間的畫面和操作 (/gacha/room/)。擺放規則在 roomRules.ts, 圖和數字由 scripts/gacha/build_room.py 產生。
  * 這裡只有觀賞: 點一下看出處, 什麼都搬不動。收納箱打開是布置, 拿和放在 roomHand.ts (打開才載)。
- * 收藏盤和情景箱在這裡只是櫃頂上的家具: 點它、把小東西放上去都是打開近看 (trayNear.ts、townNear.ts)。箱子裡的模型畫在它現在的位置。
+ * 收藏盤和情景箱在這裡只是櫃頂上的家具: 點它、把小東西放上去都是打開近看 (trayNear.ts、townNear.ts)。裡面的東西怎麼畫在 roomTop.ts。
  *
  * 兩種視角 (iso 等角、front 正面) 共用同一份擺法。一公分是圖上兩個像素; 高度一公分等角 2.5、正面 2 個像素。
  * 影子不用算模型: 每件有一張「影子落在它站的那一面」的遮罩, 透過遮罩露出那一面在影子裡的樣子;
  * 落到更低或更高的面, 遮罩順著光平移; 落到後牆是同一張遮罩的斜投影。
  */
-import { RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, cellAt, type Item, type Kind } from './roomLayout';
+import { RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, type Item, type Kind } from './roomLayout';
 import type { Between } from './itemTurn';
 import type { Hand } from './roomHand';
-import { TOWN_W, TownLayout, depthOrder, type Model, type TownData } from './townLayout';
+import type { TownData, TownLayout } from './townLayout';
 import { RoomDoor } from './roomDoor';
 import { SLOP, Stage, blit, canvas, cutUp, load, loose, rim, sized, solid, type Cut, type Pic } from './stage';
 
@@ -25,7 +25,7 @@ export type Spot = NearKind | 'lamp';   // 指得到、點得到, 又不是一�
 export interface RoomData { views: Record<View, ViewData>; town: TownData & { views: Record<View, TownView> }; things: Record<string, Kind & Record<View, Sheet>> }
 interface Art { body: Pic[]; shadow: Pic[]; extra: Pic[] }
 /** 影子落得到的一面: pic 是它在影子裡的樣子 (其他地方透明), 左上角在畫面的 (x, y); deep = 比牆面凹進去幾公分 */
-interface Face { pic: Pic; x: number; y: number; deep?: number }
+export interface Face { pic: Pic; x: number; y: number; deep?: number }
 type Point = number[];   // x、y
 
 // 光往下一公分, 影子在畫面上往右、往下幾個像素; 高度一公分幾個像素
@@ -65,7 +65,8 @@ interface Hooks {
 interface Press { pid: number; sx: number; sy: number; tx: number; ty: number; mode: 'pending' | 'pan' | 'idle'; near?: Spot; see?: string; door?: boolean }
 
 export class StorageRoom extends Stage {
-  readonly layout: RoomLayout; readonly town: TownLayout; readonly door = new RoomDoor(() => this.paint());
+  readonly layout: RoomLayout; readonly door = new RoomDoor(() => this.paint());
+  town = { items: [], fixed: [], has: () => false } as unknown as TownLayout;   // 有小物才換成真的 (roomThings.ts)
   view: View = 'iso';
   want: View | null = null;   // 最後選的視角 (圖可能還在載); null = 沒載到
   readonly taking = new Set<string>();   // 從收納箱拿出來了、圖還在載的
@@ -82,7 +83,6 @@ export class StorageRoom extends Stage {
   readonly plate = new Map<View, { lit: HTMLImageElement | HTMLCanvasElement; floor: Face; walls: Face[]; top: Face; cells: Face[] }>();
   /** 由後往前畫了哪些: 圖、左上角在畫面的哪裡。it 是 null 又沒有 near 的是長邊櫃, of 是它本人 (收藏盤裡的也有); 有 cell 的只從那一格的開口看得到 */
   stack: { it: Item | null; of: Item; near?: NearKind; pic: Pic; x: number; y: number; cell?: Face }[] = [];
-  private rims = new Map<string, HTMLCanvasElement>();
   lamp: ((x: number, y: number) => boolean) | null = null;   // 這一格是不是吊燈 (roomNight.ts), 掛在最前面
   glow: Spot | null = null;   // 亮邊: 指著它、手上拿著收藏盤的東西
   private press: Press | null = null;
@@ -94,7 +94,6 @@ export class StorageRoom extends Stage {
   constructor(readonly data: RoomData, vp: HTMLElement, cv: HTMLCanvasElement, readonly on: Hooks) {
     super(vp, cv, () => this.plate.size ? this.data.views[this.view].size : null);
     this.layout = new RoomLayout(data.things);
-    this.town = new TownLayout(data.town);
     this.ctx = cv.getContext('2d')!;
     vp.addEventListener('pointerdown', e => this.down(e));
     addEventListener('pointermove', e => this.move(e));
@@ -171,7 +170,7 @@ export class StorageRoom extends Stage {
   paint() { if (!this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); }); }
 
   /** 透過遮罩露出這一面在影子裡的樣子。at: 影子只在包住這幾點的範圍裡, 只算那一塊 */
-  private cast(f: Face, masks: (g: CanvasRenderingContext2D) => void, at: Point[] = [[-1e5, -1e5], [1e5, 1e5]]) {
+  protected cast(f: Face, masks: (g: CanvasRenderingContext2D) => void, at: Point[] = [[-1e5, -1e5], [1e5, 1e5]]) {
     const span = (n: number, o: number, most: number) => { const v = at.map(p => p[n] - o), clip = (q: number) => Math.max(0, Math.min(most, Math.round(q))), from = clip(Math.min(...v) - 2); return [from, clip(Math.max(...v) + 2) - from]; };
     const [x, w] = span(0, f.x, f.pic.w), [y, h] = span(1, f.y, f.pic.h);
     if (this.bare || !at.length || w <= 0 || h <= 0) return;
@@ -201,12 +200,12 @@ export class StorageRoom extends Stage {
   /** 這件的影子; 轉到一半的跟著轉 */
   private mask(i: Item): Pic | undefined { const a = this.artOf(i.id); return a && (this.shot(i)?.shadow ?? a.shadow[i.k % a.shadow.length]); }
   /** 這件的影子落在高 z 公分的那一面 */
-  private shade(g: CanvasRenderingContext2D, i: Item, z: number) {
+  protected shade(g: CanvasRenderingContext2D, i: Item, z: number) {
     const m = this.mask(i); if (!m) return;
     const [X, Y] = this.corner(i.x, i.y, i.z); this.spill(g, m, X, Y, i.z - z);
   }
   /** 影子的遮罩: 佔位的角在 (X, Y), 影子落在低 dz 公分的那一面 */
-  private spill(g: CanvasRenderingContext2D, m: Pic, X: number, Y: number, dz: number) { const l = LIGHT[this.view]; blit(g, m, X - m.ax + Math.round(dz * l.x), Y - m.ay + Math.round(dz * l.y)); }
+  protected spill(g: CanvasRenderingContext2D, m: Pic, X: number, Y: number, dz: number) { const l = LIGHT[this.view]; blit(g, m, X - m.ax + Math.round(dz * l.x), Y - m.ay + Math.round(dz * l.y)); }
   /** 這件的影子落在後牆: 牆上高 h 的一點, 順著光走到這件站的那個高度, 那裡在遮罩裡就是影子 (所以是遮罩的斜投影) */
   private shadeWall(g: CanvasRenderingContext2D, i: Item) {
     const m = this.mask(i); if (!m) return;
@@ -283,32 +282,6 @@ export class StorageRoom extends Stage {
     }
   }
 
-  /** 情景箱裡的模型: 圖和影子、角在畫面的哪裡、站在多高 */
-  models() {
-    const extra = this.artOf(TOWN_ID)!.extra, { road, ground } = this.data.town.views[this.view], first = 3 + this.town.fixed.length;
-    return this.town.items.map(m => {
-      const n = first + this.data.town.home.findIndex(h => h[0] === m.id) * 8 + m.k, [x0, y0, x1, y1] = m.box, at = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v / 2)));
-      let i = Math.round((TOWN.x + 1 + m.x) * 2); const j = Math.round((TOWN.y + 1 + m.y) * 2); i += (i + j) % 2;
-      const z = SHELF.h + (road + +ground[at(y0 + y1, ground.length)][at(x0 + x1, TOWN_W)]) / LIGHT[this.view].up, [X, Y] = this.corner(i / 2, j / 2, z);
-      return { box: m.box, art: [extra[n], extra[n + 4]], X, Y, z };
-    });
-  }
-  /** 情景箱: 底座和街景、影子、罩子的邊, 再照前後順序畫模型; 擋在模型前面的街景再畫一次 */
-  private drawTown(town: ReturnType<StorageRoom['models']>, X: number, Y: number, others: Item[]) {
-    const { ctx } = this, [lit, dark, glass, ...rest] = this.artOf(TOWN_ID)!.extra, z = SHELF.h + this.data.town.views[this.view].road / LIGHT[this.view].up;
-    blit(ctx, lit, X - lit.ax, Y - lit.ay);
-    this.cast({ pic: dark, x: X - dark.ax, y: Y - dark.ay }, g => { for (const m of town) this.spill(g, m.art[1], m.X, m.Y, 0); for (const o of others) if (o.z + this.layout.dims(o.id, o.k)[2] > z) this.shade(g, o, z); });
-    blit(ctx, glass, X - glass.ax, Y - glass.ay);
-    for (const m of depthOrder([...town, ...this.town.fixed.map((f: Model, n) => ({ box: f.box, art: [rest[n]], X, Y }))])) blit(ctx, m.art[0], m.X - m.art[0].ax, m.Y - m.art[0].ay);
-  }
-
-  /** 收藏盤的隔板和框擋在格子裡的東西前面 */
-  private rim(i: Item, p: Pic, x: number, y: number) {
-    const a = this.artOf(TRAY_ID); if (!a) return;
-    const cell = cellAt(i.u!, i.v!), key = `${this.view}-${cell}`, [X, Y] = this.corner(TRAY.x, TRAY.y, SHELF.h), lit = a.body[0], m = a.extra[1]; let c = this.rims.get(key);
-    if (!c) { const g = inFront(m, cell); g.globalCompositeOperation = 'source-in'; blit(g, lit, m.ax - lit.ax, m.ay - lit.ay); this.rims.set(key, c = g.canvas); }
-    const g = sized(p); blit(g, p, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(c, X - m.ax - x, Y - m.ay - y); this.ctx.drawImage(g.canvas, x, y);
-  }
   /** 指著收藏盤、情景箱的時候, 一圈亮邊。手上拿著要放進去的: 粗一點, 顏色跟它在收納箱裡的框同一種 (木頭、玻璃), 亮一些才看得到 */
   edge(p: Pic, x: number, y: number, g = this.ctx) {
     const held = this.holding && this.glow as NearKind, d = Math.max(1, Math.round((held ? 3 : 1.6) / this.zoom.s)); g.drawImage(rim(p, d, held ? { tray: '#b0602c', town: '#e6f4fb' }[held] : '#e8c94a'), x - d, y - d);
@@ -375,16 +348,8 @@ const SHELF_ID = 'sideboard';
 const SHELF_ITEM: Item = { id: SHELF_ID, on: 'floor', x: SHELF.x, y: SHELF.y, z: 0, k: 0 };
 const SHELF_BOX = [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SHELF.h];
 
-const TRAY_ID = 'tray', TRAY_ITEM: Item = { id: TRAY_ID, on: 'top', x: TRAY.x, y: TRAY.y, z: SHELF.h, k: 0 };
-const TOWN_ID = 'town', TOWN_ITEM: Item = { id: TOWN_ID, on: 'top', x: TOWN.x, y: TOWN.y, z: SHELF.h, k: 0 };
-
-/** 收藏盤的隔板裡, 擋在第 cell 格前面的那些 (號碼 = 1 + 欄 * 8 + 列, 見 tray_web.py), 畫在跟 m 一樣大的畫布上 */
-export function inFront(m: Pic, cell: number) {
-  const g = canvas(m.w, m.h); blit(g, m, 0, 0);
-  const d = g.getImageData(0, 0, m.w, m.h), c = cell % TRAY.cols, r = Math.floor(cell / TRAY.cols);
-  for (let n = 0; n < d.data.length; n += 4) { const v = d.data[n] - 1; d.data[n + 3] = v >= 0 && (v >> 3 > c || (v & 7) > r) ? 255 : 0; }
-  g.putImageData(d, 0, 0); return g;
-}
+export const TRAY_ID = 'tray', TRAY_ITEM: Item = { id: TRAY_ID, on: 'top', x: TRAY.x, y: TRAY.y, z: SHELF.h, k: 0 };
+export const TOWN_ID = 'town', TOWN_ITEM: Item = { id: TOWN_ID, on: 'top', x: TOWN.x, y: TOWN.y, z: SHELF.h, k: 0 };
 
 function inverse(a: number, b: number, c: number, d: number, e: number, f: number): [number, number, number, number, number, number] {
   const q = a * d - b * c;

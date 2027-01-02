@@ -2,8 +2,8 @@
  * 收納房間的布置 (收納箱打開才載): 從收納箱拿東西出來、轉、鍵盤。觀賞的時候都不會動。
  * 鍵盤: Tab 走到一件, 方向鍵移動 (Shift 細調), R 或 Enter 轉, PageUp / PageDown 換一面, Delete 收回去。
  */
-import './roomMoves';
 import { between, drift, ready, rise, swing, warm } from './itemTurn';
+import './roomPlay';   // 擺放規則的另一半在那一包裡
 import { flat, sway } from './quarter';
 import { dress, inRoom, rest, wake, type Loose } from './roomFeel';
 import { Hand } from './roomHand';

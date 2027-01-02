@@ -38,9 +38,6 @@ export function solid(p: Pic, x: number, y: number) {
   return p.alpha[y * p.w + x] > 0;
 }
 
-/** 畫到的地方, 或左右和上面都被它圍住的洞 (戒指下面插在絨布裡, 是開的) */
-export const around = (p: Pic, x: number, y: number) => solid(p, x, y) || (x >= 0 && y >= 0 && x < p.w && y < p.h && [[1, 0], [-1, 0], [0, -1]].every(([dx, dy]) => { for (let i = x + dx, j = y + dy; i >= 0 && j >= 0 && i < p.w && j < p.h; i += dx, j += dy) if (solid(p, i, j)) return true; return false; }));
-
 /** 這一刻畫成什麼樣子 (影子沒給就用平常的)。go: 轉的才有, 離它站的地方幾個像素; off 是連後面排隊的一起算 */
 interface Act { from: number; ms: number; pic(t: number, off: number[]): Pic & { shadow?: Pic }; go?(t: number): number[]; at?: number; shot?: Pic & { shadow?: Pic } }
 
@@ -54,7 +51,7 @@ export abstract class Stage {
   private seen = [0, 0, 0];   // 上一次擺的時候視窗多大、放多大
 
   /** size: 圖多大; 還沒有圖就回傳 null */
-  constructor(readonly vp: HTMLElement, protected cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
+  constructor(readonly vp: HTMLElement, readonly cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
     new ResizeObserver(() => { if (this.auto) return this.start(); const [w, h] = this.seen; if (w && vp.clientWidth) { this.zoom.tx += (vp.clientWidth - w) / 2; this.zoom.ty += (vp.clientHeight - h) / 2; } this.place(); }).observe(vp);   // 放大著改視窗大小: 中間的還在中間
   }
   abstract paint(): void;

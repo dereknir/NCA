@@ -2,7 +2,6 @@
  * 收納房間的手 (收納箱打開才載, 由 roomEdit.ts 接上): 拿起來、移動、轉、從收納箱拿出來、拖回去收好。觀賞的時候沒有這一份, 什麼都搬不動。
  * 點一下 = 轉四分之一圈; 按著拖 = 移動; 按住不動 = 拿起來, 再橫拖 = 一格一格轉。
  */
-import './roomMoves';
 import { CELLS, SHELF, TABLE_Z, TOWN, TRAY, type Item, type Where } from './roomLayout';
 import { SLOP, solid } from './stage';
 import { BACK, HOLD, LIGHT, TURN, TURN_BACK, type NearKind, type StorageRoom } from './storageRoom';
