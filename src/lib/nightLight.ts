@@ -324,7 +324,7 @@ export class NightLight {
   wash(g: CanvasRenderingContext2D, base: HTMLCanvasElement, lit: Lit, tone: Tone, step: number) {
     if (tone === 'd') { g.globalCompositeOperation = 'color-dodge';   // 照原本的顏色調亮, 不會蒙一層白
       g.drawImage(lit.light, 0, 0); g.globalCompositeOperation = 'source-over'; return; }
-    const { room } = this; g.globalCompositeOperation = 'multiply'; g.drawImage(lit.light, 0, 0); g.globalCompositeOperation = 'source-over'; moves?.vacate(this, g, lit, tone, step);
+    const { room } = this; g.globalCompositeOperation = 'multiply'; g.drawImage(lit.light, 0, 0); g.globalCompositeOperation = 'source-over'; moves?.vacate(this, g, base, lit, tone, step);
     for (const [x, y, big] of lit.stars) { g.fillStyle = big ? '#cedcff' : '#8492d6'; g.fillRect(x, y, 2, big ? 2 : 1); }
     if (room.view === 'iso' && !step && tone !== 'h') { g.fillStyle = '#7eeca0'; for (const [x, y] of LED) if (!room.topAt(x, y)) g.fillRect(x, y, 1, 1); }   // 牆上的開關: 燈關著的時候亮一顆小綠燈
     for (const e of room.stack) {
