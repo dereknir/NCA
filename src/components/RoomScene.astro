@@ -182,7 +182,7 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
       <div class="rm-sky" style={pos({ x: 153, y: 20, w: 174, h: 51 })} aria-hidden="true"></div>
       {SPOTS.map(s => s.href
         ? <a class="rm-hs" href={s.href} data-k={s.k} data-sub={s.sub} {...at(s.href)} style={pos(s)} aria-label={LABEL[s.k] || s.sub}></a>
-        : <button class="rm-hs" type="button" data-k={s.k} data-act={s.act} data-sub={s.sub} style={pos(s)} aria-label={LABEL[s.k] || s.sub}></button>)}
+        : <button class="rm-hs" type="button" data-k={s.k} data-act={s.act} data-sub={s.sub} style={pos(s)} aria-label={LABEL[s.k] || s.sub} aria-expanded={s.act === 'view' ? 'false' : undefined}></button>)}
       <div class="rm-tip" aria-hidden="true"></div>
     </div>
   </div>
@@ -196,12 +196,6 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
       <div class="rm-st-body" data-st="body" aria-live="polite"></div>
       <button class="rm-st-x" type="button">闔上</button>
     </div>
-  </dialog>
-  <!-- 點右邊的窗簾: 挑窗外掛什麼 (room-window.js 填) -->
-  <dialog class="rm-wn" aria-labelledby="rmWnT" tabindex="-1">
-    <h2 id="rmWnT">窗景</h2>
-    <div class="rm-wn-list"></div>
-    <button class="rm-st-x" type="button">闔上</button>
   </dialog>
   <script type="application/json" id="rm-carry" set:html={JSON.stringify(roomCarry(ground))}></script>
   <script type="application/json" id="rm-songs" set:html={JSON.stringify(SONGS)}></script>

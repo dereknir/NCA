@@ -150,15 +150,25 @@
       cover: on => html.classList.toggle('rm-hung', on), asleep: () => html.classList.contains('rm-intro'), changed: dress });
   }).catch(e => { winP = null; throw e; });
   if (Object.keys(window.__hung()).length) loadWin().then(() => win.refresh(set)).catch(bare);
-  // 點窗簾: 挑窗景。面板外面 (房間) 點一下、Esc 都會闔上, 焦點回到窗簾
-  const viewDlg = root.querySelector('.rm-wn'), viewSpot = stage.querySelector('[data-k="curtain"]');
+  // 點窗簾: 挑窗景 (room-window-pick.js); 再點一次、點房間別的地方、Esc 都是挑好了
+  const viewSpot = stage.querySelector('[data-k="curtain"]');
+  let picker = null, pickP = null;
+  const loadPick = () => pickP ||= Promise.all([loadWin(), window.RoomWindowPick || script('/js/room-window-pick.js')]).then(() => {
+    picker = RoomWindowPick({ kit: win.kit, stage, pan, spot: viewSpot, sky: () => sun.urls(set, lampOn, want.k).sky, room: () => sun.urls(set, lampOn, want.k).room, tag, hideTip });
+  }).catch(e => { pickP = null; throw e; });
   function openView() {
     hideTip();
-    loadWin().then(() => win.pick(viewDlg, set)).catch(() => say('窗景載入失敗，請再試一次', 5000, viewSpot));
+    if (picker?.on()) return picker.close();
+    loadPick().then(() => picker.open(set)).catch(() => say('窗景載入失敗，請再試一次', 5000, viewSpot));
   }
-  viewDlg.querySelector('.rm-st-x').addEventListener('click', () => viewDlg.close());
-  viewDlg.addEventListener('click', e => { const r = viewDlg.getBoundingClientRect(); if (e.target === viewDlg && (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom)) viewDlg.close(); });
-  viewDlg.addEventListener('close', () => { viewSpot.focus({ preventScroll: true }); hideTip(); });
+  // 挑的時候用的名牌: 同一塊, 放在 el 下面
+  function tag(el, text) {
+    const a = el.getBoundingClientRect(), b = stage.getBoundingClientRect();
+    if (cur) hideTip();
+    tip.classList.remove('planet'); tip.classList.add('below', 'show'); tip.textContent = text;
+    const half = tip.offsetWidth / 2 + 4, lo = Math.max(0, -b.left) + half, hi = Math.min(W * s, innerWidth - b.left) - half;
+    tip.style.top = a.bottom - b.top + 'px'; tip.style.left = Math.min(Math.max(a.left + a.width / 2 - b.left, lo), hi) + 'px';
+  }
 
   // 每 15 秒看一次天色 (天亮天黑的時候天空幾分鐘就換一套)
   setInterval(() => { const n = sun.now(); go(n.s, sun.lamp(n.s), n.k); }, sun.speed > 1 ? 250 : 15000);
