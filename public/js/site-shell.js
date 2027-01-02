@@ -338,13 +338,13 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         if (hits.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; render(); }
-      } else if (e.key === 'Enter') { e.preventDefault(); if (input.value) go(hits[sel]); else open('/'); }
+      } else if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) input.value ? go(hits[sel]) : open('/'); }   // 按著不放不算: 打開指令列的那一下會接著選到第一項
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     });
     out.addEventListener('click', e => {
       const a = e.target.closest('a[data-i]');
-      const h = a && hits[+a.dataset.i];
-      if (h && h.run) { e.preventDefault(); h.run(); }
+      const h = hits[a?.dataset.i];
+      if (h?.run) { e.preventDefault(); h.run(); }
     });
     // 點外面關掉: 焦點留在點下去的地方, 不拉回去
     document.addEventListener('pointerdown', e => { if (!box.contains(e.target)) close(false); }, { signal });
@@ -389,7 +389,7 @@
     addEventListener('keydown', e => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
       const t = e.target;
-      if (t.isContentEditable || (t.closest && t.closest('input, textarea, select'))) return;
+      if (t.isContentEditable || t.closest?.('input, textarea, select')) return;
       if (window.__shellNoKeys || document.querySelector('dialog:modal')) return;   // 嵌在 N247i 電視裡的完整 Live 不吃站上的快捷鍵
       if (e.key === '/') { e.preventDefault(); window.__shellCli?.open(); return; }
       if (e.key === '?') { e.preventDefault(); window.__shellHelp?.open(); return; }

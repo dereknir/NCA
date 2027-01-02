@@ -28,3 +28,14 @@ test('指令列空的時候按 Enter 等於 /help: 列出所有指令', async ({
   expect(await page.locator('#sh-cli-out a').count()).toBeGreaterThan(15);
   await expect(page).toHaveURL(/\/about\/$/);
 });
+
+test('按住 Enter 打開指令列: 停在清單, 不會接著選到第一項', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機沒有實體鍵盤');
+  await page.goto('/about/');
+  await page.locator('.sh-cli-pill').focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');   // 沒放開就再按 = 鍵盤自動重複
+  await page.keyboard.up('Enter');
+  await expect(page.locator('.sh-cli.open input')).toBeFocused();
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/\/about\/$/);
+});
