@@ -93,8 +93,10 @@ export function start(page: State) {
   }
 
   function refresh(it?: Item | Model) {
+    const was = root.contains(document.activeElement);
     merge(it); const kind = opened(); if (kind && !L[kind]) closeNear();
     fill(); room.paint(); page.near?.paint(); page.town?.paint();
+    if (was && document.activeElement === document.body) (opened() ? $('srBack') : lid).focus({ preventScroll: true }); else ring();   // 焦點那一件不在了
   }
 
   /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts) ---------- */
@@ -118,7 +120,7 @@ export function start(page: State) {
   /** 情景箱擺上櫃頂, 有的模型都站進去, 靠近看 */
   async function openNear(kind: NearKind) {
     if (opened() === kind) { page[kind === 'tray' ? 'near' : 'town']!.paint(); return; }
-    closeNear(true); page.inner = false; const here = page.store;
+    closeNear(true); page.inner = false; const here = page.store, from = document.activeElement as HTMLElement;
     const r = room.nearRect(kind), { vp: el, cv } = UI[kind], c = $<HTMLCanvasElement>(cv);
     if (r) { el.style.setProperty('--ox', `${r.x + r.w / 2}px`); el.style.setProperty('--oy', `${r.y + r.h / 2}px`); }
     try {
@@ -127,7 +129,7 @@ export function start(page: State) {
       else n = page.town ??= await (await import('./turn')).town(room.town, el, c, { ...hooks, close: closeNear, save });
       Object.assign(window, { [`__${kind}`]: n });
       await left(); if (opened() || page.store !== here || page.want !== page.at) return;   // 載的時候去了別間
-      const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch (e) { if (opened() === kind) closeNear(); void page.again(e); }
+      const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch (e) { if (opened() === kind) closeNear(); if (document.activeElement === document.body && keys.contains(from)) from.focus(); void page.again(e); }
   }
   function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; $('srTower').hidden = on; zoomUi();
     const g = box.querySelector<HTMLElement>('.' + kind), to = on ? [(g?.offsetLeft ?? 0) - 6, (g?.offsetTop ?? 0) - 6] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(to[0], to[1]);   // 捲到亮著的那一塊

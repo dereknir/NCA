@@ -66,6 +66,14 @@ test('放大之後 Tab 到開關和拉繩: 畫面移過去看得到', async ({ p
   }
 });
 
+test('別的分頁動了東西: 焦點不掉; 那一件搬走框跟著, 收走了就到收納箱, 那一間關了就到還在的那一間', async ({ page }) => {
+  await own(page, [CAT, MUG, ...ALL.filter(i => THINGS[i])].slice(0, 30), [[CAT, 'floor', 60, 200, 0]]); await open(page); await arrange(page); const mug = page.locator(`#srBox [data-id="${MUG}"]`); await mug.focus();
+  await elsewhere(page, { [KEY]: { v: 1, items: [[CAT, 'floor', 200, 200, 0]] } }); await expect.poll(() => page.evaluate(() => (window as unknown as Win).__storage.layout.items[0].x)).toBe(200); await expect(mug).toBeFocused();
+  await key(page, CAT).focus(); await elsewhere(page, { [KEY]: { v: 1, items: [[CAT, 'floor', 100, 220, 0]] } }); await expect.poll(() => off(page, CAT)).toBe(0); expect(await page.evaluate(() => (window as unknown as Win).__storage.layout.items[0].x)).toBe(100);
+  await elsewhere(page, { [KEY]: { v: 1, items: [] } }); await expect(page.locator('#srLid')).toBeFocused();
+  await page.locator('#srTower button').nth(1).focus(); await elsewhere(page, { 'nishina-gacha-objects': { v: 1, own: { [CAT]: 1 }, coins: 0, stock: 3, day: '2027-01-01' } }); await expect(page.locator('#srTower button')).toHaveCount(1); await expect(page.locator('#srTower button')).toBeFocused();
+});
+
 test('按住 Enter: 只算一下', async ({ page }) => {
   await own(page, [CAT, CHARM], [[CAT, 'floor', 60, 200, 0], [CHARM, 'tray', 2, 0, 0]]); await open(page); await key(page, 'tray').focus(); await page.waitForTimeout(500);
   for (let n = 0; n < 12; n++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80); } await page.keyboard.up('Enter'); await expect(page.locator('#srNear')).toBeVisible(); await page.waitForTimeout(400); await expect(page.locator('#srDlg')).toBeHidden();
