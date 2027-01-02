@@ -41,9 +41,12 @@ export function solid(p: Pic, x: number, y: number) {
 /** 畫到的地方, 或左右和上面都被它圍住的洞 (戒指下面插在絨布裡, 是開的) */
 export const around = (p: Pic, x: number, y: number) => solid(p, x, y) || (x >= 0 && y >= 0 && x < p.w && y < p.h && [[1, 0], [-1, 0], [0, -1]].every(([dx, dy]) => { for (let i = x + dx, j = y + dy; i >= 0 && j >= 0 && i < p.w && j < p.h; i += dx, j += dy) if (solid(p, i, j)) return true; return false; }));
 
+/** 這一刻畫成什麼樣子 (影子沒給就用平常的)。go: 轉的才有, 離它站的地方幾個像素; off 是連後面排隊的一起算 */
+interface Act { from: number; ms: number; pic(t: number, off: number[]): Pic & { shadow?: Pic }; go?(t: number): number[]; at?: number; shot?: Pic & { shadow?: Pic } }
+
 export abstract class Stage {
-  /** 正在轉、正在晃的那幾件: 這一刻畫成什麼樣子 (quarter.ts) */
-  private acts = new WeakMap<object, { from: number; ms: number; pic(t: number): Pic; go?(t: number): number[] }>();
+  /** 正在轉、正在晃的那幾件 */
+  private acts = new WeakMap<object, Act[]>();
   readonly zoom = { s: 1, tx: 0, ty: 0, fit: true };
   dial: Dial | null = null;   // 整個箱子轉得動的才有 (townTurn.ts、trayTurn.ts)
   protected pad = [0, 0];     // 畫布比 size 多出來的左邊、上緣: 很高的東西站在最後面、轉到一半的尖角也畫得下
@@ -55,14 +58,19 @@ export abstract class Stage {
     new ResizeObserver(() => { if (this.auto) return this.start(); const [w, h] = this.seen; if (w && vp.clientWidth) { this.zoom.tx += (vp.clientWidth - w) / 2; this.zoom.ty += (vp.clientHeight - h) / 2; } this.place(); }).observe(vp);   // 放大著改視窗大小: 中間的還在中間
   }
   abstract paint(): void;
-  /** go: 離它站的地方幾個像素 (影子也跟著) */
-  play(it: object, ms: number, pic: (t: number) => Pic, go?: (t: number) => number[]) { this.acts.set(it, { from: performance.now(), ms, pic, go }); this.paint(); }
-  protected act(it: object) { const a = this.acts.get(it), t = a && (performance.now() - a.from) / a.ms; return t! < 1 ? { ...a!, t: t! } : null; }
-  protected away(it: object) { const a = this.act(it); return a?.go?.(a.t).map(Math.round) ?? [0, 0]; }
+  /** 轉到一半又轉: 排在後面, 一個一個來。晃到一半的換掉 */
+  play(it: object, ms: number, pic: Act['pic'], go?: Act['go']) { const now = performance.now(), q = (this.acts.get(it) ?? []).filter(a => a.go && a.from + a.ms > now), z = q.at(-1); this.acts.set(it, [...q, { from: z ? z.from + z.ms : now, ms, pic, go }]); this.paint(); }
+  protected act(it: object) { const q = this.acts.get(it), now = q ? performance.now() : 0, n = q?.findIndex(a => now < a.from + a.ms) ?? -1; return n < 0 ? null : { a: q![n], t: Math.max(0, (now - q![n].from) / q![n].ms), then: q!.slice(n + 1) }; }
+  protected turning(it: object) { return !!this.act(it)?.a.go; }
+  /** 這一刻的樣子; 同一格畫面裡問幾次都是同一張 */
+  protected shot(it: object) {
+    const c = this.act(it); if (!c) return null; const { a, t, then } = c;
+    const now = Number(document.timeline.currentTime); if (a.at !== now) { a.at = now; a.shot = a.pic(t, then.reduce((s, b) => { const [x, y] = b.go?.(0) ?? [0, 0]; return [s[0] + x, s[1] + y]; }, a.go?.(t) ?? [0, 0])); }
+    return a.shot!;
+  }
   /** 這一件平常的圖是 p, 這一刻要畫的 */
   protected now(it: object, p: Pic): Pic {
-    const a = this.act(it); if (!a) return p;
-    const q = a.pic(a.t), [x, y] = this.away(it); this.paint(); return { ...q, ax: q.ax - x, ay: q.ay - y };
+    const q = this.shot(it); if (!q) return p; this.paint(); return q;
   }
   private fitScale() { const [W, H] = this.size() ?? [1, 1]; return Math.min(this.vp.clientWidth / W, this.vp.clientHeight / H); }
   private levels() { const d = devicePixelRatio || 1; return Array.from({ length: 12 }, (_, n) => (n + 1) / d).filter(s => s >= .2 && s <= 4); }

@@ -49,7 +49,7 @@ export class TrayTurn extends TrayNear {
     const p = this.press, held = p?.it && p.mode === 'move' ? p.it : null, list = this.shown(), all: Put[] = [{ id: '_tray', o: [0, 0, 0], k: 0 }], who: (Item | null)[] = [null]; for (const i of this.items) if (!this.turner.has(i.id)) this.fetch(i.id).catch(() => {});
     const lands = held && list.find(i => i.id === held.id), away = held && this.on.overBox(p!.cx, p!.cy), show = held && !lands && !away && this.turner.has(held.id) ? [...list, { ...held, u: held.u ?? 0, v: held.v ?? 0 }] : list;
     for (const i of show) {
-      if (!this.turner.has(i.id)) continue; const q = this.put(i), a = this.act(i), w = this.sways.get(i); if (a) { const m = a.pic(a.t); q.hop = [-m.ax, -m.ay]; busy = true; }
+      if (!this.turner.has(i.id)) continue; const q = this.put(i), a = this.act(i), w = this.sways.get(i); if (a) { const m = this.shot(i)!; q.hop = [-m.ax, -m.ay]; busy = true; }
       if (w) { const u = (now - w.at) / w.ms, [sx, sy] = this.turner.size(i.id); if (u < 1) { q.spin = { a: 6 * Math.sin(u * Math.PI * 4) * (1 - u), c: q.k & 1 ? [q.o[0] + sy / 2, q.o[1] + sx / 2] : [q.o[0] + sx / 2, q.o[1] + sy / 2], up: 0 }; busy = true; } else this.sways.delete(i); }
       if (held && i.id === held.id) { const [x, y] = this.artXY(p!.cx, p!.cy), [X, Y] = this.corner(i.u!, i.v!); q.hop = [Math.round(x + p!.dx - X), Math.round(y + p!.dy - Y) - LIFT]; q.top = true; q.noShadow = !lands; }
       all.push(q); who.push(i);

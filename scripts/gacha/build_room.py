@@ -1,12 +1,13 @@
 """收納房間 (/gacha/room/): 把本機算好的房間和小物整理成網站用的圖和資料。
 
-    python3 scripts/gacha/build_room.py [--town | --tray | --turn | --night] [房間資料夾]      預設 ~/nca-gacha-objects/room; --town 只重做情景箱, --tray 只重做收藏盤和裡面的 14 件, --turn 只重做近看轉著看的格子, --night 只重做晚上的
+    python3 scripts/gacha/build_room.py [--town | --tray | --turn | --spin | --night] [房間資料夾]      預設 ~/nca-gacha-objects/room; --town 只重做情景箱, --tray 只重做收藏盤和裡面的 14 件, --turn 只重做近看轉著看的格子, --spin 只重做單件轉的格子, --night 只重做晚上的
 
 讀 (房間資料夾底下):
   sprites/<視角>/<id>-<方向>{,-shade,-shadow,-wall}.png、<id>.json    每件四個方向的圖、影子遮罩、接地點、能放哪
   out/tray-web/                       收藏盤拆開的圖層和 14 件小東西 (tray_web.py)
   out/case-web/                       情景箱: 空的小鎮、13 件模型、罩子的邊 (case_web.py)
   ../turn/out/site/                   近看轉著看的格子 (pack_site.py)
+  ../turn/out/items/                  單件轉的格子 (export_item.py)
   ../diorama/web/index.html           情景箱近看的圖和數字 (白天)
   out/night-web/                      吊燈、窗外的大樓、會亮的清單 (night_web.py)
   batch/plate/<視角>{-lit,-shade,-region,-cells}.png、<視角>.json     空房間、整間都在影子裡的樣子、地板和後牆、長邊櫃八格
@@ -236,6 +237,14 @@ def add_tray(room):
     room['things']['tray'] = dict(size=TRAY['iso']['size_cm'], rest='tabletop', **{v: tray(v) for v in VIEWS}); tray_near()
 
 
+def add_spin():
+    """單件轉 90 度的格子 (src/lib/itemTurn.ts): 一件一個視角一份, 有那一件才載。turn.json 是每一份的版本。包在 json 裡的理由跟 add_turn 一樣"""
+    src, out = SRC.parent / 'turn/out/items', OUT / 'turn'; shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True); files = {}; things = json.loads((OUT / 'room.json').read_text())['things']
+    for f in sorted(src.glob('*.bin')):
+        if f.stem.rsplit('-', 1)[0] in things: (out / f'{f.stem}.json').write_text(json.dumps({'gz': base64.b64encode(f.read_bytes()).decode()}, separators=(',', ':')) + '\n'); files[f.stem] = hashlib.sha256(f.read_bytes()).hexdigest()[:8]
+    (out / 'turn.json').write_text(json.dumps(files, separators=(',', ':')) + '\n')
+
+
 def add_turn():
     """近看轉著看的格子 (src/lib/turner.ts): _base 是底座和街景、空盤子, 其他一件一份。turn.json 的 files 是每一份的版本。格子包在 json 裡: 不明的檔案有的下載工具會攔走, 網頁拿到空的"""
     for kind in ('town', 'tray'):
@@ -254,6 +263,7 @@ def add_night():
 
 def main():
     if '--turn' in sys.argv: add_turn(); return
+    if '--spin' in sys.argv: add_spin(); return
     if '--night' in sys.argv: add_night(); return
     if '--town' in sys.argv:
         room = json.loads((OUT / 'room.json').read_text()); add_town(room); (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n'); return
@@ -270,7 +280,7 @@ def main():
     jobs = [(oid, v) for oid in [SHELF] + have for v in VIEWS]
     with Pool(max(1, cpu_count() - 4)) as pool: packed = dict(zip(jobs, pool.starmap(pack, jobs, chunksize=4)))
     for oid in [SHELF] + have: room['things'][oid] = thing(oid, {v: packed[oid, v] for v in VIEWS})
-    (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n')
+    (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n'); add_spin()
     kb = [f.stat().st_size / 1024 for f in OUT.rglob('*.webp')]
     print(f'{len(have)} 件 (還沒有房間圖的 {len(ids) - len(have)} 件), {len(kb)} 張圖共 {sum(kb):.0f} KB, 最大一張 {max(kb):.1f} KB, room.json {(OUT / "room.json").stat().st_size / 1024:.1f} KB')
 
