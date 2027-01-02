@@ -164,6 +164,8 @@ body:has(.sh-cli.open) .rm-snd { visibility: hidden; }   /* 指令列打開時�
 .rm-band::before { left: calc(var(--l, 0px) + var(--s) * 4px); }
 .rm-band::after { right: calc(var(--r, 0px) + var(--s) * 4px); transform: scaleX(-1); }
 .rm-band.one::before, .rm-band.one::after { display: none; }
+.whole .rm-band { display: none; }
+.whole .rm-band:nth-of-type(3) { display: block; top: 0 !important; height: 94% !important; }   /* 遠景那條 (一條後面跟一個 .rm-shut) */
 .rm-band:focus-visible { outline: calc(var(--s) * 1px) solid #ece8ff; outline-offset: calc(var(--s) * -1px); }
 .rm-shut { position: absolute; left: calc(50% + (var(--l, 0px) - var(--r, 0px)) / 2); top: 50%; display: none; padding: 4px 10px; text-align: center; white-space: nowrap; pointer-events: none; color: #ece8ff; background: rgb(14 11 29 / .82); font: 12px/18px var(--sh-pxja, sans-serif); }
 .rm-shut b { display: block; font: 24px/28px var(--sh-px, monospace); }

@@ -42,8 +42,8 @@ test('集滿一首歌: 寫進存檔, 說解鎖了哪一張, 點過去就停在�
   await expect(curtain).toBeFocused(); await expect(curtain).toBeInViewport({ ratio: .9 });
   await expect(page.locator('.rm-tip.show')).toHaveText('窗景');
   await page.keyboard.press('Enter');
-  const band = page.getByRole('slider', { name: '遠景' }); await band.press('ArrowRight');
-  await expect(band).toHaveAttribute('aria-valuetext', `${YORU.title}　${YORU.name}`);
+  const print = page.getByRole('button', { name: `${YORU.title}　${YORU.name}` }); await print.press('Space');
+  await expect(print).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('那首歌還沒有窗景: 照樣記著, 不多說', async ({ page }) => {
@@ -62,8 +62,8 @@ test('以前就集滿的, 開扭蛋頁會補記; 那首歌之後多了小物, �
   await page.reload(); await ready(page);
   expect((await read(page)).got).toEqual([YORU.song]);
   await page.goto('/'); await page.locator('.rm-hs[data-k="curtain"]').focus(); await page.keyboard.press('Enter');
-  const band = page.getByRole('slider', { name: '遠景' });   // 掛著的就是那張; 沒解鎖的話這裡會是收了幾件
-  await expect(band).toHaveAttribute('aria-valuetext', `${YORU.title}　${YORU.name}`);
+  const print = page.getByRole('button', { name: `${YORU.title}　${YORU.name}` });   // 掛著的就是那張; 沒解鎖的話名字會是收了幾件
+  await expect(print).toHaveAttribute('aria-pressed', 'true');
 });
 
 /* ---------- 引繼碼 ---------- */

@@ -156,10 +156,10 @@
   const loadPick = () => pickP ||= Promise.all([loadWin(), window.RoomWindowPick || script('/js/room-window-pick.js')]).then(() => {
     picker = RoomWindowPick({ kit: win.kit, stage, pan, spot: viewSpot, sky: () => sun.urls(set, lampOn, want.k).sky, room: () => sun.urls(set, lampOn, want.k).room, tag, hideTip });
   }).catch(e => { pickP = null; throw e; });
-  function openView() {
+  function openView(el) {
     hideTip();
     if (picker?.on()) return picker.close();
-    loadPick().then(() => picker.open(set)).catch(() => say('窗景載入失敗，請再試一次', 5000, viewSpot));
+    loadPick().then(() => picker.open(set, el)).catch(() => say('窗景載入失敗，請再試一次', 5000, viewSpot));
   }
   // 挑的時候用的名牌: 同一塊, 放在 el 下面
   function tag(el, text) {

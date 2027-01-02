@@ -3,13 +3,13 @@
  * 集滿一首歌的小物, 那首歌的窗景就能掛; 解鎖過的歌記在 got, 之後那首歌多了小物也不收回 (扭蛋頁集滿的當下就記, 這裡再補一次)。
  * 兩種挑法, 網址 ?pick= 換著試:
  *   a  直接在窗裡左右拖: 上面是天色、中間是遠景 (和整片的)、窗台那條是天氣、窗邊的東西、玻璃。第一張是原本的窗外, 頭尾相接。
- *      手走多少它走多少; 放手照那一刻的速度算會滑到哪一張 (跟紗簾同一個摩擦力), 停在那張。點一下 = 下一張。還沒集滿的是一片拉上的窗簾。
+ *      手走多少它走多少; 放手照那一刻的速度算會滑到哪一張 (跟紗簾同一個摩擦力), 停在那張。點兩邊的箭頭也換, 點中間就是選好了。還沒集滿的是一片拉上的窗簾。
  *   b  小圖夾在窗簾桿上, 左右塞進窗簾後面, 橫著捲。點哪張換哪張, 再點一次拿下來。
  * 挑了就存。再點窗簾、點房間別的地方、Esc 都是挑好了。
  */
 window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => {
   const { canvas, still } = kit, GW = 352, GH = 208, X0 = 304, Y0 = 40, DRAG = .35 * 980 * 2, FREE = 'kyomo-sky', q = new URLSearchParams(location.search);
-  const ALL = q.get('own') === 'all', WAY = q.get('pick') === 'b' ? 'b' : 'a';   // 試看用: ?own=all 全部能掛, ?pick= 換挑法
+  const ALL = q.get('own') === 'all', WAY = q.get('pick') === 'a' ? 'a' : 'b';   // 試看用: ?own=all 全部能掛, ?pick= 換挑法
   const mod = (i, n) => (i % n + n) % n, el = (t, c, a = {}) => { const e = document.createElement(t); e.className = c; for (const k in a) e.setAttribute(k, a[k]); return e; };
   let now = null, down = false, bye = 0;   // now = 開著的那一種
   // 名牌停一下就收, 不一直蓋著景色 (hold = 滑鼠還停在上面)
@@ -34,7 +34,7 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
   // 現在這種光看不出差別的 (只有晚上的星星…), 名字後面寫什麼時候看得到
   const WHEN = { n: '夜晚', k: '傍晚', h: '傍晚', d: '白天' };
   const has = (s, l) => s.t[l] || s.front?.[l];
-  const when = i => { const l = kit.light(), k = i.shut == null && !has(i.s, l) && Object.keys(WHEN).find(k => has(i.s, k)); return k ? '　' + WHEN[k] : ''; };
+  const when = i => i.shut != null || has(i.s, kit.light()) ? '' : '　' + [...new Set(['d', 'h', 'k', 'n'].filter(l => has(i.s, l)).map(l => WHEN[l]))].join('、') + '限定';
 
   /* ---------- a: 在窗裡滑 ---------- */
   function slideWay(items) {
@@ -45,7 +45,7 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
       box.append(e, sign);
       return { name, kinds, list, e, sign, pos: 0, to: 0, anim: null, nudge: 0 };
     });
-    let raf = 0, timer = 0, held = null, last = tracks[1], dead = false, spun = 0;
+    let raf = 0, timer = 0, held = null, dead = false, spun = 0;
     const at = (tr, i) => tr.list[mod(i, tr.list.length)];
     const home = (tr, h) => { const id = tr.kinds.includes('special') && h.special || tr.kinds.map(k => h[k]).find(Boolean); return Math.max(0, tr.list.findIndex(i => i && i.s.id === id)); };
     const where = (tr, t) => {   // 現在在第幾張 (有小數)
@@ -85,16 +85,17 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
     }
 
     const speak = tr => { const i = at(tr, tr.to); tr.e.classList.toggle('one', tr.list.length < 2); tr.e.setAttribute('aria-valuenow', mod(tr.to, tr.list.length)); tr.e.setAttribute('aria-valuetext', i ? i.text + when(i) : '原本的窗外'); };
-    // 停在第 to 張。拉上的窗簾不能掛, 掛著的照舊; 整片的跟別層只能有一邊
+    // 整片的停著的時候, 別層看不到: 只留一條, 整扇窗都是它
+    const whole = () => box.classList.toggle('whole', at(tracks[1], tracks[1].to)?.s.kind === 'special' && at(tracks[1], tracks[1].to).shut == null);
+    // 停在第 to 張。拉上的窗簾不能掛, 掛著的照舊
     function rest(tr, to, v = 0) {
-      last = tr; tr.to = to; tr.nudge = 0; speak(tr); near(tr, 2);
+      tr.to = to; tr.nudge = 0; speak(tr); near(tr, 2); whole();
       if (still || tr.pos === to && !v) { tr.pos = to; tr.anim = null; } else { const a = tr.pos - to; tr.anim = { a, b: v + 11 * a, t0: performance.now() }; }
       const i = at(tr, to); name(tr);
       if (i?.shut == null) {
         const h = { ...window.__hung() };
         for (const k of tr.kinds) delete h[k];
         if (i) h[i.s.kind] = i.s.id;
-        if (tr !== tracks[1] && h.special) { delete h.special; const f = tracks[1]; f.to += home(f, h) - mod(f.to, f.list.length); f.anim = still ? null : { a: f.pos - f.to, b: 11 * (f.pos - f.to), t0: performance.now() }; if (still) f.pos = f.to; speak(f); }
         kit.put(h).catch(() => {});
       }
       draw();
@@ -109,7 +110,7 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
       const e = tr.e; speak(tr);
       e.addEventListener('pointerdown', ev => {
         if (held || ev.button > 0) return;
-        where(tr, performance.now()); tr.anim = null; tr.nudge = 0; last = tr;
+        where(tr, performance.now()); tr.anim = null; tr.nudge = 0;
         held = { id: ev.pointerId, tr, x: ev.clientX, pos: tr.pos, from: Math.round(tr.pos), log: [], far: 0 };
         e.setPointerCapture(ev.pointerId); e.classList.add('drag'); near(tr, 2);
       });
@@ -125,9 +126,11 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
         if (held?.id !== ev.pointerId) return;
         const { log, from, far } = held, t = performance.now(), a = log[0], b = log.at(-1); held = null; e.classList.remove('drag');
         if (tr.list.length < 2) return;
-        if (far < 4) {   // 點一下: 靠左邊那個箭頭是上一張, 其他地方是下一張
+        if (far < 4) {   // 點一下: 兩邊的箭頭是上一張、下一張, 中間就是選好了
           const r = box.getBoundingClientRect(), l = Math.max(0, r.left), w = Math.min(innerWidth, r.right) - l;
-          return rest(tr, from + (ev.type !== 'pointerup' ? 0 : ev.clientX < l + w * .3 ? -1 : 1));
+          const u = (ev.clientX - l) / w, d = ev.type !== 'pointerup' ? 0 : u < .25 ? -1 : u > .75 ? 1 : 0;
+          if (!d && ev.type === 'pointerup' && tr.pos === tr.to) return close();
+          return rest(tr, from + d);
         }
         // 放手那一刻的速度 (張/秒), 照摩擦力會再滑多遠 → 停在最近的那張。拖過兩成、或輕輕一甩, 至少換一張; 一次最多六張
         const dt = log.length > 1 && t - b[0] < 60 ? (b[0] - a[0]) / 1000 : 0, v = dt > .005 ? (b[1] - a[1]) / dt : 0, g = v * GW, d = tr.pos - from;
@@ -146,14 +149,15 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
         if (Math.abs(d) < 4 || t - spun < 260 || tr.list.length < 2) return;
         spun = t; rest(tr, tr.to + Math.sign(d));
       }, { passive: false });
-      e.addEventListener('focus', () => { last = tr; name(tr); });
+      e.addEventListener('focus', () => name(tr));
+      e.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && !still && !held && !tr.anim && !tr.nudge && tr.list.length > 1) { tr.nudge = performance.now(); near(tr); draw(); } });   // 滑到哪條, 那一層晃一下
     }
     return {
       box, all: true,
       start() {
         const h = window.__hung(), t = performance.now();
         tracks.forEach((tr, k) => { tr.pos = tr.to = home(tr, h); speak(tr); near(tr); if (!still && tr.list.length > 1) tr.nudge = t + 250 + k * 170; });
-        draw(); return tracks[1].e;
+        whole(); draw(); return tracks[1].e;
       },
       shown() { for (const tr of tracks) near(tr); draw(); },   // 天光換了
       end() { dead = true; cancelAnimationFrame(raf); clearTimeout(timer); },
@@ -251,12 +255,13 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
   const press = e => { down = now.box.contains(e.target); };   // 從裡面拖出來放手的, 不算點外面
   const away = e => { if (!down && !now.box.contains(e.target) && !e.target.closest?.('[data-act="view"]')) close(false); };
   const esc = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
-  async function open(t) {
+  async function open(t, from) {
     kit.set(t); const items = await shelf();
     if (now) return;
     now = (WAY === 'b' ? pinWay : slideWay)(items); stage.append(now.box); stage.classList.add('picking'); spot.setAttribute('aria-expanded', 'true'); hideTip();
-    // 手機放不下整片窗: 捲到窗盡量在中間, 但右邊那片窗簾 (再點一次就是挑好了) 要留在畫面上
-    const r = canvas.getBoundingClientRect(), c = spot.getBoundingClientRect(); pan.scrollLeft += Math.max(r.left + r.width / 2 - innerWidth / 2, c.left + c.width * .7 - innerWidth);
+    // 手機放不下整片窗: 捲到窗盡量在中間, 但剛點的那片窗簾 (再點一次就是挑好了) 要留在畫面上
+    const r = canvas.getBoundingClientRect(), left = from?.dataset.k === 'curtain-l', c = (left ? from : spot).getBoundingClientRect(), mid = r.left + r.width / 2 - innerWidth / 2;
+    pan.scrollLeft += left ? Math.min(mid, c.left + c.width * .3) : Math.max(mid, c.left + c.width * .7 - innerWidth);
     frame();
     kit.lend(now); now.start().focus({ preventScroll: true });
     down = false; addEventListener('pointerdown', press, true); addEventListener('click', away, true); addEventListener('keydown', esc);

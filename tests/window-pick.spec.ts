@@ -56,7 +56,8 @@ for (const pick of ['a', 'b']) test.describe(`挑窗景 ${pick}`, () => {
   test('左邊那片窗簾也能點, 再點一次收起來; 讀螢幕只聽到一個', async ({ page }) => {
     await room(page, pick, all(FAR)); const left = page.locator('.rm-hs[data-k="curtain-l"]');
     await left.scrollIntoViewIfNeeded(); await left.click(); await expect(group(page)).toBeVisible();
-    await page.waitForTimeout(600); await left.scrollIntoViewIfNeeded(); await left.click(); await expect(group(page)).toHaveCount(0);
+    await page.waitForTimeout(600); const b = (await left.boundingBox())!; expect(b.x + b.width, '剛點的那片要留在畫面上').toBeGreaterThan(24);
+    await page.mouse.click(Math.max(0, b.x) + 8, b.y + b.height / 2); await expect(group(page)).toHaveCount(0);
     await expect(page.getByRole('button', { name: '窗簾：窗景' })).toHaveCount(1);
   });
 
@@ -133,10 +134,18 @@ test.describe('挑窗景 a: 在窗裡滑', () => {
     await page.mouse.click(x, y); await expect.poll(() => hung(page)).toEqual({});
   });
 
+  test('點窗的中間就是選好了; 滑鼠停在哪條, 那一層晃一下', async ({ page, isMobile }) => {
+    await room(page, 'a', all(FAR, FAR2)); await open(page); await page.waitForTimeout(1200);
+    await band(page, '遠景').press('ArrowRight'); await expect.poll(() => hung(page)).not.toEqual({}); await page.waitForTimeout(1200); const h = await hung(page);
+    const b = (await band(page, '遠景').boundingBox())!, w = page.viewportSize()!.width, x = (Math.max(0, b.x) + Math.min(w, b.x + b.width)) / 2, y = b.y + b.height / 2;
+    if (!isMobile) { await page.mouse.move(5, 5); const still = await view(page); await page.mouse.move(x, y); await expect.poll(() => view(page), { intervals: [40] }).not.toBe(still); await expect.poll(() => view(page)).toBe(still); }
+    await page.mouse.click(x, y); await expect(group(page)).toHaveCount(0); expect(await hung(page)).toEqual(h); expect(new URL(page.url()).pathname).toBe('/');
+  });
+
   test('現在這種光看不出差別的, 名字後面寫什麼時候看得到', async ({ page }) => {
     await page.route('**/room/win/scenes.json', (r) => r.fulfill({ json: { v: 1, scenes: [{ ...scene(FAR), t: { d: scene(FAR).t.d } }] } }));
     await room(page, 'a', all(FAR)); await open(page); await band(page, '遠景').press('ArrowRight');
-    await expect(band(page, '遠景')).toHaveAttribute('aria-valuetext', `${label(FAR)}　白天`); await expect(page.locator('.rm-tip.show')).toHaveText(`${scene(FAR).title}　白天`);
+    await expect(band(page, '遠景')).toHaveAttribute('aria-valuetext', `${label(FAR)}　白天限定`); await expect(page.locator('.rm-tip.show')).toHaveText(`${scene(FAR).title}　白天限定`);
   });
 
   test('點一下也會換下一張; 三條各管各的', async ({ page }) => {
@@ -253,6 +262,8 @@ for (const pick of ['a', 'b']) test(`挑窗景 ${pick}: 整片的蓋掉全部; �
   } else {
     await band(page, '天色').press('ArrowRight'); await expect(band(page, '天色')).toHaveAttribute('aria-valuetext', '今日も今日とて remix　地球');
     await band(page, '遠景').press('End'); await expect.poll(async () => (await hung(page)).special).toBe('x-special');
-    await band(page, '天色').press('Home'); await expect.poll(() => hung(page)).toEqual({});   // 換別層 = 不要整片的了
+    // 整片的掛著, 別層看不到: 只剩一條, 整扇窗都是它; 換掉它, 別層原本掛的就回來
+    await expect(page.getByRole('slider')).toHaveCount(1); const b = (await band(page, '遠景').boundingBox())!, w = (await page.locator('.rm-win').boundingBox())!; expect(b.height / w.height).toBeGreaterThan(.9);
+    await band(page, '遠景').press('Home'); await expect.poll(() => hung(page)).toEqual({ sky: 'kyomo-sky' }); await expect(page.getByRole('slider')).toHaveCount(3);
   }
 });
