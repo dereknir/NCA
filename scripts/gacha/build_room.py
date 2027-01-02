@@ -20,7 +20,7 @@
   town-<iso|front>.webp   房間裡的情景箱和 13 件模型
   town/                   情景箱近看: back、shade、front (空的小鎮)、scenery (街景)、<id>、town.json
   room.json               大小、能放哪、每塊圖在哪 (格式見 sheet())
-  night/                  lamp-<iso|front> (吊燈)、city-<天光> (窗外的大樓)、night.json (會亮的清單)
+  night/                  lamp-<iso|front> (吊燈)、night.json (會亮的清單)
   tray/                   收藏盤近看: level0–4 (空盤子在五種光裡)、walls (隔板、每一點多高)、<id>、tray.json
 """
 import base64, hashlib, io, json, shutil, sys
@@ -248,7 +248,7 @@ def add_turn():
 def add_night():
     src, d = SRC / 'out/night-web', OUT / 'night'; d.mkdir(parents=True, exist_ok=True); n = json.loads((src / 'night.json').read_text())
     for v in VIEWS: n['lamp'][v]['v'] = save(f'night/lamp-{v}', rgba(src / f'lamp-{v}.png'))
-    n['city'] = {t: save(f'night/city-{t}', rgba(src / f'city-{t}.png')) for t in 'dhkn'}
+    n.pop('city', None)   # 窗外的大樓用主房間那張 (public/img/room/city-*.webp)
     (d / 'night.json').write_text(json.dumps(n, separators=(',', ':')) + '\n')
 
 

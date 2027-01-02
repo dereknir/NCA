@@ -31,8 +31,9 @@
   const list = () => listP ||= json(DIR + 'scenes.json').then(j => new Map((MANY ? more(j.scenes) : j.scenes).map(s => [s.id, s]))).catch(e => { listP = null; throw e; });
 
   /** canvas: 夾在天空和房間圖中間的那張。city(光): 原本那排大樓的網址。fine(): 一格不是整數個點, 放大兩倍畫讓瀏覽器平均縮小。
-   *  before: 把手放在誰前面 (月亮的前面, 月亮才永遠點得到)。cover(要不要): 原本那排大樓被換掉、或改由這裡畫。asleep(): 現在看不到窗, 先不動。changed(): 窗外換好了 */
-  function create({ canvas, city, fine, still, before, cover, asleep, changed }) {
+   *  before: 把手放在誰前面 (月亮的前面, 月亮才永遠點得到)。cover(要不要): 原本那排大樓被換掉、或改由這裡畫。asleep(): 現在看不到窗, 先不動。
+   *  changed(哪幾層, 光): 窗外換好了。drew(): canvas 剛換了一格 (收納房間要再畫進自己的窗裡) */
+  function create({ canvas, city, fine, still, before, cover, asleep, changed, drew }) {
     const ctx = canvas.getContext('2d'), imgs = new Map(), turn = new Map(), t0 = performance.now();
     let light = '', gen = 0, layers = [], names = [], shown = '', timer = 0, raf = 0, handle = null, held = null, glide = null;
     let pos = { ...stored().pos };
@@ -66,7 +67,7 @@
       }
       cover(covers(layers));
       if (glide && !layers.some(l => l.s === glide.s)) glide = null;
-      syncHandle(); tick(); changed(); heard?.();
+      syncHandle(); changed(layers, light); tick(); heard?.();
     }
     async function refresh(t = light) {
       light = t; const my = ++gen, plan = await prepare(t);
@@ -110,7 +111,7 @@
       if (key !== shown) {   // 格子有變才重畫
         shown = key;
         if (canvas.width !== GW * q) { canvas.width = GW * q; canvas.height = GH * q; }
-        paint(ctx, out, q); canvas.classList.toggle('on', out.length > 0);
+        paint(ctx, out, q); canvas.classList.toggle('on', out.length > 0); drew?.();
       }
       const ms = asleep() ? 500 : glide ? 0 : next, again = () => { raf = requestAnimationFrame(tick); };
       if (next < Infinity || glide) ms > 20 ? timer = setTimeout(again, ms - 8) : again();
