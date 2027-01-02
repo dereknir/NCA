@@ -69,13 +69,16 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sr-bar { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 12px; }
   .sr-bar span { display: flex; }
-  .sr-bar.back { background: #10162a; }   /* 圖在底下 */
+  .sr-bar.back, .sh-corner-home.back b { background: #10162a; }   /* 圖在底下 */
+  .sh-corner-home.back b { box-shadow: 0 0 0 4px #10162a; }
   .sr-btn { min-width: 40px; height: 40px; padding: 0 10px; font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink3); background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; display: grid; place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .sr-btn:hover:not([aria-disabled='true']) { color: var(--sh-ink); }
   .sr-btn[aria-pressed='true'] { color: #fff; border-color: rgb(var(--sh-accent)); }
   .sr-btn[aria-disabled='true'] { opacity: .35; cursor: default; }
   .sr-btn svg { width: 12px; height: 12px; fill: currentColor; }
-  .sr-btn:focus-visible, .sr-box button:focus-visible, .sr-lid:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
+  .sr-btn:focus-visible, .sr-box button:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
+  .sr-lid:focus-visible:not([aria-expanded='true']), .sr-lid[aria-expanded='true']:focus-visible::after { outline: 2px solid var(--sh-gold); outline-offset: 2px; }   /* 打開的時候連蓋子一起框 */
+  .sr-lid[aria-expanded='true']:focus-visible { outline: none; z-index: 1; }
   .sr-view { flex: 1; min-height: 0; position: relative; }
   /* 手指在房間、近看上面只做房間的事 (兩指是房間自己放大縮小, stage.ts); 要捲頁從標題列、旁邊的空白。
      iPhone 只有 none 和 manipulation 擋得住連點兩下把整頁放大, pinch-zoom、pan-x 都擋不住 */
@@ -123,7 +126,7 @@ import PageGround from '../../../components/PageGround.astro';
   /* 近看哪一個, 那一塊亮著 */
   .sr:has(#srNear:not([hidden])) .sr-box div:not(.tray), .sr:has(#srTown:not([hidden])) .sr-box div:not(.town) { opacity: .4; }
   .sr-box button.soon { opacity: .35; cursor: pointer; }   /* 還沒有房間圖的: 點了看出處 */
-  .sr-box button.no { animation: sr-no .3s steps(2, jump-none); }   /* 沒有地方放 */
+  @media (prefers-reduced-motion: no-preference) { .sr-box button.no { animation: sr-no .3s steps(2, jump-none); } }   /* 沒有地方放 */
   @keyframes sr-no { 0%, 50%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .sr-box button.out { visibility: hidden; }
   .sr-box a { grid-column: 1 / -1; font: 12px/56px var(--sh-pxja); white-space: nowrap; margin: 0 auto; }
@@ -133,8 +136,8 @@ import PageGround from '../../../components/PageGround.astro';
 
   /* 收納箱: 主房間書桌下的那一個 (圖裡木地板上的影子裁掉)。打開的時候, 東西在旁邊排一排, 往上拖出來、拖回來收 */
   .sr-foot { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 12px; height: 202px; flex: none; margin: 0 151px 8px 0; }
-  .sr-lid { position: relative; width: 94px; height: 72px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  .sr-lid::before, .sr-lid::after { content: ''; position: absolute; }
+  .sr-lid { position: relative; width: 94px; height: 72px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; isolation: isolate; }
+  .sr-lid::before, .sr-lid::after { content: ''; position: absolute; z-index: -1; }   /* 焦點的框畫在箱子上面 */
   .sr-lid::before { left: 2px; right: -6px; bottom: 0; height: 6px; background: rgb(6 8 20 / .55); clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 8px 100%); }   /* 地上的影子 */
   /* 六格: 關著、頂一下、半開、快全開、過頭、停住。打開照順序, 蓋上倒著放 */
   .sr-lid::after { left: -1px; width: 96px; bottom: 4px; height: 102px; background: url(/img/room/x2/lid.webp) 0 0 / 576px 102px no-repeat; image-rendering: pixelated; pointer-events: none; }
@@ -281,7 +284,7 @@ import PageGround from '../../../components/PageGround.astro';
     let made = (_: StorageRoom) => {}; const home = new Promise<StorageRoom>(f => { made = f; }), night = import('../../../lib/roomNight').then(m => m.start(home));   // 天色、窗外、燈。載不到就是白天的樣子
     const q = new URLSearchParams(location.search), all = q.get('own') === 'all';   // 試玩: ?own=all 全部都有
     const some = () => all || [read(GACHA)?.own, read(KEY), read(TOWER)].some(s => s && Object.keys(s).length), get = () => import('../../../lib/roomThings'), early = some() ? get() : null; early?.catch(() => {});   // 抽過小物、存過擺法的人一開始就載
-    const [data, objs] = await Promise.all((window as unknown as { __early: Promise<Response>[] }).__early.map(async r => json(await r))) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
+    const [data, objs] = await Promise.all((window as unknown as { __early: Promise<Response>[] }).__early.map(async r => json(await r))) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string; title: string }[] }];
     const root = $('sr'), vp = $('srVp'), box = $('srBox'), lid = $('srLid'), keys = $('srKeys');
     const SHOW = ['music', 'life', 'odd'], sample = (n: string) => json(`/gacha/room/rooms/${n}.json`);
     let demo = all && SHOW.includes(q.get('room')!) ? await sample(q.get('room')!) : null;
@@ -357,17 +360,20 @@ import PageGround from '../../../components/PageGround.astro';
     addEventListener('keydown', e => { if (e.key !== 'Escape' || document.querySelector('dialog[open]') || !(page.edit || page.opened())) return; if (page.opened() && !(page.edit && page.inner)) page.play!.closeNear(); else if (!page.holding()) void setEdit(false); e.preventDefault(); });
 
     /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts)。照現在有的重蓋一次 ---------- */
-    async function build() { page.built = count(); const { rooms } = page.built; if (page.want >= rooms) then(p => p.go(0)); await page.tower?.set(page.built, Array.from({ length: rooms }, (_, n) => { const s = floor(n); return page.things?.plan(new Set([...name.keys()].filter(s.own())), s.read()) ?? new RoomLayout(data.things); }), page.want < rooms ? page.want : 0); }
+    async function build() { page.built = count(); const { rooms } = page.built; if (page.want >= rooms) then(p => p.go(0)); await page.tower?.set(page.built, Array.from({ length: rooms }, (_, n) => { const s = floor(n); return page.things?.plan(new Set([...name.keys()].filter(s.own())), s.read()) ?? new RoomLayout(data.things); }), () => page.want < rooms ? page.want : 0); }
 
     /* ---------- 放大縮小、換視角 ---------- */
     const stage = () => page.near?.opened ? page.near : page.town?.opened ? page.town : room;
     function zoomUi() { const s = stage(); $('srIn').ariaDisabled = String(!s.next); $('srOut').ariaDisabled = String(s.prev === undefined); backBar(); root.classList.toggle('zoomed', room.zoomed); }
-    /** 右上角按鈕底下畫到東西的時候, 按鈕墊底色 */
+    /** 右上角的按鈕、左上角的站名底下畫到東西的時候, 墊底色 */
     const peek = Object.assign(document.createElement('canvas'), { width: 24, height: 6 }).getContext('2d', { willReadFrequently: true })!;
     function backBar() {
-      const view = vp.parentElement!, left = view.offsetLeft + vp.offsetLeft, bar = $('srBar'), { zoom: { s, tx, ty }, cv } = stage(); peek.clearRect(0, 0, 24, 6);
-      if (bar.offsetTop + bar.offsetHeight > view.offsetTop) peek.drawImage(cv, (bar.offsetLeft - left - tx) / s, (bar.offsetTop - view.offsetTop - ty) / s, bar.offsetWidth / s, bar.offsetHeight / s, 0, 0, 24, 6);
-      bar.classList.toggle('back', peek.getImageData(0, 0, 24, 6).data.some((v, i) => i % 4 === 3 && v > 0));
+      const view = vp.parentElement!, { zoom: { s, tx, ty }, cv } = stage(), o = root.getBoundingClientRect(), left = o.left + view.offsetLeft + vp.offsetLeft, top = o.top + view.offsetTop, home = document.querySelector('.sh-corner-home');
+      for (const [el, at] of [[$('srBar'), $('srBar')], [home, home?.querySelector('b')]]) {
+        if (!el || !at) continue; const r = at.getBoundingClientRect(); peek.clearRect(0, 0, 24, 6);
+        if (r.bottom > top) peek.drawImage(cv, (r.left - left - tx) / s, (r.top - top - ty) / s, r.width / s, r.height / s, 0, 0, 24, 6);
+        el.classList.toggle('back', peek.getImageData(0, 0, 24, 6).data.some((v, i) => i % 4 === 3 && v > 0));
+      }
     }
     vp.addEventListener('zoom', () => { page.play?.ring(); zoomUi(); });
     $('srIn').onclick = () => stage().zoomIn(); $('srOut').onclick = () => stage().zoomOut();

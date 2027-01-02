@@ -304,7 +304,7 @@ export class StorageRoom extends Stage {
     for (let n = this.stack.length - 1; n >= 0; n--) { const e = this.stack[n]; if (solid(e.pic, x - e.x, y - e.y) && (!e.cell || solid(e.cell.pic, x - e.cell.x, y - e.cell.y))) return e; }
     return null;
   }
-  private around(x: number, y: number, css: number, want: (i: Item | null, near?: Spot) => boolean) {
+  around(x: number, y: number, css: number, want: (i: Item | null, near?: Spot) => boolean) {
     const R = Math.max(1, Math.ceil(css / this.zoom.s)); let best: { it: Item | null; near?: Spot } | null = null, bd = R * R + 1;
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const d = dx * dx + dy * dy; if (d >= bd) continue;

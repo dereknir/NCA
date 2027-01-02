@@ -170,14 +170,14 @@ export function start(page: State) {
   /* ---------- 鍵盤: Tab 走到一件, Enter 看出處。布置的時候 Enter 是轉, 其他的鍵在 roomEdit.ts ---------- */
   function listNear() {
     const { near, town } = page;
-    if (near?.opened) page.things!.sync(UI.tray.keys, near.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight Delete'])); if (town?.opened) page.things!.sync(UI.town.keys, room.town.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R Delete']));
+    if (near?.opened) page.things!.sync(UI.tray.keys, near.items.map(i => [i.id, page.things!.called(i.id), 'ArrowUp ArrowDown ArrowLeft ArrowRight Delete'])); if (town?.opened) page.things!.sync(UI.town.keys, room.town.items.map(i => [i.id, page.things!.called(i.id), 'ArrowUp ArrowDown ArrowLeft ArrowRight R Delete']));
   }
   const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上', left: '左邊的牆上', tray: `收藏盤第 ${i.on === 'tray' ? cellAt(i.u!, i.v!) + 1 : 0} 格` }[i.on];
   const ring = () => {
     const open = opened(), b = (open ? UI[open].keys : keys).querySelector<HTMLElement>(':focus');
     if (b && open === 'town') { const r = page.town!.rect(room.town.items.find(i => i.id === b.dataset.id)!); if (r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`; return; }
     const i = b && L.items.find(i => i.id === b.dataset.id), r = i ? (page.near?.opened ? page.near : room).rect(i) : b && room.nearRect(b.dataset.id as NearKind);
-    if (b && i) b.ariaLabel = `${name.get(i.id)!.name}，${place(i)}`;
+    if (b && i) b.ariaLabel = `${page.things!.called(i.id)}，${place(i)}`;
     if (b && r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
   };
   const press = (i?: Item | Model) => { if (i) if (page.edit) { turn(i, 1); ring(); } else void details(i.id); };

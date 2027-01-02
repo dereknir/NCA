@@ -13,7 +13,7 @@ export { furnish } from './towerMini';
 
 export interface Thing { id: string; at: number; name: string; song: string }
 /** objs: 哪些小物、縮圖在哪裡; keys: 鍵盤走的按鈕放在哪裡; own: 這一間有哪些 */
-interface Page { room: StorageRoom; keys: HTMLElement; name: Map<string, Thing>; objs: { cols: number; atlas: string }; own(): Set<string>; edit(): boolean }
+interface Page { room: StorageRoom; keys: HTMLElement; name: Map<string, Thing>; objs: { cols: number; atlas: string; songs: { id: string; title: string }[] }; own(): Set<string>; edit(): boolean }
 export type Things = ReturnType<typeof start>;
 
 const NAME = { tray: '收藏盤', town: '情景箱' }, TH = 48;
@@ -24,6 +24,10 @@ export function start({ room, keys, name, objs, ...page }: Page) {
   /** 只能放在哪裡; 收納箱裡照這個排: 收藏盤、情景箱、其他 */
   const goes = (id: string): NearKind | null => onTray(id) ? 'tray' : T.has(id) ? 'town' : null;
   const can = (id: string) => room.has(id) || T.has(id);   // 拿得出來的
+
+  const names = [...name.values()].map(o => o.name);
+  /** 讀出來的名字: 同名的兩件後面加歌名 */
+  const called = (id: string) => { const { name: n, song } = name.get(id)!; return names.indexOf(n) === names.lastIndexOf(n) ? n : `${n}，${objs.songs.find(s => s.id === song)!.title}`; };
 
   /** 照存檔擺進 L。lost: 放不下的、現在沒有的; kept: 情景箱裡的; boxed: 從情景箱收起來的; town: 要擺進情景箱的 */
   function lay(L: RoomLayout, own: Set<string>, s: any) {
@@ -58,7 +62,7 @@ export function start({ room, keys, name, objs, ...page }: Page) {
     const out = new Set([...L.items, ...T.items].map(i => i.id)), inside = [...page.own()].filter(id => !out.has(id)).sort((a, b) => +can(b) - +can(a));
     return (['tray', 'town', null] as const).map(k => { const g = document.createElement('div'); if (k) g.className = k; g.append(...inside.filter(id => goes(id) === k).map(id => {
       const b = document.createElement('button'), i = document.createElement('i');
-      b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !can(id)); if (k) b.ariaLabel += `，${NAME[k]}`; b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
+      b.type = 'button'; b.dataset.id = id; b.ariaLabel = called(id); b.classList.toggle('soon', !can(id)); if (k) b.ariaLabel += `，${NAME[k]}`; b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
     })); return g; }).filter(g => g.firstChild);
   }
 
@@ -71,6 +75,6 @@ export function start({ room, keys, name, objs, ...page }: Page) {
       if (page.edit() && short) b.setAttribute('aria-keyshortcuts', short); else b.removeAttribute('aria-keyshortcuts');
     }
   };
-  const list = () => sync(keys, [...(['tray', 'town'] as const).filter(k => L[k]).map(k => [k, NAME[k], ''] as [string, string, string]), ...L.items.filter(i => i.on !== 'tray' && !room.hides(i)).map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R PageUp PageDown Delete'] as [string, string, string])]);
-  return { onTray, can, lay, plan, art, boxed, sync, list };
+  const list = () => sync(keys, [...(['tray', 'town'] as const).filter(k => L[k]).map(k => [k, NAME[k], ''] as [string, string, string]), ...L.items.filter(i => i.on !== 'tray' && !room.hides(i)).map(i => [i.id, called(i.id), 'ArrowUp ArrowDown ArrowLeft ArrowRight R PageUp PageDown Delete'] as [string, string, string])]);
+  return { onTray, can, called, lay, plan, art, boxed, sync, list };
 }

@@ -148,7 +148,7 @@
   let win = null, winP = null;
   const bare = () => html.classList.remove('rm-hung');
   const loadWin = () => winP ||= script('/js/room-window.js').then(() => {
-    win = RoomWindow.create({ canvas: stage.querySelector('.rm-win'), city: sun.city, fine: () => sun.soft.in, still, before: stage.querySelector('[data-k="moon"]'),
+    win = RoomWindow.create({ canvas: stage.querySelector('.rm-win'), city: sun.city, fine: () => sun.soft.in, before: stage.querySelector('[data-k="moon"]'),
       cover: on => html.classList.toggle('rm-hung', on), asleep: () => html.classList.contains('rm-intro'), changed: dress });
   }).catch(e => { winP = null; throw e; });
   const fresh = window.__due(set);

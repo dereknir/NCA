@@ -11,7 +11,7 @@ import { hung } from './window-hang.mjs';
 interface Layer { s?: { loop?: unknown; once?: { t: Record<string, string> } } }
 interface Kit { parts(now: number, layers: Layer[], quiet: boolean): { out: unknown[] }; paint(g: CanvasRenderingContext2D, out: unknown[], q: number): void; covers(layers: Layer[]): boolean }
 interface Win { refresh(light: string): Promise<void>; kit: Kit }
-interface Options { canvas: HTMLCanvasElement; city(light: string): string; fine(): boolean; still: boolean; before: Element; cover(on: boolean): void; asleep(): boolean; changed(layers: Layer[], light: string): void; drew(): void }
+interface Options { canvas: HTMLCanvasElement; city(light: string): string; fine(): boolean; before: Element; cover(on: boolean): void; asleep(): boolean; changed(layers: Layer[], light: string): void; drew(): void }
 declare global { interface Window { RoomWindow?: { create(o: Options): Win }; __hung?: typeof hung } }
 
 /** 小樓的一格: 先把玻璃塗成記號, 擺上東西以後還是記號的就是窗外, 顏色照那幾格平均 */
@@ -28,7 +28,7 @@ export class Scenery {
   private win: Win;
 
   constructor() {
-    this.win = window.RoomWindow!.create({ canvas: this.live.canvas, city: cityUrl, fine: () => false, still: this.calm, before: document.createElement('i'), cover: on => { this.covered = on; },
+    this.win = window.RoomWindow!.create({ canvas: this.live.canvas, city: cityUrl, fine: () => false, before: document.createElement('i'), cover: on => { this.covered = on; },
       asleep: () => document.hidden || !this.night || this.night.room.holding, drew: () => this.put(),
       changed: (layers, light) => { this.layers = layers; this.tone = light; this.moving = !this.calm && layers.some(l => l.s?.loop || l.s?.once?.t[light]); const n = this.night; if (n?.tone === light) { n.outside(this); n.room.paint(); } } });
   }
