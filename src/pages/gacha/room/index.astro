@@ -376,7 +376,7 @@ import PageGround from '../../../components/PageGround.astro';
     // 滑鼠、手指、鍵盤一碰到房間這一塊就先載好; 都沒碰, 開完閒下來再載 (之後沒有網路也能用)
     const ahead = () => { then(() => {}); void page.tower?.ahead(); }; for (const t of ['pointermove', 'pointerdown', 'keydown', 'focusin']) root.addEventListener(t, ahead, { once: true, capture: true });
     for (const t of ['focusin', 'click']) keys.addEventListener(t, e => then(p => p.key(e.target as HTMLElement, t === 'click')));
-    if (!demo) await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { page.tower = new m.RoomTower($('srTower'), d, n => then(p => p.go(n))); Object.assign(window, { __tower: page.tower }); return build(); }).catch(() => { page.tower = null; if (page.want) then(p => p.go(0)); });   // 載不到就只有第一間
+    if (!demo) await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { page.tower = new m.RoomTower($('srTower'), d, n => then(p => p.go(n))); Object.assign(window, { __tower: page.tower }); night.then(n => n.watch(o => page.tower?.look(o)), () => {}); return build(); }).catch(() => { page.tower = null; if (page.want) then(p => p.go(0)); });   // 載不到就只有第一間
     setTimeout(() => (window.requestIdleCallback ?? setTimeout)(ahead), 4000);
   })().catch(() => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-btn'; b.textContent = '再試一次'; b.onclick = () => location.reload();

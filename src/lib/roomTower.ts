@@ -7,6 +7,7 @@
  * 跟房間的程式只有兩個接點: 點了哪一間 (go), 和那一間現在的擺法 (RoomLayout)。
  */
 import type { RoomLayout } from './roomLayout';
+import type { Small as Outside } from './roomScenery';
 import type { Open } from './roomStore';
 import { canvas, load } from './stage';
 
@@ -25,12 +26,13 @@ const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v;
 // ---------- 大房間縮成一格 ----------
 const filled = (l: RoomLayout) => l.items.length > 0 || l.tray || l.town;
 const NIGHT = [[11, 11, 22], [19, 21, 42], [28, 31, 61], [39, 43, 82], [51, 58, 105], [67, 76, 130], [86, 97, 155], [107, 119, 176]];
-/** 再縮成 w × h, 每一格取佔最多的顏色混一點平均。回傳 [沒點燈的, 點了燈的]: 暗的換成藍的那幾階, 亮的離燈越遠越暖 */
-function shrink(from: Paint, w: number, h: number) {
+/** 再縮成 w × h, 每一格取佔最多的顏色混一點平均。回傳 [沒點燈的, 點了燈的]: 暗的換成藍的那幾階, 亮的離燈越遠越暖。out: 窗外掛著的風景, 燈照不到 */
+function shrink(from: Paint, w: number, h: number, out: Outside | null) {
   const { width: W, height: H } = from.canvas, d = from.getImageData(0, 0, W, H).data, s = W / w, top = H - h * s, dark = canvas(w, h), lit = canvas(w, h), a = dark.createImageData(w, h), b = lit.createImageData(w, h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const px: number[] = [], sum = [0, 0, 0];
+    let px: number[] = []; const sum = [0, 0, 0];
     for (let y = Math.max(0, Math.floor(top + j * s)); y < Math.min(H, Math.ceil(top + (j + 1) * s)); y++) for (let x = Math.floor(i * s); x < Math.min(W, Math.ceil((i + 1) * s)); x++) px.push((y * W + x) * 4);
+    if (out) { const all = px.length, rest = px.filter(p => !out.seen(d, p)), at = (j * w + i) * 4; if (rest.length * 2 <= all) { const c = out.colour(i * s, top + j * s, (i + 1) * s, top + (j + 1) * s); a.data.set([...c, 255], at); b.data.set([...c, 255], at); continue; } px = rest; }
     const key = px.map(p => (d[p] / 24 | 0) * 121 + (d[p + 1] / 24 | 0) * 11 + (d[p + 2] / 24 | 0)), count = key.map(k => key.filter(q => q === k).length), most = key[count.indexOf(Math.max(...count))], n = Math.max(...count);
     px.forEach((p, m) => { for (let c = 0; c < 3; c++) sum[c] += d[p + c] * (.2 / px.length + (key[m] === most ? .8 / n : 0)); });
     const at = (j * w + i) * 4, light = (.3 * sum[0] + .59 * sum[1] + .11 * sum[2]) / 255, edge = Math.hypot((i - w / 2 + .5) / (w / 2), (j - h * .55) / (h * .6)), keep = clamp(((Math.max(...sum) - Math.min(...sum)) / 255 - .18) * 1.1, 0, .5);
@@ -83,10 +85,13 @@ export class RoomTower {
     if (filled(layout)) this.things = await this.mini();
     delete this.photos[n]; this.wake();
   }
+  /** 窗外掛著的風景換了 (roomNight.ts) */
+  look(out: Outside | null) { if (out || this.out) { this.out = out; this.photos = []; this.wake(); } }
+  private out: Outside | null = null;
   private photo(n: number) {
     if (this.photos[n]) return this.photos[n];
-    const [, w, , h] = this.data.rooms[n], { room } = this, g = canvas(room.width, room.height); g.drawImage(room, 0, 0); this.things?.(g, this.layouts[n]);
-    return this.photos[n] = shrink(g, w, Math.min(h, Math.round(w * 682 / 716)));
+    const [, w, , h] = this.data.rooms[n], { room } = this, g = canvas(room.width, room.height); g.drawImage(room, 0, 0); this.out?.mark(g); this.things?.(g, this.layouts[n]);
+    return this.photos[n] = shrink(g, w, Math.min(h, Math.round(w * 682 / 716)), this.out);
   }
 
   private buttons() {

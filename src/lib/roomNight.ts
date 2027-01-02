@@ -7,17 +7,21 @@
  */
 import type { Lights } from './nightLight';
 import type { RoomLamp } from './roomLamp';
+import type { Scenery, Small } from './roomScenery';
 import type { StorageRoom, View } from './storageRoom';
 import { blit, canvas, load, solid, type Pic } from './stage';
+import { hung } from './window-hang.mjs';
 
-interface NightData { lamp: Record<View, { v: string; box: [number, number, number, number]; cord: [number, number, number] }>; city: Record<Tone, string>; glow: Record<string, Glow> }
+interface NightData { lamp: Record<View, { v: string; box: [number, number, number, number]; cord: [number, number, number] }>; glow: Record<string, Glow> }
 export type Tone = 'd' | 'h' | 'k' | 'n';   // 白天、薄明、傍晚、晚上 (跟主房間同一套)
 export type V3 = [number, number, number];
 /** 會亮的: 光從佔位的哪裡出來 (at, 寬深高的比例)、顏色 c、照多遠 r (公分)、多亮 p; em: 自己會亮的顏色, 在圖由上往下的 rows 之間
  *  to: 只往前照, down: 往下斜多少; self、spill: 照到自己; lift: 光從裡面透出來, 暗面提亮幾成; stars: 投星星; eve: 傍晚以後才亮 */
 export interface Glow { at: V3; c: string; r: number; p: number; rows: [number, number]; em: string; to?: 1; down?: number; self?: number; spill?: number; lift?: number; stars?: 1; eve?: 1 }
 
-const PANE = { x: 304, y: 40, w: 352, h: 208 };   // 窗外: 主房間那張天空 (960 × 540) 的這一塊
+export const PANE = { x: 304, y: 40, w: 352, h: 208 };   // 窗外: 主房間那張天空 (960 × 540) 的這一塊
+/** 一種視角的窗玻璃: 在 box (左、上、寬、高) 裡的第 to 格, 畫窗外的第 from 格。lit: 原本的牆, g: 畫好窗外的 */
+export interface Pane { lit: CanvasImageSource; g: CanvasRenderingContext2D; to: number[]; from: number[]; at: number; box: [number, number, number, number] }
 const FRONT = [202.75, 157.75];   // 擋在吊燈前面的: 比這裡靠近鏡頭
 export const RIM = 6;   // 指著的時候一圈亮邊, 留給它的空位
 const SWITCH = [214, 478, 17, 40], WINDOW = [188, 360, 74, 180], GLASS = [0x9fcbe8, 0xb9daee, 0xd6eaf3];   // 牆上的開關; 窗戶在後牆的哪裡 (公分), 玻璃的顏色
@@ -26,7 +30,12 @@ const css = (c: number[]) => `rgb(${c.map(v => Math.round(v * 255))})`;
 
 /** 網址的 ?t=21:00 跟現在差多少毫秒 (東京時間) */
 const shifted = () => { const t = new URLSearchParams(location.search).get('t'), now = Date.now(); if (!t) return 0; const [h, m] = t.split(':').map(Number), j = new Date(now + 9 * 36e5); j.setUTCHours(h || 0, m || 0, 0, 0); return j.getTime() - 9 * 36e5 - now; };
-const skyOf = (k: string) => load(`/img/room/sky/${k}.webp`), cityOf = (s: Tone, data: NightData) => load(`/gacha/room/night/city-${s}.webp?v=${data.city[s]}`);
+const skyOf = (k: string) => load(`/img/room/sky/${k}.webp`);
+export const cityUrl = (s: string) => `/img/room/city-${s}.webp`;
+/** 掛著的風景 (roomScenery.ts): 有掛才載 */
+let hanging: Promise<Scenery> | null = null;
+const scenery = (s: Tone) => (hanging ??= import('./roomScenery').then(m => m.open()).catch(e => { hanging = null; throw e; })).then(async m => { await m.light(s); return m; });
+const hangs = () => JSON.stringify(hung());
 
 /** 東京現在是哪一種光 (s)、天空是哪一張 (k)。跟主房間 RoomScene.astro 的 now() 一樣, 有測試對著 */
 export function skyAt(t: number): { s: Tone; k: string } {
@@ -42,7 +51,10 @@ export function skyAt(t: number): { s: Tone; k: string } {
 
 export class Night {
   tone: Tone = 'd'; step = 0; want = 0;   // 吊燈現在、要換到: 0 關、1 兩圈、2 一圈、3 小燈泡
-  private sky = ''; private out = canvas(PANE.w, PANE.h); readonly pane = new Map<View, { lit: CanvasImageSource; g: CanvasRenderingContext2D; glass: number[]; at: string }>();
+  private sky = ''; private out = canvas(PANE.w, PANE.h); private behind: CanvasImageSource[] = []; mark = 0;   // behind: 天空、大樓; mark: 窗外換過幾次
+  still = new Uint32Array();   // 窗外現在這一張 (out 的每一格)
+  readonly pane = new Map<View, Pane>();
+  private scene: Scenery | null = null; private hang = ''; private small: Small | null = null; private tell: ((o: Small | null) => void) | null = null;   // 掛著的風景; 小樓的格子也要換
   private lights: Lights | null = null; private lamp: RoomLamp | null = null;   // 算光的、拉繩和開著的燈: 用到才載
   readonly base = canvas();   // 剛畫好、還沒乘光圖的房間
   private frame = 0; private tint = new Map<string, HTMLCanvasElement>();
@@ -67,20 +79,33 @@ export class Night {
   /* ---------- 天色 ---------- */
   /** 看一下現在的天色; 變了就換窗外、重畫 */
   async dusk(now = Date.now() + this.shift) {
-    const { s, k } = skyAt(now); if (k === this.sky && s === this.tone) return false;
-    const [sky, city] = await Promise.all([skyOf(k), cityOf(s, this.data), s === 'd' ? null : this.rays()]), { x, y, w, h } = PANE;
-    this.out.drawImage(sky, x, y, w, h, 0, 0, w, h); this.out.drawImage(city, 0, 0); this.sky = k; this.tone = s; this.room.bare = s !== 'd'; return true;
+    const { s, k } = skyAt(now), hang = hangs(); if (k === this.sky && s === this.tone && hang === this.hang) return false;
+    const view = hang === '{}' && !hanging ? true : Promise.race([scenery(s).then(m => { m.join(this); return true; }), new Promise<boolean>(r => setTimeout(r, 900, false))]).catch(() => false);   // 慢的話先畫房間, 到了再換
+    const [sky, city, , ok] = await Promise.all([skyOf(k), load(cityUrl(s)), s === 'd' ? null : this.rays(), view]);
+    this.behind = [sky, city]; this.sky = k; this.tone = s; this.hang = ok ? hang : ''; this.room.bare = s !== 'd'; this.outside(); return true;
   }
+  /** 窗外疊成一張: 天空、大樓, 掛著的風景 */
+  outside(scene = this.scene) {
+    const { x, y, w, h } = PANE, { out, behind } = this; this.scene = scene; if (!behind.length) return;
+    const on = scene?.tone === this.tone && scene.layers.length > 0; behind.forEach((im, n) => { if (!n || !on || !scene.covered) out.drawImage(im, x, y, w, h, 0, 0, w, h); });
+    if (on) scene.draw(out); this.still = new Uint32Array(out.getImageData(0, 0, w, h).data.buffer); this.mark++; this.small = on ? scene.small : null; this.tell?.(this.small);
+  }
+  /** 小樓: 窗外換了就叫 f */
+  watch(f: (o: Small | null) => void) { this.tell = f; f(this.small); }
   /** 把窗外畫進房間那張底圖的窗玻璃裡: 東西疊在上面就自己擋住 */
   glaze() {
-    const { room } = this, { view } = room, plate = room.plate.get(view)!, p = this.pane.get(view) ?? { lit: plate.lit, g: canvas(...room.data.views[view].size), glass: [], at: '' }; if (p.at === this.sky + this.tone) return;
-    const { g, glass } = p, [W, H] = room.data.views[view].size, iso = view === 'iso', ax = room.data.views[view].at[0], o = this.out.getImageData(0, 0, PANE.w, PANE.h).data, [l, t] = room.corner(WINDOW[0], 0, WINDOW[3]), [r, b] = room.corner(WINDOW[1], 0, WINDOW[2]), w = r - l, h = b - t;   // 只看窗戶那一塊
-    g.clearRect(0, 0, W, H); g.drawImage(p.lit, 0, 0); const im = g.getImageData(l, t, w, h), { data } = im, row = (n: number) => Math.floor(n / W) - (iso ? Math.floor((n % W - ax) / 2) : 0);
-    if (!glass.length) { for (let n = 0; n < w * h; n++) if (GLASS.includes(data[n * 4] << 16 | data[n * 4 + 1] << 8 | data[n * 4 + 2])) glass.push((Math.floor(n / w) + t) * W + n % w + l); const hole = new Uint8Array(w * h); for (const n of glass) hole[(Math.floor(n / W) - t) * w + n % W - l] = 1; this.clear(plate.walls, hole, [l, t, w, h]); }
-    let x0 = W, x1 = 0, bottom = 0; for (const n of glass) { const x = n % W; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); bottom = Math.max(bottom, row(n) + 1); }
-    // 橫的直的都一格對一格 (斜角照牆的斜度錯開), 靠右下對齊; 正面往上移 16 格, 月亮才不會被窗簾軌切到
-    for (const n of glass) { const x = n % W, a = Math.max(0, Math.min(PANE.h - 1, row(n) - bottom + PANE.h - (iso ? 0 : 16))), q = (a * PANE.w + x - x0 + PANE.w - (x1 - x0)) * 4; data.set(o.subarray(q, q + 3), ((Math.floor(n / W) - t) * w + x - l) * 4); }
-    g.putImageData(im, l, t); p.at = this.sky + this.tone; this.pane.set(view, p); plate.lit = g.canvas;
+    const { room } = this, { view } = room, plate = room.plate.get(view)!, p = this.pane.get(view) ?? { lit: plate.lit, g: canvas(...room.data.views[view].size), to: [], from: [], at: 0, box: [0, 0, 0, 0] }; if (p.at === this.mark) return;
+    const { g, to, from } = p, [W, H] = room.data.views[view].size, [l, t] = room.corner(WINDOW[0], 0, WINDOW[3]), [r, b] = room.corner(WINDOW[1], 0, WINDOW[2]), w = r - l, h = b - t;   // 只看窗戶那一塊
+    g.clearRect(0, 0, W, H); g.drawImage(p.lit, 0, 0); const im = g.getImageData(l, t, w, h), { data } = im, px = new Uint32Array(data.buffer);
+    if (!to.length) {
+      const iso = view === 'iso', ax = room.data.views[view].at[0], hole = new Uint8Array(w * h), row = (n: number) => Math.floor(n / w) - (iso ? Math.floor((n % w + l - ax) / 2) : 0); let x0 = w, x1 = 0, bottom = -H;
+      for (let n = 0; n < w * h; n++) if (GLASS.includes(data[n * 4] << 16 | data[n * 4 + 1] << 8 | data[n * 4 + 2])) { to.push(n); hole[n] = 1; x0 = Math.min(x0, n % w); x1 = Math.max(x1, n % w + 1); bottom = Math.max(bottom, row(n) + 1); }
+      // 橫的直的都一格對一格 (斜角照牆的斜度錯開), 靠右下對齊; 正面往上移 16 格, 月亮才不會被窗簾軌切到
+      for (const n of to) from.push(Math.max(0, Math.min(PANE.h - 1, row(n) - bottom + PANE.h - (iso ? 0 : 16))) * PANE.w + n % w + PANE.w - x1);
+      this.clear(plate.walls, hole, p.box = [l, t, w, h]);
+    }
+    for (let i = 0; i < to.length; i++) px[to[i]] = this.still[from[i]];
+    g.putImageData(im, l, t); p.at = this.mark; this.pane.set(view, p); plate.lit = g.canvas;
   }
   /** 白天的影子落在窗上: 那幾塊圖裡的玻璃挖掉, 不然會蓋住窗外 */
   private clear(walls: { pic: Pic; x: number; y: number }[], hole: Uint8Array, [l, t, w, h]: number[]) {
@@ -104,7 +129,7 @@ export class Night {
   private draw(again = false) {
     const { room, base, lamp } = this, g = room.ctx, now = performance.now(), on = lamp?.on(now) ?? 1;
     if (again) { g.clearRect(0, 0, base.canvas.width, base.canvas.height); g.drawImage(base.canvas, 0, 0); }
-    this.lights?.draw(g, on); this.hang(g, on, now); lamp?.next(now, on);
+    this.lights?.draw(g, on); this.lampOn(g, on, now); this.scene?.after(); lamp?.next(now, on);
   }
   private front = (e: StorageRoom['stack'][0]) => e.it && ((this.room.view === 'iso' && e.it.x >= FRONT[0]) || e.it.y >= FRONT[1]);
   /** 這一格是不是吊燈: 被前面的東西擋住的不算; 布置的時候只剩淡框, 也不算 */
@@ -112,7 +137,7 @@ export class Night {
     const { room } = this, [a, b] = this.data.lamp[room.view].box; return !room.on.edit() && this.cell(room.view, 0).getContext('2d')!.getImageData(x - a, y - b, 1, 1).data[3] > 0 && !room.stack.some(e => this.front(e) && solid(e.pic, x - e.x, y - e.y));
   }
   /** 吊燈和拉繩。布置的時候只留淡淡的框 */
-  private hang(g: CanvasRenderingContext2D, on: number, now: number) {
+  private lampOn(g: CanvasRenderingContext2D, on: number, now: number) {
     const { room, step, lamp } = this, { view } = room, { box: [bx, by, w], cord: [cx, y0, y1] } = this.data.lamp[view], lit = (step === 1 || step === 2) && on > .5;
     const c = canvas(w + 2 * RIM, y1 + 24 - by + RIM), put = (n: number, a = 1) => { c.globalAlpha = a; c.drawImage(this.cell(view, n), 0, 0); c.globalAlpha = 1; }; c.translate(RIM, RIM);
     if (room.on.edit()) put(5);
@@ -171,10 +196,11 @@ export class Night {
 
 /** home: 房間建好了; 不用等它就先載 */
 export async function start(home: Promise<StorageRoom>) {
-  const { s, k } = skyAt(Date.now() + shifted()), early = (p: Promise<unknown>) => void p.catch(() => {}); early(skyOf(k)); if (s !== 'd') early(import('./nightLight'));
+  const { s, k } = skyAt(Date.now() + shifted()), early = (p: Promise<unknown>) => void p.catch(() => {}); early(skyOf(k)); early(load(cityUrl(s))); if (hangs() !== '{}') early(scenery(s)); if (s !== 'd') early(import('./nightLight'));
   const r = await fetch('/gacha/room/night/night.json'); if (!r.ok) throw new Error(`night.json ${r.status}`);
-  const data = await r.json() as NightData; early(cityOf(s, data));
+  const data = await r.json() as NightData;
   const [iso, front] = await Promise.all((['iso', 'front'] as const).map(v => load(`/gacha/room/night/lamp-${v}.webp?v=${data.lamp[v].v}`))), room = await home, night = new Night(room, data, { iso, front });
-  await night.dusk(); night.join(); room.paint(); setInterval(() => { if (!room.holding) void night.dusk().then(on => { if (on) room.paint(); }, () => {}); }, 15000);
+  await night.dusk(); night.join(); room.paint(); const look = () => { if (!room.holding) void night.dusk().then(on => { if (on) room.paint(); }, () => {}); };
+  setInterval(look, 15000); addEventListener('storage', e => { if (!e.key || e.key === 'nishina-window') look(); }); addEventListener('pageshow', e => { if (e.persisted) look(); });   // 別的分頁換了窗景、按上一頁回來
   return night;
 }
