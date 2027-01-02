@@ -58,6 +58,11 @@ test.describe('窗外的風景: 圖和清單', () => {
     }
   });
 
+  test('名字用到的字, 像素字型都有 (沒有的話重跑 build_site_charset.py 和 build_pixel_fonts.py)', () => {
+    const have = new Set(readFileSync('data/site_charset.txt', 'utf8'));
+    expect([...new Set(LIST.map((s) => s.name + s.title).join(''))].filter((c) => c.trim() && !have.has(c))).toEqual([]);
+  });
+
   test('原本那排大樓: 望遠鏡和電腦擋住的地方也是滿的 (小圖、別的窗沒有東西擋; 左右最外一格在窗簾後面, 不算)', async () => {
     for (const set of 'dhkn') {
       const { data } = await sharp(`${DIR}/city-${set}.webp`).ensureAlpha().extract({ left: 305, top: 246, width: GW - 2, height: 1 }).raw().toBuffer({ resolveWithObject: true });
