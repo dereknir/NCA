@@ -33,6 +33,18 @@ const WALLS = [[10, 178, 20, 174], [190, 349, 190, 228]];
 const front = (d: number) => Math.floor(SHELF.y + SHELF.d - d);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const hit = (a: Box, b: Box) => a[0] < b[3] - EPS && b[0] < a[3] - EPS && a[1] < b[4] - EPS && b[1] < a[4] - EPS && a[2] < b[5] - EPS && b[2] < a[5] - EPS;
+/** 從 p 往鏡頭的方向 d 看過去, 有沒有被這一件擋到 */
+const blocks = (p: number[], d: number[], b: Box) => {
+  let near = 0, far = Infinity;
+  for (let n = 0; n < 3; n++) { if (d[n]) { near = Math.max(near, (b[n] - p[n]) / d[n]); far = Math.min(far, (b[n + 3] - p[n]) / d[n]); } else if (p[n] <= b[n] || p[n] >= b[n + 3]) return false; }
+  return far > near + EPS;
+};
+const EYES = [[1, 1, .8], [0, 1, .4]];   // 鏡頭的方向: 斜角、正面
+/** 兩種視角裡, a 最多有幾成被 by 那幾件擋住 (用方塊估的) */
+const cover = ([x0, y0, z0, x1, y1, z1]: Box, by: Box[]) => {
+  const at = [1 / 6, 1 / 2, 5 / 6].flatMap(u => [1 / 8, 3 / 8, 5 / 8, 7 / 8].map(w => [x0 + (x1 - x0) * u, (y0 + y1) / 2, z0 + (z1 - z0) * w]));
+  return Math.max(...EYES.map(d => at.filter(p => by.some(b => blocks(p, d, b))).length / at.length));
+};
 /** 固定在櫃頂上的一件佔的地方 */
 const onTop = (o: typeof TOWN): Box => [o.x, o.y, SHELF.h, o.x + o.w, o.y + o.d, SHELF.h + o.h];
 
@@ -165,8 +177,8 @@ export class RoomLayout {
     return false;
   }
 
-  /** 放到某一面上最靠近 (x, v) 的空位, 最多挪 reach 公分。放不下就不動, 回傳 false */
-  put(i: Item, on: Where, x: number, v: number, reach: number) {
+  /** 放到某一面上最靠近 (x, v) 的空位, 最多挪 reach 公分。放不下就不動, 回傳 false。ok: 還要合的條件 (附近的逐格試, 遠的 12 公分試一格) */
+  put(i: Item, on: Where, x: number, v: number, reach: number, ok?: (i: Item) => boolean) {
     if (on === 'tray') return this.seat(i, x);
     if (!this.takes(i.id, on, i.k)) return false;
     const was = { ...i }, [w, d, h] = this.dims(i.id, i.k);
@@ -181,9 +193,13 @@ export class RoomLayout {
     else if (typeof on === 'number') { const c = CELLS[on - 1]; lo = [Math.ceil(c.x), front(d)]; hi = [c.x + CELL_W - w, front(d)]; }
     // 高度固定的 (掛在長押下的、靠牆腳的) 不取整
     const px = clamp(Math.round(x), lo[0], Math.floor(hi[0])), pv = hi[1] - lo[1] < 1 ? lo[1] : clamp(Math.round(v), lo[1], Math.floor(hi[1]));
+    let tried = 0;
     for (const [dx, dv] of nudges(reach)) {
+      if (tried > 120 && (dx % 12 || dv % 12)) continue;
       i.x = px + dx; if (on === 'wall') i.z = pv + dv; else i.y = pv + dv;
-      if (this.fits(i)) return true;
+      if (!this.fits(i)) continue;
+      if (!ok || ok(i)) return true;
+      tried++;
     }
     Object.assign(i, was);
     return false;
@@ -212,16 +228,30 @@ export class RoomLayout {
     return false;
   }
 
-  /** 替它找一個空位 (從收納箱點出來的、鍵盤拿出來的): 小的先上矮桌, 再來長邊櫃, 大的在地上 */
+  hidden(i: Item, by: Item[]) { return cover(this.box(i), by.map(o => this.box(o))); }
+  /** 這個位置有多糟: 自己被擋住、擋住別件和長邊櫃, 各讓四成 */
+  private cost(i: Item) {
+    const b = this.box(i), rest = this.items.filter(o => o !== i && o.on !== 'tray').map(o => this.box(o)), over = (n: number) => Math.max(0, n - .4);
+    return [...rest, [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SHELF.h] as Box].reduce((n, o) => n + over(cover(o, [b])), 2 * over(cover(b, rest)));
+  }
+  /** 地上的跟別件隔八公分 */
+  private apart(i: Item) { const [x0, y0, , x1, y1] = this.box(i); return i.on !== 'floor' || !this.items.some(o => o !== i && o.on === 'floor' && hit([x0 - 8, y0 - 8, 0, x1 + 8, y1 + 8, ROOM_D], this.box(o))); }
+  /** 替它找一個空位 (從收納箱點出來的、鍵盤拿出來的): 小的先上矮桌, 再來長邊櫃頂、格子, 大的在地上, 高的靠後牆。先找看得到、不擋到別件的, 沒有就選擋得最少的 */
   spot(i: Item) {
     const [w, d, h] = this.dims(i.id, i.k);
     if (this.kinds[i.id].tray) return this.seat(i);
     if (this.hung(i.id)) return this.put(i, 'wall', 94 - w / 2, 110 - h / 2, 200);
     const t = this.table, small = this.kinds[i.id].rest !== 'floor' && Math.max(w, d, h) <= 40;
-    if (small && t && this.put(i, 'table', t.x + 40 - w / 2, t.y + 40 - d / 2, TABLE_R)) return true;
-    if (small && this.put(i, 'top', 270 - w / 2, 25 - d / 2, 90)) return true;
-    if (this.put(i, 'floor', 150 - w / 2, 165 - d / 2, 260)) return true;
-    return CELLS.some((c, n) => this.put(i, n + 1, c.x, 0, 38));
+    const find = (ok: (i: Item) => boolean) => {
+      const cells = () => CELLS.some((c, n) => this.put(i, n + 1, c.x, 0, 38, ok)), floor = () => h > 70 ? this.put(i, 'floor', 94 - w / 2, 0, 260, ok) : this.put(i, 'floor', 150 - w / 2, 165 - d / 2, 260, ok);
+      if (small && t && this.put(i, 'table', t.x + 40 - w / 2, t.y + 40 - d / 2, TABLE_R, ok)) return true;
+      if (small && this.put(i, 'top', 270 - w / 2, 25 - d / 2, 90, ok)) return true;
+      return small ? cells() || floor() : floor() || cells();
+    };
+    let least = Infinity, best: Item | null = null;
+    if (find(i => this.apart(i) && !this.cost(i)) || find(i => { const c = this.cost(i); if (c < least) { least = c; best = { ...i }; } return !c; })) return true;
+    if (best) Object.assign(i, best);
+    return !!best;
   }
 
   /** 照存檔擺 [id, 面, x, y (牆上是 z), k]。先放還能在原位的, 再放要挪的 (櫃頂後來多了收藏盤、情景箱), 才不會占掉別件的位置。回傳放不下的 */

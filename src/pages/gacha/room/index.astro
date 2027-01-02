@@ -99,14 +99,15 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-box button, .sr-ghost { width: 56px; height: 56px; flex: none; padding: 0; display: grid; place-items: center; background: none; border: 0; cursor: grab; }
   .sr-box i, .sr-ghost i { display: block; width: var(--th); height: var(--th); background: var(--img) var(--bx) var(--by) / var(--bw) auto no-repeat; image-rendering: auto; }
   .sr-box button:hover { background: rgb(255 255 255 / .07); }
-  .sr-box button.tray { background: #333543; box-shadow: inset 0 0 0 2px #6c4b37, inset 0 0 0 3px #4a3326; }   /* 收藏盤的: 底下是盤子的絨布和胡桃木框 */
+  /* 收藏盤的排在一起, 底下是盤子的絨布, 胡桃木框圍住整組 (框在每一格後面, 只有最外圈露出來) */
+  .sr-box button.tray { position: relative; background: #333543; box-shadow: inset 0 0 0 1px #282a36; }
+  .sr-box button.tray::before { content: ''; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 0 3px #6c4b37; }
   .sr-box button.tray:hover { background: #4a4d5b; }
   .sr-box button.soon { opacity: .35; cursor: pointer; }   /* 還沒有房間圖的: 點了看出處 */
   .sr-box button.no { animation: sr-no .3s steps(2, jump-none); }   /* 沒有地方放 */
   @keyframes sr-no { 0%, 50%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .sr-box button.out { visibility: hidden; }
-  .sr-box.first button.tray { order: -1; }
-  .sr-box a { font: 12px/56px var(--sh-pxja); margin: 0 auto; }
+  .sr-box a { grid-column: 1 / -1; font: 12px/56px var(--sh-pxja); white-space: nowrap; margin: 0 auto; }
   .sr-box .sh-btn { margin: auto; width: auto; height: auto; padding: 0 16px; cursor: pointer; }
   .sr-ghost { position: fixed; z-index: 50; left: -28px; top: -28px; pointer-events: none; }
   .sr-ghost[hidden] { display: none; }
@@ -123,6 +124,8 @@ import PageGround from '../../../components/PageGround.astro';
     .sr-bar { position: static; justify-content: flex-end; }
     .sr-view { flex: none; aspect-ratio: 1.03; }
     .sr-box { flex: 1; min-height: 72px; max-height: 296px; display: grid; grid: repeat(auto-fill, 56px) / auto-flow 56px; align-content: start; margin-top: 12px; }
+    .sr-box.few { grid: auto / repeat(auto-fill, 56px); }   /* 不用捲的時候一列一列排 */
+    .sr-box:has(> a) { align-content: center; }
   }
   /* 橫的手機: 收納箱在右邊, 往左拖出來 */
   @media (max-height: 480px) and (orientation: landscape) {
@@ -230,18 +233,18 @@ import PageGround from '../../../components/PageGround.astro';
       el.style.cssText = `--img:url(/gacha/obj/atlas.png?v=${objs.atlas});--bw:${c * TH}px;--bx:${-(at % c) * TH}px;--by:${-Math.floor(at / c) * TH}px`;
     }
     function fill() {
-      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !(T.has(id) && L.town)).sort((a, b) => +can(b) - +can(a));
+      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !(T.has(id) && L.town)).sort((a, b) => +can(b) - +can(a) || +onTray(b) - +onTray(a));   // 收藏盤的排最前面
       const { scrollLeft, scrollTop } = box;
       box.replaceChildren(...inside.map(id => {
         const b = document.createElement('button'), i = document.createElement('i');
         b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !can(id)); b.classList.toggle('tray', onTray(id)); b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
       }));
-      if (!inside.length && [...own].every(id => T.has(id))) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
+      if (!inside.length) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
       box.scrollLeft = scrollLeft; box.scrollTop = scrollTop; still(); listKeys();
     }
 
     // 東西少、不用捲的時候, 手指往哪個方向都是拖
-    const still = () => { box.classList.toggle('still', box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight); };
+    const still = () => { const fit = (px: number) => Math.floor((px - 12) / 56); box.classList.toggle('few', box.childElementCount <= fit(box.clientWidth) * fit(box.clientHeight)); box.classList.toggle('still', box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight); };
     new ResizeObserver(still).observe(box);
     new ResizeObserver(() => root.style.setProperty('--full', `${document.documentElement.clientWidth}px`)).observe(document.documentElement);   // 視窗扣掉捲軸的寬: 放大的圖畫到兩邊
 
@@ -292,7 +295,7 @@ import PageGround from '../../../components/PageGround.astro';
         const ready = n.open(); nearUi(kind, true); await ready; listNear(); zoomUi(); } catch { if (opened() === kind) closeNear(); }
     }
     function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; zoomUi();
-      if (kind === 'tray') { const was = on ? [0, 0] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.classList.toggle('first', on); box.scrollTo(was[0], was[1]); }   // 放得進去的排前面
+      if (kind === 'tray') { const was = on ? [0, 0] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(was[0], was[1]); }   // 捲到放得進去的那幾件
     }
     let scrolled = [0, 0];
     /** pop: 瀏覽紀錄不用退 (按上一頁來的, 或是要換開另一個) */
