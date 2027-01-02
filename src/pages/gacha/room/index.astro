@@ -242,7 +242,7 @@ import PageGround from '../../../components/PageGround.astro';
   import { StorageRoom, type NearKind, type RoomData, type View } from '../../../lib/storageRoom';
   import type { start } from '../../../lib/roomEdit';
   import type { TrayNear } from '../../../lib/trayNear';
-  import type { Model } from '../../../lib/townLayout';
+  import { TownLayout, type Model } from '../../../lib/townLayout';
   import type { TownNear } from '../../../lib/townNear';
   import type { RoomTower } from '../../../lib/roomTower';
   import { RoomStore, floors, type Saved } from '../../../lib/roomStore';
@@ -276,7 +276,7 @@ import PageGround from '../../../components/PageGround.astro';
     if (demo) { store = { own: () => id => !!data.things[id] && !data.things[id].tray, read: () => demo, write(s) { demo = s; } }; at = want = 0; }
     const owned = () => new Set([...name.keys()].filter(store.own()));
     let stale = false;   // 手上拿著東西的時候, 別的分頁改了存檔
-    let own = owned(), lost: unknown[][] = [], lostTown: unknown[] = [];   // lost: 存檔裡有、現在沒有的小物 (紀錄被換掉了), 照樣留在存檔裡
+    let own = owned(), lost: unknown[][] = [], lostTown: unknown[] = [], lostBoxed: string[] = [];   // lost: 存檔裡有、現在沒有的小物 (紀錄被換掉了), 照樣留在存檔裡
 
     let edit = false, tug = 0, tools: ReturnType<typeof start> | null = null;   // 布置、布置才用得到的程式
     let tower: RoomTower | null = null;
@@ -297,14 +297,14 @@ import PageGround from '../../../components/PageGround.astro';
       open: (id: string) => void details(id),
       changed(it?: Item | Model) { save(it); fill(); room.paint(); },
     };
-    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: kind => void openNear(kind as NearKind), moveIn: () => void moveIn() });
+    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: kind => void openNear(kind as NearKind), moveIn: (id, first) => void tools?.moveIn(id, first) });
     made(room);
     const L = room.layout, T = room.town;
     let near: TrayNear | null = null, town: TownNear | null = null;   // 近看: 第一次打開才載
     const UI = { tray: { vp: $('srNear'), cv: 'srNearCv', keys: $('srNearKeys'), name: '收藏盤' }, town: { vp: $('srTown'), cv: 'srTownCv', keys: $('srTownKeys'), name: '情景箱' } };
     const opened = (): NearKind | null => near?.opened ? 'tray' : town?.opened ? 'town' : null;
     const stage = () => near?.opened ? near : town?.opened ? town : room;
-    const onTray = (id: string) => !!data.things[id]?.tray;
+    const onTray = (id: string) => !!data.things[id]?.tray, inTown = (id: string) => T.items.some(i => i.id === id);
     /** 只能放在哪裡; 收納箱裡照這個排: 收藏盤、情景箱、其他 */
     const goes = (id: string): NearKind | null => onTray(id) ? 'tray' : T.has(id) ? 'town' : null, rank = (id: string) => can(id) ? ['tray', 'town', null].indexOf(goes(id)) : 3;
     const can = (id: string) => room.has(id) || T.has(id);   // 拿得出來的
@@ -314,14 +314,15 @@ import PageGround from '../../../components/PageGround.astro';
     function save(it?: Item | Model) {
       if (holding()) return; if (stale) refresh(it);
       const items = L.items.map(i => [i.id, ...L.spotOf(i), i.k]);
-      const s = { v: 1, view: room.view, items: [...items, ...lost.filter(r => !L.items.some(i => i.id === r[0]))], town: [...T.items.map(i => [i.id, i.x, i.y, i.k]), ...lostTown] };
+      const boxed = [...L.town ? [...own].filter(id => T.has(id) && !inTown(id)) : [], ...lostBoxed];   // 訪客自己從情景箱收起來的: 下次不自動擺回去
+      const s = { v: 1, view: room.view, items: [...items, ...lost.filter(r => !L.items.some(i => i.id === r[0]))], town: [...T.items.map(i => [i.id, i.x, i.y, i.k]), ...lostTown], ...boxed.length && { boxed } };
       store.write(s);
-      void tower?.update(at, Object.assign(new RoomLayout(data.things), { items: L.items.map(i => ({ ...i })), tray: L.tray, town: L.town })).catch(() => {});
+      void tower?.update(at, Object.assign(new RoomLayout(data.things), { items: L.items.map(i => ({ ...i })), tray: L.tray, town: L.town, models: T.items.map(i => ({ ...i })) })).catch(() => {});
       if (want >= built.rooms) void go(0);   // 手上拿著的時候件數變少, 這一間關了
     }
-    /** 照存檔擺進 L。lost: 放不下的、現在沒有的; kept: 情景箱裡的 */
+    /** 照存檔擺進 L。lost: 放不下的、現在沒有的; kept: 情景箱裡的; boxed: 從情景箱收起來的; town: 要擺進情景箱的 */
     function lay(L: RoomLayout, own: Set<string>, s: any) {
-      const kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), rows: Row[] = [], lost: unknown[][] = []; L.items = [];
+      const kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), boxed: string[] = (s?.v === 1 && Array.isArray(s.boxed) ? s.boxed : []).filter((id: unknown) => T.has(id as string)), rows: Row[] = [], lost: unknown[][] = []; L.items = [];
       const mine = (id: unknown) => own.has(id as string) && T.has(id as string);
       for (const r of s?.v === 1 && Array.isArray(s.items) ? [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE)) : []) {
         if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || rows.some(o => o[0] === r[0])) continue;
@@ -332,20 +333,21 @@ import PageGround from '../../../components/PageGround.astro';
       }
       // 有盤子的東西才有收藏盤, 有街景模型才有情景箱。櫃頂那裡擺了東西就先不出現, 等訪客自己把第一件拿出來
       L.tray = [...own].some(onTray) && (rows.some(r => onTray(r[0])) || !L.covered('tray', rows));
-      L.town = [...own].some(mine) && (kept.some(r => mine(r[0])) || !L.covered('town', rows));
+      L.town = [...own].some(mine) && (kept.some(r => mine(r[0])) || boxed.some(mine) || !L.covered('town', rows));
       // 桌子先放, 桌上的才有地方站; 放不下的 (圖或尺寸改過) 回收納箱
       for (const r of L.lay(rows)) if (r[1] === 'table' && !L.table) lost.push(r);
-      return { lost, kept, lostTown: kept.filter(r => !mine(r[0])) };
+      return { lost, kept, lostTown: kept.filter(r => !mine(r[0])), lostBoxed: boxed.filter(id => !mine(id)), town: new Set(L.town ? [...own].filter(id => !boxed.includes(id)) : []) };
     }
     function restore(): View | null {
-      const s = store.read(), got = lay(L, own, s); ({ lost, lostTown } = got); T.fill(L.town ? own : new Set(), got.kept);
+      const s = store.read(), got = lay(L, own, s); ({ lost, lostTown, lostBoxed } = got); T.fill(got.town, got.kept);
       return s?.view === 'iso' || s?.view === 'front' ? s.view : null;
     }
 
     /** 照別的分頁存的擺, 再放回剛放手的那一件。正在開的電車照這一頁的 */
     function merge(it?: Item | Model) {
-      const mine = it && L.items.includes(it as Item) ? { ...it as Item } : null, v = (i: Item) => i.on === 'wall' ? i.z : i.y, cars = T.items.filter(i => i === it || i.run);
+      const mine = it && L.items.includes(it as Item) ? { ...it as Item } : null, v = (i: Item) => i.on === 'wall' ? i.z : i.y, cars = T.items.filter(i => i !== it && i.run), model = it && T.has(it.id) ? it as Model : null, inside = !!model && T.items.includes(model);
       stale = false; own = owned(); restore(); for (const c of cars) T.keep(c);
+      if (model && L.town) { if (!inside) T.items = T.items.filter(i => i.id !== model.id); else if (own.has(model.id)) T.keep(model, true); }   // 剛收起來的、剛放進去的, 也照這一頁的
       const old = it && L.items.find(i => i.id === it.id);
       if (old && mine && old.id === TABLE) { L.turn(old, mine.k - old.k); L.hop(old, mine.x, v(mine)) || L.slide(old, mine.x, v(mine)); return; }
       if (old) L.remove(old, ...L.kids(old));
@@ -366,7 +368,7 @@ import PageGround from '../../../components/PageGround.astro';
       el.style.cssText = `--img:url(/gacha/obj/atlas.png?v=${objs.atlas});--bw:${c * TH}px;--bx:${-(at % c) * TH}px;--by:${-Math.floor(at / c) * TH}px`;
     }
     function fill() {
-      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !(T.has(id) && L.town)).sort((a, b) => rank(a) - rank(b));
+      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !inTown(id)).sort((a, b) => rank(a) - rank(b));
       const { scrollLeft, scrollTop } = box;
       box.replaceChildren(...inside.map(id => {
         const b = document.createElement('button'), i = document.createElement('i');
@@ -384,7 +386,7 @@ import PageGround from '../../../components/PageGround.astro';
     /* ---------- 收納箱: 蓋著 = 觀賞, 打開 = 布置 ---------- */
     let inner = false;   // 近看的時候才打開的: Esc 先蓋箱子, 再回房間
     let loading: Promise<void> | null = null;   // 滑過去、按下去各叫一次: 只做一份
-    const load = () => loading ??= import('../../../lib/roomEdit').then(m => { tools = m.start({ room, box, lid, keys: { room: keys, tray: nearKeys, town: townKeys }, edit: () => edit, near: () => near, town: () => town, onTray, can, save, fill, ring, changed: hooks.changed, details, openNear, closeNear, moveIn }); }).catch(e => { loading = null; throw e; });
+    const load = () => loading ??= import('../../../lib/roomEdit').then(m => { tools = m.start({ room, box, lid, keys: { room: keys, tray: nearKeys, town: townKeys }, edit: () => edit, near: () => near, town: () => town, onTray, can, save, fill, ring, changed: hooks.changed, details, openNear, closeNear, own: () => own, fresh() { if (stale) refresh(); } }); }).catch(e => { loading = null; throw e; });
     async function setEdit(on: boolean) {
       if (!on && box.contains(document.activeElement)) lid.focus();
       edit = on; inner = on && !!opened(); lid.ariaExpanded = String(on); lid.classList.toggle('shut', !on); lid.classList.remove('tug'); box.classList.toggle('in', !on); listKeys();
@@ -410,11 +412,10 @@ import PageGround from '../../../components/PageGround.astro';
       vp.inert = box.inert = false; root.classList.remove('leaving');
     }
     /** 照現在有的重蓋一次 */
-    const build = async () => { built = count(); if (want >= built.rooms) void go(0); await tower?.set(built, Array.from({ length: built.rooms }, (_, n) => { const l = new RoomLayout(data.things), s = floor(n); lay(l, new Set([...name.keys()].filter(s.own())), s.read()); return l; }), want < built.rooms ? want : 0); };
+    const build = async () => { built = count(); if (want >= built.rooms) void go(0); await tower?.set(built, Array.from({ length: built.rooms }, (_, n) => { const l = new RoomLayout(data.things), s = floor(n), got = lay(l, new Set([...name.keys()].filter(s.own())), s.read()), t = new TownLayout(data.town); t.fill(got.town, got.kept); return Object.assign(l, { models: t.items }); }), want < built.rooms ? want : 0); };
 
     /* ---------- 近看: 收藏盤、情景箱, 一次開一個 ---------- */
     /** 情景箱擺上櫃頂, 有的模型都站進去, 靠近看 */
-    async function moveIn() { if (stale) refresh(); if (!L.town) L.raise('town'); T.fill(own, []); hooks.changed(); await openNear('town'); }
     async function openNear(kind: NearKind) {
       if (opened() === kind) { stage().paint(); return; }
       closeNear(true); inner = false; const here = store;
@@ -478,7 +479,7 @@ import PageGround from '../../../components/PageGround.astro';
       sync(keys, [...(['tray', 'town'] as const).filter(k => L[k]).map(k => [k, UI[k].name, ''] as [string, string, string]), ...L.items.filter(i => i.on !== 'tray').map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R PageUp PageDown Delete'] as [string, string, string])]);
       listNear();
     }
-    function listNear() { if (near?.opened) sync(nearKeys, near.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight Delete'])); if (town?.opened) sync(townKeys, T.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R'])); }
+    function listNear() { if (near?.opened) sync(nearKeys, near.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight Delete'])); if (town?.opened) sync(townKeys, T.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R Delete'])); }
     const ring = () => {
       const open = opened(), b = (open ? UI[open].keys : keys).querySelector<HTMLElement>(':focus');
       if (b && open === 'town') { const r = town!.rect(T.items.find(i => i.id === b.dataset.id)!); if (r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`; return; }

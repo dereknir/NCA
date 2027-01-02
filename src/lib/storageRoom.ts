@@ -57,7 +57,7 @@ interface Hooks {
   /** 打開近看 */
   near(kind: Spot): void;
   /** 第一件街景模型放到情景箱上了 */
-  moveIn(): void;
+  moveIn(id: string, first: boolean): void;
   /** 擺法變了 (要存檔、重畫收納箱)。it = 剛放手的那一件 */
   changed(it?: Item): void;
 }
