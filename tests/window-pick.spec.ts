@@ -177,9 +177,9 @@ test.describe('挑窗景: 夾在布上的小圖', () => {
     expect(r.small).toBeGreaterThanOrEqual(isMobile ? 44 : 30); expect(Math.min(...r.off)).toBeGreaterThanOrEqual(-1); expect(Math.max(...r.page), '整頁不能捲').toBeLessThanOrEqual(0);
   });
 
-  test('點開載多少 (64 張的時候只載看得到的)', async ({ page }) => {
-    const hits: string[] = []; await many(page); page.on('request', (r) => hits.push(r.url()));
-    await room(page, all(FAR)); await page.waitForLoadState('networkidle'); hits.length = 0; await open(page); await page.waitForLoadState('networkidle');
+  test('點開載多少 (全部集滿, 只載看得到的)', async ({ page }) => {
+    const hits: string[] = []; page.on('request', (r) => hits.push(r.url()));
+    await room(page, all(...LIST.map((s) => s.id))); await page.waitForLoadState('networkidle'); hits.length = 0; await open(page); await page.waitForLoadState('networkidle');
     const kb = await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /room-(window|drape)|room\/win/.test(e.name)).reduce((o, e) => { const k = e.name.endsWith('.js') ? 'js' : 'art'; o[k] += (e as PerformanceResourceTiming).encodedBodySize / 1024; return o; }, { js: 0, art: 0 }));
     const seen = await group(page).locator('.rm-pin').evaluateAll((l) => l.filter((e) => (e as HTMLElement & { seen?: boolean }).seen).length);
     console.log(`[perf] 點開窗簾 程式 ${kb.js.toFixed(1)}KB 圖 ${kb.art.toFixed(1)}KB, 畫了 ${seen} 張小圖`);
