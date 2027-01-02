@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { PANE, type Night } from '../src/lib/roomNight';
 import type { RoomTower } from '../src/lib/roomTower';
 import type { StorageRoom } from '../src/lib/storageRoom';
+import { fullHouse } from './full-house';
 
 // 收納房間和小樓的窗外: 主房間掛哪一張 (存檔 nishina-window), 這裡就是哪一張
 type Win = Window & { __storage: StorageRoom; __tower: RoomTower; __night: Night };
@@ -11,7 +12,7 @@ const LIGHTS = [['d', '12:00'], ['h', '17:00'], ['k', '17:10'], ['n', '21:00']] 
 
 const hang = (page: Page, h: object) => page.addInitScript(h => { if (!localStorage.getItem('nishina-window')) localStorage.setItem('nishina-window', JSON.stringify({ v: 1, hang: h })); }, h);
 const ready = (page: Page) => page.waitForFunction(() => (window as unknown as Win).__tower?.state.rooms > 0 && !!(window as unknown as Win).__night);
-const open = async (page: Page, t = '12:00') => { await page.goto(`/gacha/room/?own=all&room=all&t=${t}`); await ready(page); };
+const open = async (page: Page, t = '12:00') => { await fullHouse(page); await page.goto(`/gacha/room/?t=${t}`); await ready(page); };
 const view = async (page: Page, v: 'iso' | 'front') => { await page.locator(`[data-view="${v}"]`).click(); await page.waitForFunction(v => { const w = window as unknown as Win; return w.__storage.view === v && w.__night.pane.get(v)?.at === w.__night.mark; }, v); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); };
 /** 窗外現在那一張 (352 × 208), 一格一個數字 */
 const outside = (page: Page) => page.evaluate(() => [...(window as unknown as Win).__night.still]);

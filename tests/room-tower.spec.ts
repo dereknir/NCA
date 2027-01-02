@@ -5,6 +5,7 @@ import { RoomStore, floors } from '../src/lib/roomStore';
 import type { RoomTower } from '../src/lib/roomTower';
 import { quick } from '../src/lib/towerWalk';
 import type { StorageRoom } from '../src/lib/storageRoom';
+import { fullHouse } from './full-house';
 
 // 收納房間的小樓: 點別間小人走過去、大房間換成那一間, 擺的東西留在那一間
 const ROOM = JSON.parse(readFileSync('public/gacha/room/room.json', 'utf8')), THINGS = ROOM.things, TOWER = JSON.parse(readFileSync('public/img/room-tower/tower.json', 'utf8'));
@@ -164,12 +165,11 @@ test('拉門用手指: 點了走過去, 在門上滑是捲頁面', async ({ page
   await page.evaluate(() => scrollTo(0, 0)); const q = await onWall(page); await page.touchscreen.tap(q.x, q.y); await went(page, 2);
 });
 
-test('試玩: 八間都開, 前三間有擺; 不動自己的存檔', async ({ page }) => {
-  await own(page, 3, [[CAT, 'floor', 60, 200, 0]]); await open(page, '?own=all&room=all');
+test('八間都開、前三間擺滿: 每一間照存的, 沒有一件在兩間; 走過一圈, 擺法都沒變, 重開還在那一間', async ({ page }) => {
+  await fullHouse(page); await open(page); const rows = async () => { const a = await saved(page, FIRST), b = await saved(page, REST); return [a, ...b.rooms.slice(1, 3)].map((r: { items: unknown[][] }) => r.items.map(i => [i[0], i[1], i[4]]).sort()); }, was = await rows();
   expect((await state(page)).rooms).toBe(8); const here = async (n: number) => { await visit(page, n); return inRoom(page); }, got: string[][] = [await inRoom(page)];
   for (const n of [2, 3, 4]) got.push(await here(n)); expect(got.map(g => g.length > 8)).toEqual([true, true, true, false]); expect(new Set(got.flat()).size).toBe(got.flat().length);
-  await page.reload(); await ready(page); expect((await state(page)).at).toBe(3);
-  expect((await saved(page, FIRST)).items).toEqual([[CAT, 'floor', 60, 200, 0]]); expect(await saved(page, REST)).toBeNull();
+  await page.reload(); await ready(page); expect((await state(page)).at).toBe(3); expect(await rows()).toEqual(was);
 });
 
 test('兩個分頁: 那邊把東西搬到第二間, 這邊就不在了; 抽到新的多一間', async ({ page, context, isMobile }) => {
