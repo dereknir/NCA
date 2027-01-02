@@ -32,18 +32,19 @@ async function drawLast(page: Page, id: string) {
   await expect(page.locator('#heroInfo .tag')).toContainText('已收齊');
 }
 
-test('集滿一首歌: 寫進存檔, 說解鎖了哪一張, 點過去就停在窗簾', async ({ page }) => {
+test('集滿一首歌: 寫進存檔, 說解鎖了哪一張, 點過去窗簾拉開就是那一張', async ({ page }) => {
   await drawLast(page, objs(YORU.song).at(-1)!);
   expect((await read(page)).got).toEqual([YORU.song]);
+  expect((await read(page)).due).toEqual([{ song: YORU.song, id: YORU.id, on: 'dhkn' }]);
   const link = page.locator('#heroInfo').getByRole('link', { name: `解鎖窗景：${YORU.name}` });
   await link.click();
   await expect(page).toHaveURL(/\/#curtain$/);
+  // 減少動態 (drawLast 開的): 不演, 直接掛好
+  await expect.poll(async () => (await read(page)).hang).toEqual({ far: YORU.id }); expect((await read(page)).due).toEqual([]);
   const curtain = page.locator('.rm-hs[data-k="curtain"]');
-  await expect(curtain).toBeFocused(); await expect(curtain).toBeInViewport({ ratio: .9 });
-  await expect(page.locator('.rm-tip.show')).toHaveText('窗景');
+  await expect(curtain).toBeFocused(); await expect(page.locator('.rm-tip.show')).toHaveText('窗景');
   await page.keyboard.press('Enter');
-  const print = page.getByRole('button', { name: `${YORU.title}　${YORU.name}` }); await print.press('Space');
-  await expect(print).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: `${YORU.title}　${YORU.name}` })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('那首歌還沒有窗景: 照樣記著, 不多說', async ({ page }) => {

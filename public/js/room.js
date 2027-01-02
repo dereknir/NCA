@@ -69,7 +69,7 @@
   /* ---------- 點了之後 ---------- */
   const ACTS = { phone: pickUp, cli: () => window.__shellCli?.open(), shippo: swing, lamp: () => setLamp(!want.on), stats: openStats, view: openView, none() {} };
   stage.querySelectorAll('.rm-hs').forEach(el => {
-    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { showTip(el); if (el.dataset.act === 'shippo') swing(); } });
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { showTip(el); if (el.dataset.act === 'shippo') swing(); if (el.dataset.act === 'view') sway(el); } });
     el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && cur === el) hideTip(); });
     el.addEventListener('focus', () => showTip(el));
     el.addEventListener('blur', () => { if (cur === el) hideTip(); });
@@ -139,7 +139,7 @@
     const [when, out] = want.k[0] === 'r' && DAWN[set] || WHEN[set];
     const view = win?.names() ?? [];
     bg.setAttribute('aria-label', `${when}的房間：書桌上有${lampOn ? '亮著的' : ''}檯燈、插在充電座上的折疊手機、CRT 電腦和收音機，窗開著，外面是${view.length ? view.join('、') : out}`);
-    paintPoster(); drawCal(); tickClock();
+    paintPoster(); drawCal(); tickClock(); drape?.relight(true).catch(() => {});
     ready(set, !lampOn, want.k, 'low');   // 另一盞燈的圖先載好, 開關的時候馬上換
   }
   // 掛在窗外的風景: 有掛才載。載不到就放回原本那排大樓
@@ -149,17 +149,54 @@
     win = RoomWindow.create({ canvas: stage.querySelector('.rm-win'), city: sun.city, fine: () => sun.soft.in, still, before: stage.querySelector('[data-k="moon"]'),
       cover: on => html.classList.toggle('rm-hung', on), asleep: () => html.classList.contains('rm-intro'), changed: dress });
   }).catch(e => { winP = null; throw e; });
-  if (Object.keys(window.__hung()).length) loadWin().then(() => win.refresh(set)).catch(bare);
-  // 點窗簾: 挑窗景 (room-window-pick.js); 再點一次、點房間別的地方、Esc 都是挑好了
+  const fresh = window.__due(set);
+  if (!fresh.length && Object.keys(window.__hung()).length) loadWin().then(() => win.refresh(set)).catch(bare);
+  // 拉得動的窗簾 (room-drape.js): 點了、或剛集滿一首歌才載
+  let drape = null, drapeP = null;
+  const loadDrape = () => drapeP ||= script('/js/room-drape.js').then(() => RoomDrape.create({ under: bg, still, fine: () => sun.soft.in, look: () => ({ light: set, room: sun.urls(set, lampOn, want.k).room }) }))
+    .then(d => { drape = d; }).catch(e => { drapeP = null; throw e; });
+  // 點窗簾: 拉上, 挑窗景 (room-window-pick.js)
   const viewSpot = stage.querySelector('[data-k="curtain"]');
   let picker = null, pickP = null;
-  const loadPick = () => pickP ||= Promise.all([loadWin(), window.RoomWindowPick || script('/js/room-window-pick.js')]).then(() => {
-    picker = RoomWindowPick({ kit: win.kit, stage, pan, spot: viewSpot, sky: () => sun.urls(set, lampOn, want.k).sky, room: () => sun.urls(set, lampOn, want.k).room, tag, hideTip });
+  const loadPick = () => pickP ||= Promise.all([loadWin(), loadDrape(), window.RoomWindowPick || script('/js/room-window-pick.js')]).then(() => {
+    picker = RoomWindowPick({ kit: win.kit, drape, stage, pan, spot: viewSpot, sky: () => sun.urls(set, lampOn, want.k).sky, room: () => sun.urls(set, lampOn, want.k).room, tag, hideTip });
   }).catch(e => { pickP = null; throw e; });
-  function openView(el) {
+  function openView() {
     hideTip();
-    if (picker?.on()) return picker.close();
-    loadPick().then(() => picker.open(set, el)).catch(() => say('窗景載入失敗，請再試一次', 5000, viewSpot));
+    loadPick().then(() => picker.open(set)).catch(() => say('窗景載入失敗，請再試一次', 5000, viewSpot));
+  }
+  // 滑鼠移到窗簾: 布輕輕晃一下就停。把房間圖上的布一列一列挪一兩格, 中間挪最多, 上下不動; 不用多載東西
+  let swayRaf = 0;
+  function sway(el) {
+    if (still || drape?.drawn() || stage.classList.contains('picking')) return;
+    const left = el.dataset.k === 'curtain-l', c = stage.querySelector('.rm-sway') || Object.assign(document.createElement('canvas'), { className: 'rm-cv rm-sway' }), x = c.getContext('2d'), i = new Image(), Y0 = 24, HH = 210, WW = 56;
+    cancelAnimationFrame(swayRaf);
+    i.onload = () => {
+      const f = i.naturalWidth / 960, q = sun.soft.in ? 2 : 1, x0 = left ? 256 : 656, t0 = performance.now();
+      c.style.cssText = `--x:${(x0 - 4) / 2};--y:${Y0 / 2};--w:${WW / 2};--h:${HH / 2}`; c.width = WW * q; c.height = HH * q; c.classList.add('on'); bg.after(c);
+      const go = t => {
+        const u = (t - t0) / 900; if (u >= 1) return c.remove();
+        x.clearRect(0, 0, c.width, c.height);
+        for (let y = 0; y < HH; y++) { const d = Math.round(2.2 * Math.sin(Math.PI * y / HH) ** 2 * Math.sin(2 * Math.PI * (u * 1.25 - y / HH * .25)) * (1 - u) ** 1.5) * (left ? 1 : -1); if (d) x.drawImage(i, x0 * f, (Y0 + y) * f, 48 * f, f, (4 + d) * q, y * q, 48 * q, q); }
+        swayRaf = requestAnimationFrame(go);
+      };
+      swayRaf = requestAnimationFrame(go);
+    };
+    i.src = sun.urls(set, lampOn, want.k).room;
+  }
+  // 剛集滿一首歌, 第一次回到房間: 窗簾是拉上的, 停一下自己慢慢拉開, 窗外就是新的那張。一首歌只演一次, 演過就從 due 拿掉
+  async function premiere(fresh) {
+    const hang = { ...window.__hung() }, over = () => html.classList.remove('rm-due'), calm = ms => new Promise(ok => setTimeout(ok, ms));
+    for (const { id } of fresh) { const kind = id.split('-').pop(); hang[kind] = id; if (kind !== 'special') delete hang.special; }
+    try {
+      await Promise.race([Promise.all([loadWin(), loadDrape()]), calm(4000).then(() => Promise.reject())]);
+      win.kit.set(set); const was = win.kit.stored(), done = fresh.map(d => d.song); win.kit.save({ due: (was.due || []).filter(d => !done.includes(d.song)) });
+      if (still) return void await win.kit.put(hang);
+      stage.classList.add('picking'); await drape.pull(1, 0); over();
+      await Promise.all([win.kit.put(hang), inRoom, new Promise(ok => { const look = () => html.classList.contains('gd-back') ? setTimeout(look, 100) : ok(); look(); })]);   // 從別頁帶東西回來的: 等它放好
+      const x0 = pan.scrollLeft, r = bg.getBoundingClientRect(), x1 = x0 + r.left + 130 * s;   // 手機放不下整扇窗: 畫面跟著左邊那片走一點, 停下來的時候窗和收好的窗簾都看得到
+      await calm(700); await drape.pull(0, 1500, p => { pan.scrollLeft = x0 + (x1 - x0) * p; });
+    } catch { if (win) win.refresh(set).catch(bare); drape?.pull(0, 0); } finally { over(); stage.classList.remove('picking'); }
   }
   // 挑的時候用的名牌: 同一塊, 放在 el 下面
   function tag(el, text) {
@@ -595,8 +632,11 @@
 
   /* ---------- 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫 ---------- */
   const out = root.querySelector('.rm-out');
-  const land = () => { if (location.hash === '#curtain') viewSpot.focus(); };   // 從扭蛋頁「解鎖窗景」過來: 停在窗簾, 名牌亮著
-  if (html.classList.contains('rm-intro')) intro(); else { out.remove(); land(); }
+  let entered; const inRoom = new Promise(ok => { entered = ok; });
+  const land = () => { if (location.hash === '#curtain') viewSpot.focus({ preventScroll: fresh.length > 0 }); };   // 從扭蛋頁「解鎖窗景」過來: 停在窗簾, 名牌亮著; 演過那一幕的, 手機留在窗戶
+  if (html.classList.contains('rm-intro')) intro(); else { out.remove(); entered(); if (!fresh.length || still) land(); }
+  if (fresh.length) premiere(fresh).then(() => { if (!still) land(); });
+  addEventListener('pageshow', e => { if (e.persisted && window.__due(set).length) location.reload(); });   // 按上一頁回來, 瀏覽器留著的還是集滿之前的房間
   function intro() {
     const OW = 480, OH = 400;
     const ostage = out.querySelector('.rm-out-stage'), sash = out.querySelector('.rm-ol-sash'), grab = out.querySelector('.rm-grab');
@@ -674,7 +714,7 @@
       try { sessionStorage.setItem('rm-intro', '1'); } catch {}
       removeEventListener('resize', layout); removeEventListener('keydown', onKey);
       lofi.inside();
-      out.remove(); html.classList.remove('rm-intro'); pan.inert = false;
+      out.remove(); html.classList.remove('rm-intro'); pan.inert = false; entered();
     }
 
     // 拖、往右甩、點一下、Enter 都會拉開; Esc 直接進去。只認第一根手指, 滑鼠只認左鍵; 手指點下去本來就會滑一點, 觸控的「點」放寬

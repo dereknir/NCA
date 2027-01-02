@@ -479,7 +479,13 @@ function keepViews() {
   if (got.size > was.length) try { localStorage.setItem(VIEW_KEY, JSON.stringify({ ...viewState(), got: [...got] })); } catch {}
 }
 // 那首歌有哪幾張; 還沒有、載不到、太久沒來, 就不說
-const viewsOf = sid => fetchJson('/img/room/win/scenes.json', 3000).then(d => d.scenes.filter(s => s.song === sid).map(s => s.name)).catch(() => []);
+const viewsOf = sid => fetchJson('/img/room/win/scenes.json', 3000).then(d => d.scenes.filter(s => s.song === sid)).catch(() => []);
+// 剛集滿的記在 due: 下次回到房間, 窗簾拉開就是那一張 (room.js 演過就拿掉)。on = 哪幾種光看得出來
+function premiere(views) {
+  const v = viewState(), was = Array.isArray(v.due) ? v.due : [];
+  if (views.length) try { localStorage.setItem(VIEW_KEY, JSON.stringify({ ...v, due: [...was, ...views.map(s => ({ song: s.song, id: s.id, on: [...'dhkn'].filter(l => s.t[l] || s.front?.[l]).join('') }))] })); } catch {}
+  return views;
+}
 // 重讀存檔, 有變才換。讀不到、被清空、壞掉的不收: 記憶體裡的這份還在, 下次寫的時候就放回去。
 // 演出到一半遇到別的分頁抽了、用了撥片: 存檔一直是加上去的, 這一抽也在裡面, 演出照常。
 // 有哪個小物變少 = 整份被還原蓋掉了, 這一抽跟著作廢 (dropDraw)
@@ -723,11 +729,11 @@ async function drawOne(choice = null) {
   const r = current = roll(choice);
   unrevealed = r.dup ? 1 : 0;
   save(); renderStatus();
-  const views = r.completed ? viewsOf(r.o.song) : [];   // 演出的時候先載, 結果出來時就有
+  const views = r.completed ? viewsOf(r.o.song).then(premiere) : [];   // 演出的時候先載, 結果出來時就有
   window.ncaTrack?.(choice == null ? 'gacha-draw' : 'gacha-coin-draw');   // 流量統計 (沒設定時什麼都不做)
   if (!reduced) await choreography(!r.dup, Math.floor(Math.random() * CAP_COLORS));
   setScene({ ...SCENE0 });
-  const names = await views;
+  const names = (await views).map(s => s.name);
   if (current !== r) { idle(); return; }   // 演出中途還原了 (dropDraw): 不出結果
   const s = SONG.get(r.o.song);
   const tag = r.completed ? { new: true, text: `〈${s.title}〉已收齊` }

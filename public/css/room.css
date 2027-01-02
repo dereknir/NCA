@@ -148,28 +148,33 @@ body:has(.sh-cli.open) .rm-snd { visibility: hidden; }   /* 指令列打開時�
   .rm-swipe { animation: none; }
 }
 
+/* 剛集滿一首歌: 窗簾拉上了 (room-drape.js) 房間才出現 */
+.rm-due .rm-stage { visibility: hidden; }
 /* 點窗簾挑窗景 (room-window-pick.js) */
-/* 挑的時候, 窗上原本的入口 (星圖、月亮、望遠鏡) 先不能點, 點窗不會跑去別頁 */
-.picking .rm-hs:is([data-k="sky"], [data-k="moon"], [data-k="telescope"]) { visibility: hidden; }
-/* 小圖夾在窗簾桿上, 左右塞進窗簾後面 (--l --r: 手機上窗在畫面外面的那兩段)。紙框的顏色跟著天光 */
-.rm-pins { position: absolute; left: calc(var(--x) * var(--s) * 1px + var(--l, 0px)); top: calc(var(--y) * var(--s) * 1px); width: calc(var(--w) * var(--s) * 1px - var(--l, 0px) - var(--r, 0px)); height: calc(var(--h) * var(--s) * 1px);
-  --paper: #efe6d2; --gold: #e8c94a; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; outline: none; }
+/* 窗簾拉上的時候, 窗那一塊原本的入口 (星圖、月亮、望遠鏡、窗簾) 先不能點, 流星也不從布前面劃過去; 手機的房間停在窗戶, 左右滑的是小圖 */
+.picking .rm-hs:is([data-k="sky"], [data-k="moon"], [data-k="telescope"], [data-k^="curtain"]), .picking :is(.rm-pull, .rm-sky) { visibility: hidden; }
+.rm-pan:has(.picking) { overflow-x: hidden; }
+/* 小圖夾在布上: --tw --th 一張的寬高、--rows 幾排, 都是 room-window-pick.js 算的。紙框的顏色跟著天光 */
+.rm-pins { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--s) * 12px); width: calc(var(--w) * var(--s) * 1px); height: calc(var(--s) * 105px);
+  --paper: #efe6d2; --gold: #e8c94a; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x; outline: none; }
 .rm-pins::-webkit-scrollbar { display: none; }
+.rm-pins.off { opacity: 0; transition: opacity .12s steps(3) .08s; pointer-events: none; }
+.rm-pin:not(.in) { opacity: 0; }   /* 還沒畫好 */
 :root[data-rm-set="h"] .rm-pins { --paper: #b3a99f; --gold: #d9b944; }
 :root[data-rm-set="k"] .rm-pins { --paper: #807a90; --gold: #d0b043; }
 :root[data-rm-set="n"] .rm-pins { --paper: #5c5677; --gold: #c9a93c; }
-.rm-pins > div { display: flex; gap: calc(var(--s) * 2px); width: max-content; padding: 0 calc(var(--s) * 3px); }
-.rm-pin { position: relative; flex: none; box-sizing: border-box; width: calc(var(--s) * 28px); height: calc(var(--s) * 24px); padding: calc(var(--s) * 4px) calc(var(--s) * 1px) 0; border: 0; background: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; touch-action: pan-x; }
-.rm-pin canvas { display: block; width: calc(var(--s) * 26px); height: calc(var(--s) * 15px); background: var(--paper); box-shadow: 0 0 0 calc(var(--s) * 1px) var(--paper), calc(var(--s) * 1px) calc(var(--s) * 2px) 0 rgb(20 14 40 / .35); image-rendering: pixelated; }
+.rm-pins > div { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); align-content: space-evenly; width: max-content; height: 100%; margin: 0 auto; box-sizing: border-box; padding: 0 calc(var(--s) * .75px); }
+.rm-pin { position: relative; box-sizing: border-box; width: calc((var(--tw) + 4.5) * var(--s) * 1px); height: calc((var(--th) + 6.5) * var(--s) * 1px); padding: calc(var(--s) * 4px) calc(var(--s) * 2.25px) 0; border: 0; background: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.rm-pin canvas { display: block; width: calc(var(--tw) * var(--s) * 1px); height: calc(var(--th) * var(--s) * 1px); background: var(--paper); box-shadow: 0 0 0 calc(var(--s) * 1px) var(--paper), calc(var(--s) * 1.5px) calc(var(--s) * 2px) 0 calc(var(--s) * 1px) rgb(14 9 30 / .45); image-rendering: pixelated; }
 .rm-soft .rm-pin canvas { image-rendering: auto; }
-.rm-pin::before { content: ''; position: absolute; z-index: 1; left: calc(50% - var(--s) * 1px); top: calc(var(--s) * .5px); width: calc(var(--s) * 2px); height: calc(var(--s) * 4px); background: linear-gradient(90deg, #b98a4e 50%, #8a5f31 0); }
+.rm-pin::before { content: ''; position: absolute; z-index: 1; left: calc(50% - var(--s) * 1px); top: calc(var(--s) * .5px); width: calc(var(--s) * 2px); height: calc(var(--s) * 5px); background: linear-gradient(90deg, #b98a4e 50%, #8a5f31 0); }
 :root[data-rm-set="k"] .rm-pin::before, :root[data-rm-set="n"] .rm-pin::before { background: linear-gradient(90deg, #6d5240 50%, #4b382f 0); }
-.rm-pin[aria-pressed="true"] { --paper: var(--gold); padding-top: calc(var(--s) * 6px); }
-.rm-pin[aria-pressed="true"]::before { height: calc(var(--s) * 6px); }
-.rm-pin:focus-visible canvas { outline: calc(var(--s) * 1px) solid #ece8ff; outline-offset: calc(var(--s) * 1px); }
-.rm-pin span { position: absolute; left: 0; right: 0; top: calc(var(--s) * 12px); transform: translateY(-50%); text-align: center; font: 12px/1 var(--sh-px, monospace); color: #ece8ff; pointer-events: none; }
+.rm-pin[aria-pressed="true"] { --paper: var(--gold); }
+.rm-pin[aria-pressed="true"] canvas { box-shadow: 0 0 0 calc(var(--s) * 1.5px) var(--paper), calc(var(--s) * 1.5px) calc(var(--s) * 2px) 0 calc(var(--s) * 1.5px) rgb(14 9 30 / .45); }
+.rm-pin:focus-visible canvas { outline: calc(var(--s) * 1px) solid #ece8ff; outline-offset: calc(var(--s) * 1.5px); }
+.rm-pin span { position: absolute; left: 0; right: 0; top: calc((var(--th) / 2 + 4) * var(--s) * 1px); transform: translateY(-50%); text-align: center; font: 12px/1 var(--sh-px, monospace); color: #ece8ff; pointer-events: none; }
 .rm-pin[aria-disabled="true"] { cursor: default; }
-@media (hover: hover) { .rm-pin:not([aria-disabled="true"]):hover { padding-top: calc(var(--s) * 5px); } }
+@media (hover: hover) { .rm-pin:not([aria-disabled="true"]):hover canvas { filter: brightness(1.1); } }
 
 /* 放大鏡點開的「本週 NCA」: 一張淡紫白的紙, 跟拿起手機一樣是蓋滿畫面的 <dialog> */
 .rm-stats { position: fixed; inset: 0; z-index: 90; place-items: center; background: rgb(7 6 15 / .78);
