@@ -32,14 +32,23 @@ const data = lyricWordsFor(Astro.props.songId);
         if (el.querySelector('.w')) return;
         var t = el.textContent.trim(), spans = D.toks[t];
         if (!spans || !spans.length) return;
-        var html = '', at = 0;
+        // 一段一個 .nb (折行用的) 照原本的分; 分在詞中間的接起來, 除非那個詞比一行還長 (イッタイボクノナニヲシッテンノ): 分成兩顆
+        var cuts = [], n = 0, html = '', at = 0;
+        el.firstElementChild.childNodes.forEach(function (c) { if (n && c.nodeType === 1) cuts.push(n); n += c.textContent.length; });
+        // 印到第 to 個字; tag = 包在外面的按鈕
+        var upTo = function (to, tag) {
+          var put = function (x) { if (x > at) html += (tag || '') + esc(t.slice(at, x)) + (tag ? '</button>' : ''); at = x; };
+          for (; cuts[0] <= to; cuts.shift()) if (!tag || cuts[0] === to || to - at > 12) { put(cuts[0]); html += '</span><span class="nb">'; }
+          put(to);
+        };
         spans.forEach(function (sp) {
           var s = sp[0], e = sp[1], lemma = sp[2];
           if (s < at || !D.words[lemma]) return;
-          html += esc(t.slice(at, s)) + '<button type="button" class="w" data-l="' + esc(lemma) + '" aria-expanded="false" aria-haspopup="dialog">' + esc(t.slice(s, e)) + '</button>';
-          at = e;
+          upTo(s);
+          upTo(e, '<button type="button" class="w" data-l="' + esc(lemma) + '" aria-expanded="false" aria-haspopup="dialog">');
         });
-        el.innerHTML = html + esc(t.slice(at));
+        upTo(t.length);
+        el.firstElementChild.innerHTML = ('<span class="nb">' + html + '</span>').replace(/ <\/span>/g, '</span> ');
       });
     }
 

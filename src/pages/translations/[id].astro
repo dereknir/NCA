@@ -11,12 +11,14 @@ import CopyLyrics from '../../components/CopyLyrics.astro';
 import LineLive from '../../components/LineLive.astro';
 import SongLiveHistory from '../../components/SongLiveHistory.astro';
 import shortsData from '../../data/shorts_by_song.json';
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import { existsSync, readFileSync } from 'node:fs';
 import fullLive from '../../data/full_live.json';
 import { summary, type FLSong } from '../../lib/fullLive';
 import translationDates from '../../data/translation_dates.json';
 import { splitTags, tagHref } from '../../lib/songTags';
+import { BREAK } from '../../lib/hallWrap';
+import { phrase } from '../../lib/phrase';
 
 export async function getStaticPaths() {
   const translations = await getCollection('translations');
@@ -27,7 +29,11 @@ export async function getStaticPaths() {
 }
 
 const { translation } = Astro.props;
-const { Content } = await render(translation);
+// 歌詞只折在詞組之間和空格: 一段一個 .nb (global.css), 字不會變。7 = 一段最多幾個字: 再長兩行會一長一短, 再短會切在語尾。
+// 一行放得下的英文 (good dive & good night) 整段不折。外面再包一層: 少了它 Firefox 不會把兩行分平均
+const html = translation.rendered!.html.replace(/(<div class="(ja|zh)">)([^<]+)/g, (_, tag, lang, text) => `${tag}<span>${phrase(text, lang, 7)
+  .replace(/([\w"'(][!-~]*(?: [!-~]+)+)| /g, (s, english) => english?.length <= 22 ? s : s.replaceAll(' ', ' ' + BREAK))
+  .split(BREAK).map(s => `<span class="nb">${s}</span>`).join('').replaceAll(' </span>', '</span> ')}</span>`);
 const { title, artist, album, albumYear, trackNumber, youtubeId, publishDate, tags, coverImage, instrumental, lyricist, composer, arranger } = translation.data;
 
 const formatCredits = (names?: string[]) => names?.join(' × ');
@@ -173,7 +179,7 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
         )}
 
         <div class="prose max-w-none" data-song-content>
-          <Content />
+          <Fragment set:html={html} />
         </div>
         <LyricsModes />
         {!instrumental && <LyricWords songId={translation.id} />}
