@@ -68,6 +68,7 @@
     p.style.fontFamily = getComputedStyle(head).fontFamily;   // 跟頁面上同一種字: 每頁的字型小檔裡一定有這些字
     if (ja) sub.textContent = words(mark.querySelector(':scope > .zh'));
     card.replaceChildren(p, sub);
+    card.style.width = ''; card.style.width = `${Math.ceil(card.getBoundingClientRect().width)}px`;   // 湊成整數, 像素字才不會落在半格上
     card.style.top = `${Math.round((i + .5) * step - card.offsetHeight / 2)}px`;
   }
   function aim(e) {
