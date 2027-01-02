@@ -74,9 +74,9 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-vp { position: absolute; inset: 0; overflow: hidden; touch-action: pinch-zoom; cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .sr-vp.fit { touch-action: pan-y pinch-zoom; }
   .sr-vp.over { cursor: pointer; }
-  .sr.edit .sr-vp.over:not(.holding, .panning) { cursor: grab; }
+  .sr.edit .sr-vp.over { cursor: grab; }
   .sr-vp.on-tray { cursor: pointer; }
-  .sr-vp.holding, .sr-vp.panning { cursor: grabbing; }
+  html:has(.sr-vp.holding, .sr-vp.panning), html:has(.sr-vp.holding, .sr-vp.panning) * { cursor: grabbing !important; }   /* 拿著的時候, 經過哪裡都是握住的手 */
   .sr-vp canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; image-rendering: pixelated; max-width: none; }
   .sr-vp canvas.smooth { image-rendering: auto; }
 
@@ -128,14 +128,15 @@ import PageGround from '../../../components/PageGround.astro';
   /* 六格: 關著、頂一下、半開、快全開、過頭、停住。打開照順序, 蓋上倒著放 */
   .sr-lid::after { left: -1px; width: 96px; bottom: 4px; height: 102px; background: url(/img/room/x2/lid.webp) 0 0 / 576px 102px no-repeat; image-rendering: pixelated; pointer-events: none; }
   .sr-lid[aria-expanded='true']::after { background-position-x: -480px; }
-  @media (hover: hover) { .sr-lid:not([aria-expanded='true']):hover::after { background-position-x: -96px; } }
+  @media (hover: hover) { .sr-lid:not([aria-expanded='true'], .shut):hover::after { background-position-x: -96px; } }   /* 剛蓋上的時候滑鼠還在上面: 先蓋好, 移開再滑過來才掀 */
   .sr-lid.tug::after { background-position-x: -192px; }
   @media (prefers-reduced-motion: no-preference) {
     .sr-lid[aria-expanded='true']::after { animation: sr-lid .36s steps(6, jump-none); }
-    .sr-lid.shut::after { animation: sr-lid .24s .12s steps(6, jump-none) reverse backwards, sr-thud .16s .36s steps(2, jump-none); }   /* 小物先滑回來, 再蓋上 */
+    .sr-lid.shut::after { animation: sr-shut .24s .12s steps(6, jump-none) backwards, sr-thud .16s .36s steps(2, jump-none); }   /* 小物先滑回來, 再蓋上 */
     .sr-lid.tug::after { animation: sr-tug .7s steps(1); }
   }
   @keyframes sr-lid { from { background-position-x: 0; } to { background-position-x: -480px; } }
+  @keyframes sr-shut { from { background-position-x: -480px; } to { background-position-x: 0; } }   /* 不能跟打開的共用一個倒著放: 同一個名字瀏覽器不會重播 */
   @keyframes sr-thud { 50% { transform: translateY(2px); } }
   @keyframes sr-tug { 0%, 90% { background-position-x: -96px; transform: none; } 8% { background-position-x: -192px; transform: translateY(-8px); } 20% { background-position-x: -288px; transform: translateY(-10px); } 34% { background-position-x: -192px; transform: none; } 44% { transform: translateX(-4px); background-position-x: -192px; } 54% { transform: translateX(4px); background-position-x: -192px; } 64% { transform: translateX(-4px); background-position-x: -192px; } 74% { transform: translateX(3px); background-position-x: -96px; } }
   .sr-box[hidden] { display: none; }
@@ -159,40 +160,40 @@ import PageGround from '../../../components/PageGround.astro';
   /* 桌機、平板: 整頁一個畫面, 不捲。房間從最上面開始 (尖角在標誌和星球中間), 收納箱在指令鈕右邊。頁尾不放: 連結都在宇宙選單和關於本站 */
   @media (min-width: 700px) and (min-height: 481px) {
     html:has(#sr):not(.sr-foot-on) .site-footer { display: none; }
-    .sr { --lid: 24px; width: 100vw; height: 100svh; margin: -56px calc(50% - 50vw) 0; }
-    .sr-view { flex: none; position: absolute; inset: 6px 0 100px; }
+    .sr { --lid: 24px; --top: clamp(6px, (.5232 * (100svh - 118px) + 212px - 50vw) * 999, 100px); width: 100vw; height: 100svh; margin: -56px calc(50% - 50vw) 0; }
+    .sr-view { flex: none; position: absolute; inset: var(--top) 0 112px; }   /* 正面的房間會碰到右上角的按鈕, 就從按鈕底下開始 */
     .sr-bar { top: 56px; right: 20px; }
     .sr-near { inset: 56px 24px 0; }
     .sr-foot { position: absolute; left: var(--lid); right: 20px; bottom: 14px; margin: 0; }
   }
-  @media (min-width: 700px) and (min-height: 481px) and (max-aspect-ratio: 7/5) { .sr-view { top: 100px; } }   /* 比較方的: 正面的房間會碰到右上角的按鈕 */
-  @media (min-width: 700px) and (min-height: 481px) and (pointer: coarse) { .sr { --lid: 152px; } .sr-view { bottom: 112px; } }   /* 壓在 N247i 鈕上的話, 它會一直收著; 箱子比較靠中間, 掀開的蓋子不要碰到房間 */
+  @media (min-width: 700px) and (min-height: 481px) and (pointer: coarse) { .sr { --lid: 152px; } }   /* 壓在 N247i 鈕上的話, 它會一直收著 */
   @media (min-width: 1150px) and (min-height: 481px) and (pointer: fine) { .sr { --lid: 68px; } }
   @media (min-width: 1600px) and (min-height: 481px) and (pointer: fine) { .sr { --lid: 288px; } }   /* 指令鈕是一整條 (site-shell.css) */
   /* 夠寬: 房間用滿整個高度。小物在箱子上面、木衛二的地上排成一塊 (--w: 房間左邊放得下幾欄, 最多六欄, 留一條給捲軸), 右邊空著的是小樓的 */
   @media (min-width: 1240px) and (min-height: 481px) and (min-aspect-ratio: 17/10) {
-    .sr { --room: calc(50vw - .5232 * (100svh - 12px)); --w: 196px; --w: min(364px, round(down, calc(var(--room) - 52px), 56px) + 28px); }
+    .sr { --room: calc(50vw - .5232 * (100svh - 12px)); --lift: 0px; --w: 196px; }
+    @supports (width: round(down, 1px, 1px)) { .sr { --w: min(364px, round(down, calc(var(--room) - 52px), 56px) + 28px); } }
     html.gd-gacha .gd-ship { left: calc(50vw - .5232 * (100svh - 12px) - 84px); }   /* 船在房間和小物中間, 站在地平線上 */
     html.gd-gacha .gd-sky { left: max(50vw + 180 * var(--gd-c), 50vw + .5232 * (100svh - 12px) - 82px); }
     .sr-view { inset: 6px 0; --slack: 380; }
     .sr-near { inset: 50px calc(var(--w) + 32px) 8px; }
     .sr-foot { left: 0; right: auto; width: 0; }
-    .sr-lid { position: absolute; left: var(--lid); bottom: 0; }
-    .sr-box { --from: 100% 0 0 0; position: absolute; left: 16px; bottom: 102px; width: var(--w); height: auto; max-height: calc(48svh - 140px); display: grid; grid: auto-flow 56px / repeat(auto-fill, 56px); overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; }
+    .sr-lid { position: absolute; left: var(--lid); bottom: var(--lift); }
+    .sr-box { --from: 100% 0 0 0; position: absolute; left: 16px; bottom: calc(102px + var(--lift)); width: var(--w); height: auto; max-height: calc(48svh - 140px - var(--lift)); display: grid; grid: auto-flow 56px / repeat(auto-fill, 56px); overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; }
     .sr-box:has(> a) { grid: auto / 1fr; }
   }
+  /* 整條的指令鈕右邊放不下箱子 (會碰到房間): 箱子改放在它上面 */
+  @media (min-width: 1600px) and (min-height: 481px) and (min-aspect-ratio: 17/10) and (pointer: fine) { .sr { --lift: clamp(0px, (398px - var(--room)) * 999, 48px); --lid: calc(288px - var(--lift) * 17 / 3); } }
   /* 桌機、平板的小樓: 右下角。房間 (上下留 --top、--low, 寬是高的 1.0464 倍) 旁邊放得下兩倍大就兩倍, 一倍也放不下就讓房間縮一點 */
   @media (min-width: 700px) and (min-height: 481px) {
-    .sr { --top: 6px; --low: 100px; --wide: calc((100svh - var(--top) - var(--low)) * 1.0464); --c: clamp(1px, min(100vw - var(--wide) - 604px, 100svh - 530px) * 999, 2px); }
+    .sr { --low: 112px; --wide: calc((100svh - var(--top) - var(--low)) * 1.0464); --c: clamp(1px, min(100vw - var(--wide) - 604px, 100svh - 530px) * 999, 2px); }
     .sr-view { bottom: clamp(var(--low), (var(--wide) + 334px - 100vw) * 999, 222px); }
     .sr-foot { right: calc(32px + var(--tw)); height: 72px; }
     .sr-tower { right: calc(-12px - var(--tw)); }
     .sr.zoomed .sr-tower { opacity: 0; visibility: hidden; }
   }
-  @media (min-width: 700px) and (min-height: 481px) and (max-aspect-ratio: 7/5) { .sr { --top: 100px; } }
-  @media (min-width: 700px) and (min-height: 481px) and (pointer: coarse) { .sr { --low: 112px; } }
   @media (min-width: 1240px) and (min-height: 481px) and (min-aspect-ratio: 17/10) {
-    .sr { --low: 6px; }
+    .sr { --top: 6px; --low: 6px; }
     .sr-view { bottom: 6px; }
     .sr-foot { right: auto; }
     .sr-tower { right: auto; left: calc(100vw - 20px - var(--tw)); }
@@ -220,14 +221,13 @@ import PageGround from '../../../components/PageGround.astro';
   /* 橫的手機: 收納箱在右邊, 往左拖出來 */
   @media (max-height: 480px) and (orientation: landscape) {
     .sr { flex-direction: row; min-height: 0; }
-    .sr { --c: 1px; }
-    .sr-bar { right: 299px; }
-    .sr-view { margin-right: 151px; }
-    .sr-tower { right: calc(100% + 12px); bottom: 0; }
+    .sr-bar { right: 72px; top: -48px; }   /* 跟標誌、星球同一排, 不壓到房間 */
+    .sr-view { margin-left: 151px; }
+    .sr-tower { left: 0; right: auto; bottom: 56px; }   /* 小樓在左邊, N247i 鈕的上面 */
     #srDlg { width: min(640px, calc(100vw - 24px)); }
     #srDlg .body { flex-direction: row; justify-content: center; gap: 20px; }
     #srDlg .info { flex: 1; min-width: 0; padding-top: 24px; }
-    .sr-foot { flex-direction: column; width: 136px; height: auto; margin: 0 0 8px 12px; padding-top: 24px; align-items: flex-end; }
+    .sr-foot { position: static; flex-direction: column; width: 136px; height: auto; margin: 0 0 8px 12px; padding-top: 24px; align-items: flex-end; }
     .sr-box { width: 100%; min-height: 0; flex-wrap: wrap; align-content: start; overflow: hidden auto; touch-action: pan-y; }
   }
 </style>
@@ -373,7 +373,7 @@ import PageGround from '../../../components/PageGround.astro';
 
     /* ---------- 收納箱: 蓋著 = 觀賞, 打開 = 布置 ---------- */
     let inner = false;   // 近看的時候才打開的: Esc 先蓋箱子, 再回房間
-    let loading: Promise<void> | null = null;   // 滑到、點下去都會叫: 只接一次
+    let loading: Promise<void> | null = null;   // 滑過去、按下去各叫一次: 只做一份
     const load = () => loading ??= import('../../../lib/roomEdit').then(m => { tools = m.start({ room, box, lid, keys: { room: keys, tray: nearKeys, town: townKeys }, edit: () => edit, near: () => near, town: () => town, onTray, can, save, fill, ring, changed: hooks.changed, details, openNear, closeNear, moveIn }); }).catch(e => { loading = null; throw e; });
     async function setEdit(on: boolean) {
       if (!on && box.contains(document.activeElement)) lid.focus();
@@ -384,7 +384,7 @@ import PageGround from '../../../components/PageGround.astro';
       if (!on) { await Promise.allSettled(box.getAnimations().map(a => a.finished)); box.hidden = !edit; }   // 東西滑回箱子裡, 才收起來
     }
     lid.onclick = () => void setEdit(!edit);
-    lid.addEventListener('pointerenter', () => void load().catch(() => {}));   // 先載好, 點下去不用等
+    lid.addEventListener('pointerenter', () => { lid.classList.remove('shut'); void load().catch(() => {}); });   // 先載好, 點下去不用等
 
     /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts) ---------- */
     const wait = (ms: number) => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)');

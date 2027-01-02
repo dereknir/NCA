@@ -349,7 +349,7 @@ export class StorageRoom extends Stage {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
     if (e.pointerType === 'mouse' && !e.buttons) { this.up(e); return; }   // 放開的那一下沒有送到
     const dx = e.clientX - p.sx, dy = e.clientY - p.sy;
-    if (p.mode === 'pending' && Math.hypot(dx, dy) >= SLOP) { p.mode = this.zoomed ? 'pan' : 'idle'; if (p.door) this.ajar(false); if (this.zoomed) this.vp.classList.add('panning'); else if (p.see) this.on.tug(); }
+    if (p.mode === 'pending' && Math.hypot(dx, dy) >= SLOP) { p.mode = this.zoomed ? 'pan' : 'idle'; if (p.door) this.ajar(false); if (this.zoomed) this.vp.classList.add('panning'); else if (p.see && this.drags(e, p)) this.on.tug(); }
     if (p.mode === 'pan') { this.zoom.tx = p.tx + dx; this.zoom.ty = p.ty + dy; this.place(); }
   }
   private up(e: PointerEvent) {

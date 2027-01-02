@@ -124,10 +124,10 @@ test('手機: 八間都點得到, 通道和旁邊的空地也算, 每格至少 3
   }
 });
 
-test('小樓不擋到房間', async ({ browser, baseURL, isMobile }) => {
-  test.skip(isMobile, '自己開視窗'); test.slow();
-  await Promise.all([[2048, 1000], [1536, 730], [1440, 900], [1280, 720], [1024, 768], [700, 900], [820, 1180], [690, 520], [390, 844], [390, 664], [844, 390]].map(async ([width, height]) => {
-    const c = await browser.newContext({ baseURL, viewport: { width, height } }), page = await c.newPage(); await own(page, 199); await open(page);
+test('小樓不擋到房間', async ({ page, isMobile }) => {
+  test.skip(isMobile, '自己改視窗大小'); await own(page, 199); await open(page);
+  for (const [width, height] of [[2048, 1000], [1536, 730], [1440, 900], [1280, 720], [1024, 768], [700, 900], [820, 1180], [690, 520], [390, 844], [390, 664], [844, 390]]) {
+    await page.setViewportSize({ width, height });
     for (const view of ['iso', 'front']) {
       await page.locator(`[data-view=${view}]`).click(); await expect(page.locator(`[data-view=${view}]`)).toHaveAttribute('aria-pressed', 'true'); await page.waitForTimeout(100);
       const over = await page.evaluate(() => {   // 房間的圖和小樓的範圍疊到的地方, 有幾個點真的畫了房間
@@ -138,8 +138,7 @@ test('小樓不擋到房間', async ({ browser, baseURL, isMobile }) => {
       const box = await page.evaluate(() => { const t = document.getElementById('srTower')!.getBoundingClientRect(), f = document.getElementById('srFoot')!.getBoundingClientRect(); return [t.left >= f.right || t.right <= f.left, t.right <= innerWidth, document.documentElement.scrollWidth <= innerWidth]; }); expect(box, `${width}×${height}`).toEqual([true, true, true]);
     }
     if (width >= 1440) expect(await page.evaluate(() => { const r = document.getElementById('srTower')!.getBoundingClientRect(); return [r.width, r.height, innerWidth - r.right, innerHeight - r.bottom]; }), `${width}×${height}: 兩倍大, 貼著右下角`).toEqual([278, 404, 20, 14]);
-    await c.close();
-  }));
+  }
 });
 
 test('拉門: 指到拉開一點, 點了走到同一層的隔壁; 布置的時候也行; 門前的東西先算', async ({ page, isMobile }) => {
