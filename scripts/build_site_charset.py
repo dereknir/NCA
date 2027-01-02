@@ -13,6 +13,7 @@ build_site_charset.py — 掃出「像素字型會渲染到」的全站字集 �
   src/content/translations/*.md     只取 frontmatter title/artist/album
   live/*.template.html              live 三頁的靜態 UI 文字
   public/gacha/*                    扭蛋頁 UI + objects.json (小物名、歌名、歌詞行)
+  public/img/room/win/scenes.json   窗景的名字
   public/js/site-shell.js 等         全站外殼 (指令列 / 快捷鍵說明 / 靜態頁 hero / 首頁房間)
 外加保險:
   ASCII 可見區 + 全形標點 + 平假名/片假名全表 + 常用 UI 緩衝字
@@ -120,6 +121,10 @@ def collect(scheduled: bool = True) -> str:
     objs = gacha / "objects.json"
     if objs.exists():
         chars |= set(objs.read_text(encoding="utf-8"))
+    # 窗景的名字: 集滿一首歌時扭蛋頁會寫「解鎖窗景：○○」
+    views = ROOT / "public" / "img" / "room" / "win" / "scenes.json"
+    if views.exists():
+        chars |= set(views.read_text(encoding="utf-8"))
 
     # 全站外殼: 指令列、快捷鍵說明的字串在 JS 跟 site-nav.json 裡; 歌詞宇宙、索引、星圖的 hero 寫在靜態 HTML
     # 歌詞索引整份內嵌在 public/kwic/index.html 裡, 下面連 script 一起掃

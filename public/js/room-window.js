@@ -6,8 +6,8 @@
  * 會動的: loop 一直輪; once 疊在上面, 隔一陣子放一輪; pull 可以拉, 一個位置一格 (百葉窗、紗簾)。
  *   百葉窗放手就停在那裡, 拉繩的卡榫會咬住; 紗簾照放手時的速度滑出去, 被軌道的摩擦力等減速到停。
  * 減少動態的時候 loop 停在代表的那一格, once 不放, 紗簾放手不滑。
- * 點右邊的窗簾挑 (pick): 集滿一首歌的小物, 那首歌的窗景就能掛; 解鎖過的記在 got, 之後那首歌多了小物也不收回。
- * 存檔 nishina-window: { v: 1, hang: { 哪一層: 代號 }, pos: { 代號: 拉到哪 }, got: [代號] }, 別的欄位照留。
+ * 點右邊的窗簾挑 (pick): 集滿一首歌的小物, 那首歌的窗景就能掛; 解鎖過的歌記在 got, 之後那首歌多了小物也不收回 (扭蛋頁集滿的當下就記, 這裡再補一次)。
+ * 存檔 nishina-window: { v: 1, hang: { 哪一層: 代號 }, pos: { 代號: 拉到哪 }, got: [歌的 id] }, 別的欄位照留。
  */
 (() => {
   const GW = 352, GH = 208, X0 = 304, Y0 = 40, KINDS = ['sky', 'far', 'weather', 'near', 'glass'], DIR = '/img/room/win/', KEY = 'nishina-window';
@@ -33,9 +33,9 @@
     let own = {}; try { own = JSON.parse(localStorage.getItem('nishina-gacha-objects'))?.own ?? {}; } catch {}
     for (const o of objs) { const c = n.get(o.song) ?? n.set(o.song, [0, 0]).get(o.song); c[0] += own[o.id] > 0; c[1]++; }
     const was = Array.isArray(stored().got) ? stored().got : [], got = new Set(was);
-    for (const s of all.values()) { const c = n.get(s.song); if (c && c[0] === c[1]) got.add(s.id); }
+    for (const [song, c] of n) if (c[0] === c[1]) got.add(song);
     if (got.size > was.length) save({ got: [...got] });
-    return { count: n, can: s => ALL || s.id === FREE || got.has(s.id) };
+    return { all, count: n, can: s => ALL || s.id === FREE || got.has(s.song) };
   }
 
   /** canvas: 夾在天空和房間圖中間的那張。city(光): 原本那排大樓的網址。fine(): 一格不是整數個點, 放大兩倍畫讓瀏覽器平均縮小。
@@ -207,7 +207,7 @@
       c.classList.toggle('cover', covers(ls)); c.classList.add('on');
     }
     async function pick(dlg, t) {
-      const [all, { count, can }] = await Promise.all([list(), unlocked()]), box = dlg.querySelector('.rm-wn-list'), shut = new Set();
+      const { all, count, can } = await unlocked(), box = dlg.querySelector('.rm-wn-list'), shut = new Set();
       light ||= t;
       const tile = (s, label, title) => {
         const b = document.createElement('button'), name = document.createElement('span');

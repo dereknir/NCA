@@ -79,12 +79,12 @@ test('還沒集滿的: 看得出是哪首歌、收了幾件, 掛不上去', asyn
 
 test('解鎖過的不收回: 收藏清掉、歌多了小物, 還是掛得上去', async ({ page }) => {
   await room(page, all(FAR)); await open(page); await expect(tile(page, FAR)).toBeEnabled();
-  expect((await stored(page)).got).toContain(FAR);
+  expect((await stored(page)).got).toContain(scene(FAR).song);
   await page.evaluate(() => localStorage.removeItem('nishina-gacha-objects'));
   await page.reload(); await open(page);
   await expect(tile(page, FAR)).toBeEnabled();
   await tile(page, FAR).click();
-  expect(await stored(page)).toMatchObject({ v: 1, hang: { far: FAR }, got: [FAR] });
+  expect(await stored(page)).toMatchObject({ v: 1, hang: { far: FAR }, got: [scene(FAR).song] });
 });
 
 test('鍵盤走得完: 窗簾 → Enter → Tab → 空白鍵掛上 → Esc 回來', async ({ page, isMobile }) => {

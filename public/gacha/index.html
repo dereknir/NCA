@@ -8,7 +8,7 @@
 // 已經開著這一頁、在同一個分頁貼上引繼的網址時只有 # 後面變, 瀏覽器不會重新載入: 收到 hashchange 再收一次
 var gachaArrived = '';
 function takeArrived() {
-  if (!/^#NCA1\./.test(location.hash)) return;
+  if (!/^#NCA[12]\./.test(location.hash)) return;
   gachaArrived = location.hash.slice(1, 4098);
   history.replaceState(history.state, '', location.pathname + location.search);
 }
@@ -462,7 +462,24 @@ function parse(text) {
   return null;
 }
 function loadState() { seen = stored(); return parse(seen) ?? fresh(); }
-function save() { const text = JSON.stringify(state); try { localStorage.setItem(SAVE_KEY, text); seen = text; } catch {} }
+function save() { const text = JSON.stringify(state); try { localStorage.setItem(SAVE_KEY, text); seen = text; } catch {} keepViews(); }
+
+/* ---------- 窗景 ---------- */
+// 集滿一首歌的小物, 首頁的窗外就能掛那首歌的風景 (/js/room-window.js)。解鎖過的歌記在它的存檔 nishina-window 的 got, 只增不減:
+// 之後那首歌多了小物, 也不收回。別的欄位 (掛著什麼) 照留
+const VIEW_KEY = 'nishina-window';
+function viewState() {
+  try { const s = JSON.parse(localStorage.getItem(VIEW_KEY)); if (s?.v === 1) return s; } catch {}
+  return { v: 1 };
+}
+const gotSongs = () => { const g = viewState().got; return Array.isArray(g) ? g : []; };
+function keepViews() {
+  if (!DATA) return;
+  const was = gotSongs(), got = new Set([...was, ...DATA.songs.map(s => s.id).filter(doneSong)]);
+  if (got.size > was.length) try { localStorage.setItem(VIEW_KEY, JSON.stringify({ ...viewState(), got: [...got] })); } catch {}
+}
+// 那首歌有哪幾張; 還沒有、載不到、太久沒來, 就不說
+const viewsOf = sid => fetchJson('/img/room/win/scenes.json', 3000).then(d => d.scenes.filter(s => s.song === sid).map(s => s.name)).catch(() => []);
 // 重讀存檔, 有變才換。讀不到、被清空、壞掉的不收: 記憶體裡的這份還在, 下次寫的時候就放回去。
 // 演出到一半遇到別的分頁抽了、用了撥片: 存檔一直是加上去的, 這一抽也在裡面, 演出照常。
 // 有哪個小物變少 = 整份被還原蓋掉了, 這一抽跟著作廢 (dropDraw)
@@ -706,15 +723,18 @@ async function drawOne(choice = null) {
   const r = current = roll(choice);
   unrevealed = r.dup ? 1 : 0;
   save(); renderStatus();
+  const views = r.completed ? viewsOf(r.o.song) : [];   // 演出的時候先載, 結果出來時就有
   window.ncaTrack?.(choice == null ? 'gacha-draw' : 'gacha-coin-draw');   // 流量統計 (沒設定時什麼都不做)
   if (!reduced) await choreography(!r.dup, Math.floor(Math.random() * CAP_COLORS));
   setScene({ ...SCENE0 });
+  const names = await views;
   if (current !== r) { idle(); return; }   // 演出中途還原了 (dropDraw): 不出結果
   const s = SONG.get(r.o.song);
   const tag = r.completed ? { new: true, text: `〈${s.title}〉已收齊` }
             : r.dup ? { coin: true } : { new: true, text: 'NEW' };
   fillInfo($('heroInfo'), r.o, tag);
   heroSpin.load(r.o, 3.2);
+  if (names.length) { const a = document.createElement('a'); a.href = '/#curtain'; a.textContent = `解鎖窗景：${names.join('、')}`; $('heroInfo').querySelector('.links').append(a); }
   $('hero').classList.add('show');
   unrevealed = 0; renderStatus();
   // 面板長高之後整塊捲進畫面 (已經看得到就不動), 「收進收藏冊」不會落在畫面外
@@ -854,31 +874,45 @@ for (const d of document.querySelectorAll('dialog')) {
 
 /* ---------- 引繼 ---------- */
 // 引繼碼: NCA1. + base64url({o: 每個小物拿到幾個 (36 進位一字, 照 objects.json 的順序), c: 撥片, s: 存的次數, d: 日期})。
+// 窗外有掛東西的是 NCA2., 多三樣: w: 掛著的 {哪一層: 代號}, p: 掛著的拉到哪 {代號: 格}, g: 解鎖過、但後來多了小物又不滿的歌
+//   (照 objects.json 的順序, 一首一個位元, 四首一字; 現在集滿的歌看 o 就知道, 不帶)。還原 NCA1. 的時候窗外的不動。
 // 紀錄全在碼裡, 站上不存; 還原是整份蓋掉這個瀏覽器的紀錄, 不合併
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
 function encode() {
   const o = DATA.objects.map(x => Math.min(35, state.own[x.id] || 0).toString(36)).join('');
-  return 'NCA1.' + b64u(JSON.stringify({ o, c: state.coins, s: state.stock, d: state.day }));
+  const v = viewState(), w = {}, p = {}, got = gotSongs();
+  for (const [k, id] of Object.entries(v.hang ?? {})) if (LAYER.test(k) && VIEW_ID.test(id)) { w[k] = id; if (isSpot(v.pos?.[id])) p[id] = Math.round(v.pos[id]); }
+  const g = DATA.songs.reduce((a, s, i) => { a[i >> 2] = (a[i >> 2] || 0) | (got.includes(s.id) && !doneSong(s.id)) << (i & 3); return a; }, []).map(n => n.toString(16)).join('').replace(/0+$/, '');
+  const code = { o, c: state.coins, s: state.stock, d: state.day };
+  return g || Object.keys(w).length ? 'NCA2.' + b64u(JSON.stringify({ ...code, w, p, g })) : 'NCA1.' + b64u(JSON.stringify(code));
 }
 // 碼是外面來的 (貼上的、網址帶的): 長度、字元、每一欄的型別和範圍都對才收, 有一項不對就整個不收。
-// 欄位只有這四個; 小物那一串比現在的小物少是舊的碼 (後來加的小物當作沒有), 多出來的不看
+const LAYER = /^(sky|far|weather|near|glass|special)$/, VIEW_ID = /^[a-z0-9_]{1,40}-[a-z]{2,8}$/, isSpot = n => Number.isFinite(n) && n >= 0 && n <= 352;
+// 欄位不多不少就這幾個; 小物那一串比現在的小物少是舊的碼 (後來加的小物當作沒有), 多出來的不看
 const CODE_MAX = 4096, COIN_MAX = 1e6;
 function decode(code) {
   code = String(code).replace(/\s+/g, '');
-  const m = code.length <= CODE_MAX && /^NCA1\.([A-Za-z0-9_-]+)$/.exec(code);
+  const m = code.length <= CODE_MAX && /^NCA([12])\.([A-Za-z0-9_-]+)$/.exec(code);
   if (!m) throw new Error('format');
-  const j = JSON.parse(unb64u(m[1]));
+  const two = m[1] === '2', j = JSON.parse(unb64u(m[2])), plain = x => x && typeof x === 'object' && !Array.isArray(x);
   const int = (n, hi) => Number.isInteger(n) && n >= 0 && n <= hi;
   const day = d => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))); return t.getUTCMonth() === +d.slice(5, 7) - 1 && t.getUTCDate() === +d.slice(8, 10); };
-  if (!j || typeof j !== 'object' || Array.isArray(j) || Object.keys(j).sort().join() !== 'c,d,o,s'
+  if (!plain(j) || Object.keys(j).sort().join() !== (two ? 'c,d,g,o,p,s,w' : 'c,d,o,s')
       || typeof j.o !== 'string' || !/^[0-9a-z]*$/.test(j.o) || !int(j.c, COIN_MAX) || !int(j.s, BANK)
-      || typeof j.d !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(j.d) || !day(j.d)) throw new Error('data');
+      || typeof j.d !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(j.d) || !day(j.d)
+      || two && !(plain(j.w) && plain(j.p) && Object.entries(j.w).every(([k, id]) => LAYER.test(k) && typeof id === 'string' && VIEW_ID.test(id))
+        && Object.entries(j.p).every(([id, n]) => VIEW_ID.test(id) && isSpot(n)) && typeof j.g === 'string' && /^[0-9a-f]{0,64}$/.test(j.g))) throw new Error('data');
   const own = {};
   DATA.objects.forEach((x, i) => { const n = parseInt(j.o[i] || '0', 36); if (n > 0) own[x.id] = n; });
-  return { v: 1, own, coins: j.c, stock: j.s, day: j.d };
+  const view = two ? { v: 1, hang: j.w, pos: j.p, got: DATA.songs.filter((s, i) => parseInt(j.g[i >> 2] || '0', 16) >> (i & 3) & 1).map(s => s.id) } : null;
+  return { v: 1, own, coins: j.c, stock: j.s, day: j.d, view };
 }
-function restore(next) { dropDraw(); state = next; refill(); save(); redraw(); }
+function restore({ view, ...next }) {
+  dropDraw(); state = next;
+  if (view) try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch {}
+  refill(); save(); redraw();
+}
 
 // WebKit (Safari, 以及 iPhone 上所有的瀏覽器) 會清掉七天沒互動的網站存的資料, 加到主畫面開的不會 (webkit.org/tracking-prevention)。
 // 會被清掉的人才看得到這半句
@@ -1019,7 +1053,7 @@ async function boot() {
     return;
   }
   btn.hidden = true;
-  state = loadState(); refill();
+  state = loadState(); refill(); keepViews();
   renderBook(); renderStatus();
   $('hint').textContent = '';
   $('xferOpen').disabled = false;

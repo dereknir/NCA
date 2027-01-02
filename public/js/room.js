@@ -585,7 +585,8 @@
 
   /* ---------- 開場: 站在一樓的屋頂上, 二樓我房間的窗開著一條縫 ---------- */
   const out = root.querySelector('.rm-out');
-  if (html.classList.contains('rm-intro')) intro(); else out.remove();
+  const land = () => { if (location.hash === '#curtain') viewSpot.focus(); };   // 從扭蛋頁「解鎖窗景」過來: 停在窗簾, 名牌亮著
+  if (html.classList.contains('rm-intro')) intro(); else { out.remove(); land(); }
   function intro() {
     const OW = 480, OH = 400;
     const ostage = out.querySelector('.rm-out-stage'), sash = out.querySelector('.rm-ol-sash'), grab = out.querySelector('.rm-grab');
