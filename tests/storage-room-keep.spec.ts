@@ -61,3 +61,60 @@ test('按上一頁回來 (瀏覽器留著的那一頁, 離開時收不到通知)
 });
 
 const fingers = (cdp: CDPSession) => (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', pts: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, id) => ({ x: Math.round(p.x), y: Math.round(p.y), id })) });
+
+/** 這一頁看到的, 跟存檔對一次。回傳不對的地方 */
+const wrong = (page: Page) => page.evaluate(([first, rest, only]) => {
+  const w = window as unknown as Win, s = w.__storage, bad: string[] = []; if (!w.__tower || s.holding || s.taking.size || w.__tray?.holding || w.__town?.holding || document.querySelector('#sr.leaving')) return ['還沒停下來'];
+  const read = (k: string) => JSON.parse(localStorage.getItem(k) ?? 'null'), mine = Object.keys(read('nishina-gacha-objects').own), ids = (r: { items?: unknown[][] } | null) => (r?.items ?? []).map(i => i[0] as string), { at, rooms } = w.__tower.state;
+  const all = [ids(read(first)), ...(read(rest)?.rooms ?? []).slice(1, rooms).map(ids)], here = s.layout.items.map(i => i.id), town = s.town.items.map(i => i.id), box = [...document.querySelectorAll<HTMLElement>('#srBox [data-id]')].filter(b => !b.classList.contains('out')).map(b => b.dataset.id!);
+  for (const id of mine) {
+    const kept = all.flatMap((r, n) => r.filter(i => i === id).map(() => n)), n = (l: string[]) => l.filter(i => i === id).length, away = kept.filter(n => n !== at).length;
+    if (kept.length > 1) bad.push(`${id} 存檔裡有 ${kept.length} 個: 第 ${kept} 間`);
+    if (at && only.includes(id)) { if (n(here) + n(town) + n(box)) bad.push(`${id} 不該在第 ${at} 間`); continue; }
+    if (n(here) + n(town) + n(box) + away !== 1) bad.push(`${id}: 房間 ${n(here)}、情景箱 ${n(town)}、收納箱 ${n(box)}、別間 ${away}`);
+    if (n(here) !== kept.filter(n => n === at).length) bad.push(`${id}: 房間裡 ${n(here)} 個, 存檔 ${kept.filter(n => n === at).length} 個`);
+  }
+  return bad;
+}, [KEY, REST, [...CHARMS, ...MODELS]] as const);
+
+/** 兩個分頁輪流亂動: 拖、點、收、轉、靠近看、換間、換視角、上一頁、重新整理, 有時候手上拿著的時候另一頁也在動 */
+for (const seed of [11, 23, 37, 59]) test(`亂動一百步, 每一步每一件都剛好在一個地方 (${seed})`, async ({ page, context, isMobile }) => {
+  test.setTimeout(150_000); let at = seed; const rnd = (n: number) => (at = at * 48271 % 2147483647) % n, pick = <T,>(l: T[]) => l[rnd(l.length)];
+  const have = [...new Set([TABLE, CAT, MUG, ...CHARMS.slice(0, 7), ...MODELS.slice(0, 8), ...ALL.filter(i => THINGS[i])])].slice(0, 62), two = await context.newPage(), log: string[] = [], errors: string[] = [];
+  for (const p of [page, two]) { p.on('pageerror', e => errors.push(String(e))); await p.emulateMedia({ reducedMotion: 'reduce' }); await own(p, have); await open(p); }
+  const touch = new Map<Page, ReturnType<typeof fingers>>(); if (isMobile) for (const p of [page, two]) touch.set(p, fingers(await context.newCDPSession(p)));
+  /** 拖過去。hold: 拿著的時候做別的; end: 放手、被系統打斷、第二根手指碰到 */
+  const drag = async (p: Page, a: { x: number; y: number }, b: { x: number; y: number }, hold?: () => Promise<void>) => {
+    const go = [.3, .7, 1].map(t => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })), t = touch.get(p);
+    if (!t) { await p.mouse.move(a.x, a.y); await p.mouse.down(); for (const q of go) await p.mouse.move(q.x, q.y); await hold?.(); await p.mouse.move(b.x + 2, b.y); await p.mouse.up(); return ''; }
+    const end = rnd(8); await t('touchStart', [a]); for (const q of go) await t('touchMove', [q]); await hold?.(); if (end === 1) await t('touchStart', [b, { x: b.x - 60, y: b.y - 40 }]); await t(end === 0 ? 'touchCancel' : 'touchEnd', []); return ['，被打斷', '，第二根手指'][end] ?? '';
+  };
+  /** 這一頁現在碰得到的東西 (收納箱裡的先捲到看得到) */
+  const scene = (p: Page, n: number) => p.evaluate(n => {
+    const w = window as unknown as Win, near = w.__tray?.opened ? w.__tray : w.__town?.opened ? w.__town : null, v = document.getElementById(near ? (near === w.__tray ? 'srNear' : 'srTown') : 'srVp')!.getBoundingClientRect(), mid = (r: { x: number; y: number; w: number; h: number } | null, id: string) => r && { id, x: v.x + r.x + r.w / 2, y: v.y + r.y + r.h / 2 };
+    const list = [...document.querySelectorAll<HTMLElement>('#srBox button[data-id]')].filter(b => !near || b.closest(near === w.__tray ? '.tray' : '.town')), b = list[n % (list.length || 1)]; b?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b?.getBoundingClientRect(), box = document.getElementById('srBox')!.getBoundingClientRect();
+    const items = near ? near.items.map(i => mid(near.rect(i as never), i.id)) : w.__storage.layout.items.filter(i => i.on !== 'tray').map(i => mid(w.__storage.rect(i), i.id));
+    return { near: !!near, dlg: document.querySelector<HTMLDialogElement>('#srDlg')!.open, edit: !!document.querySelector('#sr.edit'), v: { x: v.x, y: v.y, w: v.width, h: v.height }, box: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, thumb: r && { id: b.dataset.id!, x: r.x + r.width / 2, y: r.y + r.height / 2 }, items: items.filter(i => !!i) };
+  }, n);
+  const act = async (p: Page, hold?: () => Promise<void>): Promise<string> => {
+    const s = await scene(p, rnd(60)), in_ = () => ({ x: s.v.x + s.v.w * (10 + rnd(80)) / 100, y: s.v.y + s.v.h * (10 + rnd(80)) / 100 }), i = s.items.length ? pick(s.items) : null, what = rnd(20);
+    if (s.dlg) { await p.keyboard.press('Escape'); return '關小卡'; }
+    if (!s.edit && what < 15) { await p.evaluate(() => document.getElementById('srLid')!.click()); await p.waitForFunction(() => document.querySelector('#sr.edit') && (window as unknown as Win).__storage.hand, null, { timeout: 5000 }).catch(() => {}); return '打開收納箱'; }
+    if (what < 6 && s.thumb) return `從收納箱拖出 ${s.thumb.id}${await drag(p, s.thumb, in_(), hold)}`;
+    if (what < 8 && s.thumb) { await p.evaluate(id => document.querySelector<HTMLElement>(`#srBox [data-id="${id}"]`)?.click(), s.thumb.id); return `點出 ${s.thumb.id}`; }
+    if (what < 11 && i) return `拖 ${i.id}${await drag(p, i, in_(), hold)}`;
+    if (what < 13 && i) return `收 ${i.id}${await drag(p, i, s.box, hold)}`;
+    if (what < 14 && i) { await p.evaluate(id => document.querySelector<HTMLElement>(`.sr-view [data-id="${id}"]`)?.focus(), i.id); await p.keyboard.press(pick(['Delete', 'r', 'PageUp', 'ArrowLeft'])); return `鍵盤 ${i.id}`; }
+    if (s.near) { await p.evaluate(rnd(2) ? () => history.back() : () => document.getElementById('srBack')!.click()); return '回房間'; }
+    if (what < 16) { const k = pick(['tray', 'town']); await p.evaluate(k => document.querySelector<HTMLElement>(`#srKeys [data-id="${k}"]`)?.click(), k); await p.waitForTimeout(150); return `靠近看 ${k}`; }
+    if (what < 18) { const n = rnd(3); await p.evaluate(n => document.querySelectorAll<HTMLElement>('#srTower button')[n]?.click(), n); return `去第 ${n + 1} 間`; }
+    if (what < 19) { await p.evaluate(() => document.querySelector<HTMLElement>('[data-view][aria-pressed="false"]')?.click()); return '換視角'; }
+    await p.reload(); await ready(p); return '重新整理';
+  };
+  for (let n = 0; n < 100; n++) {
+    const p = rnd(3) ? page : two, other = p === page ? two : page, name = p === page ? '甲' : '乙'; let more = '';
+    log.push(`${n} ${name} ${await act(p, rnd(5) ? undefined : async () => { more = `, 拿著的時候另一頁 ${await act(other)}`; })}${more}`);
+    for (const q of [page, two]) await expect.poll(() => wrong(q), { message: `${q === page ? '甲' : '乙'}\n${log.slice(-10).join('\n')}`, timeout: 6000, intervals: [20, 40, 80, 150, 300] }).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});

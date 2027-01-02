@@ -195,7 +195,7 @@ export class TrayNear extends Stage {
   private down(e: PointerEvent) {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0 || !this.near) return;
-    const [x, y] = this.artXY(e.clientX, e.clientY), busy = !!this.dial?.busy, hit = busy ? null : this.pick(x, y, e.pointerType), it = this.on.edit() ? hit : null, p = this.grab(e, it); p.see = hit?.id;
+    const [x, y] = this.artXY(e.clientX, e.clientY), busy = !!this.dial?.busy, hit = busy ? null : this.pick(x, y, e.pointerType), it = this.on.edit() && this.items.find(i => i.id === hit?.id) || null, p = this.grab(e, it); p.see = hit?.id;
     if (it) { const [X, Y] = this.corner(it.u!, it.v!); p.dx = X - x; p.dy = Y - y; p.at = [it.u!, it.v!]; }
     else p.beside = !busy && !hit && !this.onTray(...this.plan(x, y), .3);
     e.preventDefault();

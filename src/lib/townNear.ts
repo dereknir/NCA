@@ -179,10 +179,11 @@ export class TownNear extends Stage {
   }
   /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
   private cancel() { this.up({ type: 'pointercancel', pointerId: this.press!.pid } as PointerEvent); }
+  /** 點到的是上一次畫的那一件; 別的分頁剛改過、還沒重畫的話, 要拿現在的 */
   private down(e: PointerEvent) {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0 || !this.near) return;
-    const [x, y] = this.artXY(e.clientX, e.clientY), busy = !!this.dial?.busy, hit = busy ? null : this.pick(x, y, e.pointerType), it = this.on.edit() ? hit : null, z = it ? this.height(it) : 0, [gx, gy] = this.plan(x, y, z);
+    const [x, y] = this.artXY(e.clientX, e.clientY), busy = !!this.dial?.busy, hit = busy ? null : this.pick(x, y, e.pointerType), it = this.on.edit() && this.items.find(i => i.id === hit?.id) || null, z = it ? this.height(it) : 0, [gx, gy] = this.plan(x, y, z);
     const p: Press = this.press = { pid: e.pointerId, type: e.pointerType, it, from: it ? { x: it.x, y: it.y, k: it.k } : { x: 0, y: 0, k: 0 }, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: (it?.x ?? 0) - gx, dy: (it?.y ?? 0) - gy, z, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', n: 0, done: 0, rx: 0, timer: 0, see: hit?.id, beside: !busy && !hit && this.outside(x, y) };
     if (it) p.timer = window.setTimeout(() => { if (this.press === p && p.mode === 'pending') { p.mode = 'lift'; p.rx = p.cx; this.grab(p); this.paint(); } }, HOLD);
     e.preventDefault();

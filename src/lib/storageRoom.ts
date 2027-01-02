@@ -317,7 +317,8 @@ export class StorageRoom extends Stage {
     if (e.pointerType === 'touch' && !e.isPrimary) { this.press = null; this.ajar(false); this.vp.classList.remove('panning'); this.hand?.cancel(); return; }
     if (this.press || this.holding || e.button > 0) return;
     const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(Math.floor(x), Math.floor(y), e.pointerType), { tx, ty } = this.zoom;
-    if (hit?.it && this.hand && this.on.edit()) { this.ajar(false); this.hand.take(e, hit.it, x, y); }
+    const it = hit?.it && this.layout.items.find(i => i.id === hit.it!.id);   // 點到的是上一次畫的那一件; 別的分頁剛改過、還沒重畫的話, 要拿現在的
+    if (it && this.hand && this.on.edit()) { this.ajar(false); this.hand.take(e, it, x, y); }
     else { const door = !hit && this.atDoor(x, y); if (door) this.ajar(true); this.press = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, tx, ty, mode: 'pending', near: hit?.near, see: hit?.it?.id, door }; }
     e.preventDefault();
   }
