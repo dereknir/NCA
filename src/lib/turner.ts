@@ -6,7 +6,7 @@
 export type XY = [number, number];
 type XYZ = [number, number, number];
 /** 一件的格子: at 從檔案的第幾個位元組開始; same: 四個方向一樣; far: 隔得遠的那幾格; faces、wide: 材質表一格材質幾列、幾種; dup: 正面哪幾欄畫兩次 (四個方向); mask: 影子在圖上的哪裡 (四個方向) */
-interface Part { shape: XYZ; n: number; at: number; same: boolean; far: number[]; faces: number; kinds: number; pal: string; dup: number[][]; over?: boolean; lvl?: boolean; mask?: number[][]; clear?: [XY, XY, XY]; lift?: { top?: number; side?: number } }
+export interface Part { shape: XYZ; n: number; at: number; same: boolean; far: number[]; faces: number; kinds: number; pal: string; dup: number[][]; over?: boolean; lvl?: boolean; mask?: number[][]; clear?: [XY, XY, XY]; lift?: { top?: number; side?: number } }
 /** 畫好、放進顯示卡的一件 */
 interface Ready extends Part { vao: WebGLVertexArrayObject; row: number; map: number }
 /** 怎麼排: size 畫布多大, mid 箱子的中心在畫布的哪裡, box 箱子幾格, sun 從太陽看出去的範圍 */
@@ -15,7 +15,10 @@ export interface Plan { size: XY; mid: XY; box: XY; g: number; vh: number; sun: 
 export interface Put { id: string; o: XYZ; k: number; star?: boolean; rail?: boolean; hop?: XY; top?: boolean; noShadow?: boolean; spin?: { a: number; c: XY; up: number } }
 export interface Look { rim?: number; foot?: number[] | null; lit?: number[] | null }
 
-const camera = (f: number) => ({ cam: [1 + f * (1.25 / Math.SQRT2 - 1), .5 + f * (.5 / Math.SQRT2 - .5), f], L: [-1 + .75 * f, 1 + .75 * f, (1.685 + f * (1.5 * Math.SQRT2 - 1.685)) * 1.25] });
+/** 角度 -> 停在斜角沒有、第幾面、走到下一面的幾成、轉了多少 */
+export const pose = (angle: number) => { const q = angle / 90, near = Math.round(q), iso = Math.abs(q - near) < 1e-6, v = ((iso ? near : Math.floor(q)) % 4 + 4) % 4, t = iso ? 0 : q - Math.floor(q), a = angle * Math.PI / 180; return { iso, v, t, cs: (iso ? [[1, 0], [0, 1], [-1, 0], [0, -1]][v] : [Math.cos(a), Math.sin(a)]) as XY }; };
+export const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const camera = (f: number) => ({ cam: [1 + f * (1.25 / Math.SQRT2 - 1), .5 + f * (.5 / Math.SQRT2 - .5), f], L: [-1 + .75 * f, 1 + .75 * f, (1.685 + f * (1.5 * Math.SQRT2 - 1.685)) * 1.25] });
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 ivec2 quarter(ivec2 a, ivec2 n, int k) { k &= 3; return k == 1 ? ivec2(n.y - 1 - a.y, a.x) : k == 2 ? n - 1 - a : k == 3 ? ivec2(a.y, n.x - 1 - a.x) : a; }
@@ -129,21 +132,22 @@ export async function unzip(res: Response) {
 }
 
 export class Turner {
-  private gl: WebGL2RenderingContext;
+  private gl!: WebGL2RenderingContext;
   private made!: { rest: Prog[]; front: Prog[]; move: Prog[]; cast: Prog; flat: Prog; stamp: Prog; down: Prog };
   private tx!: Record<'pal' | 'wide' | 'mask' | 'atlas' | 'sunD' | 'sunId', WebGLTexture>; private fb!: Record<'mask' | 'sun', WebGLFramebuffer>;
   private big: { S: number; im: WebGLTexture; ids: WebGLTexture; deep: WebGLTexture; f: WebGLFramebuffer } | null = null;
   private quad!: WebGLVertexArrayObject; private loose!: { vao: WebGLVertexArrayObject; buf: WebGLBuffer };
-  private items = new Map<string, Ready>(); private rows = 0; private maps = 0;
-  private shown: { list: Put[]; S: number } = { list: [], S: 1 }; private cs: XY = [1, 0]; private cam = [1, .5, 0];
+  protected items = new Map<string, Ready>(); private rows = 0; private maps = 0;
+  private shown: { list: Put[]; S: number } = { list: [], S: 1 }; protected cs: XY = [1, 0]; protected cam = [1, .5, 0];
   /** 最上面的線和光 (玻璃箱): x, y, 深度, 顏色 */
   lines: ((a: { v: number; t: number; cs: XY; cam: number[]; still: boolean }) => Float32Array) | null = null;
 
   constructor(readonly cv: HTMLCanvasElement, readonly plan: Plan) {
-    const gl = cv.getContext('webgl2', HOW); if (!gl) throw new Error('webgl2'); this.gl = gl; [cv.width, cv.height] = plan.size; this.start();
+    [cv.width, cv.height] = plan.size; this.start();
   }
   /** 程式、材質表、暫存的圖。顯示卡中途重開的時候再做一次, 東西要重載 */
   start() {
+    this.gl ??= this.cv.getContext('webgl2', HOW)!; if (!this.gl) throw new Error('webgl2');
     const { gl, plan } = this, { soft, size: [W, H] } = plan; this.items.clear(); this.rows = this.maps = 0; this.big = null;
     const prog = (v: string, f: string): Prog => {
       const p = gl.createProgram()!;
@@ -186,7 +190,7 @@ export class Turner {
   shadows(im: ImageBitmap) { const { gl } = this; gl.bindTexture(gl.TEXTURE_2D, this.tx.atlas); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); }
   add({ parts, raw }: Awaited<ReturnType<typeof unzip>>) { for (const [id, m] of Object.entries(parts)) if (!this.items.has(id)) this.items.set(id, this.upload(m, raw)); }
   /** 一點 16 個位元組: x y z (有哪幾面 | 影子 | 正面的), 四個方向的材質, 四個方向露在外面的面 */
-  private upload(m: Part, bytes: Uint8Array): Ready {
+  protected upload(m: Part, bytes: Uint8Array): Ready {
     const { gl } = this, [, ny, nz] = m.shape, n = m.n, col = (i: number) => bytes.subarray(m.at + n * i, m.at + n * (i + 1)), lo = col(0), hi = col(1), mats = [2, 3, 4, 5].map(col), op = (m.same ? [6, 6, 6, 6] : [6, 7, 8, 9]).map(col), at = m.same ? 7 : 10, bits = col(at), face = col(at + 1);
     const buf = new ArrayBuffer(n * 16), u16 = new Uint16Array(buf), u8 = new Uint8Array(buf); let key = 0, f = 0;
     for (let i = 0; i < n; i++) {
@@ -222,13 +226,12 @@ export class Turner {
 
   /* ---------- 畫 ---------- */
   /** 停在第 v 面時, 這一件的方塊角落在哪一格 (圓的東西要落在偶數格上, 邊才平順) */
-  private home(i: Put, v: number, even: boolean): XY {
+  protected home(i: Put, v: number, even: boolean): XY {
     const [NX, NY] = this.plan.box, s = this.size(i.id), [a, b] = i.k & 1 ? [s[1], s[0]] : s, [x, y] = i.o, q: XY = v === 1 ? [NY - y - b, x] : v === 2 ? [NX - x - a, NY - y - b] : v === 3 ? [y, NX - x - a] : [x, y]; if (even && (q[0] + q[1]) & 1) q[0]++; return q;
   }
   /** angle: 度。list 的第一個是底座。S: 畫大幾倍再縮 */
   draw(angle: number, list: Put[], S: number, { rim = 0, foot = null, lit = null }: Look = {}) {
     const { gl, plan: d, made, tx } = this; if (!list.every(i => this.items.has(i.id)) || this.lost) return; const [W, H] = d.size, [NX, NY] = d.box;
-    const pose = (angle: number) => { const q = angle / 90, near = Math.round(q), iso = Math.abs(q - near) < 1e-6, v = ((iso ? near : Math.floor(q)) % 4 + 4) % 4, t = iso ? 0 : q - Math.floor(q), a = angle * Math.PI / 180; return { iso, v, t, cs: (iso ? [[1, 0], [0, 1], [-1, 0], [0, -1]][v] : [Math.cos(a), Math.sin(a)]) as XY }; };
     const { iso, v, t, cs } = pose(angle), face = Math.abs(t - .5) < 1e-6, still = iso || face, { cam, L } = camera(face ? 1 : iso ? 0 : (1 - Math.cos(2 * Math.PI * t)) / 2), s = still ? 1 : S, big = this.sheet(s); this.cs = cs; this.cam = cam; this.shown = { list, S: s };
     const use = (p: Prog, set: Values) => { gl.useProgram(p.p); for (const k in set) { const u = p.u[k], x = set[k]; if (!u) continue; if (k === 'o') gl.uniform3iv(u, x as number[]); else if (WHOLE.includes(k)) gl.uniform2iv(u, x as number[]); else if (Array.isArray(x)) (x.length === 2 ? gl.uniform2fv(u, x) : x.length === 3 ? gl.uniform3fv(u, x) : gl.uniform4fv(u, x)); else if (REAL.includes(k)) gl.uniform1f(u, +x); else gl.uniform1i(u, +x); } };
     const bind = (n: number, t: WebGLTexture | null) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); }, own = (n: number) => n;
@@ -254,13 +257,13 @@ export class Turner {
       for (const p of new Set([floor, thing])) { const mine = (n: number, i: Put) => !i.spin && pick(n, i) && (n ? thing : floor) === p; use(p, { ...all, v: w, bias: p === thing ? 1.6 : board }); for (const again of face ? [0, 1] : [0]) each(p, mine, i => ({ v: w, t, cs, home: this.home(i, w, !face && i !== list[0]), again })); }
       const q = made.move.at(-1)!; if (list.some(i => i.spin)) { use(q, { ...all, bias: 1.6 }); each(q, (n, i) => !!i.spin && pick(n, i), () => ({})); }
     };
-    pass((_, i) => !clear(i)); const glassy = list.filter(clear); if (glassy.length) { this.panes(glassy); bind(0, tx.pal); pass((_, i) => clear(i)); }
+    pass((_, i) => !clear(i)); const glassy = list.filter(clear); if (glassy.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); this.loosely(this.panes(glassy), gl.TRIANGLES, 0); gl.depthMask(true); gl.disable(gl.BLEND); bind(0, tx.pal); pass((_, i) => clear(i)); }
     const pts = this.lines?.({ v, t, cs, cam, still }); if (pts) this.loosely(pts, gl.POINTS, s);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); bind(0, big.im); bind(1, big.ids); bind(2, big.deep); bind(3, null);
     use(made.down, { im: 0, ids: 1, deep: 2, N: s, rim, size: [1, 1], to: [0, 0, 1, 1], src: [0, 0, 1, 1] }); gl.bindVertexArray(this.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); for (let n = 0; n < 3; n++) bind(n, null); gl.bindVertexArray(null);
   }
   /** 透明方塊朝著鏡頭的三面: 隔著它看到的東西亮一兩階 */
-  private panes(items: Put[]) {
+  protected panes(items: Put[]) {
     const { g, vh, box: [NX, NY] } = this.plan, [c, s] = this.cs, out: number[] = [];
     for (const i of items) {
       const m = this.items.get(i.id)!, [[x0, x1], [y0, y1], [z0, z1]] = m.clear!, [hx, hy] = i.hop ?? [0, 0];
@@ -269,7 +272,7 @@ export class Turner {
       add(ring.map(([x, y]) => P(x, y, z1)), 1 - .925 ** (m.lift?.top ?? 0)); const mid = P((x0 + x1) / 2, (y0 + y1) / 2, z0)[1];
       for (let n = 0; n < 4; n++) { const a = ring[n], b = ring[(n + 1) % 4], q = [P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)]; if ((q[0][1] + q[1][1]) / 2 > mid + 1e-3) add(q, 1 - .925 ** (m.lift?.side ?? 0)); }
     }
-    const { gl } = this; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); this.loosely(new Float32Array(out), gl.TRIANGLES, 0); gl.depthMask(true); gl.disable(gl.BLEND);
+    return new Float32Array(out);
   }
   /** 每一點: x, y, 深度, 顏色四個。不算是哪一件 */
   private loosely(pts: Float32Array, kind: number, S: number) {
@@ -312,9 +315,10 @@ export class Dial {
     if (Math.abs(this.angle - this.to) < .12 && Math.abs(this.speed) < 2) this.reset2();
   }
 }
-const HOW: WebGLContextAttributes = { antialias: false, alpha: true, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true, powerPreference: 'high-performance' };
-/** 這台能不能轉著看。不能的什麼都不用多載。沒有顯示卡、用軟體模擬的不算 (瀏覽器不一定會說自己很慢, 所以看是誰在畫) */
-export function canTurn() {
-  if (typeof DecompressionStream !== 'function') return false; const gl = document.createElement('canvas').getContext('webgl2', HOW); if (!gl) return false;
-  const by = gl.getExtension('WEBGL_debug_renderer_info'), who = String(gl.getParameter(by ? by.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), ok = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096 && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(who); gl.getExtension('WEBGL_lose_context')?.loseContext(); return ok;
+const HOW: WebGLContextAttributes = { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' };
+/** 這台用哪一種畫: 真的畫二十萬個點量一下。顯示卡不到一毫秒; 沒有顯示卡、用軟體模擬的要十幾毫秒以上, 改用 turnPlain.ts。不看顯示卡的名字 */
+export function fast() {
+  const gl = document.createElement('canvas').getContext('webgl2', HOW); if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096) return false; const p = gl.createProgram()!, px = new Uint8Array(4);
+  for (const [type, src] of [[gl.VERTEX_SHADER, 'void main() { gl_PointSize = 2.; gl_Position = vec4(float(gl_VertexID % 499) / 250. - 1., float(gl_VertexID / 499) / 200. - 1., 0, 1); }'], [gl.FRAGMENT_SHADER, 'out vec4 c; void main() { c = vec4(1); }']] as const) { const s = gl.createShader(type)!; gl.shaderSource(s, HEAD + src); gl.compileShader(s); gl.attachShader(p, s); }
+  gl.linkProgram(p); gl.useProgram(p); let ms = 1e9; for (let n = 0; n < 4; n++) { const t = performance.now(); gl.drawArrays(gl.POINTS, 0, 2e5); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms = Math.min(ms, performance.now() - t); } gl.getExtension('WEBGL_lose_context')?.loseContext(); return ms < 6;
 }

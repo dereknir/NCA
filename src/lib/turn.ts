@@ -1,16 +1,16 @@
-/** 近看用哪一種: 顯示卡畫得動的, 整個箱子轉得動 (townTurn.ts、trayTurn.ts); 其他的照原本的圖, 只有一個角度 */
+/** 近看用哪一種: 整個箱子轉得動的 (townTurn.ts、trayTurn.ts), 有顯示卡用 turner.ts 畫, 沒有的用 turnPlain.ts; 格子載不到才照原本的圖, 只有一個角度 */
 import type { RoomLayout } from './roomLayout';
 import type { TownLayout } from './townLayout';
 import type { Hooks as TownHooks } from './townNear';
 import type { Hooks as TrayHooks } from './trayNear';
-import { Turner, canTurn, type Plan } from './turner';
+import { Turner, fast, type Plan } from './turner';
 
 /** 一張畫布只能有一種畫法: 換一張新的給顯示卡 */
 async function make<T, N>(kind: 'town' | 'tray', cv: HTMLCanvasElement, turn: (t: Turner, cv: HTMLCanvasElement) => Promise<T>, flat: () => Promise<N>): Promise<T | N> {
-  if (canTurn()) try {
+  if (typeof DecompressionStream === 'function') try {
     const r = await fetch(`/gacha/room/${kind}/turn/turn.json`), g = cv.cloneNode() as HTMLCanvasElement; if (!r.ok) throw new Error(`turn.json ${r.status}`);
-    const t = await turn(new Turner(g, await r.json() as Plan), g); cv.replaceWith(g); return t;
-  } catch (e) { console.info('近看用原本的圖:', e); }   // 沒有 WebGL2、軟體模擬的、載不到
+    const plan = await r.json() as Plan, t = await turn(fast() ? new Turner(g, plan) : new (await import('./turnPlain')).Plain(g, plan), g); cv.replaceWith(g); return t;
+  } catch (e) { console.info('近看用原本的圖:', e); }   // 載不到、瀏覽器太舊
   return flat();
 }
 /** 還在載的時候又點一次: 等同一份, 不然第二份會畫在已經換掉的畫布上 */

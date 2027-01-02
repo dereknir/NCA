@@ -14,6 +14,7 @@ interface Info { pad: number[]; turn: Record<string, [number, number]>; files: R
 
 export class TrayTurn extends TrayNear {
   readonly dial = new Dial(() => Math.hypot(...this.turner.plan.box) / Math.SQRT2 * this.zoom.s, () => this.paint());
+  protected get wide() { return this.turner.plan.size; }
   private get info() { return this.turner.plan as unknown as Info; }
   private sways = new Map<object, { at: number; ms: number }>(); private puts: Put[] = []; private who: (Item | null)[] = []; private last2 = ''; private faced = 315;   // 上一張畫的是哪個角度: 變了, 按鈕的框要跟著走
 

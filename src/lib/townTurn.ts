@@ -14,6 +14,7 @@ interface Floor { floor: number; pad: number[]; glass: Box; files: Record<string
 
 export class TownTurn extends TownNear {
   readonly dial = new Dial(() => Math.hypot(...this.turner.plan.box) / Math.SQRT2 * this.zoom.s, () => this.paint());
+  protected get wide() { return this.turner.plan.size; }
   private get info() { return this.turner.plan as unknown as Floor; }
   private got = new Map<string, Promise<void>>(); private loaded: Promise<void> | null = null;
   private spins = new Map<Model, { k: number; n: number; from: XY; at: number }>(); private sways = new Map<object, { at: number; ms: number }>();

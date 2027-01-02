@@ -74,7 +74,7 @@ export abstract class Stage {
     const slack = this.zoomed ? +getComputedStyle(this.vp).getPropertyValue('--slack') : 0;
     const fix = (t: number, room: number, size: number, more: number) => { const mid = (room - size) / 2, far = Math.max(0, -mid) + more; return Math.round(Math.max(mid - far, Math.min(mid + far, t)) * d) / d; };
     z.tx = fix(z.tx, vw, W * z.s, slack); z.ty = fix(z.ty, vh, H * z.s, slack / 4);
-    this.cv.style.width = `${this.cv.width * z.s}px`; this.cv.style.height = `${this.cv.height * z.s}px`;
+    const [w, h] = this.wide; this.cv.style.width = `${w * z.s}px`; this.cv.style.height = `${h * z.s}px`;
     this.cv.style.transform = `translate(${z.tx - this.pad[0] * z.s}px, ${z.ty - this.pad[1] * z.s}px)`;
     this.cv.classList.toggle('smooth', Math.abs(z.s * d - Math.round(z.s * d)) > 1e-3);
     if (loose.rim && this.seen[2] !== z.s) this.paint();   // 亮邊的粗細跟著放大縮小
@@ -112,6 +112,8 @@ export abstract class Stage {
   artXY(x: number, y: number): [number, number] { const r = this.cv.getBoundingClientRect(); return [(x - r.left) / this.zoom.s, (y - r.top) / this.zoom.s]; }
   /** 圖上的一塊在視窗的哪裡 */
   onScreen(x: number, y: number, w: number, h: number) { const { s, tx, ty } = this.zoom; return { x: tx + (x - this.pad[0]) * s, y: ty + (y - this.pad[1]) * s, w: w * s, h: h * s }; }
+  /** 圖的大小 (畫布裡可能畫小一點) */
+  protected get wide(): [number, number] { return [this.cv.width, this.cv.height]; }
   /** 鍵盤的上下左右是箱子的哪個方向 */
   way(d: number[] | undefined) { return d; }
   /** 轉不了, 晃一下: 有自己的晃法才有 */
