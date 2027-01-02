@@ -200,3 +200,13 @@ test('手機上的歌詞不折在詞的中間', async ({ page, isMobile }) => {
     expect(lost, song).toEqual([]);
   }
 });
+
+// 瀏覽器的尋找 (Ctrl+F) 要跨得過折行的地方
+test('中文歌詞整句都找得到', async ({ page }) => {
+  await page.goto('/translations/nishina-panda-girl/');
+  const lost = await page.evaluate(() => [...document.querySelectorAll('[data-song-content] .lyrics-line .zh')].map((el) => el.textContent!.trim()).filter((t) => {
+    getSelection()!.collapse(document.querySelector('[data-song-content]'), 0);
+    return !(window as unknown as { find(t: string): boolean }).find(t);
+  }));
+  expect(lost).toEqual([]);
+});

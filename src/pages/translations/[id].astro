@@ -30,10 +30,10 @@ export async function getStaticPaths() {
 
 const { translation } = Astro.props;
 // 歌詞只折在詞組之間和空格: 一段一個 .nb (global.css), 字不會變。7 = 一段最多幾個字: 再長兩行會一長一短, 再短會切在語尾。
-// 一行放得下的英文 (good dive & good night) 整段不折。外面再包一層: 少了它 Firefox 不會把兩行分平均
+// 一行放得下的英文 (good dive & good night) 整段不折。外面再包一層: 少了它 Firefox 不會把兩行分平均。中文的兩段中間放 <wbr> (原因在 global.css)
 const html = translation.rendered!.html.replace(/(<div class="(ja|zh)">)([^<]+)/g, (_, tag, lang, text) => `${tag}<span>${phrase(text, lang, 7)
   .replace(/([\w"'(][!-~]*(?: [!-~]+)+)| /g, (s, english) => english?.length <= 22 ? s : s.replaceAll(' ', ' ' + BREAK))
-  .split(BREAK).map(s => `<span class="nb">${s}</span>`).join('').replaceAll(' </span>', '</span> ')}</span>`);
+  .split(BREAK).map(s => `<span class="nb">${s}</span>`).join(lang === 'zh' ? '<wbr>' : '').replaceAll(' </span>', '</span> ')}</span>`);
 const { title, artist, album, albumYear, trackNumber, youtubeId, publishDate, tags, coverImage, instrumental, lyricist, composer, arranger } = translation.data;
 
 const formatCredits = (names?: string[]) => names?.join(' × ');
