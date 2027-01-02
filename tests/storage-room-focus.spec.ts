@@ -52,6 +52,11 @@ test('改回要動畫: 電車會自己再開', async ({ page }) => {
   const runs = () => page.evaluate(() => (window as unknown as Win).__town.items.some(i => i.run)); expect(await runs()).toBe(false); await page.emulateMedia({ reducedMotion: 'no-preference' }); await expect.poll(runs, { timeout: 8000 }).toBe(true);
 });
 
+test('收納箱裡按 Enter, 沒有地方放: 焦點還在那一件', async ({ page }) => {
+  await own(page, [CAT, MUG], [[CAT, 'floor', 60, 200, 0]]); await open(page); await arrange(page); await page.evaluate(() => { (window as unknown as Win).__storage.layout.spot = () => false; });
+  const mug = page.locator(`#srBox [data-id="${MUG}"]`); await mug.focus(); await page.keyboard.press('Enter'); await expect(mug).toHaveClass(/no/); await expect(mug).toBeFocused();
+});
+
 test('按住 Enter: 只算一下', async ({ page }) => {
   await own(page, [CAT, CHARM], [[CAT, 'floor', 60, 200, 0], [CHARM, 'tray', 2, 0, 0]]); await open(page); await key(page, 'tray').focus(); await page.waitForTimeout(500);
   for (let n = 0; n < 12; n++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80); } await page.keyboard.up('Enter'); await expect(page.locator('#srNear')).toBeVisible(); await page.waitForTimeout(400); await expect(page.locator('#srDlg')).toBeHidden();

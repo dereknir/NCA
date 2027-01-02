@@ -310,8 +310,9 @@ import PageGround from '../../../components/PageGround.astro';
       return s?.view === 'iso' || s?.view === 'front' ? s.view : null;
     }
     function fill() {
-      const { scrollLeft, scrollTop } = box; box.replaceChildren(...page.things?.boxed() ?? []);
+      const { scrollLeft, scrollTop } = box, on = box.contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.id; box.replaceChildren(...page.things?.boxed() ?? []);
       if (!box.firstChild) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
+      if (on) box.querySelector<HTMLElement>(`[data-id="${on}"]`)?.focus();   // 整批換過, 焦點還在同一件
       box.scrollLeft = scrollLeft; box.scrollTop = scrollTop; still(); listKeys();
     }
     function listKeys() { page.things?.list(); page.play?.listNear(); }
