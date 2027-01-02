@@ -192,3 +192,10 @@ test('歌詞宇宙: 羈絆榜的次數, 同一行只算一次', async ({ page })
   }
   expect(seen).toBeGreaterThan(0);
 });
+
+test('歌詞宇宙: 寫「夜更」的歌也在深夜那一格', async ({ page }) => {
+  await open(page);
+  const late = (await pageData(page)).times.find((t: any) => t.label === '深夜').refs.map((r: any) => r.song);
+  const want = songs.filter((s) => s.lines.some((l) => /深夜|夜中|夜更|終電/.test(l.ja!))).map((s) => s.id);
+  expect(want.filter((id) => !late.includes(id))).toEqual([]);
+});
