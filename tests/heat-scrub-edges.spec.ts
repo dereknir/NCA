@@ -71,6 +71,26 @@ test.describe('現場熱度: 拖曳的邊角', () => {
     await expect(page.locator('[data-ll-pop] [data-p=close]')).toBeFocused();
   });
 
+  // 甩出去還在滑的時候按一下, 瀏覽器只當成停住, 不送 click: 不能當成點了那一根
+  test('頁面還在滑, 用手指按在聲波上停住: 停在那裡, 不跳到那句、不打開小卡', async ({ page }) => {
+    await page.goto(SONG);
+    const touch = await finger(page), wave = () => page.evaluate(() => { const r = document.querySelector('[data-ll-head] .wv')!.getBoundingClientRect(); return { x: r.left + r.width * .6, y: r.top + r.height / 2, at: scrollY }; });
+    await page.evaluate(() => {
+      const w = window as any; w.__tap = []; for (const k of ['pointerup', 'click']) addEventListener(k, (e) => w.__tap.push(`${k} ${!!(e.target as Element).closest('[data-ll-head] .wv')}`), true);
+      scrollTo(0, document.querySelector('[data-ll-head] .wv')!.getBoundingClientRect().top + scrollY - 860);
+    });
+    let y = 700; await touch('touchStart', 195, y);
+    for (let i = 0; i < 8; i++) { await touch('touchMove', 195, y -= 35); await page.waitForTimeout(8); }
+    await touch('touchEnd'); await page.waitForTimeout(160);
+    const a = await wave(); await touch('touchStart', a.x, a.y); await page.waitForTimeout(40);
+    const held = (await wave()).at; await touch('touchEnd');
+    expect(held, '按下去的時候還在滑 (不然這個測試沒測到東西)').toBeGreaterThan(a.at);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__tap), '手指在聲波上放開, 瀏覽器沒有送 click').toEqual(['pointerup true']);
+    expect((await wave()).at).toBe(held);
+    await expect(page.locator('[data-ll-pop]')).toBeHidden();
+  });
+
   test('直的拖: 照樣捲頁, 沒有選句、沒有標籤、沒有打開小卡', async ({ page }) => {
     await page.goto(SONG);
     const touch = await finger(page);
