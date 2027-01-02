@@ -1,8 +1,9 @@
 ---
 /**
- * 收納房間 (/gacha/room/): 扭蛋抽到的小物照真實大小擺進房間。畫面和操作在 src/lib/storageRoom.ts, 規則在 src/lib/roomLayout.ts。
+ * 收納房間 (/gacha/room/): 扭蛋抽到的小物照真實大小擺進房間。畫面和操作在 src/lib/storageRoom.ts, 規則在 src/lib/roomRules.ts。
  * 收納箱平常蓋著 = 觀賞, 什麼都搬不動; 打開 = 布置 (src/lib/roomEdit.ts, 打開才載)。房間裡一件都沒擺的時候, 進來就是打開的。
  * 八公分以下的小東西只放櫃頂的收藏盤; 1:64 小鎮的 13 件只出現在櫃頂的情景箱裡。點了靠近看 (src/lib/trayNear.ts、townNear.ts)。
+ * 這一頁的程式有上限: 這裡只放開頁要的, 有小物才用得到的在 src/lib/roomThings.ts, 碰到才用得到的在 src/lib/roomPlay.ts。
  * 讀扭蛋的存檔 (nishina-gacha-objects, 只讀不寫) 決定有哪些東西, 擺法另外存 nishina-storage-room。
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
@@ -246,143 +247,72 @@ import PageGround from '../../../components/PageGround.astro';
 
 <script>
   import { StorageRoom, type NearKind, type RoomData, type View } from '../../../lib/storageRoom';
-  import type { start } from '../../../lib/roomEdit';
-  import type { TrayNear } from '../../../lib/trayNear';
-  import { TownLayout, type Model } from '../../../lib/townLayout';
-  import type { TownNear } from '../../../lib/townNear';
-  import type { RoomTower } from '../../../lib/roomTower';
+  import { RoomLayout } from '../../../lib/roomLayout';
+  import type { Play, State, Store } from '../../../lib/roomPlay';
   import { RoomStore, floors, type Saved } from '../../../lib/roomStore';
-  import { RoomLayout, TABLE, cellAt, type Item, type Row, type Where } from '../../../lib/roomLayout';
+  import type { Thing } from '../../../lib/roomThings';
 
-  interface Thing { id: string; at: number; name: string; song: string }
-  type Spinner = { load(o: Thing, push: number): void; stop(): void };
-  type ItemCode = { Spinner: new (c: HTMLElement) => Spinner; fillInfo(box: HTMLElement, o: Thing, song: unknown): void };
-  const GACHA = 'nishina-gacha-objects', KEY = 'nishina-storage-room', TOWER = 'nishina-storage-tower', TH = 48;
+  const GACHA = 'nishina-gacha-objects', KEY = 'nishina-storage-room', TOWER = 'nishina-storage-tower';
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const json = (url: string) => fetch(url).then(r => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
   const read = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
 
+  // 這裡只有開頁要的: 照存檔畫出房間, 接住第一下。有小物才用得到的在 roomThings.ts, 碰到才用得到的在 roomPlay.ts, 布置在 roomEdit.ts
   (async () => {
-    let made = (_: StorageRoom) => {}; const home = new Promise<StorageRoom>(f => { made = f; }), night = import('../../../lib/roomNight').then(m => m.start(home)); let dark: Awaited<typeof night> | null = null; night.then(n => { dark = n; }, () => {});   // 天色、窗外、燈。載不到就是白天的樣子
-    const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
-    const root = $('sr'), vp = $('srVp'), box = $('srBox'), lid = $('srLid'), ghost = $('srGhost');
+    let made = (_: StorageRoom) => {}; const home = new Promise<StorageRoom>(f => { made = f; }), night = import('../../../lib/roomNight').then(m => m.start(home));   // 天色、窗外、燈。載不到就是白天的樣子
     const q = new URLSearchParams(location.search), all = q.get('own') === 'all';   // 試玩: ?own=all 全部都有
+    const some = () => all || [read(GACHA)?.own, read(KEY), read(TOWER)].some(s => s && Object.keys(s).length), get = () => import('../../../lib/roomThings'), early = some() ? get() : null; early?.catch(() => {});   // 抽過小物、存過擺法的人一開始就載
+    const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
+    const root = $('sr'), vp = $('srVp'), box = $('srBox'), lid = $('srLid'), keys = $('srKeys');
     const SHOW = ['music', 'life', 'odd'], sample = (n: string) => json(`/gacha/room/rooms/${n}.json`);
     let demo = all && SHOW.includes(q.get('room')!) ? await sample(q.get('room')!) : null;
     const name = new Map(objs.objects.map(o => [o.id, o]));
-    /** 這一間有哪些小物、擺法從哪裡讀、存到哪裡 */
-    interface Store { own(): (id: string) => boolean; read(): any; write(s: object): void }
     // 小樓: 在第幾間 (從 0 開始)、開了幾間。擺在別間的不算這一間有的; 收藏盤和情景箱的東西只在第一間
     // 試玩: ?own=all&room=all 八間都開, 前三間是示範房間的擺法。全部存在另一個鍵, 不動自己的房間
     const book = all && q.get('room') === 'all' ? new RoomStore(null, `${TOWER}-try`, await Promise.all(SHOW.map(sample))) : new RoomStore(KEY, TOWER), models = new Set(data.town.home.map(h => h[0] as string));
     const has = () => { const own = read(GACHA)?.own ?? {}; return (id: string) => all || own[id] > 0; }, count = () => floors([...name.keys()].filter(has()).length);
-    let built = count(), at = Math.min(book.at, built.rooms - 1), want = at;   // want: 要去的那一間; 圖載好之前還在 at
-    const floor = (n: number): Store => ({ own: () => { const mine = has(), away = book.away(n, built.rooms); return id => mine(id) && !away.has(id) && !(n && (models.has(id) || data.things[id]?.tray)); }, read: () => book.get(n), write: s => book.put(n, s as Saved) });
-    let store = floor(at);
-    if (demo) { store = { own: () => id => !!data.things[id] && !data.things[id].tray, read: () => demo, write(s) { demo = s; } }; at = want = 0; }
-    const owned = () => new Set([...name.keys()].filter(store.own()));
-    let stale = false;   // 手上拿著東西的時候, 別的分頁改了存檔
-    let own = owned(), lost: unknown[][] = [], lostTown: unknown[] = [], lostBoxed: string[] = [];   // lost: 存檔裡有、現在沒有的小物 (紀錄被換掉了), 照樣留在存檔裡
+    const built = count(), at = demo ? 0 : Math.min(book.at, built.rooms - 1);
+    const floor = (n: number): Store => ({ own: () => { const mine = has(), away = book.away(n, page.built.rooms); return id => mine(id) && !away.has(id) && !(n && (models.has(id) || data.things[id]?.tray)); }, read: () => book.get(n), write: s => book.put(n, s as Saved) });
+    const store: Store = demo ? { own: () => id => !!data.things[id] && !data.things[id].tray, read: () => demo, write(s) { demo = s; } } : floor(at);
 
-    let edit = false, tug = 0, tools: ReturnType<typeof start> | null = null;   // 布置、布置才用得到的程式
-    let tower: RoomTower | null = null;
-    const hooks = {
-      next: () => !!tower && (at ^ 1) < built.rooms,
-      leave: () => void go(at ^ 1),
-      edit: () => edit && !!tools,
-      turn: (it: Item | Model, dk: number) => tools?.turn(it, dk) ?? 0,
-      /** 還蓋著就想拖: 蓋子自己掀一下、晃一晃 */
-      tug() { lid.classList.remove('tug', 'shut'); void lid.offsetWidth; lid.classList.add('tug'); clearTimeout(tug); tug = window.setTimeout(() => lid.classList.remove('tug'), 800); },
-      overBox(x: number, y: number) {
-        return [lid, box].some(el => { const r = el.getBoundingClientRect(); return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8; });
-      },
-      ghost(id: string | null, x: number, y: number) {
-        ghost.hidden = !id;
-        if (id) { art(ghost.firstElementChild as HTMLElement, id); ghost.style.transform = `translate(${x}px, ${y}px)`; }
-      },
-      open: (id: string) => void details(id),
-      changed(it?: Item | Model) { save(it); fill(); room.paint(); },
+    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), {
+      next: () => !!page.tower && (page.at ^ 1) < page.built.rooms,
+      leave: () => then(p => p.go(page.at ^ 1)),
+      edit: () => page.edit && !!page.tools,
+      tug: () => then(p => p.tug()),
+      near: kind => then(p => p.openNear(kind as NearKind)),
+      open: id => then(p => p.details(id)),
+    } as StorageRoom['on']);   // 其他的拿起東西才叫得到, 在 roomPlay.ts
+    const L = room.layout;
+    /** 這一頁現在的樣子, 後來才載的幾份程式共用 */
+    const page: State = {
+      room, root, box, lid, keys, name, songs: objs.songs, built, at, want: at, store, own: new Set(), lost: [], lostTown: [], lostBoxed: [], edit: false, inner: false, stale: false,
+      things: null, tools: null, near: null, town: null, tower: null, night: null, play: null,
+      opened: () => page.near?.opened ? 'tray' : page.town?.opened ? 'town' : null, holding: () => room.holding || !!page.near?.holding || !!page.town?.holding,
+      floor, restore, fill, setEdit, build, load, zoomUi, kit,
     };
-    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: kind => void openNear(kind as NearKind), moveIn: (id, first) => void tools?.moveIn(id, first) });
-    made(room);
-    const L = room.layout, T = room.town;
-    let near: TrayNear | null = null, town: TownNear | null = null;   // 近看: 第一次打開才載
-    const UI = { tray: { vp: $('srNear'), cv: 'srNearCv', keys: $('srNearKeys'), name: '收藏盤' }, town: { vp: $('srTown'), cv: 'srTownCv', keys: $('srTownKeys'), name: '情景箱' } };
-    const opened = (): NearKind | null => near?.opened ? 'tray' : town?.opened ? 'town' : null;
-    const stage = () => near?.opened ? near : town?.opened ? town : room;
-    const onTray = (id: string) => !!data.things[id]?.tray, inTown = (id: string) => T.items.some(i => i.id === id);
-    /** 只能放在哪裡; 收納箱裡照這個排: 收藏盤、情景箱、其他 */
-    const goes = (id: string): NearKind | null => onTray(id) ? 'tray' : T.has(id) ? 'town' : null;
-    const can = (id: string) => room.has(id) || T.has(id);   // 拿得出來的
+    made(room); night.then(n => { page.night = n; }, () => {});
 
-    const holding = () => room.holding || !!near?.holding || !!town?.holding;
-    /** 手上拿著的時候不存, 放下再存。拿著的時候別的分頁改過: 先照那邊的擺, 再放回這一件 */
-    function save(it?: Item | Model) {
-      if (holding()) return; if (stale) refresh(it);
-      const items = L.items.map(i => [i.id, ...L.spotOf(i), i.k]);
-      const boxed = [...L.town ? [...own].filter(id => T.has(id) && !inTown(id)) : [], ...lostBoxed];   // 訪客自己從情景箱收起來的: 下次不自動擺回去
-      const s = { v: 1, view: room.view, items: [...items, ...lost.filter(r => !L.items.some(i => i.id === r[0]))], town: [...T.items.map(i => [i.id, i.x, i.y, i.k]), ...lostTown], ...boxed.length && { boxed } };
-      store.write(s);
-      void tower?.update(at, Object.assign(new RoomLayout(data.things), { items: L.items.map(i => ({ ...i })), tray: L.tray, town: L.town, models: T.items.map(i => ({ ...i })) })).catch(() => {});
-      if (want >= built.rooms) void go(0);   // 手上拿著的時候件數變少, 這一間關了
-    }
-    /** 照存檔擺進 L。lost: 放不下的、現在沒有的; kept: 情景箱裡的; boxed: 從情景箱收起來的; town: 要擺進情景箱的 */
-    function lay(L: RoomLayout, own: Set<string>, s: any) {
-      const kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), boxed: string[] = (s?.v === 1 && Array.isArray(s.boxed) ? s.boxed : []).filter((id: unknown) => T.has(id as string)), rows: Row[] = [], lost: unknown[][] = []; L.items = [];
-      const mine = (id: unknown) => own.has(id as string) && T.has(id as string);
-      for (const r of s?.v === 1 && Array.isArray(s.items) ? [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE)) : []) {
-        if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || rows.some(o => o[0] === r[0])) continue;
-        const [id, on, x, v, k] = r as [string, Where, number, number, number];
-        if (!own.has(id) || !room.has(id)) { lost.push(r); continue; }
-        if (![x, v].every(Number.isFinite) || ![0, 1, 2, 3].includes(k) || !(['floor', 'table', 'top', 'wall', 'tray'].includes(on as string) || (Number.isInteger(on) && +on >= 1 && +on <= 8))) continue;
-        rows.push([id, on, x, v, k]);
-      }
-      // 有盤子的東西才有收藏盤, 有街景模型才有情景箱。櫃頂那裡擺了東西就先不出現, 等訪客自己把第一件拿出來
-      L.tray = [...own].some(onTray) && (rows.some(r => onTray(r[0])) || !L.covered('tray', rows));
-      L.town = [...own].some(mine) && (kept.some(r => mine(r[0])) || boxed.some(mine) || !L.covered('town', rows));
-      // 桌子先放, 桌上的才有地方站; 放不下的 (圖或尺寸改過) 回收納箱
-      for (const r of L.lay(rows)) if (r[1] === 'table' && !L.table) lost.push(r);
-      return { lost, kept, lostTown: kept.filter(r => !mine(r[0])), lostBoxed: boxed.filter(id => !mine(id)), town: new Set(L.town ? [...own].filter(id => !boxed.includes(id)) : []) };
-    }
+    /** 第一次有小物的時候 (別的分頁抽到的) 也會叫 */
+    async function kit() { if (page.things || !some()) return; const m = await (early ?? get()); page.things ??= m.start({ room, keys, name, objs, own: () => page.own, edit: () => page.edit }); }
+    /** 碰到才用得到的。滑過去、按下去、閒下來都會叫, 只載一份; 沒載到下次再試 */
+    let asked: Promise<Play> | null = null;
+    const play = () => asked ??= import('../../../lib/roomPlay').then(m => page.play = m.start(page)).catch(e => { asked = null; throw e; });
+    /** 先碰到了還在載: 記著, 載到就照順序做 */
+    const then = (act: (p: Play) => unknown) => void play().then(act).catch(() => {});
+
+    /** 照存檔擺。回傳上次的視角 */
     function restore(): View | null {
-      const s = store.read(), got = lay(L, own, s); ({ lost, lostTown, lostBoxed } = got); T.fill(got.town, got.kept);
+      page.own = new Set([...name.keys()].filter(page.store.own())); const s = page.store.read();
+      if (page.things) { const got = page.things.lay(L, page.own, s); ({ lost: page.lost, lostTown: page.lostTown, lostBoxed: page.lostBoxed } = got); room.town.fill(got.town, got.kept); }
       return s?.view === 'iso' || s?.view === 'front' ? s.view : null;
     }
-
-    /** 照別的分頁存的擺, 再放回剛放手的那一件。正在開的電車照這一頁的 */
-    function merge(it?: Item | Model) {
-      const mine = it && L.items.includes(it as Item) ? { ...it as Item } : null, v = (i: Item) => i.on === 'wall' ? i.z : i.y, cars = T.items.filter(i => i !== it && i.run), model = it && T.has(it.id) ? it as Model : null, inside = !!model && T.items.includes(model);
-      stale = false; own = owned(); restore(); for (const c of cars) T.keep(c);
-      if (model && L.town) { if (!inside) T.items = T.items.filter(i => i.id !== model.id); else if (own.has(model.id)) T.keep(model, true); }   // 剛收起來的、剛放進去的, 也照這一頁的
-      const old = it && L.items.find(i => i.id === it.id);
-      if (old && mine && old.id === TABLE) { L.turn(old, mine.k - old.k); L.hop(old, mine.x, v(mine)) || L.slide(old, mine.x, v(mine)); return; }
-      if (old) L.remove(old, ...L.kids(old));
-      if (mine?.on === 'tray' && !L.tray) L.raise('tray');
-      if (mine && own.has(mine.id) && (mine.on === 'tray' ? L.seat(mine, mine.u, mine.v) : L.put(mine, mine.on, mine.x, v(mine), 20))) L.add(mine);
-    }
-
-    function refresh(it?: Item | Model) {
-      merge(it); const kind = opened(); if (kind && !L[kind]) closeNear();
-      fill(); room.paint(); near?.paint(); town?.paint();
-    }
-
-    /** 換一間 (小樓): 換一組擺法, 整間重畫。回傳原本的那一組 */
-    function swap(to: Store) { const was = store; closeNear(); store = to; dark?.enter(); refresh(); return was; }
-
-    function art(el: HTMLElement, id: string) {
-      const { at } = name.get(id)!, c = objs.cols;
-      el.style.cssText = `--img:url(/gacha/obj/atlas.png?v=${objs.atlas});--bw:${c * TH}px;--bx:${-(at % c) * TH}px;--by:${-Math.floor(at / c) * TH}px`;
-    }
     function fill() {
-      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !inTown(id)).sort((a, b) => +can(b) - +can(a));
-      const { scrollLeft, scrollTop } = box;
-      box.replaceChildren(...(['tray', 'town', null] as const).map(k => { const g = document.createElement('div'); if (k) g.className = k; g.append(...inside.filter(id => goes(id) === k).map(id => {
-        const b = document.createElement('button'), i = document.createElement('i');
-        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !can(id)); if (k) b.ariaLabel += `，${UI[k].name}`; b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
-      })); return g; }).filter(g => g.firstChild));
-      if (!inside.length) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
+      const { scrollLeft, scrollTop } = box; box.replaceChildren(...page.things?.boxed() ?? []);
+      if (!box.firstChild) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
       box.scrollLeft = scrollLeft; box.scrollTop = scrollTop; still(); listKeys();
     }
+    function listKeys() { page.things?.list(); page.play?.listNear(); }
 
     // 東西少、不用捲的時候, 手指往哪個方向都是拖
     const still = () => { box.classList.add('few'); box.classList.toggle('few', box.scrollHeight <= box.clientHeight); box.classList.toggle('still', box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight); };
@@ -390,154 +320,63 @@ import PageGround from '../../../components/PageGround.astro';
     document.querySelector('[data-foot]')?.addEventListener('foot:open', () => document.documentElement.classList.add('sr-foot-on'));   // 宇宙選單載不到: 頁尾的連結還是要看得到 (site-shell.js)
 
     /* ---------- 收納箱: 蓋著 = 觀賞, 打開 = 布置 ---------- */
-    let inner = false;   // 近看的時候才打開的: Esc 先蓋箱子, 再回房間
     let loading: Promise<void> | null = null;   // 滑過去、按下去各叫一次: 只做一份
-    const load = () => loading ??= import('../../../lib/roomEdit').then(m => { tools = m.start({ room, box, lid, keys: { room: keys, tray: nearKeys, town: townKeys }, edit: () => edit, near: () => near, town: () => town, onTray, can, save, fill, ring, changed: hooks.changed, details, openNear, closeNear, own: () => own, fresh() { if (stale) refresh(); } }); }).catch(e => { loading = null; throw e; });
+    function load() { return loading ??= Promise.all([import('../../../lib/roomEdit'), play()]).then(([m, p]) => { page.tools = m.start(p.forEdit()); }).catch(e => { loading = null; throw e; }); }
     async function setEdit(on: boolean) {
       if (!on && box.contains(document.activeElement)) lid.focus();
-      edit = on; inner = on && !!opened(); lid.ariaExpanded = String(on); lid.classList.toggle('shut', !on); lid.classList.remove('tug'); box.classList.toggle('in', !on); listKeys();
-      if (on) { box.hidden = false; if (own.size) await load().catch(() => setEdit(false)); }
-      if (edit !== on) return;
-      root.classList.toggle('edit', on); tools?.edit(on); room.paint();
-      if (!on) { await Promise.allSettled(box.getAnimations().map(a => a.finished)); box.hidden = !edit; }   // 東西滑回箱子裡, 才收起來
+      page.edit = on; page.inner = on && !!page.opened(); lid.ariaExpanded = String(on); lid.classList.toggle('shut', !on); lid.classList.remove('tug'); box.classList.toggle('in', !on); listKeys();
+      if (on) { box.hidden = false; if (page.own.size) await load().catch(() => setEdit(false)); }
+      if (page.edit !== on) return;
+      root.classList.toggle('edit', on); page.tools?.edit(on); room.paint();
+      if (!on) { await Promise.allSettled(box.getAnimations().map(a => a.finished)); box.hidden = !page.edit; }   // 東西滑回箱子裡, 才收起來
     }
-    lid.onclick = () => void setEdit(!edit);
-    lid.addEventListener('pointerenter', () => { lid.classList.remove('shut'); void load().catch(() => {}); });   // 先載好, 點下去不用等
+    lid.onclick = () => void setEdit(!page.edit);
+    lid.addEventListener('pointerenter', () => { lid.classList.remove('shut'); if (page.own.size) void load().catch(() => {}); });   // 先載好, 點下去不用等
+    addEventListener('keydown', e => { if (e.key !== 'Escape' || $<HTMLDialogElement>('srDlg').open || !(page.edit || page.opened())) return; if (page.opened() && !(page.edit && page.inner)) page.play!.closeNear(); else if (!page.holding()) void setEdit(false); e.preventDefault(); });
 
-    /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts) ---------- */
-    const wait = (ms: number) => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)');
-    let trip = 0;   // 又點了別間, 前一次的就不算
-    async function go(n: number) {
-      if (n === want || n >= built.rooms || holding() || opened()) return;
-      want = n; tower?.walk(n); const away = n !== at, now = ++trip; vp.inert = box.inert = away; root.classList.toggle('leaving', away); if (!away) { room.door.slide(0); room.paint(); return; }
-      const to = floor(n), mine = to.own(), rows = to.read()?.items, ids = (Array.isArray(rows) ? rows : []).map(r => r?.[0]).filter(id => room.has(id) && mine(id));
-      await Promise.all([calm.matches || wait(170), Promise.race([Promise.allSettled(ids.map(id => room.fetch(id))), wait(2500)])]);   // 太慢就先換過去, 圖到了再補上
-      while (room.taking.size && now === trip) await wait(20);   // 剛從收納箱點出來的還在載: 先放進這一間
-      if (now !== trip) return;
-      at = n; swap(to); room.door.slide(0); if (edit === !!L.items.length) void setEdit(!edit); room.draw(); save(); zoomUi();   // 空的房間一進去就是打開的, 其他是觀賞
-      vp.inert = box.inert = false; root.classList.remove('leaving');
-    }
-    /** 照現在有的重蓋一次 */
-    const build = async () => { built = count(); if (want >= built.rooms) void go(0); await tower?.set(built, Array.from({ length: built.rooms }, (_, n) => { const l = new RoomLayout(data.things), s = floor(n), got = lay(l, new Set([...name.keys()].filter(s.own())), s.read()), t = new TownLayout(data.town); t.fill(got.town, got.kept); return Object.assign(l, { models: t.items }); }), want < built.rooms ? want : 0); };
+    /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts)。照現在有的重蓋一次 ---------- */
+    async function build() { page.built = count(); const { rooms } = page.built; if (page.want >= rooms) then(p => p.go(0)); await page.tower?.set(page.built, Array.from({ length: rooms }, (_, n) => { const s = floor(n); return page.things?.plan(new Set([...name.keys()].filter(s.own())), s.read()) ?? new RoomLayout(data.things); }), page.want < rooms ? page.want : 0); }
 
-    /* ---------- 近看: 收藏盤、情景箱, 一次開一個 ---------- */
-    /** 情景箱擺上櫃頂, 有的模型都站進去, 靠近看 */
-    async function openNear(kind: NearKind) {
-      if (opened() === kind) { stage().paint(); return; }
-      closeNear(true); inner = false; const here = store;
-      const r = room.nearRect(kind), { vp: el, cv } = UI[kind], c = $<HTMLCanvasElement>(cv);
-      if (r) { el.style.setProperty('--ox', `${r.x + r.w / 2}px`); el.style.setProperty('--oy', `${r.y + r.h / 2}px`); }
-      try {
-        let n: TrayNear | TownNear;
-        if (kind === 'tray') { const { TrayNear } = await import('../../../lib/trayNear'); n = near ??= new TrayNear(L, el, c, { ...hooks, close: closeNear }); }
-        else { const { TownNear } = await import('../../../lib/townNear'); n = town ??= new TownNear(T, el, c, { ...hooks, close: closeNear, save }); }
-        Object.assign(window, { [`__${kind}`]: n });
-        await left(); if (opened() || store !== here || want !== at) return;   // 載的時候去了別間
-        const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch { if (opened() === kind) closeNear(); }
-    }
-    function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; $('srTower').hidden = on; zoomUi();
-      const g = box.querySelector<HTMLElement>('.' + kind), to = on ? [(g?.offsetLeft ?? 0) - 6, (g?.offsetTop ?? 0) - 6] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(to[0], to[1]);   // 捲到亮著的那一塊
-    }
-    let scrolled = [0, 0];
-    /** pop: 瀏覽紀錄不用退 (按上一頁來的, 或是要換開另一個) */
-    function closeNear(pop = false) {
-      const kind = opened(), held = near?.holding; if (!kind) return;
-      const back = UI[kind].vp.contains(document.activeElement) || document.activeElement === $('srBack');
-      (kind === 'tray' ? near : town)!.close(); nearUi(kind, false); if (held) fill(); room.paint(); if (back) keys.querySelector<HTMLElement>(`[data-id="${kind}"]`)?.focus();
-      if (!pop) step();
-    }
-    // 近看和小卡在瀏覽紀錄裡各記一步, 按一次上一頁關一層。都在點下去的時候記: 沒有點過、網頁自己補的, Chrome 的上一頁會跳過
-    const depth = () => history.state?.depth ?? 0, layers = () => +!!opened() + +dlg.open;
-    let going = false;
-    /** 紀錄跟上現在開了幾層: 多開的記一步, 自己關掉的 (和重新整理之後沒了的) 退回去 */
-    const step = () => { const n = layers(), d = n - depth(); if (d > 0) history.pushState({ depth: n }, ''); else if (d && !going) { going = true; history.go(d); } };
-    /** 等它退完, 才能再記下一步 */
-    const left = async () => { for (let n = 50; going && n--;) await new Promise(r => setTimeout(r, 9)); going = false; };
-    addEventListener('popstate', () => { going = false; while (depth() < layers()) if (dlg.open) dlg.close(); else closeNear(true); step(); });
-    $('srBack').onclick = $('srDim').onclick = () => closeNear();
-    addEventListener('keydown', e => { if (e.key !== 'Escape' || dlg.open || !(edit || opened())) return; if (opened() && !(edit && inner)) closeNear(); else if (!holding()) void setEdit(false); e.preventDefault(); });
-
-    /* ---------- 點一下看出處 (轉盤和說明跟扭蛋頁同一支, 第一次點才載) ---------- */
-    const dlg = $<HTMLDialogElement>('srDlg'), code = `${location.origin}/gacha/item.js`;
-    let spin: Spinner | null = null;
-    async function details(id: string) {
-      const { Spinner, fillInfo } = await import(/* @vite-ignore */ code) as ItemCode, o = name.get(id)!;
-      await left(); if (dlg.open) return;
-      spin ??= new Spinner($('srSpin'));
-      fillInfo($('srInfo'), o, objs.songs.find(s => s.id === o.song)); spin.load(o, 2.4); dlg.showModal(); step(); dlg.focus();   // 不要一打開就框住關閉鈕
-    }
-    dlg.addEventListener('click', e => { if ((e.target === dlg && e.detail < 2) || (e.target as Element).closest('.sh-x')) dlg.close(); });
-    dlg.addEventListener('close', () => { spin?.stop(); step(); });
-    step();
-
-    /* ---------- 鍵盤: Tab 走到一件, Enter 看出處。布置的時候 Enter 是轉, 其他的鍵在 roomEdit.ts ---------- */
-    const keys = $('srKeys'), nearKeys = UI.tray.keys, townKeys = UI.town.keys;
-    const sync = (el: HTMLElement, list: [string, string, string][]) => {   // [id, 名字, 按鍵]
-      for (const b of [...el.children] as HTMLElement[]) if (!list.some(([id]) => id === b.dataset.id)) b.remove();
-      for (const [id, label, short] of list) {
-        let b = el.querySelector<HTMLElement>(`[data-id="${id}"]`);
-        if (!b) { b = Object.assign(document.createElement('button'), { type: 'button', ariaLabel: label }); b.dataset.id = id; el.append(b); }
-        if (edit && short) b.setAttribute('aria-keyshortcuts', short); else b.removeAttribute('aria-keyshortcuts');
-      }
-    };
-    const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上', tray: `收藏盤第 ${i.on === 'tray' ? cellAt(i.u!, i.v!) + 1 : 0} 格` }[i.on];
-    function listKeys() {
-      sync(keys, [...(['tray', 'town'] as const).filter(k => L[k]).map(k => [k, UI[k].name, ''] as [string, string, string]), ...L.items.filter(i => i.on !== 'tray').map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R PageUp PageDown Delete'] as [string, string, string])]);
-      listNear();
-    }
-    function listNear() { if (near?.opened) sync(nearKeys, near.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight Delete'])); if (town?.opened) sync(townKeys, T.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R Delete'])); }
-    const ring = () => {
-      const open = opened(), b = (open ? UI[open].keys : keys).querySelector<HTMLElement>(':focus');
-      if (b && open === 'town') { const r = town!.rect(T.items.find(i => i.id === b.dataset.id)!); if (r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`; return; }
-      const i = b && L.items.find(i => i.id === b.dataset.id), r = i ? (near?.opened ? near : room).rect(i) : b && room.nearRect(b.dataset.id as NearKind);
-      if (b && i) b.ariaLabel = `${name.get(i.id)!.name}，${place(i)}`;
-      if (b && r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
-    };
-    const press = (i?: Item | Model) => { if (i) if (edit) hooks.turn(i, 1); else void details(i.id); };
-    const focused = (e: Event) => L.items.find(i => i.id === (e.target as HTMLElement).dataset.id);
-    keys.addEventListener('focusin', e => { vp.scrollTo(0, 0); const i = focused(e); if (i) room.reveal(i); else room.reach(room.nearRect((e.target as HTMLElement).dataset.id as NearKind)); ring(); }); vp.addEventListener('zoom', ring);
-    keys.addEventListener('click', e => { const id = (e.target as HTMLElement).dataset.id!; if (id === 'tray' || id === 'town') void openNear(id).then(() => (UI[id].keys.firstElementChild as HTMLElement | null ?? $('srBack')).focus()); else press(focused(e)); });
-
-    nearKeys.addEventListener('focusin', e => { UI.tray.vp.scrollTo(0, 0); const i = focused(e); if (i) near!.reach(near!.rect(i)); ring(); }); for (const { vp } of Object.values(UI)) vp.addEventListener('zoom', () => { ring(); zoomUi(); });
-    nearKeys.addEventListener('click', e => press(focused(e)));
-
-    const model = (e: Event) => T.items.find(i => i.id === (e.target as HTMLElement).dataset.id);
-    townKeys.addEventListener('focusin', e => { UI.town.vp.scrollTo(0, 0); const i = model(e); if (i) town!.reach(town!.rect(i)); ring(); });
-    townKeys.addEventListener('click', e => press(model(e)));
-
-    function zoomUi() { const s = stage(), kind = opened(); $('srIn').ariaDisabled = String(!s.next); $('srOut').ariaDisabled = String(s.prev === undefined); (kind ? UI[kind].vp : vp).classList.toggle('fit', s.prev === undefined); backBar(kind); root.classList.toggle('zoomed', room.zoomed); }
+    /* ---------- 放大縮小、換視角 ---------- */
+    const stage = () => page.near?.opened ? page.near : page.town?.opened ? page.town : room;
+    function zoomUi() { const s = stage(); $('srIn').ariaDisabled = String(!s.next); $('srOut').ariaDisabled = String(s.prev === undefined); s.vp.classList.toggle('fit', s.prev === undefined); backBar(); root.classList.toggle('zoomed', room.zoomed); }
     /** 右上角按鈕底下畫到東西的時候, 按鈕墊底色 */
     const peek = Object.assign(document.createElement('canvas'), { width: 24, height: 6 }).getContext('2d', { willReadFrequently: true })!;
-    function backBar(kind: NearKind | null) {
-      const view = vp.parentElement!, left = view.offsetLeft + vp.offsetLeft, bar = $('srBar'), { s, tx, ty } = stage().zoom; peek.clearRect(0, 0, 24, 6);
-      if (bar.offsetTop + bar.offsetHeight > view.offsetTop) peek.drawImage($<HTMLCanvasElement>(kind ? UI[kind].cv : 'srCv'), (bar.offsetLeft - left - tx) / s, (bar.offsetTop - view.offsetTop - ty) / s, bar.offsetWidth / s, bar.offsetHeight / s, 0, 0, 24, 6);
+    function backBar() {
+      const view = vp.parentElement!, left = view.offsetLeft + vp.offsetLeft, bar = $('srBar'), { zoom: { s, tx, ty }, cv } = stage(); peek.clearRect(0, 0, 24, 6);
+      if (bar.offsetTop + bar.offsetHeight > view.offsetTop) peek.drawImage(cv, (bar.offsetLeft - left - tx) / s, (bar.offsetTop - view.offsetTop - ty) / s, bar.offsetWidth / s, bar.offsetHeight / s, 0, 0, 24, 6);
       bar.classList.toggle('back', peek.getImageData(0, 0, 24, 6).data.some((v, i) => i % 4 === 3 && v > 0));
     }
-    vp.addEventListener('zoom', zoomUi);
+    vp.addEventListener('zoom', () => { page.play?.ring(); zoomUi(); });
     $('srIn').onclick = () => stage().zoomIn(); $('srOut').onclick = () => stage().zoomOut();
     const views = root.querySelectorAll<HTMLButtonElement>('[data-view]');
     async function show(view: View, wait?: Promise<unknown>) {
       if (!await room.show(view, wait).catch(() => false)) return;
       for (const b of views) b.setAttribute('aria-pressed', String(b.dataset.view === view));
       zoomUi();
-      for (const id of own) if (room.has(id)) void room.fetch(id).catch(() => {});   // 其他擁有的接著載, 拿出來才不用等
+      for (const id of page.own) if (room.has(id)) void room.fetch(id).catch(() => {});   // 其他擁有的接著載, 拿出來才不用等
     }
-    for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.want) { await show(b.dataset.view as View); save(); } };
+    for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.want) { await show(b.dataset.view as View); then(p => p.save()); } };
 
     // 別的分頁抽到新的、改了擺法: 跟著換
-    addEventListener('storage', e => {
+    addEventListener('storage', async e => {
       if (e.key !== GACHA && !book.has(e.key)) return;
-      void build().catch(() => {});
-      if (holding()) stale = true; else refresh();
+      if (!page.things) await kit().catch(() => {});
+      void build().catch(() => {}); then(p => { if (page.holding()) page.stale = true; else p.refresh(); if (page.edit && !page.tools && page.own.size) void setEdit(true); });   // 空的房間箱子一開頁就是打開的, 第一件來了才載布置
     });
 
-    const saved = restore(); fill();
+    await kit(); const saved = restore(); fill();
     // 先知道現在是白天還是晚上再畫; 太久沒回應就先畫白天的
     await show((demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
     if (!L.items.length) await setEdit(true);
-    Object.assign(window, { __storage: room, __swap: swap });
+    Object.assign(window, { __storage: room });
     if (room.want === null) throw new Error('房間的圖載不到');
-    if (!demo) await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { tower = new m.RoomTower($('srTower'), d, n => void go(n)); Object.assign(window, { __tower: tower }); return build(); }).catch(() => { tower = null; void go(0); });   // 載不到就只有第一間
+    // 滑鼠、手指、鍵盤一碰到房間這一塊就先載好; 都沒碰, 開完閒下來再載 (之後沒有網路也能用)
+    const ahead = () => { then(() => {}); void page.tower?.ahead(); }; for (const t of ['pointermove', 'pointerdown', 'keydown', 'focusin']) root.addEventListener(t, ahead, { once: true, capture: true });
+    for (const t of ['focusin', 'click']) keys.addEventListener(t, e => then(p => p.key(e.target as HTMLElement, t === 'click')));
+    if (history.state?.depth) ahead();   // 近看的時候重新整理: 紀錄要退回去
+    if (!demo) await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { page.tower = new m.RoomTower($('srTower'), d, n => then(p => p.go(n))); Object.assign(window, { __tower: page.tower }); return build(); }).catch(() => { page.tower = null; if (page.want) then(p => p.go(0)); });   // 載不到就只有第一間
+    setTimeout(() => (window.requestIdleCallback ?? setTimeout)(ahead), 4000);
   })().catch(() => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-btn'; b.textContent = '再試一次'; b.onclick = () => location.reload();
     $('srBox').hidden = false; $('srBox').replaceChildren(b);

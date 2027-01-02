@@ -1,5 +1,5 @@
 /** 情景箱的擺法規則, 布置、靠近看才用得到的 (roomEdit.ts、townNear.ts 用): 車開到哪裡要停、轉方向、從收納箱放進來。掛回 TownLayout 上, 叫法跟其他規則一樣 */
-import { nudges } from './roomLayout';
+import { nudges } from './roomRules';
 import { EPS, GAP, TOWN_D, TOWN_W, TownLayout, ceil6, floor6, overlap, type Model } from './townLayout';
 
 declare module './townLayout' {

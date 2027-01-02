@@ -2,8 +2,6 @@
  * 情景箱小鎮的擺放規則 (1:64, 80 × 40 公分): 放得下嗎、電車落到哪一條軌道、誰在誰前面。只有計算; 近看在 townNear.ts, 房間裡的在 storageRoom.ts。
  * 位置是底座上的公分, 從左後角算。圖是一公分 12 格, 所以擋不擋得住也照格子算。資料由 scripts/gacha/build_room.py 產生。
  */
-import { nudges } from './roomLayout';
-
 /** 一個方向: 佔地的寬深、佔地的角在圖的方塊裡第幾格、軌道中心在圖的第幾格 (null = 這個方向上不了軌道) */
 interface Turn { fp: [number, number]; bo: [number, number]; rail: number | null }
 interface Track { name: string; x0: number; x1: number; yc: number; first: number; top: number; buffers: string[]; crossings: [number, number][] }

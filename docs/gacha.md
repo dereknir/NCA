@@ -42,7 +42,11 @@ python3 scripts/build_site_charset.py && python3 scripts/build_pixel_fonts.py   
 ```
 
 - 一件一種視角一張圖 (四個方向 + 影子)，只載自己有的；數字全在 `room.json`。還沒有房間圖的在收納箱裡看得到，拿不出來。
-- 規則在 `src/lib/roomLayout.ts` (只有計算)，畫面和操作在 `src/lib/storageRoom.ts`，收納箱、存檔在 `src/pages/gacha/room/index.astro`。
+- 規則在 `src/lib/roomRules.ts` (只有計算)，畫面和操作在 `src/lib/storageRoom.ts`，收納箱在 `src/pages/gacha/room/index.astro`。
+- 程式分三段載，開頁的那一段有上限 (`tests/perf-budget.spec.ts`)，新的功能放進後兩段：
+  - 開頁：畫出房間，接住第一下。`index.astro`、`storageRoom.ts`、`stage.ts`、`roomLayout.ts` (只有擺好的是哪些)。
+  - 有小物、有存檔的人：`roomThings.ts`，帶著擺放規則、情景箱的規則 (`townLayout.ts`)、收藏盤和情景箱怎麼畫 (`roomTop.ts`)、小樓縮圖裡的小物 (`towerMini.ts`)。
+  - 碰到房間才載，都沒碰就等開完四秒：`roomPlay.ts` (近看、出處、換間、存檔、鍵盤)、`towerWalk.ts` (小樓裡的人怎麼走)。還沒載到的那一下會記著，載到照做。
 - 下面的收納箱蓋著是觀賞：點一下看出處，什麼都搬不動，手機直滑就是捲頁面，放大時拖的是畫面。點箱子打開是布置：點一下轉四分之一圈，拖是移動，按住再橫拖一格一格轉，拖進箱子收起來。再點箱子或按 Esc 蓋上。房間裡一件都沒擺的時候，進來就是打開的。房間、收藏盤、情景箱同一套；布置才用得到的程式 (`src/lib/roomEdit.ts`) 打開才載。
 - 轉過去的中間角度是用前後兩張圖算的 (`src/lib/quarter.ts`)：方的和平的當成盒子，三面各貼圖一起轉；其他的側過去再轉出來。那個方向放不下就轉半圈，轉不了的 (掛著的、收藏盤上的) 晃一下。
 - 近看沒有放大時，拖空白的地方 (觀賞時是拖任何地方) 不做事，留給之後轉整個箱子 (`Stage.zoomed`)。

@@ -87,9 +87,9 @@ export const BUDGETS: Record<string, Budget> = {
   // 收納房間: 空的房間 (還沒抽到東西) 和木衛二的地面。擺出來的小物一件一張圖, 平均 2 KB。收藏盤近看 (程式和 93 KB 的圖) 點開才載
   // 小樓: 圖和位置 +10 KB。縮小的小物那張 54 KB, 有擺東西才載
   // 天色、窗外、天花板的吊燈 (roomNight.ts) 開頁就要: 窗外跟著時間換、吊燈白天也掛著。算光的 (nightLight.ts) 天黑才載, 所以白天晚上各量一次
-  // JS 42 / 53 是晚上、小樓、轉動全部接完的上限, 不跟著量到的往上加
-  'gacha-room': budget('/gacha/room/?t=12:00', { ...measured(38.2, 37.9, 243.4), js: 42 }, TARGET_OTHER, 209.5),
-  'gacha-room-night': budget('/gacha/room/?t=21:00', { ...measured(48.9, 37.9, 253.4), js: 53 }, TARGET_OTHER, 219.5),
+  // JS 42 / 53 是晚上、小樓、轉動全部接完的上限, 不跟著量到的往上加。擺放規則、近看、換間、走路改成用到才載: 41.8 / 52.8 → 34.7 / 45.6。有小物的人多載 roomThings.ts
+  'gacha-room': budget('/gacha/room/?t=12:00', { ...measured(34.7, 37.9, 243.4), js: 42 }, TARGET_OTHER, 209.5),
+  'gacha-room-night': budget('/gacha/room/?t=21:00', { ...measured(45.6, 37.9, 253.4), js: 53 }, TARGET_OTHER, 219.5),
   year: budget('/year/2026/', measured(16.2, 205.5, 276.5)), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
   tags: budget('/translations/tags/', measured(20.8, 202.3, 280.2)), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
   'tag-city': budget('/translations/tags/city/', measured(20.8, 191.8, 273)), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265

@@ -4,7 +4,7 @@
  */
 import { TRAY, cellAt, trayCell, type Item, type RoomLayout } from './roomLayout';
 import { SLOP, Stage, around, blit, canvas, cutUp, load, loose, sized, type Cut, type Pic } from './stage';
-import { inFront } from './storageRoom';
+import { inFront } from './roomTop';
 import { depthOrder } from './townLayout';
 
 interface Thing { v: string; at: Cut[][] }

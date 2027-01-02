@@ -48,7 +48,7 @@ export abstract class Stage {
   private seen = [0, 0, 0];   // 上一次擺的時候視窗多大、放多大
 
   /** size: 圖多大; 還沒有圖就回傳 null */
-  constructor(readonly vp: HTMLElement, protected cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
+  constructor(readonly vp: HTMLElement, readonly cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
     new ResizeObserver(() => { if (this.auto) return this.start(); const [w, h] = this.seen; if (w && vp.clientWidth) { this.zoom.tx += (vp.clientWidth - w) / 2; this.zoom.ty += (vp.clientHeight - h) / 2; } this.place(); }).observe(vp);   // 放大著改視窗大小: 中間的還在中間
   }
   abstract paint(): void;

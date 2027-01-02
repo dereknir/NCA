@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { RoomStore, floors } from '../src/lib/roomStore';
-import { quick, type RoomTower } from '../src/lib/roomTower';
+import type { RoomTower } from '../src/lib/roomTower';
+import { quick } from '../src/lib/towerWalk';
 import type { StorageRoom } from '../src/lib/storageRoom';
 
 // 收納房間的小樓: 點別間小人走過去、大房間換成那一間, 擺的東西留在那一間
