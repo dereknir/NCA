@@ -244,9 +244,8 @@
       };
       // 指令列、手機、說明開著的時候, 按鈕底下的不是這一頁的內容, 先不看
       const busy = () => top() >= 8 || box.classList.contains('open') || document.querySelector(':modal');
-      // 內容還沒停好 (從房間帶東西過來的路上還沒出現、淡入的時候往上移; 換頁動畫還在跑, 那時候量到的只有動畫那一層), 或宇宙選單還蓋在上面: 等停好、收掉再看
-      const menu = () => { const m = document.getElementById('universe'); return document.documentElement.classList.contains('universe-on') || m && getComputedStyle(m).visibility !== 'hidden'; };   // 船剛起飛的時候選單還沒出來, 底下的頁已經按不到了
-      const moving = () => document.documentElement.matches('.gd-carry, :is(:active-view-transition)') || menu() || [...document.querySelectorAll('.fade-in')].some(e => e.getAnimations?.().some(a => a.playState === 'running'));
+      // 內容還沒停好 (從房間帶東西過來的路上還沒出現、淡入的時候往上移; 換頁動畫還在跑, 那時候量到的只有動畫那一層), 或宇宙選單還蓋在上面 (船剛起飛的時候選單還沒出來, 底下的頁已經按不到了): 等停好、收掉再看
+      const moving = () => { const m = document.getElementById('universe'); return document.querySelector('.gd-carry, .universe-on, :is(:active-view-transition)') || m && getComputedStyle(m).visibility !== 'hidden' || [...document.querySelectorAll('.fade-in')].some(e => e.getAnimations?.().some(a => a.playState === 'running')); };
       let later;
       const rest = () => {
         if (!box.isConnected || busy()) return;
@@ -282,7 +281,7 @@
       { k: '/random', t: '隨機一首歌', run: () => { const s = idx.songs[Math.random() * idx.songs.length | 0]; location.href = '/translations/' + s.id; } },
       { k: '/home', t: '首頁', href: '/' },
       { k: '/top', t: '回到頁首', run: () => { close(); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); } },
-      { k: '/help', t: '列出所有指令', run: () => { input.value = '/'; render(); } },
+      { k: '/help', t: '列出所有指令', run: () => open('/') },
       { k: '/keys', t: '鍵盤快捷鍵 (也可以直接按 ?)', run: () => { close(); window.__shellHelp?.open(); } },
     ];
     const search = q => {
@@ -339,7 +338,7 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         if (hits.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; render(); }
-      } else if (e.key === 'Enter') { e.preventDefault(); go(input.value.trim() ? hits[sel] : search('/help')[0]); }
+      } else if (e.key === 'Enter') { e.preventDefault(); if (input.value) go(hits[sel]); else open('/'); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     });
     out.addEventListener('click', e => {
