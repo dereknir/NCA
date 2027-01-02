@@ -357,7 +357,7 @@ test('重讀到的存檔是昨天的: 今天的次數馬上補上, 不用等按�
 
 test('QR 大小的對照表跟產生 QR 的程式算的一樣: 每一版放得下的字數、多一個字就換下一版', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '不看畫面, 跑一次就好');
-  const fits = JSON.parse((await (await page.request.get(PAGE)).text()).match(/QR_FITS = (\[[\d, ]+\])/)![1]) as number[], qrcode = (await import('qrcode-generator')).default;
+  const fits = JSON.parse((await (await page.request.get(PAGE)).text()).match(/\[17,[\d, ]+\]/)![0]) as number[], qrcode = (await import('qrcode-generator')).default;
   const size = (chars: number) => { const q = qrcode(0, 'L'); q.addData('a'.repeat(chars), 'Byte'); q.make(); return q.getModuleCount(); };
   expect(fits).toHaveLength(20);
   for (const [v, max] of fits.entries()) expect([size(max), size(max + 1)], `第 ${v + 1} 版 ${max} 字`).toEqual([21 + 4 * v, 25 + 4 * v]);
