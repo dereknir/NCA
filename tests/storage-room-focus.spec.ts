@@ -1,0 +1,37 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import type { RoomTower } from '../src/lib/roomTower';
+import type { StorageRoom } from '../src/lib/storageRoom';
+import type { TownNear } from '../src/lib/townNear';
+
+// 收納房間只用鍵盤: 焦點一直在看得到、框得對的地方
+const ROOM = JSON.parse(readFileSync('public/gacha/room/room.json', 'utf8')), THINGS = ROOM.things, MODELS: string[] = ROOM.town.home.map((h: string[]) => h[0]);
+const ALL: string[] = JSON.parse(readFileSync('public/gacha/objects.json', 'utf8')).objects.map((o: { id: string }) => o.id);
+const CAT = 'tokyo-marble-01', MUG = 'hot-milk-04', CHARM = ALL.find(i => THINGS[i]?.tray)!, KEY = 'nishina-storage-room';
+/** 轉四分之一圈差很多的一件 */
+const LONG = ALL.find(i => THINGS[i]?.rest === 'floor' && THINGS[i].size[0] > 90 && THINGS[i].size[1] < 50)!;
+type Win = Window & { __storage: StorageRoom; __tower: RoomTower; __town: TownNear };
+
+test.beforeEach(({ isMobile }) => { test.skip(isMobile, '鍵盤在桌機上測'); });
+const own = (page: Page, ids: string[], items: unknown[] = []) => page.addInitScript(([ids, items]) => {
+  if (localStorage.getItem('nishina-gacha-objects')) return;
+  localStorage.setItem('nishina-gacha-objects', JSON.stringify({ v: 1, own: Object.fromEntries((ids as string[]).map(i => [i, 1])), coins: 0, stock: 3, day: '2027-01-01' }));
+  if ((items as unknown[]).length) localStorage.setItem('nishina-storage-room', JSON.stringify({ v: 1, items }));
+}, [ids, items] as const);
+const open = async (page: Page) => { await page.goto('/gacha/room/?t=12:00'); await page.waitForFunction(() => '__storage' in window && (window as unknown as Win).__tower?.state.rooms > 0); };
+const arrange = async (page: Page) => { await page.locator('#srLid').focus(); await page.keyboard.press('Enter'); await expect(page.locator('#sr.edit #srBox')).toBeVisible(); await page.waitForFunction(() => !!(window as unknown as Win).__storage.hand); };
+const key = (page: Page, id: string, where = '#srKeys') => page.locator(`${where} [data-id="${id}"]`);
+/** 框離那一件多遠 (像素) */
+const off = (page: Page, id: string) => page.evaluate(id => {
+  const w = window as unknown as Win, near = w.__town?.opened ? w.__town : null, r = near ? near.rect(near.items.find(i => i.id === id)!)! : w.__storage.rect(w.__storage.layout.items.find(i => i.id === id)!)!, b = document.activeElement as HTMLElement;
+  return b.dataset.id === id ? Math.round(Math.max(Math.abs(b.offsetLeft - r.x), Math.abs(b.offsetTop - r.y), Math.abs(b.offsetWidth - r.w), Math.abs(b.offsetHeight - r.h))) : `焦點在 ${b.dataset.id ?? b.id}`;
+}, id);
+/** 別的分頁存了 */
+const elsewhere = async (page: Page, set: Record<string, unknown>) => { const two = await page.context().newPage(); await two.goto('/gacha/'); await two.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); }, set); await two.close(); };
+
+test('按 ? 打開說明: Esc 先關說明, 後面的近看和收納箱不動', async ({ page }) => {
+  await own(page, [CAT, CHARM], [[CAT, 'floor', 60, 200, 0], [CHARM, 'tray', 2, 0, 0]]); await open(page); await arrange(page); await key(page, 'tray').focus(); await page.keyboard.press('Enter'); await expect(page.locator('#srNear')).toBeVisible();
+  await page.keyboard.press('?'); await expect(page.locator('dialog[open]')).toHaveCount(1); await page.keyboard.press('Escape'); await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.locator('#srNear')).toBeVisible(); await expect(page.locator('#sr.edit')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('#srNear')).toBeHidden();
+});
+
