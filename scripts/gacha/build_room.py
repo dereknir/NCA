@@ -266,10 +266,11 @@ def add_hang(room):
 
 
 def add_spin():
-    """單件轉 90 度的格子 (src/lib/itemTurn.ts): 一件一個視角一份, 有那一件才載。turn.json 是每一份的版本。包在 json 裡的理由跟 add_turn 一樣"""
+    """單件轉 90 度的格子 (src/lib/itemTurn.ts): 一件一個視角一份, 有那一件才載。掛著的、靠牆的不會轉, 不包。turn.json 是每一份的版本。包在 json 裡的理由跟 add_turn 一樣"""
     src, out = SRC.parent / 'turn/out/items', OUT / 'turn'; shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True); files = {}; things = json.loads((OUT / 'room.json').read_text())['things']
     for f in sorted(src.glob('*.bin')):
-        if f.stem.rsplit('-', 1)[0] in things: (out / f'{f.stem}.json').write_text(json.dumps({'gz': base64.b64encode(f.read_bytes()).decode()}, separators=(',', ':')) + '\n'); files[f.stem] = hashlib.sha256(f.read_bytes()).hexdigest()[:8]
+        n = f.stem.replace('--stand', '-stand'); t = things.get(n.rsplit('-', 1)[0])
+        if t and t['rest'] not in HUNG: (out / f'{n}.json').write_text(json.dumps({'gz': base64.b64encode(f.read_bytes()).decode()}, separators=(',', ':')) + '\n'); files[n] = hashlib.sha256(f.read_bytes()).hexdigest()[:8]
     (out / 'turn.json').write_text(json.dumps(files, separators=(',', ':')) + '\n')
 
 
