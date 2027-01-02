@@ -2,7 +2,7 @@
  * 收納房間有小物才用得到的 (/gacha/room/): 照存檔擺、收納箱裡排哪些、鍵盤走得到哪些、收藏盤和情景箱怎麼畫。
  * 抽過小物、存過擺法的人一開頁就載; 什麼都還沒有的人只有空的房間, 不載。
  */
-import { RoomLayout, TABLE, type Item, type Row, type Where } from './roomLayout';
+import { RoomLayout, TABLE, type Row, type Where } from './roomLayout';
 import type { NearKind, StorageRoom } from './storageRoom';
 import { TownLayout } from './townLayout';
 // 其他程式要用這幾份的, 都從這裡拿: 直接 import 的話會被拆成好幾個小檔, 開頁多載 3 KB

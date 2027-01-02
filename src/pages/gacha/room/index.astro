@@ -289,7 +289,7 @@ import PageGround from '../../../components/PageGround.astro';
       room, root, box, lid, keys, name, songs: objs.songs, built, at, want: at, store, own: new Set(), lost: [], lostTown: [], lostBoxed: [], edit: false, inner: false, stale: false, going: false,
       things: null, tools: null, near: null, town: null, tower: null, night: null, play: null,
       opened: () => page.near?.opened ? 'tray' : page.town?.opened ? 'town' : null, holding: () => room.holding || !!page.near?.holding || !!page.town?.holding,
-      floor, restore, fill, setEdit, build, load, zoomUi, kit, again,
+      floor, restore, fill, setEdit, zoomUi, again,
     };
     made(room); night.then(n => { page.night = n; }, () => {});
 

@@ -35,7 +35,7 @@ export interface State {
   /** 哪一個近看開著 */
   opened(): NearKind | null;
   holding(): boolean;
-  floor(n: number): Store; restore(): View | null; fill(): void; setEdit(on: boolean): Promise<void>; build(): Promise<void>; load(): Promise<void>; zoomUi(): void; kit(): Promise<void>; again(e: unknown): Promise<void>;
+  floor(n: number): Store; restore(): View | null; fill(): void; setEdit(on: boolean): Promise<void>; zoomUi(): void; again(e: unknown): Promise<void>;
 }
 
 export function start(page: State) {
