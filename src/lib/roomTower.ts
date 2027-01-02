@@ -91,12 +91,13 @@ export class RoomTower {
   }
 
   /** 開了幾間、下一間鋪了幾塊、每一間的擺法、人在哪一間。圖載好才換, 先叫的比較晚載到就不算 */
-  private turn = 0;
+  private turn = 0; private coming: RoomLayout[] = [];
   async set({ rooms, bricks }: Open, layouts: RoomLayout[], at: number) {
-    const turn = ++this.turn, { plans, small } = this.data, plan = plans[rooms - 1];
-    const [sheet, room, things] = await Promise.all([load(`${DIR}tower-${rooms}.webp?v=${plan.v}`), this.room ?? load(`${DIR}room.webp?v=${small.room}`), layouts.some(filled) ? this.mini() : null]);
+    this.coming = layouts; const turn = ++this.turn, { plans, small } = this.data, plan = plans[rooms - 1];
+    const [sheet, room] = await Promise.all([load(`${DIR}tower-${rooms}.webp?v=${plan.v}`), this.room ?? load(`${DIR}room.webp?v=${small.room}`), layouts.some(filled) && this.mini()]);
+    const things = layouts.some(filled) ? await this.mini() : this.things;   // 載的時候才擺了第一件的也要
     if (turn !== this.turn) return;
-    Object.assign(this, { plan, sheet, room, things: things ?? this.things, layouts, bricks }); this.photos = [];
+    Object.assign(this, { plan, sheet, room, things, layouts, bricks }); this.photos = [];
     if (rooms !== this.rooms) { this.rooms = rooms; this.all = legs(rooms); this.lamp = Array(rooms).fill(0); this.woke = Array(rooms).fill(0); this.buttons(); this.stand(at); }
     this.walk(at); this.wake();
   }
@@ -104,7 +105,7 @@ export class RoomTower {
   private mini() { return this.things ?? load(`${DIR}small.webp?v=${this.data.small.v}`); }
   /** 第 n 間的擺法變了 */
   async update(n: number, layout: RoomLayout) {
-    this.layouts[n] = layout; if (!this.rooms) return;
+    this.layouts[n] = this.coming[n] = layout; if (!this.rooms) return;
     if (filled(layout)) this.things = await this.mini();
     delete this.photos[n]; this.wake();
   }

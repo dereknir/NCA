@@ -341,7 +341,7 @@ export class StorageRoom extends Stage {
     if (e.pointerType === 'touch' && !e.isPrimary) { this.press = null; this.ajar(false); this.vp.classList.remove('panning'); this.hand?.cancel(); return; }
     if (this.press || this.holding || e.button > 0) return;
     const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(Math.floor(x), Math.floor(y), e.pointerType), { tx, ty } = this.zoom;
-    if (hit?.it && this.hand && this.on.edit()) this.hand.take(e, hit.it, x, y);
+    if (hit?.it && this.hand && this.on.edit()) { this.ajar(false); this.hand.take(e, hit.it, x, y); }
     else { const door = !hit && this.atDoor(x, y); if (door) this.ajar(true); this.press = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, tx, ty, mode: 'pending', near: hit?.near, see: hit?.it?.id, door }; }
     e.preventDefault();
   }

@@ -109,7 +109,7 @@ test('不要動畫的人: 直接到, 直接換', async ({ page }) => {
 
 test('只用鍵盤: Tab 走到那一間, Enter 過去', async ({ page, isMobile }) => {
   test.skip(isMobile, '鍵盤在桌機上測'); await own(page, 60, [[CAT, 'floor', 60, 200, 0]]); await open(page);
-  await page.locator('#srLid').focus(); for (let n = 0; n < 3; n++) await page.keyboard.press('Tab');
+  await page.locator('#srLid').focus(); await page.keyboard.press('Shift+Tab');   // 小樓在收納箱前面: 箱子打開也不用走過每一件小物
   await expect(cell(page, 3)).toBeFocused(); await expect(cell(page, 3)).toHaveAccessibleName('第 3 間'); await page.keyboard.press('Enter'); await went(page, 3); await expect(cell(page, 3)).toBeFocused();
 });
 
@@ -189,4 +189,45 @@ test('桌機放大房間時小樓先收起來, 縮回來再出現; 靠近看情�
   test.skip(isMobile, '手機放大不會畫到小樓那裡'); await own(page, 199); await open(page); const t = page.locator('#srTower');
   await page.locator('#srIn').click(); await expect(t).toBeHidden(); await page.locator('#srOut').click(); await expect(t).toBeVisible();
   await page.evaluate(() => document.querySelector<HTMLElement>('#srKeys [data-id="town"]')!.click()); await expect(page.locator('#srTown')).toBeVisible(); await expect(t).toBeHidden(); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await expect(t).toBeVisible();
+});
+
+/* ---------- 慢的網路、同時發生的事: 東西不會變兩份 ---------- */
+const slow = (page: Page, what: RegExp, ms: number) => page.route(what, async r => { await new Promise(q => setTimeout(q, ms)); await r.continue().catch(() => {}); });
+/** 這一件在螢幕的哪裡 */
+const spot = (page: Page, id: string) => page.evaluate(id => { const s = (window as unknown as Win).__storage, r = s.rect(s.layout.items.find(i => i.id === id)!)!, v = document.getElementById('srVp')!.getBoundingClientRect(); return { x: v.left + r.x + r.w / 2, y: v.top + r.y + r.h / 2 }; }, id);
+
+test('滑到收納箱馬上點開: 布置的程式只接一次, 拖出來的是一件, 轉一下是四分之一圈', async ({ page, isMobile }) => {
+  test.skip(isMobile, '滑鼠'); await slow(page, /roomEdit/, 400); await own(page, 20, [[CAT, 'floor', 60, 200, 0]]); await open(page);
+  const lid = (await page.locator('#srLid').boundingBox())!; await page.mouse.move(lid.x + 40, lid.y + 40); await page.mouse.down(); await page.mouse.up(); await arrange(page); await page.waitForTimeout(700);
+  const b = (await page.locator(`#srBox [data-id="${MUG}"]`).boundingBox())!, v = (await page.locator('#srVp').boundingBox())!; await page.mouse.move(b.x + 28, b.y + 28); await page.mouse.down(); await page.mouse.move(b.x + 28, b.y - 10, { steps: 3 }); await page.mouse.move(v.x + v.width / 2, v.y + v.height * .7, { steps: 8 }); await page.mouse.up();
+  await expect.poll(() => inRoom(page)).toEqual([CAT, MUG].sort()); expect((await saved(page, FIRST)).items).toHaveLength(2);
+  const k = () => page.evaluate(id => (window as unknown as Win).__storage.layout.items.find(i => i.id === id)!.k, CAT), was = await k(); await page.locator(`#srKeys [data-id="${CAT}"]`).focus(); await page.keyboard.press('r'); expect(Math.abs(await k() - was) % 2).toBe(1);
+});
+
+test('圖很慢的時候來回點: 只換最後那一次, 手上的東西不會被打斷、不會變兩件', async ({ page, isMobile }) => {
+  test.skip(isMobile, '滑鼠'); await page.addInitScript(([k, cat, mug]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ v: 1, at: 0, view: 'iso', rooms: [null, { v: 1, items: [[cat, 'floor', 60, 200, 0], [mug, 'floor', 200, 200, 0]] }] })); }, [REST, CAT, MUG]);
+  await own(page, 60); await page.route(new RegExp(`/${MUG}[^/]*\\.webp`), async r => { await new Promise(q => setTimeout(q, 6000)); await r.continue().catch(() => {}); }); await open(page);
+  await cell(page, 2).click(); await page.waitForTimeout(900); await cell(page, 1).click(); await cell(page, 2).click(); await expect.poll(() => inRoom(page), { timeout: 8000, intervals: [30] }).toContain(CAT); await arrange(page);
+  const c = await spot(page, CAT); await page.mouse.move(c.x, c.y); await page.mouse.down(); for (let n = 0; n < 24; n++) { await page.mouse.move(c.x + 2 * n, c.y + n, { steps: 1 }); await page.waitForTimeout(70); } await page.mouse.up();
+  expect(await inRoom(page)).toEqual([CAT, MUG].sort()); expect((await saved(page, REST)).rooms[1].items.map((r: unknown[]) => r[0]).sort()).toEqual([CAT, MUG].sort()); await expect(page.locator('#sr.edit')).toBeVisible();
+});
+
+test('收藏盤近看還在載就去了別間: 不會在那一間打開', async ({ page }) => {
+  await slow(page, /trayNear/, 700); await own(page, 60); await open(page);
+  await page.evaluate(() => document.querySelector<HTMLElement>('#srKeys [data-id="tray"]')!.click()); await visit(page, 2); await page.waitForTimeout(900);
+  await expect(page.locator('#srNear')).toBeHidden(); await expect(page.locator('#srTower')).toBeVisible(); await visit(page, 1);
+});
+
+test('手上拿著東西的時候件數變少, 這一間關了: 放下就回第一間, 小樓照常', async ({ page, context, isMobile }) => {
+  test.skip(isMobile, '滑鼠'); const errs: string[] = []; page.on('pageerror', e => errs.push(e.message));
+  await page.addInitScript(([k, cat]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ v: 1, at: 7, view: 'iso', rooms: [...Array(7).fill(null), { v: 1, items: [[cat, 'floor', 150, 150, 0]] }] })); }, [REST, CAT]);
+  await own(page, 199); await open(page); expect((await state(page)).at).toBe(7); await arrange(page); const two = await context.newPage(); await two.goto('/gacha/objects.json'); await page.bringToFront();
+  const c = await spot(page, CAT); await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x - 40, c.y, { steps: 4 });
+  await two.evaluate(ids => localStorage.setItem('nishina-gacha-objects', JSON.stringify({ v: 1, own: Object.fromEntries(ids.map(i => [i, 1])), coins: 0, stock: 3, day: '2027-01-01' })), some(30)); await expect.poll(async () => (await state(page)).rooms).toBe(2); await page.mouse.up();
+  await went(page, 1); await expect(page.locator(`#srBox [data-id="${CAT}"]`)).toHaveCount(1); await visit(page, 2); await visit(page, 1); expect(errs).toEqual([]);
+});
+
+test('小樓的圖載不到, 上次停在第二間: 回第一間', async ({ page }) => {
+  await page.route('**/img/room-tower/**', r => r.abort()); await page.addInitScript(([k, mug]) => localStorage.setItem(k, JSON.stringify({ v: 1, at: 1, rooms: [null, { v: 1, items: [[mug, 'floor', 200, 200, 0]] }] })), [REST, MUG]);
+  await own(page, 60, [[CAT, 'floor', 60, 200, 0]]); await page.goto('/gacha/room/'); await expect.poll(() => page.evaluate(() => (window as unknown as Win).__storage?.layout.items.map(i => i.id))).toEqual([CAT]); await expect(page.locator('#sr.leaving')).toHaveCount(0);
 });

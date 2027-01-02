@@ -37,8 +37,8 @@ export class RoomStore {
     const all = this.all(), here = new Set<unknown>(ids(s)), out = (r: Saved) => ({ ...r, items: without(r.items!, here) }), taken = (r: Saved | null) => ids(r).some(id => here.has(id));
     all.rooms = Array.from({ length: Math.max(n + 1, all.rooms.length) }, (_, m) => { const r = all.rooms[m] ?? null; return m === n || !taken(r) ? r : out(r!); });
     if (this.first) { if (!n) write(this.first, s); else { const r = read(this.first); if (taken(r)) write(this.first, out(r)); } }
-    if (n || !this.first) all.rooms[n] = { v: 1, items: s.items };
+    if (n || !this.first) all.rooms[n] = { v: 1, items: s.items, ...!n && { town: s.town } };
     // 只有一間的人不多存一個鍵
-    if (n || !this.first || localStorage.getItem(this.rest)) write(this.rest, { ...all, at: n, view: s.view });
+    if (n || !this.first || read(this.rest)) write(this.rest, { ...all, at: n, view: s.view });
   }
 }
