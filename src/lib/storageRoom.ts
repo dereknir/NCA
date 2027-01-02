@@ -305,7 +305,7 @@ export class StorageRoom extends Stage {
   }
   /** 指著收藏盤、情景箱的時候, 一圈亮邊。手上拿著要放進去的: 粗一點, 顏色跟它在收納箱裡的框同一種 (木頭、玻璃), 亮一些才看得到 */
   edge(p: Pic, x: number, y: number, g = this.ctx) {
-    const held = this.holding && this.glow, d = Math.max(1, Math.round((held ? 3 : 1.6) / this.zoom.s)); g.drawImage(rim(p, d, held ? { tray: '#b0602c', town: '#e6f4fb' }[held] : '#e8c94a'), x - d, y - d);
+    const held = this.holding && this.glow as NearKind, d = Math.max(1, Math.round((held ? 3 : 1.6) / this.zoom.s)); g.drawImage(rim(p, d, held ? { tray: '#b0602c', town: '#e6f4fb' }[held] : '#e8c94a'), x - d, y - d);
   }
   light(on: Spot | null) { if (this.glow !== on) { this.glow = on; this.paint(); } }
 

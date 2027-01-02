@@ -118,9 +118,8 @@ export class Night {
     if (room.on.edit()) put(5);
     else if (lamp) lamp.glow(c, put, on, now); else put(0);
     const x = cx - bx, y = y1 - by + (lamp?.sway(now) ?? 0), glow = !lit && this.tone !== 'd' && this.tone !== 'h';
-    c.fillStyle = glow ? '#9690ac' : '#a8a190'; c.fillRect(x, y0 - by, room.zoom.s < .8 ? 2 : 1, y - y0 + by); if (!glow) { c.fillRect(x - 2, y, 6, 4); c.fillRect(x - 1, y - 1, 4, 6); }   // 縮得很小的時候繩子粗一點, 不然看不到
-    if (glow) for (let j = -6; j < 10; j++) for (let i = -6; i < 10; i++) { const r = Math.hypot(i - 1.5, j - 1.5); if (r < 7.2) { c.fillStyle = `rgb(120 255 150 / ${r < 3.4 ? .4 : r < 5.2 ? .22 : .1})`; c.fillRect(x - 1 + i, y + j, 1, 1); } }   // 尾端的夜光小球
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { if (i % 3 === 0 && j % 3 === 0) continue; c.fillStyle = !glow ? j < 2 ? '#f6f4e8' : '#d6d2c2' : (i === 1 && j < 2) || (!i && j === 1) ? '#d6ffd6' : j < 3 ? '#8cfaa0' : '#62d67e'; c.fillRect(x - 1 + i, y + j, 1, 1); }
+    c.fillStyle = glow ? '#9690ac' : '#a8a190'; c.fillRect(x, y0 - by, room.zoom.s < .8 ? 2 : 1, y - y0 + by);   // 縮得很小的時候繩子粗一點, 不然看不到
+    c.drawImage(this.pics[view], 6 * w + (glow ? 16 : 0), 0, 16, 16, x - 7, y - 6, 16, 16);   // 尾端的小球, 暗的時候發綠光
     c.globalCompositeOperation = 'destination-out'; for (const e of room.stack) if (this.front(e)) blit(c, e.pic, e.x - bx, e.y - by);
     g.drawImage(c.canvas, bx - RIM, by - RIM);
   }
