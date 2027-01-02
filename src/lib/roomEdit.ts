@@ -28,7 +28,7 @@ export function start({ room, box, lid, keys, ...page }: Page) {
   const find = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-id="${id}"]`);
 
   /* ---------- 轉 ---------- */
-  room.between = between; room.warm = (id, view) => warm([id], view); warm(L.items.map(i => i.id), room.view);
+  room.between = between; room.warm = () => warm(L.items.filter(i => i.on !== 'tray').map(i => i.id), room.view); room.warm();
   /** 從第 k 面轉 n 個四分之一圈, 中間的樣子是 room.between; 還沒載到就直接換面。go(t): 佔位的中心離終點多遠 (像素); h: 提起來多高照誰 */
   const play = (it: Item, k: number, n: number, h: number, P: ReturnType<typeof flat>, go: (t: number) => number[]) => {
     const { view } = room, all = Math.abs(n), one = (m: number) => (k + m * Math.sign(n) + 8) % 4; if (still.matches || !ready(it.id, view)) return;

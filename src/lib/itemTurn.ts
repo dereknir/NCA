@@ -1,6 +1,6 @@
 /**
  * 房間裡的小物轉四分之一圈 (布置才載)。中間每一張都用一格一格的資料即時畫, 一般的畫布就夠; 停著的時候用原本的圖。
- * 資料一件一份: public/gacha/room/turn/<id>-<視角>.json (build_room.py --spin)。布置一打開就載房間裡有的那幾件, 其他的拿出來才載。
+ * 資料一件一份: public/gacha/room/turn/<id>-<視角>.json (build_room.py --spin)。布置一打開就載房間裡有的那幾件, 收納箱裡的拿出來才載。
  * 座標: 沒轉的樣子, 一公分兩格; 轉 a = 繞佔位的中心。斜角: 橫 x - y, 直 (x + y) / 2 - z; 正面: 橫 x, 直 .4 y - z。
  */
 import { canvas, type Pic } from './stage';
@@ -33,13 +33,15 @@ async function open(key: string, v: string): Promise<Cells> {
   const u8 = () => b.subarray(at, at += h.n), u16 = () => new Uint16Array(b.slice(at, at += h.n * 2).buffer), [x, y, z] = [u16(), u16(), u16()];
   const has = u8(), ix = [0, 1, 2, 3].map(() => h.wide ? u16() : u8()); return { ...h, x, y, z, has, ix, s: h.n > MANY ? 2 : 3, late: 0 };
 }
-/** 先載好這幾件, 一次四件。載不到的就沒有中間的樣子, 下次要轉的時候再試 */
+/** 先載好這幾件, 一次四件。房間每畫一次就問一次, 載過的、在載的跳過。載不到的先直接換面, 三秒後再試 */
 export function warm(ids: string[], view: View) {
-  if (typeof DecompressionStream !== 'function') return;
-  files ??= fetch('/gacha/room/turn/turn.json').then(r => r.ok ? r.json() : Promise.reject(new Error(`turn.json ${r.status}`))).catch(e => { files = null; miss(e); return {}; });
-  void files.then(all => { for (const id of ids) { const key = `${id}-${view}`; if (all[key] && !store.has(key)) { store.set(key, null); line.push([key, all[key]]); } } while (busy < 4 && line.length) { busy++; void next().finally(() => { busy--; }); } });
+  const lack = ids.map(id => `${id}-${view}`).filter(k => !store.has(k)); if (!lack.length || typeof DecompressionStream !== 'function') return;
+  const later = (keys: string[], e: unknown) => { miss(e); setTimeout(() => keys.forEach(k => store.delete(k)), 3000); };
+  const next = async (): Promise<void> => { const k = line.shift(); if (!k) return; await open(...k).then(c => { store.set(k[0], c); }, e => later([k[0]], e)); return next(); };
+  lack.forEach(k => store.set(k, null));
+  files ??= fetch('/gacha/room/turn/turn.json').then(r => r.ok ? r.json() : Promise.reject(new Error(`turn.json ${r.status}`))).catch(e => { files = null; throw e; });
+  files.then(all => { for (const k of lack) if (all[k]) line.push([k, all[k]]); for (; busy < 4 && line.length; busy++) void next().finally(() => { busy--; }); }, e => later(lack, e));
 }
-async function next(): Promise<void> { const k = line.shift(); if (!k) return; await open(...k).then(c => { store.set(k[0], c); }, e => { store.delete(k[0]); miss(e); }); return next(); }
 export const ready = (id: string, view: View) => !!store.get(`${id}-${view}`);
 
 /* ---------- 畫 ---------- */

@@ -73,7 +73,7 @@ export class StorageRoom extends Stage {
   hand: Hand | null = null;   // 布置 (roomHand.ts)
   held: Item | null = null; lifted: Item | null = null;   // 手上這一件; 抬起來的那一件
   between: Between | null = null;   // 單件轉的中間畫面 (itemTurn.ts, 布置才有; 沒有就直接換面)
-  warm: ((id: string, view: View) => void) | null = null;   // 布置的時候, 圖在載的那幾件順便載轉的格子
+  warm: (() => void) | null = null;   // 布置的時候, 房間裡有的那幾件載轉的格子
   before: (() => void) | null = null;   // 每次要畫之前: 窗外換成現在的天色 (plate)
   after: (() => void) | null = null;   // 每畫完一次: 晚上在 ctx 上改成夜裡的樣子 (stack)
 
@@ -112,7 +112,7 @@ export class StorageRoom extends Stage {
 
   /** 這一件在現在這個視角的圖 (載過的直接拿) */
   fetch(id: string, view = this.view) {
-    this.warm?.(id, view); const key = `${id}-${view}`;
+    const key = `${id}-${view}`;
     let job = this.art.get(key);
     if (!job) {
       const { v, at } = this.data.things[id][view];
@@ -243,9 +243,10 @@ export class StorageRoom extends Stage {
     const { ctx } = this, items = [...this.fixtures, ...this.layout.items].filter(i => this.body(i)), free = items.filter(i => i.on !== 'wall' && i.on !== 'tray' && typeof i.on !== 'number');
     const top = (i: Item) => i.z + this.layout.dims(i.id, i.k)[2];
     for (const id of [...this.fixtures, ...this.layout.items].map(i => i.id)) if (!this.artOf(id)) this.fetch(id).catch(() => {});
+    this.warm?.();
     ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     const { held } = this, hand = items.filter(i => i === held || (held?.id === TABLE && i.on === 'table') || this.turning(i)), rest = [SHELF_ITEM, ...items.filter(i => !hand.includes(i))];
-    this.spinning = hand.some(i => this.turning(i));
+    if (this.spinning = hand.some(i => this.turning(i))) this.paint();   // 畫到一半剛好轉完的也要再畫一次
     const key = (hand.length || performance.now() < this.calm) && !this.bare ? this.view + this.door.now + !!loose.mat + rest.map(i => [i.id, i.on, i.x, i.y, i.z, i.k]).join() : '', { still } = this;
     if (key && key === still.key) ctx.drawImage(still.g.canvas, 0, 0);
     else {
