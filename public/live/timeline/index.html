@@ -41,7 +41,7 @@
         color:var(--dim);cursor:pointer;background:transparent;font-family:inherit}
   .chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
   .chip.on{color:var(--text);border-color:currentColor}
-  .yr{font-size:20px;margin:44px 0 6px;color:var(--gold);letter-spacing:.1em}
+  .yr{font-size:20px;font-weight:400;margin:44px 0 6px;color:var(--gold);letter-spacing:.1em}
   .yr small{color:var(--dim);font-size:12px;margin-left:10px}
   .rv{display:block;box-sizing:border-box;margin:12px 0 14px;padding:14px 18px;background:var(--panel);border:2px solid var(--line);color:var(--text);text-decoration:none}
   .rv b{display:block;font-weight:400;font-size:16px;color:var(--gold)}
@@ -300,7 +300,7 @@ function render() {
     const y = i._k.slice(0, 4);
     if (y !== curYear) {
       curYear = y;
-      const h = document.createElement('div');
+      const h = document.createElement('h2');
       h.className = 'yr';
       h.id = `y${y}`;
       h.tabIndex = -1;   // 「在年表看這一年」把焦點帶過來, 下一個 Tab 從這一年接著走
