@@ -12,7 +12,7 @@ import type { Between } from './quarter';
 import type { Hand } from './roomHand';
 import { TOWN_W, TownLayout, depthOrder, type Model, type TownData } from './townLayout';
 import { RoomDoor } from './roomDoor';
-import { SLOP, Stage, blit, canvas, cutUp, load, sized, solid, type Cut, type Pic } from './stage';
+import { SLOP, Stage, blit, canvas, cutUp, load, loose, rim, sized, solid, type Cut, type Pic } from './stage';
 
 export type View = 'iso' | 'front';
 interface Sheet { v: string; at: [Cut[], Cut[], Cut[]] }
@@ -83,7 +83,8 @@ export class StorageRoom extends Stage {
   private glow: NearKind | null = null;   // 亮邊: 指著它、手上拿著收藏盤的東西
   private press: Press | null = null;
   private frame = 0;
-  private still = { key: '', g: canvas() };   // 手上拿著東西的時候: 房間和其他東西落在地上、牆上的影子, 不用每一格重算
+  private still = { key: '', g: canvas() };   // 手上拿著東西、東西在原地跳的時候: 房間和其他東西落在地上、牆上的影子, 不用每一格重算
+  calm = 0;   // 在原地跳到什麼時候 (roomFeel.ts)
 
   constructor(readonly data: RoomData, vp: HTMLElement, cv: HTMLCanvasElement, readonly on: Hooks) {
     super(vp, cv, () => this.plate.size ? this.data.views[this.view].size : null);
@@ -124,6 +125,7 @@ export class StorageRoom extends Stage {
   /** 固定在櫃頂上的 */
   private get fixtures() { return [...this.layout.tray ? [TRAY_ITEM] : [], ...this.layout.town ? [TOWN_ITEM] : []]; }
   artOf(id: string) { return this.ready.get(`${id}-${this.view}`); }
+  get floor() { return this.plate.get(this.view)!.floor; }
   get cells() { return this.plate.get(this.view)!.cells; }
   body(i: Item) { const a = this.artOf(i.id); return a && a.body[i.k % a.body.length]; }
 
@@ -243,10 +245,10 @@ export class StorageRoom extends Stage {
     for (const id of [...this.fixtures, ...this.layout.items].map(i => i.id)) if (!this.artOf(id)) this.fetch(id).catch(() => {});
     ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     const { held } = this, hand = held ? items.filter(i => i === held || (held.id === TABLE && i.on === 'table')) : [], rest = [SHELF_ITEM, ...items.filter(i => !hand.includes(i))];
-    const key = held && !this.bare ? this.view + rest.map(i => [i.id, i.on, i.x, i.y, i.z, i.k]).join() : '', { still } = this;
+    const key = (held || performance.now() < this.calm) && !this.bare ? this.view + this.door.now + !!loose.mat + rest.map(i => [i.id, i.on, i.x, i.y, i.z, i.k]).join() : '', { still } = this;
     if (key && key === still.key) ctx.drawImage(still.g.canvas, 0, 0);
     else {
-      ctx.drawImage(P.lit, 0, 0); if (this.view === 'iso' && this.door.draw(ctx)) this.paint(); this.under(P, rest); still.key = key;
+      ctx.drawImage(P.lit, 0, 0); if (this.view === 'iso' && this.door.draw(ctx)) this.paint(); if (!this.bare) loose.mat?.(ctx); this.under(P, rest); still.key = key;
       if (key) { still.g.canvas.width = this.cv.width; still.g.canvas.height = this.cv.height; still.g.drawImage(this.cv, 0, 0); }
     }
     if (hand.length) this.under(P, hand, true);
@@ -259,9 +261,10 @@ export class StorageRoom extends Stage {
       const cell = typeof i.on === 'number' && i !== SHELF_ITEM ? P.cells[i.on - 1] : undefined, e = { it: i === SHELF_ITEM || near ? null : i, near, pic: p, x: X - p.ax, y: Y - p.ay - raised, cell };
       if (cell) {   // 格子裡的只從開口看得到
         const g = sized(cell.pic);
+        if (!this.bare) loose.rim?.(g, p, e.x - cell.x, e.y - cell.y, this.zoom.s);
         blit(g, p, e.x - cell.x, e.y - cell.y); g.globalCompositeOperation = 'destination-in'; blit(g, cell.pic, 0, 0);
         ctx.drawImage(g.canvas, cell.x, cell.y);
-      } else { if (near && this.glow === near && i.on !== 'tray') this.edge(p, e.x, e.y); if (i !== TOWN_ITEM) blit(ctx, p, e.x, e.y); }
+      } else { if (near && this.glow === near && i.on !== 'tray') this.edge(p, e.x, e.y); if (e.it && !this.bare) loose.rim?.(ctx, p, e.x, e.y, this.zoom.s); if (i !== TOWN_ITEM) blit(ctx, p, e.x, e.y); }
       if (i.on === 'tray') this.rim(i, p, e.x, e.y);
       this.stack.push(e);
       if (i === SHELF_ITEM) {
@@ -304,12 +307,9 @@ export class StorageRoom extends Stage {
     if (!c) { const g = inFront(m, cell); g.globalCompositeOperation = 'source-in'; blit(g, lit, m.ax - lit.ax, m.ay - lit.ay); this.rims.set(key, c = g.canvas); }
     const g = sized(p); blit(g, p, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(c, X - m.ax - x, Y - m.ay - y); this.ctx.drawImage(g.canvas, x, y);
   }
-  /** 亮邊: 同一個輪廓往四邊各移一點, 中間挖掉 (箱子是透明的) */
+  /** 指著收藏盤、情景箱的時候, 一圈亮邊 */
   private edge(p: Pic, x: number, y: number) {
-    const d = Math.max(1, Math.round(1.6 / this.zoom.s)), g = canvas(p.w + 2 * d, p.h + 2 * d);
-    for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) blit(g, p, d + dx, d + dy);
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#e8c94a'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'destination-out'; blit(g, p, d, d);
-    this.ctx.drawImage(g.canvas, x - d, y - d);
+    const d = Math.max(1, Math.round(1.6 / this.zoom.s)); this.ctx.drawImage(rim(p, d, '#e8c94a'), x - d, y - d);
   }
   light(on: NearKind | null) { if (this.glow !== on) { this.glow = on; this.paint(); } }
 

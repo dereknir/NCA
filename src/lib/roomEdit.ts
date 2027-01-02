@@ -3,6 +3,7 @@
  * 鍵盤: Tab 走到一件, 方向鍵移動 (Shift 細調), R 或 Enter 轉, PageUp / PageDown 換一面, Delete 收回去。
  */
 import { flat, quarter, sway, tall, type Side } from './quarter';
+import { dress, inRoom, rest, wake, type Loose } from './roomFeel';
 import { Hand } from './roomHand';
 import { type Item, type Where } from './roomLayout';
 import type { Pic, Stage } from './stage';
@@ -12,14 +13,14 @@ import type { TownNear } from './townNear';
 import type { TrayNear } from './trayNear';
 
 export interface Page {
-  room: StorageRoom; box: HTMLElement; keys: Record<'room' | NearKind, HTMLElement>;
+  room: StorageRoom; box: HTMLElement; lid: HTMLElement; keys: Record<'room' | NearKind, HTMLElement>;
   edit(): boolean; near(): TrayNear | null; town(): TownNear | null;
   onTray(id: string): boolean; can(id: string): boolean;
   save(it?: Item | Model): void; fill(): void; ring(): void; changed(it?: Item | Model): void; details(id: string): Promise<void>;
   openNear(kind: NearKind): Promise<void>; closeNear(): void; moveIn(): Promise<void>;
 }
 
-export function start({ room, box, keys, ...page }: Page) {
+export function start({ room, box, lid, keys, ...page }: Page) {
   const L = room.layout, T = room.town, hand = room.hand = new Hand(room), still = matchMedia('(prefers-reduced-motion: reduce)'), wait = { quarter: 260, sway: 380 };
   const find = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-id="${id}"]`);
 
@@ -58,7 +59,7 @@ export function start({ room, box, keys, ...page }: Page) {
   }
   /** 轉 dk 個四分之一圈, 轉不了的晃一下。回傳真的轉了幾個 */
   function turn(it: Item | Model, dk: number) {
-    let n = 0; const near = page.near();
+    let n = 0; const near = page.near(); room.calm = 0;
     if (T.items.includes(it as Model)) n = turnModel(it as Model, dk);
     else if ((it as Item).on === 'tray') shake(near!, it, near?.body(it.id));
     else n = turnItem(it as Item, dk);
@@ -127,5 +128,13 @@ export function start({ room, box, keys, ...page }: Page) {
     if (go) near.nudge(i, go[0], go[1]); else if (!turnKey(i, e)) return;
     near.reach(near.rect(i)); return true;
   });
-  return turn;
+  /** 打開、蓋上收納箱: 現在看到的那一個 (房間、近看) 裡的東西醒過來、落定; 亮邊和格線三個地方都有 */
+  function edit(on: boolean) {
+    dress(room, on); room.calm = performance.now() + 600;
+    const near = page.near(), town = page.town(), [stage, list]: [Stage, Loose[]] = near?.opened ? [near, near.items.map(i => ({ it: i, pic: () => near.body(i.id), rect: near.rect(i) }))]
+      : town?.opened ? [town, T.items.map(i => ({ it: i, pic: () => town.pics(i)?.[0], rect: town.rect(i) }))] : [room, inRoom(room)], r = lid.getBoundingClientRect();
+    if (on) wake(stage, list, r.left + r.width / 2, r.top + r.height / 2); else rest(stage, list);
+    room.paint(); near?.paint(); town?.paint();
+  }
+  return { turn, edit };
 }

@@ -3,7 +3,7 @@
  * 圖由 scripts/gacha/build_room.py 打包: 空盤子在五種光裡各一張, 每件帶著自己的影子, 照它站的地方落在絨布和隔板上, 透過影子露出盤子暗下來的樣子。
  */
 import { TRAY, cellAt, trayCell, type Item, type RoomLayout } from './roomLayout';
-import { SLOP, Stage, around, blit, canvas, cutUp, load, sized, type Cut, type Pic } from './stage';
+import { SLOP, Stage, around, blit, canvas, cutUp, load, loose, sized, type Cut, type Pic } from './stage';
 import { inFront } from './storageRoom';
 import { depthOrder } from './townLayout';
 
@@ -17,12 +17,14 @@ interface Hooks {
   ghost(id: string | null, x: number, y: number): void;
   open(id: string): void;
   close(): void;
+  tug(): void;
   changed(it?: Item): void;
 }
 interface Press { pid: number; it: Item | null; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'pan' | 'idle'; at: [number, number] | null; see?: string; beside: boolean }
 
 const HEAD = 96;           // 盤子上緣再往上留的高度: 最高的打火機站在最後一排也畫得下
 const NEAR = 10;
+const OUT = 24;            // 亮邊、跳起來會超出圖的範圍這麼多
 const LIFT = 8;            // 拿在手上的離開絨布幾個像素
 const CLEAR = 'rgb(255 255 255 / .075)';   // 透明方塊後面提亮一階
 
@@ -36,7 +38,7 @@ export class TrayNear extends Stage {
   private light: HTMLImageElement[] = []; private walls!: Pic; private relief!: Uint8ClampedArray;   // 盤子的每一點多高
   private tray = canvas();   // 盤子加上所有的影子
   private art = new Map<string, Pic[][]>(); private jobs = new Map<string, Promise<void>>();
-  private looks = new Map<string, { key: string; body: Pic; front: HTMLCanvasElement; clear: HTMLCanvasElement[]; cast: Pic[] }>();   // 每一件在它現在的位置上的樣子
+  private looks = new Map<string, { key: string; body: Pic; front: Pic; clear: HTMLCanvasElement[]; cast: Pic[] }>();   // 每一件在它現在的位置上的樣子
   private press: Press | null = null;
   private frame = 0; private sig = ''; private ready: Promise<void> | null = null;
 
@@ -105,8 +107,8 @@ export class TrayNear extends Stage {
   /** 這一件站在這裡的樣子: 隔板的影子落在它身上、它的影子落在絨布和隔板上、隔板擋在它前面 */
   private look(i: Item) {
     const key = `${i.u} ${i.v}`, old = this.looks.get(i.id); if (old?.key === key) return old;
-    const [[body], [soft], [dim, gap, ...clear]] = this.art.get(i.id)!, [X, Y] = this.corner(i.u!, i.v!), cell = cellAt(i.u!, i.v!), front = (m: Pic) => inFront({ ...this.walls, sx: X - m.ax, sy: Y - m.ay - HEAD, w: m.w, h: m.h }, cell).canvas;
-    const now = { key, body: this.dimmed(i, cell, body, dim, gap), cast: this.cast(soft, X, Y - HEAD), front: front(body), clear: clear.map(front) };
+    const [[body], [soft], [dim, gap, ...clear]] = this.art.get(i.id)!, [X, Y] = this.corner(i.u!, i.v!), cell = cellAt(i.u!, i.v!), front = (m: Pic, more = 0) => inFront({ ...this.walls, sx: X - m.ax - more, sy: Y - m.ay - HEAD - more, w: m.w + 2 * more, h: m.h + 2 * more }, cell).canvas;
+    const now = { key, body: this.dimmed(i, cell, body, dim, gap), cast: this.cast(soft, X, Y - HEAD), front: { im: front(body, OUT), sx: 0, sy: 0, w: body.w + 2 * OUT, h: body.h + 2 * OUT, ax: body.ax + OUT, ay: body.ay + OUT }, clear: clear.map(m => front(m)) };
     this.looks.set(i.id, now); return now;
   }
   /** 光從左前方來: 光線經過左邊、前面那片隔板的地方比隔板低, 就照不到 */
@@ -145,9 +147,9 @@ export class TrayNear extends Stage {
     }
   }
 
-  /** 擋在它前面的隔板 */
-  private front(c: HTMLCanvasElement, p: Pic, x: number, y: number) {
-    const g = sized(p); blit(g, p, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(c, 0, 0); g.drawImage(this.tray.canvas, -x, HEAD - y); this.ctx.drawImage(g.canvas, x, y);
+  /** 擋在它前面的隔板: 蓋住剛才畫的 (body), 亮邊、跳起來的時候也算 */
+  private front(m: Pic, x: number, y: number, body: (g: CanvasRenderingContext2D, x: number, y: number) => void) {
+    const g = sized(m); body(g, x, y); g.globalCompositeOperation = 'source-in'; blit(g, m, 0, 0); g.drawImage(this.tray.canvas, -x, HEAD - y); this.ctx.drawImage(g.canvas, x, y);
   }
 
   draw() {
@@ -164,7 +166,8 @@ export class TrayNear extends Stage {
         const g = sized(m); blit(g, m, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = CLEAR; g.fillRect(0, 0, m.w, m.h); if (l) { g.globalCompositeOperation = 'destination-out'; g.drawImage(l.clear[n], 0, 0); }
         for (let k = 0; k <= n; k++) ctx.drawImage(g.canvas, X - m.ax, Y - m.ay);
       });
-      const w = this.now(i, b); blit(ctx, w, X - w.ax, Y - w.ay); if (l) this.front(l.front, b, X - b.ax, Y - b.ay);
+      const w = this.now(i, b), body = (g: CanvasRenderingContext2D, x: number, y: number) => { loose.rim?.(g, w, X - w.ax - x, Y - w.ay - y, this.zoom.s); blit(g, w, X - w.ax - x, Y - w.ay - y); };
+      body(ctx, 0, 0); if (l) this.front(l.front, X - l.front.ax, Y - l.front.ay, body);
     };
     for (const { i } of depthOrder(list.filter(i => i.id !== held?.id).map(i => { const [w, d] = this.layout.kinds[i.id].size; return { i, box: [i.u!, i.v!, i.u! + w, i.v! + d] as [number, number, number, number] }; }))) put(i, ...this.corner(i.u!, i.v!), true);
     if (held && !this.on.overBox(p!.cx, p!.cy)) { const [x, y] = this.artXY(p!.cx, p!.cy); put(held, Math.round(x + p!.dx), Math.round(y + p!.dy) - LIFT, false); }
@@ -213,7 +216,7 @@ export class TrayNear extends Stage {
     p.cx = e.clientX; p.cy = e.clientY;
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning');
+      p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning'); else if (p.see) this.on.tug();
     }
     if (p.mode === 'idle') return;
     if (p.mode === 'pan') { this.zoom.tx = p.tx + p.cx - p.sx; this.zoom.ty = p.ty + p.cy - p.sy; this.place(); } else this.drag(p);

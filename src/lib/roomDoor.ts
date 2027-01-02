@@ -31,6 +31,8 @@ export class RoomDoor {
 
   /** 0 關著, 1 拉開一點, 2 整個拉開。回傳要不要重畫 */
   slide(to: 0 | 1 | 2) { const goal = [0, AJAR, WIDE][to], more = goal !== this.goal; this.goal = goal; if (more) this.last = performance.now(); return more; }
+  /** 現在開到哪裡、要開到哪裡: 一樣就不用重畫 */
+  get now() { return `${this.open}/${this.goal} `; }
   /** 畫在房間的圖上。回傳還在不在動 */
   draw(g: CanvasRenderingContext2D) {
     const now = performance.now(), d = this.still.matches ? WIDE : (now - this.last) / 1000 * SPEED * (this.goal === AJAR || this.open <= AJAR ? .5 : 1); this.last = now;

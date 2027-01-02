@@ -126,7 +126,7 @@ test('手機: 八間都點得到, 通道和旁邊的空地也算, 每格至少 3
 
 test('小樓不擋到房間', async ({ browser, baseURL, isMobile }) => {
   test.skip(isMobile, '自己開視窗'); test.slow();
-  await Promise.all([[1440, 900], [1280, 720], [1024, 768], [900, 768], [768, 1024], [390, 844], [390, 664], [844, 390]].map(async ([width, height]) => {
+  await Promise.all([[2048, 1000], [1536, 730], [1440, 900], [1280, 720], [1024, 768], [700, 900], [820, 1180], [690, 520], [390, 844], [390, 664], [844, 390]].map(async ([width, height]) => {
     const c = await browser.newContext({ baseURL, viewport: { width, height } }), page = await c.newPage(); await own(page, 199); await open(page);
     for (const view of ['iso', 'front']) {
       await page.locator(`[data-view=${view}]`).click(); await expect(page.locator(`[data-view=${view}]`)).toHaveAttribute('aria-pressed', 'true'); await page.waitForTimeout(100);
@@ -137,6 +137,7 @@ test('小樓不擋到房間', async ({ browser, baseURL, isMobile }) => {
       expect(over, `${width}×${height} ${view}`).toBe(0);
       const box = await page.evaluate(() => { const t = document.getElementById('srTower')!.getBoundingClientRect(), f = document.getElementById('srFoot')!.getBoundingClientRect(); return [t.left >= f.right || t.right <= f.left, t.right <= innerWidth, document.documentElement.scrollWidth <= innerWidth]; }); expect(box, `${width}×${height}`).toEqual([true, true, true]);
     }
+    if (width >= 1440) expect(await page.evaluate(() => { const r = document.getElementById('srTower')!.getBoundingClientRect(); return [r.width, r.height, innerWidth - r.right, innerHeight - r.bottom]; }), `${width}×${height}: 兩倍大, 貼著右下角`).toEqual([278, 404, 20, 14]);
     await c.close();
   }));
 });
