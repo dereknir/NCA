@@ -21,6 +21,7 @@ export interface RoomData { views: Record<View, ViewData>; town: TownData & { vi
 interface Art { body: Pic[]; shadow: Pic[]; extra: Pic[] }
 /** 影子落得到的一面: pic 是它在影子裡的樣子 (其他地方透明), 左上角在畫面的 (x, y); deep = 比牆面凹進去幾公分 */
 interface Face { pic: Pic; x: number; y: number; deep?: number }
+type Rect = [number, number, number, number];   // 左、上、右、下
 
 // 光往下一公分, 影子在畫面上往右、往下幾個像素; 高度一公分幾個像素
 // deep: 牆面往後凹一公分, 影子在畫面上再往右、往下幾個像素
@@ -70,6 +71,7 @@ export class StorageRoom extends Stage {
   private press: Press | null = null;
   private lifted: Item | null = null;
   private frame = 0;
+  private still = { key: '', g: canvas() };   // 手上拿著東西的時候: 房間和其他東西落在地上、牆上的影子, 不用每一格重算
 
   constructor(private data: RoomData, vp: HTMLElement, cv: HTMLCanvasElement, private on: Hooks) {
     super(vp, cv, () => this.plate.size ? this.data.views[this.view].size : null);
@@ -174,6 +176,34 @@ export class StorageRoom extends Stage {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; blit(g, f.pic, 0, 0);
     this.ctx.drawImage(g.canvas, f.x, f.y);
   }
+  /** 同上, 影子只在 at 這幾塊裡面: 只算那個範圍 */
+  private castIn(f: Face, at: Rect[], masks: (g: CanvasRenderingContext2D) => void) {
+    const x = Math.max(0, Math.floor(Math.min(...at.map(r => r[0])) - f.x) - 1), y = Math.max(0, Math.floor(Math.min(...at.map(r => r[1])) - f.y) - 1), w = Math.min(f.pic.w, Math.ceil(Math.max(...at.map(r => r[2])) - f.x) + 1) - x, h = Math.min(f.pic.h, Math.ceil(Math.max(...at.map(r => r[3])) - f.y) + 1) - y;
+    if (!at.length || w <= 0 || h <= 0) return;
+    const g = f.pic.g ??= canvas(f.pic.w, f.pic.h); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.clearRect(x, y, w, h);
+    g.translate(-f.x, -f.y); masks(g);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(f.pic.im, f.pic.sx + x, f.pic.sy + y, w, h, x, y, w, h); g.restore();
+    this.ctx.drawImage(g.canvas, x, y, w, h, f.x + x, f.y + y, w, h);
+  }
+  /** 地板和後牆上的影子。part: 只有手上的這幾件, 其他的已經畫好了 */
+  private under(P: { floor: Face; walls: Face[] }, items: Item[], part = false) {
+    const low = items.filter(i => i.on !== 'tray' && typeof i.on !== 'number'), cast = (f: Face, at: () => Rect[], masks: (g: CanvasRenderingContext2D) => void) => part ? this.castIn(f, at(), masks) : this.cast(f, masks);
+    const mask = (i: Item) => { const a = this.artOf(i.id)!; return a.shadow[i.k % a.shadow.length]; }, l = LIGHT[this.view];
+    cast(P.floor, () => low.filter(mask).map(i => { const m = mask(i), [X, Y] = this.corner(i.x, i.y, i.z), x = X - m.ax + Math.round(i.z * l.x), y = Y - m.ay + Math.round(i.z * l.y); return [x, y, x + m.w, y + m.h]; }), g => { for (const i of low) this.shade(g, i, 0); });
+    // 影子往後牆退的距離不到高度的六成: 離牆遠的不用算
+    const near = low.filter(i => i.on !== 'wall' && i.y < (i.z + this.layout.kinds[i.id].size[2]) * .6), hung = low.filter(i => i.on === 'wall' && this.artOf(i.id)!.extra[0]), [ex, ey] = l.deep;
+    for (const f of P.walls) {
+      const dx = Math.round(f.deep! * ex), dy = Math.round(f.deep! * ey);
+      cast(f, () => [...near.filter(mask).map((i): Rect => {
+        const m = mask(i), [X, Y] = this.corner(i.x, i.y, i.z), t = this.onWall(i), q = [[0, 0], [m.w, 0], [0, m.h], [m.w, m.h]].map(([u, v]) => [X - m.ax + u, Y - m.ay + v]).map(([u, v]) => [t[0] * u + t[2] * v + t[4] + dx, t[1] * u + t[3] * v + t[5] + dy]);
+        return [Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))];
+      }), ...hung.map((i): Rect => { const m = this.artOf(i.id)!.extra[0], [X, Y] = this.corner(i.x, 0, i.z); return [X - m.ax + dx, Y - m.ay + dy, X - m.ax + dx + m.w, Y - m.ay + dy + m.h]; })], g => {
+        g.translate(dx, dy);
+        for (const i of near) this.shadeWall(g, i);
+        for (const i of hung) { const m = this.artOf(i.id)!.extra[0], [X, Y] = this.corner(i.x, 0, i.z); blit(g, m, X - m.ax, Y - m.ay); }
+      });
+    }
+  }
   /** 這件的影子落在高 z 公分的那一面 */
   private shade(g: CanvasRenderingContext2D, i: Item, z: number) {
     const a = this.artOf(i.id), m = a?.shadow[i.k % a.shadow.length]; if (!m) return;
@@ -184,12 +214,15 @@ export class StorageRoom extends Stage {
   /** 這件的影子落在後牆: 牆上高 h 的一點, 順著光走到這件站的那個高度, 那裡在遮罩裡就是影子 (所以是遮罩的斜投影) */
   private shadeWall(g: CanvasRenderingContext2D, i: Item) {
     const a = this.artOf(i.id), m = a?.shadow[i.k % a.shadow.length]; if (!m) return;
+    const [X, Y] = this.corner(i.x, i.y, i.z), t = g.getTransform(); g.transform(...this.onWall(i)); blit(g, m, X - m.ax, Y - m.ay); g.setTransform(t);
+  }
+  /** 遮罩那一面的像素 → 後牆上的像素 */
+  private onWall(i: Item) {
     const l = LIGHT[this.view], iso = this.view === 'iso', [ax, ay] = this.data.views[this.view].at, c = l.x / l.up, e = l.y / l.up;
-    const s = iso ? .5 : 0, b = iso ? ay - ax / 2 : ay + 6, [X, Y] = this.corner(i.x, i.y, i.z);
+    const s = iso ? .5 : 0, b = iso ? ay - ax / 2 : ay + 6;
     // 牆上的像素 (x, y) → 遮罩那一面的 (A x + C y + E, B x + D y + F); 都算在像素的中心
     const A = 1 + c * s, B = e * s, C = -c, D = 1 - e, E = c * b - l.x * i.z, F = e * b - l.y * i.z;
-    const t = g.getTransform();
-    g.transform(...inverse(A, B, C, D, E + .5 - (A + C) / 2, F + .5 - (B + D) / 2)); blit(g, m, X - m.ax, Y - m.ay); g.setTransform(t);
+    return inverse(A, B, C, D, E + .5 - (A + C) / 2, F + .5 - (B + D) / 2);
   }
 
   private order(items: Item[]) {
@@ -213,15 +246,15 @@ export class StorageRoom extends Stage {
     const { ctx } = this, items = [...this.fixtures, ...this.layout.items].filter(i => this.body(i)), free = items.filter(i => i.on !== 'wall' && i.on !== 'tray' && typeof i.on !== 'number');
     const top = (i: Item) => i.z + this.layout.dims(i.id, i.k)[2];
     for (const id of [...this.fixtures, ...this.layout.items].map(i => i.id)) if (!this.artOf(id)) this.fetch(id).catch(() => {});
-    ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height); ctx.drawImage(P.lit, 0, 0);
-    this.cast(P.floor, g => { for (const i of [SHELF_ITEM, ...items.filter(i => i.on !== 'tray' && typeof i.on !== 'number')]) this.shade(g, i, 0); });
-    // 影子往後牆退的距離不到高度的六成: 離牆遠的不用算
-    const near = [SHELF_ITEM, ...free].filter(i => i.y < (i.z + this.layout.kinds[i.id].size[2]) * .6), [ex, ey] = LIGHT[this.view].deep;
-    for (const f of P.walls) this.cast(f, g => {
-      g.translate(Math.round(f.deep! * ex), Math.round(f.deep! * ey));
-      for (const i of near) this.shadeWall(g, i);
-      for (const i of items) { const m = i.on === 'wall' && this.artOf(i.id)!.extra[0]; if (m) { const [X, Y] = this.corner(i.x, 0, i.z); blit(g, m, X - m.ax, Y - m.ay); } }
-    });
+    ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+    const held = this.press?.it, hand = held ? items.filter(i => i === held || (held.id === TABLE && i.on === 'table')) : [], rest = [SHELF_ITEM, ...items.filter(i => !hand.includes(i))];
+    const key = held ? this.view + rest.map(i => [i.id, i.on, i.x, i.y, i.z, i.k]).join() : '', { still } = this;
+    if (key && key === still.key) ctx.drawImage(still.g.canvas, 0, 0);
+    else {
+      ctx.drawImage(P.lit, 0, 0); this.under(P, rest); still.key = key;
+      if (key) { still.g.canvas.width = this.cv.width; still.g.canvas.height = this.cv.height; still.g.drawImage(this.cv, 0, 0); }
+    }
+    if (hand.length) this.under(P, hand, true);
     const up = Math.min(16, Math.max(2, Math.round(LIFT / this.zoom.s)));
     const town = items.includes(TOWN_ITEM) ? this.models() : [];
     this.stack = [];

@@ -316,7 +316,9 @@ const close = (page: Page, id: string, cell?: number) => page.evaluate(([id, cel
   const t = (window as unknown as Win).__tray, i = t.items.find(i => i.id === id)!, r = t.rect(cell === undefined ? i : { ...i, cell: cell as number })!, v = document.getElementById('srNear')!.getBoundingClientRect();
   return { x: v.left + r.x + r.w / 2, y: v.top + r.y + r.h / 2 };
 }, [id, cell] as const);
-const openTray = async (page: Page) => { const c = await tray(page); await page.mouse.click(c.x, c.y); await expect(page.locator('#srNear')).toBeVisible(); await page.waitForFunction(() => { const t = (window as unknown as Win).__tray; return t?.items.every(i => t.rect(i)); }); await page.waitForTimeout(300); };
+/** 近看放大的動畫播完 (機器忙的時候會晚) */
+const settled = (page: Page, id: string) => page.evaluate(async id => { await Promise.all(document.getElementById(id)!.getAnimations().map(a => a.finished)); }, id);
+const openTray = async (page: Page) => { const c = await tray(page); await page.mouse.click(c.x, c.y); await expect(page.locator('#srNear')).toBeVisible(); await page.waitForFunction(() => { const t = (window as unknown as Win).__tray; return t?.items.every(i => t.rect(i)); }); await settled(page, 'srNear'); await page.waitForTimeout(300); };
 
 test('收藏盤的規則: 小東西只進盤子, 一格一件, 珠寶的位子不換; 怎麼換都不會不見', () => {
   expect(SMALL).toHaveLength(14);
@@ -427,7 +429,7 @@ const inTown = (page: Page, id: string, to?: [number, number]) => page.evaluate(
 }, [id, to] as const);
 const openTown = async (page: Page) => {
   const c = await page.evaluate(() => { const r = (window as unknown as Win).__storage.nearRect('town')!, v = document.getElementById('srVp')!.getBoundingClientRect(); return { x: v.left + r.x + r.w / 2, y: v.top + r.y + r.h / 2 }; });
-  await page.mouse.click(c.x, c.y); await expect(page.locator('#srTown')).toBeVisible(); await page.waitForFunction(() => { const t = (window as unknown as Win).__town; return t?.items.every(i => t.rect(i)); }); await page.waitForTimeout(300);
+  await page.mouse.click(c.x, c.y); await expect(page.locator('#srTown')).toBeVisible(); await page.waitForFunction(() => { const t = (window as unknown as Win).__town; return t?.items.every(i => t.rect(i)); }); await settled(page, 'srTown'); await page.waitForTimeout(300);
 };
 
 test('情景箱的規則: 預設的位置都放得下; 怎麼拖怎麼轉都不重疊; 電車靠近軌道就落上去', () => {
@@ -566,6 +568,23 @@ test('貓頭鷹和蠟燭都點出來: 兩件都看得到', async ({ page }) => {
     s.draw(); const a = get(); s.layout.items = all.filter(i => i !== it); s.draw(); const c = get(); s.layout.items = all; s.draw(); let n = 0; for (let p = 0; p < a.length; p += 4) if (a[p] !== c[p] || a[p + 1] !== c[p + 1] || a[p + 2] !== c[p + 2]) n++; return n / own;
   }, id);
   for (const id of [OWL, CANDLE]) expect(await seen(id), id).toBeGreaterThan(.6);
+});
+
+test('拖東西的時候只重算手上那一件的影子: 跟整張重畫的一樣', async ({ page }) => {
+  await open(page, '?own=all&room=life'); await page.waitForLoadState('networkidle');
+  for (const view of ['iso', 'front']) {
+    await page.click(`[data-view=${view}]`); await expect(page.locator(`[data-view=${view}]`)).toHaveAttribute('aria-pressed', 'true'); await page.waitForTimeout(200);
+    const r = await page.evaluate(() => {
+      const s = (window as unknown as Win).__storage as unknown as { layout: RoomLayout; draw(): void; cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D; press: unknown; still: { key: string } }, get = () => s.ctx.getImageData(0, 0, s.cv.width, s.cv.height).data; let most = 0, reused = 0, n = 0;
+      for (const id of s.layout.items.map(i => i.id)) {
+        const it = s.layout.items.find(i => i.id === id)!, was = s.layout.items.map(i => ({ ...i })); s.press = { it, mode: 'move', kids: [], was }; s.draw(); const key = s.still.key;
+        s.layout.slide(it, it.x + 9, (it.on === 'wall' ? it.z : it.y) + 5); s.draw(); n++; if (key && key === s.still.key) reused++;
+        const a = get(); s.press = null; s.draw(); const b = get(); for (let q = 0; q < a.length; q++) most = Math.max(most, Math.abs(a[q] - b[q])); s.layout.items = was;
+      }
+      s.draw(); return { most, reused, n };
+    });
+    expect(r.most, view).toBeLessThanOrEqual(1); expect(r.reused, view).toBe(r.n); expect(r.n).toBeGreaterThan(15);
+  }
 });
 
 test('手機的收納箱: 扭蛋的連結一行、在中間; 東西少的時候橫著排', async ({ page, isMobile }) => {

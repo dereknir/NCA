@@ -229,13 +229,13 @@ export class RoomLayout {
   }
 
   hidden(i: Item, by: Item[]) { return cover(this.box(i), by.map(o => this.box(o))); }
-  /** 這個位置有多糟: 自己被擋住、擋住別件和長邊櫃, 各讓四成 */
-  private cost(i: Item) {
-    const b = this.box(i), rest = this.items.filter(o => o !== i && o.on !== 'tray').map(o => this.box(o)), over = (n: number) => Math.max(0, n - .4);
+  /** 這個位置有多糟: 自己被擋住、擋住別件和長邊櫃, 各讓 free 成 */
+  private cost(i: Item, free = .4) {
+    const b = this.box(i), rest = this.items.filter(o => o !== i && o.on !== 'tray').map(o => this.box(o)), over = (n: number) => Math.max(0, n - free);
     return [...rest, [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SHELF.h] as Box].reduce((n, o) => n + over(cover(o, [b])), 2 * over(cover(b, rest)));
   }
-  /** 地上的跟別件隔八公分 */
-  private apart(i: Item) { const [x0, y0, , x1, y1] = this.box(i); return i.on !== 'floor' || !this.items.some(o => o !== i && o.on === 'floor' && hit([x0 - 8, y0 - 8, 0, x1 + 8, y1 + 8, ROOM_D], this.box(o))); }
+  /** 地上的跟別件隔 cm 公分 */
+  private apart(i: Item, cm: number) { const [x0, y0, , x1, y1] = this.box(i); return i.on !== 'floor' || !this.items.some(o => o !== i && o.on === 'floor' && hit([x0 - cm, y0 - cm, 0, x1 + cm, y1 + cm, ROOM_D], this.box(o))); }
   /** 替它找一個空位 (從收納箱點出來的、鍵盤拿出來的): 小的先上矮桌, 再來長邊櫃頂、格子, 大的在地上, 高的靠後牆。先找看得到、不擋到別件的, 沒有就選擋得最少的 */
   spot(i: Item) {
     const [w, d, h] = this.dims(i.id, i.k);
@@ -249,7 +249,7 @@ export class RoomLayout {
       return small ? cells() || floor() : floor() || cells();
     };
     let least = Infinity, best: Item | null = null;
-    if (find(i => this.apart(i) && !this.cost(i)) || find(i => { const c = this.cost(i); if (c < least) { least = c; best = { ...i }; } return !c; })) return true;
+    if (find(i => this.apart(i, 25) && !this.cost(i, .1)) || find(i => this.apart(i, 8) && !this.cost(i)) || find(i => { const c = this.cost(i); if (c < least) { least = c; best = { ...i }; } return !c; })) return true;
     if (best) Object.assign(i, best);
     return !!best;
   }
