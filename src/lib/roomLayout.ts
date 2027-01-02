@@ -231,6 +231,14 @@ export class RoomLayout {
     return left(moved, (i, [id, on, x, v]) => this.kinds[id].tray ? this.seat(i, on === 'tray' ? x : undefined) : this.put(i, on, x, v, on === 'top' ? 90 : 3) || (on === 'top' && this.spot(i)));
   }
 
+  /** 存檔裡擺在櫃頂的, 有沒有占到收藏盤 (情景箱) 的位置 */
+  covered(kind: 'tray' | 'town', rows: Row[]) { return rows.some(([id, on, x, y, k]) => on === 'top' && hit(this.box({ id, on, x, y, z: SHELF.h, k }), onTop(kind === 'tray' ? TRAY : TOWN))); }
+  /** 把收藏盤 (情景箱) 擺上櫃頂, 擋到的挪到最近的空位 */
+  raise(kind: 'tray' | 'town') {
+    this[kind] = true; const moved = this.items.filter(i => i.on === 'top' && !this.fits(i)); this.remove(...moved);
+    for (const i of moved) if (this.put(i, 'top', i.x, i.y, 90) || this.spot(i)) this.add(i);
+  }
+
   add(i: Item) { this.items = [...this.items, i]; }
   remove(...gone: Item[]) { this.items = this.items.filter(o => !gone.includes(o)); }
 }

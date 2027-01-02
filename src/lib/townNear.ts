@@ -1,9 +1,9 @@
 /**
- * 情景箱近看: 12 像素 = 1 公分的斜角圖。拖 = 移動, 按住再橫拖 = 轉方向, 點一下看出處, 點箱子外面回房間; 放不下就回原位。
+ * 情景箱近看: 12 像素 = 1 公分的斜角圖。拖 = 移動 (影子是會落在哪裡, 放不下就沒有影子), 按住再橫拖 = 轉方向, 點一下看出處, 點箱子外面回房間; 放不下就回原位。
  * 主線上的電車自己在兩端來回, 經過平交道之前等柵欄放到底。人和街景不能動。規則在 townLayout.ts, 圖由 scripts/gacha/build_room.py 打包。
  */
 import { Stage, blit, canvas, cutUp, load, solid, type Cut, type Pic } from './stage';
-import { HOLD, SLOP, TURN, TURN_BACK } from './storageRoom';
+import { HOLD, LIFT, SLOP, TURN, TURN_BACK } from './storageRoom';
 import { G, STEP, TOWN_D, TOWN_W, depthOrder, type Model, type TownLayout } from './townLayout';
 
 interface Sheet { v: string; at: Cut[][] }
@@ -14,7 +14,7 @@ interface Press { pid: number; type: string; it: Model | null; from: { x: number
 // 火車和平交道 (1:64, 真實時間)。公分、秒: 起步和減速是真車的 0.9、1.0 m/s² 的 1/64
 const ACC = 1.4, BRK = 1.5, DT = 1 / 120, WARN = 1, CLEAR = .25;   // 警報燈先閃一秒; 車尾離開平交道這麼遠才算通過
 const FIRST = 1500, STAY = 3000;   // 打開之後多久發車、到站停多久 (毫秒)
-const NEAR = 10, LIFT = 6, OFF = 12;
+const NEAR = 10, OFF = 12;
 
 export class TownNear extends Stage {
   opened = false;
@@ -95,17 +95,24 @@ export class TownNear extends Stage {
 
   draw() {
     if (!this.near || !this.opened) return;
-    const all = [...this.items, ...this.town.fixed], g = this.gate, lifted = this.press?.mode === 'lift' ? this.press.it : null;
+    const all = [...this.items, ...this.town.fixed], g = this.gate, held = this.press && this.press.mode !== 'pending' ? this.press.it : null, lands = !!held && this.town.valid(held);
     const sig = this.items.map(i => `${i.X0} ${i.Y0} ${i.k}`).join() + Math.round(g.angle / this.near.angles[1]) + g.lamp; if (sig === this.sig) return; this.sig = sig;
     const { ctx, shadow } = this, { back, shade, front } = this.plate;
     for (const i of this.items) if (!this.art.has(i.id)) this.fetch(i.id).catch(() => {});
     ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height); ctx.drawImage(back, 0, 0);
     shadow.globalCompositeOperation = 'source-over'; shadow.clearRect(0, 0, this.cv.width, this.cv.height);
-    for (const i of all) { const m = this.pics(i)?.[1]; if (m) { const [X, Y] = this.corner(i), o = i.track ? 4 : 0; blit(shadow, m, X - m.ax + o, Y - m.ay + o); } }   // 軌道上的車離地 4 格: 影子順著光往右下移
-    shadow.globalCompositeOperation = 'source-in'; shadow.drawImage(shade, 0, 0); ctx.drawImage(shadow.canvas, 0, 0);
-    this.stack = depthOrder(all);
-    for (const i of this.stack) { const p = this.pics(i)?.[0]; if (p) { const [X, Y] = this.corner(i); blit(ctx, p, X - p.ax, Y - p.ay - (i === lifted ? LIFT : 0)); } }
+    for (const i of all) { const m = i === held && !lands ? null : this.pics(i)?.[1]; if (m) { const [X, Y] = this.corner(i), o = i.track ? 4 : 0; blit(shadow, m, X - m.ax + o, Y - m.ay + o); } }   // 軌道上的車離地 4 格: 影子順著光往右下移
+    if (held && lands) this.foot(shadow, held, '#000');
+    shadow.globalCompositeOperation = 'source-in'; shadow.drawImage(shade, 0, 0); ctx.drawImage(shadow.canvas, 0, 0); if (held && lands) this.foot(ctx, held, 'rgb(6 8 22 / .45)');   // 柏油路本來就深: 落點再深一階
+    this.stack = depthOrder(all); if (held && !lands) this.stack = [...this.stack.filter(i => i !== held), held];
+    const up = Math.round((this.press?.mode === 'move' ? LIFT * 1.5 : LIFT) / this.zoom.s);
+    for (const i of this.stack) { const p = this.pics(i)?.[0]; if (p) { const [X, Y] = this.corner(i); blit(ctx, p, X - p.ax, Y - p.ay - (i === held ? up : 0)); } }
     ctx.drawImage(front, 0, 0);
+  }
+  /** 手上這一件會落在哪裡: 佔地的形狀也算影子, 一列一列填 */
+  private foot(g: CanvasRenderingContext2D, i: Model, fill: string) {
+    const [ax, ay] = this.near!.at, [x0, y0, x1, y1] = i.box.map(v => OFF + Math.round(v * G)), top = ay - this.height(i); g.fillStyle = fill;
+    for (let y = Math.ceil((x0 + y0) / 2); y < (x1 + y1) / 2; y++) { const a = Math.max(x0, 2 * y - y1), b = Math.min(x1, 2 * y - y0); if (b > a) g.fillRect(ax + 2 * (a - y), top + y, 2 * (b - a), 1); }
   }
 
   /* ---------- 火車和平交道 ---------- */

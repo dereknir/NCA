@@ -173,14 +173,14 @@ import PageGround from '../../../components/PageGround.astro';
       open: (id: string) => void details(id),
       changed(it?: Item | Model) { save(it); fill(); room.paint(); },
     };
-    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: kind => void openNear(kind) });
+    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: kind => void openNear(kind), moveIn: () => void moveIn() });
     const L = room.layout, T = room.town;
     let near: TrayNear | null = null, town: TownNear | null = null;   // 近看: 第一次打開才載
     const UI = { tray: { vp: $('srNear'), cv: 'srNearCv', keys: $('srNearKeys'), name: '收藏盤' }, town: { vp: $('srTown'), cv: 'srTownCv', keys: $('srTownKeys'), name: '情景箱' } };
     const opened = (): NearKind | null => near?.opened ? 'tray' : town?.opened ? 'town' : null;
     const stage = () => near?.opened ? near : town?.opened ? town : room;
     const onTray = (id: string) => !!data.things[id]?.tray;
-    const has = () => { L.tray = [...own].some(onTray); L.town = [...own].some(id => T.has(id)); }; has();   // 有盤子的東西才有盤子, 有小鎮的模型才有情景箱
+    const can = (id: string) => room.has(id) || T.has(id);   // 拿得出來的
 
     const holding = () => room.holding || !!near?.holding || !!town?.holding;
     /** 手上拿著的時候不存, 放下再存。拿著的時候別的分頁改過: 先照那邊的擺, 再放回這一件 */
@@ -191,29 +191,32 @@ import PageGround from '../../../components/PageGround.astro';
       if (demo) demo = s; else try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
     }
     function restore(): View | null {
-      const s = demo ?? read(KEY), kept = s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []; L.items = []; lost = [];
-      lostTown = kept.filter(r => Array.isArray(r) && typeof r[0] === 'string' && !(own.has(r[0]) && T.has(r[0]))); T.fill(own, kept);
-      if (s?.v !== 1 || !Array.isArray(s.items)) return null;
-      const rows: Row[] = [];
-      for (const r of [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE))) {
+      const s = demo ?? read(KEY), kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), rows: Row[] = []; L.items = []; lost = [];
+      const mine = (id: unknown) => own.has(id as string) && T.has(id as string);
+      for (const r of s?.v === 1 && Array.isArray(s.items) ? [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE)) : []) {
         if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || rows.some(o => o[0] === r[0])) continue;
         const [id, on, x, v, k] = r as [string, Where, number, number, number];
         if (!own.has(id) || !room.has(id)) { lost.push(r); continue; }
         if (![x, v].every(Number.isFinite) || ![0, 1, 2, 3].includes(k) || !(['floor', 'table', 'top', 'wall', 'tray'].includes(on as string) || (Number.isInteger(on) && +on >= 1 && +on <= 8))) continue;
         rows.push([id, on, x, v, k]);
       }
+      // 有盤子的東西才有收藏盤, 有街景模型才有情景箱。櫃頂那裡擺了東西就先不出現, 等訪客自己把第一件拿出來
+      L.tray = [...own].some(onTray) && (rows.some(r => onTray(r[0])) || !L.covered('tray', rows));
+      L.town = [...own].some(mine) && (kept.some(r => mine(r[0])) || !L.covered('town', rows));
+      lostTown = kept.filter(r => !mine(r[0])); T.fill(L.town ? own : new Set(), kept);
       // 桌子先放, 桌上的才有地方站; 放不下的 (圖或尺寸改過) 回收納箱
       for (const r of L.lay(rows)) if (r[1] === 'table' && !L.table) lost.push(r);
-      return s.view === 'iso' || s.view === 'front' ? s.view : null;
+      return s?.view === 'iso' || s?.view === 'front' ? s.view : null;
     }
 
     /** 照別的分頁存的擺, 再放回剛放手的那一件。正在開的電車照這一頁的 */
     function merge(it?: Item | Model) {
       const mine = it && L.items.includes(it as Item) ? { ...it as Item } : null, v = (i: Item) => i.on === 'wall' ? i.z : i.y, cars = T.items.filter(i => i === it || i.run);
-      stale = false; own = owned(); has(); restore(); for (const c of cars) T.keep(c);
+      stale = false; own = owned(); restore(); for (const c of cars) T.keep(c);
       const old = it && L.items.find(i => i.id === it.id);
       if (old && mine && old.id === TABLE) { while (old.k !== mine.k && L.turn(old, 1)); L.hop(old, mine.x, v(mine)) || L.slide(old, mine.x, v(mine)); return; }
       if (old) L.remove(old, ...L.kids(old));
+      if (mine?.on === 'tray' && !L.tray) L.raise('tray');
       if (mine && own.has(mine.id) && (mine.on === 'tray' ? L.seat(mine, mine.cell, true) : L.put(mine, mine.on, mine.x, v(mine), 20))) L.add(mine);
     }
 
@@ -227,13 +230,13 @@ import PageGround from '../../../components/PageGround.astro';
       el.style.cssText = `--img:url(/gacha/obj/atlas.png?v=${objs.atlas});--bw:${c * TH}px;--bx:${-(at % c) * TH}px;--by:${-Math.floor(at / c) * TH}px`;
     }
     function fill() {
-      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !T.has(id)).sort((a, b) => +room.has(b) - +room.has(a));
+      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !(T.has(id) && L.town)).sort((a, b) => +can(b) - +can(a));
       const { scrollLeft, scrollTop } = box;
       box.replaceChildren(...inside.map(id => {
         const b = document.createElement('button'), i = document.createElement('i');
-        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !room.has(id)); b.classList.toggle('tray', onTray(id)); b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
+        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !can(id)); b.classList.toggle('tray', onTray(id)); b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
       }));
-      if (!own.size) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
+      if (!inside.length && [...own].every(id => T.has(id))) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
       box.scrollLeft = scrollLeft; box.scrollTop = scrollTop; still(); listKeys();
     }
 
@@ -245,7 +248,7 @@ import PageGround from '../../../components/PageGround.astro';
     // 收納箱: 拖出來, 或點一下 (鍵盤的 Enter 也是) 放到空位
     let start: PointerEvent | null = null;
     const thumb = (e: Event) => (e.target as Element).closest<HTMLButtonElement>('button[data-id]');
-    box.addEventListener('pointerdown', e => { const b = thumb(e); dragged = false; start = e.button === 0 && b && room.has(b.dataset.id!) ? e : null; if (start) void (onTray(b!.dataset.id!) && near?.opened ? near : room).fetch(b!.dataset.id!).catch(() => {}); });
+    box.addEventListener('pointerdown', e => { const b = thumb(e); dragged = false; start = e.button === 0 && b && can(b.dataset.id!) ? e : null; if (start) void (onTray(b!.dataset.id!) && near?.opened ? near : room).fetch(T.has(b!.dataset.id!) ? 'town' : b!.dataset.id!).catch(() => {}); });
     addEventListener('pointermove', e => {
       if (!start || e.pointerId !== start.pointerId) return;
       if (e.pointerType === 'mouse' && !e.buttons) { start = null; return; }   // 放開的那一下沒有送到
@@ -254,12 +257,13 @@ import PageGround from '../../../components/PageGround.astro';
       const b = thumb(start)!; start = null; b.classList.add('out'); dragged = true;
       const id = b.dataset.id!;
       if (near?.opened && onTray(id)) { near.takeOut(id, e); return; }
-      closeNear(); void room.takeOut(id, e);
+      closeNear(); if (T.has(id)) room.takeModel(id, e); else void room.takeOut(id, e);
     });
     for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { start = null; });
     let dragged = false;
     box.addEventListener('click', async e => {
       const b = thumb(e), id = b?.dataset.id; if (!id || (e.detail && dragged) || e.detail > 1) return;   // 連點的第二下會落在遞補上來的下一件
+      if (T.has(id)) { await moveIn(); if (!e.detail) townKeys.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus(); return; }
       if (!room.has(id)) { void details(id); return; }
       b.classList.add('out'); const it = await room.putOut(id);
       if (!it && !room.taking.has(id)) { fill(); box.querySelector(`[data-id="${id}"]`)?.classList.add('no'); }
@@ -271,6 +275,8 @@ import PageGround from '../../../components/PageGround.astro';
     box.addEventListener('wheel', e => { if (!e.deltaX && box.scrollWidth > box.clientWidth) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
     /* ---------- 近看: 收藏盤、情景箱, 一次開一個 ---------- */
+    /** 情景箱擺上櫃頂, 有的模型都站進去, 靠近看 */
+    async function moveIn() { if (stale) refresh(); if (!L.town) L.raise('town'); T.fill(own, []); hooks.changed(); await openNear('town'); }
     async function openNear(kind: NearKind) {
       if (opened() === kind) { stage().paint(); return; }
       closeNear(true);
