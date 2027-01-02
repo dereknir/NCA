@@ -371,6 +371,7 @@ import PageGround from '../../../components/PageGround.astro';
     if (!L.items.length) await setEdit(true);
     Object.assign(window, { __storage: room });
     if (room.want === null) throw new Error('房間的圖載不到');
+    if (L.short) then(p => p.refresh());
     // 滑鼠、手指、鍵盤一碰到房間這一塊就先載好; 都沒碰, 開完閒下來再載 (之後沒有網路也能用)
     const ahead = () => { then(() => {}); void page.tower?.ahead(); }; for (const t of ['pointermove', 'pointerdown', 'keydown', 'focusin']) root.addEventListener(t, ahead, { once: true, capture: true });
     for (const t of ['focusin', 'click']) keys.addEventListener(t, e => then(p => p.key(e.target as HTMLElement, t === 'click')));

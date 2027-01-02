@@ -2,11 +2,12 @@
  * 收納房間有小物才用得到的 (/gacha/room/): 照存檔擺、收納箱裡排哪些、鍵盤走得到哪些、收藏盤和情景箱怎麼畫。
  * 抽過小物、存過擺法的人一開頁就載; 什麼都還沒有的人只有空的房間, 不載。
  */
-import './roomRules';
-import './roomTop';
-import { RoomLayout, TABLE, cellAt, type Item, type Row, type Where } from './roomLayout';
+import { RoomLayout, TABLE, type Item, type Row, type Where } from './roomLayout';
 import type { NearKind, StorageRoom } from './storageRoom';
 import { TownLayout } from './townLayout';
+// 其他程式要用這幾份的, 都從這裡拿: 直接 import 的話會被拆成好幾個小檔, 開頁多載 3 KB
+export { EPS, TABLE_R, hit, nudges } from './roomRules';
+export { inFront } from './roomTop';
 export { furnish } from './towerMini';
 
 export interface Thing { id: string; at: number; name: string; song: string }
@@ -67,6 +68,5 @@ export function start({ room, keys, name, objs, ...page }: Page) {
     }
   };
   const list = () => sync(keys, [...(['tray', 'town'] as const).filter(k => L[k]).map(k => [k, NAME[k], ''] as [string, string, string]), ...L.items.filter(i => i.on !== 'tray').map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R PageUp PageDown Delete'] as [string, string, string])]);
-  const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上', tray: `收藏盤第 ${i.on === 'tray' ? cellAt(i.u!, i.v!) + 1 : 0} 格` }[i.on];
-  return { onTray, can, lay, plan, art, boxed, sync, list, place };
+  return { onTray, can, lay, plan, art, boxed, sync, list };
 }

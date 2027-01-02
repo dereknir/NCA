@@ -1,6 +1,6 @@
 /**
  * 收納房間的擺放規則: 每件東西能放在哪、擋不擋得住、怎麼滑、怎麼轉。只有計算, 不碰畫面 (畫面在 storageRoom.ts)。
- * 這裡只有擺好的是哪些。怎麼擺在 roomRules.ts (有小物才載), 滑、轉在 roomMoves.ts (布置才載)。
+ * 這裡只有擺好的是哪些。怎麼擺在 roomRules.ts (有小物才載), 滑、轉、找空位在 roomMoves.ts (碰到才載)。
  *
  * 單位是房間的公分: x 沿後牆往右、y 離後牆、z 往上。位置是佔位轉完之後的左後角, x、y 永遠是整公分。
  * 東西能放哪看它自己的 rest: 站著的 (floor / tabletop / flat) 放地上、矮桌、長邊櫃頂、長邊櫃八格; 靠牆的四種只沿著後牆移動, 不能轉。
@@ -37,6 +37,7 @@ export class RoomLayout {
   items: Item[] = [];
   tray = false;   // 櫃頂有沒有收藏盤 (有盤子的東西才有)
   town = false;   // 櫃頂有沒有情景箱 (有小鎮的模型才有)
+  short = false;  // 櫃頂擠不下, 找空位的程式 (roomMoves.ts) 又還沒載: 載到再擺一次
   constructor(readonly kinds: Record<string, Kind>) {}
 
   get table() { return this.items.find(i => i.id === TABLE); }

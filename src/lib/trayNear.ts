@@ -3,9 +3,12 @@
  * 圖由 scripts/gacha/build_room.py 打包: 空盤子在五種光裡各一張, 每件帶著自己的影子, 照它站的地方落在絨布和隔板上, 透過影子露出盤子暗下來的樣子。
  */
 import { TRAY, cellAt, trayCell, type Item, type RoomLayout } from './roomLayout';
-import { SLOP, Stage, around, blit, canvas, cutUp, load, loose, sized, type Cut, type Pic } from './stage';
-import { inFront } from './roomTop';
+import { SLOP, Stage, blit, canvas, cutUp, load, loose, sized, solid, type Cut, type Pic } from './stage';
+import { inFront } from './roomThings';
 import { depthOrder } from './townLayout';
+
+/** 畫到的地方, 或左右和上面都被它圍住的洞 (戒指下面插在絨布裡, 是開的) */
+const around = (p: Pic, x: number, y: number) => solid(p, x, y) || (x >= 0 && y >= 0 && x < p.w && y < p.h && [[1, 0], [-1, 0], [0, -1]].every(([dx, dy]) => { for (let i = x + dx, j = y + dy; i >= 0 && j >= 0 && i < p.w && j < p.h; i += dx, j += dy) if (solid(p, i, j)) return true; return false; }));
 
 interface Thing { v: string; at: Cut[][] }
 /** planes: 影子算的三個高度 (圖上幾個像素); ray: 高一個像素的地方, 影子在圖上偏多少; slope: 光線走一公分降多少; rim、div: 框和隔板比絨布高幾公分 (tray_web.py) */

@@ -2,7 +2,8 @@
  * 收納房間碰到才用得到的 (/gacha/room/): 近看收藏盤和情景箱、看出處、換一間、存檔、鍵盤走到哪一件。
  * index.astro 在滑鼠、手指、鍵盤碰到這一頁的時候載, 都沒碰就等閒下來; 還沒載到的那一下會記著, 載到照做。
  */
-import { RoomLayout, TABLE, type Item } from './roomLayout';
+import { RoomLayout, TABLE, cellAt, type Item } from './roomLayout';
+import './roomMoves';
 import type { Page, start as startEdit } from './roomEdit';
 import type { Night } from './roomNight';
 import type { Open } from './roomStore';
@@ -165,11 +166,12 @@ export function start(page: State) {
     const { near, town } = page;
     if (near?.opened) page.things!.sync(UI.tray.keys, near.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight Delete'])); if (town?.opened) page.things!.sync(UI.town.keys, room.town.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R Delete']));
   }
+  const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上', tray: `收藏盤第 ${i.on === 'tray' ? cellAt(i.u!, i.v!) + 1 : 0} 格` }[i.on];
   const ring = () => {
     const open = opened(), b = (open ? UI[open].keys : keys).querySelector<HTMLElement>(':focus');
     if (b && open === 'town') { const r = page.town!.rect(room.town.items.find(i => i.id === b.dataset.id)!); if (r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`; return; }
     const i = b && L.items.find(i => i.id === b.dataset.id), r = i ? (page.near?.opened ? page.near : room).rect(i) : b && room.nearRect(b.dataset.id as NearKind);
-    if (b && i) b.ariaLabel = `${name.get(i.id)!.name}，${page.things!.place(i)}`;
+    if (b && i) b.ariaLabel = `${name.get(i.id)!.name}，${place(i)}`;
     if (b && r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
   };
   const press = (i?: Item | Model) => { if (i) if (page.edit) turn(i, 1); else void details(i.id); };

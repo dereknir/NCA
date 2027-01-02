@@ -80,5 +80,5 @@ test('櫃頂擺滿了又有收藏盤的存檔: 房間照樣打得開, 擋到的�
   const top = ALL.filter(i => THINGS[i] && !THINGS[i].tray && ['tabletop', 'flat'].includes(THINGS[i].rest) && THINGS[i].size[0] >= 25 && THINGS[i].size[0] <= 40 && THINGS[i].size[1] >= 22 && THINGS[i].size[1] <= 40), items: unknown[][] = []; let x = 187;
   for (const id of top) { const w = THINGS[id].size[0]; if (x + w <= 352) { items.push([id, 'top', x, 4, 0]); x = Math.ceil(x + w); } }
   expect(items.length).toBeGreaterThan(3); items.push([CHARM, 'tray', 0, 0, 0]); await own(page, items.map(i => i[0] as string), items); await open(page);
-  expect(await page.evaluate(() => (window as unknown as Win).__storage.layout.items.map(i => i.id).sort())).toEqual(items.map(i => i[0]).sort());
+  await expect.poll(() => page.evaluate(() => (window as unknown as Win).__storage.layout.items.map(i => i.id).sort())).toEqual(items.map(i => i[0]).sort());
 });
