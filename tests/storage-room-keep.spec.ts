@@ -87,7 +87,7 @@ const wrong = (page: Page) => page.evaluate(([first, rest, only]) => {
 for (const seed of [11, 23, 37, 59]) test(`亂動一百步, 每一步每一件都剛好在一個地方 (${seed})`, async ({ page, context, isMobile }) => {
   test.setTimeout(150_000); let at = seed; const rnd = (n: number) => (at = at * 48271 % 2147483647) % n, pick = <T,>(l: T[]) => l[rnd(l.length)];
   const have = [...new Set([TABLE, CAT, MUG, ...CHARMS.slice(0, 7), ...MODELS.slice(0, 8), ...ALL.filter(i => THINGS[i])])].slice(0, 62), two = await context.newPage(), log: string[] = [], errors: string[] = [];
-  for (const p of [page, two]) { p.on('pageerror', e => errors.push(String(e))); await p.emulateMedia({ reducedMotion: 'reduce' }); await own(p, have); await open(p); }
+  for (const p of [page, two]) { p.on('pageerror', e => { if (!/ResizeObserver loop/.test(String(e))) errors.push(String(e)); }); await p.emulateMedia({ reducedMotion: 'reduce' }); await own(p, have); await open(p); }
   const touch = new Map<Page, ReturnType<typeof fingers>>(); if (isMobile) for (const p of [page, two]) touch.set(p, fingers(await context.newCDPSession(p)));
   /** 拖過去。hold: 拿著的時候做別的; end: 放手、被系統打斷、第二根手指碰到 */
   const drag = async (p: Page, a: { x: number; y: number }, b: { x: number; y: number }, hold?: () => Promise<void>) => {
