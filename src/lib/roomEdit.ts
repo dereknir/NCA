@@ -37,7 +37,7 @@ export function start({ room, box, lid, keys, ...page }: Page) {
       return { ...p, ax: p.ax - Math.round(cx), ay: p.ay - Math.round(cy) };
     }, u => go(ease(u)));
   };
-  const shake = (stage: Stage, it: object, p: Pic | undefined, hung = false) => { if (p && !still.matches) stage.play(it, wait.sway, t => sway(p, t, hung)); };
+  const shake = (stage: Stage, it: object, p: Pic | undefined, hung = false) => { if (still.matches) return; if (stage.sway) stage.sway(it, wait.sway); else if (p) stage.play(it, wait.sway, t => sway(p, t, hung)); };
   const path = (k: number, n: number) => Array.from({ length: Math.abs(n) + 1 }, (_, m) => (k + m * Math.sign(n) + 8) % 4);
   /** h: 高 (公分); 沒有的從圖量 */
   const side = (p: Pic, [w, d, h]: number[], P: ReturnType<typeof flat>): Side => { const c = P(w / 2, d / 2), s = { p, x: p.ax + c[0], y: p.ay + c[1], w, d }; return { ...s, low: h ? h < .7 * Math.min(w, d) : tall(s, P) < .3 * p.w }; };
@@ -128,13 +128,13 @@ export function start({ room, box, lid, keys, ...page }: Page) {
     room.paint(); room.reveal(i); return true;
   });
   on(keys.tray, () => L.items, (i, e) => {   // 隔板和別件跳過去; 正對著的都滿了才往旁邊繞
-    const go = arrow(e, e.shiftKey ? .2 : 1), near = page.near()!; if (!go) return turnKey(i, e);
+    const near = page.near()!, go = near.way(arrow(e, e.shiftKey ? .2 : 1)); if (!go) return turnKey(i, e);
     const { u, v } = i, on = (x: number, y: number) => (x - u!) * go[0] + (y - v!) * go[1] > 1e-6, to = [u! + go[0], v! + go[1]] as const;
     if (!L.seat(i, ...to, (x, y) => on(x, y) && (go[0] ? y === v : x === u))) L.seat(i, ...to, on);
     near.paint(); room.paint(); near.reach(near.rect(i)); return true;
   });
   on(keys.town, () => T.items, (i, e) => {
-    const go = arrow(e, e.shiftKey ? .5 : 2), near = page.town()!;
+    const near = page.town()!, go = near.way(arrow(e, e.shiftKey ? .5 : 2));
     if (go) near.nudge(i, go[0], go[1]); else if (!turnKey(i, e)) return;
     near.reach(near.rect(i)); return true;
   });

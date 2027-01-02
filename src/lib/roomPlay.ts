@@ -121,8 +121,8 @@ export function start(page: State) {
     if (r) { el.style.setProperty('--ox', `${r.x + r.w / 2}px`); el.style.setProperty('--oy', `${r.y + r.h / 2}px`); }
     try {
       let n: TrayNear | TownNear;
-      if (kind === 'tray') { const { TrayNear } = await import('./trayNear'); n = page.near ??= new TrayNear(L, el, c, { ...hooks, close: closeNear }); }
-      else { const { TownNear } = await import('./townNear'); n = page.town ??= new TownNear(room.town, el, c, { ...hooks, close: closeNear, save }); }
+      if (kind === 'tray') n = page.near ??= await (await import('./turn')).tray(L, el, c, { ...hooks, close: closeNear });
+      else n = page.town ??= await (await import('./turn')).town(room.town, el, c, { ...hooks, close: closeNear, save });
       Object.assign(window, { [`__${kind}`]: n });
       await left(); if (opened() || page.store !== here || page.want !== page.at) return;   // 載的時候去了別間
       const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch { if (opened() === kind) closeNear(); }
