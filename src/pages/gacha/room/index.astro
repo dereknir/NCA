@@ -104,19 +104,17 @@ import PageGround from '../../../components/PageGround.astro';
   #srSpin { image-rendering: pixelated; }
 
   /* 收納箱裡的小圖: 扭蛋收藏冊的那一張 */
-  .sr-box button, .sr-ghost { width: 56px; height: 56px; flex: none; padding: 0; display: grid; place-items: center; background: none; border: 0; cursor: grab; }
+  .sr-box button, .sr-ghost { width: var(--cw, 56px); height: 56px; flex: none; padding: 0; display: grid; place-items: center; background: none; border: 0; cursor: grab; }
   .sr-box i, .sr-ghost i { display: block; width: var(--th); height: var(--th); background: var(--img) var(--bx) var(--by) / var(--bw) auto no-repeat; image-rendering: auto; }
   .sr-box button:hover { background: rgb(255 255 255 / .07); }
-  /* 收藏盤的排在一起, 底下是盤子的絨布, 胡桃木框圍住整組 (框在每一格後面, 只有最外圈露出來) */
-  .sr-box button.tray { position: relative; background: #333543; box-shadow: inset 0 0 0 1px #282a36; }
-  .sr-box button.tray::before { content: ''; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 0 3px #6c4b37; }
-  .sr-box button.tray:hover { background: #4a4d5b; }
-  /* 情景箱的也排在一起, 裝在玻璃箱裡: 亮的邊線、斜的反光、底座, 顏色取自房間裡的那一個。玻璃墊在收藏盤的木框後面, 兩組相鄰的時候木框才完整 */
-  .sr-box button.town { position: relative; }
-  .sr-box button.town::before, .sr-box button.town::after { content: ''; position: absolute; }
-  .sr-box button.town::before { inset: -3px; z-index: -3; background: #27324a; box-shadow: inset 0 -3px #2e2c31, inset 0 0 0 2px #a9bccb; }
-  .sr-box button.town::after { inset: 0; z-index: -2; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcAQMAAABIw03XAAAABlBMVEUAAACpvMs3CCWsAAAAAnRSTlMALqpFwPcAAABhSURBVHjaPcyxDYJAAAXQdx8TKXEDRnAERmEsS0ehsGQIq6tJrhSJhdH+5aHbwknotzA8O66XMN1xzEV5PSLvhXMTfRNDFeMqphuOmbIv8mPSNzJUMq7kz+yL76YhDan4AOuiHt+6vs+HAAAAAElFTkSuQmCC) 0 0 / 56px 56px no-repeat #27324a; border-bottom: 3px solid #595458; box-shadow: inset 0 0 0 1px #738497; image-rendering: pixelated; }
-  .sr-box button.town:hover::after { background-color: #3b4a66; }
+  /* 分三塊: 收藏盤、情景箱各一個內盒, 其他的直接放在箱底。內盒的木框一樣, 裡面一個墊絨布 (分格), 一個蓋著一整片玻璃; 沒放滿的位置空著 */
+  .sr-box div { flex: none; display: grid; grid: 56px / auto-flow var(--cw); border: 3px solid transparent; }
+  .sr-box .tray, .sr-box .town { border-color: #7d5740 #6c4b37 #573a2c; background: #27324a; }
+  .sr-box .tray { background: linear-gradient(90deg, #282a36 1px, transparent 1px) -1px 0 / var(--cw) 56px, linear-gradient(#282a36 1px, transparent 1px) 0 -1px / 56px 56px, #333543; }
+  .sr-box .town { position: relative; }
+  .sr-box .town::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAABUAQMAAAAmpYKCAAAABlBMVEUAAACpvMs3CCWsAAAAAnRSTlMAJEqQKekAAABwSURBVHja7cyxCYMAFADREws7XUBwjXSu5Aaxy1oBF9ENUlqIX5B8OcgCKbzqqgdnTUwj37p45dJHff1zb6+P7ZFbxDrkl/GZ86tY3vk3f/O/POIRj3jEIx7xiEc84hGPeMQjHvGIRzziEY94xP9DB/MzhzfyOcY7AAAAAElFTkSuQmCC) 100% 0 / 168px no-repeat; box-shadow: inset 0 0 0 1px #738497; image-rendering: pixelated; }
+  /* 近看哪一個, 那一塊亮著 */
+  .sr:has(#srNear:not([hidden])) .sr-box div:not(.tray), .sr:has(#srTown:not([hidden])) .sr-box div:not(.town) { opacity: .4; }
   .sr-box button.soon { opacity: .35; cursor: pointer; }   /* 還沒有房間圖的: 點了看出處 */
   .sr-box button.no { animation: sr-no .3s steps(2, jump-none); }   /* 沒有地方放 */
   @keyframes sr-no { 0%, 50%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
@@ -150,7 +148,7 @@ import PageGround from '../../../components/PageGround.astro';
   @media (prefers-reduced-motion: no-preference) { .sr-box { animation: sr-out .24s cubic-bezier(.2, .8, .3, 1); } .sr-box.in { pointer-events: none; animation: sr-in .2s cubic-bezier(.5, 0, .8, .4) forwards; } }
   @keyframes sr-out { from { clip-path: inset(var(--from)); } to { clip-path: inset(0); } }
   @keyframes sr-in { from { clip-path: inset(0); } to { clip-path: inset(var(--from)); } }
-  .sr-box { --from: 0 100% 0 0; position: relative; z-index: 0; flex: 1; min-width: 0; display: flex; height: 72px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .sr-box { --from: 0 100% 0 0; position: relative; z-index: 0; flex: 1; min-width: 0; --cw: 56px; --sb-thumb: #33447a; display: flex; gap: 6px; min-height: 72px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; overscroll-behavior-x: contain; }
   .sr-box.still { touch-action: none !important; }
 
   /* 小樓 (roomTower.ts), 一格 --c。點得到的範圍是一格一格的, 其他地方按得到後面的房間 */
@@ -177,16 +175,23 @@ import PageGround from '../../../components/PageGround.astro';
   @media (min-width: 1600px) and (min-height: 481px) and (pointer: fine) { .sr { --lid: 288px; } }   /* 指令鈕是一整條 (site-shell.css) */
   /* 夠寬: 房間用滿整個高度。小物在箱子上面、木衛二的地上排成一塊 (--w: 房間左邊放得下幾欄, 最多六欄, 留一條給捲軸), 右邊空著的是小樓的 */
   @media (min-width: 1240px) and (min-height: 481px) and (min-aspect-ratio: 17/10) {
-    .sr { --room: calc(50vw - .5232 * (100svh - 12px)); --lift: 0px; --w: 196px; }
-    @supports (width: round(down, 1px, 1px)) { .sr { --w: min(364px, round(down, calc(var(--room) - 52px), 56px) + 28px); } }
+    .sr { --room: calc(50vw - .5232 * (100svh - 12px)); --lift: 0px; --w: 202px; }
+    @supports (width: round(down, 1px, 1px)) { .sr { --w: min(382px, round(down, calc(var(--room) - 58px), 56px) + 34px); } }
     html.gd-gacha .gd-ship { left: calc(50vw - .5232 * (100svh - 12px) - 84px); }   /* 船在房間和小物中間, 站在地平線上 */
     html.gd-gacha .gd-sky { left: max(50vw + 180 * var(--gd-c), 50vw + .5232 * (100svh - 12px) - 82px); }
     .sr-view { inset: 6px 0; --slack: 380; }
     .sr-near { inset: 50px calc(var(--w) + 32px) 8px; }
     .sr-foot { left: 0; right: auto; width: 0; }
     .sr-lid { position: absolute; left: var(--lid); bottom: var(--lift); }
-    .sr-box { --from: 100% 0 0 0; position: absolute; left: 16px; bottom: calc(102px + var(--lift)); width: var(--w); height: auto; max-height: calc(48svh - 140px - var(--lift)); display: grid; grid: auto-flow 56px / repeat(auto-fill, 56px); overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; }
-    .sr-box:has(> a) { grid: auto / 1fr; }
+    .sr-box { --from: 100% 0 0 0; position: absolute; left: 16px; bottom: calc(102px + var(--lift)); width: var(--w); height: auto; max-height: calc(48svh - 140px - var(--lift)); flex-wrap: wrap; justify-content: center; align-content: start; container-type: inline-size; overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; }
+    .sr-box div { width: 100%; width: calc(round(down, 100% - 6px, 56px) + 6px); grid: auto-flow 56px / repeat(auto-fill, 56px); }   /* 剛好幾格寬, 有沒有捲軸都一樣 */
+    /* 六欄: 兩個內盒並排, 一樣高。底下那一塊的中間也空一樣寬, 上下的小物才對得齊 */
+    @container (min-width: 354px) {
+      .sr-box div { width: 342px; }
+      .sr-box:has(.tray + .town) div { width: 354px; }
+      .sr-box:has(.tray + .town) [class] { width: 174px; }
+      .sr-box:has(.tray + .town) div:not([class]) { grid-template-columns: repeat(2, 56px) 68px repeat(3, 56px); }
+    }
   }
   /* 整條的指令鈕右邊放不下箱子 (會碰到房間): 箱子改放在它上面 */
   @media (min-width: 1600px) and (min-height: 481px) and (min-aspect-ratio: 17/10) and (pointer: fine) { .sr { --lift: clamp(0px, (398px - var(--room)) * 999, 48px); --lid: calc(288px - var(--lift) * 17 / 3); } }
@@ -213,16 +218,16 @@ import PageGround from '../../../components/PageGround.astro';
     .sr-view { flex: none; aspect-ratio: 1.03; }
     .sr { min-height: calc(40px + (100vw - 32px) / 1.03 + 214px); }
     .sr-foot { flex: 1; flex-direction: column; gap: 8px; height: auto; min-height: 72px; max-height: 296px; align-items: flex-start; margin: 30px 151px 8px 0; }   /* 左邊收納箱, 右邊小樓 */
-    .sr-box { width: 100%; height: auto; min-height: 0; display: grid; grid: repeat(auto-fill, 56px) / auto-flow 56px; align-content: start; }
-    .sr-box.few { grid: auto / repeat(auto-fill, 56px); }   /* 不用捲的時候一列一列排 */
+    .sr-box { --out: 108px; width: 100%; flex: none; height: calc(max(56px, round(down, 100% - var(--out), 56px)) + 28px); min-height: 0; align-content: start; align-items: center; }   /* 剛好幾排高: 28 是框、留白、捲軸, 108 再加上面的箱子 */
+    .sr-box div { grid: repeat(auto-fill, 56px) / auto-flow var(--cw); height: calc(round(down, 100% - 6px, 56px) + 6px); }
+    .sr-box.few { flex-wrap: wrap; align-items: normal; height: auto; max-height: calc(100% + 28px - var(--out)); }   /* 不用捲的時候一列一列排 */
+    .sr-box.few div { display: flex; flex-wrap: wrap; height: auto; max-width: calc(round(down, 100% - 6px, var(--cw)) + 6px); }
     .sr-box:has(> a) { place-content: center; }
   }
   @media (max-width: 699px) and (max-height: 799px) and (orientation: portrait) {   /* 矮的: 左下角的 N247i 會蓋到, 小物排在箱子右邊。390 寬剛好兩欄 */
     .sr-foot { flex-direction: row; gap: 6px; margin-right: 146px; }
     .sr-tower { right: -146px; }
-    .sr-box { width: auto; height: 100%; grid: repeat(auto-fill, 56px) / auto-flow 48px; }
-    .sr-box.few { grid: auto / repeat(auto-fill, 48px); }
-    .sr-box button { width: 48px; }
+    .sr-box { --out: 28px; --cw: 45px; width: auto; flex: 1; }
   }
   /* 橫的手機: 收納箱在右邊, 往左拖出來 */
   @media (max-height: 480px) and (orientation: landscape) {
@@ -233,8 +238,9 @@ import PageGround from '../../../components/PageGround.astro';
     #srDlg { width: min(640px, calc(100vw - 24px)); }
     #srDlg .body { flex-direction: row; justify-content: center; gap: 20px; }
     #srDlg .info { flex: 1; min-width: 0; padding-top: 24px; }
-    .sr-foot { position: static; flex-direction: column; width: 136px; height: auto; margin: 0 0 8px 12px; padding-top: 24px; align-items: flex-end; }
-    .sr-box { width: 100%; min-height: 0; flex-wrap: wrap; align-content: start; overflow: hidden auto; touch-action: pan-y; }
+    .sr-foot { position: static; flex-direction: column; width: 140px; height: auto; margin: 0 0 8px 12px; padding-top: 24px; align-items: flex-end; }
+    .sr-box { width: 100%; min-height: 0; flex-wrap: wrap; place-content: start center; overflow: hidden auto; touch-action: pan-y; }
+    .sr-box div { width: 118px; grid: auto-flow 56px / repeat(auto-fill, 56px); }
   }
 </style>
 
@@ -306,7 +312,7 @@ import PageGround from '../../../components/PageGround.astro';
     const stage = () => near?.opened ? near : town?.opened ? town : room;
     const onTray = (id: string) => !!data.things[id]?.tray, inTown = (id: string) => T.items.some(i => i.id === id);
     /** 只能放在哪裡; 收納箱裡照這個排: 收藏盤、情景箱、其他 */
-    const goes = (id: string): NearKind | null => onTray(id) ? 'tray' : T.has(id) ? 'town' : null, rank = (id: string) => can(id) ? ['tray', 'town', null].indexOf(goes(id)) : 3;
+    const goes = (id: string): NearKind | null => onTray(id) ? 'tray' : T.has(id) ? 'town' : null;
     const can = (id: string) => room.has(id) || T.has(id);   // 拿得出來的
 
     const holding = () => room.holding || !!near?.holding || !!town?.holding;
@@ -368,18 +374,18 @@ import PageGround from '../../../components/PageGround.astro';
       el.style.cssText = `--img:url(/gacha/obj/atlas.png?v=${objs.atlas});--bw:${c * TH}px;--bx:${-(at % c) * TH}px;--by:${-Math.floor(at / c) * TH}px`;
     }
     function fill() {
-      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !inTown(id)).sort((a, b) => rank(a) - rank(b));
+      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !inTown(id)).sort((a, b) => +can(b) - +can(a));
       const { scrollLeft, scrollTop } = box;
-      box.replaceChildren(...inside.map(id => {
+      box.replaceChildren(...(['tray', 'town', null] as const).map(k => { const g = document.createElement('div'); if (k) g.className = k; g.append(...inside.filter(id => goes(id) === k).map(id => {
         const b = document.createElement('button'), i = document.createElement('i');
-        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !can(id)); const k = goes(id); if (k) { b.classList.add(k); b.ariaLabel += `，${UI[k].name}`; } b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
-      }));
+        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !can(id)); if (k) b.ariaLabel += `，${UI[k].name}`; b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
+      })); return g; }).filter(g => g.firstChild));
       if (!inside.length) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
       box.scrollLeft = scrollLeft; box.scrollTop = scrollTop; still(); listKeys();
     }
 
     // 東西少、不用捲的時候, 手指往哪個方向都是拖
-    const still = () => { const fit = (px: number) => Math.floor((px - 12) / 56); box.classList.toggle('few', box.childElementCount <= fit(box.clientWidth) * fit(box.clientHeight)); box.classList.toggle('still', box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight); };
+    const still = () => { box.classList.add('few'); box.classList.toggle('few', box.scrollHeight <= box.clientHeight); box.classList.toggle('still', box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight); };
     new ResizeObserver(still).observe(box);
     document.querySelector('[data-foot]')?.addEventListener('foot:open', () => document.documentElement.classList.add('sr-foot-on'));   // 宇宙選單載不到: 頁尾的連結還是要看得到 (site-shell.js)
 
@@ -430,7 +436,7 @@ import PageGround from '../../../components/PageGround.astro';
         const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch { if (opened() === kind) closeNear(); }
     }
     function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; $('srTower').hidden = on; zoomUi();
-      if (kind === 'tray') { const was = on ? [0, 0] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(was[0], was[1]); }   // 捲到放得進去的那幾件
+      const g = box.querySelector<HTMLElement>('.' + kind), to = on ? [(g?.offsetLeft ?? 0) - 6, (g?.offsetTop ?? 0) - 6] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(to[0], to[1]);   // 捲到亮著的那一塊
     }
     let scrolled = [0, 0];
     /** pop: 瀏覽紀錄不用退 (按上一頁來的, 或是要換開另一個) */
