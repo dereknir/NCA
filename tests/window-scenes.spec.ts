@@ -67,6 +67,9 @@ test.describe('窗外的風景: 圖和清單', () => {
     for (const set of 'dhkn') {
       const { data } = await sharp(`${DIR}/city-${set}.webp`).ensureAlpha().extract({ left: 305, top: 246, width: GW - 2, height: 1 }).raw().toBuffer({ resolveWithObject: true });
       expect(data.filter((v, i) => i % 4 === 3 && v < 255).length, set).toBe(0);
+      // 一格不是整數個點的時候用的那張: 每一格放大成 2×2, 一格不差
+      const big = await sharp(`${DIR}/city-${set}.webp`).ensureAlpha().resize(1920, 1080, { kernel: 'nearest' }).raw().toBuffer();
+      expect(off(await sharp(`${DIR}/x2/city-${set}.webp`).ensureAlpha().raw().toBuffer(), big), `x2/city-${set}`).toBe(0);
     }
   });
 });

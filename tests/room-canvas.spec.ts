@@ -49,7 +49,7 @@ test.describe('首頁房間的圖和畫布', () => {
       const { data, info: i } = await sharp(`${DIR}/${f}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       return { px: new Uint32Array(new Uint8Array(data).buffer), w: i.width, h: i.height };
     };
-    const files = readdirSync(DIR).filter((f) => /^(room|loupe|shippo|city|window)[\w-]*\.webp$/.test(f));
+    const files = readdirSync(DIR).filter((f) => /^(room|loupe|shippo|window)[\w-]*\.webp$/.test(f));
     expect(files.length).toBeGreaterThan(30);
     for (const f of files) {
       const [a, b] = await Promise.all([read(f), read(`x2/${f}`)]), ring = +f.startsWith('room-edge');   // 外圈那一格不加厚
