@@ -15,3 +15,16 @@ test('每一頁標題區的指令列都是 guest@nishina', async ({ request }, i
     expect([...new Set(users)], path).toEqual(['guest@nishina']);
   }
 });
+
+test('指令列空的時候按 Enter 等於 /help: 列出所有指令', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機沒有 / 鍵');
+  await page.goto('/about/');
+  await expect(page.locator('.sh-cli-pill')).toBeVisible();
+  await page.keyboard.press('/');
+  await expect(page.locator('.sh-cli.open input')).toBeFocused();
+  await expect(page.locator('#sh-cli-out a')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#sh-cli-out a', { hasText: '/help' })).toBeVisible();
+  expect(await page.locator('#sh-cli-out a').count()).toBeGreaterThan(15);
+  await expect(page).toHaveURL(/\/about\/$/);
+});

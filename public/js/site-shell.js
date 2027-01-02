@@ -338,7 +338,7 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         if (hits.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; render(); }
-      } else if (e.key === 'Enter') { e.preventDefault(); go(hits[sel]); }
+      } else if (e.key === 'Enter') { e.preventDefault(); go(input.value.trim() ? hits[sel] : search('/help')[0]); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     });
     out.addEventListener('click', e => {
