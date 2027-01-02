@@ -34,6 +34,10 @@ const hold = (page: Page, id: string) => page.evaluate(id => {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const f = Math.hypot(x - w / 2, y - h / 2); if (d[(y * w + x) * 4 + 3] && f < far && s.topAt(e.x + x, e.y + y)?.it?.id === id) { far = f; best = [x, y]; } }
   const p = s.onScreen(e.x + best[0], e.y + best[1], 1, 1); return { x: v.left + p.x + p.w / 2, y: v.top + p.y + p.h / 2 };
 }, id);
+/** 下一格畫好之後, 本人的中心畫在螢幕上的哪裡、現在在哪一面 */
+const heart = (page: Page, id: string) => page.evaluate(async id => {
+  await new Promise(requestAnimationFrame); const s = (window as unknown as Win).__storage, i = s.layout.items.find(i => i.id === id)!, g = s.data.things[s.layout.as(i)].grip![s.view]!, e = s.stack.find(e => e.it?.id === id)!, p = s.onScreen(e.x + e.pic.ax + g[i.k % g.length][0], e.y + e.pic.ay + g[i.k % g.length][1], 0, 0), v = s.vp.getBoundingClientRect(); return { on: i.on, x: v.left + p.x, y: v.top + p.y };
+}, id);
 /** 每畫完一格記一次: 手上這一件畫了沒、是哪一種樣子 */
 const watch = (page: Page, id: string) => page.evaluate(id => {
   const w = window as unknown as Win, s = w.__storage, was = s.after, seen = w.__seen = { n: 0, miss: 0, forms: [] as string[] };
@@ -79,12 +83,42 @@ test('規則: 怎麼拖怎麼轉都不會疊在一起, 左牆的也是', () => {
 for (const view of ['iso', 'front']) test(`牆 → 地 → 牆: 換樣子, 每一格都有畫到它 (${view})`, async ({ page, isMobile }) => {
   test.skip(isMobile && view === 'iso', '手機放大之前太小'); const bad = errors(page);
   await own(page, [LAMP, CAT], [[LAMP, 'wall', 60, 110, 0]], { hang: 1 }); await open(page, view); await watch(page, LAMP);
-  const from = await hold(page, LAMP), floor = await spot(page, 110, 140, 0); await page.mouse.move(from.x, from.y); await page.mouse.down(); await trail(page, [from, floor], 30);
+  const [w, d] = THINGS[`${LAMP}-stand`].size, from = await hold(page, LAMP), body = await heart(page, LAMP);
+  const goal = view === 'iso' ? [220, 200] : [110, 300];   // 底座的中心要去的地方。正面站不到那麼前面, 夾在房間的前緣
+  const to = await page.evaluate(([id, x, y]) => { const s = (window as unknown as Win).__storage, g = s.data.things[`${id}-stand`].grip![s.view]![0], [X, Y] = s.corner(x as number, y as number, 0), p = s.onScreen(X + g[0], Y + g[1], 0, 0), v = s.vp.getBoundingClientRect(); return { x: v.left + p.x, y: v.top + p.y }; }, [LAMP, goal[0] - w / 2, goal[1] - d / 2] as const);
+  const floor = { x: from.x + to.x - body.x, y: from.y + to.y - body.y }; await page.mouse.move(from.x, from.y); await page.mouse.down(); await trail(page, [from, floor], 30);
   let got = await seen(page); expect(got.forms).toEqual(['wall', 'stand']); expect(got.miss).toBe(0); expect(got.n).toBeGreaterThan(20); expect((await where(page, LAMP))?.on).toBe('floor');
-  // 底座在指標
-  const [w, d] = THINGS[`${LAMP}-stand`].size, at = (await where(page, LAMP))!; expect(Math.hypot(at.x + w / 2 - 110, at.y + d / 2 - 140)).toBeLessThan(6);
-  const wall = await spot(page, 110, 0, 90); await trail(page, [floor, wall], 30); await page.mouse.up();
+  // 手上是本人, 底座在它下面的地上
+  const at = (await where(page, LAMP))!; expect(Math.hypot(at.x + w / 2 - goal[0], at.y + d / 2 - Math.min(goal[1], 270 - d / 2))).toBeLessThan(6);
+  const wall = await spot(page, 110, 0, 150); await trail(page, [floor, wall], 30); await page.mouse.up();
   got = await seen(page); expect(got.forms).toEqual(['wall', 'stand', 'wall']); expect(got.miss).toBe(0); expect(await where(page, LAMP)).toMatchObject({ on: 'wall', y: 0, k: 0 }); expect(bad).toEqual([]);
+});
+
+const HANGS = Object.keys(THINGS).filter(id => id.endsWith('-stand')).map(id => id.slice(0, -6));
+
+// 正面看地板比高的架子淺, 站不到本人的正下方, 會被夾回房間裡: 正面只量站得下的
+// 後牆從 80 公分開始: 再靠牆角, 手機上會碰到吊燈的拉繩; 再過去, 襯衫的架子會碰到櫃子
+for (const [view, wall] of [['iso', 'wall'], ['iso', 'left'], ['front', 'wall']] as const) test(`從牆慢慢拖到地: 手一直抓著本人, 不會跳 (${view}, ${wall})`, async ({ page, context, isMobile }) => {
+  test.setTimeout(60_000); await own(page, HANGS, [[HANGS[0], 'wall', 40, 110, 0]], { hang: 1 }); await open(page, view); const cdp = isMobile ? await context.newCDPSession(page) : null;
+  const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => cdp!.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const ids = view === 'front' ? HANGS.filter(id => id !== LAMP) : HANGS, far: string[] = [];
+  for (const id of ids) {
+    await page.evaluate(async ([id, wall]) => { const s = (window as unknown as Win).__storage, L = s.layout; await Promise.all([s.fetch(id), s.fetch(`${id}-stand`)]); L.items = []; const i = { id, on: 'floor', x: 0, y: 0, z: 0, k: 0 } as Item; L.put(i, wall as Where, wall === 'wall' ? 80 : 40, 15, 200); L.add(i); s.paint(); await new Promise(requestAnimationFrame); }, [id, wall] as const);
+    const at = await hold(page, id); let was = await heart(page, id), y = at.y, down = 0; expect(was.on, id).toBe(wall);
+    if (cdp) { await finger('touchStart', at.x, at.y); await finger('touchMove', at.x - 12, at.y); } else { await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x - 12, at.y); }
+    was = await heart(page, id);
+    for (let n = 0; n < 60 && down < 6; n++) {
+      y += 4; await (cdp ? finger('touchMove', at.x - 12, y) : page.mouse.move(at.x - 12, y)); const now = await heart(page, id), d = Math.hypot(now.x - was.x, now.y - was.y); if (d > 4 + 4) far.push(`${id} ${was.on}→${now.on} ${d.toFixed(0)}`); was = now; if (now.on === 'floor') down++;
+    }
+    await (cdp ? finger('touchEnd') : page.mouse.up()); expect(down, `${id} 放得到地上`).toBe(6);
+  }
+  expect(far).toEqual([]);
+});
+
+test('後牆低低地拖到左牆的深處: 換一面牆, 不會變成站在地上', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); await own(page, [LAMP], [[LAMP, 'wall', 60, 40, 0]], { hang: 1 }); await open(page); await watch(page, LAMP);
+  const from = await hold(page, LAMP); await page.mouse.move(from.x, from.y); await page.mouse.down(); await trail(page, [from, await spot(page, 0, 60, 60), await spot(page, 0, 130, 60)], 20); await page.mouse.up();
+  expect((await seen(page)).forms).toEqual(['wall', 'left']); expect((await where(page, LAMP))?.on).toBe('left');
 });
 
 test('在牆腳來回一個像素: 最多換一次, 不會一直閃', async ({ page, isMobile }) => {

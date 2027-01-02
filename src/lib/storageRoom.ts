@@ -74,6 +74,7 @@ export class StorageRoom extends Stage {
   // 接點: 另外載的程式接在這裡, 沒接就跟平常一樣
   hand: Hand | null = null;   // 布置 (roomHand.ts)
   held: Item | null = null; lifted: Item | null = null;   // 手上這一件; 抬起來的那一件
+  dip = 0;   // 手上掛著的, 已經拉到最低的位置下面幾個像素 (只有畫的時候算, 擺的位置不變)
   between: Between | null = null;   // 單件轉的中間畫面 (itemTurn.ts, 布置才有; 沒有就直接換面)
   warm: (() => void) | null = null;   // 布置的時候, 房間裡有的那幾件載轉的格子
   before: (() => void) | null = null;   // 每次要畫之前: 窗外換成現在的天色 (plate)
@@ -264,7 +265,7 @@ export class StorageRoom extends Stage {
     const town = items.includes(TOWN_ITEM) ? this.models() : [];
     this.stack = [];
     for (const i of this.order(items)) {
-      const p = this.now(i, this.body(i)!), [X, Y] = this.corner(i.x, i.y, i.z), raised = this.lifted && (i === this.lifted || (this.lifted.id === TABLE && i.on === 'table')) ? up : 0;
+      const p = this.now(i, this.body(i)!), [X, Y] = this.corner(i.x, i.y, i.z), raised = this.lifted && (i === this.lifted || (this.lifted.id === TABLE && i.on === 'table')) ? up : i === held ? -this.dip : 0;
       const near: NearKind | undefined = i === TOWN_ITEM ? 'town' : i === TRAY_ITEM || i.on === 'tray' ? 'tray' : undefined;
       const cell = typeof i.on === 'number' && i !== SHELF_ITEM ? P.cells[i.on - 1] : undefined, e = { it: i === SHELF_ITEM || near ? null : i, of: i, near, pic: p, x: X - p.ax, y: Y - p.ay - raised, cell };
       if (cell) {   // 格子裡的只從開口看得到
