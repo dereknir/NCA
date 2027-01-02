@@ -69,7 +69,8 @@
   /* ---------- 點了之後 ---------- */
   const ACTS = { phone: pickUp, cli: () => window.__shellCli?.open(), shippo: swing, lamp: () => setLamp(!want.on), stats: openStats, view: openView, none() {} };
   stage.querySelectorAll('.rm-hs').forEach(el => {
-    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { showTip(el); if (el.dataset.act === 'shippo') swing(); if (el.dataset.act === 'view') sway(el); } });
+    const over = () => { showTip(el); if (el.dataset.act === 'shippo') swing(); if (el.dataset.act === 'view') sway(el); };
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { if (spotOf(e) === pressed) el.addEventListener('pointermove', over, { once: true }); else over(); } });   // 按完滑鼠沒動、是底下換了 (窗簾拉開): 動了才寫
     el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && cur === el) hideTip(); });
     el.addEventListener('focus', () => showTip(el));
     el.addEventListener('blur', () => { if (cur === el) hideTip(); });
@@ -80,7 +81,8 @@
       ACTS[act](el);
     });
   });
-  document.addEventListener('pointerdown', e => { if (cur && !e.target.closest('.rm-hs')) hideTip(); });
+  const spotOf = e => e.screenX + ',' + e.screenY; let pressed = '';   // 上一次按在哪裡
+  document.addEventListener('pointerdown', e => { pressed = spotOf(e); if (cur && !e.target.closest('.rm-hs')) hideTip(); });
 
   // 連結: 帶著那件東西過去 (room-carry.js)。那支滑到東西上、碰到螢幕、或閒下來才載; 載不到就直接換頁
   let carryP = null;

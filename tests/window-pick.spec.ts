@@ -204,6 +204,12 @@ test.describe('挑窗景: 夾在布上的小圖', () => {
     await room(page, all(FAR)); await open(page); await pin(page, FAR).hover(); await expect(page.locator('.rm-tip.show')).toHaveText(`${scene(FAR).title}　白天限定`);
   });
 
+  test('換完, 滑鼠還停在原地: 不寫底下是什麼, 動了才寫', async ({ page, isMobile }) => {
+    test.skip(isMobile, '只有滑鼠'); await room(page, all(FAR, FAR2)); await open(page); const b = (await pin(page, FAR).boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); await shut(page); await page.waitForTimeout(400); await expect(page.locator('.rm-tip.show')).toHaveCount(0);
+    await page.mouse.move(x + 4, y + 2); await expect(page.locator('.rm-tip.show')).toHaveText(/歌詞星圖/);
+  });
+
   test('滑鼠拖得動、滾輪也行, 拖完不算點, 放在布上不會拉開', async ({ page }) => {
     await many(page); await room(page, all(FAR)); await open(page); await page.waitForTimeout(400);
     const row = group(page), b = (await row.boundingBox())!, y = b.y + b.height * .3, x = Math.min(page.viewportSize()!.width, b.x + b.width) - 60, left = () => row.evaluate((e) => e.scrollLeft);
