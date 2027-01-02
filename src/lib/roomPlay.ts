@@ -58,6 +58,7 @@ export function start(page: State) {
     },
     open: (id: string) => void details(id),
     changed(it?: Item | Model) { save(it); fill(); room.paint(); },
+    ran() { ring(); },   // 電車自己開走了: 框跟著
   };
   const { turn, overBox, ghost: drift, changed } = hooks;
   Object.assign(room.on, { turn, overBox, ghost: drift, changed, moveIn: (id: string, first: boolean) => void page.tools?.moveIn(id, first) });

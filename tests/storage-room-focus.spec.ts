@@ -40,6 +40,18 @@ test('Enter 轉了之後, 框跟著換大小', async ({ page }) => {
   for (let n = 0; n < 2; n++) { await page.keyboard.press('Enter'); await page.waitForTimeout(150); expect(await off(page, LONG)).toBeLessThan(2); }
 });
 
+test('電車自己開走, 框跟著走', async ({ page }) => {
+  test.slow(); await own(page, MODELS); await open(page); await key(page, 'town').focus(); await page.keyboard.press('Enter'); await expect(page.locator('#srTown')).toBeVisible();
+  const train = await page.waitForFunction(() => { const t = (window as unknown as Win).__town; return t?.items.find(i => i.run && Math.abs(i.run.target - i.run.x) > 5)?.id; }, null, { timeout: 20000 }).then(h => h.jsonValue()) as string, left = () => key(page, train, '#srTownKeys').evaluate(b => (b as HTMLElement).offsetLeft);
+  await key(page, train, '#srTownKeys').focus(); const was = await left(); await expect.poll(async () => Math.abs(await left() - was), { timeout: 15000 }).toBeGreaterThan(30); expect(await off(page, train)).toBeLessThan(12);
+});
+
+/** 等六秒: 第一班的時間過了才改 */
+test('改回要動畫: 電車會自己再開', async ({ page }) => {
+  test.slow(); await page.emulateMedia({ reducedMotion: 'reduce' }); await own(page, MODELS); await open(page); await key(page, 'town').focus(); await page.keyboard.press('Enter'); await expect(page.locator('#srTown')).toBeVisible(); await page.waitForTimeout(6000);
+  const runs = () => page.evaluate(() => (window as unknown as Win).__town.items.some(i => i.run)); expect(await runs()).toBe(false); await page.emulateMedia({ reducedMotion: 'no-preference' }); await expect.poll(runs, { timeout: 8000 }).toBe(true);
+});
+
 test('按住 Enter: 只算一下', async ({ page }) => {
   await own(page, [CAT, CHARM], [[CAT, 'floor', 60, 200, 0], [CHARM, 'tray', 2, 0, 0]]); await open(page); await key(page, 'tray').focus(); await page.waitForTimeout(500);
   for (let n = 0; n < 12; n++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80); } await page.keyboard.up('Enter'); await expect(page.locator('#srNear')).toBeVisible(); await page.waitForTimeout(400); await expect(page.locator('#srDlg')).toBeHidden();
