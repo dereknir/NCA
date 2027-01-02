@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-export const FILES = ['site-shell.js', 'stars.js', 'n247i.js', 'room.js', 'room-carry.js', 'ground.js', 'clock.js', 'universe.js'];
+export const FILES = ['site-shell.js', 'stars.js', 'n247i.js', 'room.js', 'room-carry.js', 'room-window.js', 'room-window-pick.js', 'room-drape.js', 'rail.js', 'ground.js', 'clock.js', 'universe.js'];
 
 /** @param {string} name @param {string} src */
 export async function minifyScript(name, src) {
@@ -92,6 +92,17 @@ export default function minifyPublicJs() {
           const file = join(root, 'css', name), src = await readFile(file, 'utf-8'), css = inlineCorners(stripCss(src), root);
           await writeFile(file, css);
           done.push(`${name} ${kb(src)} → ${kb(css)} KB`);
+        }
+        // 扭蛋頁的程式寫在頁面裡 (<script type="module">), 一樣壓過再送
+        const gacha = join(root, 'gacha', 'index.html');
+        try {
+          const html = await readFile(gacha, 'utf-8'), [all, src] = html.match(/<script type="module">([\s\S]*?)<\/script>/) ?? [];
+          if (!all) throw new Error('找不到那段程式');
+          const code = (await minifyScript('gacha.mjs', src)).replace(/<\/(?=script)/gi, '<\\/');
+          await writeFile(gacha, html.replace(all, () => `<script type="module">${code}</script>`));
+          done.push(`扭蛋頁的程式 ${kb(src)} → ${kb(code)} KB`);
+        } catch (e) {
+          logger.warn(`扭蛋頁的程式照原樣送: ${e instanceof Error ? e.message : e}`);
         }
         let saved = 0;
         for (const name of (await readdir(root, { recursive: true })).filter((f) => f.endsWith('.html'))) {

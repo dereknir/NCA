@@ -68,7 +68,7 @@ test('從收納箱拖出來、重新整理還在、拖回去收好; 只載自己
   await page.reload(); await ready(page);
   expect(await where(page, CAT)).toEqual(a);
   await page.waitForLoadState('networkidle');
-  expect([...new Set(got)].filter(f => !/^(room-iso.*|sideboard-iso|tokyo-marble-01-iso|panda-girl-07-iso|night\/(lamp-(iso|front)|city-d))$/.test(f))).toEqual([]);
+  expect([...new Set(got)].filter(f => !/^(room-iso.*|sideboard-iso|tokyo-marble-01-iso|panda-girl-07-iso|night\/(lamp-(iso|front)))$/.test(f))).toEqual([]);
   const box = (await page.locator('#srBox').boundingBox())!;
   await drag(page, await at(page, CAT), { x: box.x + 200, y: box.y + 30 });
   expect(await where(page, CAT)).toBeUndefined();
@@ -1281,7 +1281,7 @@ test('晚上布置: 能動的照樣有一圈亮邊; 蓋上就沒有, 跟原來�
 test('晚上: 少載到一張圖就整個還是白天的樣子, 指著燈、點拉繩房間都還在; 一直沒回應也會先出來', async ({ page, isMobile }) => {
   test.skip(isMobile, '跟手機一樣'); await own(page, [CAT], [[CAT, 'floor', 150, 200, 0]]); await page.emulateMedia({ reducedMotion: 'reduce' });
   const whole = () => page.evaluate(() => (window as unknown as Win).__storage.ctx.canvas.toDataURL()), on = (x: number, y: number) => page.evaluate(([x, y]) => { const r = (window as unknown as Win).__storage.onScreen(x, y, 1, 1), v = document.getElementById('srVp')!.getBoundingClientRect(); return { x: v.left + r.x, y: v.top + r.y }; }, [x, y]);
-  for (const lost of ['**/img/room/sky/*', '**/night/city-*', '**/nightLight*']) {
+  for (const lost of ['**/img/room/sky/*', '**/img/room/city-*', '**/nightLight*']) {
     await page.route(lost, r => r.abort()); await open(page, '?t=21:00', false); await page.waitForLoadState('networkidle'); const was = await whole(), a = await on(653, 455), b = await on(654, 590);
     await page.mouse.move(a.x, a.y); await page.waitForTimeout(100); await page.mouse.click(b.x, b.y); await page.waitForTimeout(300); expect(await whole(), lost).toBe(was); expect(sum(await colour(page, 20, 20, 0))).toBeGreaterThan(400); await page.unroute(lost);
   }
