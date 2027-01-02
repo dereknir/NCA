@@ -11,6 +11,10 @@ export const flat = (iso: boolean, px: number): Plane => iso ? (x, y) => [px * (
 /** 一個方向: 圖、佔位的中心在圖的哪裡、佔位的寬深; low = 平的 */
 export interface Side { p: Pic; x: number; y: number; w: number; d: number; low: boolean }
 
+/** 轉到一半的樣子, 可以換別人畫 (StorageRoom.between)。view 是 town 的在情景箱裡; 從第 from 面到第 to 面 (0–3, 差一面), t = 0–1; P 是那個畫面的地面
+ *  回傳的圖, ax、ay 對到佔位的中心; null = 還沒準備好, 用下面算的 */
+export type Between = (q: { id: string; view: 'iso' | 'front' | 'town'; from: number; to: number; t: number; P: Plane }) => Pic | null;
+
 const cross = (a: number[], b: number[]) => Math.abs(a[0] * b[1] - a[1] * b[0]);
 /** 盒子有多高 (圖上的像素): 圖的上緣就是後面那個上角 */
 export const tall = (s: Omit<Side, 'low'>, P: Plane) => Math.max(1, s.y + P(-s.w / 2, -s.d / 2)[1]);

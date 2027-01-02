@@ -230,7 +230,7 @@ test('圖慢: 同一件不會拿出兩件, 換視角時拿出來的載到就畫'
   test.skip(isMobile, '滑鼠的操作');
   await page.route(/gacha\/room\/(hot-milk-04|tokyo-marble-01|clover-01)-/, async r => { await new Promise(f => setTimeout(f, 700)); await r.continue(); });
   await own(page, [CAT, MUG, 'clover-01'], [[CAT, 'floor', 20, 200, 0]]); await open(page);
-  await page.evaluate(id => { const s = (window as unknown as Win).__storage; void s.putOut(id); void s.putOut(id); }, MUG);
+  await page.evaluate(id => { const s = (window as unknown as Win).__storage; void s.hand!.putOut(id); void s.hand!.putOut(id); }, MUG);
   await expect.poll(() => where(page, MUG)).toBeTruthy();
   await page.locator('[data-view=front]').click(); await page.locator('#srBox [data-id="clover-01"]').click();
   await expect(page.locator('[data-view=front]')).toHaveAttribute('aria-pressed', 'true');
@@ -296,7 +296,7 @@ test('兩個分頁: 別的分頁動了東西, 這邊的縮放不變; 手上拿�
   expect(await page.evaluate(() => (window as unknown as Win).__storage.zoom.s)).toBe(s);
   await page.locator('#srOut').click();
   const c = await at(page, CAT); await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x - 60, c.y, { steps: 4 });
-  await two.evaluate(() => (window as unknown as Win).__storage.putOut('clover-01')); await page.waitForTimeout(200);
+  await two.evaluate(() => (window as unknown as Win).__storage.hand!.putOut('clover-01')); await page.waitForTimeout(200);
   await page.mouse.up();
   for (const p of [page, two]) await expect.poll(async () => (await ids(p)).map(l => l.length)).toEqual([3, 3]);
   expect((await where(page, CAT))!.x).not.toBe(150);
@@ -621,11 +621,11 @@ test('拖東西的時候只重算手上那一件的影子: 跟整張重畫的一
   for (const view of ['iso', 'front']) {
     await page.click(`[data-view=${view}]`); await expect(page.locator(`[data-view=${view}]`)).toHaveAttribute('aria-pressed', 'true'); await page.waitForTimeout(200);
     const r = await page.evaluate(() => {
-      const s = (window as unknown as Win).__storage as unknown as { layout: RoomLayout; draw(): void; cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D; press: unknown; still: { key: string } }, get = () => s.ctx.getImageData(0, 0, s.cv.width, s.cv.height).data; let most = 0, reused = 0, n = 0;
+      const s = (window as unknown as Win).__storage as unknown as { layout: RoomLayout; draw(): void; cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D; held: unknown; still: { key: string } }, get = () => s.ctx.getImageData(0, 0, s.cv.width, s.cv.height).data; let most = 0, reused = 0, n = 0;
       for (const id of s.layout.items.map(i => i.id)) {
-        const it = s.layout.items.find(i => i.id === id)!, was = s.layout.items.map(i => ({ ...i })); s.press = { it, mode: 'move', kids: [], was }; s.draw(); const key = s.still.key;
+        const it = s.layout.items.find(i => i.id === id)!, was = s.layout.items.map(i => ({ ...i })); s.held = it; s.draw(); const key = s.still.key;
         s.layout.slide(it, it.x + 9, (it.on === 'wall' ? it.z : it.y) + 5); s.draw(); n++; if (key && key === s.still.key) reused++;
-        const a = get(); s.press = null; s.draw(); const b = get(); for (let q = 0; q < a.length; q++) most = Math.max(most, Math.abs(a[q] - b[q])); s.layout.items = was;
+        const a = get(); s.held = null; s.draw(); const b = get(); for (let q = 0; q < a.length; q++) most = Math.max(most, Math.abs(a[q] - b[q])); s.layout.items = was;
       }
       s.draw(); return { most, reused, n };
     });
@@ -904,4 +904,33 @@ test('放大之後拖的是畫面, 壓在東西上也是', async ({ page, isMobi
   test.skip(isMobile, '滑鼠'); await own(page, SETS, SET); await open(page, '', false); for (let n = 0; n < 4; n++) await page.locator('#srIn').evaluate(b => (b as HTMLElement).click());
   await page.evaluate(id => { const s = (window as unknown as Win).__storage; s.reveal(s.layout.items.find(i => i.id === id)!); }, CAT); const was = await all(page), c = await at(page, CAT); await drag(page, c, { x: c.x - 80, y: c.y - 40 });
   const d = await at(page, CAT); expect(d.x).toBeLessThan(c.x - 40); expect(await all(page)).toBe(was);
+});
+
+/* ---------- 接點: 另外載的程式接在這裡 (晚上、單件轉的樣子、小樓) ---------- */
+test('接點: 沒有影子的那張圖、每一格是哪一件; 每畫完一次都叫得到', async ({ page, isMobile }) => {
+  test.skip(isMobile, '跟手機一樣'); await own(page, SETS, SET); await open(page, '', false); await page.waitForLoadState('networkidle');
+  const r = await page.evaluate(id => {
+    const s = (window as unknown as Win).__storage, W = s.ctx.canvas.width, H = s.ctx.canvas.height, get = (g: CanvasRenderingContext2D) => g.getImageData(0, 0, W, H).data; let calls = 0;
+    s.draw(); const sun = get(s.ctx), flat = get((s.flat() as HTMLCanvasElement).getContext('2d')!), again = get(s.ctx); s.after = () => { calls++; }; s.draw(); s.flat(); s.after = null;
+    let darker = 0, lighter = 0, moved = 0; for (let n = 0; n < sun.length; n += 4) { const d = sun[n] + sun[n + 1] + sun[n + 2] - flat[n] - flat[n + 1] - flat[n + 2]; if (d < -9) darker++; else if (d > 9) lighter++; if (sun[n] !== again[n]) moved++; }
+    return { darker, lighter, moved, calls, last: s.stack.filter(e => e.it?.id === id).length, near: s.stack.filter(e => e.near).map(e => e.near) };
+  }, CAT);
+  expect(r.darker).toBeGreaterThan(500); expect(r).toMatchObject({ lighter: 0, moved: 0, calls: 1, last: 1 }); expect(r.near).toContain('tray'); expect(r.near).toContain('town');
+});
+
+test('接點: 單件轉的中間畫面可以換別人畫', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); await own(page, SETS, SET); await open(page); await page.waitForLoadState('networkidle');
+  await page.evaluate(() => { const w = window as unknown as Win & { asked: unknown[][] }; w.asked = []; w.__storage.between = q => { w.asked.push([q.id, q.view, q.from, q.to, q.t]); return null; }; });
+  const c = await at(page, CAT); await page.mouse.click(c.x, c.y); await page.waitForTimeout(600);
+  const asked = await page.evaluate(() => (window as unknown as { asked: [string, string, number, number, number][] }).asked); expect(asked.length).toBeGreaterThan(2);
+  expect(new Set(asked.map(a => a.slice(0, 4).join()))).toEqual(new Set([`${CAT},iso,0,1`])); const t = asked.map(a => a[4]); expect(t).toEqual([...t].sort((a, b) => a - b)); expect((await where(page, CAT))!.k).toBe(1);
+});
+
+test('接點: 換一組擺法就整間重畫, 存到那一間; 換回來還在', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); await own(page, SETS, SET); await open(page); await openTown(page); const was = await all(page);
+  type Store = { own(): (id: string) => boolean; read(): unknown; write(s: object): void }; type W2 = { __swap(s: Store): Store; home: Store; wrote: { items: unknown[][] } };
+  await page.evaluate(id => { const w = window as unknown as W2; w.wrote = { items: [] }; w.home = w.__swap({ own: () => i => i === id, read: () => ({ v: 1, items: [[id, 'floor', 100, 200, 1]] }), write: s => { w.wrote = s as W2['wrote']; } }); }, MUG);
+  await expect(page.locator('#srTown')).toBeHidden(); expect(await page.evaluate(() => { const L = (window as unknown as Win).__storage.layout; return [L.items.map(i => i.id), L.tray, L.town]; })).toEqual([[MUG], false, false]);
+  const kept = await page.evaluate(() => localStorage.getItem('nishina-storage-room')); await page.waitForTimeout(300); const c = await at(page, MUG); await drag(page, c, { x: c.x + 60, y: c.y + 30 }); expect(await page.evaluate(() => (window as unknown as W2).wrote.items.map(i => i[0]))).toEqual([MUG]); expect(await page.evaluate(() => localStorage.getItem('nishina-storage-room'))).toBe(kept);
+  await page.evaluate(() => { const w = window as unknown as W2; w.__swap(w.home); }); expect(await all(page)).toBe(was); await expect(page.locator('#srBox [data-id="hot-milk-04"]')).toBeVisible();
 });

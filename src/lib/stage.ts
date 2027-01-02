@@ -39,7 +39,7 @@ export abstract class Stage {
   private auto = true;   // 沒按過放大縮小: 跟著視窗的大小
 
   /** size: 圖多大; 還沒有圖就回傳 null */
-  constructor(protected vp: HTMLElement, protected cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
+  constructor(readonly vp: HTMLElement, protected cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
     new ResizeObserver(() => this.auto ? this.start() : this.place()).observe(vp);
   }
   abstract paint(): void;
@@ -90,9 +90,9 @@ export abstract class Stage {
     z.tx = near(z.tx, r.x, r.w, this.vp.clientWidth); z.ty = near(z.ty, r.y, r.h, this.vp.clientHeight); this.place();
   }
   /** 沒有拖: 點一下, 或按久了一點 */
-  protected tapped(p: { mode: string; n: number; sx: number; sy: number; cx: number; cy: number }) { return p.mode === 'pending' || (p.mode === 'lift' && !p.n && Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP); }
+  tapped(p: { mode: string; n: number; sx: number; sy: number; cx: number; cy: number }) { return p.mode === 'pending' || (p.mode === 'lift' && !p.n && Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP); }
   /** 螢幕上的點是圖上的哪裡 */
-  protected artXY(x: number, y: number): [number, number] { const r = this.cv.getBoundingClientRect(); return [(x - r.left) / this.zoom.s, (y - r.top) / this.zoom.s]; }
+  artXY(x: number, y: number): [number, number] { const r = this.cv.getBoundingClientRect(); return [(x - r.left) / this.zoom.s, (y - r.top) / this.zoom.s]; }
   /** 圖上的一塊在視窗的哪裡 */
   protected onScreen(x: number, y: number, w: number, h: number) { const { s, tx, ty } = this.zoom; return { x: tx + x * s, y: ty + y * s, w: w * s, h: h * s }; }
 }

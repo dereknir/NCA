@@ -30,11 +30,11 @@ export class RoomStore {
   /** 上次在第幾間 */
   get at() { return this.all().at; }
   get(n: number): Saved | null { if (!n && this.first) return read(this.first); const s = this.all(), r = s.rooms[n]; return r ? { ...r, v: 1, view: s.view ?? r.view } : s.view ? { v: 1, view: s.view } : null; }
-  /** 前 rooms 間裡, 第 n 間以外的那些有哪些小物 */
-  away(n: number, rooms: number) { return new Set(Array.from({ length: rooms }, (_, m) => m === n ? [] : ids(this.get(m))).flat()); }
-  /** 存第 n 間。mine: 擺在這一間的 */
-  put(n: number, s: Saved, mine: string[]) {
-    const all = this.all(), here = new Set<unknown>(mine), out = (r: Saved) => ({ ...r, items: without(r.items!, here) }), taken = (r: Saved | null) => ids(r).some(id => here.has(id));
+  /** 前 rooms 間裡, 擺在別間、不是第 n 間的。兩間都記著的 (兩個分頁同時擺) 算前面那一間的 */
+  away(n: number, rooms: number) { const own = ids(this.get(n)); return new Set(Array.from({ length: rooms }, (_, m) => m === n ? [] : ids(this.get(m)).filter(id => m < n || !own.includes(id))).flat()); }
+  /** 存第 n 間 */
+  put(n: number, s: Saved) {
+    const all = this.all(), here = new Set<unknown>(ids(s)), out = (r: Saved) => ({ ...r, items: without(r.items!, here) }), taken = (r: Saved | null) => ids(r).some(id => here.has(id));
     all.rooms = Array.from({ length: Math.max(n + 1, all.rooms.length) }, (_, m) => { const r = all.rooms[m] ?? null; return m === n || !taken(r) ? r : out(r!); });
     if (this.first) { if (!n) write(this.first, s); else { const r = read(this.first); if (taken(r)) write(this.first, out(r)); } }
     if (n || !this.first) all.rooms[n] = { v: 1, items: s.items };

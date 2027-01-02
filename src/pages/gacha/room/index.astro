@@ -179,9 +179,9 @@ import PageGround from '../../../components/PageGround.astro';
   import type { start } from '../../../lib/roomEdit';
   import type { TrayNear } from '../../../lib/trayNear';
   import type { Model } from '../../../lib/townLayout';
-  import type { RoomTower } from '../../../lib/roomTower';
-  import { RoomStore, floors, type Open, type Saved } from '../../../lib/roomStore';
   import type { TownNear } from '../../../lib/townNear';
+  import type { RoomTower } from '../../../lib/roomTower';
+  import { RoomStore, floors, type Saved } from '../../../lib/roomStore';
   import { RoomLayout, TABLE, cellAt, type Item, type Row, type Where } from '../../../lib/roomLayout';
 
   interface Thing { id: string; at: number; name: string; song: string }
@@ -196,23 +196,31 @@ import PageGround from '../../../components/PageGround.astro';
     const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
     const root = $('sr'), vp = $('srVp'), box = $('srBox'), lid = $('srLid'), ghost = $('srGhost');
     const q = new URLSearchParams(location.search), all = q.get('own') === 'all';   // 試玩: ?own=all 全部都有
-    // 示範房間: ?own=all&room=music (life、odd)。沒有收藏盤和情景箱; 擺法只留在這一頁, 不讀也不寫存檔
     const SHOW = ['music', 'life', 'odd'], sample = (n: string) => json(`/gacha/room/rooms/${n}.json`);
     let demo = all && SHOW.includes(q.get('room')!) ? await sample(q.get('room')!) : null;
-    // 試玩小樓: ?own=all&room=all 八間都開, 前三間是示範房間的擺法。全部存在另一個鍵, 不動自己的房間
-    const store = all && q.get('room') === 'all' ? new RoomStore(null, `${TOWER}-try`, await Promise.all(SHOW.map(sample))) : new RoomStore(KEY, TOWER);
     const name = new Map(objs.objects.map(o => [o.id, o]));
-    const owned = () => { const own = read(GACHA)?.own ?? {}; return new Set(objs.objects.filter(o => demo ? data.things[o.id] && !data.things[o.id].tray : all || own[o.id] > 0).map(o => o.id)); };
+    /** 這一間有哪些小物、擺法從哪裡讀、存到哪裡 */
+    interface Store { own(): (id: string) => boolean; read(): any; write(s: object): void }
+    // 小樓: 在第幾間 (從 0 開始)、開了幾間。擺在別間的不算這一間有的; 收藏盤和情景箱的東西只在第一間
+    // 試玩: ?own=all&room=all 八間都開, 前三間是示範房間的擺法。全部存在另一個鍵, 不動自己的房間
+    const book = all && q.get('room') === 'all' ? new RoomStore(null, `${TOWER}-try`, await Promise.all(SHOW.map(sample))) : new RoomStore(KEY, TOWER), models = new Set(data.town.home.map(h => h[0] as string));
+    const has = () => { const own = read(GACHA)?.own ?? {}; return (id: string) => all || own[id] > 0; }, count = () => floors([...name.keys()].filter(has()).length);
+    let built = count(), at = Math.min(book.at, built.rooms - 1), want = at;   // want: 要去的那一間; 圖載好之前還在 at
+    const floor = (n: number): Store => ({ own: () => { const mine = has(), away = book.away(n, built.rooms); return id => mine(id) && !away.has(id) && !(n && (models.has(id) || data.things[id]?.tray)); }, read: () => book.get(n), write: s => book.put(n, s as Saved) });
+    let store = floor(at);
+    if (demo) { store = { own: () => id => !!data.things[id] && !data.things[id].tray, read: () => demo, write(s) { demo = s; } }; at = want = 0; }
+    const owned = () => new Set([...name.keys()].filter(store.own()));
     let stale = false;   // 手上拿著東西的時候, 別的分頁改了存檔
     let own = owned(), lost: unknown[][] = [], lostTown: unknown[] = [];   // lost: 存檔裡有、現在沒有的小物 (紀錄被換掉了), 照樣留在存檔裡
 
-    // 小樓: 在第幾間 (從 0 開始)、開了幾間。收藏盤和情景箱只在第一間
-    let tower: RoomTower | null = null, open: Open = { rooms: 1, bricks: 0 }, at = 0;
-
+    let tower: RoomTower | null = null;
     let edit = false, tools: ReturnType<typeof start> | null = null;   // 布置、布置才用得到的程式
     const hooks = {
-      edit: () => edit,
+      edit: () => edit && !!tools,
       turn: (it: Item | Model, dk: number) => tools?.(it, dk) ?? 0,
+      tug() {},
+      next: () => !!tower && (at ^ 1) < built.rooms,
+      leave: () => void go(at ^ 1),
       overBox(x: number, y: number) {
         const r = $('srFoot').getBoundingClientRect();
         return x >= r.left && x <= r.right && y >= r.top - 8 && y <= r.bottom + 8;
@@ -223,8 +231,6 @@ import PageGround from '../../../components/PageGround.astro';
       },
       open: (id: string) => void details(id),
       changed(it?: Item | Model) { save(it); fill(); room.paint(); },
-      next: () => !!tower && (at ^ 1) < open.rooms,
-      leave: () => void go(at ^ 1),
     };
     const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: kind => void openNear(kind), moveIn: () => void moveIn() });
     const L = room.layout, T = room.town;
@@ -241,12 +247,12 @@ import PageGround from '../../../components/PageGround.astro';
       if (holding()) return; if (stale) refresh(it);
       const items = L.items.map(i => [i.id, ...L.spotOf(i), i.k]);
       const s = { v: 1, view: room.view, items: [...items, ...lost.filter(r => !L.items.some(i => i.id === r[0]))], town: [...T.items.map(i => [i.id, i.x, i.y, i.k]), ...lostTown] };
-      if (demo) demo = s; else store.put(at, s, L.items.map(i => i.id));
+      store.write(s);
       void tower?.update(at, Object.assign(new RoomLayout(data.things), { items: L.items.map(i => ({ ...i })), tray: L.tray, town: L.town })).catch(() => {});
     }
-    /** 照第 n 間的存檔擺進 L。回傳放不下的、不是現在有的, 和情景箱裡的 */
-    function lay(L: RoomLayout, n: number, s: Saved | null) {
-      const kept = (s?.v === 1 && Array.isArray(s.town) ? s.town : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), rows: Row[] = [], lost: unknown[][] = []; L.items = [];
+    /** 照存檔擺進 L。lost: 放不下的、現在沒有的; kept: 情景箱裡的 */
+    function lay(L: RoomLayout, own: Set<string>, s: any) {
+      const kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), rows: Row[] = [], lost: unknown[][] = []; L.items = [];
       const mine = (id: unknown) => own.has(id as string) && T.has(id as string);
       for (const r of s?.v === 1 && Array.isArray(s.items) ? [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE)) : []) {
         if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || rows.some(o => o[0] === r[0])) continue;
@@ -256,15 +262,14 @@ import PageGround from '../../../components/PageGround.astro';
         rows.push([id, on, x, v, k]);
       }
       // 有盤子的東西才有收藏盤, 有街景模型才有情景箱。櫃頂那裡擺了東西就先不出現, 等訪客自己把第一件拿出來
-      L.tray = !n && [...own].some(onTray) && (rows.some(r => onTray(r[0])) || !L.covered('tray', rows));
-      L.town = !n && [...own].some(mine) && (kept.some(r => mine(r[0])) || !L.covered('town', rows));
+      L.tray = [...own].some(onTray) && (rows.some(r => onTray(r[0])) || !L.covered('tray', rows));
+      L.town = [...own].some(mine) && (kept.some(r => mine(r[0])) || !L.covered('town', rows));
       // 桌子先放, 桌上的才有地方站; 放不下的 (圖或尺寸改過) 回收納箱
       for (const r of L.lay(rows)) if (r[1] === 'table' && !L.table) lost.push(r);
       return { lost, kept, lostTown: kept.filter(r => !mine(r[0])) };
     }
     function restore(): View | null {
-      open = demo ? open : floors(own.size); at = Math.min(at, open.rooms - 1);
-      const s = demo ?? store.get(at), got = lay(L, at, s); ({ lost, lostTown } = got); T.fill(L.town ? own : new Set(), got.kept);
+      const s = store.read(), got = lay(L, own, s); ({ lost, lostTown } = got); T.fill(L.town ? own : new Set(), got.kept);
       return s?.view === 'iso' || s?.view === 'front' ? s.view : null;
     }
 
@@ -280,17 +285,19 @@ import PageGround from '../../../components/PageGround.astro';
     }
 
     function refresh(it?: Item | Model) {
-      const was = at; merge(it); if (at !== was) want = at; const kind = opened(); if (kind && !L[kind]) closeNear();
-      void build();
+      merge(it); const kind = opened(); if (kind && !L[kind]) closeNear();
       fill(); room.paint(); near?.paint(); town?.paint();
     }
+
+    /** 換一間 (小樓): 換一組擺法, 整間重畫。回傳原本的那一組 */
+    function swap(to: Store) { const was = store; closeNear(); store = to; refresh(); return was; }
 
     function art(el: HTMLElement, id: string) {
       const { at } = name.get(id)!, c = objs.cols;
       el.style.cssText = `--img:url(/gacha/obj/atlas.png?v=${objs.atlas});--bw:${c * TH}px;--bx:${-(at % c) * TH}px;--by:${-Math.floor(at / c) * TH}px`;
     }
     function fill() {
-      const out = new Set([...L.items.map(i => i.id), ...demo ? [] : store.away(at, open.rooms)]), inside = [...own].filter(id => !out.has(id) && !(T.has(id) && (L.town || at)) && !(at && onTray(id))).sort((a, b) => +can(b) - +can(a) || +onTray(b) - +onTray(a));   // 收藏盤的排最前面
+      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !(T.has(id) && L.town)).sort((a, b) => +can(b) - +can(a) || +onTray(b) - +onTray(a));   // 收藏盤的排最前面
       const { scrollLeft, scrollTop } = box;
       box.replaceChildren(...inside.map(id => {
         const b = document.createElement('button'), i = document.createElement('i');
@@ -318,20 +325,19 @@ import PageGround from '../../../components/PageGround.astro';
     lid.addEventListener('pointerenter', () => void load().catch(() => {}));   // 先載好, 點下去不用等
 
     /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts) ---------- */
-    let want = 0;   // 要去的那一間; 圖載好之前還在 at
     const wait = (ms: number) => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)');
     async function go(n: number) {
-      if (n === want || n >= open.rooms || holding() || opened()) return;
+      if (n === want || n >= built.rooms || holding() || opened()) return;
       want = n; tower?.walk(n); const away = n !== at; vp.inert = box.inert = away; root.classList.toggle('leaving', away); if (!away) { room.door.slide(0); room.paint(); return; }
-      const ids = (store.get(n)?.items ?? []).map(r => r?.[0] as string).filter(id => room.has(id) && own.has(id));
+      const to = floor(n), mine = to.own(), rows = to.read()?.items, ids = (Array.isArray(rows) ? rows : []).map(r => r?.[0]).filter(id => room.has(id) && mine(id));
       await Promise.all([calm.matches || wait(170), Promise.race([Promise.allSettled(ids.map(id => room.fetch(id))), wait(2500)])]);   // 太慢就先換過去, 圖到了再補上
       while (room.taking.size && want === n) await wait(20);   // 剛從收納箱點出來的還在載: 先放進這一間
       if (want !== n) return;
-      at = n; restore(); room.door.slide(0); void setEdit(!L.items.length); fill(); room.draw(); save(); zoomUi();   // 空的房間一進去就是打開的, 其他是觀賞
+      at = n; swap(to); room.door.slide(0); void setEdit(!L.items.length); room.draw(); save(); zoomUi();   // 空的房間一進去就是打開的, 其他是觀賞
       vp.inert = box.inert = false; root.classList.remove('leaving');
     }
     /** 照現在有的重蓋一次 */
-    const build = async () => tower?.set(open, Array.from({ length: open.rooms }, (_, n) => { const l = new RoomLayout(data.things); lay(l, n, store.get(n)); return l; }), want);
+    const build = async () => { built = count(); if (want >= built.rooms) void go(0); await tower?.set(built, Array.from({ length: built.rooms }, (_, n) => { const l = new RoomLayout(data.things), s = floor(n); lay(l, new Set([...name.keys()].filter(s.own())), s.read()); return l; }), want); };
 
     /* ---------- 近看: 收藏盤、情景箱, 一次開一個 ---------- */
     /** 情景箱擺上櫃頂, 有的模型都站進去, 靠近看 */
@@ -440,14 +446,15 @@ import PageGround from '../../../components/PageGround.astro';
 
     // 別的分頁抽到新的、改了擺法: 跟著換
     addEventListener('storage', e => {
-      if (e.key !== GACHA && !store.has(e.key)) return;
+      if (e.key !== GACHA && !book.has(e.key)) return;
+      void build().catch(() => {});
       if (holding()) stale = true; else refresh();
     });
 
-    at = want = demo ? 0 : store.at; const saved = restore(); want = at; fill();
+    const saved = restore(); fill();
     await show((demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'));
     if (!L.items.length) await setEdit(true);
-    (window as unknown as { __storage: StorageRoom }).__storage = room;
+    Object.assign(window, { __storage: room, __swap: swap });
     if (room.want === null) throw new Error('房間的圖載不到');
     if (!demo) await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { tower = new m.RoomTower($('srTower'), d, n => void go(n)); Object.assign(window, { __tower: tower }); return build(); }).catch(() => {});   // 載不到就只有這一間
   })().catch(() => {
