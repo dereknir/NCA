@@ -111,7 +111,7 @@ export abstract class Stage {
   /** 螢幕上的點是圖上的哪裡 */
   artXY(x: number, y: number): [number, number] { const r = this.cv.getBoundingClientRect(); return [(x - r.left) / this.zoom.s, (y - r.top) / this.zoom.s]; }
   /** 圖上的一塊在視窗的哪裡 */
-  protected onScreen(x: number, y: number, w: number, h: number) { const { s, tx, ty } = this.zoom; return { x: tx + (x - this.pad[0]) * s, y: ty + (y - this.pad[1]) * s, w: w * s, h: h * s }; }
+  onScreen(x: number, y: number, w: number, h: number) { const { s, tx, ty } = this.zoom; return { x: tx + (x - this.pad[0]) * s, y: ty + (y - this.pad[1]) * s, w: w * s, h: h * s }; }
   /** 鍵盤的上下左右是箱子的哪個方向 */
   way(d: number[] | undefined) { return d; }
   /** 轉不了, 晃一下: 有自己的晃法才有 */

@@ -75,7 +75,7 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-vp.fit { touch-action: pan-y pinch-zoom; }
   .sr-vp.over { cursor: pointer; }
   .sr.edit .sr-vp.over { cursor: grab; }
-  .sr-vp.on-tray { cursor: pointer; }
+  .sr-vp.on-tray, .sr .sr-vp.on-lamp { cursor: pointer; }
   html:has(.sr-vp.holding, .sr-vp.panning), html:has(.sr-vp.holding, .sr-vp.panning) * { cursor: grabbing !important; }   /* 拿著的時候, 經過哪裡都是握住的手 */
   .sr-vp canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; image-rendering: pixelated; max-width: none; }
   .sr-vp canvas.smooth { image-rendering: auto; }
@@ -251,6 +251,7 @@ import PageGround from '../../../components/PageGround.astro';
   const read = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
 
   (async () => {
+    let made = (_: StorageRoom) => {}; const home = new Promise<StorageRoom>(f => { made = f; }), night = import('../../../lib/roomNight').then(m => m.start(home)); let dark: Awaited<typeof night> | null = null; night.then(n => { dark = n; }, () => {});   // 天色、窗外、燈。載不到就是白天的樣子
     const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
     const root = $('sr'), vp = $('srVp'), box = $('srBox'), lid = $('srLid'), ghost = $('srGhost');
     const q = new URLSearchParams(location.search), all = q.get('own') === 'all';   // 試玩: ?own=all 全部都有
@@ -291,6 +292,7 @@ import PageGround from '../../../components/PageGround.astro';
       changed(it?: Item | Model) { save(it); fill(); room.paint(); },
     };
     const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: kind => void openNear(kind), moveIn: () => void moveIn() });
+    made(room);
     const L = room.layout, T = room.town;
     let near: TrayNear | null = null, town: TownNear | null = null;   // 近看: 第一次打開才載
     const UI = { tray: { vp: $('srNear'), cv: 'srNearCv', keys: $('srNearKeys'), name: '收藏盤' }, town: { vp: $('srTown'), cv: 'srTownCv', keys: $('srTownKeys'), name: '情景箱' } };
@@ -349,7 +351,7 @@ import PageGround from '../../../components/PageGround.astro';
     }
 
     /** 換一間 (小樓): 換一組擺法, 整間重畫。回傳原本的那一組 */
-    function swap(to: Store) { const was = store; closeNear(); store = to; refresh(); return was; }
+    function swap(to: Store) { const was = store; closeNear(); store = to; dark?.enter(); refresh(); return was; }
 
     function art(el: HTMLElement, id: string) {
       const { at } = name.get(id)!, c = objs.cols;
@@ -380,7 +382,7 @@ import PageGround from '../../../components/PageGround.astro';
       edit = on; inner = on && !!opened(); lid.ariaExpanded = String(on); lid.classList.toggle('shut', !on); lid.classList.remove('tug'); box.classList.toggle('in', !on); listKeys();
       if (on) { box.hidden = false; if (own.size) await load().catch(() => setEdit(false)); }
       if (edit !== on) return;
-      root.classList.toggle('edit', on); tools?.edit(on);
+      root.classList.toggle('edit', on); tools?.edit(on); room.paint();
       if (!on) { await Promise.allSettled(box.getAnimations().map(a => a.finished)); box.hidden = !edit; }   // 東西滑回箱子裡, 才收起來
     }
     lid.onclick = () => void setEdit(!edit);
@@ -499,8 +501,8 @@ import PageGround from '../../../components/PageGround.astro';
     vp.addEventListener('zoom', zoomUi);
     $('srIn').onclick = () => stage().zoomIn(); $('srOut').onclick = () => stage().zoomOut();
     const views = root.querySelectorAll<HTMLButtonElement>('[data-view]');
-    async function show(view: View) {
-      if (!await room.show(view).catch(() => false)) return;
+    async function show(view: View, wait?: Promise<unknown>) {
+      if (!await room.show(view, wait).catch(() => false)) return;
       for (const b of views) b.setAttribute('aria-pressed', String(b.dataset.view === view));
       zoomUi();
       for (const id of own) if (room.has(id)) void room.fetch(id).catch(() => {});   // 其他擁有的接著載, 拿出來才不用等
@@ -515,7 +517,8 @@ import PageGround from '../../../components/PageGround.astro';
     });
 
     const saved = restore(); fill();
-    await show((demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'));
+    // 先知道現在是白天還是晚上再畫; 太久沒回應就先畫白天的
+    await show((demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
     if (!L.items.length) await setEdit(true);
     Object.assign(window, { __storage: room, __swap: swap });
     if (room.want === null) throw new Error('房間的圖載不到');

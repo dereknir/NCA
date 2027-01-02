@@ -64,7 +64,7 @@ interface Hooks {
 interface Press { pid: number; sx: number; sy: number; tx: number; ty: number; mode: 'pending' | 'pan' | 'idle'; near?: NearKind; see?: string; door?: boolean }
 
 export class StorageRoom extends Stage {
-  readonly layout: RoomLayout; readonly town: TownLayout; readonly door = new RoomDoor();
+  readonly layout: RoomLayout; readonly town: TownLayout; readonly door = new RoomDoor(() => this.paint());
   view: View = 'iso';
   want: View | null = null;   // 最後選的視角 (圖可能還在載); null = 沒載到
   readonly taking = new Set<string>();   // 從收納箱拿出來了、圖還在載的
@@ -72,15 +72,16 @@ export class StorageRoom extends Stage {
   hand: Hand | null = null;   // 布置 (roomHand.ts)
   held: Item | null = null; lifted: Item | null = null;   // 手上這一件; 抬起來的那一件
   between: Between | null = null;   // 單件轉的中間畫面 (沒接就用 quarter.ts 算的)
+  before: (() => void) | null = null;   // 每次要畫之前: 窗外換成現在的天色 (plate)
   after: (() => void) | null = null;   // 每畫完一次: 晚上在 ctx 上改成夜裡的樣子 (flat()、stack)
 
-  ctx: CanvasRenderingContext2D; private bare = false;   // bare: 不畫影子
+  ctx: CanvasRenderingContext2D; bare = false;   // bare: 不畫影子 (晚上一直是)
   private art = new Map<string, Promise<Art>>(); private ready = new Map<string, Art>();
-  private plate = new Map<View, { lit: HTMLImageElement; floor: Face; walls: Face[]; top: Face; cells: Face[] }>();
-  /** 由後往前畫了哪些: 圖、左上角在畫面的哪裡。it 是 null 又沒有 near 的是長邊櫃; 有 cell 的只從那一格的開口看得到 */
-  stack: { it: Item | null; near?: NearKind; pic: Pic; x: number; y: number; cell?: Face }[] = [];
+  readonly plate = new Map<View, { lit: HTMLImageElement | HTMLCanvasElement; floor: Face; walls: Face[]; top: Face; cells: Face[] }>();
+  /** 由後往前畫了哪些: 圖、左上角在畫面的哪裡。it 是 null 又沒有 near 的是長邊櫃, of 是它本人 (收藏盤裡的也有); 有 cell 的只從那一格的開口看得到 */
+  stack: { it: Item | null; of: Item; near?: NearKind; pic: Pic; x: number; y: number; cell?: Face }[] = [];
   private rims = new Map<string, HTMLCanvasElement>();
-  private glow: NearKind | null = null;   // 亮邊: 指著它、手上拿著收藏盤的東西
+  glow: NearKind | null = null;   // 亮邊: 指著它、手上拿著收藏盤的東西
   private press: Press | null = null;
   private frame = 0;
   private still = { key: '', g: canvas() };   // 手上拿著東西、東西在原地跳的時候: 房間和其他東西落在地上、牆上的影子, 不用每一格重算
@@ -129,14 +130,14 @@ export class StorageRoom extends Stage {
   get cells() { return this.plate.get(this.view)!.cells; }
   body(i: Item) { const a = this.artOf(i.id); return a && a.body[i.k % a.body.length]; }
 
-  /** 換視角。載圖的時候又選了另一個就不換, 回傳 false。小物的圖少了幾張就先少畫那幾件, 房間自己的圖載不到才算失敗 */
-  async show(view: View) {
+  /** wait: 圖都載好了還要等的。換視角。載圖的時候又選了另一個就不換, 回傳 false。小物的圖少了幾張就先少畫那幾件, 房間自己的圖載不到才算失敗 */
+  async show(view: View, wait?: Promise<unknown>) {
     this.want = view;
     const d = this.data.views[view], [W, H] = d.size, url = (t: string, v: string) => load(`/gacha/room/room-${view}${t}.webp?v=${v}`);
     const plate = this.plate.get(view) ? null : Promise.all([url('', d.v), url('-dark', d.dark), url('-cells', d.cells)]);
     const things = Promise.allSettled([...this.fixtures, ...this.layout.items].map(i => i.id).map(id => this.fetch(id, view)));
     const [got] = await Promise.all([plate, this.fetch(SHELF_ID, view)]).catch(e => { if (this.want === view) this.want = this.plate.size ? this.view : null; throw e; });
-    await things;
+    await things; await wait;
     if (this.want !== view) return false;
     this.view = view;
     if (got) {
@@ -235,9 +236,9 @@ export class StorageRoom extends Stage {
     return out;
   }
 
-  draw() { if (this.plate.has(this.view)) { this.compose(); this.after?.(); } }
+  draw() { if (this.plate.has(this.view)) { this.before?.(); this.compose(); this.after?.(); } }
   /** 同一個畫面, 沒有影子 */
-  flat() { const { ctx, cv } = this, g = canvas(cv.width, cv.height); this.ctx = g; this.bare = true; this.compose(); this.ctx = ctx; this.bare = false; return g.canvas; }
+  flat() { const { ctx, cv, bare } = this, g = canvas(cv.width, cv.height); this.ctx = g; this.bare = true; this.compose(); this.ctx = ctx; this.bare = bare; return g.canvas; }
   private compose() {
     const P = this.plate.get(this.view)!;
     const { ctx } = this, items = [...this.fixtures, ...this.layout.items].filter(i => this.body(i)), free = items.filter(i => i.on !== 'wall' && i.on !== 'tray' && typeof i.on !== 'number');
@@ -258,7 +259,7 @@ export class StorageRoom extends Stage {
     for (const i of this.order(items)) {
       const p = this.now(i, this.body(i)!), [X, Y] = this.corner(i.x, i.y, i.z), raised = this.lifted && (i === this.lifted || (this.lifted.id === TABLE && i.on === 'table')) ? up : 0;
       const near: NearKind | undefined = i === TOWN_ITEM ? 'town' : i === TRAY_ITEM || i.on === 'tray' ? 'tray' : undefined;
-      const cell = typeof i.on === 'number' && i !== SHELF_ITEM ? P.cells[i.on - 1] : undefined, e = { it: i === SHELF_ITEM || near ? null : i, near, pic: p, x: X - p.ax, y: Y - p.ay - raised, cell };
+      const cell = typeof i.on === 'number' && i !== SHELF_ITEM ? P.cells[i.on - 1] : undefined, e = { it: i === SHELF_ITEM || near ? null : i, of: i, near, pic: p, x: X - p.ax, y: Y - p.ay - raised, cell };
       if (cell) {   // 格子裡的只從開口看得到
         const g = sized(cell.pic);
         if (!this.bare) loose.rim?.(g, p, e.x - cell.x, e.y - cell.y, this.zoom.s);
@@ -282,7 +283,7 @@ export class StorageRoom extends Stage {
   }
 
   /** 情景箱裡的模型: 圖和影子、角在畫面的哪裡、站在多高 */
-  private models() {
+  models() {
     const extra = this.artOf(TOWN_ID)!.extra, { road, ground } = this.data.town.views[this.view], first = 3 + this.town.fixed.length;
     return this.town.items.map(m => {
       const n = first + this.data.town.home.findIndex(h => h[0] === m.id) * 8 + m.k, [x0, y0, x1, y1] = m.box, at = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v / 2)));
@@ -308,15 +309,15 @@ export class StorageRoom extends Stage {
     const g = sized(p); blit(g, p, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(c, X - m.ax - x, Y - m.ay - y); this.ctx.drawImage(g.canvas, x, y);
   }
   /** 指著收藏盤、情景箱的時候, 一圈亮邊 */
-  private edge(p: Pic, x: number, y: number) {
-    const d = Math.max(1, Math.round(1.6 / this.zoom.s)); this.ctx.drawImage(rim(p, d, '#e8c94a'), x - d, y - d);
+  edge(p: Pic, x: number, y: number, g = this.ctx) {
+    const d = Math.max(1, Math.round(1.6 / this.zoom.s)); g.drawImage(rim(p, d, '#e8c94a'), x - d, y - d);
   }
   light(on: NearKind | null) { if (this.glow !== on) { this.glow = on; this.paint(); } }
 
   /* ---------- 點到哪一件 ---------- */
   private atDoor(x: number, y: number) { return this.view === 'iso' && this.on.next() && this.door.has(x, y); }
   private ajar(on: boolean) { if (this.door.slide(on ? 1 : 0)) this.paint(); }
-  private topAt(x: number, y: number) {
+  topAt(x: number, y: number) {
     for (let n = this.stack.length - 1; n >= 0; n--) { const e = this.stack[n]; if (solid(e.pic, x - e.x, y - e.y) && (!e.cell || solid(e.cell.pic, x - e.cell.x, y - e.cell.y))) return e; }
     return null;
   }
