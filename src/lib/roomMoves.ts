@@ -2,7 +2,7 @@
  * 收納房間的擺放規則, 開頁用不到的那一半 (碰到房間才載): 被擋住就滑過去、直接放到隔壁、轉四分之一圈、替拿出來的東西找空位。
  * 掛回 RoomLayout 上, 叫法跟其他規則一樣; 用到的檔要 import 這一份。
  */
-import { CELLS, ROOM_D, RoomLayout, SHELF, type Box, type Item, type Where } from './roomLayout';
+import { CELLS, ROOM_D, RoomLayout, SHELF, type Box, type Item } from './roomLayout';
 import { EPS, TABLE_R, hit, nudges } from './roomThings';
 
 declare module './roomLayout' {
@@ -11,7 +11,6 @@ declare module './roomLayout' {
     hop(i: Item, x: number, v: number): boolean;
     spin(i: Item, dk: number): number;
     turn(i: Item, dk: number): boolean;
-    spotOf(i: Item): [Where, number, number];
     raise(kind: 'tray' | 'town'): void;
     hidden(i: Item, by: Item[]): number;
     spot(i: Item): boolean;
@@ -93,9 +92,6 @@ class Moves extends RoomLayout {
     all.forEach((o, n) => Object.assign(o, was[n])); this.items = [...this.items, ...kids];
     return false;
   }
-
-  /** 存檔裡的寫法: 哪一面、第二和第三個數字 */
-  spotOf(i: Item): [Where, number, number] { return i.on === 'tray' ? [i.on, i.u!, i.v!] : [i.on, i.x, i.on === 'wall' ? i.z : i.y]; }
 
   /** 把收藏盤 (情景箱) 擺上櫃頂, 擋到的挪到最近的空位 */
   raise(kind: 'tray' | 'town') {

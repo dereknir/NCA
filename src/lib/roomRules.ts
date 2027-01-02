@@ -12,6 +12,7 @@ declare module './roomLayout' {
     fits(i: Item): boolean;
     home(id: string, cell?: number): [number, number];
     seat(i: Item, u?: number, v?: number, ok?: (x: number, y: number) => boolean): boolean;
+    spotOf(i: Item): [Where, number, number];
     put(i: Item, on: Where, x: number, v: number, reach: number, ok?: (i: Item) => boolean): boolean;
     lay(rows: Row[]): Row[];
     covered(kind: 'tray' | 'town', rows: Row[]): boolean;
@@ -105,6 +106,9 @@ class Rules extends RoomLayout {
     if ((x + y) % 2) { if (Math.abs(p - x) >= Math.abs(q - y)) x += p >= x ? 1 : -1; else y += q >= y ? 1 : -1; }
     Object.assign(i, { on: 'tray', u: at[0], v: at[1], x: TRAY.x + x / 2, y: TRAY.y + y / 2, z: SHELF.h + TRAY.felt, k: 0 }); return true;
   }
+  /** 存檔裡的寫法: 哪一面、第二和第三個數字 */
+  spotOf(i: Item): [Where, number, number] { return i.on === 'tray' ? [i.on, i.u!, i.v!] : [i.on, i.x, i.on === 'wall' ? i.z : i.y]; }
+
   /** 放到某一面上最靠近 (x, v) 的空位, 最多挪 reach 公分。放不下就不動, 回傳 false。ok: 還要合的條件 (附近的逐格試, 遠的 12 公分試一格) */
   put(i: Item, on: Where, x: number, v: number, reach: number, ok?: (i: Item) => boolean) {
     if (on === 'tray') return this.seat(i, x, v);
