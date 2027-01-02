@@ -8,8 +8,9 @@ import { Turner, fast, type Plan } from './turner';
 /** 一張畫布只能有一種畫法: 換一張新的給顯示卡 */
 async function make<T, N>(kind: 'town' | 'tray', cv: HTMLCanvasElement, turn: (t: Turner, cv: HTMLCanvasElement) => Promise<T>, flat: () => Promise<N>): Promise<T | N> {
   if (typeof DecompressionStream === 'function') try {
-    const r = await fetch(`/gacha/room/${kind}/turn/turn.json`), g = cv.cloneNode() as HTMLCanvasElement; if (!r.ok) throw new Error(`turn.json ${r.status}`);
-    const plan = await r.json() as Plan, t = await turn(fast() ? new Turner(g, plan) : new (await import('./turnPlain')).Plain(g, plan), g); cv.replaceWith(g); return t;
+    const r = await fetch(`/gacha/room/${kind}/turn/turn.json`); if (!r.ok) throw new Error(`turn.json ${r.status}`);
+    const plan = await r.json() as Plan, by = async (card: boolean) => { const g = cv.cloneNode() as HTMLCanvasElement, t = await turn(card ? new Turner(g, plan) : new (await import('./turnPlain')).Plain(g, plan), g); cv.replaceWith(g); return t; };
+    return await (fast() ? by(true).catch(() => by(false)) : by(false));   // 顯示卡夠快, 但是編不過、開不起來 (有的手機): 一樣轉得動
   } catch (e) { console.info('近看用原本的圖:', e); }   // 載不到、瀏覽器太舊
   return flat();
 }
