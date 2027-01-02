@@ -58,8 +58,10 @@ export abstract class Stage {
     const size = this.size(); if (!size || !this.vp.clientWidth) return;
     const [W, H] = size, z = this.zoom, d = devicePixelRatio || 1, vw = this.vp.clientWidth, vh = this.vp.clientHeight;
     if (z.fit) z.s = this.fitScale();
-    const fix = (t: number, room: number, size: number) => Math.round((size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, t))) * d) / d;
-    z.tx = fix(z.tx, vw, W * z.s); z.ty = fix(z.ty, vh, H * z.s);
+    // 放大之後: 圖的邊移得到視窗的邊; 有東西蓋在視窗上的版面 (--slack), 再多移這麼多, 底下的才看得到
+    const slack = this.zoomed ? +getComputedStyle(this.vp).getPropertyValue('--slack') : 0;
+    const fix = (t: number, room: number, size: number, more: number) => { const mid = (room - size) / 2, far = Math.max(0, -mid) + more; return Math.round(Math.max(mid - far, Math.min(mid + far, t)) * d) / d; };
+    z.tx = fix(z.tx, vw, W * z.s, slack); z.ty = fix(z.ty, vh, H * z.s, slack / 4);
     this.cv.style.width = `${this.cv.width * z.s}px`; this.cv.style.height = `${this.cv.height * z.s}px`;
     this.cv.style.transform = `translate(${z.tx}px, ${z.ty}px)`;
     this.cv.classList.toggle('smooth', Math.abs(z.s * d - Math.round(z.s * d)) > 1e-3);

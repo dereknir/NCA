@@ -47,7 +47,7 @@ import PageGround from '../../../components/PageGround.astro';
 </BaseLayout>
 
 <style is:global>
-  /* 整頁剛好一個畫面: 上面 56 是兩個角落, 房間拿走剩下的高度, 收納箱在最下面 */
+  /* 整頁剛好一個畫面: 上面 56 是兩個角落, 房間拿走剩下的高度, 收納箱在最下面。桌機的在這一段的最後面 */
   .sh-main:has(> .sr) { padding-top: 0; padding-bottom: 0; }
   html:has(#sr) { overflow-anchor: none; }   /* 進場時升上來的那一段, 重新整理不要算進捲動的位置 */
   .sr { position: relative; display: flex; flex-direction: column; height: calc(100svh - 56px); min-height: 420px; --th: 48px; }
@@ -130,7 +130,32 @@ import PageGround from '../../../components/PageGround.astro';
   @keyframes sr-out { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
   .sr-box { position: relative; z-index: 0; flex: 1; min-width: 0; display: flex; height: 72px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; scrollbar-width: thin; overscroll-behavior-x: contain; }
   .sr-box.still { touch-action: none !important; }
-  @media (min-width: 700px) and (min-height: 481px) { .sr-vp { left: calc((100% - var(--full, 100%)) / 2); right: calc((100% - var(--full, 100%)) / 2); } }
+
+  /* 桌機、平板: 整頁一個畫面, 不捲。房間從最上面開始 (尖角在標誌和星球中間), 收納箱在指令鈕右邊。頁尾不放: 連結都在宇宙選單和關於本站 */
+  @media (min-width: 700px) and (min-height: 481px) {
+    html:has(#sr):not(.sr-foot-on) .site-footer { display: none; }
+    .sr { --lid: 24px; width: 100vw; height: 100svh; margin: -56px calc(50% - 50vw) 0; }
+    .sr-view { flex: none; position: absolute; inset: 6px 0 100px; }
+    .sr-bar { top: 56px; right: 20px; }
+    .sr-near { inset: 56px 24px 0; }
+    .sr-foot { position: absolute; left: var(--lid); right: 20px; bottom: 14px; margin: 0; }
+  }
+  @media (min-width: 700px) and (min-height: 481px) and (max-aspect-ratio: 7/5) { .sr-view { top: 100px; } }   /* 比較方的: 正面的房間會碰到右上角的按鈕 */
+  @media (min-width: 700px) and (min-height: 481px) and (pointer: coarse) { .sr { --lid: 152px; } .sr-view { bottom: 112px; } }   /* 壓在 N247i 鈕上的話, 它會一直收著; 箱子比較靠中間, 掀開的蓋子不要碰到房間 */
+  @media (min-width: 1150px) and (min-height: 481px) and (pointer: fine) { .sr { --lid: 68px; } }
+  @media (min-width: 1600px) and (min-height: 481px) and (pointer: fine) { .sr { --lid: 288px; } }   /* 指令鈕是一整條 (site-shell.css) */
+  /* 夠寬: 房間用滿整個高度。小物在箱子上面、木衛二的地上排成一塊 (--w: 房間左邊放得下幾欄, 最多六欄, 留一條給捲軸), 右邊空著的是小樓的 */
+  @media (min-width: 1240px) and (min-height: 481px) and (min-aspect-ratio: 17/10) {
+    .sr { --room: calc(50vw - .5232 * (100svh - 12px)); --w: 196px; --w: min(364px, round(down, calc(var(--room) - 52px), 56px) + 28px); }
+    html.gd-gacha .gd-ship { left: calc(50vw - .5232 * (100svh - 12px) - 84px); }   /* 船在房間和小物中間, 站在地平線上 */
+    html.gd-gacha .gd-sky { left: max(50vw + 180 * var(--gd-c), 50vw + .5232 * (100svh - 12px) - 82px); }
+    .sr-view { inset: 6px 0; --slack: 380; }
+    .sr-near { inset: 50px calc(var(--w) + 32px) 8px; }
+    .sr-foot { left: 0; right: auto; width: 0; }
+    .sr-lid { position: absolute; left: var(--lid); bottom: 0; }
+    .sr-box { --from: 100% 0 0 0; position: absolute; left: 16px; bottom: 102px; width: var(--w); height: auto; max-height: calc(48svh - 140px); display: grid; grid: auto-flow 56px / repeat(auto-fill, 56px); overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; }
+    .sr-box:has(> a) { grid: auto / 1fr; }
+  }
   /* 直的畫面: 房間照寬度排, 剩下的高度都給收納箱 */
   @media (max-width: 699px) and (orientation: portrait) {
     html.gd-gacha { --hz: 100px; }   /* 下面都是收納箱: 地平線在房間的上緣, 船小一號停在遠處 */
@@ -138,7 +163,7 @@ import PageGround from '../../../components/PageGround.astro';
     .gd-gacha .gd-ship { --gd-c: 1px; left: 24px; top: 62px; }
     .sr-bar { position: static; justify-content: flex-end; }
     .sr-view { flex: none; aspect-ratio: 1.03; }
-    .sr-foot { flex: 1; min-height: 72px; max-height: 296px; align-items: flex-start; margin-top: 12px; }
+    .sr-foot { flex: 1; min-height: 72px; max-height: 296px; align-items: flex-start; margin-top: 30px; }
     .sr-box { height: 100%; display: grid; grid: repeat(auto-fill, 56px) / auto-flow 56px; align-content: start; }
     .sr-box.few { grid: auto / repeat(auto-fill, 56px); }   /* 不用捲的時候一列一列排 */
     .sr-box:has(> a) { place-content: center; }
@@ -150,7 +175,7 @@ import PageGround from '../../../components/PageGround.astro';
     #srDlg { width: min(640px, calc(100vw - 24px)); }
     #srDlg .body { flex-direction: row; justify-content: center; gap: 20px; }
     #srDlg .info { flex: 1; min-width: 0; padding-top: 24px; }
-    .sr-foot { flex-direction: column; width: 136px; height: auto; margin-left: 12px; align-items: flex-end; }
+    .sr-foot { flex-direction: column; width: 136px; height: auto; margin-left: 12px; padding-top: 24px; align-items: flex-end; }
     .sr-box { width: 100%; min-height: 0; flex-wrap: wrap; align-content: start; overflow: hidden auto; touch-action: pan-y; }
   }
 </style>
@@ -192,8 +217,7 @@ import PageGround from '../../../components/PageGround.astro';
       turn: (it: Item | Model, dk: number) => tools?.(it, dk) ?? 0,
       tug() {},
       overBox(x: number, y: number) {
-        const r = $('srFoot').getBoundingClientRect();
-        return x >= r.left && x <= r.right && y >= r.top - 8 && y <= r.bottom + 8;
+        return [lid, box].some(el => { const r = el.getBoundingClientRect(); return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8; });
       },
       ghost(id: string | null, x: number, y: number) {
         ghost.hidden = !id;
@@ -275,7 +299,7 @@ import PageGround from '../../../components/PageGround.astro';
     // 東西少、不用捲的時候, 手指往哪個方向都是拖
     const still = () => { const fit = (px: number) => Math.floor((px - 12) / 56); box.classList.toggle('few', box.childElementCount <= fit(box.clientWidth) * fit(box.clientHeight)); box.classList.toggle('still', box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight); };
     new ResizeObserver(still).observe(box);
-    new ResizeObserver(() => root.style.setProperty('--full', `${document.documentElement.clientWidth}px`)).observe(document.documentElement);   // 視窗扣掉捲軸的寬: 放大的圖畫到兩邊
+    document.querySelector('[data-foot]')?.addEventListener('foot:open', () => document.documentElement.classList.add('sr-foot-on'));   // 宇宙選單載不到: 頁尾的連結還是要看得到 (site-shell.js)
 
     /* ---------- 收納箱: 蓋著 = 觀賞, 打開 = 布置 ---------- */
     let inner = false;   // 近看的時候才打開的: Esc 先蓋箱子, 再回房間

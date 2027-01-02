@@ -934,3 +934,41 @@ test('接點: 換一組擺法就整間重畫, 存到那一間; 換回來還在',
   const kept = await page.evaluate(() => localStorage.getItem('nishina-storage-room')); await page.waitForTimeout(300); const c = await at(page, MUG); await drag(page, c, { x: c.x + 60, y: c.y + 30 }); expect(await page.evaluate(() => (window as unknown as W2).wrote.items.map(i => i[0]))).toEqual([MUG]); expect(await page.evaluate(() => localStorage.getItem('nishina-storage-room'))).toBe(kept);
   await page.evaluate(() => { const w = window as unknown as W2; w.__swap(w.home); }); expect(await all(page)).toBe(was); await expect(page.locator('#srBox [data-id="hot-milk-04"]')).toBeVisible();
 });
+
+/* ---------- 桌機一頁不捲動 ---------- */
+const TABLETS = [[1180, 820], [820, 1180], [1366, 1024], [1368, 768]];
+const SCREENS = [[2048, 1000], [1920, 950], [1536, 730], [1440, 790], [1366, 650], [1280, 600], [1440, 900], [1280, 800], [1024, 768]];
+/** 擺得滿滿的: 收納箱要捲, 盤子和小鎮都在 */
+for (const view of ['iso', 'front']) test(`桌機、平板一頁 (${view}): 不捲, 房間、近看、箱子、小物、按鈕、指令鈕都不重疊; 房間用滿高度`, async ({ page, isMobile }) => {
+  test.setTimeout(90_000); const screens = isMobile ? TABLETS : SCREENS; await page.emulateMedia({ reducedMotion: 'reduce' }); await page.setViewportSize({ width: screens[0][0], height: screens[0][1] }); await own(page, SETS, SET); await open(page, '?own=all', false); await page.click(`[data-view=${view}]`); await page.waitForTimeout(300);
+  const clash = (cv: string) => page.evaluate(cv => {
+    const el = document.getElementById(cv) as HTMLCanvasElement, c = el.getBoundingClientRect(), k = el.width / c.width, g = el.getContext('2d')!, out: string[] = [], box: [string, DOMRect][] = [];
+    for (const q of ['.sh-corner-home', '.sh-corner-uni', '#srBar', '.sh-cli-pill', '#srLid', '#srBox']) { const r = document.querySelector(q)!.getBoundingClientRect(); if (r.width) box.push([q, q === '#srLid' ? new DOMRect(r.x, r.bottom - 96, r.width, 96) : r]); }   // 掀開的蓋子比按鈕高
+    box.forEach(([a, r], n) => {
+      for (const [b, o] of box.slice(n + 1)) if (r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom) out.push(`${a} × ${b}`);
+      if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(`${a} 超出畫面`);
+      const x = Math.max(0, (r.x - c.x) * k), y = Math.max(0, (r.y - c.y) * k), w = Math.min(el.width, (r.right - c.x) * k) - x, h = Math.min(el.height, (r.bottom - c.y) * k) - y;
+      if (w >= 1 && h >= 1 && g.getImageData(x, y, w, h).data.some((v, i) => i % 4 === 3 && v > 0)) out.push(`${a} × ${cv}`);
+    });
+    if (document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth) out.push('要捲'); return out;
+  }, cv);
+  const bad: string[] = [], look1 = async (what: string, cv: string) => { for (const [width, height] of screens) { await page.setViewportSize({ width, height }); await page.waitForTimeout(120); for (const t of await clash(cv)) bad.push(`${what} ${width}×${height}: ${t}`); } };
+  await look1('觀賞', 'srCv'); if (!isMobile) for (const [w, h] of SCREENS.slice(0, 6)) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(80); const r = (await page.locator('#srCv').boundingBox())!; expect(r.height, `${w}×${h} 的房間`).toBeGreaterThan(h * .8); }
+  await arrange(page); await look1('布置', 'srCv');
+  const near = async (name: string, kind: NearKind, cv: string) => { await page.evaluate(k => (document.querySelector(`#srKeys [data-id="${k}"]`) as HTMLElement).click(), kind); await expect(page.locator(`#${cv}`)).toBeVisible(); await page.waitForTimeout(400); await look1(name, cv); await page.keyboard.press('Escape'); await expect(page.locator(`#${cv}`)).toBeHidden(); };
+  await near('收藏盤', 'tray', 'srNearCv'); await near('情景箱', 'town', 'srTownCv'); expect(bad).toEqual([]);
+});
+
+test('桌機一頁: 放大之後, 被箱子和小物蓋住的角落移得出來', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機的版面'); await page.setViewportSize({ width: 1536, height: 730 }); await own(page, SETS, [[CAT, 'floor', 2, 225, 0]]); await open(page, '?own=all'); await page.click('[data-view=front]'); for (let n = 0; n < 3; n++) await page.click('#srIn');
+  for (let n = 0; n < 4; n++) await drag(page, { x: 700, y: 500 }, { x: 1200, y: 200 });
+  const c = await at(page, CAT), b = (await page.locator('#srBox').boundingBox())!; expect(c.x).toBeGreaterThan(b.x + b.width); expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, c)).toBe('srCv');
+});
+
+test('桌機沒有頁尾: 裡面的連結在宇宙選單或關於本站都找得到; 選單載不到的時候頁尾照樣出來', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機有頁尾'); await open(page, '', false); await expect(page.locator('.site-footer')).toBeHidden();
+  const foot = await page.evaluate(() => [...document.querySelectorAll<HTMLAnchorElement>('.site-footer a')].map(a => a.getAttribute('href')!)); expect(foot.length).toBeGreaterThan(10);
+  await page.locator('.sh-corner-uni').click(); await expect(page.locator('#universe.on')).toBeVisible(); const menu = await page.evaluate(() => [...document.querySelectorAll('#universe a')].map(a => a.getAttribute('href')));
+  const about = await (await page.request.get('/about/')).text(); const clean = (h: string) => h.replace(/\/$/, ''); expect(foot.filter(h => h !== '/' && !menu.some(m => m && clean(m) === clean(h)) && !about.includes(`href="${h}"`))).toEqual([]);
+  await page.route('**/universe.js*', r => r.abort()); await page.reload(); await page.waitForTimeout(300); await page.locator('.sh-corner-uni').click(); await expect(page.locator('.site-footer .sf-more')).toBeVisible();
+});
