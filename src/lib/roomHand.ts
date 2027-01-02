@@ -11,7 +11,7 @@ interface Press {
   was: Item[];   // 按下去的時候擺的樣子
   pid: number; it: Item | null; kids: Item[]; sx: number; sy: number; cx: number; cy: number;
   dx: number; dy: number; mode: 'pending' | 'move' | 'lift' | 'model'; n: number; done: number; rx: number; timer: number;
-  model?: string;   // 手上是街景模型 (情景箱還沒擺上來的時候才會在收納箱裡)
+  model?: string;   // 手上是街景模型
   raised?: NearKind;   // 為了手上這一件才擺上櫃頂的; 沒放進去就收回去
   late?: boolean;   // 圖還沒載到就放手了: 載到再放下去
 }
@@ -67,7 +67,7 @@ export class Hand {
     if (this.press === p || p.late) this.drag(p);
     if (p.late) { this.settle(p); this.ghost(null); room.on.changed(it); }
   }
-  /** 從收納箱拖出街景模型: 情景箱先擺上來, 放到上面才算 */
+  /** 從收納箱拖出街景模型: 情景箱還沒有的話先擺上來, 放到上面才算 */
   takeModel(id: string, e: PointerEvent) {
     const p = this.grab(e, null); p.mode = 'model'; p.model = id; this.raise(p, 'town'); this.room.light('town'); this.room.vp.classList.add('holding'); this.ghost(id, p);
   }
@@ -142,7 +142,7 @@ export class Hand {
   private up(e: PointerEvent) {
     const p = this.press, { room } = this; if (!p || e.pointerId !== p.pid) return;
     this.hold(null); room.lifted = null; clearTimeout(p.timer); room.vp.classList.remove('holding'); this.ghost(null); room.light(null);
-    if (!p.it) { if (e.type === 'pointerup' && !room.on.overBox(p.cx, p.cy) && this.onTown(p.cx, p.cy)) room.on.moveIn(); else { this.undo(p); room.on.changed(); } return; }
+    if (!p.it) { if (e.type === 'pointerup' && !room.on.overBox(p.cx, p.cy) && this.onTown(p.cx, p.cy)) room.on.moveIn(p.model!, !!p.raised); else { this.undo(p); room.on.changed(); } return; }
     p.late = !room.artOf(p.it.id);
     if (room.tapped(p)) { room.paint(); if (e.type === 'pointerup') room.on.turn(p.it, 1); return; }
     if (!p.late) this.settle(p);

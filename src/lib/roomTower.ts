@@ -11,7 +11,9 @@ import { canvas, load } from './stage';
 
 type Part = [w: number, h: number, x: number, y: number, sx: number, sy: number];   // 畫在哪裡、在圖上的哪裡
 interface Plan { v: string; base: Part; lit: (Part | null)[]; full?: Part; fullLit?: (Part | null)[]; man: Part; cloth?: Part[]; basket?: Part[]; steps?: Part[] }
-interface Small { v: string; room: string; q: number; crop: number[]; at: number[]; things: Record<string, [w: number, h: number, ax: number, ay: number, sx: number, sy: number][]> }
+interface Small { v: string; room: string; q: number; crop: number[]; at: number[]; things: Record<string, [w: number, h: number, ax: number, ay: number, sx: number, sy: number][]>; models: Record<string, [w: number, h: number, ax: number, ay: number, sx: number, sy: number][]> }
+/** models: 情景箱裡的, 位置從底座的左後角算 */
+export type Floor = RoomLayout & { models?: { id: string; x: number; y: number; k: number; box: number[] }[] };
 /** rooms: 左邊、寬、地板、高。x 往右, y 從地面往上 */
 export interface TowerData { size: [w: number, h: number, ground: number]; rooms: [number, number, number, number][]; small: Small; plans: Plan[] }
 type Paint = CanvasRenderingContext2D;
@@ -22,15 +24,16 @@ const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v;
 // ---------- 大房間縮成一格 ----------
 const filled = (l: RoomLayout) => l.items.length > 0 || l.tray || l.town;
 /** 正面視角, 一公分是圖上兩個像素 (storageRoom.ts 的 corner)。回傳縮成四分之一的房間 */
-function miniature(d: Small, room: HTMLImageElement, sheet: HTMLImageElement | null, L: RoomLayout) {
+function miniature(d: Small, room: HTMLImageElement, sheet: HTMLImageElement | null, L: Floor) {
   const g = canvas(room.width, room.height), [ax, ay] = d.at, [cx, cy] = d.crop, t = L.table, front = SHELF.y + SHELF.d; g.drawImage(room, 0, 0);
   const top = (id: string, { x, y }: { x: number; y: number }): Item => ({ id, on: 'top', x, y, z: SHELF.h, k: 0 }), all = [...L.tray ? [top('tray', TRAY)] : [], ...L.town ? [top('town', TOWN)] : [], ...L.items];
   // 後面的先畫: 站在別的東西上的, 跟著它站的那一件算前後
   const far = (i: Item) => { const y = i.y + (L.kinds[i.id]?.size[i.k % 2 ? 0 : 1] ?? 0); return i.on === 'wall' ? [-1, 0, y] : i.on === 'floor' ? [y, 0, y] : i.on === 'table' ? [t!.y + L.kinds[TABLE].size[1], 1, y] : [front, i.on === 'tray' ? 2 : 1, y]; };
   const order = all.map(i => ({ i, f: far(i) })).sort((a, b) => a.f[0] - b.f[0] || a.f[1] - b.f[1] || a.f[2] - b.f[2]);
+  const draw = ([w, h, px, py, sx, sy]: number[], x: number, y: number, z: number) => { const X = ax + x * 2, Y = ay + Math.floor(.4 * (y * 2 + 16) + .5) - Math.round(z * 2); g.drawImage(sheet!, sx, sy, w, h, Math.round((X - cx) / d.q) - px, Math.round((Y - cy) / d.q) - py, w, h); };
   if (sheet) for (const { i } of order) {
-    const cuts = d.things[i.id], [w, h, px, py, sx, sy] = cuts[i.k % cuts.length], X = ax + i.x * 2, Y = ay + Math.floor(.4 * (i.y * 2 + 16) + .5) - Math.round(i.z * 2);
-    g.drawImage(sheet, sx, sy, w, h, Math.round((X - cx) / d.q) - px, Math.round((Y - cy) / d.q) - py, w, h);
+    const cuts = d.things[i.id]; draw(cuts[i.k % cuts.length], i.x, i.y, i.z);
+    if (i.id === 'town') for (const m of [...L.models ?? []].sort((a, b) => a.box[3] - b.box[3])) draw(d.models[m.id][m.k], TOWN.x + 1 + m.x, TOWN.y + 1 + m.y, SHELF.h + 2);   // 路面比櫃頂高 2 公分
   }
   return g;
 }
@@ -78,7 +81,7 @@ export class RoomTower {
   private g: Paint; private cells: HTMLButtonElement[] = [];
   private plan!: Plan; private sheet!: HTMLImageElement; private room!: HTMLImageElement; private things: HTMLImageElement | null = null;
   private all: Leg[] = []; private rooms = 0; private bricks = 0;
-  private photos: HTMLCanvasElement[][] = []; private layouts: RoomLayout[] = [];
+  private photos: HTMLCanvasElement[][] = []; private layouts: Floor[] = [];
   private goal = 0; private hover = -1; private press = -1;
   private spot = 0; private leg: Leg | null = null; private t = 0; private rate = 1; private gone = 0;   // 站在哪個點, 或走在哪一段的幾成; gone: 走了幾格 (一下一下地跳)
   private inside = 0; private lamp: number[] = []; private woke: number[] = []; private lift = 51;   // 人在哪一間、每間的燈、指著的那間、吊籃在多高
@@ -91,8 +94,8 @@ export class RoomTower {
   }
 
   /** 開了幾間、下一間鋪了幾塊、每一間的擺法、人在哪一間。圖載好才換, 先叫的比較晚載到就不算 */
-  private turn = 0; private coming: RoomLayout[] = [];
-  async set({ rooms, bricks }: Open, layouts: RoomLayout[], at: number) {
+  private turn = 0; private coming: Floor[] = [];
+  async set({ rooms, bricks }: Open, layouts: Floor[], at: number) {
     this.coming = layouts; const turn = ++this.turn, { plans, small } = this.data, plan = plans[rooms - 1];
     const [sheet, room] = await Promise.all([load(`${DIR}tower-${rooms}.webp?v=${plan.v}`), this.room ?? load(`${DIR}room.webp?v=${small.room}`), layouts.some(filled) && this.mini()]);
     const things = layouts.some(filled) ? await this.mini() : this.things;   // 載的時候才擺了第一件的也要
@@ -104,7 +107,7 @@ export class RoomTower {
   /** 小物的圖: 有東西要畫才載 */
   private mini() { return this.things ?? load(`${DIR}small.webp?v=${this.data.small.v}`); }
   /** 第 n 間的擺法變了 */
-  async update(n: number, layout: RoomLayout) {
+  async update(n: number, layout: Floor) {
     this.layouts[n] = this.coming[n] = layout; if (!this.rooms) return;
     if (filled(layout)) this.things = await this.mini();
     delete this.photos[n]; this.wake();

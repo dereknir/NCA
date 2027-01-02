@@ -4,7 +4,7 @@
  */
 import { TABLE } from './roomLayout';
 
-export interface Saved { v: number; view?: string; items?: unknown[][]; town?: unknown[] }
+export interface Saved { v: number; view?: string; items?: unknown[][]; town?: unknown[]; boxed?: unknown[] }   // town: 情景箱裡的; boxed: 自己從情景箱收起來的
 interface Rest { v: 1; at: number; view?: string; rooms: (Saved | null)[] }
 
 /** 每收集 25 件多一間, 最多 8 間。bricks: 下一間鋪了幾塊牆板 (一件一塊) */
@@ -37,7 +37,7 @@ export class RoomStore {
     const all = this.all(), here = new Set<unknown>(ids(s)), out = (r: Saved) => ({ ...r, items: without(r.items!, here) }), taken = (r: Saved | null) => ids(r).some(id => here.has(id));
     all.rooms = Array.from({ length: Math.max(n + 1, all.rooms.length) }, (_, m) => { const r = all.rooms[m] ?? null; return m === n || !taken(r) ? r : out(r!); });
     if (this.first) { if (!n) write(this.first, s); else { const r = read(this.first); if (taken(r)) write(this.first, out(r)); } }
-    if (n || !this.first) all.rooms[n] = { v: 1, items: s.items, ...!n && { town: s.town } };
+    if (n || !this.first) all.rooms[n] = { v: 1, items: s.items, ...!n && { town: s.town, boxed: s.boxed } };
     // 只有一間的人不多存一個鍵
     if (n || !this.first || read(this.rest)) write(this.rest, { ...all, at: n, view: s.view });
   }

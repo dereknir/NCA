@@ -77,7 +77,22 @@ def small(data):
             cut = [im.shape[1], im.shape[0], x, y]
             things[name].append(cut)
             pics.append((im, cut))
-    return few(room), few(pack(pics, WIDE)), {'q': Q, 'crop': CROP[:2], 'at': data['views']['front']['at'], 'things': things}
+    # 情景箱裡的 13 件另外排在下面, 自己一組顏色: 上面那些的顏色不會跟著變
+    sheet, rows = np.asarray(Image.open(ROOM / 'town-front.webp').convert('RGBA')), data['things']['town']['front']['at']
+    first, sy, models, cars = 3 + len(data['town']['fixed']), sum(max(c[1] for c in r) for r in rows[:2]), {}, []
+    for n, (name, *_) in enumerate(data['town']['home']):   # 一件八張: 四個方向, 再四張影子
+        models[name] = []
+        for c in range(first + n * 8, first + n * 8 + 4):
+            (w, h, ax, ay), sx = rows[2][c], sum(r[0] for r in rows[2][:c])
+            im, x, y = shrink(sheet[sy:sy + h, sx:sx + w], ax, ay)
+            cut = [im.shape[1], im.shape[0], x, y]
+            models[name].append(cut)
+            cars.append((im, cut))
+    top, low = few(pack(pics, WIDE)), few(pack(cars, WIDE))
+    for cuts in models.values():
+        for c in cuts:
+            c[5] += top.shape[0]
+    return few(room), np.vstack([top, low]), {'q': Q, 'crop': CROP[:2], 'at': data['views']['front']['at'], 'things': things, 'models': models}
 
 
 def few(a):
