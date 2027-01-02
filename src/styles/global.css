@@ -439,7 +439,10 @@ body {
 .lyrics-line .nb { display: inline-block; }   /* 一段詞組, 只折在兩段之間 (translations/[id].astro 分的) */
 /* Chrome 的尋找 (Ctrl+F) 跨不過 inline-block, 中文改成不換行的行內字。只給 Chrome (只有它有 auto-phrase): Safari、Firefox 沒有這個問題, 這樣寫反而會折壞。
    日文的詞本來就是一顆一顆的按鈕, 照舊 */
-@supports (word-break: auto-phrase) { .lyrics-line .zh:not([contenteditable]) .nb { display: inline; white-space: nowrap; } }
+@supports (word-break: auto-phrase) {
+  .lyrics-line .zh:not([contenteditable]) .nb { display: inline; white-space: nowrap; }
+  @media (min-width: 641px) { .lyrics-line .ja .nb { display: inline; white-space: nowrap; } }
+}
 .lyrics-line :is(.ja, .zh)::after { content: ''; display: inline-block; }   /* 最後一行只有一段的時候, Chrome 會多拉一段下來, 變成一短一長; 後面多一個空的就不會 */
 .lyrics-line .ja, .lyrics-ja {
   font-family: 'DotGothic16', 'PX10-JA', 'PX10-ZH', 'DG-fb', var(--font-jp);
