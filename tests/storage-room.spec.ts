@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { RoomLayout, TABLE, TRAY, type Item, type Where } from '../src/lib/roomLayout';
-import type { StorageRoom } from '../src/lib/storageRoom';
+import { RoomLayout, TABLE, TRAY, type Item, type Row, type Where } from '../src/lib/roomLayout';
+import type { NearKind, StorageRoom } from '../src/lib/storageRoom';
 import { TownLayout } from '../src/lib/townLayout';
 import type { TownNear } from '../src/lib/townNear';
 import type { TrayNear } from '../src/lib/trayNear';
@@ -499,6 +499,64 @@ test('情景箱: 兩台電車都在主線時輪流開, 不相撞', async ({ page
   const seen: Record<string, Set<number>> = { [TRAIN]: new Set(), [INOKASHIRA]: new Set() };
   for (let k = 0; k < 16; k++) { await page.clock.runFor(2500); const n = await cars(page); expect(n.bad).toEqual([]); for (const id of [TRAIN, INOKASHIRA]) { expect(n.cars[id].on).toBe('main'); seen[id].add(n.cars[id].x); } }
   expect(seen[TRAIN].size).toBeGreaterThan(3); expect(seen[INOKASHIRA].size).toBeGreaterThan(3);
+});
+
+test('櫃頂後來多了情景箱、收藏盤: 只挪擋到的, 地上和桌上的都在原位', () => {
+  const rows = (L: RoomLayout) => L.items.map(i => [i.id, ...L.spotOf(i), i.k] as Row), lay = (list: Row[], more: boolean) => { const L = new RoomLayout(THINGS); L.tray = L.town = more; const left = L.lay(list); return { L, left }; };
+  const seen: Row[] = [['tsukushi-01', 'top', 200, 10, 0], ['weekly-02', 'top', 309, 10, 0], ['heavy-smoke-02', 'top', 214, 26, 0], ['u-plus-01', 'floor', 129, 161, 0]];
+  const a = lay(seen, true); expect(a.left).toEqual([]); expect(rows(a.L)).toContainEqual(seen[3]);
+  const all = Object.keys(THINGS).filter(i => !['sideboard', 'tray', 'town'].includes(i) && !THINGS[i].tray); let seed = 11, moved = 0; const rnd = (n: number) => (seed = seed * 48271 % 2147483647) % n;
+  for (let n = 0; n < 150; n++) {
+    const L = new RoomLayout(THINGS); for (let m = 0; m < 14; m++) { const id = all[rnd(all.length)], i: Item = { id, on: 'floor', x: 0, y: 0, z: 0, k: rnd(4) }; if (!L.items.some(o => o.id === id) && (L.put(i, 'top', 190 + rnd(150), rnd(40), 20) || L.spot(i))) L.add(i); }
+    const was = rows(L).sort((p, q) => +(q[0] === TABLE) - +(p[0] === TABLE)), { L: M, left } = lay(was, true), now = rows(M);
+    for (const r of was) if (r[1] !== 'top') expect(now, `第 ${n} 間`).toContainEqual(r);
+    expect(left.filter(r => r[1] !== 'top')).toEqual([]); moved += now.filter(r => !was.some(o => String(o) === String(r))).length;
+  }
+  expect(moved).toBeGreaterThan(50);
+});
+
+test('小鎮排過之後抽到大的: 只挪擋到的那幾件', () => {
+  for (const big of ['haru-ichiban-01', 'its-a-piece-of-cake-05', 'nekoze-05', INOKASHIRA]) for (const drags of [3, 8]) for (let n = 1; n <= 12; n++) {
+    const T = new TownLayout(ROOM.town), all = new Set(TOWN13); let seed = n * 977; const rnd = (n: number) => (seed = seed * 48271 % 2147483647) % n;
+    T.fill(new Set(TOWN13.filter(i => i !== big)), []); for (let m = 0; m < drags; m++) for (let t = 0; t < 40; t++) { const i = T.items[rnd(12)], was = { ...i }; if (T.move(i, rnd(160) / 2, rnd(80) / 2)) break; Object.assign(i, was); T.put(i); }
+    const was = new Map(T.items.map(i => [i.id, { ...i }])); T.fill(all, T.items.map(i => [i.id, i.x, i.y, i.k]));
+    const name = `${big} ${drags} ${n}`; expect(T.items, name).toHaveLength(13); expect(T.items.filter(i => !T.valid(i)), name).toEqual([]);
+    const b = T.items.find(i => i.id === big)!.box, over = (c: number[]) => b[0] < c[2] - 1e-6 && c[0] < b[2] - 1e-6 && b[1] < c[3] - 1e-6 && c[1] < b[3] - 1e-6;
+    for (const i of T.items) { const o = was.get(i.id); if (o && !over(o.box)) expect([i.x, i.y, i.k], `${name}: ${i.id}`).toEqual([o.x, o.y, o.k]); }
+  }
+});
+
+test('兩個分頁, 這邊開著情景箱、手上拿著模型: 另一頁剛擺的和這邊剛拖的都留著', async ({ page, context, isMobile }) => {
+  test.skip(isMobile, '滑鼠的操作');
+  await own(page, [CAT, CAR, TRAIN], [[CAT, 'floor', 100, 200, 0]]); await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page);
+  const two = await context.newPage(); await two.goto('/gacha/room/'); await two.waitForFunction(() => '__storage' in window);
+  const other = (x: number) => two.evaluate(([id, x]) => { const r = (window as unknown as Win).__storage, i = r.layout.items.find(i => i.id === id)!; r.layout.hop(i, x as number, 200); (r as unknown as { on: { changed(i: Item): void } }).on.changed(i); }, [CAT, x] as const);
+  const cat = async (x: number) => { for (const p of [page, two]) await expect.poll(async () => (await where(p, CAT))?.x).toBe(x); expect(await page.evaluate(id => JSON.parse(localStorage.getItem('nishina-storage-room')!).items.find((r: string[]) => r[0] === id)[2], CAT)).toBe(x); };
+  const hold = async (to: [number, number]) => { const a = await inTown(page, CAR), b = await inTown(page, CAR, to); await page.evaluate(id => { const T = (window as unknown as Win).__storage.town; T.put(T.items.find(i => i.id === id)!); }, CAR); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 6 }); };
+  const near = (x: number) => async () => Math.abs((await model(page, CAR))![0] - x) < 2;
+  await openTown(page);
+  // 拿著的時候電車到站 (會存檔), 再正常放手
+  await hold([60, 34]); await other(160); await page.waitForTimeout(150); await page.evaluate(() => (window as unknown as { __town: { on: { save(): void } } }).__town.on.save()); await page.mouse.up();
+  await cat(160); expect(await near(60)()).toBe(true); await expect.poll(async () => (await model(two, CAR))![0]).toBe((await model(page, CAR))![0]);
+  // 拿著的時候按 Esc 回房間
+  await hold([40, 34]); await other(220); await page.waitForTimeout(150); await page.keyboard.press('Escape'); await page.mouse.up(); await expect(page.locator('#srTown')).toBeHidden();
+  await cat(220); expect(await near(40)()).toBe(true);
+  // 正在開的車不跳回去
+  await page.emulateMedia({ reducedMotion: 'no-preference' }); await openTown(page); await expect.poll(async () => (await model(page, TRAIN))![0], { timeout: 15000 }).toBeLessThan(44);
+  const x = (await model(page, TRAIN))![0]; await other(100); await cat(100); expect((await model(page, TRAIN))![0]).toBeLessThanOrEqual(x);
+});
+
+test('收藏盤還在載就拖、拖到一半按 Esc、載失敗: 手上看得到, 東西還在收納箱, 不關掉別的近看', async ({ page, isMobile }) => {
+  test.skip(isMobile, '滑鼠的操作');
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message)); let go: (ok: boolean) => void = () => {};
+  await page.route('**/room/tray/tray.json', async r => { if (await new Promise<boolean>(f => { go = f; })) await r.continue(); else await r.abort(); });
+  await own(page, ['mashiro-04', CAR]); await open(page); const one = page.locator(`#srBox [data-id="mashiro-04"]`), open1 = async (kind: NearKind) => { const c = await page.evaluate(k => { const r = (window as unknown as Win).__storage.nearRect(k)!, v = document.getElementById('srVp')!.getBoundingClientRect(); return { x: v.left + r.x + r.w / 2, y: v.top + r.y + r.h / 2 }; }, kind); await page.mouse.click(c.x, c.y); };
+  const pull = async () => { const b = (await one.boundingBox())!; await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down(); await page.mouse.move(700, 400, { steps: 6 }); };
+  await open1('tray'); await expect(page.locator('#srNear')).toBeVisible(); await pull(); await expect(page.locator('#srGhost')).toBeVisible();
+  await page.keyboard.press('Escape'); await page.mouse.up(); await expect(page.locator('#srNear')).toBeHidden(); await expect(page.locator('#srGhost')).toBeHidden(); await expect(one).toHaveCSS('visibility', 'visible');
+  await openTown(page); go(false); await page.waitForTimeout(300); await expect(page.locator('#srTown')).toBeVisible(); await page.keyboard.press('Escape');
+  await open1('tray'); await page.waitForTimeout(200); go(true); await page.waitForFunction(() => { const c = document.getElementById('srNearCv') as HTMLCanvasElement; return c.width > 400; }); await pull(); await page.keyboard.press('Escape'); await page.mouse.up();
+  await expect(one).toHaveCSS('visibility', 'visible'); expect(errors).toEqual([]);
 });
 
 test('示範房間: 照擺好的樣子出現, 拖了不動到存檔', async ({ page }) => {

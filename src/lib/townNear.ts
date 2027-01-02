@@ -8,7 +8,7 @@ import { G, STEP, TOWN_D, TOWN_W, depthOrder, type Model, type TownLayout } from
 
 interface Sheet { v: string; at: Cut[][] }
 interface Near { size: [number, number]; at: [number, number]; vh: number; back: string; shade: string; front: string; ground: number[]; angles: number[]; scenery: Sheet & { ids: string[] }; things: Record<string, Sheet> }
-interface Hooks { open(id: string): void; close(): void; changed(): void; save(): void }
+interface Hooks { open(id: string): void; close(): void; changed(it?: Model): void; save(it?: Model): void }
 interface Press { pid: number; type: string; it: Model | null; from: { x: number; y: number; k: number }; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; z: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan'; n: number; done: number; rx: number; timer: number; beside: boolean }
 
 // 火車和平交道 (1:64, 真實時間)。公分、秒: 起步和減速是真車的 0.9、1.0 m/s² 的 1/64
@@ -59,9 +59,8 @@ export class TownNear extends Stage {
     this.sig = ''; this.start(); this.draw(); this.wait(FIRST); this.kick();
   }
   close() {
-    this.opened = false; this.letGo(); clearTimeout(this.timer); cancelAnimationFrame(this.ride); this.timer = this.ride = 0;
-    for (const i of this.items) i.run = null;
-    this.on.save();
+    const it = this.press?.mode === 'pending' ? null : this.press?.it; this.opened = false; this.letGo(); clearTimeout(this.timer); cancelAnimationFrame(this.ride); this.timer = this.ride = 0;
+    this.on.save(it ?? undefined); for (const i of this.items) i.run = null;
   }
   fetch(id: string) {
     let job = this.jobs.get(id);
@@ -133,7 +132,7 @@ export class TownNear extends Stage {
       const left = Math.abs(r.target - r.x);
       if (r.v * r.v >= 2 * BRK * left - 1e-9) r.v = Math.max(0, r.v - (left > 1e-9 ? r.v * r.v / (2 * left) : BRK) * DT); else r.v += ACC * DT;
       const d = r.v * DT;
-      if (d >= left - 1e-6 || (left < STEP / 4 && r.v < .2)) { i.x = r.target; i.run = null; this.town.put(i); this.on.save(); this.wait(STAY); }
+      if (d >= left - 1e-6 || (left < STEP / 4 && r.v < .2)) { i.x = r.target; i.run = null; this.town.put(i); this.on.save(i); this.wait(STAY); }
       else { r.x += r.dir * d; i.x = Math.round(r.x * 6) / 6; this.town.put(i); }
     }
   }
@@ -200,7 +199,7 @@ export class TownNear extends Stage {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
     if (p.mode === 'pending') { this.letGo(); if (e.type === 'pointerup') { if (p.it) this.on.open(p.it.id); else if (p.beside) this.on.close(); } return; }
     if (e.type !== 'pointerup' && p.it) this.back(p);
-    this.letGo(); if (p.it) { this.wait(FIRST); this.paint(); this.on.changed(); }
+    this.letGo(); if (p.it) { this.wait(FIRST); this.paint(); this.on.changed(p.it); }
   }
   private back(p: Press) { Object.assign(p.it!, p.from); this.town.put(p.it!); }
   private letGo() {

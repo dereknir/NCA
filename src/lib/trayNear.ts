@@ -31,7 +31,7 @@ export class TrayNear extends Stage {
   private art = new Map<string, Pic[][]>(); private jobs = new Map<string, Promise<void>>();
   private fronts = new Map<string, HTMLCanvasElement>();
   private press: Press | null = null;
-  private frame = 0; private sig = '';
+  private frame = 0; private sig = ''; private ready: Promise<void> | null = null;
 
   constructor(private layout: RoomLayout, vp: HTMLElement, cv: HTMLCanvasElement, private on: Hooks) {
     super(vp, cv, () => this.near ? [this.near.size[0], this.near.size[1] + HEAD] : null);
@@ -51,18 +51,19 @@ export class TrayNear extends Stage {
   /* ---------- 圖: 打開才載 ---------- */
   async open() {
     this.opened = true;
-    if (!this.near) {
-      const r = await fetch('/gacha/room/tray/tray.json'); if (!r.ok) throw new Error(`tray.json ${r.status}`);
-      const near = await r.json() as Near, [walls, ...levels] = await Promise.all([load(`/gacha/room/tray/walls.webp?v=${near.walls}`), ...near.levels.map((v, n) => load(`/gacha/room/tray/level${n}.webp?v=${v}`))]);
-      this.light = levels; this.walls = { im: walls, sx: 0, sy: 0, w: walls.width, h: walls.height, ax: 0, ay: 0 };
-      this.cv.width = near.size[0]; this.cv.height = near.size[1] + HEAD; this.tray = canvas(...near.size); this.near = near;
-    }
-    await Promise.allSettled(this.items.map(i => this.fetch(i.id)));
+    await (this.ready ??= this.load().catch(e => { this.ready = null; throw e; })); if (!this.opened) return;
+    await Promise.allSettled(this.items.map(i => this.fetch(i.id))); if (!this.opened) return;
     this.start(); this.draw();
   }
+  private async load() {
+    const r = await fetch('/gacha/room/tray/tray.json'); if (!r.ok) throw new Error(`tray.json ${r.status}`);
+    const near = await r.json() as Near, [walls, ...levels] = await Promise.all([load(`/gacha/room/tray/walls.webp?v=${near.walls}`), ...near.levels.map((v, n) => load(`/gacha/room/tray/level${n}.webp?v=${v}`))]);
+    this.light = levels; this.walls = { im: walls, sx: 0, sy: 0, w: walls.width, h: walls.height, ax: 0, ay: 0 };
+    this.cv.width = near.size[0]; this.cv.height = near.size[1] + HEAD; this.tray = canvas(...near.size); this.near = near;
+  }
   close() { this.opened = false; this.drop(); }
-  fetch(id: string) {
-    let job = this.jobs.get(id);
+  async fetch(id: string) {
+    await this.ready; let job = this.jobs.get(id);
     if (!job) {
       const t = this.near!.things[id];
       job = load(`/gacha/room/tray/${id}.webp?v=${t.v}`).then(im => { this.art.set(id, cutUp(im, t.at)); this.paint(); });
@@ -180,7 +181,8 @@ export class TrayNear extends Stage {
     hold(); this.fetch(id).then(hold, () => {});
   }
   private drag(p: Press) {
-    const it = p.it!, t = this.near!.things[it.id], [w, d] = this.layout.kinds[it.id].size, out = this.on.overBox(p.cx, p.cy);
+    const it = p.it!; if (!this.near) { this.on.ghost(it.id, p.cx, p.cy); return; }   // 還在載: 先只有小圖跟著
+    const t = this.near.things[it.id], [w, d] = this.layout.kinds[it.id].size, out = this.on.overBox(p.cx, p.cy);
     const [x, y] = this.artXY(p.cx, p.cy), [gx, gy] = this.plan(x + p.dx, y + p.dy, t.z);
     p.cell = out ? null : this.cellAt(gx + w / 2, gy + d / 2, 3);
     this.on.ghost(out || !this.art.has(it.id) ? it.id : null, p.cx, p.cy); this.paint();

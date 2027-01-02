@@ -51,6 +51,8 @@ export function nudges(r: number) {
   return a;
 }
 
+export type Row = [string, Where, number, number, number];
+
 export class RoomLayout {
   items: Item[] = [];
   tray = false;   // 櫃頂有沒有收藏盤 (有盤子的東西才有)
@@ -220,6 +222,13 @@ export class RoomLayout {
     if (small && this.put(i, 'top', 270 - w / 2, 25 - d / 2, 90)) return true;
     if (this.put(i, 'floor', 150 - w / 2, 165 - d / 2, 260)) return true;
     return CELLS.some((c, n) => this.put(i, n + 1, c.x, 0, 38));
+  }
+
+  /** 照存檔擺 [id, 面, x, y (牆上是 z), k]。先放還能在原位的, 再放要挪的 (櫃頂後來多了收藏盤、情景箱), 才不會占掉別件的位置。回傳放不下的 */
+  lay(rows: Row[]) {
+    const left = (todo: Row[], place: (i: Item, r: Row) => boolean) => todo.filter(r => { const i: Item = { id: r[0], on: r[1], x: r[2], y: 0, z: 0, k: r[4] }, ok = place(i, r); if (ok) this.add(i); return !ok; });
+    const moved = left(rows, (i, [id, on, x, v]) => this.kinds[id].tray ? on === 'tray' && this.seat(i, x) : this.put(i, on, x, v, 0));
+    return left(moved, (i, [id, on, x, v]) => this.kinds[id].tray ? this.seat(i, on === 'tray' ? x : undefined) : this.put(i, on, x, v, on === 'top' ? 90 : 3) || (on === 'top' && this.spot(i)));
   }
 
   add(i: Item) { this.items = [...this.items, i]; }
