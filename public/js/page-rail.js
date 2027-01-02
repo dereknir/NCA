@@ -2,13 +2,13 @@
  *
  * 停上去頁面不動, 左邊一張小卡寫那一段的開頭; 點了才捲過去。段落 = 看得到的標題, 加上歌詞的每一段 (空行分開的, 小卡多一行中文)。
  * 照規則自己出現: 有滑鼠、比三個畫面高、至少四段、內容右邊還有空位 (滿版的頁沒有); 哪一項不合了就拿掉。
- * 什麼時候重算由 site-shell.js 說 (wireRoll 的 measure: 頁面的高度、視窗、字型變了都會叫), 樣式在 site-shell.css 的 .pr。
+ * 第一次遇到夠高的頁由 site-shell.js 載進來 (wireRoll 的 measure), 之後頁面的高度、視窗變了自己重算。樣式在 site-shell.css 的 .pr。
  * 標題本來就能用鍵盤和讀螢幕的軟體跳, 所以這一排對它們隱藏。
  */
 (() => {
   const ROOM = 44, EDGE = 112, MIN = 8, MAX = 16;   // 這一排多寬; 離畫面上下多遠 (避開兩個角落); 線和線的距離
   const root = document.documentElement, mouse = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1160px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
-  let box = null, card, bars = [], marks = [], step = 0, on = -1, at = -1, held = -1, goal = 0, there = false, raf = 0;
+  let box = null, card, bars = [], marks = [], step = 0, on = -1, at = -1, held = -1, goal = 0, there = false, raf = 0, wait = 0;
 
   function find(main) {
     const all = [...main.querySelectorAll('h2, h3:not(.sh-label), .lyrics-section > :first-child, .lyrics-break')].map(e => {
@@ -85,6 +85,10 @@
 
   addEventListener('scroll', () => { raf ||= requestAnimationFrame(() => { raf = 0; see(); }); }, { passive: true });
   addEventListener('scrollend', () => see(true));
-  window.__pageRail = build;
+  const later = () => { clearTimeout(wait); wait = setTimeout(build, 160); };
+  const size = new ResizeObserver(later), watch = () => { size.disconnect(); size.observe(document.body); };
+  addEventListener('resize', later);
+  document.addEventListener('astro:page-load', watch);
+  watch();
   build();
 })();

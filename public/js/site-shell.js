@@ -13,7 +13,7 @@
   // 不擋畫面的外部 CSS (Google Fonts): 先用 media="print" 下載, 這裡換回 all 套用
   document.querySelectorAll('link[data-async-css]').forEach(l => { l.media = 'all'; });
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const norm = p => (p.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/');
 
@@ -72,19 +72,21 @@
   const scope = {};
   const fresh = k => { scope[k]?.abort(); return (scope[k] = new AbortController()).signal; };
 
+  // 用到才載的程式, 每一支只載一次; 失敗的下次再叫就重抓
+  const loading = {};
+  const script = src => loading[src] ||= new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = () => { loading[src] = null; s.remove(); no(); };
+    document.head.append(s);
+  });
+
   /* ---------- 畫圖 ---------- */
   // 星星自己一支 (stars.js): 頁首有星空的頁才載, 跟選單的資料同時去拿。拿不到就沒有星星, 其他照常。
   // 有封面的是封面放大; 星圖有自己的天空 (這一塊不顯示); 扭蛋的星星畫在風景那一層, 在木星後面
-  let starsP = null;
   const loadStars = hero => {
     const bg = hero?.querySelector('.sh-hero-bg');
     if (!bg || hero.dataset.cover || getComputedStyle(bg).display === 'none' || document.querySelector('.gd-scene canvas')) return;
-    starsP ||= new Promise((ok, no) => {
-      const s = document.createElement('script');
-      s.src = '/js/stars.js'; s.onload = ok; s.onerror = () => { starsP = null; s.remove(); no(); };
-      document.head.append(s);
-    });
-    return starsP;
+    return script('/js/stars.js');
   };
 
   function mosaic(bg, src) {
@@ -206,7 +208,6 @@
     box.setAttribute('role', 'search');   // 指令列就是全站搜尋: 給它一個 search 區塊
     box.setAttribute('aria-label', '指令列');
     // 觸控裝置沒有實體鍵盤, 指令列按鈕換成像素ガラケー N247i (打開直接是 MENU, 左鍵「検索」再回到指令列)
-    const coarse = matchMedia('(pointer: coarse)').matches;
     // aria-label 要把畫面上看得到的字原樣包進去 (用語音控制的人是照著畫面念的, WCAG 2.5.3), 用途補在後面。
     // span 之間的空白在 flex 裡不佔位置, 只是讓念出來的字跟 label 對得上
     const pillHTML = coarse
@@ -223,7 +224,7 @@
     const signal = fresh('cli');
     // 觸控裝置: N247i 鈕浮在內文上面。往下捲 (在讀) 的時候退到畫面外, 往上捲再回來; 焦點在它身上、指令列開著的時候不退 (樣式那邊擋)
     if (coarse) {
-      const top = () => Math.min(Math.max(0, scrollY), Math.max(0, document.documentElement.scrollHeight - innerHeight));   // 夾住 iOS 的回彈
+      const top = () => Math.min(Math.max(0, scrollY), Math.max(0, root.scrollHeight - innerHeight));   // 夾住 iOS 的回彈
       let last = top(), turn = last;
       // 停在頁首會蓋到字或按鈕的話, 在頁首就不出來; 往下捲再往上捲照樣會出現。
       // 看的是按鈕那一塊底下有什麼: 每 8px 取一點, 小到一個字的連結也不會從兩點中間漏掉
@@ -244,8 +245,8 @@
       // 指令列、手機、說明開著的時候, 按鈕底下的不是這一頁的內容, 先不看
       const busy = () => top() >= 8 || box.classList.contains('open') || document.querySelector(':modal');
       // 內容還沒停好 (從房間帶東西過來的路上還沒出現、淡入的時候往上移), 或宇宙選單還蓋在上面: 等停好、收掉再看
-      const menu = () => { const m = document.getElementById('universe'); return document.documentElement.classList.contains('universe-on') || m && getComputedStyle(m).visibility !== 'hidden'; };   // 船剛起飛的時候選單還沒出來, 底下的頁已經按不到了
-      const moving = () => document.documentElement.classList.contains('gd-carry') || menu() || [...document.querySelectorAll('.fade-in')].some(e => e.getAnimations?.().some(a => a.playState === 'running'));
+      const menu = () => { const m = document.getElementById('universe'); return root.classList.contains('universe-on') || m && getComputedStyle(m).visibility !== 'hidden'; };   // 船剛起飛的時候選單還沒出來, 底下的頁已經按不到了
+      const moving = () => root.classList.contains('gd-carry') || menu() || [...document.querySelectorAll('.fade-in')].some(e => e.getAnimations?.().some(a => a.playState === 'running'));
       let later;
       const rest = () => {
         if (!box.isConnected || busy()) return;
@@ -407,7 +408,7 @@
   const SOLID = 'a,button,input,select,textarea,summary,img,video,iframe,canvas,svg,[role=button]';
   // 這一頁在這個寬度, 看得到的字、圖、按鈕、有框或有底的塊有沒有伸進兩個角落那兩欄。整條滿版的底不算
   function under(home, uni, top) {
-    const root = document.documentElement, V = innerWidth, L = home.offsetLeft + home.offsetWidth - 8, R = uni.offsetLeft + 8;
+    const V = innerWidth, L = home.offsetLeft + home.offsetWidth - 8, R = uni.offsetLeft + 8;
     const end = root.scrollHeight - innerHeight + 56;   // 再下面的捲不到角落那裡
     const out = (a, b) => b > a && (a < L || b > R);
     if (end < top + 56) return false;
@@ -431,20 +432,11 @@
     }
     return false;
   }
-  // 長頁面右邊的小橫線 (page-rail.js): 有滑鼠、比三個畫面高的頁才載, 載好以後每次重算都叫它
-  let railAsked = false;
-  function pageRail() {
-    if (window.__pageRail) return window.__pageRail();
-    if (railAsked || root.scrollHeight <= innerHeight * 3 || !matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1160px)').matches) return;
-    railAsked = true;
-    const s = document.createElement('script');
-    s.src = '/js/page-rail.js'; document.head.append(s);
-  }
   function wireRoll() {
     const box = document.querySelector('.sh-corner');
     if (!box || box.dataset.wired) return;
     box.dataset.wired = '1';
-    const signal = fresh('roll'), quiet = { passive: true, signal }, root = document.documentElement, [home, uni] = box.children;
+    const signal = fresh('roll'), quiet = { passive: true, signal }, [home, uni] = box.children;
     // early: 剛打開 (或重新整理、按上一頁)。停在哪裡是瀏覽器放的, 字型到了還會再挪一點, 都不算有人在捲; 停在中間的直接收好, 不滑
     let over = false, up = false, stay = null, y0 = scrollY, early = box.style.transition = 'none', t, mt;
     // 捲過多少算離開最上面: 最窄的是 /gacha/, 捲 18 指令列就碰到角落。播放頁的指令列 (路徑、「歌詞翻譯」) 緊接在角落下面,
@@ -482,7 +474,8 @@
     const later = () => { clearTimeout(mt); mt = setTimeout(measure, 160); };
     function measure() {
       if (root.matches('.gd-carry, .gd-show, .gd-fly, .gd-leave, .universe-on')) return later();   // 地面還在動, 停了再量
-      pageRail();
+      // 長頁面右邊的小橫線: 有滑鼠、比三個畫面高的頁才載, 載好以後它自己看每一頁
+      if (root.scrollHeight > innerHeight * 3 && !coarse) script('/js/page-rail.js').catch(() => {});
       const now = !under(home, uni, top);   // stay 一開始是 null: 第一次量完一定往下走, 停在頁面中間打開的才會收
       if (now === stay) return;
       root.classList.toggle('hd-stay', stay = now);
@@ -501,12 +494,7 @@
   }
 
   /* 左上的窗: 地面沉下去, 小窗飛去變成房間的窗 (ground.js; 沒有地面的頁, 碰到那扇窗的時候才載)。載不到、不要動畫的直接去房間 */
-  let groundP = null;
-  const loadGround = () => window.__ground ? Promise.resolve() : groundP ||= new Promise((ok, no) => {
-    const s = document.createElement('script');
-    s.src = '/js/ground.js'; s.onload = ok; s.onerror = () => { groundP = null; s.remove(); no(); };
-    document.head.append(s);
-  });
+  const loadGround = () => window.__ground ? Promise.resolve() : script('/js/ground.js');
   const homeLink = e => e.target.closest?.('.sh-corner-home');
   for (const type of ['pointerover', 'focusin', 'touchstart']) document.addEventListener(type, e => { if (!still && homeLink(e)) loadGround().catch(() => {}); }, { passive: true });
   document.addEventListener('click', e => {
@@ -534,7 +522,7 @@
     const pkey = hero?.dataset.planet || cur?.planet;
     const planet = hero?.dataset.palette ? { palette: JSON.parse(hero.dataset.palette) }
       : idx && pkey ? idx.planets[pkey] : null;
-    if (planet) document.documentElement.style.setProperty('--sh-accent', planet.palette[0].join(' '));
+    if (planet) root.style.setProperty('--sh-accent', planet.palette[0].join(' '));
 
     if (hero && !hero.dataset.drawn) {
       hero.dataset.drawn = '1';
@@ -615,10 +603,10 @@
   if (!gcOff && !window.__gcLoaded) {
     window.__gcLoaded = true;
     const s = document.createElement('script');
-    s.async = true; s.src = 'https://gc.zgo.at/count.js';
+    s.src = 'https://gc.zgo.at/count.js';
     s.dataset.goatcounter = `https://${GC_CODE}.goatcounter.com/count`;
     s.onload = () => { for (const n of gcQueue.splice(0)) window.ncaTrack(n); };
-    document.head.appendChild(s);
+    document.head.append(s);
     let first = true;
     document.addEventListener('astro:page-load', () => {          // 第一次 count.js 自己會記; 之後的軟換頁補記
       if (first) { first = false; return; }
