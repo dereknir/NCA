@@ -25,8 +25,7 @@ export class TrayTurn extends TrayNear {
   /* ---------- 格子: 打開才載 ---------- */
   async open() { this.dial.reset(); this.last2 = ''; await super.open(); if (this.opened && !this.warmed) { this.warmed = true; setTimeout(() => this.warm(), 320); } }
   private warmed = false;
-  /** 轉著的、停在斜角的先各畫一次: 顯示卡第一次用到才編, 不先編, 第一下拖會卡住 */
-  private warm() { const d = this.dial; if (!this.opened || d.busy || this.turner.lost) return; for (const a of [d.angle + 5, d.angle + 45, d.angle]) this.turner.draw(a, this.puts, a === d.angle ? 1 : 2); this.last2 = ''; this.paint(); }
+  private warm() { const d = this.dial; if (!this.opened || d.busy || this.turner.lost) return; this.turner.warm(d.angle, this.puts); this.last2 = ''; this.paint(); }
   /** 盤子先載好才換過來; 載不到就用原本的圖 (turn.ts) */
   async board() { await (this.ready ??= this.load()); return this; }
   protected async load() {
@@ -63,7 +62,13 @@ export class TrayTurn extends TrayNear {
   sway(it: object, ms: number) { this.sways.set(it, { at: performance.now(), ms }); this.paint(); }
 
   /* ---------- 點到哪一件: 照剛才畫的那一張 ---------- */
-  protected touch(i: Item, x: number, y: number) { const p = this.turner.pick(x, y, 0, () => true); return !!p && this.who[this.puts.indexOf(p)]?.id === i.id; }
+  /** 先看圖; 沒有就看是不是點在哪一件的洞裡 (戒指中間), 再看那一格 */
+  protected pick(px: number, py: number, type: string) {
+    const who = (r: number, want: (p: Put) => boolean) => { const p = this.turner.pick(px, py, r, want); return p && this.who[this.puts.indexOf(p)]; }, hit = who(0, () => true); if (hit) return hit;
+    const on = this.puts.filter(p => p.star).map(p => ({ p, r: this.turner.rect(p) })).filter(({ r }) => px >= r.x && py >= r.y && px <= r.x + r.w && py <= r.y + r.h).sort((a, b) => a.r.w * a.r.h - b.r.w * b.r.h); for (const { p } of on) { const it = who(48, q => q === p); if (it) return it; }      // 好幾件疊在一起: 小的先
+    return super.pick(px, py, type);
+  }
+  protected touch() { return false; }
   protected box(i: Item) { return this.turner.rect(this.put(i)); }
   protected middle(id: string) { const at = { id, on: 'tray', x: 0, y: 0, z: 0, k: 0, u: 0, v: 0 } as Item, r = this.box(at), [X, Y] = this.corner(0, 0); return [X - r.x - r.w / 2, Y - r.y - r.h / 2]; }
 }

@@ -36,8 +36,8 @@ const spot = (page: Page, kind: Kind, id: string, dx = 0, dy = 0) => page.evalua
 }, [kind, id, dx, dy] as const);
 
 for (const kind of ['tray', 'town'] as const) test(`沒有顯示卡也轉得動: ${kind === 'tray' ? '收藏盤' : '情景箱'}跟著手轉, 一張一張都在變, 停下來是完整的一張`, async ({ page, isMobile }) => {
-  heavy(isMobile); await start(page, kind); expect(await page.evaluate(k => !!((window as unknown as Win)[`__${k}`].turner as unknown as { gl?: unknown }).gl, kind)).toBe(false);      // 測試的機器沒有顯示卡: 不經過 WebGL 的那一種
-  const c = await middle(page, kind), seen = new Set<string>(), angles = new Set<number>(), look = () => page.evaluate(k => { const t = (window as unknown as Win)[`__${k}`], cv = (t as unknown as { cv: HTMLCanvasElement }).cv; return { a: t.dial.angle, px: cv.toDataURL().length + cv.toDataURL().slice(-400), w: cv.width, full: t.turner.plan.size[0], shown: cv.getBoundingClientRect().width }; }, kind), at0 = await look(); expect(at0.w).toBe(at0.full);
+  heavy(isMobile); await start(page, kind); expect(await page.evaluate(k => !!((window as unknown as Win)[`__${k}`] as unknown as { turner: { gl?: unknown } }).turner.gl, kind)).toBe(false);      // 測試的機器沒有顯示卡: 不經過 WebGL 的那一種
+  const c = await middle(page, kind), seen = new Set<string>(), angles = new Set<number>(), look = () => page.evaluate(k => { const t = (window as unknown as Win)[`__${k}`], { cv, turner } = t as unknown as { cv: HTMLCanvasElement; turner: { plan: { size: number[] } } }; return { a: t.dial.angle, px: cv.toDataURL().length + cv.toDataURL().slice(-400), w: cv.width, full: turner.plan.size[0], shown: cv.getBoundingClientRect().width }; }, kind), at0 = await look(); expect(at0.w).toBe(at0.full);
   await page.mouse.move(c.x, c.y); await page.mouse.down(); for (let k = 1; k <= 8; k++) { await page.mouse.move(c.x - k * 37, c.y, { steps: 2 }); await page.waitForTimeout(60); const now = await look(); seen.add(now.px); angles.add(now.a); expect(Math.abs(now.shown - at0.shown)).toBeLessThan(1.5); } await page.mouse.up();
   expect(angles.size).toBeGreaterThan(5); expect(seen.size).toBeGreaterThan(5); await expect.poll(() => angle(page, kind), { timeout: 60000 }).not.toBe('busy'); await page.waitForTimeout(100); const end = await look(); expect(end.a % 45).toBe(0); expect(end.a).not.toBe(315); expect(end.w).toBe(end.full);
 });
@@ -82,4 +82,14 @@ test('情景箱從背面擺: 車沿著馬路走', async ({ page, isMobile }) => 
   await face(page, 'town', 135); const p = await spot(page, 'town', CAR, -6, 0);
   await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x + p.dx / 2, p.y, { steps: 2 }); await page.mouse.move(p.x + p.dx, p.y, { steps: 2 }); await page.mouse.up();
   const now = await page.evaluate(id => { const i = (window as unknown as Win).__town.items.find(i => i.id === id)!; return [i.x, i.y, i.k]; }, CAR); expect(now[0]).toBeLessThan(was[0] - 4); expect(now.slice(1)).toEqual(was.slice(1));
+});
+
+test('小鎮轉到別的角度, 也能拖回收納箱、再拖進去', async ({ page, isMobile }) => {
+  heavy(isMobile); await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, 'town', { edit: true });
+  const ids = () => page.evaluate(() => (window as unknown as Win).__town.items.map(i => i.id)), go = async (a: { x: number; y: number }, b: { x: number; y: number }) => { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 2 }); await page.mouse.move(b.x, b.y, { steps: 2 }); await page.mouse.up(); };
+  expect(await angle(page, 'town')).not.toBe('none'); await face(page, 'town', 45);
+  const at = await page.evaluate(id => { const t = (window as unknown as Win).__town, r = t.rect(t.items.find(i => i.id === id)! as never)!, v = t.vp.getBoundingClientRect(); return { x: v.left + r.x + r.w / 2, y: v.top + r.y + r.h / 2 }; }, CAR), box = (await page.locator('#srBox').boundingBox())!;
+  await go(at, { x: box.x + box.width / 2, y: box.y + box.height / 2 }); expect(await ids()).toEqual([]);
+  const b = (await page.locator(`#srBox .town [data-id="${CAR}"]`).boundingBox())!; await go({ x: b.x + 28, y: b.y + 28 }, await middle(page, 'town')); expect(await ids()).toEqual([CAR]);
+  expect(await page.evaluate(() => { const T = (window as unknown as Win).__storage.town; return T.items.every(i => T.valid(i)); })).toBe(true); await expect(page.locator(`#srBox [data-id="${CAR}"]`)).toHaveCount(0);
 });

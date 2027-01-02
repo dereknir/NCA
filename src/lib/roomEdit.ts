@@ -10,6 +10,7 @@ import { type Item, type Where } from './roomLayout';
 import type { Pic, Stage } from './stage';
 import type { NearKind, StorageRoom } from './storageRoom';
 import type { Model } from './townLayout';
+import './townMoves';
 import type { TownNear } from './townNear';
 import type { TrayNear } from './trayNear';
 
@@ -18,7 +19,7 @@ export interface Page {
   edit(): boolean; near(): TrayNear | null; town(): TownNear | null;
   onTray(id: string): boolean; can(id: string): boolean;
   save(it?: Item | Model): void; fill(): void; ring(): void; changed(it?: Item | Model): void; details(id: string): Promise<void>;
-  openNear(kind: NearKind): Promise<void>; closeNear(): void; moveIn(): Promise<void>;
+  openNear(kind: NearKind): Promise<void>; closeNear(): void; own(): Set<string>; fresh(): void;
 }
 
 export function start({ room, box, lid, keys, ...page }: Page) {
@@ -68,6 +69,13 @@ export function start({ room, box, lid, keys, ...page }: Page) {
     return n;
   }
 
+  /** 放進情景箱。第一次: 箱子擺上來, 有的都照預設的位置擺好; 收起來過的: 回到預設的位置, 被占了就在旁邊。回傳放不放得下 */
+  async function moveIn(id: string, first = !L.town) {
+    page.fresh(); if (!L.town) L.raise('town');
+    if (first) T.fill(page.own(), []); else if (!T.items.some(i => i.id === id) && !T.join(T.spare(id))) return false;
+    page.changed(); await page.openNear('town'); return true;
+  }
+
   /* ---------- 收納箱: 拖出來, 或點一下 (鍵盤的 Enter 也是) 放到空位 ---------- */
   let from: PointerEvent | null = null, dragged = false;
   const thumb = (e: Event) => (e.target as Element).closest<HTMLButtonElement>('button[data-id]');
@@ -82,12 +90,13 @@ export function start({ room, box, lid, keys, ...page }: Page) {
     if (Math.max(dx, dy) < 5 || (e.pointerType !== 'mouse' && !box.classList.contains('still') && (getComputedStyle(box).touchAction === 'pan-y' ? dy > dx : dx > dy))) return;   // 順著收納箱捲的方向是在捲它
     const b = thumb(from)!, id = b.dataset.id!, near = page.near(); from = null; b.classList.add('out'); dragged = true;
     if (near?.opened && page.onTray(id)) { near.takeOut(id, e); return; }
+    const town = page.town(); if (town?.opened && T.has(id)) { town.takeOut(id, e); return; }
     page.closeNear(); if (T.has(id)) hand.takeModel(id, e); else void hand.takeOut(id, e);
   });
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { from = null; });
   box.addEventListener('click', async e => {
     const b = thumb(e), id = b?.dataset.id; if (!id || (e.detail && dragged) || e.detail > 1) return;   // 連點的第二下會落在遞補上來的下一件
-    if (T.has(id)) { await page.moveIn(); if (!e.detail) find(keys.town, id)?.focus(); return; }
+    if (T.has(id)) { if (!await moveIn(id)) find(box, id)?.classList.add('no'); else if (!e.detail) find(keys.town, id)?.focus(); return; }
     if (!room.has(id)) { void page.details(id); return; }
     b.classList.add('out'); const it = await hand.putOut(id);
     if (!it && !room.taking.has(id)) { page.fill(); find(box, id)?.classList.add('no'); }
@@ -104,7 +113,7 @@ export function start({ room, box, lid, keys, ...page }: Page) {
   const on = <I extends Item | Model>(el: HTMLElement, list: () => I[], act: (i: I, e: KeyboardEvent) => boolean | void) => el.addEventListener('keydown', e => {
     const i = list().find(i => i.id === (e.target as HTMLElement).dataset.id); if (!i || !page.edit() || e.ctrlKey || e.metaKey || e.altKey) return;
     const away = e.key === 'Delete' || e.key === 'Backspace';
-    if (away && el !== keys.town) { if (el === keys.tray) { L.remove(i as Item); page.changed(); page.near()!.paint(); } else hand.putAway(i as Item); find(box, i.id)?.focus(); e.preventDefault(); return; }
+    if (away) { if (el === keys.town) { T.items = T.items.filter(o => o !== i); page.changed(i); page.town()!.paint(); } else if (el === keys.tray) { L.remove(i as Item); page.changed(); page.near()!.paint(); } else hand.putAway(i as Item); find(box, i.id)?.focus(); e.preventDefault(); return; }
     if (!act(i, e)) return;
     e.preventDefault(); e.stopPropagation(); page.ring(); page.save(i);
   });
@@ -137,5 +146,5 @@ export function start({ room, box, lid, keys, ...page }: Page) {
     if (on) wake(stage, list, r.left + r.width / 2, r.top + r.height / 2); else rest(stage, list);
     room.paint(); near?.paint(); town?.paint();
   }
-  return { turn, edit };
+  return { turn, edit, moveIn };
 }

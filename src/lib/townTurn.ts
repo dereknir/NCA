@@ -27,8 +27,7 @@ export class TownTurn extends TownNear {
   /* ---------- 格子: 打開才載 ---------- */
   async open() { this.dial.reset(); this.last2 = ''; await super.open(); if (this.opened && !this.warmed) { this.warmed = true; setTimeout(() => this.warm(), 320); } }
   private warmed = false;
-  /** 轉著的、停在斜角的先各畫一次: 顯示卡第一次用到才編, 不先編, 第一下拖會卡住 */
-  private warm() { const d = this.dial; if (!this.opened || d.busy || this.turner.lost) return; for (const a of [d.angle + 5, d.angle + 45, d.angle]) this.turner.draw(a, this.puts, a === d.angle ? 1 : 2); this.last2 = ''; this.paint(); }
+  private warm() { const d = this.dial; if (!this.opened || d.busy || this.turner.lost) return; this.turner.warm(d.angle, this.puts); this.last2 = ''; this.paint(); }
   /** 底座先載好才換過來; 載不到就用原本的圖 (turn.ts) */
   async ready() { await this.load(); return this; }
   protected async load() {
@@ -73,7 +72,7 @@ export class TownTurn extends TownNear {
   draw() {
     if (!this.near || !this.opened) return; const at = document.timeline.currentTime; if (this.dial.busy && at !== null && at === this.drawn) { this.paint(); return; }   // 電車在跑的時候轉: 兩邊都會叫, 一張只畫一次
     this.drawn = at; this.dial.step(performance.now());
-    const { all, who, busy } = this.list(), rim = loose.rim ? Math.max(1, Math.round(1.2 / this.zoom.s)) : 0, held = this.press?.it && this.press.mode !== 'pending' ? this.press.it : null, foot = held && this.town.valid(held) ? held.box.map(v => this.info.glass.edge + Math.round(v * G)) : null;
+    const { all, who, busy } = this.list(), rim = loose.rim ? Math.max(1, Math.round(1.2 / this.zoom.s)) : 0, held = this.press?.it && this.press.mode !== 'pending' && this.items.includes(this.press.it) ? this.press.it : null, foot = held && this.town.valid(held) ? held.box.map(v => this.info.glass.edge + Math.round(v * G)) : null;
     const sig = JSON.stringify([this.dial.angle, all, rim, foot, this.zoom.s]); const S = this.dial.fine(this.zoom.s);
     if (sig !== this.last2) { this.last2 = sig; this.who = who; this.puts = all; this.turner.draw(this.dial.angle, all, S, { rim, foot }); if (this.dial.angle !== this.faced) { this.faced = this.dial.angle; this.vp.dispatchEvent(new Event('zoom')); } }
     if (busy) this.paint();

@@ -29,6 +29,8 @@ export class Plain extends Turner {
   /** 這一張畫多大: 畫布跟著換, 顯示的大小不變 */
   private size2(f: number) { const [W, H] = this.plan.size, w = Math.round(W * f), h = Math.round(H * f); this.f = f; if (w === this.w && h === this.h) return; this.w = this.cv.width = w; this.h = this.cv.height = h; this.out = new ImageData(new Uint8ClampedArray(this.show.buffer, 0, w * h * 4), w, h); }
   get lost() { return false; }
+  /** 轉著用的粗一倍的, 打開之後空檔一件一件先做好, 第一下拖才不會卡 */
+  warm(_: number, list: Put[]) { for (const id of new Set(list.map(i => i.id))) window.setTimeout(() => this.coarse(this.items.get(id) as unknown as Dots), 0); }
   shadows(im: ImageBitmap) { const c = new OffscreenCanvas(im.width, im.height).getContext('2d')!; c.drawImage(im, 0, 0); const px = c.getImageData(0, 0, im.width, im.height).data, on = new Uint8Array(im.width * im.height); for (let i = 0; i < on.length; i++) on[i] = px[i * 4] > 127 ? 1 : 0; this.stamps = { w: im.width, on }; }
 
   protected upload(m: Part, bytes: Uint8Array) {
@@ -155,7 +157,7 @@ export class Plain extends Turner {
     }
     const over = fix[0] === all ? glass : glass.filter(q => clear.has(q));
     if (over.length) { this.pane(this.panes(over.map(q => q.i))); for (const q of over) this.dots(q, cam); this.shade(now, over.map(q => { const b = this.rect(q.i), [hx, hy] = q.i.hop ?? [0, 0]; return [Math.max(0, Math.floor((b.x + hx) * F) - 3), Math.max(0, Math.floor((b.y + hy) * F) - 3), Math.min(W, Math.ceil((b.x + b.w + hx) * F) + 3), Math.min(H, Math.ceil((b.y + b.h + hy) * F) + 3)]; }), { foot, lit }, light, true, few); }
-    const pts = this.lines?.({ v, t, cs, cam, still: iso || face }); if (pts) for (let i = 0; i < pts.length; i += 7) { const x = Math.floor((pts[i] + .5) * F), y = Math.floor((pts[i + 1] + .5) * F), z = 1100 - pts[i + 2] * 1500, o = y * W + x, f = pts[i + 6]; if (x < 0 || y < 0 || x >= W || y >= H || z <= deep[o] || f <= 0) continue; deep[o] = z; im[o] = (Math.round(f * 255) << 24 | Math.round(Math.min(1, pts[i + 5] / f) * 255) << 16 | Math.round(Math.min(1, pts[i + 4] / f) * 255) << 8 | Math.round(Math.min(1, pts[i + 3] / f) * 255)) >>> 0; }
+    const pts = this.lines?.({ v, t, cs, cam, still: iso || face }); if (pts) for (let i = 0; i < pts.length; i += 7) { const x = Math.floor((pts[i] + .5) * F), y = Math.floor((pts[i + 1] + .5) * F), z = 1100 - pts[i + 2] * 1500, o = y * W + x, f = pts[i + 6] * F; if (x < 0 || y < 0 || x >= W || y >= H || z <= deep[o] || f <= 0) continue; deep[o] = z; im[o] = (Math.round(f * 255) << 24 | Math.round(Math.min(1, pts[i + 5] * F / f) * 255) << 16 | Math.round(Math.min(1, pts[i + 4] * F / f) * 255) << 8 | Math.round(Math.min(1, pts[i + 3] * F / f) * 255)) >>> 0; }
     const e = rim + 1; for (const [x0, y0, x1, y1] of fix) { const a = Math.max(0, x0 - e), b = Math.min(W, x1 + e); for (let y = Math.max(0, y0 - e); y < Math.min(H, y1 + e); y++) this.show.set(im.subarray(y * W + a, y * W + b), y * W + a); } if (rim) this.edge(rim, fix); this.g.putImageData(this.out, 0, 0);
   }
 

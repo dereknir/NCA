@@ -10,8 +10,8 @@ import { G, STEP, TOWN_D, TOWN_W, depthOrder, type Model, type TownLayout } from
 
 interface Sheet { v: string; at: Cut[][] }
 export interface Near { size: [number, number]; at: [number, number]; vh: number; back: string; shade: string; front: string; ground: number[]; angles: number[]; scenery: Sheet & { ids: string[] }; things: Record<string, Sheet> }
-export interface Hooks { edit(): boolean; turn(it: Model, dk: number): number; open(id: string): void; close(): void; tug(): void; changed(it?: Model): void; save(it?: Model): void }
-interface Press { pid: number; type: string; it: Model | null; from: { x: number; y: number; k: number }; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; z: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan' | 'turn' | 'idle'; n: number; done: number; rx: number; timer: number; see?: string; beside: boolean }
+export interface Hooks { edit(): boolean; turn(it: Model, dk: number): number; open(id: string): void; close(): void; tug(): void; overBox(x: number, y: number): boolean; ghost(id: string | null, x: number, y: number): void; changed(it?: Model): void; save(it?: Model): void }
+interface Press { pid: number; type: string; it: Model | null; from: { x: number; y: number; k: number }; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; z: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan' | 'turn' | 'idle'; n: number; done: number; rx: number; timer: number; see?: string; beside: boolean; fresh?: boolean }   // fresh: 剛從收納箱拿出來的
 
 // 火車和平交道 (1:64, 真實時間)。公分、秒: 起步和減速是真車的 0.9、1.0 m/s² 的 1/64
 const ACC = 1.4, BRK = 1.5, DT = 1 / 120, WARN = 1, CLEAR = .25;   // 警報燈先閃一秒; 車尾離開平交道這麼遠才算通過
@@ -99,7 +99,7 @@ export class TownNear extends Stage {
 
   draw() {
     if (!this.near || !this.opened) return;
-    const all = [...this.items, ...this.town.fixed], g = this.gate, held = this.press && this.press.mode !== 'pending' ? this.press.it : null, lands = !!held && this.town.valid(held);
+    const all = [...this.items, ...this.town.fixed], g = this.gate, held = this.press?.it && this.press.mode !== 'pending' && this.items.includes(this.press.it) ? this.press.it : null, lands = !!held && this.town.valid(held);
     const sig = this.items.map(i => `${i.X0} ${i.Y0} ${i.k}`).join() + Math.round(g.angle / this.near.angles[1]) + g.lamp; if (sig === this.sig) return; this.sig = sig;
     const { ctx, shadow } = this, { back, shade, front } = this.plate;
     for (const i of this.items) if (!this.art.has(i.id)) this.fetch(i.id).catch(() => {});
@@ -187,6 +187,19 @@ export class TownNear extends Stage {
     if (it) p.timer = window.setTimeout(() => { if (this.press === p && p.mode === 'pending') { p.mode = 'lift'; p.rx = p.cx; this.grab(p); this.paint(); } }, HOLD);
     e.preventDefault();
   }
+  /** 從收納箱拖出來: 進了箱子才算, 在外面只有小圖跟著 */
+  takeOut(id: string, e: PointerEvent) {
+    const it = this.town.spare(id), [w, d] = this.town.turn(it).fp;
+    this.press = { pid: e.pointerId, type: e.pointerType, it, from: { x: it.x, y: it.y, k: it.k }, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: -w / 2, dy: -d / 2, z: 0, tx: 0, ty: 0, mode: 'move', n: 0, done: 0, rx: 0, timer: 0, beside: false, fresh: true };
+    this.vp.classList.add('holding'); this.carry(this.press);
+  }
+  /** 手上這一件跟著指標。在收納箱上面 (剛拿出來的: 還沒進箱子) 就先離開小鎮, 變成小圖 */
+  private carry(p: Press) {
+    const it = p.it!, at = this.near ? this.artXY(p.cx, p.cy) : null, out = this.on.overBox(p.cx, p.cy) || !at || !!p.fresh && this.outside(...at), inside = this.items.includes(it);
+    if (out && inside) this.town.items = this.items.filter(o => o !== it); else if (!out && !inside) this.town.items = [...this.items, it];
+    if (!out) { const [gx, gy] = this.plan(...at!, p.z); this.town.move(it, gx + p.dx, gy + p.dy); }
+    this.on.ghost(out || !this.pics(it) ? it.id : null, p.cx, p.cy);
+  }
   /** 拿到手上: 開著的車停下來 */
   private grab(p: Press) {
     const i = p.it!, [gx, gy] = this.plan(...this.artXY(p.sx, p.sy), p.z); i.run = null; p.from = { x: i.x, y: i.y, k: i.k };
@@ -203,7 +216,7 @@ export class TownNear extends Stage {
     if (p.mode === 'idle') return;
     if (p.mode === 'turn') { this.dial!.drag(p.cx); return; }
     if (p.mode === 'pan') { this.zoom.tx = p.tx + p.cx - p.sx; this.zoom.ty = p.ty + p.cy - p.sy; this.place(); return; }
-    if (p.mode === 'move') { const [gx, gy] = this.plan(...this.artXY(p.cx, p.cy), p.z); this.town.move(p.it!, gx + p.dx, gy + p.dy); }
+    if (p.mode === 'move') this.carry(p);
     else {
       const u = (p.cx - p.rx) / TURN, back = TURN_BACK / TURN;
       for (;;) { if (u >= (p.n >= 0 ? p.n + 1 : p.n + back)) p.n++; else if (u <= (p.n <= 0 ? p.n - 1 : p.n - back)) p.n--; else break; }
@@ -218,11 +231,12 @@ export class TownNear extends Stage {
     if (e.type !== 'pointerup' && p.it) this.back(p);
     this.letGo(); if (p.it) { this.wait(FIRST); this.paint(); this.on.changed(p.it); }
   }
-  private back(p: Press) { Object.assign(p.it!, p.from); this.town.put(p.it!); }
+  /** 放回原位; 剛從收納箱拿出來的回收納箱 */
+  private back(p: Press) { const it = p.it!, rest = this.items.filter(o => o !== it); Object.assign(it, p.from); this.town.put(it); this.town.items = p.fresh ? rest : [...rest, it]; }
   private letGo() {
     const p = this.press; if (!p) return;
-    clearTimeout(p.timer); this.press = null; this.vp.classList.remove('holding', 'panning');
-    if (p.it && p.mode !== 'pending' && !this.town.valid(p.it)) this.back(p);
+    clearTimeout(p.timer); this.press = null; this.vp.classList.remove('holding', 'panning'); this.on.ghost(null, 0, 0);
+    if (p.it && p.mode !== 'pending' && this.items.includes(p.it) && !this.town.valid(p.it) && !(p.fresh && (this.town.find(p.it) || this.town.valid(this.town.put(Object.assign(p.it, p.from)))))) this.back(p);   // 剛從收納箱拿出來的: 放不下就落到最近的空位, 沒有就看預設的位置
   }
   /** 鍵盤: 往一個方向移一格, 擋住就跳過去 */
   nudge(i: Model, dx: number, dy: number) {

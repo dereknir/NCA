@@ -31,7 +31,7 @@ const O = 12, BUF = 1.5;     // 圖外圍那一圈; 車止佔的長度; 兩台�
 export const EPS = 1e-6;
 const COLS = 164;
 export const ceil6 = (v: number) => Math.ceil(v * 6 - 1e-7) / 6, floor6 = (v: number) => Math.floor(v * 6 + 1e-7) / 6;
-const overlap = (a: Flat, b: Flat) => a[0] < b[2] - EPS && b[0] < a[2] - EPS && a[1] < b[3] - EPS && b[1] < a[3] - EPS;
+export const overlap = (a: Flat, b: Flat) => a[0] < b[2] - EPS && b[0] < a[2] - EPS && a[1] < b[3] - EPS && b[1] < a[3] - EPS;
 
 /** 一個整個在另一個的後面 (沿 x 或沿 y) 就先畫 */
 export function depthOrder<T extends { box: Flat }>(list: T[]) {
@@ -54,7 +54,7 @@ export class TownLayout {
   }
   has(id: string) { return this.data.home.some(h => h[0] === id); }
   turn(i: { id: string; k: number }) { return this.data.turns[i.id][i.k]!; }
-  private make([id, x, y, k]: Spot, kind: Model['kind']): Model { return this.put({ id, x, y, k, kind, X0: 0, Y0: 0, track: null, box: [0, 0, 0, 0] }); }
+  protected make([id, x, y, k]: Spot, kind: Model['kind']): Model { return this.put({ id, x, y, k, kind, X0: 0, Y0: 0, track: null, box: [0, 0, 0, 0] }); }
 
   /** 照 x、y 算出圖在第幾格、佔哪裡 */
   put(i: Model) {
@@ -90,16 +90,16 @@ export class TownLayout {
     else { i.x = Math.min(TOWN_W - w, Math.max(0, Math.round(x * 2) / 2)); i.y = Math.min(TOWN_D - d, Math.max(0, Math.round(y * 2) / 2)); }
     return this.valid(this.put(i));
   }
-  /** 有哪幾件就擺哪幾件: 存過的照存的, 其他的在預設的位置, 被占了就找最近的空位, 沒有空位就挪開擋到的那幾件 */
+  /** 有哪幾件就擺哪幾件: 存過的照存的, 其他的在預設的位置, 被占了就找最近的空位, 沒有空位的留在收納箱 */
   fill(own: Set<string>, saved: unknown[]) {
     this.items = [];
     const rows = saved.filter((r): r is Spot => Array.isArray(r) && own.has(r[0]) && this.has(r[0]) && Number.isFinite(r[1]) && Number.isFinite(r[2]) && [0, 1, 2, 3].includes(r[3]) && !!this.data.turns[r[0]][r[3]]);
     for (const r of rows) { const i = this.make(r, 'star'); if (!this.items.some(o => o.id === i.id) && this.valid(i)) this.items.push(i); }
     const rest = this.data.home.filter(h => own.has(h[0]) && !this.items.some(o => o.id === h[0]));
-    for (const h of rest.map(h => rows.find(r => r[0] === h[0]) ?? h)) { const i = this.make(h, 'star'); if (this.valid(i) || this.find(i)) this.items.push(i); else if (!this.squeeze(i)) { if (rows.length) this.fill(own, []); return; } }
+    for (const h of rest.map(h => rows.find(r => r[0] === h[0]) ?? h)) { const i = this.make(h, 'star'); if (this.valid(i) || this.find(i)) this.items.push(i); }
   }
   /** 離現在最近的空位 */
-  private find(i: Model) {
+  find(i: Model) {
     const k = i.k, { x: x0, y: y0 } = i, far = (p: number[]) => Math.hypot(p[0] - x0, p[1] - y0);
     for (let n = 0; n < 4; n++) {
       i.k = (k + n) % 4; if (!this.data.turns[i.id][i.k]) continue;
@@ -108,28 +108,9 @@ export class TownLayout {
     }
     return false;
   }
-  /** 大的沒有空位了: 挑擋到最少的地方放, 擋到的挪到最近的空位, 其他的不動 */
-  private squeeze(i: Model) {
-    const all = this.items, size = (o: Model) => (o.box[2] - o.box[0]) * (o.box[3] - o.box[1]), tries = new Map<string, { x: number; y: number; k: number; hit: Model[]; cost: number }>();
-    this.items = [];
-    for (const k of [0, 1, 2, 3]) {
-      if (!this.data.turns[i.id][k]) continue; i.k = k; const [w, d] = this.turn(i).fp;
-      for (let y = 0; y <= TOWN_D - d; y += 2) for (let x = 0; x <= TOWN_W - w; x += 2) {
-        if (!this.move(i, x, y)) continue;
-        const hit = all.filter(o => overlap(i.box, o.box)), key = k % 2 + hit.map(o => o.id).join(), cost = hit.reduce((n, o) => n + 40 + size(o), 0);
-        if (!tries.has(key)) tries.set(key, { x, y, k, hit, cost });
-      }
-    }
-    for (const t of [...tries.values()].sort((a, b) => a.cost - b.cost).slice(0, 60)) {
-      i.k = t.k; this.items = all.filter(o => !t.hit.includes(o)); this.move(i, t.x, t.y); this.items.push(i);
-      const was = t.hit.map(o => ({ ...o })); if ([...t.hit].sort((a, b) => size(b) - size(a)).every(o => this.find(o) && this.items.push(o))) return true;
-      t.hit.forEach((o, n) => Object.assign(o, was[n]));
-    }
-    this.items = all; return false;
-  }
-  /** 照存檔重擺之後, 這一件 (剛放手的、正在開的) 還是照這一頁的; 放不下就照存檔的 */
-  keep(m: Model) {
-    const was = this.items; if (!was.some(o => o.id === m.id)) return;
-    this.items = was.map(o => o.id === m.id ? m : o); if (this.items.some(o => !this.valid(o))) this.items = was;
+  /** 照存檔重擺之後, 這一件 (剛放手的、正在開的) 還是照這一頁的; 放不下就照存檔的。fresh: 存檔裡收起來了也要 */
+  keep(m: Model, fresh = false) {
+    const was = this.items, had = was.some(o => o.id === m.id); if (!had && !fresh) return;
+    this.items = had ? was.map(o => o.id === m.id ? m : o) : [...was, m]; if (this.items.some(o => !this.valid(o))) this.items = was;
   }
 }

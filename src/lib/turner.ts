@@ -188,6 +188,8 @@ export class Turner {
   size(id: string) { return this.items.get(id)!.shape; }
   /** 四個方向算好的影子 (停在斜角的時候蓋在地上) */
   shadows(im: ImageBitmap) { const { gl } = this; gl.bindTexture(gl.TEXTURE_2D, this.tx.atlas); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); }
+  /** 轉著的、停在斜角的先各畫一次: 顯示卡第一次用到才編, 不先編, 第一下拖會卡住 */
+  warm(a: number, list: Put[]) { for (const b of [a + 5, a + 45, a]) this.draw(b, list, b === a ? 1 : 2); }
   add({ parts, raw }: Awaited<ReturnType<typeof unzip>>) { for (const [id, m] of Object.entries(parts)) if (!this.items.has(id)) this.items.set(id, this.upload(m, raw)); }
   /** 一點 16 個位元組: x y z (有哪幾面 | 影子 | 正面的), 四個方向的材質, 四個方向露在外面的面 */
   protected upload(m: Part, bytes: Uint8Array): Ready {

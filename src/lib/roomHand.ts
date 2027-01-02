@@ -5,13 +5,13 @@
 import './roomMoves';
 import { CELLS, SHELF, TABLE_Z, TOWN, TRAY, type Item, type Where } from './roomLayout';
 import { SLOP, solid } from './stage';
-import { HOLD, LIGHT, TURN, TURN_BACK, type NearKind, type StorageRoom } from './storageRoom';
+import { BACK, HOLD, LIGHT, TURN, TURN_BACK, type NearKind, type StorageRoom } from './storageRoom';
 
 interface Press {
   was: Item[];   // 按下去的時候擺的樣子
   pid: number; it: Item | null; kids: Item[]; sx: number; sy: number; cx: number; cy: number;
   dx: number; dy: number; mode: 'pending' | 'move' | 'lift' | 'model'; n: number; done: number; rx: number; timer: number;
-  model?: string;   // 手上是街景模型 (情景箱還沒擺上來的時候才會在收納箱裡)
+  model?: string;   // 手上是街景模型
   raised?: NearKind;   // 為了手上這一件才擺上櫃頂的; 沒放進去就收回去
   late?: boolean;   // 圖還沒載到就放手了: 載到再放下去
 }
@@ -26,6 +26,11 @@ export class Hand {
   get holding() { return !!this.press; }
   private hold(p: Press | null) { this.press = p; this.room.held = p?.it ?? null; }
   private get layout() { return this.room.layout; }
+  /** 圖上的一點落在高 z 公分的那一面的哪裡 */
+  private ground(px: number, py: number, z: number): [number, number] {
+    const { data, view } = this.room, [ax, ay] = data.views[view].at, u = (px - ax) / 2, v = py - ay + z * LIGHT[view].up;
+    return view === 'iso' ? [(v + u) / 2, (v - u) / 2] : [u, (v / .4 - BACK) / 2];
+  }
   private ghost(id: string | null, p?: Press) { this.room.on.ghost(id, p?.cx ?? 0, p?.cy ?? 0); }
 
   /** 佔位的角畫在 (X, Y) 的話, 這件東西是在哪一面的哪裡 */
@@ -33,8 +38,8 @@ export class Hand {
     const { room, layout } = this, iso = room.view === 'iso', [ax, ay] = room.data.views[room.view].at;
     if (layout.hung(i.id)) return ['wall', (X - ax) / 2, (ay + (iso ? (X - ax) / 2 : 6) - Y) / LIGHT[room.view].up];
     const [w, d] = layout.dims(i.id, i.k), px = X + (iso ? w - d : w), py = Y + (iso ? (w + d) / 2 : .4 * d);   // 佔位的中心
-    const t = layout.table, at = (on: Where, z: number): [Where, number, number] => { const [x, y] = room.ground(px, py, z); return [on, x - w / 2, y - d / 2]; };
-    const over = (on: Where, z: number, inside: (x: number, y: number) => boolean) => layout.takes(i.id, on, i.k) && inside(...room.ground(px, py, z));
+    const t = layout.table, at = (on: Where, z: number): [Where, number, number] => { const [x, y] = this.ground(px, py, z); return [on, x - w / 2, y - d / 2]; };
+    const over = (on: Where, z: number, inside: (x: number, y: number) => boolean) => layout.takes(i.id, on, i.k) && inside(...this.ground(px, py, z));
     if (t && over('table', TABLE_Z, (x, y) => Math.hypot(x - t.x - 40, y - t.y - 40) <= 40)) return at('table', TABLE_Z);
     if (over('top', SHELF.h, (x, y) => x >= SHELF.x && x <= SHELF.x + SHELF.w && y >= SHELF.y - 2 && y <= SHELF.y + SHELF.d)) return at('top', SHELF.h);
     const n = room.cells.findIndex(c => solid(c.pic, Math.floor(px) - c.x, Math.floor(py) - c.y));
@@ -67,7 +72,7 @@ export class Hand {
     if (this.press === p || p.late) this.drag(p);
     if (p.late) { this.settle(p); this.ghost(null); room.on.changed(it); }
   }
-  /** 從收納箱拖出街景模型: 情景箱先擺上來, 放到上面才算 */
+  /** 從收納箱拖出街景模型: 情景箱還沒有的話先擺上來, 放到上面才算 */
   takeModel(id: string, e: PointerEvent) {
     const p = this.grab(e, null); p.mode = 'model'; p.model = id; this.raise(p, 'town'); this.room.light('town'); this.room.vp.classList.add('holding'); this.ghost(id, p);
   }
@@ -101,7 +106,7 @@ export class Hand {
   /* ---------- 拖 ---------- */
   /** 螢幕上這一點在收藏盤的哪裡 (從盤子的左後角算; 盤子很小, 旁邊也算); null = 不在附近 */
   private trayAt(cx: number, cy: number) {
-    const { room } = this, [gx, gy] = room.ground(...room.artXY(cx, cy), SHELF.h + TRAY.felt), x = gx - TRAY.x, y = gy - TRAY.y, near = Math.max(6, 28 / room.zoom.s / 2);
+    const { room } = this, [gx, gy] = this.ground(...room.artXY(cx, cy), SHELF.h + TRAY.felt), x = gx - TRAY.x, y = gy - TRAY.y, near = Math.max(6, 28 / room.zoom.s / 2);
     return x < -near || y < -near * 1.5 || x > TRAY.w + near || y > TRAY.d + near * 1.5 ? null : [x, y];
   }
   private drag(p: Press) {
@@ -142,7 +147,7 @@ export class Hand {
   private up(e: PointerEvent) {
     const p = this.press, { room } = this; if (!p || e.pointerId !== p.pid) return;
     this.hold(null); room.lifted = null; clearTimeout(p.timer); room.vp.classList.remove('holding'); this.ghost(null); room.light(null);
-    if (!p.it) { if (e.type === 'pointerup' && !room.on.overBox(p.cx, p.cy) && this.onTown(p.cx, p.cy)) room.on.moveIn(); else { this.undo(p); room.on.changed(); } return; }
+    if (!p.it) { if (e.type === 'pointerup' && !room.on.overBox(p.cx, p.cy) && this.onTown(p.cx, p.cy)) room.on.moveIn(p.model!, !!p.raised); else { this.undo(p); room.on.changed(); } return; }
     p.late = !room.artOf(p.it.id);
     if (room.tapped(p)) { room.paint(); if (e.type === 'pointerup') room.on.turn(p.it, 1); return; }
     if (!p.late) this.settle(p);
