@@ -211,3 +211,14 @@ test('歌詞宇宙: 味道的詞一種都沒漏', async ({ page }) => {
     else await expect(said).not.toContainText(word);
   }
 });
+
+test('歌詞宇宙: 每 100 行的數字只四捨五入一次', async ({ page }) => {
+  await open(page);
+  const d = await pageData(page);
+  const lines = Object.fromEntries(d.fingerprints.map((f: any) => [f.album, f.lines]));
+  for (const g of d.imagery) {
+    const label = await page.locator(`.key button[data-k="${g.group}"]`).getAttribute('aria-label');
+    const want = g.perAlbum.map((p: any) => `${p.album} ${((p.count / lines[p.album]) * 100).toFixed(1).replace('.0', '')}`).join('、');
+    expect(label).toContain(`每 100 行：${want}`);
+  }
+});

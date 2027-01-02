@@ -304,7 +304,8 @@ const refHtml = r =>
 (function () {
   const im = document.getElementById('im'), imRefs = document.getElementById('im-refs');
   const one = v => v.toFixed(1).replace('.0', '');
-  const say = g => `${g.group}，總計 ${g.total} 次。每 100 行：${g.perAlbum.map(p => `${p.album} ${one(p.density)}`).join('、')}`;
+  const per = (g, i) => one(g.perAlbum[i].count / DATA.fingerprints[i].lines * 100);   // density 已經進位過一次, 印出來的從次數算
+  const say = g => `${g.group}，總計 ${g.total} 次。每 100 行：${g.perAlbum.map((p, i) => `${p.album} ${per(g, i)}`).join('、')}`;
   const head = albums.map((a, i) => `<div><b>${esc(a)}</b><span>${loose(i) ? '僅 ' : ''}${DATA.fingerprints[i].songs} 首</span></div>`).join('');
   // 線的上面是天上的, 下面是身邊的; 變化最大的兩種 (夜、果実) 貼著線, 四管才比得出來
   const UP = ['月', '星', '光', '宇宙', '空', '煙', '夜'], DOWN = ['果実', '鼓動・体温', '愛・恋', '花', '夢', '水・海'];
@@ -415,7 +416,7 @@ const refHtml = r =>
     const tag = (c, y, t, cls) => `<i class="${cls}" style="left:${(c.x + c.w + 7) * P}px;top:${Math.round(y * P)}px">${t}</i>`;
     box.querySelectorAll('i:not(.end)').forEach(e => e.remove());
     box.insertAdjacentHTML('beforeend', cores.map(c => on
-      ? (l => tag(c, l ? l.y + l.h / 2 - 12 / P : TOP - 12 / P, one(den(on, c.i)), 'n'))(c.L.find(l => l.k === on))
+      ? (l => tag(c, l ? l.y + l.h / 2 - 12 / P : TOP - 12 / P, per(by.get(on), c.i), 'n'))(c.L.find(l => l.k === on))
       : phone ? '' : names(c).map(([k, y]) => tag(c, y / P - 6 / P, esc(k), '')).join('')).join(''));
     im.querySelectorAll('.key button').forEach(b => b.classList.toggle('on', b.dataset.k === on));
   }
