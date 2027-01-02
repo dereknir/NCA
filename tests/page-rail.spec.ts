@@ -193,6 +193,15 @@ test.describe('有滑鼠的電腦', () => {
     await expect.poll(async () => (await previews(page)).filter(([, zh]) => zh)).toEqual(stanzas(id));
   });
 
+  test('小卡的字落在整數格上', async ({ page }) => {
+    await open(page, '/translations/nishina-momo/');   // 中文比日文長的幾段, 寬度帶小數
+    await expect(rail(page)).toBeVisible();
+    for (let i = 0, n = await rail(page).locator('i').count(); i < n; i++) {
+      await hover(page, i);
+      expect(await card(page).locator('p').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left % 1, r.top % 1]; }), `第 ${i} 條`).toEqual([0, 0]);
+    }
+  });
+
   test('鍵盤和讀螢幕的軟體走不到這一排', async ({ page }) => {
     await open(page, SONG);
     await expect(rail(page)).toHaveAttribute('aria-hidden', 'true');
