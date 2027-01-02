@@ -22,13 +22,7 @@
   const save = patch => { try { localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...patch })); } catch {} };
   const json = url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(r.status));
   let listP = null;
-  // 試看用: 網址加 ?many=64, 拿現有的圖湊成 64 張 (換一種光就當作另一張; 有公路的只有一張)
-  const MANY = +new URLSearchParams(location.search).get('many');
-  const more = l => { const some = l.filter(s => s.fn !== 'slow_pampas' && !s.id.startsWith('slow_pampas')), L = 'dhkn'; return [...Array.from({ length: Math.max(0, Math.min(200, MANY) - l.length) }, (_, i) => {
-    const s = some[i % some.length], mix = o => o && Object.fromEntries([...L].map((t, k) => [t, o[L[(k + 1 + (i / some.length | 0)) % 4]] ?? o[t]]).filter(e => e[1]));
-    return { ...s, id: `x${i}_${s.id}`, name: `${s.name} ${i + 2}`, t: mix(s.t), ...s.front && { front: mix(s.front) } };
-  }), ...l]; };
-  const list = () => listP ||= json(DIR + 'scenes.json').then(j => new Map((MANY ? more(j.scenes) : j.scenes).map(s => [s.id, s]))).catch(e => { listP = null; throw e; });
+  const list = () => listP ||= json(DIR + 'scenes.json').then(j => new Map(j.scenes.map(s => [s.id, s]))).catch(e => { listP = null; throw e; });
 
   /** canvas: 夾在天空和房間圖中間的那張。city(光): 原本那排大樓的網址。fine(): 一格不是整數個點, 放大兩倍畫讓瀏覽器平均縮小。
    *  before: 把手放在誰前面 (月亮的前面, 月亮才永遠點得到)。cover(要不要): 原本那排大樓被換掉、或改由這裡畫。asleep(): 現在看不到窗, 先不動。

@@ -16,8 +16,7 @@ export function hung() {
  */
 export function due(light) {
   try {
-    const one = new URLSearchParams(location.search).get('due');   // 試看用: 網址加 ?due=<代號> 再演一次
-    const s = JSON.parse(localStorage.getItem('nishina-window')), all = one ? [{ song: one, id: one, on: light }] : s && s.v === 1 && s.due, seen = {};
+    const s = JSON.parse(localStorage.getItem('nishina-window')), all = s && s.v === 1 && s.due, seen = {};
     return (Array.isArray(all) ? all : []).filter(d => d && /^[a-z0-9_]+-[a-z]+$/.test(d.id) && String(d.on).includes(light) && !seen[d.song] && (seen[d.song] = true));
   } catch (e) { return []; }
 }

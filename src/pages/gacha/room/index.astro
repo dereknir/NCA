@@ -269,20 +269,15 @@ import PageGround from '../../../components/PageGround.astro';
   // 這裡只有開頁要的: 照存檔畫出房間, 接住第一下。有小物才用得到的在 roomThings.ts, 碰到才用得到的在 roomPlay.ts, 布置在 roomEdit.ts
   (async () => {
     let made = (_: StorageRoom) => {}; const home = new Promise<StorageRoom>(f => { made = f; }), night = import('../../../lib/roomNight').then(m => m.start(home));   // 天色、窗外、燈。載不到就是白天的樣子
-    const q = new URLSearchParams(location.search), all = q.get('own') === 'all';   // 試玩: ?own=all 全部都有
-    const some = () => all || [read(GACHA)?.own, read(KEY), read(TOWER)].some(s => s && Object.keys(s).length), get = () => import('../../../lib/roomThings'), early = some() ? get() : null; early?.catch(() => {});   // 抽過小物、存過擺法的人一開始就載
+    const some = () => [read(GACHA)?.own, read(KEY), read(TOWER)].some(s => s && Object.keys(s).length), get = () => import('../../../lib/roomThings'), early = some() ? get() : null; early?.catch(() => {});   // 抽過小物、存過擺法的人一開始就載
     const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string; title: string }[] }];
     const root = $('sr'), vp = $('srVp'), box = $('srBox'), lid = $('srLid'), keys = $('srKeys');
-    const SHOW = ['music', 'life', 'odd'], sample = (n: string) => json(`/gacha/room/rooms/${n}.json`);
-    let demo = all && SHOW.includes(q.get('room')!) ? await sample(q.get('room')!) : null;
     const name = new Map(objs.objects.map(o => [o.id, o]));
     // 小樓: 在第幾間 (從 0 開始)、開了幾間。擺在別間的不算這一間有的; 收藏盤和情景箱的東西只在第一間
-    // 試玩: ?own=all&room=all 八間都開, 前三間是示範房間的擺法。全部存在另一個鍵, 不動自己的房間
-    const book = all && q.get('room') === 'all' ? new RoomStore(null, `${TOWER}-try`, await Promise.all(SHOW.map(sample))) : new RoomStore(KEY, TOWER), models = new Set(data.town.home.map(h => h[0] as string));
-    const has = () => { const own = read(GACHA)?.own ?? {}; return (id: string) => all || own[id] > 0; }, count = () => floors([...name.keys()].filter(has()).length);
-    const built = count(), at = demo ? 0 : Math.min(book.at, built.rooms - 1);
+    const book = new RoomStore(KEY, TOWER), models = new Set(data.town.home.map(h => h[0] as string));
+    const has = () => { const own = read(GACHA)?.own ?? {}; return (id: string) => own[id] > 0; }, count = () => floors([...name.keys()].filter(has()).length);
+    const built = count(), at = Math.min(book.at, built.rooms - 1);
     const floor = (n: number): Store => ({ own: () => { const mine = has(), away = book.away(n, page.built.rooms); return id => mine(id) && !away.has(id) && !(n && (models.has(id) || data.things[id]?.tray)); }, read: () => book.get(n), write: s => book.put(n, s as Saved) });
-    const store: Store = demo ? { own: () => id => !!data.things[id] && !data.things[id].tray, read: () => demo, write(s) { demo = s; } } : floor(at);
 
     const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), {
       next: () => !!page.tower && (page.at ^ 1) < page.built.rooms,
@@ -295,7 +290,7 @@ import PageGround from '../../../components/PageGround.astro';
     const L = room.layout;
     /** 這一頁現在的樣子, 後來才載的幾份程式共用 */
     const page: State = {
-      room, root, box, lid, keys, name, songs: objs.songs, built, at, want: at, store, own: new Set(), lost: [], lostTown: [], lostBoxed: [], edit: false, inner: false, stale: false, going: false,
+      room, root, box, lid, keys, name, songs: objs.songs, built, at, want: at, store: floor(at), own: new Set(), lost: [], lostTown: [], lostBoxed: [], edit: false, inner: false, stale: false, going: false,
       things: null, tools: null, near: null, town: null, tower: null, night: null, play: null,
       opened: () => page.near?.opened ? 'tray' : page.town?.opened ? 'town' : null, holding: () => room.holding || !!page.near?.holding || !!page.town?.holding,
       floor, restore, fill, setEdit, zoomUi, again,
@@ -386,14 +381,14 @@ import PageGround from '../../../components/PageGround.astro';
     const { depth } = history.state ?? {}; if (depth) { page.going = true; addEventListener('popstate', () => { page.going = false; }, { once: true }); history.go(-depth); }   // 近看的時候重新整理: 開頁就把多的紀錄退掉, 按一次上一頁才離得開
     const saved = await laid;
     // 先知道現在是白天還是晚上再畫; 太久沒回應就先畫白天的。還在載就選了視角的, 照他選的
-    await show(room.want ?? (demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
+    await show(room.want ?? saved ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
     if (page.edit ? !page.tools : !L.items.length) await setEdit(true);   // 還在載就打開了箱子的: 布置的程式這時候才載
     Object.assign(window, { __storage: room });
     if (room.want === null) throw new Error('房間的圖載不到');
     // 滑鼠、手指、鍵盤一碰到房間這一塊就先載好; 都沒碰, 開完閒下來再載 (之後沒有網路也能用)
     const ahead = () => { then(() => {}); void page.tower?.ahead(); }; for (const t of ['pointermove', 'pointerdown', 'keydown', 'focusin']) root.addEventListener(t, ahead, { once: true, capture: true });
     for (const t of ['focusin', 'click']) keys.addEventListener(t, e => then(p => p.key(e.target as HTMLElement, t === 'click')));
-    if (!demo) await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { page.tower = new m.RoomTower($('srTower'), d, n => then(p => p.go(n))); Object.assign(window, { __tower: page.tower }); night.then(n => n.watch(o => page.tower?.look(o)), () => {}); return build(); }).catch(() => { page.tower = null; if (page.want) then(p => p.go(0)); });   // 載不到就只有第一間
+    await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { page.tower = new m.RoomTower($('srTower'), d, n => then(p => p.go(n))); Object.assign(window, { __tower: page.tower }); night.then(n => n.watch(o => page.tower?.look(o)), () => {}); return build(); }).catch(() => { page.tower = null; if (page.want) then(p => p.go(0)); });   // 載不到就只有第一間
     setTimeout(() => (window.requestIdleCallback ?? setTimeout)(ahead), 4000);
   })().catch(() => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-btn'; b.textContent = '再試一次'; b.onclick = () => location.reload();

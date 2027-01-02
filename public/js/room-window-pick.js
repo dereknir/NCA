@@ -6,7 +6,6 @@
  */
 window.RoomWindowPick = ({ kit, drape, stage, pan, spot, sky, room, tag, hideTip }) => {
   const { canvas, still } = kit, GW = 352, GH = 208, X0 = 304, Y0 = 40, DRAG = .35 * 980 * 2, FREE = 'kyomo-sky';
-  const ALL = /[?&](own=all|many=)/.test(location.search);   // 試看用: 網址加 ?own=all (或 ?many=64) 全部能掛
   const el = (t, c, a = {}) => { const e = document.createElement(t); e.className = c; for (const k in a) e.setAttribute(k, a[k]); return e; };
   let now = null, turn = 0, down = false, wide = 0, bye = 0, x0 = 0;   // now = 夾著的那些小圖; turn: 拉到一半又點了, 前一次的就不算
   // 名牌停一下就收, 不一直蓋著景色 (hold = 滑鼠還停在上面)
@@ -22,7 +21,7 @@ window.RoomWindowPick = ({ kit, drape, stage, pan, spot, sky, room, tag, hideTip
     const was = Array.isArray(kit.stored().got) ? kit.stored().got : [], got = new Set(was);
     for (const [song, c] of n) if (c[0] === c[1]) got.add(song);
     if (got.size > was.length) kit.save({ got: [...got] });
-    return [...all.values()].map(s => ALL || s.id === FREE || got.has(s.song) ? { s, text: `${s.title}　${s.name}` } : { s, shut: n.get(s.song)?.join('/') ?? '', text: `${s.title}　${n.get(s.song)?.join('/') ?? ''}`.trim() });
+    return [...all.values()].map(s => s.id === FREE || got.has(s.song) ? { s, text: `${s.title}　${s.name}` } : { s, shut: n.get(s.song)?.join('/') ?? '', text: `${s.title}　${n.get(s.song)?.join('/') ?? ''}`.trim() });
   }
   const view = (img, f = img.naturalWidth / 960) => [img, X0 * f, Y0 * f, GW * f, GH * f, 0, 0, GW, GH];   // 房間那幾張圖裡, 玻璃那一塊
   // 拉上的窗簾: 房間左邊那片的布, 一幅一幅接過去 (圖上 x 256–303)
