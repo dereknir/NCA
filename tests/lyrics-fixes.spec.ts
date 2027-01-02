@@ -81,7 +81,7 @@ test('寬螢幕還原目錄側欄: 焦點留在頁面, 空白鍵照樣往下捲,
   await expect(drawer).toHaveAttribute('open', '');
   // 自己按目錄鈕打開的時候, 焦點照舊進到目錄裡
   await drawer.locator('.toc-close').click();
-  await page.locator('.toc-btn').click();
+  await page.locator('.toc-btn').press('Enter');   // 右邊有小橫線的時候, 這顆只有鍵盤走得到
   await expect(drawer.locator('.toc-item:focus')).toHaveCount(1);
 });
 

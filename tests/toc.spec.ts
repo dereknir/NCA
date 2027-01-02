@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // 歌曲頁的「目錄」鈕 (TocDrawer.astro): 1280 以上在左邊, 比較窄的排在右上角的宇宙左邊, 跟兩個角落一起收放。
+// 右邊有小橫線的時候 (1160 以上、有滑鼠) 這顆收起來, 鍵盤走到才出現 (page-rail.spec.ts); 位置還是照這裡的。
 // 抽屜和側欄本身在 lyrics-fixes.spec.ts。
 const SONG = '/translations/nishina-1999/';
 const btn = (page: Page) => page.locator('.toc-btn');
@@ -77,7 +78,7 @@ test('一出現就在定位: 直接打開、從清單點進去、下一首都是
     await expect.poll(() => page.locator('#toc-drawer .toc-item').count(), way).toBeGreaterThan(0);
     const at = await home(page);
     expect(await places(), way).toEqual([at]);
-    await btn(page).click();
+    await btn(page).press('Enter');
     await expect(page.locator('#toc-drawer'), way).toHaveAttribute('open', '');
     await page.keyboard.press('Escape');
     await expect(page.locator('#toc-drawer'), way).not.toHaveAttribute('open', '');
@@ -98,7 +99,7 @@ test('一出現就在定位: 直接打開、從清單點進去、下一首都是
   await expect(btn(page)).toHaveCount(1);
   await rested(page);
   await expect.poll(() => page.locator('#toc-drawer .toc-item').count()).toBeGreaterThan(0);
-  await btn(page).click();
+  await btn(page).press('Enter');
   await expect(page.locator('#toc-drawer')).toHaveAttribute('open', '');
   await page.keyboard.press('Escape');
   // 標得出讀到哪一節
@@ -146,7 +147,7 @@ test('鍵盤的順序: 跳到主要內容、兩個角落、目錄、內文; 「�
 });
 
 test('宇宙選單打開時跟內文一起淡出, 按不到; 關掉再一起出來。記住打開的側欄也是', async ({ page, isMobile }) => {
-  for (const [width, side] of isMobile ? [[390, false]] as const : [[1100, false], [1600, false], [1600, true]] as const) {
+  for (const [width, side] of isMobile ? [[390, false]] as const : [[1100, false], [1600, true]] as const) {
     await page.setViewportSize({ width, height: 800 });
     await page.addInitScript((v) => localStorage.setItem('nca-toc-open', v), side ? '1' : '0');
     await page.goto(SONG);
@@ -164,7 +165,8 @@ test('宇宙選單打開時跟內文一起淡出, 按不到; 關掉再一起出�
     expect(await part.evaluate((e) => !!e.closest('[inert]')), name).toBe(false);
   }
 });
-test('按左上的窗回房間: 目錄跟內文一起淡出', async ({ page }) => {
+test('按左上的窗回房間: 目錄跟內文一起淡出', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1100, height: 800 });
   await page.goto(SONG);
   await rested(page);
   await page.evaluate(() => document.querySelectorAll('script[type=speculationrules]').forEach((e) => e.remove()));

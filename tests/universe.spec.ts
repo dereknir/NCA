@@ -833,7 +833,7 @@ const moves: Record<string, (page: Page) => Promise<unknown>> = {
     expect(await page.evaluate(() => scrollY)).toBe(0);
   },
   按嵌進來的影片: (page) => page.frameLocator('iframe[srcdoc]').getByRole('button').click(),
-  打開目錄: (page) => page.locator('.toc-btn').click(),
+  打開目錄: (page) => page.locator('.toc-btn').press('Enter'),   // 有小橫線的視窗, 這顆只有鍵盤走得到
   換到下一首: async (page) => {
     await page.evaluate(() => ([...document.querySelectorAll('.tr-adj')].at(-1) as HTMLElement).click());
     await page.waitForURL((u) => !u.pathname.endsWith('/nishina-1999/'));

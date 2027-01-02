@@ -2,7 +2,7 @@
 /**
  * TocDrawer — YouTube 觀看頁式的目錄抽屜
  *
- * - 「目錄」鈕: 1280 以上在左邊, 比較窄的排在右上角的宇宙左邊
+ * - 「目錄」鈕: 1280 以上在左邊, 比較窄的排在右上角的宇宙左邊; 右邊有小橫線 (page-rail.js) 的時候收起來, 鍵盤走到才出現
  * - 抽屜是瀏覽器內建的 <dialog>: 按鈕打開是 modal (背後的頁面整個 inert、Esc / 點旁邊關掉、焦點回到原處都是瀏覽器做的);
  *   桌機上次開著的話, 進頁面時用非 modal 的側欄還原 (不鎖捲動、不搶焦點)
  * - 目錄項目是真的連結 (#章節), 目前讀到的那節標 aria-current, 跳過去焦點也跟著到那一節
@@ -69,6 +69,10 @@
   .toc-btn-icon { flex-shrink: 0; }
   /* 抽屜開著的時候藏起來 (避免跟抽屜疊在一起) */
   html:has(.toc-drawer[open]) .toc-btn { opacity: 0; pointer-events: none; }
+  /* 右邊的小橫線就是目錄: 有它的時候收起來, 鍵盤走到才出現。可能會有橫線的視窗先等它 0.6 秒, 按鈕才不會閃一下又不見 */
+  html:has(.pr) .toc-btn:not(:focus-visible) { opacity: 0; pointer-events: none; }
+  @media (hover: hover) and (pointer: fine) and (min-width: 1160px) { .toc-btn:not(:focus-visible) { animation: toc-wait .6s step-end backwards; } }
+  @keyframes toc-wait { from { opacity: 0; } }
   /* 不在 <main> 裡: 開宇宙選單、回房間的時候跟內文一起淡出 (內文的在 site-shell.css) */
   html.universe-on .toc-drawer { opacity: 0; transition: opacity .18s; }
   html.gd-leave :is(.toc-btn, .toc-drawer) { opacity: 0; transition: opacity .14s steps(3); pointer-events: none; }
@@ -207,10 +211,10 @@
       btn.dataset.ready = '1';
       var list = drawer.querySelector('.toc-list');
 
-      // 掃文章: H2 / H3, 還有 shorts 書架 (標成「現場 & 版本」)
+      // 掃文章: H2 / H3, 還有 shorts 書架 (用它自己的標題, 後面的支數不算)
       var items = [];
       article.querySelectorAll('.prose h2, .prose h3, .shelf').forEach(function (el) {
-        var shelf = el.classList.contains('shelf'), text = shelf ? '現場 & 版本' : (el.textContent || '').trim();
+        var shelf = el.classList.contains('shelf'), text = ((shelf ? el.querySelector('.shelf-title').firstChild : el).textContent || '').trim();
         if (!text || (!shelf && el.closest('.shelf'))) return;   // 書架自己的「各版本」標題不算 (書架整塊已經是一項)
         if (!el.id) el.id = 'toc-' + slugify(text) + '-' + items.length;
         el.setAttribute('tabindex', '-1');   // 跳過去的時候焦點也移到這一節
