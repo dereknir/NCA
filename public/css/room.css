@@ -4,6 +4,7 @@
    用哪一張圖 (白天 / 薄明 / 傍晚 / 晚上, 檯燈開關, 天空哪一套) 是 RoomScene 開頭那段 script 放進 --rm-room 這些變數的,
    <html> 上也標了 data-rm-set (d / h / k / n)、data-rm-lamp 跟 data-rm-sky。 */
 
+html { overscroll-behavior-y: none; }   /* 整頁不捲: 手機往下拖房間不要變成重新整理 */
 .rm { position: relative; height: 100svh; min-height: 320px;   /* 首頁就只有房間, 整個畫面都是它 */
   background: #161229; overflow: hidden; }
 :root[data-rm-set="d"] .rm { background: #8f8270; }

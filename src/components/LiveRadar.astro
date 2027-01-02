@@ -109,7 +109,7 @@ const palette = PLANETS.mars.palette;
     margin: 0; width: 240px; z-index: 1; }
   /* 雷達的位置: 展開時 .lr-box 搬進 <dialog>, 這一格留在原地撐住版面 */
   .lr-slot { width: 240px; height: 240px; }
-  .lr-box { position: relative; width: 100%; height: 100%; user-select: none; }   /* 拖曳雷達時不要選到字 */
+  .lr-box { position: relative; width: 100%; height: 100%; -webkit-user-select: none; user-select: none; touch-action: manipulation; }   /* 拖曳雷達時不要選到字 (Safari 只認 -webkit-); 連點不放大整頁 */
   .lr-box:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: 4px; }
   .lr canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; cursor: crosshair;
     filter: drop-shadow(0 0 32px rgb(var(--sh-accent) / .25)); }

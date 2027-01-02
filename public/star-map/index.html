@@ -45,7 +45,7 @@
   .sh-corner ~ .sh-hero{z-index:3;isolation:auto;overflow:visible;pointer-events:none;transition:opacity .5s steps(5)}
   .lying .sh-corner ~ .sh-hero{opacity:0}
   .sh-prompt,.sh-title{text-shadow:var(--edge)}
-  #stage{position:absolute;left:0;right:0;bottom:0;height:100vh;height:100svh;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #stage{position:absolute;left:0;right:0;bottom:0;height:100vh;height:100svh;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .lying #stage{touch-action:none;cursor:grab}
   .lying #stage.hot{cursor:pointer}
   #stage.held,#stage.held *{cursor:grabbing!important}

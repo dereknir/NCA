@@ -181,6 +181,8 @@
 .sh-skip { position: fixed; left: 12px; top: 8px; z-index: 200; padding: 8px 12px; font: 12px var(--sh-px); color: #0a0a15;
   background: var(--sh-gold); text-decoration: none; translate: 0 -200%; }
 .sh-skip:focus-visible { translate: 0 0; outline: 2px solid #fff; outline-offset: 2px; }
+/* iPhone 連點兩下會放大整頁, 只有 none / manipulation 擋得住。會連著點的都擋, 文字不擋; 兩指放大照舊 */
+:where(button, summary, label, select, [role="button"]) { touch-action: manipulation; }
 main:focus { outline: none; }   /* 跳過來的時候焦點在 main 上, 不用框整塊 */
 
 /* ---------- 最上面那一條 ----------
