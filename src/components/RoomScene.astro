@@ -28,6 +28,7 @@ const SPOTS: Spot[] = [
   { k: 'sky', sub: '歌詞星圖', x: 152, y: 17, w: 176, h: 110, href: '/star-map/' },
   { k: 'moon', sub: '歌詞宇宙', x: 285, y: 25, w: 29, h: 29, href: '/lyric-universe/' },   // 白天也看得到, 淡淡的
   { k: 'telescope', sub: '宇宙', x: 163, y: 100, w: 37, h: 28, href: '/galaxy/' },
+  { k: 'curtain', sub: '窗景', x: 328, y: 8, w: 26, h: 128, act: 'view' },   // 右邊那片窗簾: 挑窗外掛什麼
   { k: 'lamp', sub: '關燈', x: 124, y: 134, w: 64, h: 24, act: 'lamp' },
   { k: 'clock', sub: '年表', x: 52, y: 113, w: 29, h: 17, href: '/live/timeline/' },
   { k: 'photo', sub: '完整 Live', x: 32, y: 111, w: 18, h: 19, href: '/live/full/' },
@@ -46,7 +47,7 @@ const SPOTS: Spot[] = [
   { k: 'shippo', sub: '', x: 420, y: 121, w: 32, h: 66, act: 'shippo' },   // 不連去哪, 點了會晃
 ];
 // 熱區沒有名牌的時候 (しっぽ), 讀螢幕的人還是要知道那是什麼
-const LABEL: Record<string, string> = { shippo: 'しっぽ（會擺動）', phone: 'N247i：拿起手機', crt: '電腦：打開指令列', lamp: '檯燈：開關', loupe: '放大鏡：本週 NCA（統計）' };
+const LABEL: Record<string, string> = { shippo: 'しっぽ（會擺動）', phone: 'N247i：拿起手機', crt: '電腦：打開指令列', lamp: '檯燈：開關', loupe: '放大鏡：本週 NCA（統計）', curtain: '窗簾：窗景' };
 // 「本週 NCA」面板只拿到歌的 id, 歌名在這裡先給
 const SONGS = Object.fromEntries((await getCollection('translations')).map(t => [t.id, t.data.title]));
 
@@ -195,6 +196,12 @@ const pos = (o: { x: number; y: number; w: number; h: number }) => `--x:${o.x};-
       <div class="rm-st-body" data-st="body" aria-live="polite"></div>
       <button class="rm-st-x" type="button">闔上</button>
     </div>
+  </dialog>
+  <!-- 點右邊的窗簾: 挑窗外掛什麼 (room-window.js 填) -->
+  <dialog class="rm-wn" aria-labelledby="rmWnT" tabindex="-1">
+    <h2 id="rmWnT">窗景</h2>
+    <div class="rm-wn-list"></div>
+    <button class="rm-st-x" type="button">闔上</button>
   </dialog>
   <script type="application/json" id="rm-carry" set:html={JSON.stringify(roomCarry(ground))}></script>
   <script type="application/json" id="rm-songs" set:html={JSON.stringify(SONGS)}></script>

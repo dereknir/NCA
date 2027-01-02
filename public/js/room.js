@@ -67,7 +67,7 @@
   function hideTip() { if (cur) cur.classList.remove('on'); cur = null; tip.classList.remove('show'); }
 
   /* ---------- 點了之後 ---------- */
-  const ACTS = { phone: pickUp, cli: () => window.__shellCli?.open(), shippo: swing, lamp: () => setLamp(!want.on), stats: openStats, none() {} };
+  const ACTS = { phone: pickUp, cli: () => window.__shellCli?.open(), shippo: swing, lamp: () => setLamp(!want.on), stats: openStats, view: openView, none() {} };
   stage.querySelectorAll('.rm-hs').forEach(el => {
     el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { showTip(el); if (el.dataset.act === 'shippo') swing(); } });
     el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && cur === el) hideTip(); });
@@ -147,9 +147,18 @@
   const bare = () => html.classList.remove('rm-hung');
   const loadWin = () => winP ||= script('/js/room-window.js').then(() => {
     win = RoomWindow.create({ canvas: stage.querySelector('.rm-win'), city: sun.city, fine: () => sun.soft.in, still, before: stage.querySelector('[data-k="moon"]'),
-      cover: on => html.classList.toggle('rm-hung', on), asleep: () => html.classList.contains('rm-intro') });
+      cover: on => html.classList.toggle('rm-hung', on), asleep: () => html.classList.contains('rm-intro'), changed: dress });
   }).catch(e => { winP = null; throw e; });
-  if (Object.keys(window.__hung()).length) loadWin().then(() => win.refresh(set)).then(dress).catch(bare);
+  if (Object.keys(window.__hung()).length) loadWin().then(() => win.refresh(set)).catch(bare);
+  // 點窗簾: 挑窗景。面板外面 (房間) 點一下、Esc 都會闔上, 焦點回到窗簾
+  const viewDlg = root.querySelector('.rm-wn'), viewSpot = stage.querySelector('[data-k="curtain"]');
+  function openView() {
+    hideTip();
+    loadWin().then(() => win.pick(viewDlg, set)).catch(() => say('窗景載入失敗，請再試一次', 5000, viewSpot));
+  }
+  viewDlg.querySelector('.rm-st-x').addEventListener('click', () => viewDlg.close());
+  viewDlg.addEventListener('click', e => { const r = viewDlg.getBoundingClientRect(); if (e.target === viewDlg && (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom)) viewDlg.close(); });
+  viewDlg.addEventListener('close', () => { viewSpot.focus({ preventScroll: true }); hideTip(); });
 
   // 每 15 秒看一次天色 (天亮天黑的時候天空幾分鐘就換一套)
   setInterval(() => { const n = sun.now(); go(n.s, sun.lamp(n.s), n.k); }, sun.speed > 1 ? 250 : 15000);
@@ -316,9 +325,9 @@
   const phoneSpot = stage.querySelector('[data-k="phone"]');
   phoneSpot?.addEventListener('pointerenter', () => loadPhone().catch(() => {}), { once: true });
   // 手機旁邊的小字 (跟滑過去的提示同一個框): 載入中、載不進來
-  const say = (text, ms) => {
-    if (!phoneSpot) return;
-    tip.textContent = text; place(phoneSpot); tip.classList.add('show');
+  const say = (text, ms, by = phoneSpot) => {
+    if (!by) return;
+    tip.classList.remove('planet'); tip.textContent = text; place(by); tip.classList.add('show');
     if (ms) setTimeout(() => { if (tip.textContent === text) hideTip(); }, ms);
   };
   function pickUp() {
