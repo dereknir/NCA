@@ -316,17 +316,12 @@ test.describe('service worker', () => {
 });
 
 // Safari 重存同一個檔, 位置留在原本那裡 (Chrome、Firefox 會排到最後)。每一頁都用到的樣式最早存, 改版幾次快取滿了, 先丟的就是它, 斷線時整頁沒樣式
-test('快取滿了先丟最久沒用到的: 重存不會往後排的瀏覽器 (Safari) 也一樣', async ({}, info) => {
+test('外殼快取滿了只丟改版換掉的舊檔: 重存不會往後排的瀏覽器 (Safari) 也一樣', async ({}, info) => {
   test.skip(info.project.name !== 'desktop', '不開頁面, 跑一次就好');
-  const files = new Map<string, Response>();      // Map 重設同一個 key 也是留在原本的位置
-  const cache = { keys: async () => [...files.keys()].map((url) => ({ url })), match: async (k: string) => files.get(k)?.clone(), put: async (k: string, r: Response) => { files.set(k, r); }, delete: async (k: string | { url: string }) => files.delete(typeof k === 'string' ? k : k.url) };
+  const files = new Map<string, Response>(), gone: string[] = [];      // Map 重設同一個 key 也是留在原本的位置
+  const cache = { keys: async () => [...files.keys()].map((url) => ({ url })), put: async (k: string, r: Response) => { files.set(k, r); }, delete: async (k: { url: string }) => { gone.push(new URL(k.url).pathname); return files.delete(k.url); } };
   const store = runInNewContext(readFileSync('public/sw.js', 'utf-8') + '\nstore', { self: { addEventListener() {} }, caches: { open: async () => cache }, URL }) as (name: string, key: string, res: Response) => Promise<void>;
-  const at = (path: string) => 'https://a.test' + path;
-  for (let i = 0; i < 200; i++) {
-    await Promise.all([store('shell-v2', at('/css/site-shell.css'), new Response(`${i}`)), store('shell-v2', at('/css/site-shell.css'), new Response(`${i}`))]);      // 兩個分頁同時存
-    await store('shell-v2', at(`/_astro/${i}.css`), new Response(''));
-    expect(await files.get(at('/css/site-shell.css'))?.text(), `第 ${i + 1} 頁`).toBe(`${i}`);
-  }
+  for (const p of ['/offline.html', ...Array.from({ length: 200 }, (_, i) => `/_astro/${i}.css`)]) for (const f of ['/css/site-shell.css', p]) await store('shell-v2', 'https://a.test' + f, new Response(''));
   expect(files.size).toBe(150);
-  expect(files.has(at('/_astro/0.css')), '最早存、沒再用到的').toBe(false);
+  expect(gone, '最早存的先丟; 一直在用的、離線頁一次都沒離開過').toEqual(Array.from({ length: 52 }, (_, i) => `/_astro/${i}.css`));
 });
