@@ -937,8 +937,8 @@ test('接點: 換一組擺法就整間重畫, 存到那一間; 換回來還在',
 });
 
 /* ---------- 桌機一頁不捲動 ---------- */
-const TABLETS = [[1180, 820], [820, 1180], [1366, 1024], [1368, 768]];
-const SCREENS = [[2048, 1000], [1920, 950], [1536, 730], [1440, 790], [1366, 650], [1280, 600], [1440, 900], [1280, 800], [1024, 768]];
+const TABLETS = [[1180, 820], [820, 1180], [1366, 1024], [1368, 768], [844, 390], [667, 375]];   // 最後兩個是橫的手機
+const SCREENS = [[2048, 1000], [1920, 950], [1536, 730], [1440, 790], [1366, 650], [1280, 600], [1440, 900], [1280, 800], [1024, 768], [1728, 992], [1680, 930], [1600, 941], [1920, 1080], [1024, 726], [900, 600], [700, 481], [1000, 1000]];
 /** 擺得滿滿的: 收納箱要捲, 盤子和小鎮都在 */
 for (const view of ['iso', 'front']) test(`桌機、平板一頁 (${view}): 不捲, 房間、近看、箱子、小物、按鈕、指令鈕都不重疊; 房間用滿高度`, async ({ page, isMobile }) => {
   test.setTimeout(90_000); const screens = isMobile ? TABLETS : SCREENS; await page.emulateMedia({ reducedMotion: 'reduce' }); await page.setViewportSize({ width: screens[0][0], height: screens[0][1] }); await own(page, SETS, SET); await open(page, '?own=all', false); await page.click(`[data-view=${view}]`); await page.waitForTimeout(300);
@@ -951,9 +951,9 @@ for (const view of ['iso', 'front']) test(`桌機、平板一頁 (${view}): 不�
       const x = Math.max(0, (r.x - c.x) * k), y = Math.max(0, (r.y - c.y) * k), w = Math.min(el.width, (r.right - c.x) * k) - x, h = Math.min(el.height, (r.bottom - c.y) * k) - y;
       if (w >= 1 && h >= 1 && g.getImageData(x, y, w, h).data.some((v, i) => i % 4 === 3 && v > 0)) out.push(`${a} × ${cv}`);
     });
-    if (document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth) out.push('要捲'); return out;
+    if ((innerHeight > 480 && document.documentElement.scrollHeight > innerHeight) || document.documentElement.scrollWidth > innerWidth) out.push('要捲'); return out;
   }, cv);
-  const bad: string[] = [], look1 = async (what: string, cv: string) => { for (const [width, height] of screens) { await page.setViewportSize({ width, height }); await page.waitForTimeout(120); for (const t of await clash(cv)) bad.push(`${what} ${width}×${height}: ${t}`); } };
+  const bad: string[] = [], look1 = async (what: string, cv: string) => { for (const [width, height] of screens) { await page.setViewportSize({ width, height }); await page.waitForTimeout(120); let now = await clash(cv); for (let n = 0; now.length && n < 9; n++) { await page.waitForTimeout(100); now = await clash(cv); }   /* 剛換大小的那一下不算 */ for (const t of now) bad.push(`${what} ${width}×${height}: ${t}`); } };
   await look1('觀賞', 'srCv'); if (!isMobile) for (const [w, h] of SCREENS.slice(0, 6)) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(80); const r = (await page.locator('#srCv').boundingBox())!; expect(r.height, `${w}×${h} 的房間`).toBeGreaterThan(h * .8); }
   await arrange(page); await look1('布置', 'srCv');
   const near = async (name: string, kind: NearKind, cv: string) => { await page.evaluate(k => (document.querySelector(`#srKeys [data-id="${k}"]`) as HTMLElement).click(), kind); await expect(page.locator(`#${cv}`)).toBeVisible(); await page.waitForTimeout(400); await look1(name, cv); await page.keyboard.press('Escape'); await expect(page.locator(`#${cv}`)).toBeHidden(); };
@@ -997,7 +997,7 @@ test('打開收納箱: 東西一件一件跳一下, 之後一直有亮邊, 外�
 test('還蓋著就想拖東西: 東西不動, 箱子的蓋子掀一下; 拖空白的地方、打開之後不會。游標: 指、張開的手、握住的手', async ({ page, isMobile }) => {
   test.skip(isMobile, '滑鼠'); await own(page, SETS, SET); await open(page, '', false); await page.waitForLoadState('networkidle'); const c = await at(page, CAT), was = await all(page), tug = page.locator('#srLid.tug'), cursor = () => page.evaluate(() => getComputedStyle(document.getElementById('srVp')!).cursor);
   await page.mouse.move(c.x, c.y); expect(await cursor()).toBe('pointer'); await drag(page, c, { x: c.x + 50, y: c.y }); await expect(tug).toHaveCount(1); expect(await all(page)).toBe(was); await expect(tug).toHaveCount(0);
-  const v = (await page.locator('#srVp').boundingBox())!; await drag(page, { x: v.x + v.width - 30, y: v.y + 200 }, { x: v.x + v.width - 90, y: v.y + 200 }); await expect(tug).toHaveCount(0);
+  const v = (await page.locator('#srVp').boundingBox())!; await drag(page, { x: v.x + v.width - 30, y: v.y + 200 }, { x: v.x + v.width - 90, y: v.y + 200 }); expect(await tug.count()).toBe(0);
   /** 蓋上過一次之後再拖: 晃完不會又播一次蓋上的動畫 */
   await arrange(page); await page.click('#srLid'); await page.waitForTimeout(700); await drag(page, c, { x: c.x + 50, y: c.y }); await expect(tug).toHaveCount(1); await expect(tug).toHaveCount(0); expect(await page.evaluate(() => document.getAnimations().filter(a => (a.effect as KeyframeEffect).target?.id === 'srLid').length)).toBe(0);
   /** 近看也一樣 */
@@ -1006,7 +1006,57 @@ test('還蓋著就想拖東西: 東西不動, 箱子的蓋子掀一下; 拖空�
     const b = await page.evaluate(k => { const r = document.querySelector(k === 'tray' ? '#srNearKeys button' : '#srTownKeys button')!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, kind);
     await drag(page, b, { x: b.x + 40, y: b.y }); await expect(tug, kind).toHaveCount(1); await expect(tug).toHaveCount(0); expect(await all(page)).toBe(was); await page.keyboard.press('Escape'); await expect(page.locator(`#${cv}`)).toBeHidden();
   }
-  await arrange(page); await page.waitForTimeout(700); await page.mouse.move(c.x, c.y + 1); await expect.poll(cursor).toBe('grab'); await page.mouse.down(); await page.mouse.move(c.x + 30, c.y + 10, { steps: 4 }); expect(await cursor()).toBe('grabbing'); await page.mouse.up(); await expect(tug).toHaveCount(0); expect(await all(page)).not.toBe(was);
+  await arrange(page); await page.waitForTimeout(700); await page.mouse.move(c.x, c.y + 1); await expect.poll(cursor).toBe('grab'); await page.mouse.down(); await page.mouse.move(c.x + 30, c.y + 10, { steps: 4 }); expect(await cursor()).toBe('grabbing'); await page.mouse.up(); expect(await tug.count()).toBe(0); expect(await all(page)).not.toBe(was);
+});
+
+test('蓋上之後滑鼠還停在箱子上: 蓋子是關好的; 移開再滑過來才掀起一點', async ({ page, isMobile }) => {
+  test.skip(isMobile, '滑鼠'); await own(page, SETS, SET); await open(page, '', false); await page.waitForLoadState('networkidle'); const frame = () => page.evaluate(() => getComputedStyle(document.getElementById('srLid')!, '::after').backgroundPositionX), b = (await page.locator('#srLid').boundingBox())!, [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+  await page.mouse.move(x, y); await expect.poll(frame).toBe('-96px'); await page.mouse.click(x, y); await expect.poll(frame).toBe('-480px'); await page.mouse.click(x, y); await expect(page.locator('#srBox')).toBeHidden(); await page.waitForTimeout(500);
+  expect(await frame()).toBe('0px'); await page.mouse.move(x, y - 200); await page.mouse.move(x, y); await expect.poll(frame).toBe('-96px');
+});
+
+test('蓋子每一次打開、蓋上都一格一格動, 不是只有第一次', async ({ page, isMobile }) => {
+  await own(page, SETS, SET); await open(page, '', false); await page.waitForLoadState('networkidle');
+  /** 按下去之後蓋子經過哪幾格 (慢的機器會漏格; 沒有播的話只有一格) */
+  const run = () => page.evaluate(() => new Promise<string[]>(done => {
+    const lid = document.getElementById('srLid')!, seen: string[] = [], from = performance.now(); lid.click();
+    const look = () => { const x = getComputedStyle(lid, '::after').backgroundPositionX; if (seen.at(-1) !== x) seen.push(x); if (performance.now() - from < 700) requestAnimationFrame(look); else done(seen); }; look();
+  }));
+  for (let n = 0; n < 2; n++) { const up = await run(); expect(up.length, `第 ${n + 1} 次打開`).toBeGreaterThan(2); expect(up.at(-1)).toBe('-480px'); const down = await run(); expect(down.length, `第 ${n + 1} 次蓋上`).toBeGreaterThan(2); expect(parseInt(down.at(-1)!)).toBe(0); }
+  if (isMobile) await expect(page.locator('#srBox')).toBeHidden();
+});
+
+test('拿著東西的時候, 游標在哪裡都是握住的手', async ({ page, isMobile }) => {
+  test.skip(isMobile, '滑鼠'); await own(page, [CAT, YARN, CLOCK, MUG], [[CAT, 'floor', 60, 200, 0]]); await open(page); await page.waitForTimeout(700);
+  const under = (x: number, y: number) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)!).cursor, [x, y]), mid = async (q: string) => { const b = (await page.locator(q).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+  const places = [await mid('#srBox button >> nth=0'), await mid('#srLid'), await mid('#srIn'), await mid('#srVp')], carry = async (from: readonly [number, number]) => {
+    await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(from[0] + 30, from[1] - 30, { steps: 4 }); for (const at of places) { await page.mouse.move(...at, { steps: 3 }); expect(await under(...at)).toBe('grabbing'); }
+    await page.mouse.move(...places[1]); await page.mouse.up(); await expect.poll(() => under(...places[2])).toBe('pointer');
+  };
+  await carry(await mid(`#srBox [data-id="${CLOCK}"]`)); const c = await at(page, CAT); await carry([c.x, c.y]);
+});
+
+test('布置的程式載得慢, 滑過去馬上按: 只會有一份 (方向鍵走一步是一步)', async ({ page, isMobile }) => {
+  test.skip(isMobile, '鍵盤'); await own(page, [CAT], [[CAT, 'floor', 60, 200, 0]]); await page.route(/roomEdit[^/]*\.js/, async r => { await new Promise(f => setTimeout(f, 400)); await r.continue(); });
+  await open(page, '', false); await page.locator('#srLid').hover(); await page.waitForTimeout(100); await page.locator('#srLid').click(); await expect(page.locator('#sr.edit')).toBeVisible(); await page.waitForTimeout(700);
+  const was = (await where(page, CAT))!; await page.locator(`#srKeys [data-id="${CAT}"]`).focus(); await page.keyboard.press('ArrowRight'); expect((await where(page, CAT))!.x - was.x).toBe(5);
+});
+
+test('放大縮小之後亮邊馬上換成那個大小的粗細; 視窗拉窄再拉寬, 房間還在中間', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機的版面'); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.setViewportSize({ width: 1280, height: 600 }); await own(page, SETS, [[CAT, 'floor', 60, 200, 0]]); await open(page); await page.waitForTimeout(300);
+  /** 貓左邊的亮邊有幾個螢幕像素寬 */
+  const thick = () => page.evaluate(id => { const s = (window as unknown as Win).__storage, e = s.stack.find(e => e.it?.id === id)!, d = s.ctx.getImageData(e.x - 8, e.y, 8 + e.pic.w, e.pic.h).data, w = 8 + e.pic.w; let most = 0;
+    for (let y = 0; y < e.pic.h; y++) { let n = 0; for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i] > 250 && d[i + 1] > 245 && Math.abs(d[i + 2] - 230) < 6) n++; else if (n) break; } if (y === e.pic.h >> 1) most = n; } return most * s.zoom.s; }, CAT);
+  for (let n = 0; n < 2; n++) { await page.click('#srIn'); await page.waitForTimeout(100); const t = await thick(); expect(t).toBeGreaterThan(0); expect(t).toBeLessThanOrEqual(3); }
+  const middle = () => page.evaluate(() => { const { zoom: z } = (window as unknown as Win).__storage, v = document.getElementById('srVp')!, c = document.getElementById('srCv') as HTMLCanvasElement; return [(v.clientWidth / 2 - z.tx) / z.s / c.width, (v.clientHeight / 2 - z.ty) / z.s / c.height]; });
+  await page.setViewportSize({ width: 2048, height: 1000 }); await page.waitForTimeout(150); let m = await middle(); expect(m[0]).toBeCloseTo(.5, 1);
+  await page.setViewportSize({ width: 1100, height: 950 }); await page.waitForTimeout(150); await page.setViewportSize({ width: 2048, height: 1000 }); await page.waitForTimeout(150); m = await middle(); expect(m[0]).toBeCloseTo(.5, 1); expect(m[1]).toBeCloseTo(.5, 1);
+});
+
+test('手指從東西上往上滑是捲頁, 蓋子不動; 往旁邊拖才掀', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '手指'); await own(page, SETS, SET); await open(page, '', false); await page.waitForLoadState('networkidle'); const c = await at(page, CAT), cdp = await page.context().newCDPSession(page), tug = page.locator('#srLid.tug');
+  const swipe = async (dx: number, dy: number) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [c] }); for (let n = 1; n <= 12; n++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: c.x + dx * n, y: c.y + dy * n }] }); await page.waitForTimeout(16); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+  await swipe(0, -10); expect(await tug.count()).toBe(0);   /* 當下就要沒有: 晃完也會變回 0 */ await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200); await swipe(7, 0); await expect(tug).toHaveCount(1);
 });
 
 /* ---------- 晚上: 天色、窗外、會亮的小物、月光、天花板的吊燈 ---------- */

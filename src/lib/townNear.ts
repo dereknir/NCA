@@ -195,7 +195,7 @@ export class TownNear extends Stage {
     p.cx = e.clientX; p.cy = e.clientY;
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      clearTimeout(p.timer); p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.it) this.grab(p); else if (p.mode === 'pan') this.vp.classList.add('panning'); else if (p.see) this.on.tug();
+      clearTimeout(p.timer); p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.it) this.grab(p); else if (p.mode === 'pan') this.vp.classList.add('panning'); else if (p.see && this.drags(e, p)) this.on.tug();
     }
     if (p.mode === 'idle') return;
     if (p.mode === 'pan') { this.zoom.tx = p.tx + p.cx - p.sx; this.zoom.ty = p.ty + p.cy - p.sy; this.place(); return; }

@@ -57,7 +57,7 @@ export class Hand {
   async takeOut(id: string, e: PointerEvent) {
     const { room } = this; if (room.taking.has(id) || this.layout.items.some(i => i.id === id)) return;
     const it: Item = { id, on: 'floor', x: 0, y: 0, z: 0, k: 0 }, p = this.grab(e, it);
-    p.mode = 'move'; this.ghost(id, p); if (this.layout.kinds[id].tray) { this.raise(p, 'tray'); room.light('tray'); }
+    p.mode = 'move'; room.vp.classList.add('holding'); this.ghost(id, p); if (this.layout.kinds[id].tray) { this.raise(p, 'tray'); room.light('tray'); }
     room.taking.add(id);
     try { do await room.fetch(id); while (!room.artOf(id)); }   // 載的時候換了視角: 再載那一張
     catch { room.taking.delete(id); this.undo(p); if (this.press === p) this.hold(null); room.vp.classList.remove('holding'); this.ghost(null); room.on.changed(); return; }
