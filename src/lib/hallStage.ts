@@ -48,7 +48,8 @@ const RISE = ['r1', 'r2', 'r3'], ARM = ['body', 'head'], STAND = ['sit', ...RISE
 /** 每一張人的圖, 一種人由左到右是哪幾個姿勢。body、head 是舉著手的人拆成的兩層, 手臂當場畫, 夾在中間 */
 const POSES: Record<Tone, string[]> = { pre: ['sit'], dim: STAND, veil: SHOW, live: SHOW, tv: ['sit', 'look', 'nod', 'stand'], hot: ARM };
 
-export function mountHall(root: HTMLElement) {
+/** said = 這支程式還沒到的時候播放器說過的話 (見 HallStage.astro) */
+export function mountHall(root: HTMLElement, said: Map<string, unknown>) {
   const D: HallData = JSON.parse(root.dataset.hall!), lines: { ja: string; zh?: string }[] = JSON.parse(root.dataset.song!).lines, n = D.seats.length;
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const back = $('.hl-bg'), open = $('.hl-open'), crowd = $<HTMLCanvasElement>('.hl-crowd'), title = $('.hl-title'), box = $('.hl-seats'), stage = $('[data-stage]'), track = $('[data-track]'), start = $('[data-start]');
@@ -443,4 +444,5 @@ export function mountHall(root: HTMLElement) {
   };
   new ResizeObserver(() => { queued ||= requestAnimationFrame(fit); }).observe(back);
   load(['crowd-pre', 'seats-pre']); fit();
+  if (start.hasAttribute('aria-busy')) begin(); said.forEach((detail, k) => root.dispatchEvent(new CustomEvent(k, { detail })));      // 比播放晚到: 補上按下播放到現在的事
 }

@@ -218,5 +218,11 @@ const big = titleAt(36), title = big ?? titleAt(24) ?? [song.title], px = big ? 
 
 <script>
   const root = document.querySelector<HTMLElement>('.flp.hall');
-  if (root) import('../lib/hallStage').then(m => m.mountHall(root), () => {});      // 抓不到就沒有廳, 播放器照樣能用
+  if (root) {
+    // 廳的程式還沒到就按了播放: 播放器說過的話先記著 (換段就從頭記), 廳開好以後照順序再說一遍
+    const said = new Map<string, unknown>(), kinds = ['flp:clip', 'flp:seg', 'flp:line', 'flp:end'], note = (e: Event) => { if (e.type === 'flp:clip') said.clear(); said.set(e.type, (e as CustomEvent).detail); };
+    for (const k of kinds) root.addEventListener(k, note);
+    const done = () => { for (const k of kinds) root.removeEventListener(k, note); };
+    import('../lib/hallStage').then(m => { done(); m.mountHall(root, said); }, done);      // 抓不到就沒有廳, 播放器照樣能用
+  }
 </script>
