@@ -12,8 +12,8 @@ import PageGround from '../../../components/PageGround.astro';
 
 <BaseLayout title="收納房間" description="將收集到的小物依實際尺寸擺進房間。" width="stage">
   <Fragment slot="head">
-    <link rel="preload" as="fetch" crossorigin href="/gacha/room/room.json">
-    <link rel="preload" as="fetch" crossorigin href="/gacha/objects.json">
+    {/* 先抓, 不等程式。用 preload 的話 Safari 接不上, 會抓兩次 */}
+    <script is:inline>window.__early = ['/gacha/room/room.json', '/gacha/objects.json'].map((u) => fetch(u));</script>
     <link rel="stylesheet" href="/gacha/item.css">
   </Fragment>
   <section class="sr" id="sr" data-planet="jupiter">
@@ -254,7 +254,7 @@ import PageGround from '../../../components/PageGround.astro';
 
   const GACHA = 'nishina-gacha-objects', KEY = 'nishina-storage-room', TOWER = 'nishina-storage-tower';
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const json = (url: string) => fetch(url).then(r => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
+  const json = async (from: string | Response) => { const r = typeof from === 'string' ? await fetch(from) : from; if (!r.ok) throw new Error(`${r.url} ${r.status}`); return r.json(); };
   const read = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
 
   // 這裡只有開頁要的: 照存檔畫出房間, 接住第一下。有小物才用得到的在 roomThings.ts, 碰到才用得到的在 roomPlay.ts, 布置在 roomEdit.ts
@@ -262,7 +262,7 @@ import PageGround from '../../../components/PageGround.astro';
     let made = (_: StorageRoom) => {}; const home = new Promise<StorageRoom>(f => { made = f; }), night = import('../../../lib/roomNight').then(m => m.start(home));   // 天色、窗外、燈。載不到就是白天的樣子
     const q = new URLSearchParams(location.search), all = q.get('own') === 'all';   // 試玩: ?own=all 全部都有
     const some = () => all || [read(GACHA)?.own, read(KEY), read(TOWER)].some(s => s && Object.keys(s).length), get = () => import('../../../lib/roomThings'), early = some() ? get() : null; early?.catch(() => {});   // 抽過小物、存過擺法的人一開始就載
-    const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
+    const [data, objs] = await Promise.all((window as unknown as { __early: Promise<Response>[] }).__early.map(async r => json(await r))) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
     const root = $('sr'), vp = $('srVp'), box = $('srBox'), lid = $('srLid'), keys = $('srKeys');
     const SHOW = ['music', 'life', 'odd'], sample = (n: string) => json(`/gacha/room/rooms/${n}.json`);
     let demo = all && SHOW.includes(q.get('room')!) ? await sample(q.get('room')!) : null;
