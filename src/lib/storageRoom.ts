@@ -64,7 +64,7 @@ interface Hooks {
 interface Press { pid: number; sx: number; sy: number; tx: number; ty: number; mode: 'pending' | 'pan' | 'idle'; near?: NearKind; see?: string; door?: boolean }
 
 export class StorageRoom extends Stage {
-  readonly layout: RoomLayout; readonly town: TownLayout; readonly door = new RoomDoor();
+  readonly layout: RoomLayout; readonly town: TownLayout; readonly door = new RoomDoor(() => this.paint());
   view: View = 'iso';
   want: View | null = null;   // 最後選的視角 (圖可能還在載); null = 沒載到
   readonly taking = new Set<string>();   // 從收納箱拿出來了、圖還在載的
