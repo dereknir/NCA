@@ -199,3 +199,15 @@ test('歌詞宇宙: 寫「夜更」的歌也在深夜那一格', async ({ page }
   const want = songs.filter((s) => s.lines.some((l) => /深夜|夜中|夜更|終電/.test(l.ja!))).map((s) => s.id);
   expect(want.filter((id) => !late.includes(id))).toEqual([]);
 });
+
+test('歌詞宇宙: 味道的詞一種都沒漏', async ({ page }) => {
+  await open(page);
+  await page.locator('#s-food').click();
+  const count = (re: RegExp) => songs.reduce((n, s) => n + s.lines.reduce((m, l) => m + (l.ja!.match(re) ?? []).length, 0), 0);
+  const said = page.locator('#drawer .sub');
+  for (const [word, re] of [['酸っぱい', /酸っぱ/g], ['しょっぱい', /しょっぱ/g], ['苦い', /苦[いくか]/g], ['辛い', /辛[いくか]/g]] as const) {
+    const n = count(re);
+    if (n) await expect(said).toContainText(`${word}（${n} 次）`);
+    else await expect(said).not.toContainText(word);
+  }
+});

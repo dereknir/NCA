@@ -516,7 +516,7 @@ const refHtml = r =>
     { id: 's-food', name: '食物與飲料',
       sp: el => { el.innerHTML = DATA.foods.slice(0, two.matches ? 2 : 3).map(foodImg).join(''); el.style.gap = '0'; },
       open: el => {
-        el.innerHTML = `<p class="sub">${DATA.foods.length} 種${single ? '，每一種都只在一首歌裡出現' : ''}。味道的詞只有${DATA.tastes.filter(t => t.count).map(t => `${t.name}（${t.count} 次）`).join('與')}。</p><div class="foods">${DATA.foods.map((f, i) => `<button type="button" class="food" aria-pressed="false" data-i="${i}">${foodImg(f)}<span>${esc(f.name)}</span></button>`).join('')}</div><div class="pick"></div>`;
+        el.innerHTML = `<p class="sub">${DATA.foods.length} 種${single ? '，每一種都只在一首歌裡出現' : ''}。味道的詞只有${DATA.tastes.filter(t => t.count).map(t => `${t.name}（${t.count} 次）`).join('、').replace(/、(?=[^、]*$)/, '與')}。</p><div class="foods">${DATA.foods.map((f, i) => `<button type="button" class="food" aria-pressed="false" data-i="${i}">${foodImg(f)}<span>${esc(f.name)}</span></button>`).join('')}</div><div class="pick"></div>`;
         el.querySelector('.foods').onclick = e => { const b = e.target.closest('button'); if (b) { press(el, b); pick(el, [DATA.foods[b.dataset.i].ref]); } };
       } },
     { id: 's-weave', name: '每首歌的織紋',
