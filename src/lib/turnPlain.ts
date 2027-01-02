@@ -134,7 +134,7 @@ export class Plain extends Turner {
       const out = [wrap(on.map(a => a[0]), on.map(a => a[1]))]; if (i.noShadow) return out; const xs = low.map(a => a[0]), ys = low.map(a => a[1]); if (!d.soft && iso) { const k = this.spot(i, v); return k ? [...out, wrap([k[0], k[0] + k[4]], [k[1], k[1] + k[5]])] : out; } return [...out, wrap(xs, ys)];
     };
     const plot = (q: number[] | null) => { if (!q) return []; const p = [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]].flatMap(([x, y]) => [this.at(x, y, 0), this.at(x, y, 160)]); return [wrap(p.map(a => a[0]), p.map(a => a[1]))]; };
-    if (!sunny && this.lit) { this.sunW.fill(FAR); this.lit = false; }      // 停在斜角的小鎮不算太陽: 正在轉的那一件不能問到上一個角度的
+    if (!sunny && this.lit) { this.sunW.fill(FAR); this.lit = false; this.old = null; }      // 停在斜角的小鎮不算太陽: 正在轉的那一件不能問到上一個角度的
     if (!sunny && this.stamps) this.stamp(list, v); let fix = [all], only: Uint8Array | null = null; const clear = new Set<Now>(); if (this.dirty.length !== ((W + 15) >> 4) * ((H + 15) >> 4)) this.dirty = new Uint8Array(((W + 15) >> 4) * ((H + 15) >> 4));
     const at = this.layer; if (moved && at?.key === key && moved.length <= 4) {      // 一次換很多件的 (開始整理), 整張重畫
       if (puts.some((p, n) => !at.move.has(n) && p !== at.puts[n])) {      // 多一件在動: 把它從留的那一份拿掉, 停下來夠久的放回去

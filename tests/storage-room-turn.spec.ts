@@ -124,3 +124,11 @@ test('沒有顯示卡: 一件一件動過再放回去, 整張跟原來一模一�
     }, [kind, a] as const), `${kind} ${a}`).toBe(0); }
   }
 });
+
+test('沒有顯示卡: 小鎮停在斜角再轉, 頭一張影子就在', async ({ page, isMobile }) => {
+  heavy(isMobile); await start(page, 'town');
+  for (const a of [0, 90, 180, 270]) { await face(page, 'town', a); expect(await page.evaluate(a => {
+    const { turner: t, puts } = (window as unknown as Win).__town as unknown as { puts: object[]; turner: { sunW: Float32Array; draw(a: number, l: object[], s: number, o: object): void } }, l = [...puts], lit = () => t.sunW.some(v => v > -1e8);
+    return [1, 2, 3].map(n => { for (let r = 0; r < 4; r++) t.draw(a - 10, l, 1, {}); for (let r = n; r; r--) t.draw(a - r, l, 1, {}); t.draw(a, l, 1, {}); const rest = lit(); t.draw(a + 2, l, 1, {}); return [rest, lit()]; });      // 影子幾張才重算一次: 停在哪一張都要試
+  }, a), `${a} 度`).toEqual([[false, true], [false, true], [false, true]]); }
+});
