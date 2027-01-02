@@ -207,8 +207,8 @@ addEventListener('hashchange', takeArrived);
   @media (forced-colors:active){#xferQr{forced-color-adjust:none}}   /* 高對比模式也留著淺色的紙卡: 換成黑底的話深色的格子看不見, 掃不到 */
   /* 剛好三行 (3 × 20px 加框)。上下不留內距: 捲得動的文字會畫進內距裡, 第四行就露出半截 */
   #xferCode{display:block;width:100%;height:64px;resize:none;background:var(--bg);color:var(--text);border:2px solid var(--line);font:12px/20px var(--font);padding:0 6px;word-break:break-all}
-  /* iPhone: 輸入的字小於 16px, 一點整頁就放大。用 16px 排再縮成 12px, 看起來跟按得到的範圍都不變 */
-  @media(pointer:coarse){#xferCode{width:133.334%;height:85.333px;margin:0 -33.334% -21.333px 0;border-width:2.667px;padding:0 8px;font-size:16px;line-height:26.667px;transform:scale(.75);transform-origin:0 0}}
+  /* iPhone: 輸入的字小於 16px, 一點整頁就放大。用 18px 排再縮成 2/3 (尺寸都是整數, 一樣剛好三行), 看起來跟按得到的範圍都不變 */
+  @media(pointer:coarse){#xferCode{width:150%;height:96px;margin:0 -50% -32px 0;border-width:3px;padding:0 9px;font-size:18px;line-height:30px;transform:scale(calc(2/3));transform-origin:0 0}}
   #xferMsg{color:var(--gold)}
   #arriveSum{align-self:stretch;display:grid;grid-template-columns:auto 1fr;gap:0 12px;font-size:12px;line-height:20px}
   #arriveSum dt{color:var(--dim)}
