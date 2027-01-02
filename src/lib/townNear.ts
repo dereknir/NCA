@@ -3,13 +3,13 @@
  * 布置 (收納箱開著): 點一下轉四分之一圈, 拖 = 移動 (影子是會落在哪裡, 放不下就沒有影子, 放手回原位), 按住再橫拖 = 一格一格轉。
  * 主線上的電車自己在兩端來回, 經過平交道之前等柵欄放到底。人和街景不能動。規則在 townLayout.ts, 圖由 scripts/gacha/build_room.py 打包。
  */
-import { SLOP, Stage, blit, canvas, cutUp, load, solid, type Cut, type Pic } from './stage';
+import { SLOP, Stage, blit, canvas, cutUp, load, loose, solid, type Cut, type Pic } from './stage';
 import { HOLD, LIFT, TURN, TURN_BACK } from './storageRoom';
 import { G, STEP, TOWN_D, TOWN_W, depthOrder, type Model, type TownLayout } from './townLayout';
 
 interface Sheet { v: string; at: Cut[][] }
 interface Near { size: [number, number]; at: [number, number]; vh: number; back: string; shade: string; front: string; ground: number[]; angles: number[]; scenery: Sheet & { ids: string[] }; things: Record<string, Sheet> }
-interface Hooks { edit(): boolean; turn(it: Model, dk: number): number; open(id: string): void; close(): void; changed(it?: Model): void; save(it?: Model): void }
+interface Hooks { edit(): boolean; turn(it: Model, dk: number): number; open(id: string): void; close(): void; tug(): void; changed(it?: Model): void; save(it?: Model): void }
 interface Press { pid: number; type: string; it: Model | null; from: { x: number; y: number; k: number }; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; z: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan' | 'idle'; n: number; done: number; rx: number; timer: number; see?: string; beside: boolean }
 
 // 火車和平交道 (1:64, 真實時間)。公分、秒: 起步和減速是真車的 0.9、1.0 m/s² 的 1/64
@@ -107,7 +107,7 @@ export class TownNear extends Stage {
     shadow.globalCompositeOperation = 'source-in'; shadow.drawImage(shade, 0, 0); ctx.drawImage(shadow.canvas, 0, 0); if (held && lands) this.foot(ctx, held, 'rgb(6 8 22 / .45)');   // 柏油路本來就深: 落點再深一階
     this.stack = depthOrder(all); if (held && !lands) this.stack = [...this.stack.filter(i => i !== held), held];
     const up = Math.round((this.press?.mode === 'move' ? LIFT * 1.5 : LIFT) / this.zoom.s);
-    for (const i of this.stack) { let p = this.pics(i)?.[0]; if (p) { const [X, Y] = this.corner(i); p = this.now(i, p); blit(ctx, p, X - p.ax, Y - p.ay - (i === held ? up : 0)); } }
+    for (const i of this.stack) { let p = this.pics(i)?.[0]; if (p) { const [X, Y] = this.corner(i); p = this.now(i, p); const x = X - p.ax, y = Y - p.ay - (i === held ? up : 0); if (i.kind === 'star') loose.rim?.(ctx, p, x, y, this.zoom.s); blit(ctx, p, x, y); } }
     ctx.drawImage(front, 0, 0);
   }
   /** 手上這一件會落在哪裡: 佔地的形狀也算影子, 一列一列填 */
@@ -195,7 +195,7 @@ export class TownNear extends Stage {
     p.cx = e.clientX; p.cy = e.clientY;
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      clearTimeout(p.timer); p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.it) this.grab(p); else if (p.mode === 'pan') this.vp.classList.add('panning');
+      clearTimeout(p.timer); p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.it) this.grab(p); else if (p.mode === 'pan') this.vp.classList.add('panning'); else if (p.see) this.on.tug();
     }
     if (p.mode === 'idle') return;
     if (p.mode === 'pan') { this.zoom.tx = p.tx + p.cx - p.sx; this.zoom.ty = p.ty + p.cy - p.sy; this.place(); return; }

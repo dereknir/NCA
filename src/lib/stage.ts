@@ -12,6 +12,14 @@ export const canvas = (w = 1, h = 1) => { const g = document.createElement('canv
 /** 跟這一塊一樣大的暫存畫布, 清空 */
 export const sized = (p: Pic) => { const g = p.g ??= canvas(p.w, p.h); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, p.w, p.h); return g; };
 export const blit = (g: CanvasRenderingContext2D, p: Pic, x: number, y: number) => g.drawImage(p.im, p.sx, p.sy, p.w, p.h, x, y, p.w, p.h);
+/** 同一個輪廓往四邊各移 d 格, 中間挖掉 (透明的東西才不會蓋到自己) */
+export function rim(p: Pic, d: number, color: string) {
+  const g = canvas(p.w + 2 * d, p.h + 2 * d);
+  for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) blit(g, p, d + dx, d + dy);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'destination-out'; blit(g, p, d, d); return g.canvas;
+}
+/** 布置的時候才有 (roomFeel.ts): 能動的東西後面的亮邊 (s: 一格是幾個螢幕像素)、地板上的格線 */
+export const loose: { rim: ((g: CanvasRenderingContext2D, p: Pic, x: number, y: number, s: number) => void) | null; mat: ((g: CanvasRenderingContext2D) => void) | null } = { rim: null, mat: null };
 /** 一張圖切成幾排 (build_room.py 的 sheet()) */
 export function cutUp(im: HTMLImageElement, at: Cut[][]) {
   let sy = 0;
