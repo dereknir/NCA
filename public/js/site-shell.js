@@ -403,7 +403,7 @@
      內容會從角落底下經過的頁, 往下捲就收起來 (<html> 的 hd-away); 往上捲一點、游標移到最上面、鍵盤走到、宇宙選單打開就回來,
      後面墊一條底 (hd-on), 不會跟底下的字疊在一起。頁面最上面、內容碰不到角落的寬度 (hd-stay) 一直放著, 不墊底 */
   // 不算內容的: 外殼、地面、停在角落底下跟著一起動的那幾條
-  const NOT_CONTENT = '.sh-corner,.sh-hd,.sh-hero-bg,.sh-cli,.sh-skip,.gd-scene,.gd-front,.gd-spot,.lid,.toc-btn,.wv-stick,#gd-hand,.astro-route-announcer,dialog,script,style,noscript';
+  const NOT_CONTENT = '.sh-corner,.sh-hd,.sh-hero-bg,.sh-cli,.sh-skip,.gd-scene,.gd-front,.gd-spot,.lid,.toc-btn,.wv-stick,#gd-hand,.astro-route-announcer,dialog';
   const SOLID = 'a,button,input,select,textarea,summary,img,video,iframe,canvas,svg,[role=button]';
   // 這一頁在這個寬度, 看得到的字、圖、按鈕、有框或有底的塊有沒有伸進兩個角落那兩欄。整條滿版的底不算
   function under(home, uni, top) {
@@ -413,7 +413,7 @@
     if (end < top + 56) return false;
     for (const e of document.body.querySelectorAll('*')) {
       const r = e.getBoundingClientRect();
-      if (!r.width || !r.height || !out(r.left, r.right) || r.right <= 0 || r.left >= V || r.top + scrollY > end) continue;
+      if (!r.height || !out(r.left, r.right) || r.right <= 0 || r.left >= V || r.top + scrollY > end) continue;
       const words = [...e.childNodes].filter(n => n.nodeType === 3 && n.data.trim()), full = r.width >= V - 2;
       if (full && !words.length || e.closest(NOT_CONTENT)) continue;
       const s = getComputedStyle(e), boxed = e.matches(SOLID) || parseFloat(s.borderLeftWidth) + parseFloat(s.borderRightWidth) > 0 || s.boxShadow !== 'none' || s.backgroundImage !== 'none' || !/, 0\)$|^transparent$/.test(s.backgroundColor);
@@ -436,41 +436,33 @@
     if (!box || box.dataset.wired) return;
     box.dataset.wired = '1';
     const signal = fresh('roll'), quiet = { passive: true, signal }, root = document.documentElement, [home, uni] = box.children;
-    let over = false, up = false, stay = null, y0 = scrollY, settled = false, t, mt;
+    // early: 剛打開 (或重新整理、按上一頁)。停在哪裡是瀏覽器放的, 字型到了還會再挪一點, 都不算有人在捲; 停在中間的直接收好, 不滑
+    let over = false, up = false, stay = null, y0 = scrollY, early = box.style.transition = 'none', t, mt;
     // 捲過多少算離開最上面: 最窄的是 /gacha/, 捲 18 指令列就碰到角落。播放頁的指令列 (路徑、「歌詞翻譯」) 緊接在角落下面,
     // 按了播放會停在角落的高度, 所以一捲就收; 那一行還看得到的時候, 往回捲、游標移上去都不把角落叫出來蓋住它
     const line = document.querySelector('.flp.hall') && document.querySelector('.sh-hero--line'), top = line ? 8 : 16;
-    const busy = () => !!line && line.getBoundingClientRect().bottom > 0;
+    const busy = () => line?.getBoundingClientRect().bottom > 0;
     // 角落收起來的時候鍵盤走到角落 (或「目錄」): 先出來
-    const away = () => root.classList.contains('hd-away');
-    const byKey = () => away() && !!document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
-    const show = () => !stay && (scrollY >= top || away()) && ((up || over) && !busy() || byKey() || root.classList.contains('universe-on'));
+    const away = () => root.matches('.hd-away');
+    const byKey = () => away() && document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
+    const show = () => !stay && (scrollY >= top || away()) && ((up || over) && !busy() || byKey() || root.matches('.universe-on'));
     const set = ms => { clearTimeout(t); t = setTimeout(() => root.classList.toggle('hd-on', show()), ms); };
-    const peek = v => { if (v !== over) { over = v; set(v ? 50 : 380); } };
+    const peek = v => { if (v !== over) set((over = v) ? 50 : 380); };
     document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') peek(e.clientY < (over ? 72 : 56)); }, quiet);
-    root.addEventListener('mouseleave', () => peek(false), { signal });
+    root.addEventListener('mouseleave', () => peek(false), quiet);
     // 平板沒有游標: 點一下最上面, 出來 3 秒
     document.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'touch' || innerWidth <= 860 || e.clientY >= 56 || box.contains(e.target)) return;
       peek(true); setTimeout(() => peek(false), 3000);
     }, quiet);
-    document.addEventListener('focusin', e => { if (e.target.closest('.sh-corner, .toc-btn') && byKey()) set(0); }, { signal });
-    document.addEventListener('focusout', e => { if (e.target.closest?.('.sh-corner, .toc-btn')) set(120); }, { signal });
-    document.addEventListener('universe:open', () => set(0), { signal });
-    document.addEventListener('universe:close', () => set(380), { signal });
+    document.addEventListener('focusin', () => { if (byKey()) set(0); }, quiet);
+    document.addEventListener('focusout', e => { if (e.target.closest?.('.sh-corner, .toc-btn')) set(120); }, quiet);
+    document.addEventListener('universe:open', () => set(0), quiet);
+    document.addEventListener('universe:close', () => set(380), quiet);
 
-    // 剛打開 (或重新整理、按上一頁): 停在哪裡是瀏覽器放的, 字型到了還會再挪一點, 都不算有人在捲。停在中間的直接收好, 不滑
-    box.style.transition = 'none';
-    const settle = () => { settled = true; box.style.transition = ''; };
-    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, settle, { ...quiet, once: true });
-    Promise.all([document.fonts?.ready, document.readyState === 'complete' || new Promise(ok => addEventListener('load', ok, { once: true }))]).then(() => requestAnimationFrame(() => requestAnimationFrame(settle)));
     const roll = () => {
-      if (!settled) {
-        if (stay === null && scrollY >= top) measure();
-        up = false; y0 = scrollY; root.classList.toggle('hd-away', stay === false && y0 >= (away() ? top / 2 : top) && !root.matches('.gd-carry, .gd-show, .gd-fly'));
-        return set(0);
-      }
-      const y = scrollY, d = y - (y0 < top ? 0 : y0);   // 一過最上面那段就收, 慢慢捲也一樣
+      if (early && scrollY >= top) stay ?? measure();
+      const y = scrollY, d = early && !rolled ? 99 : y - (y0 < top ? 0 : y0);   // 一過最上面那段就收, 慢慢捲也一樣
       // 收了以後要往回多一點才出來: 手指停在那條線上, 角落才不會一直收放
       if (stay || y < (away() ? top / 2 : top) || root.matches('.gd-carry, .gd-show, .gd-fly')) { up = !stay && y >= top; root.classList.remove('hd-away'); }
       else if (Math.abs(d) < (y < top ? 12 : 8)) return;
@@ -483,18 +475,18 @@
       if (root.matches('.gd-carry, .gd-show, .gd-fly, .gd-leave, .universe-on')) return later();   // 地面還在動, 停了再量
       const now = !under(home, uni, top);   // stay 一開始是 null: 第一次量完一定往下走, 停在頁面中間打開的才會收
       if (now === stay) return;
-      stay = now; root.classList.toggle('hd-stay', stay);
-      if (stay) return roll();
-      y0 = scrollY;
-      if (y0 >= top && !up) { root.classList.add('hd-away'); set(0); }
+      root.classList.toggle('hd-stay', stay = now);
+      if (!stay) y0 = up ? scrollY : 0;   // 剛剛不是往上捲的, 停在中間就收
+      roll();
     }
-    addEventListener('resize', later, { signal });
-    addEventListener('load', later, { signal });
-    addEventListener('pageshow', e => { if (e.persisted) { roll(); set(0); } }, { signal });
+    const done = () => { later(); if (document.readyState === 'complete') setTimeout(() => { box.style.transition = early = ''; }, 50); };
+    addEventListener('load', done, quiet);
+    addEventListener('resize', later, quiet);
+    addEventListener('pageshow', e => { if (e.persisted) { roll(); set(0); } }, quiet);
     const ro = new ResizeObserver(later);
     ro.observe(document.body);
     signal.addEventListener('abort', () => { ro.disconnect(); clearTimeout(mt); clearTimeout(t); });
-    document.fonts?.ready.then(later);
+    document.fonts?.ready.then(done);
     roll();
   }
 
@@ -605,11 +597,11 @@
   const gcOff = !GC_CODE || navigator.doNotTrack === '1' || !gcLive;
   window.ncaTrack = (name) => {
     if (gcOff || !name) return;
-    if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: String(name).replace(/^\/+/, ''), title: String(name), event: true });
+    if (window.goatcounter?.count) window.goatcounter.count({ path: String(name).replace(/^\/+/, ''), title: String(name), event: true });
     else gcQueue.push(name);
   };
   // 不重新載入就換了網址的 (翻譯頁圈內換頁、完整 Live 和留席互換) 自己記一次瀏覽。count.js 還沒載完就不用: 它載好的時候會記當時的網址
-  window.ncaView = () => { if (!gcOff && window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: location.pathname }); };
+  window.ncaView = () => { if (!gcOff && window.goatcounter?.count) window.goatcounter.count({ path: location.pathname }); };
   if (!gcOff && !window.__gcLoaded) {
     window.__gcLoaded = true;
     const s = document.createElement('script');

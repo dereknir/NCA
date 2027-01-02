@@ -346,6 +346,7 @@ test('停在頁面中間重新整理: 角落不壓在字上, 也不會自己跑�
 
 test('播放頁往回捲: 「歌詞翻譯」那一行還看得到, 角落就不出來蓋住它; 回到最上面才回來', async ({ page }) => {
   const id = (await (await page.request.get('/live/full/')).text()).match(/href="\/live\/full\/([\w-]+)\/"/)![1];
+  await page.mouse.move(200, 500);      // 游標停在最上面也會叫出角落
   await page.goto(`/live/full/${id}/?mock=1`);
   const corner = () => page.locator('.sh-corner > :first-child').evaluate((e) => Math.round(e.getBoundingClientRect().bottom)), line = page.locator('.sh-hero--line');
   const to = async (y: number) => { await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y); await page.waitForTimeout(450); };
