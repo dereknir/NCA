@@ -9,7 +9,7 @@ import { TownNear, type Hooks, type Near } from './townNear';
 import { Dial, unzip, type Put, type Turner, type XY } from './turner';
 import { glass, keys, sharp, type Box } from './turnKit';
 
-const SPIN = 260, NUL: Pic = { im: canvas().canvas, sx: 0, sy: 0, w: 1, h: 1, ax: 0, ay: 0 };   // 轉四分之一圈多久 (毫秒, roomEdit.ts 的)
+const SPIN = 350, NUL: Pic = { im: canvas().canvas, sx: 0, sy: 0, w: 1, h: 1, ax: 0, ay: 0 };   // 轉四分之一圈多久 (毫秒, roomEdit.ts 的)
 interface Floor { floor: number; pad: number[]; glass: Box; files: Record<string, string> }
 
 export class TownTurn extends TownNear {
@@ -59,7 +59,7 @@ export class TownTurn extends TownNear {
     const now = performance.now(), held = this.press?.it && ['move', 'lift'].includes(this.press.mode) ? this.press.it : null, lands = !!held && this.town.valid(held), all: Put[] = [{ id: '_ground', o: [0, 0, this.info.floor], k: 0 }], who: (Model | null)[] = [null]; let busy = this.dial.busy;
     for (const i of [...this.items, ...this.town.fixed]) {
       const p = this.put(i), a = this.act(i); if (!this.turner.has(p.id)) { if (i.kind === 'star') this.fetch(i.id).catch(() => {}); continue; }
-      if (a) { const q = a.pic(a.t); p.hop = [-q.ax, -q.ay]; busy = true; }
+      if (a) { const q = this.shot(i)!; p.hop = [-q.ax, -q.ay]; busy = true; }
       if (i === held) { p.hop = [0, -Math.round((this.press!.mode === 'move' ? LIFT * 1.5 : LIFT) / this.zoom.s)]; if (!lands) p.top = p.noShadow = true; }
       const s = this.spins.get(i), w = this.sways.get(i), [w0, d0] = this.turner.size(p.id), mid = (): XY => i.k & 1 ? [i.X0 + d0 / 2, i.Y0 + w0 / 2] : [i.X0 + w0 / 2, i.Y0 + d0 / 2];
       if (s) { const u = (now - s.at) / (SPIN * Math.sqrt(Math.abs(s.n))), t = u * u * (3 - 2 * u), to = mid(); if (u < 1) { p.k = s.k; p.spin = { a: s.n * 90 * t, c: [s.from[0] + (to[0] - s.from[0]) * t, s.from[1] + (to[1] - s.from[1]) * t], up: 0 }; busy = true; } else this.spins.delete(i); }
@@ -77,7 +77,6 @@ export class TownTurn extends TownNear {
     if (sig !== this.last2) { this.last2 = sig; this.who = who; this.puts = all; this.turner.draw(this.dial.angle, all, S, { rim, foot }); if (this.dial.angle !== this.faced) { this.faced = this.dial.angle; this.vp.dispatchEvent(new Event('zoom')); } }
     if (busy) this.paint();
   }
-  play(it: object, ms: number, pic: (t: number) => Pic, go?: (t: number) => number[]) { if (this.spins.has(it as Model)) this.paint(); else super.play(it, ms, pic, go); }
   sway(it: object, ms: number) { this.sways.set(it, { at: performance.now(), ms }); this.paint(); }
   rotate(i: Model, dk: number) {
     const k = i.k, [w, d] = this.turner.has(this.look(i)) ? this.turner.size(this.look(i)) : [0, 0], from: XY = k & 1 ? [i.X0 + d / 2, i.Y0 + w / 2] : [i.X0 + w / 2, i.Y0 + d / 2], n = super.rotate(i, dk);

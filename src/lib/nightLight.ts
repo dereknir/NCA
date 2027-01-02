@@ -431,6 +431,7 @@ export class Lights {
     const key = `${view} ${tone} ${room.stack.flatMap(e => { const i = inside(e); return i ? this.gone(i) ? [] : i.id + spotKey(i) : e.near === 'town' ? room.town.items.map(m => [m.id, m.x, m.y, m.k].join()) : e.near ?? []; }).sort().join(' ')}`, id = `${key} ${want}`;
     const kept = this.kept.get(view), done = kept?.key === key && kept.lit.get(want); if (done) { this.stop(); this.settle(done, want); return; }
     if (this.job?.id === id) return;
+    if (room.spinning && this.cur?.view === view) { this.stop(); return; }   // 轉完再算, 轉的那幾張才畫得順
     let N = this.lights.get(view); if (!N) this.lights.set(view, N = new NightLight(room, this.night.pane.get(view)!.lit, this.night.data.glow));
     this.stop(); const work = N.work(key, tone, want, this.gone), first = this.cur?.view !== view && tone !== 'd', job = this.job = { id, timer: 0 }; let ms = first ? N.slow || this.moved ? 0 : 400 : 8, now = first; this.moved = false;
     const run = () => {

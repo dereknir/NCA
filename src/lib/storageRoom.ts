@@ -8,7 +8,7 @@
  * 落到更低或更高的面, 遮罩順著光平移; 落到後牆是同一張遮罩的斜投影。
  */
 import { RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, type Item, type Kind } from './roomLayout';
-import type { Between } from './quarter';
+import type { Between } from './itemTurn';
 import type { Hand } from './roomHand';
 import type { TownData, TownLayout } from './townLayout';
 import { RoomDoor } from './roomDoor';
@@ -73,7 +73,8 @@ export class StorageRoom extends Stage {
   // 接點: 另外載的程式接在這裡, 沒接就跟平常一樣
   hand: Hand | null = null;   // 布置 (roomHand.ts)
   held: Item | null = null; lifted: Item | null = null;   // 手上這一件; 抬起來的那一件
-  between: Between | null = null;   // 單件轉的中間畫面 (沒接就用 quarter.ts 算的)
+  between: Between | null = null;   // 單件轉的中間畫面 (itemTurn.ts, 布置才有; 沒有就直接換面)
+  warm: (() => void) | null = null;   // 布置的時候, 房間裡有的那幾件載轉的格子
   before: (() => void) | null = null;   // 每次要畫之前: 窗外換成現在的天色 (plate)
   after: (() => void) | null = null;   // 每畫完一次: 晚上在 ctx 上改成夜裡的樣子 (stack)
 
@@ -87,6 +88,7 @@ export class StorageRoom extends Stage {
   private press: Press | null = null;
   private frame = 0;
   private still = { key: '', g: canvas() };   // 手上拿著東西、東西在原地跳的時候: 房間和其他東西落在地上、牆上的影子, 不用每一格重算
+  spinning = false;   // 有東西正在轉
   calm = 0;   // 在原地跳到什麼時候 (roomFeel.ts)
 
   constructor(readonly data: RoomData, vp: HTMLElement, cv: HTMLCanvasElement, readonly on: Hooks) {
@@ -180,7 +182,7 @@ export class StorageRoom extends Stage {
   /** 地板和後牆上的影子。part: 只有手上的這幾件, 其他的已經畫好了 */
   private under(P: { floor: Face; walls: Face[] }, items: Item[], part = false) {
     const low = items.filter(i => i.on !== 'tray' && typeof i.on !== 'number'), cast = (f: Face, at: () => Point[], masks: (g: CanvasRenderingContext2D) => void) => this.cast(f, masks, part ? at() : undefined);
-    const mask = (i: Item) => { const a = this.artOf(i.id)!; return a.shadow[i.k % a.shadow.length]; }, l = LIGHT[this.view];
+    const mask = (i: Item) => this.mask(i)!, l = LIGHT[this.view];
     const corners = (m: Pic & { ax: number; ay: number }, [X, Y]: Point, dx: number, dy: number): Point[] => [[0, 0], [m.w, 0], [0, m.h], [m.w, m.h]].map(([u, v]) => [X - m.ax + u + dx, Y - m.ay + v + dy]);
     cast(P.floor, () => low.filter(mask).flatMap(i => corners(mask(i), this.corner(i.x, i.y, i.z), i.z * l.x, i.z * l.y)), g => { for (const i of low) this.shade(g, i, 0); });
     // 影子往後牆退的距離不到高度的六成: 離牆遠的不用算
@@ -195,16 +197,18 @@ export class StorageRoom extends Stage {
       });
     }
   }
+  /** 這件的影子; 轉到一半的跟著轉 */
+  private mask(i: Item): Pic | undefined { const a = this.artOf(i.id); return a && (this.shot(i)?.shadow ?? a.shadow[i.k % a.shadow.length]); }
   /** 這件的影子落在高 z 公分的那一面 */
   protected shade(g: CanvasRenderingContext2D, i: Item, z: number) {
-    const a = this.artOf(i.id), m = a?.shadow[i.k % a.shadow.length]; if (!m) return;
-    const [X, Y] = this.corner(i.x, i.y, i.z), [dx, dy] = this.away(i); this.spill(g, m, X + dx, Y + dy, i.z - z);
+    const m = this.mask(i); if (!m) return;
+    const [X, Y] = this.corner(i.x, i.y, i.z); this.spill(g, m, X, Y, i.z - z);
   }
   /** 影子的遮罩: 佔位的角在 (X, Y), 影子落在低 dz 公分的那一面 */
   protected spill(g: CanvasRenderingContext2D, m: Pic, X: number, Y: number, dz: number) { const l = LIGHT[this.view]; blit(g, m, X - m.ax + Math.round(dz * l.x), Y - m.ay + Math.round(dz * l.y)); }
   /** 這件的影子落在後牆: 牆上高 h 的一點, 順著光走到這件站的那個高度, 那裡在遮罩裡就是影子 (所以是遮罩的斜投影) */
   private shadeWall(g: CanvasRenderingContext2D, i: Item) {
-    const a = this.artOf(i.id), m = a?.shadow[i.k % a.shadow.length]; if (!m) return;
+    const m = this.mask(i); if (!m) return;
     const [X, Y] = this.corner(i.x, i.y, i.z), t = g.getTransform(); g.transform(...this.onWall(i)); blit(g, m, X - m.ax, Y - m.ay); g.setTransform(t);
   }
   /** 遮罩那一面的像素 → 後牆上的像素 */
@@ -238,9 +242,11 @@ export class StorageRoom extends Stage {
     const { ctx } = this, items = [...this.fixtures, ...this.layout.items].filter(i => this.body(i)), free = items.filter(i => i.on !== 'wall' && i.on !== 'tray' && typeof i.on !== 'number');
     const top = (i: Item) => i.z + this.layout.dims(i.id, i.k)[2];
     for (const id of [...this.fixtures, ...this.layout.items].map(i => i.id)) if (!this.artOf(id)) this.fetch(id).catch(() => {});
+    this.warm?.();
     ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height);
-    const { held } = this, hand = held ? items.filter(i => i === held || (held.id === TABLE && i.on === 'table')) : [], rest = [SHELF_ITEM, ...items.filter(i => !hand.includes(i))];
-    const key = (held || performance.now() < this.calm) && !this.bare ? this.view + this.door.now + !!loose.mat + rest.map(i => [i.id, i.on, i.x, i.y, i.z, i.k]).join() : '', { still } = this;
+    const { held } = this, hand = items.filter(i => i === held || (held?.id === TABLE && i.on === 'table') || this.turning(i)), rest = [SHELF_ITEM, ...items.filter(i => !hand.includes(i))];
+    if (this.spinning = hand.some(i => this.turning(i))) this.paint();   // 畫到一半剛好轉完的也要再畫一次
+    const key = (hand.length || performance.now() < this.calm) && !this.bare ? this.view + this.door.now + !!loose.mat + rest.map(i => [i.id, i.on, i.x, i.y, i.z, i.k]).join() : '', { still } = this;
     if (key && key === still.key) ctx.drawImage(still.g.canvas, 0, 0);
     else {
       ctx.drawImage(P.lit, 0, 0); if (this.view === 'iso' && this.door.draw(ctx)) this.paint(); if (!this.bare) loose.mat?.(ctx); this.under(P, rest); still.key = key;
