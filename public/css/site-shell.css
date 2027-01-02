@@ -244,18 +244,35 @@ html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) { background: none; }
 html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) .sh-hero-bg { background: radial-gradient(110% 90% at 85% 40%, rgb(var(--sh-accent) / .16), transparent 62%); }
 
 /* ---------- 長頁面右邊的小橫線 (page-rail.js) ----------
-   一條是一段, --step 是線和線的距離。小卡跟音樂廳的提示同一種框; 停一下才出來, 沿著這一排移動就直接換 */
+   一條是一段, 大段長、小段短, --step 是線和線的距離; 金色是現在讀到的, 白色是滑鼠停的。
+   清單跟音樂廳的提示同一種框: 停一下才出來, 離開 0.2 秒才收。離停的那一段 (.at) 越遠越淡, 三段以外不寫; 滑鼠移進清單以後每一段都看得清楚 */
 .pr { position: fixed; right: 0; z-index: 44; width: 44px; cursor: pointer; }
 .pr i { display: block; position: relative; height: var(--step); }
-.pr i::before { content: ''; position: absolute; right: 12px; top: calc(var(--step) / 2 - 1px); width: 16px; height: 2px; background: var(--sh-ink3); opacity: .5; }
-.pr .on::before { width: 24px; background: var(--sh-ink); opacity: 1; }
-.pr .at::before { background: var(--sh-gold); opacity: 1; }
-.pr-card { position: absolute; right: 100%; width: max-content; max-width: 280px; box-sizing: border-box; padding: 8px 12px; pointer-events: none; color: var(--sh-ink);
-  background: #0a0a15; border: 2px solid var(--sh-ink3); opacity: 0; }
-.pr .at ~ .pr-card { opacity: 1; transition: opacity .12s steps(2) .09s; }
-.pr-card p { margin: 0; font-size: 12px; line-height: 20px; }
-.pr-card p:has(+ small:not(:empty)) { font-size: 16px; line-height: 24px; }
-.pr-card small { display: block; font: 13px/20px var(--sh-read); color: var(--sh-ink2); }
+.pr i::before { content: ''; position: absolute; right: 12px; top: calc(var(--step) / 2 - 1px); width: 12px; height: 2px; background: var(--sh-ink3); opacity: .6; }
+.pr .big::before { width: 24px; }
+.pr .on::before { background: var(--sh-gold); opacity: 1; }
+.pr.open i.at::before { background: var(--sh-ink); opacity: 1; }
+.pr-list { position: absolute; right: 100%; width: 320px; box-sizing: border-box; overflow: auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: none; user-select: none;
+  background: #0a0a15; border: 2px solid var(--sh-ink3); visibility: hidden; opacity: 0; transition: opacity .1s steps(2) .15s, visibility 0s .25s; }
+.pr-list::-webkit-scrollbar { display: none; }
+.pr.open .pr-list, .pr-list:hover { visibility: visible; opacity: 1; transition: opacity .12s steps(2) .09s, visibility 0s .09s; }
+.pr-list > div { min-height: calc(100% + 1px); }   /* 永遠捲得動: 沒有東西可捲的框, Firefox 會改捲後面的頁面 */
+.pr-list > div > div { padding: 2px 12px 2px 20px; border-left: 4px solid transparent; color: transparent; }
+.pr-list > div > .big { padding-left: 8px; }
+.pr-list > div > .on { border-color: var(--sh-gold); }
+.pr-list :is(p, small) { display: block; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pr-list p { font-size: 12px; line-height: 24px; }
+.pr-list .ja p { font-size: 16px; }
+.pr-list small { display: none; font-size: 12px; line-height: 20px; color: var(--sh-ink2); }
+.pr-list .read { font-size: 13px; font-family: var(--sh-read); }
+.pr-list :is(.at + div, div:has(+ .at)) { color: var(--sh-ink2); }
+.pr-list :is(.at + div + div, div:has(+ div + .at)) { color: var(--sh-ink3); }
+.pr-list :is(.at + div + div + div, div:has(+ div + div + .at)) { color: #4b5573; }
+.pr-list:hover > div > div { color: var(--sh-ink2); }
+.pr-list > div > div:is(:hover, .at) { color: var(--sh-ink); background: var(--sh-card); }
+.pr-list > div > .at { padding-block: 8px; }
+.pr-list .at :is(p, small:only-of-type) { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pr-list .at small { display: block; }
 html:is(.gd-leave, .universe-on) .pr { opacity: 0; transition: opacity .14s steps(3); pointer-events: none; }
 
 /* ---------- 換到房間、打開宇宙選單 (ground.js、room-carry.js) ----------
