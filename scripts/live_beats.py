@@ -31,6 +31,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from pathlib import Path
+from zipfile import BadZipFile
 
 import numpy as np
 
@@ -85,6 +86,15 @@ def measure(job, cache: Path = CACHE):
     tempo = float(np.atleast_1d(librosa.feature.tempo(onset_envelope=env, sr=SR, hop_length=HOP))[0])
     np.savez_compressed(hit, beats=np.asarray(beats, np.float32), env=env.astype(np.float16), tempo=tempo)
     return True
+
+
+def load(f: Path):
+    """量過的一支。存到一半被關掉留下的半個檔: 拿掉, 當成沒量過, 下次重量"""
+    try:
+        return np.load(f)
+    except (BadZipFile, EOFError, ValueError):
+        f.unlink()
+        return None
 
 
 def ruler(beats):
@@ -183,7 +193,7 @@ def main():
     out = {sid: x for sid, x in old.items() if a.songs and sid not in songs}
     why = Counter()
     for sid, vs in songs.items():
-        got = {v: np.load(f) for v, part in vs.items() if (f := a.cache / f'{name(sid, v, part)}.npz').exists()}
+        got = {v: q for v, part in vs.items() if (f := a.cache / f'{name(sid, v, part)}.npz').exists() and (q := load(f))}
         good = [g[0] for g in map(judge, got.values()) if not g[2]]
         kept = {v: b for v, b in old.get(sid, {}).get('at', {}).items() if v in vs and v not in got}
         if good or kept:

@@ -87,3 +87,11 @@ def test_new_only_measures_clips_without_a_beat():
 def test_new_keeps_the_measured_ones(run):
     got = run([('A3', 101.0, .25)], '--new')
     assert {**got['a']['at'], 'A3': 0} == {'A1': [100.0, .1], 'A2': [100.4, .2], 'A3': 0} and got['b'] == OLD['b']
+
+
+def test_cut_off_measurement_is_measured_again(run, tmp_path):
+    """量到一半被關掉, 留下半個檔: 當成沒量過, 不能從此每次都停在它"""
+    tape(tmp_path / 'beats', 'A3', 101.0, .25)
+    half = tmp_path / 'beats' / 'A3.npz'
+    half.write_bytes(half.read_bytes()[:400])
+    assert run([], '--new')['b'] == OLD['b'] and not half.exists()
