@@ -93,6 +93,17 @@ export default function minifyPublicJs() {
           await writeFile(file, css);
           done.push(`${name} ${kb(src)} → ${kb(css)} KB`);
         }
+        // 扭蛋頁的程式寫在頁面裡 (<script type="module">), 一樣壓過再送
+        const gacha = join(root, 'gacha', 'index.html');
+        try {
+          const html = await readFile(gacha, 'utf-8'), [all, src] = html.match(/<script type="module">([\s\S]*?)<\/script>/) ?? [];
+          if (!all) throw new Error('找不到那段程式');
+          const code = (await minifyScript('gacha.mjs', src)).replace(/<\/(?=script)/gi, '<\\/');
+          await writeFile(gacha, html.replace(all, () => `<script type="module">${code}</script>`));
+          done.push(`扭蛋頁的程式 ${kb(src)} → ${kb(code)} KB`);
+        } catch (e) {
+          logger.warn(`扭蛋頁的程式照原樣送: ${e instanceof Error ? e.message : e}`);
+        }
         let saved = 0;
         for (const name of (await readdir(root, { recursive: true })).filter((f) => f.endsWith('.html'))) {
           const file = join(root, name), html = await readFile(file, 'utf-8'), out = stripStyles(html);
