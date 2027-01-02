@@ -377,11 +377,13 @@ test('那件東西的圖一直沒回: 照樣換頁, 不會停在空的房間或�
   test.slow();
   await openRoom(page);
   // 沒有先備好的圖: 重新整理以後才抓的都不回
-  await page.route('**/img/ground/things/{radio,clock}*.webp', () => {});
+  let held = 0;
+  await page.route(/\/img\/ground\/things\/(radio|clock)[^/]*\.webp(\?|$)/, () => { held++; });
   await page.reload();
   await page.locator('.rm-hs[data-k="radio"]').scrollIntoViewIfNeeded();
   await press(page, '.rm-hs[data-k="radio"]', isMobile);
   await page.waitForURL('**/extras/', { timeout: T });
+  expect(held, '那件東西的圖有攔到').toBeGreaterThan(0);
   await expect(html(page)).not.toHaveClass(/gd-by-room/);
   await page.evaluate(() => sessionStorage.setItem('gd-via', '/live/timeline/'));
   await page.goto('/live/timeline/', { waitUntil: 'domcontentloaded' });
