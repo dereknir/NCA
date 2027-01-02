@@ -137,13 +137,14 @@ import PageGround from '../../../components/PageGround.astro';
   /* 小樓 (roomTower.ts)。點得到的範圍是一格一格的, 其他地方按得到後面的房間 */
   .sr-tower { position: absolute; right: calc(20px - var(--side) - var(--m)); bottom: 6px; width: var(--tw); height: calc(202 * var(--c)); pointer-events: none; }
   .sr-tower[hidden] { display: none; }
+  @media (prefers-reduced-motion: no-preference) { .sr-tower { transition: opacity .2s, visibility .2s; } }   /* 放大的房間會畫到它那裡: 淡出, 縮回來再出現 */
   .sr-tower canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   .sr-tower button { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .sr-tower button[aria-current] { cursor: default; }
   .sr-tower button:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
   /* 換房間: 這間的燈關掉, 那間的燈打開 */
   @media (prefers-reduced-motion: no-preference) { #srCv { transition: filter .26s; } .sr.leaving #srCv { filter: brightness(.16); transition-duration: .16s; } }
-  @media (min-width: 700px) and (min-height: 481px) { .sr.zoomed .sr-tower { display: none; } .sr-vp { left: calc((100% - var(--full, 100%)) / 2); right: calc((100% - var(--full, 100%)) / 2); } }
+  @media (min-width: 700px) and (min-height: 481px) { .sr.zoomed .sr-tower { opacity: 0; visibility: hidden; } .sr-vp { left: calc((100% - var(--full, 100%)) / 2); right: calc((100% - var(--full, 100%)) / 2); } }
   /* 直的畫面: 房間照寬度排, 剩下的高度都給收納箱 */
   @media (max-width: 699px) and (orientation: portrait) {
     html.gd-gacha { --hz: 100px; }   /* 下面都是收納箱: 地平線在房間的上緣, 船小一號停在遠處 */
@@ -158,7 +159,13 @@ import PageGround from '../../../components/PageGround.astro';
     .sr-box.few { grid: auto / repeat(auto-fill, 56px); }   /* 不用捲的時候一列一列排 */
     .sr-box:has(> a) { place-content: center; }
   }
-  @media (max-width: 699px) and (max-height: 799px) and (orientation: portrait) { .sr-foot { flex-direction: row; } .sr-box { width: auto; height: 100%; } }   /* 矮的: 左下角的 N247i 會蓋到, 小物排在箱子右邊 */
+  @media (max-width: 699px) and (max-height: 799px) and (orientation: portrait) {   /* 矮的: 左下角的 N247i 會蓋到, 小物排在箱子右邊。390 寬剛好兩欄 */
+    .sr-foot { flex-direction: row; gap: 6px; margin-right: 146px; }
+    .sr-tower { right: -146px; }
+    .sr-box { width: auto; height: 100%; grid: repeat(auto-fill, 56px) / auto-flow 48px; }
+    .sr-box.few { grid: auto / repeat(auto-fill, 48px); }
+    .sr-box button { width: 48px; }
+  }
   /* 橫的手機: 收納箱在右邊, 往左拖出來 */
   @media (max-height: 480px) and (orientation: landscape) {
     .sr { flex-direction: row; min-height: 0; }

@@ -183,3 +183,9 @@ test('圖載不到: 沒有小樓, 房間照常', async ({ page }) => {
   await page.route('**/img/room-tower/**', r => r.abort()); await own(page, 60, [[CAT, 'floor', 60, 200, 0]]); await page.goto('/gacha/room/'); await page.waitForFunction(() => '__storage' in window); await page.waitForTimeout(500);
   expect(await inRoom(page)).toEqual([CAT]); await page.locator('#srLid').click(); await expect(page.locator('#srBox')).toBeVisible(); await expect(page.locator('#srTower button')).toHaveCount(0);
 });
+
+test('桌機放大房間時小樓先收起來, 縮回來再出現; 靠近看情景箱的時候也是', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機放大不會畫到小樓那裡'); await own(page, 199); await open(page); const t = page.locator('#srTower');
+  await page.locator('#srIn').click(); await expect(t).toBeHidden(); await page.locator('#srOut').click(); await expect(t).toBeVisible();
+  await page.evaluate(() => document.querySelector<HTMLElement>('#srKeys [data-id="town"]')!.click()); await expect(page.locator('#srTown')).toBeVisible(); await expect(t).toBeHidden(); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await expect(t).toBeVisible();
+});
