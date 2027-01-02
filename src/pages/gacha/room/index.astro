@@ -175,17 +175,22 @@ import PageGround from '../../../components/PageGround.astro';
     const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
     const root = $('sr'), vp = $('srVp'), box = $('srBox'), lid = $('srLid'), ghost = $('srGhost');
     const q = new URLSearchParams(location.search), all = q.get('own') === 'all';   // 試玩: ?own=all 全部都有
+    /** 這一間有哪些小物、擺法從哪裡讀、存到哪裡 */
+    interface Store { own(): (id: string) => boolean; read(): any; write(s: object): void }
+    let store: Store = { own: () => { const own = read(GACHA)?.own ?? {}; return id => all || own[id] > 0; }, read: () => read(KEY), write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} } };
     // 示範房間: ?own=all&room=music (life、odd)。沒有收藏盤和情景箱; 擺法只留在這一頁, 不讀也不寫存檔
     let demo = all && ['music', 'life', 'odd'].includes(q.get('room')!) ? await json(`/gacha/room/rooms/${q.get('room')}.json`) : null;
+    if (demo) store = { own: () => id => !!data.things[id] && !data.things[id].tray, read: () => demo, write(s) { demo = s; } };
     const name = new Map(objs.objects.map(o => [o.id, o]));
-    const owned = () => { const own = read(GACHA)?.own ?? {}; return new Set(objs.objects.filter(o => demo ? data.things[o.id] && !data.things[o.id].tray : all || own[o.id] > 0).map(o => o.id)); };
+    const owned = () => new Set([...name.keys()].filter(store.own()));
     let stale = false;   // 手上拿著東西的時候, 別的分頁改了存檔
     let own = owned(), lost: unknown[][] = [], lostTown: unknown[] = [];   // lost: 存檔裡有、現在沒有的小物 (紀錄被換掉了), 照樣留在存檔裡
 
     let edit = false, tools: ReturnType<typeof start> | null = null;   // 布置、布置才用得到的程式
     const hooks = {
-      edit: () => edit,
+      edit: () => edit && !!tools,
       turn: (it: Item | Model, dk: number) => tools?.(it, dk) ?? 0,
+      tug() {},
       overBox(x: number, y: number) {
         const r = $('srFoot').getBoundingClientRect();
         return x >= r.left && x <= r.right && y >= r.top - 8 && y <= r.bottom + 8;
@@ -212,10 +217,10 @@ import PageGround from '../../../components/PageGround.astro';
       if (holding()) return; if (stale) refresh(it);
       const items = L.items.map(i => [i.id, ...L.spotOf(i), i.k]);
       const s = { v: 1, view: room.view, items: [...items, ...lost.filter(r => !L.items.some(i => i.id === r[0]))], town: [...T.items.map(i => [i.id, i.x, i.y, i.k]), ...lostTown] };
-      if (demo) demo = s; else try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+      store.write(s);
     }
     function restore(): View | null {
-      const s = demo ?? read(KEY), kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), rows: Row[] = []; L.items = []; lost = [];
+      const s = store.read(), kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), rows: Row[] = []; L.items = []; lost = [];
       const mine = (id: unknown) => own.has(id as string) && T.has(id as string);
       for (const r of s?.v === 1 && Array.isArray(s.items) ? [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE)) : []) {
         if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || rows.some(o => o[0] === r[0])) continue;
@@ -248,6 +253,9 @@ import PageGround from '../../../components/PageGround.astro';
       merge(it); const kind = opened(); if (kind && !L[kind]) closeNear();
       fill(); room.paint(); near?.paint(); town?.paint();
     }
+
+    /** 換一間 (小樓): 換一組擺法, 整間重畫。回傳原本的那一組 */
+    function swap(to: Store) { const was = store; closeNear(); store = to; refresh(); return was; }
 
     function art(el: HTMLElement, id: string) {
       const { at } = name.get(id)!, c = objs.cols;
@@ -395,7 +403,7 @@ import PageGround from '../../../components/PageGround.astro';
     const saved = restore(); fill();
     await show((demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'));
     if (!L.items.length) await setEdit(true);
-    (window as unknown as { __storage: StorageRoom }).__storage = room;
+    Object.assign(window, { __storage: room, __swap: swap });
     if (room.want === null) throw new Error('房間的圖載不到');
   })().catch(() => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-btn'; b.textContent = '再試一次'; b.onclick = () => location.reload();

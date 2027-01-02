@@ -3,6 +3,7 @@
  * 鍵盤: Tab 走到一件, 方向鍵移動 (Shift 細調), R 或 Enter 轉, PageUp / PageDown 換一面, Delete 收回去。
  */
 import { flat, quarter, sway, tall, type Side } from './quarter';
+import { Hand } from './roomHand';
 import { type Item, type Where } from './roomLayout';
 import type { Pic, Stage } from './stage';
 import type { NearKind, StorageRoom } from './storageRoom';
@@ -19,17 +20,17 @@ export interface Page {
 }
 
 export function start({ room, box, keys, ...page }: Page) {
-  const L = room.layout, T = room.town, still = matchMedia('(prefers-reduced-motion: reduce)'), wait = { quarter: 260, sway: 380 };
+  const L = room.layout, T = room.town, hand = room.hand = new Hand(room), still = matchMedia('(prefers-reduced-motion: reduce)'), wait = { quarter: 260, sway: 380 };
   const find = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-id="${id}"]`);
 
   /* ---------- 轉 ---------- */
   const ease = (t: number) => t * t * (3 - 2 * t);
-  /** 從 a 轉 n 個四分之一圈: sides 是經過的每一面; go(t) 是佔位的中心離終點多遠 (像素) */
-  const play = (stage: Stage, it: object, n: number, sides: Side[], P: ReturnType<typeof flat>, go: (t: number) => number[]) => {
+  /** 從第 k 面轉 n 個四分之一圈: look 是每一面的樣子; go(t) 是佔位的中心離終點多遠 (像素) */
+  const play = (stage: Stage, it: Item | Model, view: 'iso' | 'front' | 'town', k0: number, n: number, look: (k: number) => Side, P: ReturnType<typeof flat>, go: (t: number) => number[]) => {
     if (still.matches) return;
-    const end = sides.at(-1)!, [cx, cy] = P(end.w / 2, end.d / 2), all = sides.length - 1;
+    const ks = path(k0, n), sides = ks.map(look), end = sides.at(-1)!, [cx, cy] = P(end.w / 2, end.d / 2), all = sides.length - 1;
     stage.play(it, wait.quarter * Math.sqrt(all), u => {
-      const t = ease(u), k = Math.min(all - 1, Math.floor(t * all)), f = t * all - k, p = n > 0 ? quarter(sides[k], sides[k + 1], f, P) : quarter(sides[k + 1], sides[k], 1 - f, P);
+      const t = ease(u), k = Math.min(all - 1, Math.floor(t * all)), f = t * all - k, p = room.between?.({ id: it.id, view, from: ks[k], to: ks[k + 1], t: f, P }) ?? (n > 0 ? quarter(sides[k], sides[k + 1], f, P) : quarter(sides[k + 1], sides[k], 1 - f, P));
       return { ...p, ax: p.ax - Math.round(cx), ay: p.ay - Math.round(cy) };
     }, u => go(ease(u)));
   };
@@ -45,14 +46,14 @@ export function start({ room, box, keys, ...page }: Page) {
     else all.forEach((o, m) => {   // 桌上的繞著桌子走
       const a = was[m], b = mid(o), x = a.at[0] - from[0], y = a.at[1] - from[1]; if (!a.ready) return;
       const on = (t: number) => { const r = t * n * Math.PI / 2, c = Math.cos(r), s = Math.sin(r); return [from[0] + (to[0] - from[0]) * t + x * c - y * s, from[1] + (to[1] - from[1]) * t + x * s + y * c]; }, [ex, ey] = on(1);
-      play(room, o, n, path(a.k, n).map(k => side(room.body({ ...o, k })!, L.dims(o.id, k), P)), P, t => { const q = on(t); return P(q[0] + (b[0] - ex) * t - b[0], q[1] + (b[1] - ey) * t - b[1]); });
+      play(room, o, room.view, a.k, n, k => side(room.body({ ...o, k })!, L.dims(o.id, k), P), P, t => { const q = on(t); return P(q[0] + (b[0] - ex) * t - b[0], q[1] + (b[1] - ey) * t - b[1]); });
     });
     return n;
   }
   function turnModel(it: Model, dk: number) {
     const near = page.town()!, P = flat(true, 12), mid = () => [(it.box[0] + it.box[2]) / 2, (it.box[1] + it.box[3]) / 2], k = it.k, from = mid(), ready = near.pics(it)?.[0], n = near.rotate(it, dk), to = mid();
     if (!n) shake(near, it, ready);
-    else if (ready) play(near, it, n, path(k, n).map(k => side(near.pics({ ...it, k })![0], T.turn({ id: it.id, k }).fp, P)), P, t => P((from[0] - to[0]) * (1 - t), (from[1] - to[1]) * (1 - t)));
+    else if (ready) play(near, it, 'town', k, n, k => side(near.pics({ ...it, k })![0], T.turn({ id: it.id, k }).fp, P), P, t => P((from[0] - to[0]) * (1 - t), (from[1] - to[1]) * (1 - t)));
     return n;
   }
   /** 轉 dk 個四分之一圈, 轉不了的晃一下。回傳真的轉了幾個 */
@@ -79,14 +80,14 @@ export function start({ room, box, keys, ...page }: Page) {
     if (Math.max(dx, dy) < 5 || (e.pointerType !== 'mouse' && !box.classList.contains('still') && (getComputedStyle(box).touchAction === 'pan-y' ? dy > dx : dx > dy))) return;   // 順著收納箱捲的方向是在捲它
     const b = thumb(from)!, id = b.dataset.id!, near = page.near(); from = null; b.classList.add('out'); dragged = true;
     if (near?.opened && page.onTray(id)) { near.takeOut(id, e); return; }
-    page.closeNear(); if (T.has(id)) room.takeModel(id, e); else void room.takeOut(id, e);
+    page.closeNear(); if (T.has(id)) hand.takeModel(id, e); else void hand.takeOut(id, e);
   });
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { from = null; });
   box.addEventListener('click', async e => {
     const b = thumb(e), id = b?.dataset.id; if (!id || (e.detail && dragged) || e.detail > 1) return;   // 連點的第二下會落在遞補上來的下一件
     if (T.has(id)) { await page.moveIn(); if (!e.detail) find(keys.town, id)?.focus(); return; }
     if (!room.has(id)) { void page.details(id); return; }
-    b.classList.add('out'); const it = await room.putOut(id);
+    b.classList.add('out'); const it = await hand.putOut(id);
     if (!it && !room.taking.has(id)) { page.fill(); find(box, id)?.classList.add('no'); }
     if (it?.on === 'tray') { await page.openNear('tray'); if (!e.detail) find(keys.tray, it.id)?.focus(); return; }
     if (it) page.closeNear();
@@ -101,7 +102,7 @@ export function start({ room, box, keys, ...page }: Page) {
   const on = <I extends Item | Model>(el: HTMLElement, list: () => I[], act: (i: I, e: KeyboardEvent) => boolean | void) => el.addEventListener('keydown', e => {
     const i = list().find(i => i.id === (e.target as HTMLElement).dataset.id); if (!i || !page.edit() || e.ctrlKey || e.metaKey || e.altKey) return;
     const away = e.key === 'Delete' || e.key === 'Backspace';
-    if (away && el !== keys.town) { if (el === keys.tray) { L.remove(i as Item); page.changed(); page.near()!.paint(); } else room.putAway(i as Item); find(box, i.id)?.focus(); e.preventDefault(); return; }
+    if (away && el !== keys.town) { if (el === keys.tray) { L.remove(i as Item); page.changed(); page.near()!.paint(); } else hand.putAway(i as Item); find(box, i.id)?.focus(); e.preventDefault(); return; }
     if (!act(i, e)) return;
     e.preventDefault(); e.stopPropagation(); page.ring(); page.save(i);
   });
@@ -111,7 +112,7 @@ export function start({ room, box, keys, ...page }: Page) {
     if (dir) L.slide(i, i.x + dir[0], (wall ? i.z : i.y) + (wall ? -dir[1] : dir[1]));
     else if (e.key === 'PageUp' || e.key === 'PageDown') {
       const faces: Where[] = ['floor', 'table', 1, 2, 3, 4, 5, 6, 7, 8, 'top'], n = faces.indexOf(i.on), s = e.key === 'PageUp' ? 1 : -1;
-      for (let m = n + s; m >= 0 && m < faces.length; m += s) if (room.toFace(i, faces[m])) break;
+      for (let m = n + s; m >= 0 && m < faces.length; m += s) if (hand.toFace(i, faces[m])) break;
     } else if (!turnKey(i, e)) return;
     room.paint(); room.reveal(i); return true;
   });
