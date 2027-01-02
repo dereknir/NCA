@@ -299,6 +299,13 @@
       } else {
         const x = Math.round(W * (C === 2 ? .5 : .46) - 6.5 * C);   // 手機橫放的放中間: 左邊亮星那行才放得下名稱
         box(comet, { left: `${x}px`, maxWidth: `${W - x - 8}px`, top: px(Math.max(V * .15 + 6.5 * C, 12 + r + hy)) });
+        // 很矮的手機橫放, 月曆會疊到星球: 整行往左讓開, 點星球才不會變成下載行事曆
+        const cal = comet.querySelector('.uv-cal'), over = () => Math.max(0, ...STATIONS.filter(b => b.id !== 'belt').map(b => {
+          const q = cal.getBoundingClientRect(), m = map.getBoundingClientRect(), [bx, by] = pos.get(b.id), R = wide(b) * C / 2 + 1, l = q.left - m.left, r = q.right - m.left;
+          const dy = Math.max(0, q.top - m.top - by, by - q.bottom + m.top), half = dy < R ? Math.sqrt(R * R - dy * dy) : 0;
+          return half && l < bx + half && r > bx - half ? Math.ceil(r - bx + half) : 0;
+        }));
+        if (C === 2 && cal) for (let i = 0, by, left = x; i < 3 && (by = over()); i++) comet.style.left = `${left -= by}px`;
         box(pic, { left: `${2.5 * C - hx}px`, top: `${-8 - r - hy}px` });
       }
     }
