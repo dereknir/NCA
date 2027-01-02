@@ -38,6 +38,8 @@ export function solid(p: Pic, x: number, y: number) {
   return p.alpha[y * p.w + x] > 0;
 }
 
+const PINCH = 1.25;   // 兩指的距離變成幾倍算一級
+
 /** 這一刻畫成什麼樣子 (影子沒給就用平常的)。go: 轉的才有, 離它站的地方幾個像素; off 是連後面排隊的一起算 */
 interface Act { from: number; ms: number; pic(t: number, off: number[]): Pic & { shadow?: Pic }; go?(t: number): number[]; at?: number; shot?: Pic & { shadow?: Pic } }
 
@@ -53,6 +55,13 @@ export abstract class Stage {
   /** size: 圖多大; 還沒有圖就回傳 null */
   constructor(readonly vp: HTMLElement, readonly cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
     new ResizeObserver(() => { if (this.auto) return this.start(); const [w, h] = this.seen; if (w && vp.clientWidth) { this.zoom.tx += (vp.clientWidth - w) / 2; this.zoom.ty += (vp.clientHeight - h) / 2; } this.place(); }).observe(vp);   // 放大著改視窗大小: 中間的還在中間
+    // 兩指張開、捏合: 跟按 +、− 一樣一級一級來, 兩指中間的那一點不動
+    let span = 0; const gap = ({ touches: [a, b] }: TouchEvent) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    vp.addEventListener('touchstart', e => { span = e.touches.length === 2 ? gap(e) : 0; }, { passive: true });
+    vp.addEventListener('touchmove', e => {
+      if (!span || e.touches.length !== 2) return; const [a, b] = e.touches, k = gap(e) / span, r = vp.getBoundingClientRect(), at: [number, number] = [(a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top];
+      if (k > PINCH) this.zoomIn(at); else if (k < 1 / PINCH) this.zoomOut(at); else return; span = gap(e);
+    }, { passive: true });
   }
   abstract paint(): void;
   /** 轉到一半又轉: 排在後面, 一個一個來。晃到一半的換掉 */
@@ -85,10 +94,9 @@ export abstract class Stage {
     if (loose.rim && this.seen[2] !== z.s) this.paint();   // 亮邊的粗細跟著放大縮小
     this.seen = [vw, vh, z.s]; this.vp.dispatchEvent(new Event('zoom'));
   }
-  private scale(s: number, fit = false) {
-    const z = this.zoom, cx = (this.vp.clientWidth / 2 - z.tx) / z.s, cy = (this.vp.clientHeight / 2 - z.ty) / z.s;
-    z.fit = fit; z.s = fit ? this.fitScale() : s;
-    z.tx = this.vp.clientWidth / 2 - cx * z.s; z.ty = this.vp.clientHeight / 2 - cy * z.s; this.place();
+  private scale(s: number, [x, y] = [this.vp.clientWidth / 2, this.vp.clientHeight / 2]) {
+    const z = this.zoom, cx = (x - z.tx) / z.s, cy = (y - z.ty) / z.s;
+    z.fit = false; z.s = s; z.tx = x - cx * s; z.ty = y - cy * s; this.place();
   }
   /** 一開始整張放進畫面; 有差不多大的整數倍就用它 */
   protected start() {
@@ -104,8 +112,8 @@ export abstract class Stage {
   get prev() { const f = this.fitScale(); return this.zoom.fit || this.zoom.s <= f * 1.02 ? undefined : this.larger().filter(s => s < this.zoom.s - 1e-6).pop() ?? 0; }
   /** 放大了沒有: 放大的時候按著拖是移畫面; 整個都看得到的時候是轉整個箱子 */
   get zoomed() { return this.prev !== undefined; }
-  zoomIn() { const s = this.next; if (s) { this.auto = false; this.scale(s); } }
-  zoomOut() { const s = this.prev; if (s) this.scale(s); else if (s === 0) this.start(); }
+  zoomIn(at?: [number, number]) { const s = this.next; if (s) { this.auto = false; this.scale(s, at); } }
+  zoomOut(at?: [number, number]) { const s = this.prev; if (s) this.scale(s, at); else if (s === 0) this.start(); }
   /** 放大之後, 移到看得到這一塊的地方 (鍵盤) */
   reach(r: { x: number; y: number; w: number; h: number } | null) {
     const z = this.zoom; if (!r) return;

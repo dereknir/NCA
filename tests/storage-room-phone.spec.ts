@@ -39,6 +39,23 @@ for (const [name, css, go] of PLACES) test(`手指在上面往哪裡滑 (${name}
   await page.evaluate(() => scrollTo(0, 0)); await go(page); const c = await middle(page, css); for (const [dx, dy] of WAYS) expect(await swipe(page, cdp, c, dx, dy), `${dx}, ${dy}`).toEqual([0, 0]);
 });
 
+test('iPhone 連點兩下不會把整頁放大: 玩的地方是 none, 其他是 manipulation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 }); await open(page, MANY, []); await expect(page.locator('#srBox')).toBeVisible();
+  // 往上找到第一個有寫的, 就是 Safari 用的。箱子要橫的捲, 另外擋 (下一項)
+  const used = () => page.evaluate(() => Object.fromEntries(['#srVp', '#srNear', '#srTown', '#srSpin', '.sr-dim', '#srFoot', '#srLid', '#srTower', '#srTower button', '#srIn', '#srOut', '#srBack', '#srViews button', '#srBox', '.sh-corner-home', '.sh-corner-uni'].map(k => { let e = document.querySelector(k); while (e && getComputedStyle(e).touchAction === 'auto') e = e.parentElement; return [k, e ? getComputedStyle(e).touchAction : 'auto']; })));
+  const all = await used(); for (const k of ['#srVp', '#srNear', '#srTown', '#srSpin']) expect(all[k], k).toBe('none'); expect(all['#srBox']).toBe('pan-x');
+  for (const [k, v] of Object.entries(all)) if (k !== '#srBox') expect(['none', 'manipulation'], `${k}: ${v}`).toContain(v);
+  await page.goto('/gacha/'); expect(await page.evaluate(() => [getComputedStyle(document.documentElement).touchAction, getComputedStyle(document.querySelector('#machine')!).touchAction, getComputedStyle(document.querySelector('#itemDlg .spin')!).touchAction])).toEqual(['manipulation', 'auto', 'none']);
+});
+
+test('收納箱連點兩下: 第二下擋掉, 拿出一件; 隔久一點再點照樣拿', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 }); await open(page, MANY, []); await expect(page.locator('#sr.edit')).toBeVisible(); await page.waitForTimeout(500);
+  await page.evaluate(() => { const w = window as unknown as { __ends: boolean[] }; w.__ends = []; addEventListener('touchend', e => w.__ends.push(e.defaultPrevented)); }); const ends = () => page.evaluate(() => (window as unknown as { __ends: boolean[] }).__ends);
+  const cdp = await page.context().newCDPSession(page), b = (await page.locator('#srBox').boundingBox())!, at = [b.x + 30, b.y + 40], tap = async () => { await finger(cdp, 'touchStart', at); await finger(cdp, 'touchEnd'); }, count = () => page.evaluate(() => (window as unknown as Win).__storage.layout.items.length);
+  await tap(); await page.waitForTimeout(80); await tap(); expect(await ends()).toEqual([false, true]); await expect.poll(count).toBe(1); await page.waitForTimeout(900); expect(await count()).toBe(1);
+  await tap(); expect((await ends()).at(-1)).toBe(false); await expect.poll(count).toBe(2); expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
+});
+
 test('手指斜著滑, 情景箱跟著轉', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 }); await open(page); await page.evaluate(() => (window as unknown as Win).__storage.on.near('town')); await expect(page.locator('#srTown')).toBeVisible();
   const angle = () => page.evaluate(() => (window as unknown as Win).__town?.dial?.angle); await expect.poll(angle).toBeDefined(); await page.waitForTimeout(600);
@@ -86,7 +103,7 @@ for (const [width, height] of [[320, 454], [360, 560], [375, 553], [390, 664], [
     for (const k of names) { const [l, t, r, b] = all[k]; if (l < 0 || t < 0 || r > innerWidth || b > innerHeight + 2) bad.push(`${k} 超出 ${all[k]}`); }
     for (const a of names) for (const b of names) if (a < b && Math.min(all[a][2], all[b][2]) - Math.max(all[a][0], all[b][0]) > 2 && Math.min(all[a][3], all[b][3]) - Math.max(all[a][1], all[b][1]) > 2) bad.push(`${a} ${all[a]} 蓋到 ${b} ${all[b]}`);
     for (const b of document.querySelectorAll<HTMLElement>('#srBar button')) if (b.checkVisibility()) { const r = b.getBoundingClientRect(); for (const f of [.1, .5, .9]) if (!b.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2))) bad.push(`${b.id || b.textContent} 按不到`); }
-    if (getComputedStyle(document.querySelector('#srVp')!).touchAction !== 'pinch-zoom') bad.push('touch-action'); return bad;
+    return bad;
   });
   expect(got).toEqual([]); expect((await page.locator('#srCv').boundingBox())!.height).toBeGreaterThan(170);
 });

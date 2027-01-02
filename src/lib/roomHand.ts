@@ -72,7 +72,7 @@ export class Hand {
   }
 
   /* ---------- 拿 ---------- */
-  /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
+  /** 第二根手指碰到: 放回原位, 換成兩指放大縮小 */
   cancel() { const p = this.press; if (!p) return; if (p.it) this.layout.items = p.was; this.undo(p); this.up({ type: 'pointercancel', pointerId: p.pid } as PointerEvent); p.late = false; }
   /** 按在房間裡的一件上, (x, y) 是圖上的哪裡 */
   take(e: PointerEvent, it: Item, x: number, y: number) {

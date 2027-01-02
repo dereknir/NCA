@@ -177,7 +177,7 @@ export class TownNear extends Stage {
     const a = 1, h = 27.7, p = new Path2D(), edge: [number, number, number][] = [[-a, -a, h], [TOWN_W + a, -a, h], [TOWN_W + a, -a, -1.8], [TOWN_W + a, TOWN_D + a, -1.8], [-a, TOWN_D + a, -1.8], [-a, TOWN_D + a, h]]; for (const q of edge) p.lineTo(...this.at(...q));
     return !this.ctx.isPointInPath(p, x, y);
   }
-  /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
+  /** 第二根手指碰到: 放回原位, 換成兩指放大縮小 */
   private cancel() { this.up({ type: 'pointercancel', pointerId: this.press!.pid } as PointerEvent); }
   /** 點到的是上一次畫的那一件; 別的分頁剛改過、還沒重畫的話, 要拿現在的 */
   private down(e: PointerEvent) {

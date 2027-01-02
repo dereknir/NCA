@@ -827,15 +827,16 @@ test('收藏盤: 點戒指中間的洞就是戒指', async ({ page }) => {
   for (const [u, v] of [[.5, .35], [.45, .45], [.55, .4]]) { await page.mouse.click(at.x + at.w * u, at.y + at.h * v); await expect(page.locator('#srDlg')).toBeVisible(); await expect(page.locator('#srDlg h2')).toHaveText(ring); await page.keyboard.press('Escape'); await expect(page.locator('#srDlg')).toBeHidden(); }
 });
 
-for (const on of ['房間', '情景箱', '收藏盤']) test(`兩指放大 (${on}): 第二指碰到就放回原位, 畫面放大`, async ({ page, isMobile }) => {
+for (const on of ['房間', '情景箱', '收藏盤']) test(`兩指放大 (${on}): 第二指碰到就放回原位, 換成那裡自己放大縮小, 整頁不放大`, async ({ page, isMobile }) => {
   test.skip(!isMobile, '手指'); const LIGHTER = 'mashiro-04';
   await own(page, [CAT, CAR, LIGHTER], [[CAT, 'floor', 60, 200, 0], [LIGHTER, 'tray', 1, 0, 0]]); await open(page); await page.waitForTimeout(500);
   const cdp = await page.context().newCDPSession(page), touch = (type: string, ...p: number[][]) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: p.map(([x, y], id) => ({ x, y, id })) });
   const state = () => page.evaluate(() => { const r = (window as unknown as Win).__storage; return JSON.stringify([r.layout.items.map(i => [i.id, ...r.layout.spotOf(i), i.k]).sort(), r.town.items.map(i => [i.id, i.x, i.y, i.k])]); });
   const pinch = async (c: { x: number; y: number }) => {
-    const was = await state(); await touch('touchStart', [c.x, c.y]); for (let n = 1; n <= 4; n++) await touch('touchMove', [c.x - n * 5, c.y - n * 4]); const a = [c.x - 20, c.y - 16], b = [c.x + 30, c.y + 30];
-    await touch('touchStart', a, b); for (let n = 1; n <= 8; n++) await touch('touchMove', [a[0] - n * 5, a[1] - n * 5], [b[0] + n * 8, b[1] + n * 8]); await touch('touchEnd'); await page.waitForTimeout(200);
-    expect(await state()).toBe(was); expect(await page.evaluate(() => visualViewport!.scale)).toBeGreaterThan(1.2);
+    const zoom = () => page.evaluate(on => { const w = window as unknown as Win; return (on === '房間' ? w.__storage : on === '情景箱' ? w.__town : w.__tray).zoom.s; }, on), all = await zoom(), was = await state(); await touch('touchStart', [c.x, c.y]); for (let n = 1; n <= 4; n++) await touch('touchMove', [c.x - n * 5, c.y - n * 4]); const a = [c.x - 20, c.y - 16], b = [c.x + 30, c.y + 30];
+    await touch('touchStart', a, b); for (let n = 1; n <= 8; n++) await touch('touchMove', [a[0] - n * 5, a[1] - n * 5], [b[0] + n * 8, b[1] + n * 8]); const big = await zoom();
+    for (let n = 7; n >= 0; n--) await touch('touchMove', [a[0] - n * 5, a[1] - n * 5], [b[0] + n * 8, b[1] + n * 8]); for (let n = 1; n <= 4; n++) await touch('touchMove', [a[0] + n * 4, a[1] + n * 4], [b[0] - n * 4, b[1] - n * 4]); await touch('touchEnd'); await page.waitForTimeout(200);
+    expect(await state()).toBe(was); expect(big).toBeGreaterThan(all * 1.1); expect(await zoom()).toBeCloseTo(all, 5); expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
   };
   if (on === '房間') await pinch(await at(page, CAT));
   else if (on === '情景箱') { await openTown(page); await pinch(await inTown(page, CAR)); }

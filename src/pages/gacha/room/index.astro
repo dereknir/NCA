@@ -56,7 +56,7 @@ import PageGround from '../../../components/PageGround.astro';
 <style is:global>
   /* 整頁剛好一個畫面: 上面 56 是兩個角落, 房間拿走剩下的高度, 收納箱在最下面。桌機的在這一段的最後面 */
   .sh-main:has(> .sr) { padding-top: 0; padding-bottom: 0; }
-  html:has(#sr) { overflow-anchor: none; }   /* 進場時升上來的那一段, 重新整理不要算進捲動的位置 */
+  html:has(#sr) { touch-action: manipulation; overflow-anchor: none; }   /* 進場時升上來的那一段, 重新整理不要算進捲動的位置 */
   .sr { position: relative; display: flex; flex-direction: column; height: calc(100svh - 56px); min-height: 420px; --th: 48px; --c: 1px; --tw: calc(139 * var(--c)); }
   /* 房間站在扭蛋那顆木衛二上 (風景的樣式在 ground.css): --hz 地平線在畫面多高, 船停在房間左邊 */
   html.gd-gacha { --gd-c: 2px; --hz: 52svh; --gx: calc(50vw - 520 * var(--gd-c)); }
@@ -77,8 +77,9 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-btn svg { width: 12px; height: 12px; fill: currentColor; }
   .sr-btn:focus-visible, .sr-box button:focus-visible, .sr-lid:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
   .sr-view { flex: 1; min-height: 0; position: relative; }
-  /* 手指在房間、近看上面只做房間的事, 頁面不捲 (兩指照樣縮放); 要捲頁從標題列、旁邊的空白 */
-  .sr-vp { position: absolute; inset: 0; overflow: hidden; touch-action: pinch-zoom; cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* 手指在房間、近看上面只做房間的事 (兩指是房間自己放大縮小, stage.ts); 要捲頁從標題列、旁邊的空白。
+     iPhone 只有 none 和 manipulation 擋得住連點兩下把整頁放大, pinch-zoom、pan-x 都擋不住 */
+  .sr-vp { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .sr-vp.over { cursor: pointer; }
   .sr.edit .sr-vp.over { cursor: grab; }
   .sr-vp.on-tray, .sr .sr-vp.on-lamp { cursor: pointer; }

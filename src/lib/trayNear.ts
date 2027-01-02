@@ -190,7 +190,7 @@ export class TrayNear extends Stage {
   body(id: string) { return this.art.get(id)?.[0][0]; }
   protected box(i: Item) { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.u!, i.v!); return { x: X - b.ax, y: Y - b.ay, w: b.w, h: b.h }; }
 
-  /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
+  /** 第二根手指碰到: 放回原位, 換成兩指放大縮小 */
   private cancel() { const it = this.press!.it; this.drop(); this.paint(); if (it) this.on.changed(it); }
   private down(e: PointerEvent) {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
