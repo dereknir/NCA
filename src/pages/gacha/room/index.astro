@@ -297,7 +297,11 @@ import PageGround from '../../../components/PageGround.astro';
       if (!pop && history.state?.near) { leaving = true; history.back(); }
     }
     let leaving = false;   // 自己退的那一步
-    addEventListener('popstate', () => { if (!leaving) closeNear(true); leaving = false; });
+    addEventListener('popstate', () => {
+      const own = leaving, kind = opened(); leaving = false; if (own) return;
+      if (dlg.open && kind) { dlg.close(); history.pushState({ near: kind }, ''); } else closeNear(true);   // 小卡開著: 先關小卡
+    });
+    if (history.state?.near) { leaving = true; history.back(); }   // 近看時重新整理: 近看沒了, 多的那一步也退掉
     $('srBack').onclick = $('srDim').onclick = () => closeNear();
     addEventListener('keydown', e => { if (e.key === 'Escape' && opened() && !dlg.open) { closeNear(); e.preventDefault(); } });
 

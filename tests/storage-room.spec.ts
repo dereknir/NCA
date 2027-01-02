@@ -595,6 +595,15 @@ test('近看: 按上一頁回房間, 再按才離開; 關掉再按上一頁不�
   await page.goBack(); await page.waitForURL(/\/gacha\/$/);
 });
 
+test('近看: 小卡開著按上一頁先關小卡; 近看時重新整理, 按一次上一頁就離開', async ({ page }) => {
+  await own(page, [CAT, 'mashiro-04'], [['mashiro-04', 'tray', 2, 0, 0]]); await page.goto('/gacha/'); await open(page); const near = page.locator('#srNear'), dlg = page.locator('#srDlg');
+  await openTray(page); const c = await close(page, 'mashiro-04'); await page.mouse.click(c.x, c.y); await expect(dlg).toBeVisible();
+  await page.evaluate(() => history.back()); await expect(dlg).toBeHidden(); await expect(near).toBeVisible();
+  await page.evaluate(() => history.back()); await expect(near).toBeHidden(); expect(new URL(page.url()).pathname).toBe('/gacha/room/');
+  await openTray(page); await page.reload(); await page.waitForFunction(() => '__storage' in window); await expect.poll(() => page.evaluate(() => history.state?.near ?? null)).toBeNull();
+  await page.evaluate(() => history.back()); await page.waitForURL(/\/gacha\/$/);
+});
+
 test('桌機放大後畫到視窗邊, 沒有左右捲; 橫的手機小卡的字看得到', async ({ page, isMobile }) => {
   await own(page, [CAT], [[CAT, 'floor', 150, 200, 0]]); if (isMobile) await page.setViewportSize({ width: 844, height: 390 }); await open(page); await page.waitForTimeout(400);
   if (isMobile) { await page.evaluate(() => document.querySelector<HTMLElement>('#srKeys button:last-child')!.click()); await expect(page.locator('#srDlg')).toBeVisible(); await page.waitForTimeout(300); expect(await page.evaluate(() => { const d = document.getElementById('srDlg')!; return d.scrollHeight - d.clientHeight; })).toBeLessThanOrEqual(1); return; }
