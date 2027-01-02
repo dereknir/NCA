@@ -81,6 +81,7 @@
   #cap-ja{font:24px/32px var(--ja);color:#fff;text-wrap:balance;word-break:auto-phrase}
   #cap:not(.note) #cap-ja::before{content:'';padding-left:18px;margin:0 10px 0 -28px;background:linear-gradient(#ffd46b,#ffd46b) 50% 50%/2px 18px,linear-gradient(#ffd46b,#ffd46b) 50% 50%/18px 2px,linear-gradient(#fff,#fff) 50% 50%/6px 6px;background-repeat:no-repeat}
   #cap-zh{font:12px/18px var(--zh);letter-spacing:1px;color:var(--ink2);min-height:18px}
+  @supports(word-break:auto-phrase){#cap-zh,.st-zh{word-break:keep-all;overflow-wrap:anywhere}}   /* 中文先折在空格和標點。Safari 沒有 auto-phrase, 這樣寫會把（留在行尾, 照舊 */
   #star-main #cap-song{position:relative;font:12px/18px var(--ja);letter-spacing:1px;color:var(--dim);min-height:18px;text-shadow:inherit;text-decoration:underline dotted;text-underline-offset:4px}
   #cap-song::after{content:'';position:absolute;inset:-6px -24px -10px}
   #cap.on #cap-song{pointer-events:auto}
