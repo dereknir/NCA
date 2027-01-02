@@ -13,5 +13,7 @@ async function make<T, N>(kind: 'town' | 'tray', cv: HTMLCanvasElement, turn: (t
   } catch (e) { console.info('近看用原本的圖:', e); }   // 沒有 WebGL2、軟體模擬的、載不到
   return flat();
 }
-export const town = (layout: TownLayout, vp: HTMLElement, cv: HTMLCanvasElement, on: TownHooks) => make('town', cv, async (t, g) => new (await import('./townTurn')).TownTurn(layout, vp, g, on, t).ready(), async () => new (await import('./townNear')).TownNear(layout, vp, cv, on));
-export const tray = (layout: RoomLayout, vp: HTMLElement, cv: HTMLCanvasElement, on: TrayHooks) => make('tray', cv, async (t, g) => new (await import('./trayTurn')).TrayTurn(layout, vp, g, on, t).board(), async () => new (await import('./trayNear')).TrayNear(layout, vp, cv, on));
+/** 還在載的時候又點一次: 等同一份, 不然第二份會畫在已經換掉的畫布上 */
+const once = <A extends unknown[], R>(f: (...a: A) => Promise<R>) => { let job: Promise<R> | null = null; return (...a: A) => job ??= f(...a).catch(e => { job = null; throw e; }); };
+export const town = once((layout: TownLayout, vp: HTMLElement, cv: HTMLCanvasElement, on: TownHooks) => make('town', cv, async (t, g) => new (await import('./townTurn')).TownTurn(layout, vp, g, on, t).ready(), async () => new (await import('./townNear')).TownNear(layout, vp, cv, on)));
+export const tray = once((layout: RoomLayout, vp: HTMLElement, cv: HTMLCanvasElement, on: TrayHooks) => make('tray', cv, async (t, g) => new (await import('./trayTurn')).TrayTurn(layout, vp, g, on, t).board(), async () => new (await import('./trayNear')).TrayNear(layout, vp, cv, on)));

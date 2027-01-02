@@ -14,7 +14,7 @@ const VP = { tray: '#srNear', town: '#srTown' };
 /** 軟體畫一張要一兩秒: 轉著看的只在桌機跑一次, 不看動畫的用「減少動態」 */
 const heavy = (isMobile: boolean) => { test.skip(isMobile, '跟桌機同一段'); test.setTimeout(180_000); };
 /** soft: 測試的機器沒有顯示卡, 讓軟體畫的也算數 */
-const start = async (page: Page, kind: Kind, { soft = true, edit = false } = {}) => {
+const start = async (page: Page, kind: Kind, { soft = true, edit = false, twice = false } = {}) => {
   await page.addInitScript(({ soft, tray, car }) => {
     if (soft) {
       const make = HTMLCanvasElement.prototype.getContext as (t: string, o?: object) => unknown, get = WebGL2RenderingContext.prototype.getParameter;
@@ -25,11 +25,11 @@ const start = async (page: Page, kind: Kind, { soft = true, edit = false } = {})
     localStorage.setItem('nishina-gacha-objects', JSON.stringify({ v: 1, own: Object.fromEntries([...tray, car].map(i => [i, 1])), coins: 0, stock: 3, day: '2027-01-01' }));
     localStorage.setItem('nishina-storage-room', JSON.stringify({ v: 1, items: [['tokyo-marble-01', 'floor', 100, 200, 0], [tray[0], 'tray', 23.9, 1.7, 0], [tray[1], 'tray', 13.5, 19.5, 0]] }));
   }, { soft, tray: [FOIL, BUTTONS, 'tokyo-marble-01'], car: CAR });
-  await page.goto('/gacha/room/'); await page.waitForFunction(() => '__storage' in window); await open(page, kind, edit);
+  await page.goto('/gacha/room/'); await page.waitForFunction(() => '__storage' in window); await open(page, kind, edit, twice);
 };
-const open = async (page: Page, kind: Kind, edit = false) => {
+const open = async (page: Page, kind: Kind, edit = false, twice = false) => {
   const c = await page.evaluate(k => { const r = (window as unknown as Win).__storage.nearRect(k)!, v = document.getElementById('srVp')!.getBoundingClientRect(); return { x: v.left + r.x + r.w / 2, y: v.top + r.y + r.h / 2 }; }, kind);
-  await page.mouse.click(c.x, c.y); await expect(page.locator(VP[kind])).toBeVisible(); await page.waitForFunction(k => { const t = (window as unknown as Win)[`__${k}`]; return (t as unknown as { near?: object })?.near && t.items.every(i => t.rect(i as never)); }, kind, { timeout: 45000 }); await page.waitForTimeout(700);
+  await page.mouse.click(c.x, c.y); if (twice) { await page.waitForTimeout(250); await page.mouse.click(c.x, c.y); } await expect(page.locator(VP[kind])).toBeVisible(); await page.waitForFunction(k => { const t = (window as unknown as Win)[`__${k}`]; return (t as unknown as { near?: object })?.near && t.items.every(i => t.rect(i as never)); }, kind, { timeout: 45000 }); await page.waitForTimeout(700);
   const lid = page.locator('#srLid'); if (await lid.getAttribute('aria-expanded') !== String(edit)) await lid.evaluate(b => (b as HTMLElement).click()); await (edit ? expect(page.locator('#sr.edit')).toBeVisible() : expect(page.locator('#srBox')).toBeHidden()); await page.waitForTimeout(400);
 };
 const angle = (page: Page, kind: Kind) => page.evaluate(k => { const d = (window as unknown as Win)[`__${k}`].dial; return d ? (d.busy ? 'busy' : d.angle) : 'none'; }, kind);
@@ -48,6 +48,11 @@ test('沒有顯示卡的裝置: 近看照原本的圖, 轉著看的格子一份�
 
 test('格子載不到: 退回原本的圖, 東西都還在', async ({ page }) => {
   await page.route('**/tray/turn/_base.json*', r => r.abort()); await start(page, 'tray'); expect(await angle(page, 'tray')).toBe('none'); expect(await page.evaluate(() => (window as unknown as Win).__tray.items.length)).toBe(2);
+});
+
+test('還在載的時候連點: 只建一份, 畫在看得到的那張畫布上', async ({ page, isMobile }) => {
+  heavy(isMobile); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.route('**/tray/turn/_base.json*', async r => { await new Promise(d => setTimeout(d, 600)); await r.continue(); });
+  await start(page, 'tray', { twice: true }); expect(await angle(page, 'tray')).toBe(315); expect(await page.evaluate(() => { const { cv } = (window as unknown as Win).__tray as unknown as { cv: HTMLCanvasElement }; return cv.isConnected && document.getElementById('srNearCv') === cv; })).toBe(true);
 });
 
 test('收藏盤拖著轉: 一打開是正面, 放手停在八個地方裡的一個; 左右鍵也轉; 點一下還是看出處', async ({ page, isMobile }) => {
