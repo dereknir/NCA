@@ -2,12 +2,13 @@
  * 收納房間的擺放規則 (有小物、有存檔的人才載): 放不放得下、照存檔擺。滑、轉、找空位在 roomMoves.ts。
  * 掛回 RoomLayout 上, 叫法不變; 用到的檔要 import 這一份。
  */
-import { CELLS, ROOM_D, ROOM_W, RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, clamp, trayCell, type Box, type Item, type Row, type Where } from './roomLayout';
+import { CELLS, ROOM_D, ROOM_W, RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, axes, clamp, trayCell, walled, type Box, type Item, type Row, type Where } from './roomLayout';
 
 declare module './roomLayout' {
   interface RoomLayout {
     hung(id: string): boolean;
-    areas(id: string): number[][];
+    stands(id: string): boolean;
+    areas(id: string, on: Where): number[][];
     takes(id: string, on: Where, k?: number): boolean;
     fits(i: Item): boolean;
     home(id: string, cell?: number): [number, number];
@@ -20,9 +21,11 @@ declare module './roomLayout' {
 }
 
 export const TABLE_R = 38, EPS = 1e-6;
-const CELL_W = 38.75, CELL_H = 26.75, RAIL = 188;
-/** 貼牆的能掛的兩塊: 牆面、窗上的白牆 [x0, x1, z0, z1] */
-const WALLS = [[10, 178, 20, 174], [190, 349, 190, 228]];
+const CELL_W = 38.75, CELL_H = 26.75;
+/** 長押的上緣多高 */
+export const RAIL = 188;
+/** 牆上能掛的幾塊: 牆面、長押上面的白牆 [從, 到, z0, z1]。左牆的拉門前面、開關那根柱子不行 */
+const WALLS = { wall: [[10, 178, 20, 174], [190, 349, 190, 228]], left: [[10, 166, 20, 174], [10, 166, 190, 228], [178, 266, 190, 228]] };
 
 /** 深 d 的東西靠著格子前緣時的 y */
 const front = (d: number) => Math.floor(SHELF.y + SHELF.d - d);
@@ -47,23 +50,28 @@ export function nudges(r: number) {
 }
 
 class Rules extends RoomLayout {
+  /** 能掛牆的 */
   hung(id: string) { return !['floor', 'tabletop', 'flat'].includes(this.kinds[id].rest); }
-  /** 靠牆的能待的範圍 [x0, x1, z0, z1] */
-  areas(id: string) {
-    const [w, , h] = this.kinds[id].size, { rest, hook } = this.kinds[id];
-    if (rest === 'lean') return [[0, SHELF.x, 0, h]];
-    if (rest !== 'wall') return [[10, 178, RAIL - (hook ?? h), RAIL - (hook ?? h) + h]];
-    const fit = WALLS.filter(a => w <= a[1] - a[0] && h <= a[3] - a[2]);
-    return fit.length ? fit : [[2, 186, RAIL - h, RAIL]];   // 整面的窗簾: 從長押掛下來
+  /** 能放下來的 */
+  stands(id: string) { return !this.hung(id) || `${id}-stand` in this.kinds; }
+  /** 那一面牆上能待的範圍 [從, 到, z0, z1] */
+  areas(id: string, on: Where) {
+    const [w, , h] = this.kinds[id].size, { rest, hook, was } = this.kinds[id], back = on === 'wall';
+    if (rest === 'lean') return back ? [[0, SHELF.x, 0, h]] : [];
+    let all = WALLS[on as 'wall'];
+    if (rest !== 'wall') { const z = Math.round(RAIL - (hook ?? h) + (was?.[1] ?? 0)), [[a, b, low], ...rest] = all; all = [[a, b, Math.min(low, z), z + h], ...rest]; }   // 掛在長押下的最高到那裡; 珠簾太長, 就只有那個高度
+    const fit = all.filter(a => w <= a[1] - a[0] && h <= a[3] - a[2] + EPS);
+    return fit.length || !back ? fit : [[2, 186, RAIL - h, RAIL]];   // 整面的窗簾: 從長押掛下來
   }
 
   /** 這件東西 (不管現在有沒有別的東西) 放不放得進那一面 */
   takes(id: string, on: Where, k = 0) {
     if (this.kinds[id].tray || on === 'tray') return !!this.kinds[id].tray && on === 'tray' && this.tray;
-    if (this.hung(id)) return on === 'wall';
-    const [w, d, h] = this.dims(id, k);
+    if (walled(on)) return this.hung(id) && !!this.areas(id, on).length;
+    if (!this.stands(id)) return false;
+    const [w, d, h] = this.dims(this.as({ id, on }), k);
     if (on === 'floor') return true;
-    if (id === TABLE || on === 'wall') return false;
+    if (id === TABLE || (this.hung(id) && h > 120)) return false;   // 高的架子 (燈籠、衣服) 只站地上
     if (on === 'table') return !!this.table && Math.hypot(w, d) <= 2 * TABLE_R;
     return on === 'top' ? w <= SHELF.w && d <= SHELF.d : w <= CELL_W - .5 && d <= 40 && h <= CELL_H;
   }
@@ -73,7 +81,7 @@ class Rules extends RoomLayout {
     const within = (l: number, r: number, n: number, f: number) => x0 >= l - EPS && x1 <= r + EPS && y0 >= n - EPS && y1 <= f + EPS;
     if (!this.takes(i.id, i.on, i.k)) return false;
     if (i.on === 'tray') return this.seat({ ...i }, i.u, i.v, (x, y) => x === i.u && y === i.v);
-    if (i.on === 'wall') { if (!this.areas(i.id).some(a => x0 >= a[0] - EPS && x1 <= a[1] + EPS && z0 >= a[2] - EPS && z1 <= a[3] + EPS)) return false; }
+    if (walled(i.on)) { const [u0, u1] = i.on === 'wall' ? [x0, x1] : [y0, y1]; if (!this.areas(i.id, i.on).some(a => u0 >= a[0] - EPS && u1 <= a[1] + EPS && z0 >= a[2] - EPS && z1 <= a[3] + EPS)) return false; }
     else if (i.on === 'floor') { if (!within(0, ROOM_W, 0, ROOM_D) || hit(b, [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SHELF.h])) return false; }
     else if (i.on === 'top') { if (!within(SHELF.x, SHELF.x + SHELF.w, SHELF.y, SHELF.y + SHELF.d) || (this.tray && hit(b, onTop(TRAY))) || (this.town && hit(b, onTop(TOWN)))) return false; }
     else if (i.on === 'table') {
@@ -107,28 +115,28 @@ class Rules extends RoomLayout {
     Object.assign(i, { on: 'tray', u: at[0], v: at[1], x: TRAY.x + x / 2, y: TRAY.y + y / 2, z: SHELF.h + TRAY.felt, k: 0 }); return true;
   }
   /** 存檔裡的寫法: 哪一面、第二和第三個數字 */
-  spotOf(i: Item): [Where, number, number] { return i.on === 'tray' ? [i.on, i.u!, i.v!] : [i.on, i.x, i.on === 'wall' ? i.z : i.y]; }
+  spotOf(i: Item): [Where, number, number] { const [a, b] = axes(i.on); return i.on === 'tray' ? [i.on, i.u!, i.v!] : [i.on, i[a], i[b]]; }
 
-  /** 放到某一面上最靠近 (x, v) 的空位, 最多挪 reach 公分。放不下就不動, 回傳 false。ok: 還要合的條件 (附近的逐格試, 遠的 12 公分試一格) */
+  /** 放到某一面上最靠近 (x, v) 的空位 (左牆的 x 是 y), 最多挪 reach 公分。放不下就不動, 回傳 false。ok: 還要合的條件 (附近的逐格試, 遠的 12 公分試一格) */
   put(i: Item, on: Where, x: number, v: number, reach: number, ok?: (i: Item) => boolean) {
     if (on === 'tray') return this.seat(i, x, v);
     if (!this.takes(i.id, on, i.k)) return false;
-    const was = { ...i }, [w, d, h] = this.dims(i.id, i.k);
-    i.on = on; i.y = 0;
+    const was = { ...i }, [a, b] = axes(on), hang = walled(on); i.on = on; i.x = i.y = 0; if (hang) i.k = on === 'left' ? 3 : 0;
+    const [w, d, h] = this.dims(this.as(i), i.k);
     i.z = on === 'table' ? TABLE_Z : on === 'top' ? SHELF.h : typeof on === 'number' ? CELLS[on - 1].z : 0;
     let lo = [0, 0], hi = [ROOM_W - w, ROOM_D - d];
-    if (on === 'wall') {
-      const near = this.areas(i.id).map(a => [a[0], a[2], a[1] - w, a[3] - h])
+    if (hang) {
+      const near = this.areas(i.id, on).map(a => [a[0], a[2], a[1] - (on === 'left' ? d : w), a[3] - h])
         .sort((a, b) => Math.hypot(x - clamp(x, a[0], a[2]), v - clamp(v, a[1], a[3])) - Math.hypot(x - clamp(x, b[0], b[2]), v - clamp(v, b[1], b[3])))[0];
       lo = [near[0], near[1]]; hi = [near[2], near[3]];
     } else if (on === 'top') { lo = [SHELF.x, SHELF.y]; hi = [SHELF.x + SHELF.w - w, SHELF.y + SHELF.d - d]; }
     else if (typeof on === 'number') { const c = CELLS[on - 1]; lo = [Math.ceil(c.x), front(d)]; hi = [c.x + CELL_W - w, front(d)]; }
-    // 高度固定的 (掛在長押下的、靠牆腳的) 不取整
-    const px = clamp(Math.round(x), lo[0], Math.floor(hi[0])), pv = hi[1] - lo[1] < 1 ? lo[1] : clamp(Math.round(v), lo[1], Math.floor(hi[1]));
+    // 高度固定的 (整面的窗簾、靠牆腳的) 不取整
+    const px = clamp(Math.round(x), lo[0], Math.floor(hi[0] + EPS)), pv = hi[1] - lo[1] < 1 ? lo[1] : clamp(Math.round(v), lo[1], Math.floor(hi[1] + EPS));
     let tried = 0;
     for (const [dx, dv] of nudges(reach)) {
       if (tried > 120 && (dx % 12 || dv % 12)) continue;
-      i.x = px + dx; if (on === 'wall') i.z = pv + dv; else i.y = pv + dv;
+      i[a] = px + dx; i[b] = pv + dv;
       if (!this.fits(i)) continue;
       if (!ok || ok(i)) return true;
       tried++;
@@ -137,13 +145,13 @@ class Rules extends RoomLayout {
     return false;
   }
 
-  /** 照存檔擺 [id, 面, x, y (牆上是 z), k]。先放還能在原位的, 再放要挪的 (櫃頂後來多了收藏盤、情景箱), 才不會占掉別件的位置。回傳放不下的 */
+  /** 照存檔擺 [id, 面, x, y (後牆 x, z; 左牆 y, z), k]。先放還能在原位的, 再放要挪的 (櫃頂後來多了收藏盤、情景箱), 才不會占掉別件的位置。回傳放不下的 */
   lay(rows: Row[]) {
     const left = (todo: Row[], place: (i: Item, r: Row) => boolean) => todo.filter(r => { const i: Item = { id: r[0], on: r[1], x: r[2], y: 0, z: 0, k: r[4] }, ok = place(i, r); if (ok) this.add(i); return !ok; });
     // 收藏盤以前存的是第幾格 (第三個數字是 0); 新的第三個數字至少是框的寬度
     const tray = (i: Item, [id, on, x, v]: Row) => on !== 'tray' ? this.seat(i) : this.seat(i, ...(v ? [x, v] as const : this.home(id, x >= 0 && x < TRAY.cols * TRAY.rows ? Math.floor(x) : undefined)));
     const moved = left(rows, (i, r) => this.kinds[r[0]].tray ? r[1] === 'tray' && tray(i, r) : this.put(i, r[1], r[2], r[3], 0));
-    return left(moved, (i, r) => { const [id, on, x, v] = r; return this.kinds[id].tray ? tray(i, r) : this.put(i, on, x, v, on === 'top' ? 90 : 3) || (on === 'top' && (this.spot?.(i) ?? !(this.short = true))); });
+    return left(moved, (i, r) => { const [id, on, x, v] = r; return this.kinds[id].tray ? tray(i, r) : this.put(i, on, x, v, on === 'top' || this.kinds[id].was ? 90 : 3) || (on === 'top' && (this.spot?.(i) ?? !(this.short = true))); });
   }
 
   /** 存檔裡擺在櫃頂的, 有沒有占到收藏盤 (情景箱) 的位置 */

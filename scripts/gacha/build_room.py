@@ -1,9 +1,11 @@
 """收納房間 (/gacha/room/): 把本機算好的房間和小物整理成網站用的圖和資料。
 
-    python3 scripts/gacha/build_room.py [--town | --tray | --turn | --spin | --night] [房間資料夾]      預設 ~/nca-gacha-objects/room; --town 只重做情景箱, --tray 只重做收藏盤和裡面的 14 件, --turn 只重做近看轉著看的格子, --spin 只重做單件轉的格子, --night 只重做晚上的
+    python3 scripts/gacha/build_room.py [--town | --tray | --hang | --turn | --spin | --night] [房間資料夾]      預設 ~/nca-gacha-objects/room; --town 只重做情景箱, --tray 只重做收藏盤和裡面的 14 件, --hang 只重做吊的小物 (掛著的、放下來的), --turn 只重做近看轉著看的格子, --spin 只重做單件轉的格子, --night 只重做晚上的
 
 讀 (房間資料夾底下):
   sprites/<視角>/<id>-<方向>{,-shade,-shadow,-wall}.png、<id>.json    每件四個方向的圖、影子遮罩、接地點、能放哪
+  sprites/<視角>/<id>--wall、<id>--stand…   吊的小物掛著的 (後牆、左牆)、放下來的 (自己帶小架子); 左牆的影子是 <id>-3-left.png
+  out/hang-web/hang.json              吊的小物本人的中心、舊存檔要加多少 (hang/grip.py)
   out/tray-web/                       收藏盤拆開的圖層和 14 件小東西 (tray_web.py)
   out/case-web/                       情景箱: 空的小鎮、13 件模型、罩子的邊 (case_web.py)
   ../turn/out/site/                   近看轉著看的格子 (pack_site.py)
@@ -16,7 +18,8 @@
 
 寫 public/gacha/room/:
   <id>-<iso|front>.webp   一件一個視角一張: 四個方向的圖、影子, 掛牆的再加牆上的影子
-  room-<視角>{,-dark,-cells}.webp    空房間、影子裡的地板和後牆、影子裡的長邊櫃頂和八格
+  <id>-stand-<iso|front>.webp   吊的小物放下來的樣子, 格式跟站著的一樣
+  room-<視角>{,-dark,-cells}.webp    空房間、影子裡的地板和後牆 (斜角最下面多一塊左牆)、影子裡的長邊櫃頂和八格
   tray-<iso|front>.webp   房間裡的收藏盤 (空的)
   town-<iso|front>.webp   房間裡的情景箱和 13 件模型
   town/                   情景箱近看: back、shade、front (空的小鎮)、scenery (街景)、<id>、town.json
@@ -37,12 +40,22 @@ OUT = ROOT / 'public/gacha/room'
 VIEWS = {'iso': 'iso2', 'front': 'A2'}
 FLOOR, WALL = 1, 2
 TABLE, SHELF = 'one-room-03', 'sideboard'
-HUNG = ('wall', 'hook', 'hang', 'lean')      # 靠牆的: 只有正面那一個方向
+HUNG = ('wall', 'hook', 'hang', 'lean')      # 靠牆的: 後牆一個方向, 左牆 (斜角才看得到) 一個方向; lean 只有後牆
+LEFT_W = 178                                 # 比這個寬的左牆掛不下 (拉門前面那一段)
+LEFT = {(0xd6, 0xcb, 0xab): (0xc0, 0xb4, 0x92), (0x8d, 0x67, 0x40): (0x6f, 0x4f, 0x31), (0xe4, 0xde, 0xcf): (0xcf, 0xc8, 0xb6)}     # 左牆的顏色在影子裡降一階 (砂壁、木頭、白牆)
 
 
 TRAY_SRC = SRC / 'out/tray-web'
 TRAY = {v: json.loads((TRAY_SRC / f'tray-{c}.json').read_text()) for v, c in VIEWS.items()}
 NEAR = json.loads((TRAY_SRC / 'tray-iso24.json').read_text())
+HANG = json.loads((SRC / 'out/hang-web/hang.json').read_text())
+STANDS = [i for i in HANG if i.endswith('-stand')]        # 放下來的 12 件
+
+
+def drawn(oid):
+    """這一件的圖在 sprites 裡叫什麼: 放下來的 <id>--stand, 掛著的 <id>--wall (沒有另外畫就是 <id>)"""
+    if oid in STANDS: return oid[:-6] + '--stand'
+    return f'{oid}--wall' if (SRC / f'sprites/iso2/{oid}--wall.json').exists() else oid
 
 
 def rgba(path): return np.array(Image.open(path).convert('RGBA'))
@@ -88,20 +101,24 @@ def sheet(name, rows):
 def mask(a): return np.dstack([np.zeros(a.shape + (3,), np.uint8), np.where(a, 255, 0).astype(np.uint8)])
 
 
+EMPTY = (np.zeros((1, 1, 4), np.uint8), (0, 0))
+
+
 def pack(oid, view):
-    """第一排是四個方向的圖 (靠牆的、收藏盤上的只有一個), 第二排是它們的影子, 第三排是牆上的影子 (靠牆的) 或桌面在影子裡的樣子 (矮桌, 四個方向)。"""
-    d = SRC / 'sprites' / VIEWS[view]; j = json.loads((d / f'{oid}.json').read_text()); rows = [[], [], []]
-    hung = j['rest'] in HUNG; seat = TRAY[view]['things'].get(oid)
+    """第一排是四個方向的圖 (收藏盤上的只有一個; 掛著的是後牆、左牆), 第二排是它們的影子, 第三排是牆上的影子 (後牆、左牆) 或桌面在影子裡的樣子 (矮桌, 四個方向)。"""
+    d = SRC / 'sprites' / VIEWS[view]; n = drawn(oid); j = json.loads((d / f'{n}.json').read_text()); rows = [[], [], []]
+    hung = j['rest'] in HUNG; left = hung and j['rest'] != 'lean' and view == 'iso' and j['envelope_cm'][0] < LEFT_W; seat = TRAY[view]['things'].get(oid)
     if seat: j['envelope_cm'] = [seat[c] for c in 'wdh']
     if oid in TRAY[view]['sets']:     # 連底座一起 (火柴和瓷碟、戒指和絨布捲、鑽石和寶石盒、彈珠和凹座)
         t = TRAY[view]['sets'][oid]; p = TRAY_SRC / VIEWS[view]
         return j, sheet(f'{oid}-{view}', [[(rgba(p / f'{oid}.png'), t['anchor'])], [(mask(rgba(p / f'{oid}-shadow.png')[..., 3]), t['shadow'])], []])
-    for o in [j['orientations'][seat['k']]] if seat else j['orientations'][:1 if hung else 4]:
-        k = o['k']; a = rgba(d / f'{oid}-{k}.png')
+    for o in [j['orientations'][seat['k']]] if seat else j['orientations'][::3 if left else 1][:(2 if left else 1) if hung else 4]:
+        k = o['k']; a = rgba(d / f'{n}-{k}.png')
         rows[0].append((a, o['anchor_px']))
         if j.get('casts', True) and (not hung or j['rest'] == 'lean'):
-            rows[1].append((mask(rgba(d / f'{oid}-{k}-shadow.png')[..., 3]), o.get('shadow_px') or o['anchor_px']))
-        if k == 0 and 'wall_px' in o: rows[2].append((mask(rgba(d / f'{oid}-0-wall.png')[..., 3]), o['wall_px']))
+            rows[1].append((mask(rgba(d / f'{n}-{k}-shadow.png')[..., 3]), o.get('shadow_px') or o['anchor_px']))
+        if k == 0 and 'wall_px' in o: rows[2].append((mask(rgba(d / f'{n}-0-wall.png')[..., 3]), o['wall_px']))
+        if k == 3 and left: rows[2].append((mask(rgba(d / f'{n}-3-left.png')[..., 3]), o['left_px']) if 'left_px' in o else EMPTY)
         if oid == TABLE: rows[2].append((top_only(rgba(d / f'{oid}-{k}-shade.png'), o['anchor_px'], view), o['anchor_px']))
     return j, sheet(f'{oid}-{view}', rows)
 
@@ -132,7 +149,6 @@ def tray_near():
 
 
 GLINT = ([31, 24, 56], [43, 34, 73])   # 情景箱罩子上的反光
-EMPTY = (np.zeros((1, 1, 4), np.uint8), (0, 0))
 
 
 def diorama():
@@ -185,7 +201,7 @@ def add_town(room):
 
 
 def plates(view):
-    """空房間。dark: 影子落得到的幾面在影子裡的樣子 (faces: 每一塊的寬、高、左上角在房間圖的哪裡)。cells: 長邊櫃在影子裡的樣子, 由左往右是櫃頂、第 1–8 格 (boxes: 每一格的左上角在櫃子圖的哪裡、寬、高; 等角的格子外框會互相蓋到, 所以各放各的)。"""
+    """空房間。dark: 影子落得到的幾面在影子裡的樣子 (faces: 每一塊的寬、高、左上角在房間圖的哪裡; left: 左牆, 只有斜角有, 接在最下面)。cells: 長邊櫃在影子裡的樣子, 由左往右是櫃頂、第 1–8 格 (boxes: 每一格的左上角在櫃子圖的哪裡、寬、高; 等角的格子外框會互相蓋到, 所以各放各的)。"""
     p = SRC / 'batch/plate'; cam = VIEWS[view]; at = json.loads((p / f'{cam}.json').read_text())
     lit, shade = rgba(p / f'{cam}-lit.png'), rgba(p / f'{cam}-shade.png'); reg = np.array(Image.open(p / f'{cam}-region.png'))
     # 房間外圍那圈底色改成透明 (從四個角往裡填, 窗外的夜色不算)
@@ -199,6 +215,11 @@ def plates(view):
     for m in (reg == FLOOR, (reg == WALL) & ~left & ~right, left, right):
         r, c = np.nonzero(m); y0, x0 = r.min(), c.min(); f = np.where(m[..., None], shade, 0)[y0:r.max() + 1, x0:c.max() + 1].astype(np.uint8)
         cuts.append(f); faces.append([f.shape[1], f.shape[0], int(x0), int(y0)])
+    left = None
+    if view == 'iso':
+        m = (xx < at['at'][0]) & (yy < at['at'][1] + (at['at'][0] - xx) / 2 - 1); f = np.zeros_like(lit)
+        for c, to in LEFT.items(): f[m & (lit[..., :3] == c).all(2)] = (*to, 255)
+        r, c = np.nonzero(f[..., 3]); y0, x0 = int(r.min()), int(c.min()); cuts.append(f[y0:r.max() + 1, x0:c.max() + 1]); left = [cuts[-1].shape[1], cuts[-1].shape[0], x0, y0]
     dark = np.zeros((sum(f.shape[0] for f in cuts), max(f.shape[1] for f in cuts), 4), np.uint8); n = 0
     for f in cuts: dark[n:n + f.shape[0], :f.shape[1]] = f; n += f.shape[0]
     d = SRC / 'sprites' / cam; o = json.loads((d / f'{SHELF}.json').read_text())['orientations'][0]; ax, ay = o['anchor_px']
@@ -213,7 +234,7 @@ def plates(view):
     sheet = np.zeros((s.shape[0], sum(c.shape[1] for c in cuts), 4), np.uint8); n = 0
     for c in cuts: sheet[:c.shape[0], n:n + c.shape[1]] = c; n += c.shape[1]
     return {'size': [lit.shape[1], lit.shape[0]], 'at': at['at'], 'v': save(f'room-{view}', lit), 'dark': save(f'room-{view}-dark', dark), 'faces': faces,
-            'cells': save(f'room-{view}-cells', sheet), 'shelf': [int(s.shape[1]), int(s.shape[0]), ax, ay], 'boxes': boxes}
+            'cells': save(f'room-{view}-cells', sheet), 'shelf': [int(s.shape[1]), int(s.shape[0]), ax, ay], 'boxes': boxes, **({'left': left} if left else {})}
 
 
 def unchecked():
@@ -229,6 +250,8 @@ def thing(oid, packed):
     for v in VIEWS: j, t[v] = packed[v]
     t['size'] = j['envelope_cm']; t['rest'] = j['rest']
     if 'hook' in j: t['hook'] = j['hook']['z']
+    for k in ('grip', 'was'):
+        if k in HANG.get(oid, {}): t[k] = HANG[oid][k]
     if oid in TRAY['iso']['things']: t['tray'] = {k: TRAY['iso']['things'][oid][k] for k in ('cell', 'dx', 'dy')}
     return t
 
@@ -237,11 +260,17 @@ def add_tray(room):
     room['things']['tray'] = dict(size=TRAY['iso']['size_cm'], rest='tabletop', **{v: tray(v) for v in VIEWS}); tray_near()
 
 
+def add_hang(room):
+    for v in VIEWS: room['views'][v] = plates(v)
+    for oid in [i for i, t in room['things'].items() if t['rest'] in HUNG[:3]] + STANDS: room['things'][oid] = thing(oid, {v: pack(oid, v) for v in VIEWS})
+
+
 def add_spin():
-    """單件轉 90 度的格子 (src/lib/itemTurn.ts): 一件一個視角一份, 有那一件才載。turn.json 是每一份的版本。包在 json 裡的理由跟 add_turn 一樣"""
+    """單件轉 90 度的格子 (src/lib/itemTurn.ts): 一件一個視角一份, 有那一件才載。掛著的、靠牆的不會轉, 不包。turn.json 是每一份的版本。包在 json 裡的理由跟 add_turn 一樣"""
     src, out = SRC.parent / 'turn/out/items', OUT / 'turn'; shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True); files = {}; things = json.loads((OUT / 'room.json').read_text())['things']
     for f in sorted(src.glob('*.bin')):
-        if f.stem.rsplit('-', 1)[0] in things: (out / f'{f.stem}.json').write_text(json.dumps({'gz': base64.b64encode(f.read_bytes()).decode()}, separators=(',', ':')) + '\n'); files[f.stem] = hashlib.sha256(f.read_bytes()).hexdigest()[:8]
+        n = f.stem.replace('--stand', '-stand'); t = things.get(n.rsplit('-', 1)[0])
+        if t and t['rest'] not in HUNG: (out / f'{n}.json').write_text(json.dumps({'gz': base64.b64encode(f.read_bytes()).decode()}, separators=(',', ':')) + '\n'); files[n] = hashlib.sha256(f.read_bytes()).hexdigest()[:8]
     (out / 'turn.json').write_text(json.dumps(files, separators=(',', ':')) + '\n')
 
 
@@ -267,6 +296,8 @@ def main():
     if '--night' in sys.argv: add_night(); return
     if '--town' in sys.argv:
         room = json.loads((OUT / 'room.json').read_text()); add_town(room); (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n'); return
+    if '--hang' in sys.argv:
+        room = json.loads((OUT / 'room.json').read_text()); add_hang(room); (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n'); return
     if '--tray' in sys.argv:
         room = json.loads((OUT / 'room.json').read_text()); add_tray(room)
         for oid in TRAY['iso']['things']: room['things'][oid] = thing(oid, {v: pack(oid, v) for v in VIEWS})
@@ -277,12 +308,12 @@ def main():
     HOME_IDS = {i['id'] for i in diorama()['items']}
     have = [i for i in ids if i not in HOME_IDS and i not in unchecked() and all((SRC / 'sprites' / c / f'{i}{t}').exists() for c in VIEWS.values() for t in ('.json', '-3-shade.png'))]
     room = {'views': {v: plates(v) for v in VIEWS}, 'things': {}}; add_tray(room); add_town(room); add_turn(); add_night()
-    jobs = [(oid, v) for oid in [SHELF] + have for v in VIEWS]
+    have += [i for i in STANDS if i[:-6] in have]; jobs = [(oid, v) for oid in [SHELF] + have for v in VIEWS]
     with Pool(max(1, cpu_count() - 4)) as pool: packed = dict(zip(jobs, pool.starmap(pack, jobs, chunksize=4)))
     for oid in [SHELF] + have: room['things'][oid] = thing(oid, {v: packed[oid, v] for v in VIEWS})
     (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n'); add_spin()
     kb = [f.stat().st_size / 1024 for f in OUT.rglob('*.webp')]
-    print(f'{len(have)} 件 (還沒有房間圖的 {len(ids) - len(have)} 件), {len(kb)} 張圖共 {sum(kb):.0f} KB, 最大一張 {max(kb):.1f} KB, room.json {(OUT / "room.json").stat().st_size / 1024:.1f} KB')
+    print(f'{len(have) - len(STANDS)} 件 (還沒有房間圖的 {len(ids) - len(have)} 件), {len(kb)} 張圖共 {sum(kb):.0f} KB, 最大一張 {max(kb):.1f} KB, room.json {(OUT / "room.json").stat().st_size / 1024:.1f} KB')
 
 
 if __name__ == '__main__': main()

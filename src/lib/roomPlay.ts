@@ -74,7 +74,7 @@ export function start(page: State) {
     if (holding()) return; if (page.stale) refresh(it);
     const T = room.town, items = L.items.map(i => [i.id, ...L.spotOf(i), i.k]);
     const boxed = [...L.town ? [...page.own].filter(id => T.has(id) && !T.items.some(i => i.id === id)) : [], ...page.lostBoxed];   // 訪客自己從情景箱收起來的: 下次不自動擺回去
-    const s = { v: 1, view: room.view, items: [...items, ...page.lost.filter(r => !L.items.some(i => i.id === r[0]))], town: [...T.items.map(i => [i.id, i.x, i.y, i.k]), ...page.lostTown], ...boxed.length && { boxed } };
+    const s = { v: 1, hang: 1, view: room.view, items: [...items, ...page.lost.filter(r => !L.items.some(i => i.id === r[0]))], town: [...T.items.map(i => [i.id, i.x, i.y, i.k]), ...page.lostTown], ...boxed.length && { boxed } };
     page.store.write(s);
     void page.tower?.update(page.at, Object.assign(new RoomLayout(data.things), { items: L.items.map(i => ({ ...i })), tray: L.tray, town: L.town, models: T.items.map(i => ({ ...i })) })).catch(() => {});
     if (page.want >= page.built.rooms) void go(0);   // 手上拿著的時候件數變少, 這一間關了
@@ -82,14 +82,14 @@ export function start(page: State) {
 
   /** 照別的分頁存的擺, 再放回剛放手的那一件。正在開的電車照這一頁的 */
   function merge(it?: Item | Model) {
-    const T = room.town, mine = it && L.items.includes(it as Item) ? { ...it as Item } : null, v = (i: Item) => i.on === 'wall' ? i.z : i.y, cars = T.items.filter(i => i !== it && i.run), model = it && T.has(it.id) ? it as Model : null, inside = !!model && T.items.includes(model);
+    const T = room.town, mine = it && L.items.includes(it as Item) ? { ...it as Item } : null, cars = T.items.filter(i => i !== it && i.run), model = it && T.has(it.id) ? it as Model : null, inside = !!model && T.items.includes(model);
     page.stale = false; page.restore(); for (const c of cars) T.keep(c);
     if (model && L.town) { if (!inside) T.items = T.items.filter(i => i.id !== model.id); else if (page.own.has(model.id)) T.keep(model, true); }   // 剛收起來的、剛放進去的, 也照這一頁的
     const old = it && L.items.find(i => i.id === it.id);
-    if (old && mine && old.id === TABLE) { L.turn(old, mine.k - old.k); L.hop(old, mine.x, v(mine)) || L.slide(old, mine.x, v(mine)); return; }
+    if (old && mine && old.id === TABLE) { L.turn(old, mine.k - old.k); L.hop(old, mine.x, mine.y) || L.slide(old, mine.x, mine.y); return; }
     if (old) L.remove(old, ...L.kids(old));
     if (mine?.on === 'tray' && !L.tray) L.raise('tray');
-    if (mine && page.own.has(mine.id) && (mine.on === 'tray' ? L.seat(mine, mine.u, mine.v) : L.put(mine, mine.on, mine.x, v(mine), 20))) L.add(mine);
+    if (mine && page.own.has(mine.id) && L.put(mine, ...L.spotOf(mine), 20)) L.add(mine);
   }
 
   function refresh(it?: Item | Model) {
@@ -172,7 +172,7 @@ export function start(page: State) {
     const { near, town } = page;
     if (near?.opened) page.things!.sync(UI.tray.keys, near.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight Delete'])); if (town?.opened) page.things!.sync(UI.town.keys, room.town.items.map(i => [i.id, name.get(i.id)!.name, 'ArrowUp ArrowDown ArrowLeft ArrowRight R Delete']));
   }
-  const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上', tray: `收藏盤第 ${i.on === 'tray' ? cellAt(i.u!, i.v!) + 1 : 0} 格` }[i.on];
+  const place = (i: Item) => typeof i.on === 'number' ? `長邊櫃第 ${i.on} 格` : { floor: '地上', table: '矮桌', top: '長邊櫃上', wall: '牆上', left: '左邊的牆上', tray: `收藏盤第 ${i.on === 'tray' ? cellAt(i.u!, i.v!) + 1 : 0} 格` }[i.on];
   const ring = () => {
     const open = opened(), b = (open ? UI[open].keys : keys).querySelector<HTMLElement>(':focus');
     if (b && open === 'town') { const r = page.town!.rect(room.town.items.find(i => i.id === b.dataset.id)!); if (r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`; return; }
