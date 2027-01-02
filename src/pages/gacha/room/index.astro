@@ -12,8 +12,8 @@ import PageGround from '../../../components/PageGround.astro';
 
 <BaseLayout title="收納房間" description="將收集到的小物依實際尺寸擺進房間。" width="stage">
   <Fragment slot="head">
-    {/* 先抓, 不等程式。用 preload 的話 Safari 接不上, 會抓兩次 */}
-    <script is:inline>window.__early = ['/gacha/room/room.json', '/gacha/objects.json'].map((u) => fetch(u));</script>
+    {/* 先抓, 不等程式。用 preload 的話 Safari 接不上, 會抓兩次。路徑不寫完整: 寫完整的話切字型的 (page-fonts.mjs) 會把整份小物名單的字收進這頁 */}
+    <script is:inline>window.__early = ['room/room', 'objects'].map((n) => fetch(`/gacha/${n}.json`));</script>
     <link rel="stylesheet" href="/gacha/item.css">
   </Fragment>
   <section class="sr" id="sr" data-planet="jupiter">
