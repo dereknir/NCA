@@ -126,6 +126,7 @@ test.describe('有滑鼠的電腦', () => {
     const all = await rows(page);
     await enter(page, 8);
     await expect(list(page)).toHaveCSS('opacity', '1');
+    expect(await list(page).locator('> div > div:not(.at)').evaluateAll((all) => new Set(all.map((e) => getComputedStyle(e).color)).size), '進了清單每一段都一樣清楚').toBe(1);
     const end = () => list(page).evaluate((e) => e.scrollHeight - e.clientHeight - e.scrollTop);
     for (let i = 0; i < 30 && await end() > 1; i++) { await page.mouse.wheel(0, 200); await page.waitForTimeout(50); }
     expect(await end()).toBeLessThanOrEqual(1);

@@ -265,9 +265,9 @@ html:not(.gd) .sh-corner ~ .sh-hero:not(.sh-hero--line) .sh-hero-bg { background
 .pr-list .ja p { font-size: 16px; }
 .pr-list small { display: none; font-size: 12px; line-height: 20px; color: var(--sh-ink2); }
 .pr-list .read { font-size: 13px; font-family: var(--sh-read); }
-.pr-list :is(.at + div, div:has(+ .at)) { color: var(--sh-ink2); }
-.pr-list :is(.at + div + div, div:has(+ div + .at)) { color: var(--sh-ink3); }
-.pr-list :is(.at + div + div + div, div:has(+ div + div + .at)) { color: #4b5573; }
+.pr-list:not(:hover) :is(.at + div, div:has(+ .at)) { color: var(--sh-ink2); }
+.pr-list:not(:hover) :is(.at + div + div, div:has(+ div + .at)) { color: var(--sh-ink3); }
+.pr-list:not(:hover) :is(.at + div + div + div, div:has(+ div + div + .at)) { color: #4b5573; }
 .pr-list:hover > div > div { color: var(--sh-ink2); }
 .pr-list > div > div:is(:hover, .at) { color: var(--sh-ink); background: var(--sh-card); }
 .pr-list > div > .at { padding-block: 8px; }
