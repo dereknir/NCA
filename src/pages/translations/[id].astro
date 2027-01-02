@@ -10,6 +10,7 @@ import LyricWords from '../../components/LyricWords.astro';
 import CopyLyrics from '../../components/CopyLyrics.astro';
 import LineLive from '../../components/LineLive.astro';
 import SongLiveHistory from '../../components/SongLiveHistory.astro';
+import SongObjects from '../../components/SongObjects.astro';
 import shortsData from '../../data/shorts_by_song.json';
 import { getCollection } from 'astro:content';
 import { existsSync, readFileSync } from 'node:fs';
@@ -205,6 +206,8 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
 
     <ArticleEnd shareText={`${artist}「${title}」中文歌詞翻譯`} translated={translatedAt} updated={songDates?.updated}
       source={`src/content/translations/${translation.id}.md`} />
+
+    <SongObjects songId={translation.id} />
 
     {(prevSong || nextSong) && (
       <nav class="mt-12 grid grid-cols-2 gap-4">
