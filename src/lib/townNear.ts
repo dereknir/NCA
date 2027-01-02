@@ -1,15 +1,16 @@
 /**
- * 情景箱近看: 12 像素 = 1 公分的斜角圖。拖 = 移動 (影子是會落在哪裡, 放不下就沒有影子), 按住再橫拖 = 轉方向, 點一下看出處, 點箱子外面回房間; 放不下就回原位。
+ * 情景箱近看: 12 像素 = 1 公分的斜角圖。點箱子外面回房間。觀賞: 點一下看出處。
+ * 布置 (收納箱開著): 點一下轉四分之一圈, 拖 = 移動 (影子是會落在哪裡, 放不下就沒有影子, 放手回原位), 按住再橫拖 = 一格一格轉。
  * 主線上的電車自己在兩端來回, 經過平交道之前等柵欄放到底。人和街景不能動。規則在 townLayout.ts, 圖由 scripts/gacha/build_room.py 打包。
  */
-import { Stage, blit, canvas, cutUp, load, solid, type Cut, type Pic } from './stage';
-import { HOLD, LIFT, SLOP, TURN, TURN_BACK } from './storageRoom';
+import { SLOP, Stage, blit, canvas, cutUp, load, solid, type Cut, type Pic } from './stage';
+import { HOLD, LIFT, TURN, TURN_BACK } from './storageRoom';
 import { G, STEP, TOWN_D, TOWN_W, depthOrder, type Model, type TownLayout } from './townLayout';
 
 interface Sheet { v: string; at: Cut[][] }
 interface Near { size: [number, number]; at: [number, number]; vh: number; back: string; shade: string; front: string; ground: number[]; angles: number[]; scenery: Sheet & { ids: string[] }; things: Record<string, Sheet> }
-interface Hooks { open(id: string): void; close(): void; changed(it?: Model): void; save(it?: Model): void }
-interface Press { pid: number; type: string; it: Model | null; from: { x: number; y: number; k: number }; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; z: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan'; n: number; done: number; rx: number; timer: number; beside: boolean }
+interface Hooks { edit(): boolean; turn(it: Model, dk: number): number; open(id: string): void; close(): void; changed(it?: Model): void; save(it?: Model): void }
+interface Press { pid: number; type: string; it: Model | null; from: { x: number; y: number; k: number }; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; z: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan' | 'idle'; n: number; done: number; rx: number; timer: number; see?: string; beside: boolean }
 
 // 火車和平交道 (1:64, 真實時間)。公分、秒: 起步和減速是真車的 0.9、1.0 m/s² 的 1/64
 const ACC = 1.4, BRK = 1.5, DT = 1 / 120, WARN = 1, CLEAR = .25;   // 警報燈先閃一秒; 車尾離開平交道這麼遠才算通過
@@ -85,7 +86,7 @@ export class TownNear extends Stage {
   private plan(px: number, py: number, z: number): [number, number] { const [ax, ay] = this.near!.at, a = px - ax, b = 2 * (py - ay + z); return [((a + b) / 2 - OFF) / G, ((b - a) / 2 - OFF) / G]; }
   private at(x: number, y: number, z: number): [number, number] { const [ax, ay] = this.near!.at, X = OFF + x * G, Y = OFF + y * G; return [X - Y + ax, (X + Y) / 2 - z * this.near!.vh + ay]; }
 
-  private pics(i: Model) {
+  pics(i: Model) {
     const g = this.gate, up = this.near!.angles, id = i.id.startsWith('crossing-gate') ? `crossing-gate-${String(up[Math.round(g.angle / up[1])]).padStart(2, '0')}` : i.id.startsWith('crossing-signal') ? `crossing-signal-${g.lamp}` : i.id;
     return this.art.get(id)?.map(row => row[i.k]);
   }
@@ -106,7 +107,7 @@ export class TownNear extends Stage {
     shadow.globalCompositeOperation = 'source-in'; shadow.drawImage(shade, 0, 0); ctx.drawImage(shadow.canvas, 0, 0); if (held && lands) this.foot(ctx, held, 'rgb(6 8 22 / .45)');   // 柏油路本來就深: 落點再深一階
     this.stack = depthOrder(all); if (held && !lands) this.stack = [...this.stack.filter(i => i !== held), held];
     const up = Math.round((this.press?.mode === 'move' ? LIFT * 1.5 : LIFT) / this.zoom.s);
-    for (const i of this.stack) { const p = this.pics(i)?.[0]; if (p) { const [X, Y] = this.corner(i); blit(ctx, p, X - p.ax, Y - p.ay - (i === held ? up : 0)); } }
+    for (const i of this.stack) { let p = this.pics(i)?.[0]; if (p) { const [X, Y] = this.corner(i); p = this.now(i, p); blit(ctx, p, X - p.ax, Y - p.ay - (i === held ? up : 0)); } }
     ctx.drawImage(front, 0, 0);
   }
   /** 手上這一件會落在哪裡: 佔地的形狀也算影子, 一列一列填 */
@@ -178,8 +179,8 @@ export class TownNear extends Stage {
   private down(e: PointerEvent) {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0 || !this.near) return;
-    const [x, y] = this.artXY(e.clientX, e.clientY), it = this.pick(x, y, e.pointerType), z = it ? this.height(it) : 0, [gx, gy] = this.plan(x, y, z);
-    const p: Press = this.press = { pid: e.pointerId, type: e.pointerType, it, from: it ? { x: it.x, y: it.y, k: it.k } : { x: 0, y: 0, k: 0 }, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: (it?.x ?? 0) - gx, dy: (it?.y ?? 0) - gy, z, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', n: 0, done: 0, rx: 0, timer: 0, beside: !it && this.outside(x, y) };
+    const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(x, y, e.pointerType), it = this.on.edit() ? hit : null, z = it ? this.height(it) : 0, [gx, gy] = this.plan(x, y, z);
+    const p: Press = this.press = { pid: e.pointerId, type: e.pointerType, it, from: it ? { x: it.x, y: it.y, k: it.k } : { x: 0, y: 0, k: 0 }, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: (it?.x ?? 0) - gx, dy: (it?.y ?? 0) - gy, z, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', n: 0, done: 0, rx: 0, timer: 0, see: hit?.id, beside: !hit && this.outside(x, y) };
     if (it) p.timer = window.setTimeout(() => { if (this.press === p && p.mode === 'pending') { p.mode = 'lift'; p.rx = p.cx; this.grab(p); this.paint(); } }, HOLD);
     e.preventDefault();
   }
@@ -194,20 +195,21 @@ export class TownNear extends Stage {
     p.cx = e.clientX; p.cy = e.clientY;
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      clearTimeout(p.timer); p.mode = p.it ? 'move' : 'pan'; if (p.it) this.grab(p); else this.vp.classList.add('panning');
+      clearTimeout(p.timer); p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.it) this.grab(p); else if (p.mode === 'pan') this.vp.classList.add('panning');
     }
+    if (p.mode === 'idle') return;
     if (p.mode === 'pan') { this.zoom.tx = p.tx + p.cx - p.sx; this.zoom.ty = p.ty + p.cy - p.sy; this.place(); return; }
     if (p.mode === 'move') { const [gx, gy] = this.plan(...this.artXY(p.cx, p.cy), p.z); this.town.move(p.it!, gx + p.dx, gy + p.dy); }
     else {
       const u = (p.cx - p.rx) / TURN, back = TURN_BACK / TURN;
       for (;;) { if (u >= (p.n >= 0 ? p.n + 1 : p.n + back)) p.n++; else if (u <= (p.n <= 0 ? p.n - 1 : p.n - back)) p.n--; else break; }
-      while (p.done !== p.n) { const s = Math.sign(p.n - p.done); if (!this.town.rotate(p.it!, -s)) break; p.done += s; }
+      while (p.done !== p.n) { const s = Math.sign(p.n - p.done); this.on.turn(p.it!, -s); p.done += s; }
     }
     this.paint();
   }
   private up(e: PointerEvent) {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
-    if (p.mode === 'pending') { this.letGo(); if (e.type === 'pointerup') { if (p.it) this.on.open(p.it.id); else if (p.beside) this.on.close(); } return; }
+    if (this.tapped(p)) { this.letGo(); this.paint(); if (e.type === 'pointerup') { if (p.it) this.on.turn(p.it, 1); else if (p.see) this.on.open(p.see); else if (p.beside) this.on.close(); } return; }
     if (e.type !== 'pointerup' && p.it) this.back(p);
     this.letGo(); if (p.it) { this.wait(FIRST); this.paint(); this.on.changed(p.it); }
   }
@@ -223,7 +225,7 @@ export class TownNear extends Stage {
     for (let n = 1; n <= 80; n++) if (this.town.move(i, was.x + dx * n, was.y + dy * n) && (i.X0 !== was.X0 || i.Y0 !== was.Y0)) { this.wait(FIRST); this.paint(); return; }
     Object.assign(i, was);
   }
-  rotate(i: Model, dk: number) { i.run = null; this.town.rotate(i, dk); this.wait(FIRST); this.paint(); }
+  rotate(i: Model, dk: number) { i.run = null; const n = this.town.rotate(i, dk); this.wait(FIRST); this.paint(); return n; }
 
   /** 這一件畫在視窗的哪裡 (鍵盤的框、測試用) */
   rect(i: Model) { const p = this.near && this.pics(i)?.[0]; if (!p) return null; const [X, Y] = this.corner(i); return this.onScreen(X - p.ax, Y - p.ay, p.w, p.h); }

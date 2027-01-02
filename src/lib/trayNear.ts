@@ -1,24 +1,26 @@
 /**
- * 收藏盤近看: 24 像素 = 1 公分的斜角圖。拖到別格就跟那一格的換, 拖到收納箱收起來, 點一下看出處, 點盤子旁邊回房間。
+ * 收藏盤近看: 24 像素 = 1 公分的斜角圖。點盤子旁邊回房間。觀賞: 點一下看出處。布置 (收納箱開著): 拖到別格就跟那一格的換, 拖到收納箱收起來。
  * 圖由 scripts/gacha/build_room.py 打包: 空盤子在五種光裡各一張, 每件帶著自己的影子遮罩, 透過遮罩露出盤子暗下來的樣子。
  */
 import { TRAY, trayCell, type Item, type RoomLayout } from './roomLayout';
-import { Stage, around, blit, canvas, cutUp, load, sized, type Cut, type Pic } from './stage';
+import { SLOP, Stage, around, blit, canvas, cutUp, load, sized, type Cut, type Pic } from './stage';
 import { inFront } from './storageRoom';
 
 interface Thing { v: string; at: Cut[][]; dx: number; dy: number; z: number }
 interface Near { size: [number, number]; origin: [number, number]; margin: number; lift: number; g: number; vh: number; levels: string[]; walls: string; things: Record<string, Thing> }
 interface Hooks {
+  edit(): boolean;
+  turn(it: Item, dk: number): number;
   overBox(x: number, y: number): boolean;
   ghost(id: string | null, x: number, y: number): void;
   open(id: string): void;
   close(): void;
   changed(it?: Item): void;
 }
-interface Press { pid: number; it: Item | null; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'pan'; cell: number | null; beside: boolean }
+interface Press { pid: number; it: Item | null; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'pan' | 'idle'; cell: number | null; see?: string; beside: boolean }
 
 const HEAD = 96;           // 盤子上緣再往上留的高度: 最高的打火機站在最後一排也畫得下
-const SLOP = 4, NEAR = 10;
+const NEAR = 10;
 const LIFT = 8;            // 拿在手上的離開絨布幾個像素
 const CLEAR = 'rgb(255 255 255 / .075)';   // 透明方塊後面提亮一階
 
@@ -147,7 +149,7 @@ export class TrayNear extends Stage {
         const g = sized(m); blit(g, m, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = CLEAR; g.fillRect(0, 0, m.w, m.h);
         for (let k = 0; k <= n; k++) ctx.drawImage(g.canvas, X - m.ax, Y - m.ay);
       });
-      blit(ctx, b, x, y); if (cell !== null) this.front(id, cell, b, x, y);
+      const w = this.now(this.items.find(i => i.id === id) ?? b, b); blit(ctx, w, X - w.ax, Y - w.ay); if (cell !== null) this.front(id, cell, b, x, y);
     };
     for (const [id, cell] of [...at].sort((a, b) => mid(a) - mid(b))) if (id !== held?.id) put(id, ...this.corner(id, cell), cell);
     if (held && !this.on.overBox(p!.cx, p!.cy)) { const [x, y] = this.artXY(p!.cx, p!.cy); put(held.id, Math.round(x + p!.dx), Math.round(y + p!.dy) - LIFT, null); }
@@ -162,6 +164,7 @@ export class TrayNear extends Stage {
     const near = list.filter(i => i.cell === cell).sort((a, b) => far(a) - far(b))[0];
     return near && (far(near) < 24 || far(near) * this.zoom.s < (type === 'mouse' ? 4 : NEAR)) ? near : null;
   }
+  body(id: string) { return this.art.get(id)?.[0][0]; }
   private box(i: Item) { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.id, i.cell!); return { x: X - b.ax, y: Y - b.ay, w: b.w, h: b.h }; }
 
   /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
@@ -169,9 +172,9 @@ export class TrayNear extends Stage {
   private down(e: PointerEvent) {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0 || !this.near) return;
-    const [x, y] = this.artXY(e.clientX, e.clientY), it = this.pick(x, y, e.pointerType), p = this.grab(e, it);
+    const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(x, y, e.pointerType), it = this.on.edit() ? hit : null, p = this.grab(e, it); p.see = hit?.id;
     if (it) { const [X, Y] = this.corner(it.id, it.cell!); p.dx = X - x; p.dy = Y - y; p.cell = it.cell!; }
-    else p.beside = this.cellAt(...this.plan(x, y), .3) === null;
+    else p.beside = !hit && this.cellAt(...this.plan(x, y), .3) === null;
     e.preventDefault();
   }
   private grab(e: PointerEvent, it: Item | null): Press {
@@ -196,14 +199,15 @@ export class TrayNear extends Stage {
     p.cx = e.clientX; p.cy = e.clientY;
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      p.mode = p.it ? 'move' : 'pan'; this.vp.classList.add(p.it ? 'holding' : 'panning');
+      p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning');
     }
+    if (p.mode === 'idle') return;
     if (p.mode === 'pan') { this.zoom.tx = p.tx + p.cx - p.sx; this.zoom.ty = p.ty + p.cy - p.sy; this.place(); } else this.drag(p);
   }
   private up(e: PointerEvent) {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
     this.drop();
-    if (p.mode === 'pending') { if (e.type === 'pointerup') { if (p.it) this.on.open(p.it.id); else if (p.beside) this.on.close(); } return; }
+    if (p.mode === 'pending') { if (e.type === 'pointerup') { if (p.it) this.on.turn(p.it, 1); else if (p.see) this.on.open(p.see); else if (p.beside) this.on.close(); } return; }
     if (!p.it) return;
     const inside = this.layout.items.includes(p.it);
     if (this.on.overBox(p.cx, p.cy)) { if (inside) this.layout.remove(p.it); }

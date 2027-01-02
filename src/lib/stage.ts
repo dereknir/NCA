@@ -4,8 +4,9 @@
  */
 export type Cut = [number, number, number, number];   // 寬、高、佔位的角在這一塊裡的 x、y
 /** 圖上的一塊: 從 im 的 (sx, sy) 切 w × h, (ax, ay) 對到佔位的角 */
-export interface Pic { im: HTMLImageElement; sx: number; sy: number; w: number; h: number; ax: number; ay: number; alpha?: Uint8ClampedArray; g?: CanvasRenderingContext2D }
+export interface Pic { im: HTMLImageElement | HTMLCanvasElement; sx: number; sy: number; w: number; h: number; ax: number; ay: number; alpha?: Uint8ClampedArray; g?: CanvasRenderingContext2D }
 
+export const SLOP = 4;   // 螢幕上移動不到這麼多不算拖
 export const load = (src: string) => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
 export const canvas = (w = 1, h = 1) => { const g = document.createElement('canvas').getContext('2d')!; g.canvas.width = w; g.canvas.height = h; g.imageSmoothingEnabled = false; return g; };
 /** 跟這一塊一樣大的暫存畫布, 清空 */
@@ -31,13 +32,25 @@ export function solid(p: Pic, x: number, y: number) {
 /** 畫到的地方, 或左右和上面都被它圍住的洞 (戒指下面插在絨布裡, 是開的) */
 export const around = (p: Pic, x: number, y: number) => solid(p, x, y) || (x >= 0 && y >= 0 && x < p.w && y < p.h && [[1, 0], [-1, 0], [0, -1]].every(([dx, dy]) => { for (let i = x + dx, j = y + dy; i >= 0 && j >= 0 && i < p.w && j < p.h; i += dx, j += dy) if (solid(p, i, j)) return true; return false; }));
 
-export class Stage {
+export abstract class Stage {
+  /** 正在轉、正在晃的那幾件: 這一刻畫成什麼樣子 (quarter.ts) */
+  private acts = new WeakMap<object, { from: number; ms: number; pic(t: number): Pic; go?(t: number): number[] }>();
   readonly zoom = { s: 1, tx: 0, ty: 0, fit: true };
   private auto = true;   // 沒按過放大縮小: 跟著視窗的大小
 
   /** size: 圖多大; 還沒有圖就回傳 null */
   constructor(protected vp: HTMLElement, protected cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
     new ResizeObserver(() => this.auto ? this.start() : this.place()).observe(vp);
+  }
+  abstract paint(): void;
+  /** go: 離它站的地方幾個像素 (影子也跟著) */
+  play(it: object, ms: number, pic: (t: number) => Pic, go?: (t: number) => number[]) { this.acts.set(it, { from: performance.now(), ms, pic, go }); this.paint(); }
+  private act(it: object) { const a = this.acts.get(it), t = a && (performance.now() - a.from) / a.ms; return t! < 1 ? { ...a!, t: t! } : null; }
+  protected away(it: object) { const a = this.act(it); return a?.go?.(a.t).map(Math.round) ?? [0, 0]; }
+  /** 這一件平常的圖是 p, 這一刻要畫的 */
+  protected now(it: object, p: Pic): Pic {
+    const a = this.act(it); if (!a) return p;
+    const q = a.pic(a.t), [x, y] = this.away(it); this.paint(); return { ...q, ax: q.ax - x, ay: q.ay - y };
   }
   private fitScale() { const [W, H] = this.size() ?? [1, 1]; return Math.min(this.vp.clientWidth / W, this.vp.clientHeight / H); }
   private levels() { const d = devicePixelRatio || 1; return Array.from({ length: 12 }, (_, n) => (n + 1) / d).filter(s => s >= .2 && s <= 4); }
@@ -66,6 +79,8 @@ export class Stage {
   }
   get next() { return this.levels().find(s => s > this.zoom.s + 1e-6); }
   get prev() { const f = this.fitScale(); return this.zoom.fit || this.zoom.s <= f * 1.02 ? undefined : this.levels().filter(s => s < this.zoom.s - 1e-6 && s > f).pop() ?? 0; }
+  /** 放大了沒有: 放大的時候按著拖是移畫面; 整個都看得到的時候先不做事, 留給轉整個箱子用 */
+  get zoomed() { return this.prev !== undefined; }
   zoomIn() { const s = this.next; if (s) { this.auto = false; this.scale(s); } }
   zoomOut() { const s = this.prev; if (s) this.scale(s); else if (s === 0) this.start(); }
   /** 放大之後, 移到看得到這一塊的地方 (鍵盤) */
@@ -74,6 +89,8 @@ export class Stage {
     const near = (t: number, a: number, n: number, room: number) => a < 8 ? t + 8 - a : a + n > room - 8 ? t + room - 8 - a - n : t;
     z.tx = near(z.tx, r.x, r.w, this.vp.clientWidth); z.ty = near(z.ty, r.y, r.h, this.vp.clientHeight); this.place();
   }
+  /** 沒有拖: 點一下, 或按久了一點 */
+  protected tapped(p: { mode: string; n: number; sx: number; sy: number; cx: number; cy: number }) { return p.mode === 'pending' || (p.mode === 'lift' && !p.n && Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP); }
   /** 螢幕上的點是圖上的哪裡 */
   protected artXY(x: number, y: number): [number, number] { const r = this.cv.getBoundingClientRect(); return [(x - r.left) / this.zoom.s, (y - r.top) / this.zoom.s]; }
   /** 圖上的一塊在視窗的哪裡 */

@@ -97,12 +97,15 @@ export class TownLayout {
     else { i.x = Math.min(TOWN_W - w, Math.max(0, Math.round(x * 2) / 2)); i.y = Math.min(TOWN_D - d, Math.max(0, Math.round(y * 2) / 2)); }
     return this.valid(this.put(i));
   }
-  /** 轉四分之一圈 (在軌道上是掉頭), 放不下就挪到旁邊, 還是不行就不動 */
+  /** 轉四分之一圈 (在軌道上是掉頭), 放不下就挪到旁邊, 那個方向都不行就轉半圈。回傳轉了幾個四分之一圈, 0 = 轉不了 */
   rotate(i: Model, dk: number) {
     const was = { ...i }, a = this.turn(i).fp, cx = i.x + a[0] / 2, cy = i.y + a[1] / 2;
-    i.k = (i.k + (i.track ? 2 : dk + 4)) % 4; const b = this.turn(i).fp;
-    for (const [dx, dy] of nudges(Math.max(...b) / 2)) if (this.move(i, cx - b[0] / 2 + dx, cy - b[1] / 2 + dy)) return true;
-    Object.assign(i, was); return false;
+    for (const n of i.track ? [2 * dk] : [dk, 2 * dk]) {
+      i.k = (was.k + n + 4) % 4; const b = this.turn(i).fp;
+      for (const [dx, dy] of nudges(Math.max(...b) / 2)) if (this.move(i, cx - b[0] / 2 + dx, cy - b[1] / 2 + dy)) return n;
+      Object.assign(i, was);
+    }
+    return 0;
   }
 
   /** 有哪幾件就擺哪幾件: 存過的照存的, 其他的在預設的位置, 被占了就找最近的空位, 沒有空位就挪開擋到的那幾件 */

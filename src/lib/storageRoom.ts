@@ -1,5 +1,6 @@
 /**
  * 收納房間的畫面和操作 (/gacha/room/)。擺放規則在 roomLayout.ts, 圖和數字由 scripts/gacha/build_room.py 產生。
+ * 收納箱蓋著是觀賞: 點一下看出處, 什麼都搬不動。打開是布置: 點一下轉四分之一圈, 拖是移動 (轉的樣子在 quarter.ts)。
  * 收藏盤和情景箱在這裡只是櫃頂上的家具: 點它、把小東西放上去都是打開近看 (trayNear.ts、townNear.ts)。箱子裡的模型畫在它現在的位置。
  *
  * 兩種視角 (iso 等角、front 正面) 共用同一份擺法。一公分是圖上兩個像素; 高度一公分等角 2.5、正面 2 個像素。
@@ -8,7 +9,7 @@
  */
 import { CELLS, RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, type Item, type Kind, type Where } from './roomLayout';
 import { TOWN_W, TownLayout, depthOrder, type Model, type TownData } from './townLayout';
-import { Stage, blit, canvas, cutUp, load, sized, solid, type Cut, type Pic } from './stage';
+import { SLOP, Stage, blit, canvas, cutUp, load, sized, solid, type Cut, type Pic } from './stage';
 
 export type View = 'iso' | 'front';
 interface Sheet { v: string; at: [Cut[], Cut[], Cut[]] }
@@ -28,13 +29,17 @@ type Point = number[];   // x、y
 const LIGHT = { iso: { x: 2.374, y: 2.5, up: 2.5, deep: [4, 4.21] }, front: { x: 1.333, y: 1.6, up: 2, deep: [2.67, 3.2] } };
 const BACK = 16;   // 正面視角: 後牆在深度的第幾格 (深度一格壓成 0.4 像素)
 
-// 手感 (螢幕像素): 移動不到 SLOP 不算拖; 按住 HOLD 毫秒拿起來; 拿起來之後橫拖每 TURN 轉一格, 往回要多退 TURN_BACK
-export const SLOP = 4, HOLD = 300, TURN = 36, TURN_BACK = 6;
+// 手感 (螢幕像素): 按住 HOLD 毫秒拿起來; 拿起來之後橫拖每 TURN 轉一格, 往回要多退 TURN_BACK
+export const HOLD = 300, TURN = 36, TURN_BACK = 6;
 export const LIFT = 8;   // 按住可以轉的時候抬起來多高
 const NEAR = 12, NEAR_ON = 10;
 const GRID = 6;    // 畫布的寬高補到這個數的倍數: 2 倍、3 倍的螢幕上才會是整數個點
 
 interface Hooks {
+  /** 收納箱開著 (布置) */
+  edit(): boolean;
+  /** 轉 dk 個四分之一圈 (轉不了的晃一下), 回傳真的轉了幾個 */
+  turn(it: Item, dk: number): number;
   /** 螢幕上這一點是不是收納箱 */
   overBox(x: number, y: number): boolean;
   /** 手上的東西離開房間、還沒放下的時候跟著指標走的那張小圖; null = 收起來 */
@@ -50,7 +55,8 @@ interface Hooks {
 interface Press {
   was: Item[];   // 按下去的時候擺的樣子
   pid: number; type: string; it: Item | null; kids: Item[]; sx: number; sy: number; cx: number; cy: number;
-  dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan' | 'model'; n: number; done: number; rx: number; timer: number;
+  dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan' | 'idle' | 'model'; n: number; done: number; rx: number; timer: number;
+  see?: string;   // 按在哪一件上
   near?: NearKind;   // 按在收藏盤、情景箱上
   model?: string;   // 手上是街景模型 (情景箱還沒擺上來的時候才會在收納箱裡)
   raised?: NearKind;   // 為了手上這一件才擺上櫃頂的; 沒放進去就收回去
@@ -112,7 +118,7 @@ export class StorageRoom extends Stage {
   /** 固定在櫃頂上的 */
   private get fixtures() { return [...this.layout.tray ? [TRAY_ITEM] : [], ...this.layout.town ? [TOWN_ITEM] : []]; }
   private artOf(id: string) { return this.ready.get(`${id}-${this.view}`); }
-  private body(i: Item) { const a = this.artOf(i.id); return a && a.body[i.k % a.body.length]; }
+  body(i: Item) { const a = this.artOf(i.id); return a && a.body[i.k % a.body.length]; }
 
   /** 換視角。載圖的時候又選了另一個就不換, 回傳 false。小物的圖少了幾張就先少畫那幾件, 房間自己的圖載不到才算失敗 */
   async show(view: View) {
@@ -142,7 +148,7 @@ export class StorageRoom extends Stage {
   }
 
   /* ---------- 房間的公分和圖上的像素互換 ---------- */
-  private corner(x: number, y: number, z: number): [number, number] {
+  corner(x: number, y: number, z: number): [number, number] {
     const [ax, ay] = this.data.views[this.view].at, i = x * 2, j = y * 2, { up } = LIGHT[this.view], k = Math.round((z + 8) * up) - 8 * up;
     return this.view === 'iso' ? [ax + i - j, ay + Math.floor((i + j) / 2) - k] : [ax + i, ay + Math.floor(.4 * (j + BACK) + .5) - k];
   }
@@ -200,7 +206,7 @@ export class StorageRoom extends Stage {
   /** 這件的影子落在高 z 公分的那一面 */
   private shade(g: CanvasRenderingContext2D, i: Item, z: number) {
     const a = this.artOf(i.id), m = a?.shadow[i.k % a.shadow.length]; if (!m) return;
-    this.spill(g, m, ...this.corner(i.x, i.y, i.z), i.z - z);
+    const [X, Y] = this.corner(i.x, i.y, i.z), [dx, dy] = this.away(i); this.spill(g, m, X + dx, Y + dy, i.z - z);
   }
   /** 影子的遮罩: 佔位的角在 (X, Y), 影子落在低 dz 公分的那一面 */
   private spill(g: CanvasRenderingContext2D, m: Pic, X: number, Y: number, dz: number) { const l = LIGHT[this.view]; blit(g, m, X - m.ax + Math.round(dz * l.x), Y - m.ay + Math.round(dz * l.y)); }
@@ -252,7 +258,7 @@ export class StorageRoom extends Stage {
     const town = items.includes(TOWN_ITEM) ? this.models() : [];
     this.stack = [];
     for (const i of this.order(items)) {
-      const p = this.body(i)!, [X, Y] = this.corner(i.x, i.y, i.z), raised = this.lifted && (i === this.lifted || (this.lifted.id === TABLE && i.on === 'table')) ? up : 0;
+      const p = this.now(i, this.body(i)!), [X, Y] = this.corner(i.x, i.y, i.z), raised = this.lifted && (i === this.lifted || (this.lifted.id === TABLE && i.on === 'table')) ? up : 0;
       const near: NearKind | undefined = i === TOWN_ITEM ? 'town' : i === TRAY_ITEM || i.on === 'tray' ? 'tray' : undefined;
       const cell = typeof i.on === 'number' && i !== SHELF_ITEM ? P.cells[i.on - 1] : undefined, e = { it: i === SHELF_ITEM || near ? null : i, near, pic: p, x: X - p.ax, y: Y - p.ay - raised, cell };
       if (cell) {   // 格子裡的只從開口看得到
@@ -332,14 +338,14 @@ export class StorageRoom extends Stage {
     return this.around(x, y, NEAR, (o, near) => !!o || !!near);
   }
 
-  /* ---------- 指標: 按著拖 = 移動; 按住不動 = 拿起來, 再橫拖 = 一格一格轉; 點一下 = 看它的出處 ---------- */
+  /* ---------- 指標。觀賞: 點一下 = 看它的出處。布置: 點一下 = 轉四分之一圈; 按著拖 = 移動; 按住不動 = 拿起來, 再橫拖 = 一格一格轉 ---------- */
   /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
   private cancel() { const p = this.press!; if (p.it) this.layout.items = p.was; this.undo(p); this.up({ type: 'pointercancel', pointerId: p.pid } as PointerEvent); p.late = false; }
   private down(e: PointerEvent) {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0) return;
-    const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(Math.floor(x), Math.floor(y), e.pointerType), it = hit?.it ?? null;
-    const p = this.grab(e, it); p.near = hit?.near;
+    const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(Math.floor(x), Math.floor(y), e.pointerType), it = this.on.edit() && hit?.it || null;
+    const p = this.grab(e, it); p.near = hit?.near; p.see = hit?.it?.id;
     if (it) {
       const [X, Y] = this.corner(it.x, it.y, it.z); p.dx = X - x; p.dy = Y - y;
       if (!this.layout.hung(it.id)) p.timer = window.setTimeout(() => { if (this.press === p && p.mode === 'pending') { p.mode = 'lift'; p.rx = p.cx; this.lifted = it; this.vp.classList.add('holding'); this.paint(); } }, HOLD);
@@ -427,25 +433,24 @@ export class StorageRoom extends Stage {
     if (p.model) { this.on.ghost(p.model, p.cx, p.cy); return; }
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      clearTimeout(p.timer); p.mode = p.it ? 'move' : 'pan'; this.vp.classList.add(p.it ? 'holding' : 'panning');
+      clearTimeout(p.timer); p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning');
     }
     if (p.mode === 'pan') { this.zoom.tx = p.tx + p.cx - p.sx; this.zoom.ty = p.ty + p.cy - p.sy; this.place(); }
     else if (p.mode === 'move') this.drag(p);
-    else {
+    else if (p.mode === 'lift') {
       // 離開 0 要滿一格才轉, 往回多退一點才轉回來: 停在邊界上不會抖
       const u = (p.cx - p.rx) / TURN, back = TURN_BACK / TURN;
       for (;;) { if (u >= (p.n >= 0 ? p.n + 1 : p.n + back)) p.n++; else if (u <= (p.n <= 0 ? p.n - 1 : p.n - back)) p.n--; else break; }
-      while (p.done !== p.n) { const s = Math.sign(p.n - p.done); if (!this.layout.turn(p.it!, -s)) break; p.done += s; }   // 往右拖, 靠鏡頭那一側跟著手往右
-      this.paint();
+      while (p.done !== p.n) { const s = Math.sign(p.n - p.done); this.on.turn(p.it!, -s); p.done += s; }   // 往右拖, 靠鏡頭那一側跟著手往右
     }
   }
   private up(e: PointerEvent) {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
     this.press = null; this.lifted = null; clearTimeout(p.timer); this.vp.classList.remove('holding', 'panning'); this.on.ghost(null, 0, 0); this.light(null);
     if (p.model) { if (e.type === 'pointerup' && !this.on.overBox(p.cx, p.cy) && this.onTown(p.cx, p.cy)) this.on.moveIn(); else { this.undo(p); this.on.changed(); } return; }
-    if (!p.it) { if (p.near && p.mode === 'pending' && e.type === 'pointerup') this.on.near(p.near); return; }
+    if (!p.it) { if (p.mode === 'pending' && e.type === 'pointerup') { if (p.near) this.on.near(p.near); else if (p.see) this.on.open(p.see); } return; }
     p.late = !this.artOf(p.it.id);
-    if (p.mode === 'pending') { if (e.type === 'pointerup') this.on.open(p.it.id); return; }
+    if (this.tapped(p)) { this.paint(); if (e.type === 'pointerup') this.on.turn(p.it, 1); return; }
     if (!p.late) this.settle(p);
     this.paint(); this.on.changed(p.it);
     if (p.it.on === 'tray' && this.layout.items.some(i => i.id === p.it!.id)) this.on.near('tray');   // 放上去了: 靠近看

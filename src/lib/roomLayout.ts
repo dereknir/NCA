@@ -205,15 +205,18 @@ export class RoomLayout {
     return false;
   }
 
-  /** 轉四分之一圈 (dk = 1 從上面看是順時針), 以佔位的中心為軸; 放不下就挪到最近放得下的地方, 還是不行就完全不動 */
+  /** 轉四分之一圈; 那個方向放不下就轉半圈。回傳轉了幾個四分之一圈, 0 = 轉不了 */
+  spin(i: Item, dk: number) { return [dk, 2 * dk].find(n => this.turn(i, n)) ?? 0; }
+  /** 轉 dk 個四分之一圈 (1 從上面看是順時針), 以佔位的中心為軸; 放不下就挪到最近放得下的地方, 還是不行就完全不動 */
   turn(i: Item, dk: number) {
     if (this.hung(i.id) || i.on === 'tray') return false;
     const half = (id: string, k: number) => this.dims(id, k).slice(0, 2).map(n => Math.round(n / 2));
     const kids = this.kids(i), all = [i, ...kids], was = all.map(o => ({ ...o }));
     const h1 = half(i.id, i.k), px = i.x + h1[0], py = i.y + h1[1], k2 = (i.k + dk + 4) % 4, h2 = half(i.id, k2);
     const rel = kids.map(o => {
-      const h = half(o.id, o.k), vx = o.x + h[0] - px, vy = o.y + h[1] - py, k = (o.k + dk + 4) % 4, n = half(o.id, k);
-      return { o, k, dx: (dk > 0 ? -vy : vy) - n[0], dy: (dk > 0 ? vx : -vx) - n[1] };
+      const h = half(o.id, o.k), k = (o.k + dk + 4) % 4, n = half(o.id, k); let vx = o.x + h[0] - px, vy = o.y + h[1] - py;
+      for (let q = (dk + 4) % 4; q--;) [vx, vy] = [-vy, vx];
+      return { o, k, dx: vx - n[0], dy: vy - n[1] };
     });
     this.items = this.items.filter(o => !kids.includes(o));
     for (const [nx, ny] of nudges(Math.max(...this.dims(i.id, k2).slice(0, 2)) / 2)) {
