@@ -46,6 +46,12 @@ test('格子載不到: 退回原本的圖, 東西都還在', async ({ page }) =>
   await page.route('**/tray/turn/_base.json*', r => r.abort()); await start(page, 'tray'); expect(await angle(page, 'tray')).toBe('none'); expect(await page.evaluate(() => (window as unknown as Win).__tray.items.length)).toBe(2);
 });
 
+test('顯示卡夠快, 可是編不過: 改用不用顯示卡的, 照樣轉得動', async ({ page, isMobile }) => {
+  heavy(isMobile); await page.addInitScript(() => { const P = WebGL2RenderingContext.prototype, draw = P.drawArrays, ask = P.getProgramParameter; P.drawArrays = function (m, f, n) { if (n !== 2e5) draw.call(this, m, f, n); }; P.getProgramParameter = function (p, k) { Object.assign(window, { __asked: true }); return k === this.LINK_STATUS ? false : ask.call(this, p, k); }; });
+  await start(page, 'tray'); expect(await page.evaluate(() => '__asked' in window)).toBe(true); expect(await angle(page, 'tray')).toBe(315); await page.keyboard.press('ArrowRight'); await expect.poll(() => angle(page, 'tray'), { timeout: 60000 }).toBe(270);
+  expect(await page.evaluate(() => { const { cv } = (window as unknown as Win).__tray as unknown as { cv: HTMLCanvasElement }; return document.getElementById('srNearCv') === cv && !!cv.getContext('2d'); })).toBe(true);
+});
+
 test('還在載的時候連點: 只建一份, 畫在看得到的那張畫布上', async ({ page, isMobile }) => {
   heavy(isMobile); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.route('**/tray/turn/_base.json*', async r => { await new Promise(d => setTimeout(d, 600)); await r.continue(); });
   await start(page, 'tray', { twice: true }); expect(await angle(page, 'tray')).toBe(315); expect(await page.evaluate(() => { const { cv } = (window as unknown as Win).__tray as unknown as { cv: HTMLCanvasElement }; return cv.isConnected && document.getElementById('srNearCv') === cv; })).toBe(true);
