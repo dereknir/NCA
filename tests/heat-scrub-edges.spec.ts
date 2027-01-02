@@ -3,8 +3,8 @@ import { test, expect, type Page } from '@playwright/test';
 const SONG = '/translations/nishina-wawon/';
 async function finger(page: Page) {
   const cdp = await page.context().newCDPSession(page);
-  return (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
-    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  return (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0, timestamp?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp });
 }
 async function liveBars(page: Page, block: ScrollLogicalPosition = 'center') {
   return page.evaluate((block) => {
@@ -74,15 +74,16 @@ test.describe('現場熱度: 拖曳的邊角', () => {
   // 甩出去還在滑的時候按一下, 瀏覽器只當成停住, 不送 click: 不能當成點了那一根
   test('頁面還在滑, 用手指按在聲波上停住: 停在那裡, 不跳到那句、不打開小卡', async ({ page }) => {
     await page.goto(SONG);
-    const touch = await finger(page), wave = () => page.evaluate(() => { const r = document.querySelector('[data-ll-head] .wv')!.getBoundingClientRect(); return { x: r.left + r.width * .6, y: r.top + r.height / 2, at: scrollY }; });
+    const touch = await finger(page), wave = () => page.evaluate(() => { const r = document.querySelector('[data-ll-head] .wv')!.getBoundingClientRect(); return { x: r.left + r.width * .6, y: r.top + 8, at: scrollY }; });
     await page.evaluate(() => {
       const w = window as any; w.__tap = []; for (const k of ['pointerup', 'click']) addEventListener(k, (e) => w.__tap.push(`${k} ${!!(e.target as Element).closest('[data-ll-head] .wv')}`), true);
       scrollTo(0, document.querySelector('[data-ll-head] .wv')!.getBoundingClientRect().top + scrollY - 860);
     });
-    let y = 700; await touch('touchStart', 195, y);
-    for (let i = 0; i < 8; i++) { await touch('touchMove', 195, y -= 35); await page.waitForTimeout(8); }
-    await touch('touchEnd'); await page.waitForTimeout(160);
-    const a = await wave(); await touch('touchStart', a.x, a.y); await page.waitForTimeout(40);
+    // 每一下帶自己的時間 (隔 30ms): 照送到的時間算的話, 機器忙的時候會擠在一起或隔太久, 瀏覽器算不出甩的速度, 頁面就不會滑
+    let y = 700, t = Date.now() / 1000; await touch('touchStart', 195, y, t);
+    for (let i = 0; i < 8; i++) { await touch('touchMove', 195, y -= 35, t += .03); await page.waitForTimeout(16); }
+    await touch('touchEnd', 0, 0, t + .005); await page.waitForTimeout(160);
+    const a = await wave(); await touch('touchStart', a.x, a.y); await page.waitForTimeout(40);   // 量完到按下去之間聲波還在往上移, 所以按靠上緣的地方
     const held = (await wave()).at; await touch('touchEnd');
     expect(held, '按下去的時候還在滑 (不然這個測試沒測到東西)').toBeGreaterThan(a.at);
     await page.waitForTimeout(300);
