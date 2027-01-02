@@ -150,9 +150,13 @@ export class TownNear extends Stage {
   private kick() {
     if (this.ride || !this.opened || !this.near) return;
     const g = this.gate, up = this.near.angles.at(-1)!;
-    if (this.still.matches) { const on = this.demand(); g.angle = on ? 0 : up; g.lamp = on ? 'left' : 'off'; return; }   // 不要動畫的: 柵欄直接到位, 燈不閃
+    if (this.still.matches) {   // 不要動畫的: 柵欄直接到位, 燈不閃; 開到一半的直接到站
+      for (const i of this.items) if (i.run) { i.x = i.run.target; i.run = null; this.town.put(i); this.on.save(i); this.wait(STAY); }
+      const on = this.demand(); g.angle = on ? 0 : up; g.lamp = on ? 'left' : 'off'; return;
+    }
     const busy = () => this.items.some(i => i.run) || g.angle < up || g.lamp !== 'off' || this.demand(); if (!busy()) return;
     const frame = (now: number) => {
+      if (this.still.matches) { this.ride = 0; this.kick(); this.draw(); this.on.ran(); return; }
       this.acc += Math.min(.1, (now - this.last) / 1000); this.last = now;
       while (this.acc >= DT) { this.step(); this.acc -= DT; }
       this.draw(); this.on.ran(); this.ride = this.opened && busy() ? requestAnimationFrame(frame) : 0;   // 畫完才放開: 畫的時候也會叫 kick, 先放開就會一張排兩張
