@@ -1,11 +1,12 @@
 import { test, expect, type Page, type Request, type Route } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import sharp from 'sharp';
 import { hallRows, type HallRow } from '../src/lib/liveHall';
 import { planOf, type PLReal, type PLSong } from '../src/lib/partialLive';
 import { castOf, PEOPLE, perRow, rowsOf } from '../src/lib/hallStageSeats';
 import { lineBreaks, widthOf } from '../src/lib/lineBreaks';
-import { POOLS } from '../src/lib/hallCurtain';
+import { Curtain, POOLS } from '../src/lib/hallCurtain';
 import { ARM_H, ARM_W, ARM_X, drawArm, joints, PEOPLE as ARMS, type Pose } from '../src/lib/hallArm';
 import { atRest, lookOf, move, newArm, waveOf } from '../src/lib/hallWave';
 
@@ -684,6 +685,27 @@ test('完整 Live 開演前: 幕後打著光, 樂手的影子映在幕上; 客�
   expect(merged.pool, '布比光圈亮, 不是先暗下去').toBeGreaterThan(dim.pool * .9);
 });
 
+test('幕後的光圈和影子: 每一格都跟看過的那一版一樣 (要改樣子就重看一次圖, 再換下面的代號)', async ({ isMobile }) => {
+  test.skip(isMobile, '不開頁面, 跑一次就好');
+  const had = (globalThis as any).document;
+  for (const [name, w, h, want] of [['silhouette', 1280, 590, '3585ae894fba'], ['silhouette-sp', 440, 420, '3b284accb12a']] as const) {
+    // 假的畫布: 只有把影子那張圖貼上去、讀回來, 其他的都用不到
+    const { data, info } = await sharp(`public/img/hall/play/${name}.webp`).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), im = { width: info.width, height: info.height };
+    const canvas = () => { const c = { width: 0, height: 0, getContext: () => {
+      const px = new Uint8ClampedArray(c.width * c.height * 4);
+      return { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: () => ({ data: px }), drawImage: (_: unknown, left: number, top: number) => {
+        for (let y = Math.max(0, top); y < c.height; y++) for (let x = Math.max(0, left); x < Math.min(c.width, left + im.width); x++) for (let k = 0; k < 4; k++) px[(y * c.width + x) * 4 + k] = data[((y - top) * im.width + x - left) * 4 + k];
+      } };
+    } }; return c; };
+    try {
+      (globalThis as any).document = { createElement: canvas };
+      const cloth = new Curtain(canvas() as unknown as HTMLCanvasElement, w, h); cloth.backlight(im as HTMLImageElement);
+      const light = Uint8Array.from((cloth as unknown as { shadow: Float32Array }).shadow, v => Math.round(v * 255));
+      expect(light.filter(v => v > 0).length, `${name} 有光`).toBeGreaterThan(w * 100);
+      expect(createHash('sha1').update(light).digest('hex').slice(0, 12), name).toBe(want);
+    } finally { (globalThis as any).document = had; }
+  }
+});
 test('完整 Live 開頭是 MV 或錄音室版: 影片一出聲, 幕後的燈就關掉', async ({ page }) => {
   test.skip(!late, '沒有開頭不是現場的歌');
   await open(page, late!);
