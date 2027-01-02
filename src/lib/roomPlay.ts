@@ -174,7 +174,8 @@ export function start(page: State) {
     if (b && i) b.ariaLabel = `${name.get(i.id)!.name}，${place(i)}`;
     if (b && r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
   };
-  const press = (i?: Item | Model) => { if (i) if (page.edit) turn(i, 1); else void details(i.id); };
+  const press = (i?: Item | Model) => { if (i) if (page.edit) { turn(i, 1); ring(); } else void details(i.id); };
+  root.addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); }, true);   // 按住不放只算一下
   const focused = (el: EventTarget | null) => L.items.find(i => i.id === (el as HTMLElement).dataset.id);
   /** 房間裡的: 走到 (el), 或按下去 (click) */
   function key(el: HTMLElement, click: boolean) {

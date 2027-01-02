@@ -35,3 +35,12 @@ test('按 ? 打開說明: Esc 先關說明, 後面的近看和收納箱不動', 
   await expect(page.locator('#srNear')).toBeVisible(); await expect(page.locator('#sr.edit')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('#srNear')).toBeHidden();
 });
 
+test('Enter 轉了之後, 框跟著換大小', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await own(page, [LONG], [[LONG, 'floor', 60, 150, 0]]); await open(page); await arrange(page); await key(page, LONG).focus(); await expect.poll(() => off(page, LONG)).toBe(0);
+  for (let n = 0; n < 2; n++) { await page.keyboard.press('Enter'); await page.waitForTimeout(150); expect(await off(page, LONG)).toBeLessThan(2); }
+});
+
+test('按住 Enter: 只算一下', async ({ page }) => {
+  await own(page, [CAT, CHARM], [[CAT, 'floor', 60, 200, 0], [CHARM, 'tray', 2, 0, 0]]); await open(page); await key(page, 'tray').focus(); await page.waitForTimeout(500);
+  for (let n = 0; n < 12; n++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80); } await page.keyboard.up('Enter'); await expect(page.locator('#srNear')).toBeVisible(); await page.waitForTimeout(400); await expect(page.locator('#srDlg')).toBeHidden();
+});
