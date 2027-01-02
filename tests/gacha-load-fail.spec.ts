@@ -306,6 +306,61 @@ test.describe('有動畫的時候', () => {
     await expect(stock(page)).toHaveCount(4);
     expect(errors).toEqual([]);
   });
+
+  test('抽到重複、蛋還沒開就還原成有撥片的紀錄: 畫面上馬上是引繼碼裡的片數, 演出不演完, 直接回到待機', async ({ page }) => {
+    const { objects: all } = await objects(page);
+    await seed(page, { v: 1, own: Object.fromEntries(all.map((o) => [o.id, 1])), coins: 2, stock: 3, day: today() });
+    await page.goto(PAGE);
+    await loaded(page);
+    await page.locator('#xferOpen').click();
+    await page.locator('#xferCode').fill(codeOf({ o: '11', c: 5, s: 4, d: today() }));
+    await page.locator('#xferLoad').click();
+    await page.keyboard.press('Escape');
+    // 抽下去馬上還原 (在同一段程式裡按, 機器慢也還在演出的開頭)
+    await clickKnob(page);
+    await expect(page.locator('#machine')).toHaveClass(/busy/);
+    await page.evaluate(() => { const load = document.getElementById('xferLoad')!; load.click(); if (document.getElementById('xferMsg')!.textContent !== '已還原') load.click(); });
+    await expect(page.locator('#coinN')).toHaveText('5');
+    await expect(page.locator('#machine')).not.toHaveClass(/busy/, { timeout: 2000 });      // 整段演完要 3 秒多
+    await expect(page.locator('#hero')).toBeHidden();
+    expect((await saved(page)).coins).toBe(5);
+  });
+});
+
+test('別的分頁改了存檔、這一頁沒收到通知: 打開引繼、按複製之前都先重讀, 畫面和引繼碼是現在的', async ({ page }) => {
+  const { objects: all } = await objects(page), put = (s: object) => page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(s)]);      // 同一個分頁自己寫的不會有通知
+  await seed(page, { v: 1, own: { [all[0].id]: 1 }, coins: 0, stock: 3, day: today() });
+  await page.goto(PAGE);
+  await loaded(page);
+  await put({ v: 1, own: { [all[0].id]: 1, [all[1].id]: 2 }, coins: 1, stock: 2, day: today() });
+  await expect(page.locator('#coinN')).toHaveText('0');
+  await page.locator('#xferOpen').click();
+  await expect(page.locator('#coinN')).toHaveText('1');
+  await expect(page.locator('#bookCount')).toHaveText(/^2 \/ /);
+  await put({ v: 1, own: { [all[0].id]: 1, [all[1].id]: 3 }, coins: 2, stock: 1, day: today() });
+  await page.locator('#xferCopy').click();
+  await expect(page.locator('#xferCode')).toHaveValue(/./);
+  const code = await page.locator('#xferCode').inputValue(), got = JSON.parse(Buffer.from(code.slice(5), 'base64url').toString());
+  expect([got.o.replace(/0+$/, ''), got.c, got.s]).toEqual(['13', 2, 1]);
+  await expect(page.locator('#coinN')).toHaveText('2');
+});
+
+test('重讀到的存檔是昨天的: 今天的次數馬上補上, 不用等按下去', async ({ page }) => {
+  await seed(page, { v: 1, own: {}, coins: 0, stock: 1, day: today() });
+  await page.goto(PAGE);
+  await loaded(page);
+  await expect(stock(page)).toHaveCount(1);
+  await page.evaluate(([k, v]) => { localStorage.setItem(k, v); dispatchEvent(new Event('storage')); }, [KEY, JSON.stringify({ v: 1, own: {}, coins: 0, stock: 2, day: daysAgo(1) })]);
+  await expect(stock(page)).toHaveCount(5);
+  expect(await saved(page)).toMatchObject({ stock: 5, day: today() });
+});
+
+test('QR 大小的對照表跟產生 QR 的程式算的一樣: 每一版放得下的字數、多一個字就換下一版', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '不看畫面, 跑一次就好');
+  const fits = JSON.parse((await (await page.request.get(PAGE)).text()).match(/QR_FITS = (\[[\d, ]+\])/)![1]) as number[], qrcode = (await import('qrcode-generator')).default;
+  const size = (chars: number) => { const q = qrcode(0, 'L'); q.addData('a'.repeat(chars), 'Byte'); q.make(); return q.getModuleCount(); };
+  expect(fits).toHaveLength(20);
+  for (const [v, max] of fits.entries()) expect([size(max), size(max + 1)], `第 ${v + 1} 版 ${max} 字`).toEqual([21 + 4 * v, 25 + 4 * v]);
 });
 
 test('結果已經出來、還沒收進收藏冊就用引繼還原: 結果收掉, 回到機台, 紀錄剛好是引繼碼的那一份', async ({ page }) => {

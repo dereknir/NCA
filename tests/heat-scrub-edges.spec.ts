@@ -53,6 +53,44 @@ test.describe('現場熱度: 拖曳的邊角', () => {
     await expect(popJa(page)).toHaveText((await lineJa(page, now[4].i))!);
   });
 
+  // 手指剛放開又點 (約 0.1 秒內), 瀏覽器有時候只送按下和放開, 不補 click
+  test('點了但瀏覽器沒有補 click: 照樣跳到手指點的那根, 只跳一次', async ({ page }) => {
+    await page.goto(SONG);
+    await page.evaluate(() => { (window as any).__no = true; addEventListener('click', (e) => { if ((window as any).__no) e.stopImmediatePropagation(); }, true); });
+    const [, , , b] = await liveBars(page);
+    await page.touchscreen.tap(b.x, b.y);
+    await expect(popJa(page)).toHaveText((await lineJa(page, b.i))!);
+    // 平常有 click 的: 照舊, 不會再跳第二次 (再跳一次焦點會回到小卡的第一顆)
+    await page.evaluate(() => { (window as any).__no = false; });
+    await page.keyboard.press('Escape');      // 手機的小卡是底部抽屜, 開著會蓋到聲波
+    const c = (await liveBars(page))[5];
+    await page.touchscreen.tap(c.x, c.y);
+    await expect(popJa(page)).toHaveText((await lineJa(page, c.i))!);
+    await page.locator('[data-ll-pop] [data-p=close]').focus();
+    await page.waitForTimeout(150);
+    await expect(page.locator('[data-ll-pop] [data-p=close]')).toBeFocused();
+  });
+
+  // 甩出去還在滑的時候按一下, 瀏覽器只當成停住, 不送 click: 不能當成點了那一根
+  test('頁面還在滑, 用手指按在聲波上停住: 停在那裡, 不跳到那句、不打開小卡', async ({ page }) => {
+    await page.goto(SONG);
+    const touch = await finger(page), wave = () => page.evaluate(() => { const r = document.querySelector('[data-ll-head] .wv')!.getBoundingClientRect(); return { x: r.left + r.width * .6, y: r.top + r.height / 2, at: scrollY }; });
+    await page.evaluate(() => {
+      const w = window as any; w.__tap = []; for (const k of ['pointerup', 'click']) addEventListener(k, (e) => w.__tap.push(`${k} ${!!(e.target as Element).closest('[data-ll-head] .wv')}`), true);
+      scrollTo(0, document.querySelector('[data-ll-head] .wv')!.getBoundingClientRect().top + scrollY - 860);
+    });
+    let y = 700; await touch('touchStart', 195, y);
+    for (let i = 0; i < 8; i++) { await touch('touchMove', 195, y -= 35); await page.waitForTimeout(8); }
+    await touch('touchEnd'); await page.waitForTimeout(160);
+    const a = await wave(); await touch('touchStart', a.x, a.y); await page.waitForTimeout(40);
+    const held = (await wave()).at; await touch('touchEnd');
+    expect(held, '按下去的時候還在滑 (不然這個測試沒測到東西)').toBeGreaterThan(a.at);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__tap), '手指在聲波上放開, 瀏覽器沒有送 click').toEqual(['pointerup true']);
+    expect((await wave()).at).toBe(held);
+    await expect(page.locator('[data-ll-pop]')).toBeHidden();
+  });
+
   test('直的拖: 照樣捲頁, 沒有選句、沒有標籤、沒有打開小卡', async ({ page }) => {
     await page.goto(SONG);
     const touch = await finger(page);

@@ -11,6 +11,8 @@
 // public/css/ 也一樣是手寫的, 註解佔了傳輸量將近三成: 只拿掉註解和行首的空白, 規則一個字都不改 (不合併、不改寫,
 // 給舊瀏覽器的備用寫法才不會被當成重複的刪掉)。自己一份 HTML 的那幾頁 (扭蛋、年表…) 寫在 <head> 裡的樣式也是。
 // 例外是兩個角落的圖 (inlineCorners): 送出去的 site-shell.css 直接帶著, 不另外抓。
+// 地面的圖 (/img/ground/) 瀏覽器會留 10 分鐘 (vercel.json), 網址後面加上內容的代號 (stampGround): 換了圖就是新網址, 馬上看得到。
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +55,9 @@ export const stripCss = (src) => src
 export const inlineCorners = (css, root) => css.replace(/url\((\/icons\/corner-[\w-]+\.webp)\)/g,
   (_, path) => `url(data:image/webp;base64,${readFileSync(join(root, path)).toString('base64')})`);
 
+/** 地面的圖的網址加上代號; 樣板字串裡拼出來的也算 @param {string} text @param {string} v */
+export const stampGround = (text, v) => text.replace(/\/img\/ground\/(?:\$\{[^}]*\}|[^\s"'`()<>?$])*\.webp(?!\?)/g, `$&?v=${v}`);
+
 /** <head> 裡的 <style> 也拿掉註解; <script> 裡的字不碰 @param {string} html */
 export const stripStyles = (html) => {
   const at = html.indexOf('</head>');
@@ -65,17 +70,21 @@ export default function minifyPublicJs() {
     hooks: {
       'astro:build:done': async (/** @type {{ dir: URL, logger: any }} */ { dir, logger }) => {
         const root = fileURLToPath(dir);
+        const art = join(root, 'img', 'ground'), sum = createHash('sha1');
+        for (const f of (await readdir(art, { recursive: true }).catch(() => [])).filter((f) => f.endsWith('.webp')).sort()) sum.update(f.replaceAll('\\', '/')).update(await readFile(join(art, f)));
+        const v = sum.digest('hex').slice(0, 6);
         const done = [], kb = (/** @type {string} */ s) => (gzipSync(s).length / 1024).toFixed(1);
         for (const name of FILES) {
           const file = join(root, 'js', name);
           let src;
-          try { src = await readFile(file, 'utf-8'); } catch { continue; }
+          try { src = stampGround(await readFile(file, 'utf-8'), v); } catch { continue; }
           try {
             const code = await minifyScript(name, src);
             await writeFile(file, code);
             done.push(`${name} ${kb(src)} → ${kb(code)} KB`);
           } catch (e) {
-            logger.warn(`${name} 壓縮失敗, 保留原檔: ${e instanceof Error ? e.message : e}`);
+            await writeFile(file, src);
+            logger.warn(`${name} 壓縮失敗, 沒有壓: ${e instanceof Error ? e.message : e}`);
           }
         }
         const stars = join(root, 'js', 'star-map');
@@ -89,13 +98,13 @@ export default function minifyPublicJs() {
           logger.warn(`星圖沒有合成一支, 照原樣送: ${e instanceof Error ? e.message : e}`);
         }
         for (const name of (await readdir(join(root, 'css')).catch(() => [])).filter((f) => f.endsWith('.css'))) {
-          const file = join(root, 'css', name), src = await readFile(file, 'utf-8'), css = inlineCorners(stripCss(src), root);
+          const file = join(root, 'css', name), src = await readFile(file, 'utf-8'), css = stampGround(inlineCorners(stripCss(src), root), v);
           await writeFile(file, css);
           done.push(`${name} ${kb(src)} → ${kb(css)} KB`);
         }
         let saved = 0;
         for (const name of (await readdir(root, { recursive: true })).filter((f) => f.endsWith('.html'))) {
-          const file = join(root, name), html = await readFile(file, 'utf-8'), out = stripStyles(html);
+          const file = join(root, name), html = await readFile(file, 'utf-8'), out = stampGround(stripStyles(html), v);
           if (out === html) continue;
           await writeFile(file, out);
           saved += gzipSync(html).length - gzipSync(out).length;

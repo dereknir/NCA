@@ -48,7 +48,8 @@ const RISE = ['r1', 'r2', 'r3'], ARM = ['body', 'head'], STAND = ['sit', ...RISE
 /** 每一張人的圖, 一種人由左到右是哪幾個姿勢。body、head 是舉著手的人拆成的兩層, 手臂當場畫, 夾在中間 */
 const POSES: Record<Tone, string[]> = { pre: ['sit'], dim: STAND, veil: SHOW, live: SHOW, tv: ['sit', 'look', 'nod', 'stand'], hot: ARM };
 
-export function mountHall(root: HTMLElement) {
+/** said = 這支程式還沒到的時候播放器說過的話 (見 HallStage.astro) */
+export function mountHall(root: HTMLElement, said: Map<string, unknown>) {
   const D: HallData = JSON.parse(root.dataset.hall!), lines: { ja: string; zh?: string }[] = JSON.parse(root.dataset.song!).lines, n = D.seats.length;
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const back = $('.hl-bg'), open = $('.hl-open'), crowd = $<HTMLCanvasElement>('.hl-crowd'), title = $('.hl-title'), box = $('.hl-seats'), stage = $('[data-stage]'), track = $('[data-track]'), start = $('[data-start]');
@@ -407,15 +408,16 @@ export function mountHall(root: HTMLElement) {
   // 換到某一段不等於出聲了: 網路慢的時候影片會轉圈好幾秒。時間軸上這一段真的往前走 (連兩次), 燈和幕才跟著換。
   // 看的是這一段播了百分之幾, 不是那條線在第幾格: 視窗變寬、手機轉向的時候線也會往右, 影片並沒有在走
   let next: 'live' | 'studio' | null = null, x = NaN, moved = 0;
-  root.addEventListener('flp:clip', e => { Object.assign(M, { v: '', start: 0, rate: 1, seen: -9999 }, (e as CustomEvent<{ v: string; start: number; rate: number } | null>).detail); });
-  root.addEventListener('flp:seg', e => {
+  const ears = new Map<string, (e: Event) => void>(), hear = (k: string, f: (e: Event) => void) => { ears.set(k, f); root.addEventListener(k, f); };
+  hear('flp:clip', e => { Object.assign(M, { v: '', start: 0, rate: 1, seen: -9999 }, (e as CustomEvent<{ v: string; start: number; rate: number } | null>).detail); });
+  hear('flp:seg', e => {
     const { gap, live, fill, line } = (e as CustomEvent<{ gap: boolean; live: boolean; fill?: string; line?: number }>).detail;
     begin(); if (t0 < 0) t0 = performance.now(); if (S.end >= 0) { S.end = -1; S.on = 'live'; } x = NaN; moved = 0; if (next !== 'studio') S.cut = clock(); next = live ? 'live' : 'studio'; S.heard = false; S.fill = !!fill; S.len = S.quiet = 0;
     // 沒有任何版本的那一段不會另外報句子。完整 Live 的幕還掛著就輪到這種段落 (影片都播不了): 當成還沒出聲, 暗場, 幕上是樂手的影子
     if (fill) S.line = -1; else if (gap) { S.line = line!; S.sung = true; S.on = D.complete && S.tLive < 0 ? null : next; next = null; } touch();
   });
-  root.addEventListener('flp:line', e => { const l = (e as CustomEvent<number>).detail; if (l === S.line) return; S.line = l; if (l >= 0) S.sung = true; wake(); });
-  root.addEventListener('flp:end', () => { S.line = -1; next = null; S.end = clock(); touch(); });
+  hear('flp:line', e => { const l = (e as CustomEvent<number>).detail; if (l === S.line) return; S.line = l; if (l >= 0) S.sung = true; wake(); });
+  hear('flp:end', () => { S.line = -1; next = null; S.end = clock(); touch(); });
   new MutationObserver(() => {
     const cur = track.querySelector<HTMLElement>('.flp-seg.cur'), at = parseFloat(cur?.querySelector<HTMLElement>('.fill')?.style.width ?? ''); S.len = parseFloat(cur?.style.getPropertyValue('--w') ?? '') || 0;      // 一格的 --w 是那一段幾秒
     if (at > x) { moved++; S.quiet += (at - x) / 100 * S.len; M.at = M.start + at / 100 * S.len * M.rate; M.seen = performance.now(); wake(); } else if (at < x) moved = 0; x = at;
@@ -443,4 +445,5 @@ export function mountHall(root: HTMLElement) {
   };
   new ResizeObserver(() => { queued ||= requestAnimationFrame(fit); }).observe(back);
   load(['crowd-pre', 'seats-pre']); fit();
+  if (start.hasAttribute('aria-busy')) begin(); said.forEach((detail, k) => ears.get(k)!(new CustomEvent(k, { detail })));      // 比播放晚到: 補上按下播放到現在的事 (只講給廳聽: 票根那些早就聽過了)
 }

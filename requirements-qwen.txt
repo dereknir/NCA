@@ -9,3 +9,4 @@ yt-dlp                # 下載 shorts 音訊 (快取裡沒有的才會用到)
 faster-whisper        # --engine hybrid 的 whisper 那半
 av<17                 # 同 requirements-ml.txt: PyAV 17+ 與 faster-whisper 1.2.x 不相容
 librosa               # scripts/peer_anchors.py 同錄音比對 (chroma); auto_annotate 跑完會自動呼叫
+beat-this             # scripts/live_beats.py 量新短片的拍子 (觀眾揮手對拍); local_runner.py 跑完會自動呼叫, 沒裝就跳過
