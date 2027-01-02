@@ -49,7 +49,7 @@ export class TownTurn extends TownNear {
   protected plan(px: number, py: number, z: number): [number, number] { const e = this.info.glass.edge, [x, y] = this.turner.ground(px, py, z); return [(x - e) / G, (y - e) / G]; }
   protected outside(x: number, y: number) {
     const e = this.info.glass.edge, q = [0, 1, 2, 3, 4, 5, 6, 7].map(n => this.turner.at(e + (n & 1 ? TOWN_W + 1 : -1) * G, e + (n & 2 ? TOWN_D + 1 : -1) * G, (n & 4 ? 27.7 : -1.8) * this.near!.vh));
-    return q.some(a => q.every(b => { const c = q.map(p => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])); return a === b || !(Math.min(...c) > -1e-6 || Math.max(...c) < 1e-6) || Math.sign((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) !== Math.sign(c.find(v => Math.abs(v) > 1e-6) ?? 1); }));
+    return q.some(a => q.some(b => { const w = b[0] - a[0], h = b[1] - a[1], side = (p: number[]) => w * (p[1] - a[1]) - h * (p[0] - a[0]); return Math.hypot(w, h) > .01 && side([x, y]) < 0 && q.every(p => side(p) > -.01); }));      // 有一條輪廓邊, 點在它外側
   }
   way(d: number[] | undefined) { return sharp(d, this.dial.side); }
 
