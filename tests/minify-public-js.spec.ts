@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readdir, readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { FILES, inlineCorners, minifyScript, stripCss, stripStyles } from '../src/integrations/minify-public-js.mjs';
+import { FILES, inlineCorners, minifyScript, stampGround, stripCss, stripStyles } from '../src/integrations/minify-public-js.mjs';
 
 // N127: public/js/ 的外殼 JS build 完在 dist/ 裡壓過 (src/integrations/minify-public-js.mjs)。
 // 原始檔註解照寫, 送出去的是壓過的; 壓失敗時保留原檔不擋 build。
@@ -31,7 +31,7 @@ test('dist/css/ 沒有註解; 拿掉以後瀏覽器讀到的規則跟原檔一�
     const [a, b] = await page.evaluate((both) => both.map((css) => {
       const s = document.createElement('style'); s.textContent = css; document.head.append(s);
       const rules = [...s.sheet!.cssRules].filter((r) => !(r instanceof CSSFontFaceRule)).map((r) => r.cssText); s.remove(); return rules;
-    }), [inlineCorners(src, 'public'), out]);
+    }), [inlineCorners(src, 'public'), out.replace(/(\/img\/ground\/[\w/-]+\.webp)\?v=\w+/g, '$1')]);
     expect(a.length, name).toBeGreaterThan(0);
     // 自訂變數的值瀏覽器照原文留著, 換行後面的縮排不一樣是同一個值
     const flat = (rules: string[]) => rules.map((r) => r.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' '));
@@ -81,4 +81,10 @@ test('一般 script 最外層的名字不被改 (window.N247i 之類照舊), 字
 
 test('語法錯的檔會丟錯 (integration 接到就保留原檔), 不會默默吐出壞掉的東西', async () => {
   await expect(minifyScript('bad.js', 'function (')).rejects.toThrow();
+});
+
+test('地面的圖加上代號: 樣式、標籤、樣板字串都認得, 加過的不再加, 別的圖不動', () => {
+  expect(stampGround('url(/img/ground/ship-25.webp), <link href="/img/ground/mars/air.webp"> /img/hall/a.webp', 'x')).toBe('url(/img/ground/ship-25.webp?v=x), <link href="/img/ground/mars/air.webp?v=x"> /img/hall/a.webp');
+  expect(stampGround("`/img/ground/things/${n}${fine ? '-25' : ''}.webp`", 'x')).toBe("`/img/ground/things/${n}${fine ? '-25' : ''}.webp?v=x`");
+  expect(stampGround(stampGround('url(/img/ground/ship.webp)', 'x'), 'x')).toBe('url(/img/ground/ship.webp?v=x)');
 });

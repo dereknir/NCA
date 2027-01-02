@@ -49,6 +49,22 @@ jobs:
           echo "range: $RANGE"
           python3 scripts/check_commit_msg.py --range "$RANGE"
 
+  # 資料管線的腳本 (scripts/tests/): 不需要音檔、模型和網路, 幾秒鐘跑完
+  script-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install deps
+        run: pip install pytest numpy pykakasi rapidfuzz fugashi unidic-lite
+
+      - name: Test scripts (pytest)
+        run: python -m pytest scripts/tests -q
+
   build:
     runs-on: ubuntu-latest
     steps:

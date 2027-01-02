@@ -10,7 +10,7 @@ import { G, STEP, TOWN_D, TOWN_W, depthOrder, type Model, type TownLayout } from
 
 interface Sheet { v: string; at: Cut[][] }
 export interface Near { size: [number, number]; at: [number, number]; vh: number; back: string; shade: string; front: string; ground: number[]; angles: number[]; scenery: Sheet & { ids: string[] }; things: Record<string, Sheet> }
-export interface Hooks { edit(): boolean; turn(it: Model, dk: number): number; open(id: string): void; close(): void; tug(): void; overBox(x: number, y: number): boolean; ghost(id: string | null, x: number, y: number): void; changed(it?: Model): void; save(it?: Model): void }
+export interface Hooks { edit(): boolean; turn(it: Model, dk: number): number; open(id: string): void; close(): void; tug(): void; overBox(x: number, y: number): boolean; ghost(id: string | null, x: number, y: number): void; changed(it?: Model): void; save(it?: Model): void; ran(): void }
 interface Press { pid: number; type: string; it: Model | null; from: { x: number; y: number; k: number }; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; z: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan' | 'turn' | 'idle'; n: number; done: number; rx: number; timer: number; see?: string; beside: boolean; fresh?: boolean }   // fresh: 剛從收納箱拿出來的
 
 // 火車和平交道 (1:64, 真實時間)。公分、秒: 起步和減速是真車的 0.9、1.0 m/s² 的 1/64
@@ -125,8 +125,8 @@ export class TownNear extends Stage {
   private wait(ms: number) { clearTimeout(this.timer); this.timer = window.setTimeout(() => { this.timer = 0; this.depart(); }, ms); }
   /** 主線上的車發車, 往遠的那一頭。一次一台, 輪流 */
   private depart() {
-    if (!this.opened || this.still.matches) return;
-    if (this.press?.it || this.items.some(i => i.run)) { this.wait(STAY); return; }
+    if (!this.opened) return;
+    if (this.still.matches || this.press?.it || this.items.some(i => i.run)) { this.wait(STAY); return; }
     for (const i of this.items) {
       if (i.track?.name !== 'main') continue;
       const [lo, hi] = this.town.limits(i), target = hi - i.x >= i.x - lo ? hi : lo; if (Math.abs(target - i.x) < STEP - 1e-6) continue;
@@ -155,7 +155,7 @@ export class TownNear extends Stage {
     const frame = (now: number) => {
       this.acc += Math.min(.1, (now - this.last) / 1000); this.last = now;
       while (this.acc >= DT) { this.step(); this.acc -= DT; }
-      this.draw(); this.ride = this.opened && busy() ? requestAnimationFrame(frame) : 0;   // 畫完才放開: 畫的時候也會叫 kick, 先放開就會一張排兩張
+      this.draw(); this.on.ran(); this.ride = this.opened && busy() ? requestAnimationFrame(frame) : 0;   // 畫完才放開: 畫的時候也會叫 kick, 先放開就會一張排兩張
     };
     this.last = performance.now(); this.acc = 0; this.ride = requestAnimationFrame(frame);
   }
@@ -179,10 +179,11 @@ export class TownNear extends Stage {
   }
   /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
   private cancel() { this.up({ type: 'pointercancel', pointerId: this.press!.pid } as PointerEvent); }
+  /** 點到的是上一次畫的那一件; 別的分頁剛改過、還沒重畫的話, 要拿現在的 */
   private down(e: PointerEvent) {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0 || !this.near) return;
-    const [x, y] = this.artXY(e.clientX, e.clientY), busy = !!this.dial?.busy, hit = busy ? null : this.pick(x, y, e.pointerType), it = this.on.edit() ? hit : null, z = it ? this.height(it) : 0, [gx, gy] = this.plan(x, y, z);
+    const [x, y] = this.artXY(e.clientX, e.clientY), busy = !!this.dial?.busy, hit = busy ? null : this.pick(x, y, e.pointerType), it = this.on.edit() && this.items.find(i => i.id === hit?.id) || null, z = it ? this.height(it) : 0, [gx, gy] = this.plan(x, y, z);
     const p: Press = this.press = { pid: e.pointerId, type: e.pointerType, it, from: it ? { x: it.x, y: it.y, k: it.k } : { x: 0, y: 0, k: 0 }, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: (it?.x ?? 0) - gx, dy: (it?.y ?? 0) - gy, z, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', n: 0, done: 0, rx: 0, timer: 0, see: hit?.id, beside: !busy && !hit && this.outside(x, y) };
     if (it) p.timer = window.setTimeout(() => { if (this.press === p && p.mode === 'pending') { p.mode = 'lift'; p.rx = p.cx; this.grab(p); this.paint(); } }, HOLD);
     e.preventDefault();

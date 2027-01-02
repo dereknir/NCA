@@ -211,8 +211,11 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
 
   // ---- 手指在聲波上左右拖: 手指正下方那根 (空的根算最近有短片的) 就是選到的句子, 上面跟著顯示那句; 放開才跳 ----
   // 直的拖照樣捲頁、兩指照樣縮放 (CSS touch-action: pan-y pinch-zoom, 瀏覽器接手時會送 pointercancel); 橫向動超過 6px 才算拖, 不然交給 click
-  let sc: { id: number; x0: number; y0: number; on: boolean; strip: HTMLElement; pick: HTMLElement | null } | null = null;
+  let sc: { id: number; x0: number; y0: number; t: number; on: boolean; strip: HTMLElement; pick: HTMLElement | null } | null = null;
   let eatClick = 0;   // 拖完放開的時間; 瀏覽器可能補發一下 click (落點是捲過去之後手指下面的東西), 只吃這一下
+  let tapped = 0;     // 手指放開後馬上又點 (約 0.1 秒內), 瀏覽器有時候不補 click: 等一下沒等到, 就照手指點的地方跳
+  let pushed = false, slid = 0;   // 上一下把頁面推走了、頁面最後動的時間: 還在滑的時候按住是要停下來, 瀏覽器也不送 click, 不能算點了那一根
+  document.addEventListener('scroll', () => { slid = performance.now(); }, { passive: true });
   function pickAt(x: number) {
     if (!sc) return;
     const b = nearestBar(sc.strip, x); if (!b || b === sc.pick) return;
@@ -237,16 +240,18 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     if (go && s.pick) jump(+s.pick.dataset.i!);
   }
   document.addEventListener('click', e => {
+    clearTimeout(tapped);
     if (!eatClick) return;
     const fresh = performance.now() - eatClick < 400; eatClick = 0;
     if (fresh && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   document.addEventListener('pointerdown', e => {
     eatClick = 0;   // 新的一下就是新的點擊, 不吃
+    const stop = pushed && performance.now() - slid < 150; pushed = false;
     if (sc && e.pointerId !== sc.id) { endScrub(false); return; }   // 第二根手指 (要縮放): 取消選句
     if (e.pointerType === 'mouse' || !e.isPrimary) return;
     const strip = (e.target as HTMLElement).closest<HTMLElement>('[data-ll-head] .wv');
-    if (strip) sc = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, strip, pick: null };
+    if (strip) sc = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t: stop ? -1e9 : performance.now(), on: false, strip, pick: null };
   });
   document.addEventListener('pointermove', e => {
     if (!sc || e.pointerId !== sc.id) return;
@@ -258,8 +263,15 @@ const names = Object.fromEntries(shorts.map(s => [s.videoId, (ann[s.videoId]?.ap
     }
     pickAt(e.clientX);
   });
-  document.addEventListener('pointerup', e => { if (sc && e.pointerId === sc.id) endScrub(true); });
-  document.addEventListener('pointercancel', e => { if (sc && e.pointerId === sc.id) endScrub(false); });
+  document.addEventListener('pointerup', e => {
+    if (!sc || e.pointerId !== sc.id) return;
+    if (!sc.on && performance.now() - sc.t < 400) {
+      const near = nearestBar(sc.strip, e.clientX);
+      tapped = window.setTimeout(() => { eatClick = performance.now(); if (near) jump(+near.dataset.i!); }, 60);
+    }
+    endScrub(true);
+  });
+  document.addEventListener('pointercancel', e => { pushed = true; if (sc && e.pointerId === sc.id) endScrub(false); });
 
   // 聲波點一根: 捲到那句, 打開那句的小卡
   function jump(i: number) {

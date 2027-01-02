@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 // 集滿一首歌的小物 → 那首歌的窗景解鎖 (nishina-window 的 got, 記歌的 id)。引繼碼 NCA2 連窗外掛著的一起帶走, 什麼都沒掛就還是 NCA1。
 type Obj = { id: string; song: string };
 const DATA: { songs: { id: string; title: string }[]; objects: Obj[] } = JSON.parse(readFileSync('public/gacha/objects.json', 'utf8'));
-const LIST: { id: string; kind: string; song: string; name: string; title: string }[] = JSON.parse(readFileSync('public/img/room/win/scenes.json', 'utf8')).scenes;
+const LIST: { id: string; kind: string; song: string; name: string; title: string; t: Record<string, string> }[] = JSON.parse(readFileSync('public/img/room/win/scenes.json', 'utf8')).scenes;
 const YORU = LIST.find((s) => s.id === 'yoru_rooftop-far')!, objs = (song: string) => DATA.objects.filter((o) => o.song === song).map((o) => o.id);
 const own = (...ids: string[]) => Object.fromEntries(ids.map((i) => [i, 1]));
 const d = new Date(), TODAY = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;   // 存檔的日期不是今天的話, 一開頁就會換
@@ -35,8 +35,10 @@ async function drawLast(page: Page, id: string) {
 test('集滿一首歌: 寫進存檔, 說解鎖了哪一張, 點過去窗簾拉開就是那一張', async ({ page }) => {
   await drawLast(page, objs(YORU.song).at(-1)!);
   expect((await read(page)).got).toEqual([YORU.song]);
-  expect((await read(page)).due).toEqual([{ song: YORU.song, id: YORU.id, on: 'dhkn' }]);
-  const link = page.locator('#heroInfo').getByRole('link', { name: `解鎖窗景：${YORU.name}` });
+  // 一首歌可以有好幾張: 全部都說、都記下來, 回到房間演的是第一張
+  const views = LIST.filter((s) => s.song === YORU.song); expect(views[0]).toBe(YORU);
+  expect((await read(page)).due).toEqual(views.map((s) => ({ song: s.song, id: s.id, on: [...'dhkn'].filter((l) => s.t[l]).join('') })));
+  const link = page.locator('#heroInfo').getByRole('link', { name: `解鎖窗景：${views.map((s) => s.name).join('、')}` });
   await link.click();
   await expect(page).toHaveURL(/\/#curtain$/);
   // 減少動態 (drawLast 開的): 不演, 直接掛好
@@ -48,7 +50,8 @@ test('集滿一首歌: 寫進存檔, 說解鎖了哪一張, 點過去窗簾拉�
 });
 
 test('那首歌還沒有窗景: 照樣記著, 不多說', async ({ page }) => {
-  const none = DATA.songs.find((s) => !LIST.some((l) => l.song === s.id))!;
+  const none = DATA.songs[0];   // 現在每首歌都有, 拿掉第一首的來試
+  await page.route('**/room/win/scenes.json', (r) => r.fulfill({ json: { v: 1, scenes: LIST.filter((l) => l.song !== none.id) } }));
   await drawLast(page, objs(none.id).at(-1)!);
   await expect(page.locator('#heroInfo .links a').first()).toBeVisible();
   await expect(page.locator('#heroInfo')).not.toContainText('窗景');

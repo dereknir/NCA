@@ -91,6 +91,8 @@ export class Hand {
     try { do await Promise.all(both.map(k => room.fetch(k))); while (!both.every(k => room.artOf(k))); }   // 載的時候換了視角: 再載那一張
     catch { room.taking.delete(id); this.undo(p); if (this.press === p) this.hold(null); room.vp.classList.remove('holding'); this.ghost(null); room.on.changed(); return; }
     room.taking.delete(id);
+    // 第二根手指碰到, 放回去了 / 載的時候別的分頁擺了同一件: 照那邊的
+    if ((this.press !== p && !p.late) || this.layout.items.some(i => i.id === id)) { if (this.press !== p) room.on.changed(); return; }
     const b = room.body(it)!; p.dx = b.ax - b.w / 2; p.dy = b.ay - b.h / 2;
     if (this.press === p || p.late) this.drag(p);
     if (p.late) { this.settle(p); this.ghost(null); room.on.changed(it); }
@@ -114,6 +116,7 @@ export class Hand {
     const { room, layout } = this; if (room.taking.has(id) || layout.items.some(i => i.id === id)) return null;
     room.taking.add(id);
     try { await room.fetch(id); } catch { return null; } finally { room.taking.delete(id); }
+    if (layout.items.some(i => i.id === id)) return null;   // 載的時候別的分頁擺了同一件
     const it: Item = { id, on: 'floor', x: 0, y: 0, z: 0, k: 0 };
     if (layout.kinds[id].tray && !layout.tray) layout.raise('tray');
     if (!layout.spot(it) && !(room.view === 'iso' && layout.put(it, 'left', 60, 100, 200))) return null;   // 後牆滿了掛左牆 (正面看不到, 就不掛)

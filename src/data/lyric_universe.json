@@ -25,6 +25,69 @@
  },
  "imagery": [
   {
+   "group": "愛・恋",
+   "total": 57,
+   "perAlbum": [
+    {
+     "album": "odds and ends",
+     "count": 13,
+     "density": 3.96
+    },
+    {
+     "album": "1999",
+     "count": 17,
+     "density": 4.8
+    },
+    {
+     "album": "日々散漫",
+     "count": 24,
+     "density": 2.69
+    },
+    {
+     "album": "單曲",
+     "count": 3,
+     "density": 3.3
+    }
+   ],
+   "refs": [
+    {
+     "song": "nishina-1999",
+     "title": "1999",
+     "idx": 17,
+     "ja": "誰もがきっと愛しき人の手を握る",
+     "zh": "所有人一定都會緊緊握住心愛之人的手"
+    },
+    {
+     "song": "nishina-1999",
+     "title": "1999",
+     "idx": 27,
+     "ja": "僕らはきっと変わらぬ愛を歌う",
+     "zh": "我們一定會歌唱著永恆不變的愛"
+    },
+    {
+     "song": "nishina-adaada",
+     "title": "婀娜婀娜",
+     "idx": 2,
+     "ja": "身を焦がすほどの恋がまたしたい",
+     "zh": "好想再談一場惹火燒身的戀愛"
+    },
+    {
+     "song": "nishina-ainikoi",
+     "title": "アイニコイ",
+     "idx": 9,
+     "ja": "愛をうたおう",
+     "zh": "來歌唱愛吧"
+    },
+    {
+     "song": "nishina-clover",
+     "title": "クローバー",
+     "idx": 10,
+     "ja": "恋をしたり 夢を見たり",
+     "zh": "但也談了場戀愛 做了些夢想"
+    }
+   ]
+  },
+  {
    "group": "夜",
    "total": 52,
    "perAlbum": [
@@ -84,69 +147,6 @@
      "idx": 14,
      "ja": "恋を静かに吹き消す夜",
      "zh": "靜靜地將這段戀情吹熄的夜晚"
-    }
-   ]
-  },
-  {
-   "group": "愛・恋",
-   "total": 46,
-   "perAlbum": [
-    {
-     "album": "odds and ends",
-     "count": 10,
-     "density": 3.05
-    },
-    {
-     "album": "1999",
-     "count": 14,
-     "density": 3.95
-    },
-    {
-     "album": "日々散漫",
-     "count": 21,
-     "density": 2.35
-    },
-    {
-     "album": "單曲",
-     "count": 1,
-     "density": 1.1
-    }
-   ],
-   "refs": [
-    {
-     "song": "nishina-1999",
-     "title": "1999",
-     "idx": 17,
-     "ja": "誰もがきっと愛しき人の手を握る",
-     "zh": "所有人一定都會緊緊握住心愛之人的手"
-    },
-    {
-     "song": "nishina-1999",
-     "title": "1999",
-     "idx": 27,
-     "ja": "僕らはきっと変わらぬ愛を歌う",
-     "zh": "我們一定會歌唱著永恆不變的愛"
-    },
-    {
-     "song": "nishina-adaada",
-     "title": "婀娜婀娜",
-     "idx": 2,
-     "ja": "身を焦がすほどの恋がまたしたい",
-     "zh": "好想再談一場惹火燒身的戀愛"
-    },
-    {
-     "song": "nishina-ainikoi",
-     "title": "アイニコイ",
-     "idx": 9,
-     "ja": "愛をうたおう",
-     "zh": "來歌唱愛吧"
-    },
-    {
-     "song": "nishina-clover",
-     "title": "クローバー",
-     "idx": 10,
-     "ja": "恋をしたり 夢を見たり",
-     "zh": "但也談了場戀愛 做了些夢想"
     }
    ]
   },
@@ -593,12 +593,12 @@
   },
   {
    "group": "水・海",
-   "total": 12,
+   "total": 14,
    "perAlbum": [
     {
      "album": "odds and ends",
-     "count": 3,
-     "density": 0.91
+     "count": 5,
+     "density": 1.52
     },
     {
      "album": "1999",
@@ -625,6 +625,13 @@
      "zh": "降下一場溫柔的雨吧"
     },
     {
+     "song": "nishina-darling",
+     "title": "ダーリン",
+     "idx": 6,
+     "ja": "流れて消えてく雫と結露した窓",
+     "zh": "滑落消失的水滴 與結滿露水的窗戶"
+    },
+    {
      "song": "nishina-in-your-eyes",
      "title": "in your eyes",
      "idx": 2,
@@ -644,13 +651,6 @@
      "idx": 0,
      "ja": "ネイビーブルーの海を飲み干し",
      "zh": "喝光海軍藍的海洋"
-    },
-    {
-     "song": "nishina-oto-ni-natteiku-yo",
-     "title": "音になっていくよ",
-     "idx": 2,
-     "ja": "夜を泳ぐメロとリズム",
-     "zh": "在夜裡遨遊的旋律與節奏"
     }
    ]
   },
@@ -1475,102 +1475,6 @@
     ]
    },
    {
-    "id": "言う",
-    "count": 20,
-    "refs": [
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 22,
-      "ja": "言えなかった大好きも",
-      "zh": "沒能說出口的「最喜歡你」也好"
-     },
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 4,
-      "ja": "最近の生活といえば",
-      "zh": "說到最近的生活"
-     },
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 9,
-      "ja": "つまんないこと言うのやめなよ",
-      "zh": "別再說些無聊的話了"
-     },
-     {
-      "song": "nishina-ainikoi",
-      "title": "アイニコイ",
-      "idx": 7,
-      "ja": "言いたい事など1つもない",
-      "zh": "想說的話一句也沒有"
-     },
-     {
-      "song": "nishina-clover",
-      "title": "クローバー",
-      "idx": 16,
-      "ja": "さよならと遠くで誰かが言えば",
-      "zh": "如果遠方有誰說了句「再見」"
-     },
-     {
-      "song": "nishina-darling",
-      "title": "ダーリン",
-      "idx": 12,
-      "ja": "さよならは私が言ってあげる",
-      "zh": "那句「再見」 就由我來替你說吧"
-     }
-    ]
-   },
-   {
-    "id": "分かる",
-    "count": 17,
-    "refs": [
-     {
-      "song": "nishina-cranberry-jam",
-      "title": "クランベリージャムをかけて",
-      "idx": 12,
-      "ja": "敵も味方もわかんない???",
-      "zh": "連是敵是友都分不清了嗎？？？"
-     },
-     {
-      "song": "nishina-darling",
-      "title": "ダーリン",
-      "idx": 8,
-      "ja": "わかってるのに",
-      "zh": "一直都心知肚明"
-     },
-     {
-      "song": "nishina-darling",
-      "title": "ダーリン",
-      "idx": 16,
-      "ja": "ずっとわかってたよ",
-      "zh": "我一直都明白的喔"
-     },
-     {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 23,
-      "ja": "わからなかった本当は最後まで",
-      "zh": "其實直到最後我都還是不明白"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 0,
-      "ja": "誰にでも解る言葉で",
-      "zh": "用誰都能懂的話語"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 24,
-      "ja": "本当は分かってる",
-      "zh": "其實我心裡很清楚"
-     }
-    ]
-   },
-   {
     "id": "知る",
     "count": 16,
     "refs": [
@@ -1715,54 +1619,6 @@
     ]
    },
    {
-    "id": "夢",
-    "count": 14,
-    "refs": [
-     {
-      "song": "nishina-centi",
-      "title": "centi",
-      "idx": 11,
-      "ja": "夢さえ見つけられずに",
-      "zh": "夢想都還沒能找到"
-     },
-     {
-      "song": "nishina-clover",
-      "title": "クローバー",
-      "idx": 10,
-      "ja": "恋をしたり 夢を見たり",
-      "zh": "但也談了場戀愛 做了些夢想"
-     },
-     {
-      "song": "nishina-darling",
-      "title": "ダーリン",
-      "idx": 24,
-      "ja": "あどけなく愚かに夢を見てる",
-      "zh": "天真無邪又愚蠢地做著夢"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 15,
-      "ja": "刺のある花も夢を見ている",
-      "zh": "帶刺的花朵也做著夢"
-     },
-     {
-      "song": "nishina-hot-milk",
-      "title": "ホットミルク",
-      "idx": 14,
-      "ja": "幼いほどに夢を見続ける",
-      "zh": "如同孩子般不斷做著夢的"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 9,
-      "ja": "昼夜問わず夢を見た",
-      "zh": "不分日夜地做著夢"
-     }
-    ]
-   },
-   {
     "id": "踊る",
     "count": 13,
     "refs": [
@@ -1859,54 +1715,6 @@
     ]
    },
    {
-    "id": "大人",
-    "count": 12,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 7,
-      "ja": "大人になりすぎちゃったかな？",
-      "zh": "是不是變得太像個大人了呢？"
-     },
-     {
-      "song": "nishina-bugs",
-      "title": "bugs",
-      "idx": 3,
-      "ja": "ご機嫌とるの大人は上手に",
-      "zh": "大人們很擅長討人歡心"
-     },
-     {
-      "song": "nishina-centi",
-      "title": "centi",
-      "idx": 9,
-      "ja": "まだ大人になれない let it be",
-      "zh": "依舊無法成為大人 let it be（順其自然吧）"
-     },
-     {
-      "song": "nishina-centi",
-      "title": "centi",
-      "idx": 30,
-      "ja": "まだ大人になれない Let it be",
-      "zh": "依舊無法成為大人 Let it be"
-     },
-     {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 26,
-      "ja": "大人みたく言うから 打ち明けられなかった",
-      "zh": "因為你總是像個大人般說著這些 讓我無法對你坦白"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 18,
-      "ja": "大人ぶった二人で smokey time, yeah",
-      "zh": "故作大人的兩人 smokey time, yeah（煙霧迷濛的時光）"
-     }
-    ]
-   },
-   {
     "id": "声",
     "count": 12,
     "refs": [
@@ -1951,102 +1759,6 @@
       "idx": 16,
       "ja": "少し低くて落ち着く声",
       "zh": "稍微低沉而令人安心的聲音"
-     }
-    ]
-   },
-   {
-    "id": "星",
-    "count": 11,
-    "refs": [
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 24,
-      "ja": "抱きしめ抱え星になるんだろう",
-      "zh": "全都緊緊擁在懷裡 抱著它們化作星星的吧"
-     },
-     {
-      "song": "nishina-hot-milk",
-      "title": "ホットミルク",
-      "idx": 12,
-      "ja": "ベランダの空には星が1つ",
-      "zh": "陽台外的夜空裡有一顆星星"
-     },
-     {
-      "song": "nishina-kedamono-no-friends",
-      "title": "ケダモノのフレンズ",
-      "idx": 16,
-      "ja": "遠くで1つ星が壊れたよ",
-      "zh": "遠處有一顆星星碎裂了喔"
-     },
-     {
-      "song": "nishina-momo",
-      "title": "モモ",
-      "idx": 5,
-      "ja": "お星様が落っこちそうね",
-      "zh": "星星好像快要掉下來了呢"
-     },
-     {
-      "song": "nishina-oto-ni-natteiku-yo",
-      "title": "音になっていくよ",
-      "idx": 6,
-      "ja": "いつかお星様になるなら",
-      "zh": "如果有一天會變成星星的話"
-     },
-     {
-      "song": "nishina-panda-girl",
-      "title": "パンダガール",
-      "idx": 34,
-      "ja": "とげとげ星のマーク",
-      "zh": "刺刺的星星記號"
-     }
-    ]
-   },
-   {
-    "id": "花",
-    "count": 11,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 19,
-      "ja": "艶やかにさぁ魅惑の花になる",
-      "zh": "艷麗地 化作一朵魅惑之花吧"
-     },
-     {
-      "song": "nishina-clover",
-      "title": "クローバー",
-      "idx": 1,
-      "ja": "足踏み鳴らせば花が笑った",
-      "zh": "一踏響腳步 花兒就笑了"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 15,
-      "ja": "刺のある花も夢を見ている",
-      "zh": "帶刺的花朵也做著夢"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 32,
-      "ja": "刺のある花より密やかに",
-      "zh": "比帶刺的花朵更隱密地"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 10,
-      "ja": "素知らぬ顔して花は揺れ",
-      "zh": "花朵卻裝作若無其事地搖曳著"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 33,
-      "ja": "花の代わりに",
-      "zh": "代替那些花朵"
      }
     ]
    },
@@ -2147,150 +1859,6 @@
     ]
    },
    {
-    "id": "手",
-    "count": 10,
-    "refs": [
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 17,
-      "ja": "誰もがきっと愛しき人の手を握る",
-      "zh": "所有人一定都會緊緊握住心愛之人的手"
-     },
-     {
-      "song": "nishina-clover",
-      "title": "クローバー",
-      "idx": 17,
-      "ja": "僕らはまたねと手を振り返し進む",
-      "zh": "我們會揮著手回敬一句「下次見」 然後繼續前進"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 17,
-      "ja": "奏でる手を止めないでよ",
-      "zh": "請別停下演奏的雙手"
-     },
-     {
-      "song": "nishina-friday-kids-china-town",
-      "title": "FRIDAY KIDS CHINA TOWN",
-      "idx": 32,
-      "ja": "鬼さんこちらで手のなる方へ",
-      "zh": "當鬼的來這邊 朝著拍手的方向來"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 1,
-      "ja": "新品のセブンスターまた手を伸ばして",
-      "zh": "又伸向了全新的一包 Seven Stars（七星香菸）"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 10,
-      "ja": "両の手を私が握って拘束する",
-      "zh": "那就由我來握住你的雙手 把你束縛住"
-     }
-    ]
-   },
-   {
-    "id": "心",
-    "count": 10,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 20,
-      "ja": "御心のままの生き様",
-      "zh": "隨心所欲的生存之道"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 27,
-      "ja": "貴方だけに心から祈りを",
-      "zh": "只為你獻上打從心底的祈禱"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 21,
-      "ja": "そっと心に宿りたい",
-      "zh": "想要悄悄地棲息在你的心底"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 40,
-      "ja": "その心に灯りたい",
-      "zh": "想要點亮你的那顆心"
-     },
-     {
-      "song": "nishina-panda-girl",
-      "title": "パンダガール",
-      "idx": 24,
-      "ja": "高鳴る心、ばくばく",
-      "zh": "高鳴的心臟 撲通撲通"
-     },
-     {
-      "song": "nishina-sugar-spot",
-      "title": "シュガースポット",
-      "idx": 18,
-      "ja": "どんどんどんどん心の奥",
-      "zh": "不斷地不斷地在內心深處"
-     }
-    ]
-   },
-   {
-    "id": "消える",
-    "count": 10,
-    "refs": [
-     {
-      "song": "nishina-centi",
-      "title": "centi",
-      "idx": 20,
-      "ja": "どこかへ消えちゃおうよ",
-      "zh": "消失到某個地方去吧"
-     },
-     {
-      "song": "nishina-darling",
-      "title": "ダーリン",
-      "idx": 6,
-      "ja": "流れて消えてく雫と結露した窓",
-      "zh": "滑落消失的水滴 與結滿露水的窗戶"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 5,
-      "ja": "いつか消えるもんに名付ける",
-      "zh": "總是用來為終將消失的事物命名"
-     },
-     {
-      "song": "nishina-heavy-smoke",
-      "title": "ヘビースモーク",
-      "idx": 25,
-      "ja": "掴もうとしたら消えちゃうくらいの",
-      "zh": "你所依賴的 是那種一旦想抓住就會消失的"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 5,
-      "ja": "消えない傷触れあったり",
-      "zh": "互相觸碰無法抹滅的傷痕"
-     },
-     {
-      "song": "nishina-its-a-piece-of-cake",
-      "title": "It's a piece of cake",
-      "idx": 23,
-      "ja": "終電は消えて途切れそうな",
-      "zh": "末班車已駛離 彷彿快要中斷的"
-     }
-    ]
-   },
-   {
     "id": "愛する",
     "count": 10,
     "refs": [
@@ -2387,54 +1955,6 @@
     ]
    },
    {
-    "id": "生きる",
-    "count": 9,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 44,
-      "ja": "思うがままにさ生きよ",
-      "zh": "就隨心所欲地活著吧"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 2,
-      "ja": "夜は儚く生きるに長い",
-      "zh": "夜晚太過虛幻 要度過卻又漫長"
-     },
-     {
-      "song": "nishina-debbie",
-      "title": "debbie",
-      "idx": 19,
-      "ja": "朝は眩しく生きるに脆い",
-      "zh": "早晨太過耀眼 活著是如此脆弱"
-     },
-     {
-      "song": "nishina-its-a-piece-of-cake",
-      "title": "It's a piece of cake",
-      "idx": 27,
-      "ja": "音楽なんかなくて生きていけるのに",
-      "zh": "明明沒有音樂也能活得下去"
-     },
-     {
-      "song": "nishina-rinne",
-      "title": "輪廻",
-      "idx": 20,
-      "ja": "巡り巡り生きる思想 身体 感情",
-      "zh": "輪迴流轉 生生不息的思想 身體與感情"
-     },
-     {
-      "song": "nishina-tadaima-sokari",
-      "title": "ただいまそかり",
-      "idx": 54,
-      "ja": "人の間を彷徨い生きることがほら人間だったり",
-      "zh": "在人與人之間徘徊著活下去 你看 這或許就是「人間」"
-     }
-    ]
-   },
-   {
     "id": "青い",
     "count": 9,
     "refs": [
@@ -2479,102 +1999,6 @@
       "idx": 41,
       "ja": "赤よりも青く",
       "zh": "比紅色更湛藍"
-     }
-    ]
-   },
-   {
-    "id": "幸せ",
-    "count": 9,
-    "refs": [
-     {
-      "song": "nishina-clover",
-      "title": "クローバー",
-      "idx": 3,
-      "ja": "幸せはいつもそばに",
-      "zh": "幸福總是在我們身邊"
-     },
-     {
-      "song": "nishina-cranberry-jam",
-      "title": "クランベリージャムをかけて",
-      "idx": 32,
-      "ja": "飽き飽きするのが幸せ",
-      "zh": "感到厭煩這件事本身就是幸福"
-     },
-     {
-      "song": "nishina-darling",
-      "title": "ダーリン",
-      "idx": 25,
-      "ja": "2人は幸せだったわ",
-      "zh": "我們兩個人 曾經很幸福呢"
-     },
-     {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 32,
-      "ja": "幸せは貰うんじゃなく",
-      "zh": "幸福不是別人給予的"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 20,
-      "ja": "幸せの最中演じる",
-      "zh": "不過是在幸福之中演出來的戲碼"
-     },
-     {
-      "song": "nishina-nekoze",
-      "title": "ねこぜ",
-      "idx": 6,
-      "ja": "私の幸せ",
-      "zh": "我的幸福"
-     }
-    ]
-   },
-   {
-    "id": "地球",
-    "count": 8,
-    "refs": [
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 0,
-      "ja": "もしも地球最後の日は",
-      "zh": "如果地球的最後一天到來"
-     },
-     {
-      "song": "nishina-1999",
-      "title": "1999",
-      "idx": 8,
-      "ja": "地球が滅亡する素敵な夜のこと",
-      "zh": "關於地球毀滅的那美好的夜晚"
-     },
-     {
-      "song": "nishina-kyou-mo-kyou-tote-remix",
-      "title": "今日も今日とて remix",
-      "idx": 3,
-      "ja": "地球が滅亡だとか",
-      "zh": "還是地球就要毀滅了之類的"
-     },
-     {
-      "song": "nishina-rendezvous",
-      "title": "ランデブー",
-      "idx": 23,
-      "ja": "青くて丸い地球儀溢れ出したら急に",
-      "zh": "當那青藍圓潤的地球儀 情感突然滿溢而出時"
-     },
-     {
-      "song": "nishina-tadaima-sokari",
-      "title": "ただいまそかり",
-      "idx": 26,
-      "ja": "常人も変人も凡人も地球人も異星人も",
-      "zh": "常人 怪人 凡人 地球人 外星人"
-     },
-     {
-      "song": "nishina-u-plus",
-      "title": "U+",
-      "idx": 8,
-      "ja": "地球の陰謀をこの時代に暴きたい",
-      "zh": "地球的陰謀 我都想在這個時代揭穿"
      }
     ]
    },
@@ -2627,54 +2051,6 @@
     ]
    },
    {
-    "id": "気付く",
-    "count": 8,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 1,
-      "ja": "気づけばリスクや楽なものばかり",
-      "zh": "猛然察覺總是只挑避險與輕鬆的路走"
-     },
-     {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 21,
-      "ja": "気づかないふりして笑ってくれた",
-      "zh": "你都裝作沒發現 笑著包容我"
-     },
-     {
-      "song": "nishina-hot-milk",
-      "title": "ホットミルク",
-      "idx": 21,
-      "ja": "今更気づく全て",
-      "zh": "事到如今才察覺到這一切"
-     },
-     {
-      "song": "nishina-one-room",
-      "title": "ワンルーム",
-      "idx": 20,
-      "ja": "ふと居ないことに気づいて",
-      "zh": "突然發現你不在身邊"
-     },
-     {
-      "song": "nishina-one-room",
-      "title": "ワンルーム",
-      "idx": 28,
-      "ja": "君もずっと気づいていたんだろう",
-      "zh": "你其實也一直都有察覺到吧"
-     },
-     {
-      "song": "nishina-tougenkyou",
-      "title": "桃源郷",
-      "idx": 9,
-      "ja": "気づいてしまってるのに",
-      "zh": "明明早就察覺到了"
-     }
-    ]
-   },
-   {
     "id": "恋",
     "count": 8,
     "refs": [
@@ -2719,102 +2095,6 @@
       "idx": 10,
       "ja": "ねぇいつかは終わる恋をしていたのね 私達も",
       "zh": "吶 原來我們也談了一場總有一天會結束的戀愛呢"
-     }
-    ]
-   },
-   {
-    "id": "詰まる",
-    "count": 8,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 9,
-      "ja": "つまんないこと言うのやめなよ",
-      "zh": "別再說些無聊的話了"
-     },
-     {
-      "song": "nishina-cranberry-jam",
-      "title": "クランベリージャムをかけて",
-      "idx": 33,
-      "ja": "同じ味じゃつまんない???",
-      "zh": "同樣的味道很無聊吧？？？"
-     },
-     {
-      "song": "nishina-nekoze",
-      "title": "ねこぜ",
-      "idx": 10,
-      "ja": "つまらない時も",
-      "zh": "即使在覺得無聊的時候"
-     },
-     {
-      "song": "nishina-plum",
-      "title": "plum",
-      "idx": 2,
-      "ja": "つまらないフルーツ",
-      "zh": "是種無趣的水果"
-     },
-     {
-      "song": "nishina-rendezvous",
-      "title": "ランデブー",
-      "idx": 2,
-      "ja": "つまらないシーンはスキップして",
-      "zh": "跳過那些無聊的場景"
-     },
-     {
-      "song": "nishina-rendezvous",
-      "title": "ランデブー",
-      "idx": 11,
-      "ja": "夢中になれない大人はつまらない",
-      "zh": "無法忘我投入的大人最無趣了"
-     }
-    ]
-   },
-   {
-    "id": "鼓動",
-    "count": 8,
-    "refs": [
-     {
-      "song": "nishina-adaada",
-      "title": "婀娜婀娜",
-      "idx": 10,
-      "ja": "鼓動が早まる時",
-      "zh": "心跳加速之時"
-     },
-     {
-      "song": "nishina-bugs",
-      "title": "bugs",
-      "idx": 30,
-      "ja": "鼓動上げて",
-      "zh": "加快心跳"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 34,
-      "ja": "ただ鼓動を鳴らすように",
-      "zh": "只是為了讓心跳聲迴響"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 31,
-      "ja": "頼りない鼓動二つで slowly dance, yeah",
-      "zh": "伴隨著兩個不甚可靠的心跳聲 slowly dance, yeah（緩慢共舞）"
-     },
-     {
-      "song": "nishina-oto-ni-natteiku-yo",
-      "title": "音になっていくよ",
-      "idx": 11,
-      "ja": "無我夢中で跳ねる鼓動が",
-      "zh": "忘我跳動著的心跳聲"
-     },
-     {
-      "song": "nishina-plum",
-      "title": "plum",
-      "idx": 4,
-      "ja": "鼓動が早まる理由を見せつけ合おうよ",
-      "zh": "互相展現心跳加速的理由吧"
      }
     ]
    },
@@ -2911,150 +2191,6 @@
       "idx": 3,
       "ja": "僕らみんな他人になる",
       "zh": "我們都將成為陌生人"
-     }
-    ]
-   },
-   {
-    "id": "自分",
-    "count": 8,
-    "refs": [
-     {
-      "song": "nishina-bugs",
-      "title": "bugs",
-      "idx": 36,
-      "ja": "他人事にした自分事",
-      "zh": "把自己的事當作別人的事"
-     },
-     {
-      "song": "nishina-clover",
-      "title": "クローバー",
-      "idx": 7,
-      "ja": "あの日の自分をふと思い浮かべています",
-      "zh": "我忽然想起了那一天的自己"
-     },
-     {
-      "song": "nishina-glory",
-      "title": "グローリー",
-      "idx": 16,
-      "ja": "自分を語れなかった",
-      "zh": "來訴說自己"
-     },
-     {
-      "song": "nishina-one-room",
-      "title": "ワンルーム",
-      "idx": 22,
-      "ja": "そんな自分が怖かった",
-      "zh": "那樣的自己真讓人害怕"
-     },
-     {
-      "song": "nishina-tadaima-sokari",
-      "title": "ただいまそかり",
-      "idx": 29,
-      "ja": "自分すら愛せず誰を愛す？",
-      "zh": "連自己都不愛 還能愛誰？"
-     },
-     {
-      "song": "nishina-tougenkyou",
-      "title": "桃源郷",
-      "idx": 17,
-      "ja": "自分勝手のままじゃいれない",
-      "zh": "都這麼任性下去"
-     }
-    ]
-   },
-   {
-    "id": "全て",
-    "count": 8,
-    "refs": [
-     {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 25,
-      "ja": "全て分かりあう事なんてない",
-      "zh": "「我們是不可能完全理解彼此的」"
-     },
-     {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 27,
-      "ja": "全て思い出と綺麗にリボンをかける",
-      "zh": "將一切當作回憶 漂亮地為它繫上緞帶"
-     },
-     {
-      "song": "nishina-hot-milk",
-      "title": "ホットミルク",
-      "idx": 21,
-      "ja": "今更気づく全て",
-      "zh": "事到如今才察覺到這一切"
-     },
-     {
-      "song": "nishina-rinne",
-      "title": "輪廻",
-      "idx": 10,
-      "ja": "悲劇喜劇は全て必ず糧を育む",
-      "zh": "悲劇與喜劇必定都會孕育成養分"
-     },
-     {
-      "song": "nishina-tadaima-sokari",
-      "title": "ただいまそかり",
-      "idx": 16,
-      "ja": "君のせいだよ全て",
-      "zh": "全都是你害的"
-     },
-     {
-      "song": "nishina-tadaima-sokari",
-      "title": "ただいまそかり",
-      "idx": 18,
-      "ja": "僕のせいだよ全て",
-      "zh": "全都是我害的"
-     }
-    ]
-   },
-   {
-    "id": "出会う",
-    "count": 8,
-    "refs": [
-     {
-      "song": "nishina-dress-code",
-      "title": "ドレスコード",
-      "idx": 30,
-      "ja": "出会えて良かったなんて",
-      "zh": "說什麼「能遇見你真是太好了」"
-     },
-     {
-      "song": "nishina-hot-milk",
-      "title": "ホットミルク",
-      "idx": 22,
-      "ja": "ねぇ誰かと出会ってまた恋をしてね 私より早く",
-      "zh": "吶 去遇見某個人 再次談場戀愛吧 要比我更快喔"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 1,
-      "ja": "初めて出会った時から",
-      "zh": "從初次相遇的那一刻起"
-     },
-     {
-      "song": "nishina-in-your-eyes",
-      "title": "in your eyes",
-      "idx": 26,
-      "ja": "きみに出会う為の過不足",
-      "zh": "為了與你相遇而經歷的那些過剩與不足"
-     },
-     {
-      "song": "nishina-its-a-piece-of-cake",
-      "title": "It's a piece of cake",
-      "idx": 29,
-      "ja": "そんなくだらんこと出会えて本当によかった",
-      "zh": "能和這些無聊的事物相遇 真是太好了"
-     },
-     {
-      "song": "nishina-plum",
-      "title": "plum",
-      "idx": 36,
-      "ja": "来世で出会う青い2人に期待して左様なら",
-      "zh": "期待著來世相遇時青澀的兩人 再見了"
      }
     ]
    },
@@ -3361,108 +2497,2727 @@
    {
     "a": "空",
     "b": "青い",
-    "count": 5,
+    "count": 3,
     "pmi": 3.88,
     "g2": 19.9
    },
    {
     "a": "悲しみ",
     "b": "愛しい",
-    "count": 4,
+    "count": 2,
     "pmi": 4.17,
     "g2": 17.4
    },
    {
     "a": "変わる",
     "b": "甘い",
-    "count": 4,
+    "count": 2,
     "pmi": 3.82,
     "g2": 15.3
    },
    {
     "a": "皆",
     "b": "踊る",
-    "count": 4,
+    "count": 2,
     "pmi": 3.7,
     "g2": 14.7
    },
    {
     "a": "ラブ",
     "b": "悲しみ",
-    "count": 3,
+    "count": 2,
     "pmi": 4.08,
     "g2": 12.4
    },
    {
     "a": "孤独",
     "b": "愛する",
-    "count": 3,
+    "count": 2,
     "pmi": 3.66,
     "g2": 10.6
    },
    {
     "a": "夜",
     "b": "恋",
-    "count": 4,
+    "count": 2,
     "pmi": 2.55,
     "g2": 8.6
    },
    {
     "a": "声",
     "b": "笑う",
-    "count": 4,
+    "count": 2,
     "pmi": 2.49,
     "g2": 8.0
    },
    {
     "a": "愛",
     "b": "知る",
-    "count": 4,
+    "count": 2,
     "pmi": 2.2,
     "g2": 6.6
    },
    {
     "a": "優しい",
     "b": "恋",
-    "count": 3,
+    "count": 2,
     "pmi": 2.54,
     "g2": 6.2
    },
    {
     "a": "泣く",
     "b": "風",
-    "count": 3,
+    "count": 2,
     "pmi": 2.57,
     "g2": 6.2
    },
    {
     "a": "優しい",
     "b": "最後",
-    "count": 3,
+    "count": 2,
     "pmi": 2.26,
     "g2": 5.1
    },
    {
     "a": "優しい",
     "b": "泣く",
-    "count": 4,
+    "count": 2,
     "pmi": 1.8,
     "g2": 4.8
    },
    {
     "a": "夜",
     "b": "甘い",
-    "count": 4,
+    "count": 2,
     "pmi": 1.77,
     "g2": 4.7
    },
    {
     "a": "優しい",
     "b": "夜",
-    "count": 6,
+    "count": 4,
     "pmi": 1.3,
     "g2": 4.2
    }
   ]
- }
+ },
+ "times": [
+  {
+   "label": "朝",
+   "refs": [
+    {
+     "song": "nishina-debbie",
+     "title": "debbie",
+     "idx": 19,
+     "ja": "朝は眩しく生きるに脆い",
+     "zh": "早晨太過耀眼 活著是如此脆弱"
+    },
+    {
+     "song": "nishina-in-your-eyes",
+     "title": "in your eyes",
+     "idx": 8,
+     "ja": "朝の日差しも届かぬ様 close the curtain",
+     "zh": "為了不讓早晨的陽光照進來 close the curtain（拉上窗簾）"
+    },
+    {
+     "song": "nishina-kedamono-no-friends",
+     "title": "ケダモノのフレンズ",
+     "idx": 15,
+     "ja": "ベイビートゥルー朝日が登る前",
+     "zh": "Baby True 在朝陽升起前"
+    },
+    {
+     "song": "nishina-mashiro",
+     "title": "真白",
+     "idx": 16,
+     "ja": "バイバイ朝が連れ去った",
+     "zh": "Bye-bye 早晨將一切帶走了"
+    },
+    {
+     "song": "nishina-one-room",
+     "title": "ワンルーム",
+     "idx": 0,
+     "ja": "そういえば今朝実家からリンゴ届いてたよ",
+     "zh": "對了 今天早上老家寄了蘋果過來喔"
+    }
+   ]
+  },
+  {
+   "label": "昼",
+   "refs": [
+    {
+     "song": "nishina-in-your-eyes",
+     "title": "in your eyes",
+     "idx": 9,
+     "ja": "昼夜問わず夢を見た",
+     "zh": "不分日夜地做著夢"
+    },
+    {
+     "song": "nishina-one-room",
+     "title": "ワンルーム",
+     "idx": 3,
+     "ja": "ねぇまだ寝てるのもうお昼だよ",
+     "zh": "欸 你還在睡啊 都已經中午了喔"
+    }
+   ]
+  },
+  {
+   "label": "夕",
+   "refs": [
+    {
+     "song": "nishina-clover",
+     "title": "クローバー",
+     "idx": 4,
+     "ja": "帰り道の夕暮れ 夕飯の匂い",
+     "zh": "回家路上的晚霞 晚餐飄來的香氣"
+    },
+    {
+     "song": "nishina-panda-girl",
+     "title": "パンダガール",
+     "idx": 38,
+     "ja": "なんて馬鹿げた噂 夕陽に染まる",
+     "zh": "這種荒謬的傳聞 被夕陽染紅"
+    }
+   ]
+  },
+  {
+   "label": "夜",
+   "refs": [
+    {
+     "song": "nishina-1999",
+     "title": "1999",
+     "idx": 8,
+     "ja": "地球が滅亡する素敵な夜のこと",
+     "zh": "關於地球毀滅的那美好的夜晚"
+    },
+    {
+     "song": "nishina-bugs",
+     "title": "bugs",
+     "idx": 0,
+     "ja": "午前3時夏夜の頬擦り",
+     "zh": "凌晨 3 點夏夜的臉頰輕蹭"
+    },
+    {
+     "song": "nishina-centi",
+     "title": "centi",
+     "idx": 1,
+     "ja": "流れ込む夜空色",
+     "zh": "流入了夜空的色彩"
+    },
+    {
+     "song": "nishina-darling",
+     "title": "ダーリン",
+     "idx": 14,
+     "ja": "恋を静かに吹き消す夜",
+     "zh": "靜靜地將這段戀情吹熄的夜晚"
+    },
+    {
+     "song": "nishina-debbie",
+     "title": "debbie",
+     "idx": 2,
+     "ja": "夜は儚く生きるに長い",
+     "zh": "夜晚太過虛幻 要度過卻又漫長"
+    },
+    {
+     "song": "nishina-friday-kids-china-town",
+     "title": "FRIDAY KIDS CHINA TOWN",
+     "idx": 6,
+     "ja": "今宵幕が上がれば後悔混じりの開演(show time)",
+     "zh": "今晚帷幕一升起 就是夾雜著後悔的 showtime"
+    },
+    {
+     "song": "nishina-himitsu-kichi",
+     "title": "秘密基地",
+     "idx": 8,
+     "ja": "子供みたいな夜に笑って溶けて沈んだ",
+     "zh": "在宛如孩童般的夜晚裡笑著 融化著 沉沒了"
+    },
+    {
+     "song": "nishina-hot-milk",
+     "title": "ホットミルク",
+     "idx": 0,
+     "ja": "上手に眠れない夜の隅",
+     "zh": "在無法安然入睡的夜晚角落"
+    },
+    {
+     "song": "nishina-in-your-eyes",
+     "title": "in your eyes",
+     "idx": 9,
+     "ja": "昼夜問わず夢を見た",
+     "zh": "不分日夜地做著夢"
+    },
+    {
+     "song": "nishina-kedamono-no-friends",
+     "title": "ケダモノのフレンズ",
+     "idx": 7,
+     "ja": "眠れぬ夜",
+     "zh": "在無法入眠的夜晚"
+    },
+    {
+     "song": "nishina-mashiro",
+     "title": "真白",
+     "idx": 7,
+     "ja": "言えない忘れたい溶けない夜と",
+     "zh": "無法訴說 想要忘記 卻又無法消融的夜晚 與"
+    },
+    {
+     "song": "nishina-oto-ni-natteiku-yo",
+     "title": "音になっていくよ",
+     "idx": 2,
+     "ja": "夜を泳ぐメロとリズム",
+     "zh": "在夜裡遨遊的旋律與節奏"
+    },
+    {
+     "song": "nishina-rendezvous",
+     "title": "ランデブー",
+     "idx": 1,
+     "ja": "今夜は逃避行してみようよ",
+     "zh": "今晚就來嘗試一場私奔吧"
+    },
+    {
+     "song": "nishina-seiran-yuuei",
+     "title": "青藍遊泳",
+     "idx": 0,
+     "ja": "門出の夜に忍び込んで",
+     "zh": "在啟程之夜潛入"
+    },
+    {
+     "song": "nishina-slow-motion",
+     "title": "スローモーション",
+     "idx": 0,
+     "ja": "わざと狂わすチューニング掻き鳴らす夜",
+     "zh": "刻意弄亂調音 用力刷彈著吉他的夜晚"
+    },
+    {
+     "song": "nishina-tokyo-marble",
+     "title": "東京マーブル",
+     "idx": 5,
+     "ja": "夜の帳に流れるピアノ",
+     "zh": "夜幕低垂 流洩而出的鋼琴聲"
+    },
+    {
+     "song": "nishina-tougenkyou",
+     "title": "桃源郷",
+     "idx": 6,
+     "ja": "寂しい夜は激しく強く",
+     "zh": "在寂寞的夜晚顯得激烈又強烈"
+    },
+    {
+     "song": "nishina-toumei-na-kuro",
+     "title": "透明な黒と鉄分のある赤",
+     "idx": 1,
+     "ja": "酔いどれ、月夜花乱れ",
+     "zh": "微醺沉醉 月夜下繁花繚亂"
+    },
+    {
+     "song": "nishina-twinkle-little-star",
+     "title": "Twinkle Little Star",
+     "idx": 13,
+     "ja": "夜空の星を頼りに今日も歩くよ",
+     "zh": "今天也依賴著夜空的星光邁步前行喔"
+    },
+    {
+     "song": "nishina-yakan-hikou",
+     "title": "夜間飛行",
+     "idx": 2,
+     "ja": "夜は甘いドロップス",
+     "zh": "夜晚是甜美的糖果"
+    },
+    {
+     "song": "nishina-yoru-ni-natte",
+     "title": "夜になって",
+     "idx": 6,
+     "ja": "夜になって見えなくなったら奪い合いましょう",
+     "zh": "當夜幕降臨 當我們不被看見時 就互相奪取彼此吧"
+    }
+   ]
+  },
+  {
+   "label": "深夜",
+   "refs": [
+    {
+     "song": "nishina-ainikoi",
+     "title": "アイニコイ",
+     "idx": 12,
+     "ja": "Ah 怒った顔と夜更け過ぎ3時",
+     "zh": "Ah 生氣的臉龐和深夜過後的 3 點"
+    },
+    {
+     "song": "nishina-bugs",
+     "title": "bugs",
+     "idx": 0,
+     "ja": "午前3時夏夜の頬擦り",
+     "zh": "凌晨 3 點夏夜的臉頰輕蹭"
+    },
+    {
+     "song": "nishina-centi",
+     "title": "centi",
+     "idx": 35,
+     "ja": "無情な時も 夜更の不安も",
+     "zh": "無論是無情的時間 還是深夜的不安"
+    },
+    {
+     "song": "nishina-himitsu-kichi",
+     "title": "秘密基地",
+     "idx": 5,
+     "ja": "真夜中1時のドンキでこっそりポテチを買った",
+     "zh": "半夜 1 點在唐吉訶德偷偷買了洋芋片"
+    },
+    {
+     "song": "nishina-its-a-piece-of-cake",
+     "title": "It's a piece of cake",
+     "idx": 23,
+     "ja": "終電は消えて途切れそうな",
+     "zh": "末班車已駛離 彷彿快要中斷的"
+    },
+    {
+     "song": "nishina-tadaima-sokari",
+     "title": "ただいまそかり",
+     "idx": 6,
+     "ja": "深夜渋谷はスクランブル",
+     "zh": "深夜的澀谷一團混亂"
+    }
+   ]
+  },
+  {
+   "label": "夜明け",
+   "refs": [
+    {
+     "song": "nishina-centi",
+     "title": "centi",
+     "idx": 36,
+     "ja": "その先の朝焼けを抱きしめ続けている",
+     "zh": "都一直擁抱著那前方的晨曦"
+    },
+    {
+     "song": "nishina-tadaima-sokari",
+     "title": "ただいまそかり",
+     "idx": 48,
+     "ja": "東京も夜明け朝靄のしらべ",
+     "zh": "東京也天亮了 晨霧的旋律"
+    }
+   ]
+  }
+ ],
+ "foods": [
+  {
+   "name": "ジャム",
+   "art": 0,
+   "count": 6,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-cranberry-jam",
+    "title": "クランベリージャムをかけて",
+    "idx": 9,
+    "ja": "クランベリージャムジャム",
+    "zh": "蔓越莓果醬 果醬"
+   }
+  },
+  {
+   "name": "ホットミルク",
+   "art": 1,
+   "count": 2,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-hot-milk",
+    "title": "ホットミルク",
+    "idx": 1,
+    "ja": "ミルクを注いで",
+    "zh": "注入牛奶"
+   }
+  },
+  {
+   "name": "メロンソーダ",
+   "art": 2,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-1999",
+    "title": "1999",
+    "idx": 11,
+    "ja": "飲み干したメロンソーダの",
+    "zh": "喝光了的哈密瓜汽水"
+   }
+  },
+  {
+   "name": "バナナ",
+   "art": 3,
+   "count": 4,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-sugar-spot",
+    "title": "シュガースポット",
+    "idx": 13,
+    "ja": "シュガースポット",
+    "zh": "Sugar Spot"
+   }
+  },
+  {
+   "name": "ピーチ",
+   "art": 4,
+   "count": 2,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-plum",
+    "title": "plum",
+    "idx": 0,
+    "ja": "甘いだけのピーチに成り下がれない",
+    "zh": "無法淪為只有甜味的桃子"
+   }
+  },
+  {
+   "name": "プラム",
+   "art": 5,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-plum",
+    "title": "plum",
+    "idx": 29,
+    "ja": "オーバー目に引く plum のルージュ",
+    "zh": "稍稍畫出唇線外的 plum（李子色）唇膏"
+   }
+  },
+  {
+   "name": "さくらんぼ",
+   "art": 6,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-1999",
+    "title": "1999",
+    "idx": 12,
+    "ja": "さくらんぼだけ残ってる",
+    "zh": "只留下了那顆櫻桃"
+   }
+  },
+  {
+   "name": "リンゴ",
+   "art": 7,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-one-room",
+    "title": "ワンルーム",
+    "idx": 0,
+    "ja": "そういえば今朝実家からリンゴ届いてたよ",
+    "zh": "對了 今天早上老家寄了蘋果過來喔"
+   }
+  },
+  {
+   "name": "いちご",
+   "art": 8,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-yakan-hikou",
+    "title": "夜間飛行",
+    "idx": 3,
+    "ja": "いつもいちごの味",
+    "zh": "總是草莓的口味"
+   }
+  },
+  {
+   "name": "ハニー",
+   "art": 9,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-yakan-hikou",
+    "title": "夜間飛行",
+    "idx": 10,
+    "ja": "夜とハニーとトラップ 甘く溶かしてゆく",
+    "zh": "夜晚 蜂蜜與陷阱 甜膩地逐漸融化"
+   }
+  },
+  {
+   "name": "ケーキ",
+   "art": 10,
+   "count": 2,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-its-a-piece-of-cake",
+    "title": "It's a piece of cake",
+    "idx": 6,
+    "ja": "It's a piece of cake",
+    "zh": "It's a piece of cake"
+   }
+  },
+  {
+   "name": "アイスクリン",
+   "art": 11,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-himitsu-kichi",
+    "title": "秘密基地",
+    "idx": 9,
+    "ja": "冷蔵庫の中のアイスクリン 暗闇で観るバラエティ",
+    "zh": "冰箱裡的冰淇淋 在黑暗中看的綜藝節目"
+   }
+  },
+  {
+   "name": "チョコ",
+   "art": 12,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-himitsu-kichi",
+    "title": "秘密基地",
+    "idx": 4,
+    "ja": "ビックリマンチョコのおまけで出たへんてこなシール",
+    "zh": "Bikkuriman 巧克力附贈的奇怪貼紙"
+   }
+  },
+  {
+   "name": "ガム",
+   "art": 13,
+   "count": 2,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-weekly",
+    "title": "weekly",
+    "idx": 9,
+    "ja": "チューイングガムの味も",
+    "zh": "連口香糖的味道"
+   }
+  },
+  {
+   "name": "ポテチ",
+   "art": 14,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-himitsu-kichi",
+    "title": "秘密基地",
+    "idx": 5,
+    "ja": "真夜中1時のドンキでこっそりポテチを買った",
+    "zh": "半夜 1 點在唐吉訶德偷偷買了洋芋片"
+   }
+  },
+  {
+   "name": "ハム",
+   "art": 15,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-cranberry-jam",
+    "title": "クランベリージャムをかけて",
+    "idx": 29,
+    "ja": "かびたパンにハムを乗せたらハイチーズ",
+    "zh": "在發霉的麵包上放上火腿然後喊聲起司（拍照）"
+   }
+  },
+  {
+   "name": "ラーメン",
+   "art": 16,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-panda-girl",
+    "title": "パンダガール",
+    "idx": 2,
+    "ja": "ラーメン？パンダ？？ガール？？？半分こじゃないの1/2",
+    "zh": "拉麵？熊貓？？女孩？？？不是說好一人一半的 1/2 嗎"
+   }
+  },
+  {
+   "name": "揚鶏",
+   "art": 17,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-friday-kids-china-town",
+    "title": "FRIDAY KIDS CHINA TOWN",
+    "idx": 14,
+    "ja": "揚鶏臆病少年(FRIED CRISPY CHICKEN BOY)",
+    "zh": "Fried crispy chicken boy（膽小的炸雞少年）"
+   }
+  },
+  {
+   "name": "コーラ",
+   "art": 18,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-one-room",
+    "title": "ワンルーム",
+    "idx": 17,
+    "ja": "蓋を失くしたコカコーラ",
+    "zh": "弄丟了瓶蓋的可口可樂"
+   }
+  },
+  {
+   "name": "ビール",
+   "art": 19,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-nekoze",
+    "title": "ねこぜ",
+    "idx": 7,
+    "ja": "ビールは今日もうまい",
+    "zh": "今天的啤酒也很好喝呢"
+   }
+  },
+  {
+   "name": "ハイネケン",
+   "art": 20,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-mashiro",
+    "title": "真白",
+    "idx": 13,
+    "ja": "ハイネケン飲みほして",
+    "zh": "將海尼根一飲而盡"
+   }
+  },
+  {
+   "name": "お酒",
+   "art": 21,
+   "count": 1,
+   "songs": 1,
+   "ref": {
+    "song": "nishina-its-a-piece-of-cake",
+    "title": "It's a piece of cake",
+    "idx": 8,
+    "ja": "公園で一杯酒はどうだい",
+    "zh": "在公園裡喝杯酒如何呀"
+   }
+  }
+ ],
+ "tastes": [
+  {
+   "name": "甘い",
+   "count": 17
+  },
+  {
+   "name": "酸っぱい",
+   "count": 2
+  },
+  {
+   "name": "しょっぱい",
+   "count": 1
+  },
+  {
+   "name": "苦い",
+   "count": 0
+  },
+  {
+   "name": "辛い",
+   "count": 0
+  }
+ ],
+ "weave": [
+  {
+   "song": "nishina-1999",
+   "title": "1999",
+   "album": "1999",
+   "rep": 0.3,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    3,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    3,
+    4
+   ]
+  },
+  {
+   "song": "nishina-adaada",
+   "title": "婀娜婀娜",
+   "album": "日々散漫",
+   "rep": 0.359,
+   "rows": [
+    1,
+    2,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    11,
+    1,
+    2,
+    3,
+    0,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  },
+  {
+   "song": "nishina-ainikoi",
+   "title": "アイニコイ",
+   "album": "1999",
+   "rep": 0.417,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    3,
+    4,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "song": "nishina-bugs",
+   "title": "bugs",
+   "album": "日々散漫",
+   "rep": 0.383,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    5,
+    6,
+    7,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    0
+   ]
+  },
+  {
+   "song": "nishina-centi",
+   "title": "centi",
+   "album": "odds and ends",
+   "rep": 0.351,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    0,
+    1,
+    2,
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-clover",
+   "title": "クローバー",
+   "album": "單曲",
+   "rep": 0.419,
+   "rows": [
+    1,
+    2,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    4
+   ]
+  },
+  {
+   "song": "nishina-cranberry-jam",
+   "title": "クランベリージャムをかけて",
+   "album": "日々散漫",
+   "rep": 0.408,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    0,
+    1,
+    5,
+    6,
+    7,
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    0,
+    1,
+    5,
+    6,
+    7,
+    8,
+    8
+   ]
+  },
+  {
+   "song": "nishina-darling",
+   "title": "ダーリン",
+   "album": "odds and ends",
+   "rep": 0.207,
+   "rows": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0
+   ]
+  },
+  {
+   "song": "nishina-debbie",
+   "title": "debbie",
+   "album": "1999",
+   "rep": 0.176,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    0,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    0,
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-dress-code",
+   "title": "ドレスコード",
+   "album": "日々散漫",
+   "rep": 0.0,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-friday-kids-china-town",
+   "title": "FRIDAY KIDS CHINA TOWN",
+   "album": "1999",
+   "rep": 0.349,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    5,
+    0,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    1,
+    5,
+    1,
+    2,
+    3,
+    4,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-glory",
+   "title": "グローリー",
+   "album": "日々散漫",
+   "rep": 0.227,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    2,
+    2,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    2,
+    2,
+    2,
+    3,
+    0,
+    0,
+    0,
+    0,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-haru-ichiban",
+   "title": "春一番",
+   "album": "日々散漫",
+   "rep": 0.259,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    2,
+    0,
+    2
+   ]
+  },
+  {
+   "song": "nishina-heavy-smoke",
+   "title": "ヘビースモーク",
+   "album": "odds and ends",
+   "rep": 0.625,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    1,
+    4,
+    5,
+    0,
+    0,
+    0,
+    0,
+    1,
+    6,
+    7,
+    1,
+    4,
+    8,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    1,
+    4,
+    5,
+    1,
+    6,
+    7,
+    1,
+    4,
+    8,
+    8
+   ]
+  },
+  {
+   "song": "nishina-himitsu-kichi",
+   "title": "秘密基地",
+   "album": "odds and ends",
+   "rep": 0.0,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-hot-milk",
+   "title": "ホットミルク",
+   "album": "日々散漫",
+   "rep": 0.432,
+   "rows": [
+    1,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    4,
+    5,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    4,
+    5,
+    6,
+    1,
+    0,
+    0,
+    0,
+    2,
+    7,
+    7,
+    7,
+    7
+   ]
+  },
+  {
+   "song": "nishina-in-your-eyes",
+   "title": "in your eyes",
+   "album": "日々散漫",
+   "rep": 0.458,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    1,
+    7,
+    8,
+    9,
+    10,
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    1,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  },
+  {
+   "song": "nishina-its-a-piece-of-cake",
+   "title": "It's a piece of cake",
+   "album": "日々散漫",
+   "rep": 0.105,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "song": "nishina-kedamono-no-friends",
+   "title": "ケダモノのフレンズ",
+   "album": "odds and ends",
+   "rep": 0.283,
+   "rows": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    3,
+    0,
+    4,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    3,
+    0,
+    4,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-kyou-mo-kyou-tote-remix",
+   "title": "今日も今日とて remix",
+   "album": "日々散漫",
+   "rep": 0.0,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-mashiro",
+   "title": "真白",
+   "album": "odds and ends",
+   "rep": 0.455,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4,
+    5,
+    6,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "song": "nishina-momo",
+   "title": "モモ",
+   "album": "1999",
+   "rep": 0.348,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    3
+   ]
+  },
+  {
+   "song": "nishina-nekoze",
+   "title": "ねこぜ",
+   "album": "日々散漫",
+   "rep": 0.524,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    0,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  },
+  {
+   "song": "nishina-one-room",
+   "title": "ワンルーム",
+   "album": "1999",
+   "rep": 0.0,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-oto-ni-natteiku-yo",
+   "title": "音になっていくよ",
+   "album": "日々散漫",
+   "rep": 0.208,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    3,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    3,
+    3,
+    4
+   ]
+  },
+  {
+   "song": "nishina-panda-girl",
+   "title": "パンダガール",
+   "album": "日々散漫",
+   "rep": 0.418,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "song": "nishina-plum",
+   "title": "plum",
+   "album": "日々散漫",
+   "rep": 0.216,
+   "rows": [
+    1,
+    2,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    0
+   ]
+  },
+  {
+   "song": "nishina-rendezvous",
+   "title": "ランデブー",
+   "album": "odds and ends",
+   "rep": 0.421,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    1,
+    2,
+    3,
+    4,
+    5,
+    1,
+    6,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-rinne",
+   "title": "輪廻",
+   "album": "日々散漫",
+   "rep": 0.0,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-seiran-yuuei",
+   "title": "青藍遊泳",
+   "album": "1999",
+   "rep": 0.24,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    3
+   ]
+  },
+  {
+   "song": "nishina-slow-motion",
+   "title": "スローモーション",
+   "album": "1999",
+   "rep": 0.5,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "song": "nishina-sugar-spot",
+   "title": "シュガースポット",
+   "album": "日々散漫",
+   "rep": 0.333,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    0,
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    9,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    0,
+    9
+   ]
+  },
+  {
+   "song": "nishina-tadaima-sokari",
+   "title": "ただいまそかり",
+   "album": "單曲",
+   "rep": 0.2,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    2,
+    0,
+    3,
+    0,
+    2,
+    0,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "song": "nishina-tokyo-marble",
+   "title": "東京マーブル",
+   "album": "1999",
+   "rep": 0.348,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    6,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    6,
+    7,
+    4,
+    5,
+    0,
+    0,
+    1,
+    2,
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-tougenkyou",
+   "title": "桃源郷",
+   "album": "odds and ends",
+   "rep": 0.194,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    0
+   ]
+  },
+  {
+   "song": "nishina-toumei-na-kuro",
+   "title": "透明な黒と鉄分のある赤",
+   "album": "odds and ends",
+   "rep": 0.45,
+   "rows": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    0,
+    7
+   ]
+  },
+  {
+   "song": "nishina-tsukushi",
+   "title": "つくし",
+   "album": "日々散漫",
+   "rep": 0.333,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    6
+   ]
+  },
+  {
+   "song": "nishina-twinkle-little-star",
+   "title": "Twinkle Little Star",
+   "album": "日々散漫",
+   "rep": 0.25,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    2,
+    3,
+    0,
+    0,
+    0,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    2,
+    3,
+    0,
+    0,
+    0,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    0,
+    0,
+    0,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "song": "nishina-u-plus",
+   "title": "U+",
+   "album": "1999",
+   "rep": 0.405,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    3,
+    4,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    6,
+    3,
+    4,
+    5,
+    0,
+    2,
+    0,
+    6,
+    3,
+    4,
+    5,
+    0
+   ]
+  },
+  {
+   "song": "nishina-wawon",
+   "title": "わをん",
+   "album": "日々散漫",
+   "rep": 0.241,
+   "rows": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    3,
+    4,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    2,
+    3,
+    0
+   ]
+  },
+  {
+   "song": "nishina-weekly",
+   "title": "weekly",
+   "album": "日々散漫",
+   "rep": 0.517,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    0,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    0,
+    0,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    1,
+    2,
+    0,
+    3,
+    4,
+    0,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "song": "nishina-yakan-hikou",
+   "title": "夜間飛行",
+   "album": "odds and ends",
+   "rep": 0.273,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    2,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    2,
+    3
+   ]
+  },
+  {
+   "song": "nishina-yoru-ni-natte",
+   "title": "夜になって",
+   "album": "1999",
+   "rep": 0.276,
+   "rows": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  }
+ ]
 }

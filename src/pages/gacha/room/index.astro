@@ -15,6 +15,11 @@ import PageGround from '../../../components/PageGround.astro';
     {/* 先抓, 不等程式。用 preload 的話 Safari 接不上, 會抓兩次。路徑不寫完整: 寫完整的話切字型的 (page-fonts.mjs) 會把整份小物名單的字收進這頁 */}
     <script is:inline>window.__early = ['room/room', 'objects'].map((n) => fetch(`/gacha/${n}.json`));</script>
     <link rel="stylesheet" href="/gacha/item.css">
+    <!-- 地面的圖網址要寫在頁面裡: 建置的時候才會加上代號 (src/integrations/minify-public-js.mjs) -->
+    <style is:inline>
+      .gd-gacha .gd-land { --img: url(/img/ground/europa/ground.webp); --img-25: url(/img/ground/europa/ground-25.webp); }
+      .gd-gacha .gd-sky { --img: url(/img/ground/europa/jupiter-low.webp); --img-25: url(/img/ground/europa/jupiter-low-25.webp); }
+    </style>
   </Fragment>
   <section class="sr" id="sr" data-planet="jupiter">
     <PageGround part="scene" />
@@ -58,8 +63,8 @@ import PageGround from '../../../components/PageGround.astro';
   .gd-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   .gd-scene::after { content: ''; position: absolute; inset: 0; background: #07070f; opacity: 0; transition: opacity .3s; }   /* 布置的時候, 房間外面暗一階 */
   .sr.edit .gd-scene::after { opacity: .5; }
-  .gd-gacha .gd-land { left: var(--gx); top: calc(var(--hz) - 110 * var(--gd-c)); width: calc(1040 * var(--gd-c)); height: calc(300 * var(--gd-c)); --img: url(/img/ground/europa/ground.webp); --img-25: url(/img/ground/europa/ground-25.webp); }
-  .gd-gacha .gd-sky { left: calc(50vw + 180 * var(--gd-c)); top: calc(var(--hz) - 92 * var(--gd-c)); width: calc(196 * var(--gd-c)); height: calc(196 * var(--gd-c)); --img: url(/img/ground/europa/jupiter-low.webp); --img-25: url(/img/ground/europa/jupiter-low-25.webp); background: var(--img) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+  .gd-gacha .gd-land { left: var(--gx); top: calc(var(--hz) - 110 * var(--gd-c)); width: calc(1040 * var(--gd-c)); height: calc(300 * var(--gd-c)); }
+  .gd-gacha .gd-sky { left: calc(50vw + 180 * var(--gd-c)); top: calc(var(--hz) - 92 * var(--gd-c)); width: calc(196 * var(--gd-c)); height: calc(196 * var(--gd-c)); background: var(--img) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
   .gd-gacha .gd-ship { left: max(24px, 50vw - 270 * var(--gd-c)); top: calc(var(--hz) - 30 * var(--gd-c)); width: calc(28 * var(--gd-c)); height: calc(40 * var(--gd-c)); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sr-bar { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 12px; }
@@ -235,6 +240,7 @@ import PageGround from '../../../components/PageGround.astro';
     .sr { flex-direction: row; min-height: 0; }
     .sr-bar { right: 72px; top: -48px; }   /* 跟標誌、星球同一排, 不壓到房間 */
     .sr-view { margin-left: 151px; }
+    @media (min-width: 861px) { .sr-bar { right: 122px; } }   /* 這麼寬的時候星球大一倍 */
     .sr-tower { left: 0; right: auto; bottom: 56px; }   /* 小樓在左邊, N247i 鈕的上面 */
     #srDlg { width: min(640px, calc(100vw - 24px)); }
     #srDlg .body { flex-direction: row; justify-content: center; gap: 20px; }
@@ -289,7 +295,7 @@ import PageGround from '../../../components/PageGround.astro';
       room, root, box, lid, keys, name, songs: objs.songs, built, at, want: at, store, own: new Set(), lost: [], lostTown: [], lostBoxed: [], edit: false, inner: false, stale: false, going: false,
       things: null, tools: null, near: null, town: null, tower: null, night: null, play: null,
       opened: () => page.near?.opened ? 'tray' : page.town?.opened ? 'town' : null, holding: () => room.holding || !!page.near?.holding || !!page.town?.holding,
-      floor, restore, fill, setEdit, build, load, zoomUi, kit,
+      floor, restore, fill, setEdit, zoomUi, again,
     };
     made(room); night.then(n => { page.night = n; }, () => {});
 
@@ -299,7 +305,9 @@ import PageGround from '../../../components/PageGround.astro';
     let asked: Promise<Play> | null = null;
     const play = () => asked ??= import('../../../lib/roomPlay').then(m => page.play = m.start(page)).catch(e => { asked = null; throw e; });
     /** 先碰到了還在載: 記著, 載到就照順序做 */
-    const then = (act: (p: Play) => unknown) => void play().then(act).catch(() => {});
+    const then = (act: (p: Play) => unknown) => void play().then(act).catch(again);
+    /** 程式沒載到 (斷線、網站剛更新): 瀏覽器會記住失敗, 再載也沒用。連得上就重新整理, 擺法都存著。剛按過才算, 不會自己一直重來 */
+    async function again(e: unknown) { if (/import/i.test(String(e)) && navigator.userActivation?.isActive && (await fetch(location.href, { method: 'HEAD', cache: 'no-store' }).catch(() => null))?.ok) location.reload(); }
 
     /** 照存檔擺。回傳上次的視角 */
     function restore(): View | null {
@@ -308,8 +316,9 @@ import PageGround from '../../../components/PageGround.astro';
       return s?.view === 'iso' || s?.view === 'front' ? s.view : null;
     }
     function fill() {
-      const { scrollLeft, scrollTop } = box; box.replaceChildren(...page.things?.boxed() ?? []);
+      const { scrollLeft, scrollTop } = box, on = box.contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.id; box.replaceChildren(...page.things?.boxed() ?? []);
       if (!box.firstChild) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
+      if (on) box.querySelector<HTMLElement>(`[data-id="${on}"]`)?.focus();   // 整批換過, 焦點還在同一件
       box.scrollLeft = scrollLeft; box.scrollTop = scrollTop; still(); listKeys();
     }
     function listKeys() { page.things?.list(); page.play?.listNear(); }
@@ -325,14 +334,14 @@ import PageGround from '../../../components/PageGround.astro';
     async function setEdit(on: boolean) {
       if (!on && box.contains(document.activeElement)) lid.focus();
       page.edit = on; page.inner = on && !!page.opened(); lid.ariaExpanded = String(on); lid.classList.toggle('shut', !on); lid.classList.remove('tug'); box.classList.toggle('in', !on); listKeys();
-      if (on) { box.hidden = false; if (page.own.size) await load().catch(() => setEdit(false)); }
+      if (on) { box.hidden = false; if (page.own.size) await load().catch(e => { void again(e); return setEdit(false); }); }
       if (page.edit !== on) return;
       root.classList.toggle('edit', on); page.tools?.edit(on); room.paint();
       if (!on) { await Promise.allSettled(box.getAnimations().map(a => a.finished)); box.hidden = !page.edit; }   // 東西滑回箱子裡, 才收起來
     }
     lid.onclick = () => void setEdit(!page.edit);
     lid.addEventListener('pointerenter', () => { lid.classList.remove('shut'); if (page.own.size) void load().catch(() => {}); });   // 先載好, 點下去不用等
-    addEventListener('keydown', e => { if (e.key !== 'Escape' || $<HTMLDialogElement>('srDlg').open || !(page.edit || page.opened())) return; if (page.opened() && !(page.edit && page.inner)) page.play!.closeNear(); else if (!page.holding()) void setEdit(false); e.preventDefault(); });
+    addEventListener('keydown', e => { if (e.key !== 'Escape' || document.querySelector('dialog[open]') || !(page.edit || page.opened())) return; if (page.opened() && !(page.edit && page.inner)) page.play!.closeNear(); else if (!page.holding()) void setEdit(false); e.preventDefault(); });
 
     /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts)。照現在有的重蓋一次 ---------- */
     async function build() { page.built = count(); const { rooms } = page.built; if (page.want >= rooms) then(p => p.go(0)); await page.tower?.set(page.built, Array.from({ length: rooms }, (_, n) => { const s = floor(n); return page.things?.plan(new Set([...name.keys()].filter(s.own())), s.read()) ?? new RoomLayout(data.things); }), page.want < rooms ? page.want : 0); }
@@ -356,23 +365,25 @@ import PageGround from '../../../components/PageGround.astro';
       zoomUi(); listKeys();   // 左牆上的從正面走不到
       for (const id of page.own) if (room.has(id)) void room.fetch(id).catch(() => {});   // 其他擁有的接著載, 拿出來才不用等
     }
-    for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.want) { await show(b.dataset.view as View); then(p => p.save()); } };
+    // 照存檔擺好。在這之前不能存: 房間還是空的, 存了就把擺好的蓋掉
+    const laid = kit().then(() => { const view = restore(); fill(); if (L.short) then(p => p.refresh()); return view; });
+    for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.want) { await show(b.dataset.view as View); await laid; then(p => p.save()); } };
 
-    // 別的分頁抽到新的、改了擺法: 跟著換
-    addEventListener('storage', async e => {
-      if (e.key !== GACHA && !book.has(e.key)) return;
+    // 別的分頁抽到新的、改了擺法: 跟著換。按上一頁回來 (瀏覽器留著的那一頁) 也看一次: 離開的時候不一定收得到通知
+    addEventListener('pageshow', e => { if (e.persisted) void renew(); });
+    addEventListener('storage', e => { if (e.key === GACHA || book.has(e.key)) void renew(); });
+    async function renew() {
       if (!page.things) await kit().catch(() => {});
       void build().catch(() => {}); then(p => { if (page.holding()) page.stale = true; else p.refresh(); if (page.edit && !page.tools && page.own.size) void setEdit(true); });   // 空的房間箱子一開頁就是打開的, 第一件來了才載布置
-    });
+    }
 
     const { depth } = history.state ?? {}; if (depth) { page.going = true; addEventListener('popstate', () => { page.going = false; }, { once: true }); history.go(-depth); }   // 近看的時候重新整理: 開頁就把多的紀錄退掉, 按一次上一頁才離得開
-    await kit(); const saved = restore(); fill();
-    // 先知道現在是白天還是晚上再畫; 太久沒回應就先畫白天的
-    await show((demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
-    if (!L.items.length) await setEdit(true);
+    const saved = await laid;
+    // 先知道現在是白天還是晚上再畫; 太久沒回應就先畫白天的。還在載就選了視角的, 照他選的
+    await show(room.want ?? (demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
+    if (page.edit ? !page.tools : !L.items.length) await setEdit(true);   // 還在載就打開了箱子的: 布置的程式這時候才載
     Object.assign(window, { __storage: room });
     if (room.want === null) throw new Error('房間的圖載不到');
-    if (L.short) then(p => p.refresh());
     // 滑鼠、手指、鍵盤一碰到房間這一塊就先載好; 都沒碰, 開完閒下來再載 (之後沒有網路也能用)
     const ahead = () => { then(() => {}); void page.tower?.ahead(); }; for (const t of ['pointermove', 'pointerdown', 'keydown', 'focusin']) root.addEventListener(t, ahead, { once: true, capture: true });
     for (const t of ['focusin', 'click']) keys.addEventListener(t, e => then(p => p.key(e.target as HTMLElement, t === 'click')));

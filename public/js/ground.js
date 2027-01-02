@@ -147,7 +147,7 @@
   function engine() {   // 火、地上的光、吹起來的土: 第一次飛才放進去。火另外一層跟著船走, 但是只到地面為止
     const { ship } = at;
     if (!ship.querySelector('.gd-jet')) { const hull = ship.firstElementChild, jet = add(ship, 'gd-jet'); add(add(jet, 'gd-ride'), 'gd-fire'); hull.before(add(ship, 'gd-glow'), jet);
-      const soil = `/img/ground/${root.className.match(/gd-w-(\w+)/)?.[1]}/blow`; if (at.dust?.length) add(ship, 'gd-blow', `--img:url(${soil}.webp);--img-25:url(${soil}-25.webp)`); }
+      const world = root.className.match(/gd-w-(\w+)/)?.[1]; if (at.dust?.length) add(ship, 'gd-blow', `--img:url(/img/ground/${world}/blow.webp);--img-25:url(/img/ground/${world}/blow-25.webp)`); }
     return { hull: ship.querySelector('.gd-hull'), ride: ship.querySelector('.gd-ride'), glow: ship.querySelector('.gd-glow') };
   }
   // 影子: 標題區是跟地面一樣大的一層, 扭蛋那頁畫在船的 ::before

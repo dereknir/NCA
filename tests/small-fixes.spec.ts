@@ -301,3 +301,59 @@ test('換版以前就開著的翻譯頁: 點下一頁整頁重載一次, 沒換�
   expect(loads, '換了版, 只重載一次').toEqual([song]);
   expect(await page.evaluate(() => (window as any).__shellV)).toBe('another');
 });
+
+test('出演足跡: 每一顆章都叫得出是哪一場, 按了報讀器知道蓋了沒', async ({ page, isMobile }) => {
+  const all = page.locator('#side button.stx');
+  for (const pick of isMobile ? ['東京'] : ['', '東京']) {      // 手機沒選縣的時候沒有清單
+    await page.goto('/live/footprint/' + (pick && '?pref=' + encodeURIComponent(pick)));
+    await expect(all.first()).toBeVisible();
+    const rows = await all.evaluateAll((list) => list.map((b) => ({ name: b.getAttribute('aria-label') ?? '', show: b.closest('.ev')!.querySelector('a')!.textContent!.trim() })));
+    for (const r of rows) expect(r.name, r.show).toMatch(/^參加過 \d{4}\.\d/);
+    for (const r of rows) expect(r.name).toContain(r.show);
+    expect(new Set(rows.map((r) => r.name)).size, '名稱都不一樣').toBe(rows.length);
+  }
+  const one = all.first(), name = (await one.getAttribute('aria-label'))!;
+  await expect(one).toHaveAttribute('aria-pressed', 'false');
+  await one.click();
+  await expect(page.getByRole('button', { name, exact: true, pressed: true })).toBeFocused();
+});
+
+test('停在頁面中間重新整理: 角落不壓在字上, 也不會自己跑出來', async ({ page }, info) => {
+  if (info.project.name === 'desktop') await page.setViewportSize({ width: 1024, height: 768 });      // 內容伸到角落底下的寬度
+  await page.addInitScript(() => {
+    const seen: string[] = (window as any).__seen = [];
+    const look = () => {
+      const box = document.querySelector<HTMLElement>('.sh-corner');
+      if (box?.dataset.wired && scrollY >= 16 && box.firstElementChild!.getBoundingClientRect().bottom > 0) seen.push(`${Math.round(scrollY)} ${document.documentElement.className}`);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  for (const path of [SONG, '/about/']) {
+    await page.goto(path);
+    await page.evaluate(() => scrollTo(0, 700));
+    await expect(page.locator('html')).toHaveClass(/hd-away/);
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(600);
+    await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as any).__seen), path).toEqual([]);
+    // 之後人往回捲, 角落照樣回來; 有滑的過程
+    await page.mouse.wheel(0, 0); await page.evaluate(() => scrollBy(0, -120));
+    await expect(page.locator('html')).toHaveClass(/hd-on/);
+    expect(await page.locator('.sh-corner').evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration))).toBeGreaterThan(0);
+  }
+});
+
+test('播放頁往回捲: 「歌詞翻譯」那一行還看得到, 角落就不出來蓋住它; 回到最上面才回來', async ({ page }) => {
+  const id = (await (await page.request.get('/live/full/')).text()).match(/href="\/live\/full\/([\w-]+)\/"/)![1];
+  await page.goto(`/live/full/${id}/?mock=1`);
+  await page.mouse.move(200, 500);      // 沒有開視窗的瀏覽器會補一個 (0,0) 的滑鼠事件, 等於游標在最上面, 角落就出來了
+  const corner = () => page.locator('.sh-corner > :first-child').evaluate((e) => Math.round(e.getBoundingClientRect().bottom)), line = page.locator('.sh-hero--line');
+  const to = async (y: number) => { await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y); await page.waitForTimeout(450); };
+  await page.waitForTimeout(400);
+  const end = await line.evaluate((e) => Math.floor(e.getBoundingClientRect().bottom + scrollY));
+  await to(end + 400); expect(await corner(), '往下捲收起來').toBeLessThanOrEqual(0);
+  await to(end + 200); expect(await corner(), '那一行還在上面看不到: 往回捲就回來').toBeGreaterThan(0);
+  for (const y of [end - 20, Math.round(end / 2), 12]) { await to(y); expect(await corner(), `捲到 ${y}`).toBeLessThanOrEqual(0); }
+  await to(0); expect(await corner(), '最上面').toBeGreaterThan(0);
+});

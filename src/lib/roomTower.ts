@@ -103,7 +103,7 @@ export class RoomTower {
       on('pointerdown', () => { this.press = n; }); on('pointerup pointercancel', () => { this.press = -1; }); on('pointerleave blur', () => { if (this.hover === n) this.hover = -1; this.press = -1; });
       b.onclick = () => this.go(n); return b;
     });
-    this.bed.append(...this.cells); this.cells[had]?.focus();
+    this.bed.append(...this.cells); if (had >= 0) this.cells[Math.min(had, this.rooms - 1)].focus();
   }
 
   /* ---------- 走 ---------- */

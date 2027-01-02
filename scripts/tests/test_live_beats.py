@@ -6,8 +6,11 @@
 不需要音檔或模型: 量過的 (.npz) 用算的做出來。
 """
 import json
+import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
@@ -76,3 +79,35 @@ def test_half_beat_is_moved(run, monkeypatch):
 def test_half_beat_list_names_measured_clips():
     at = {v for x in json.loads(lb.OUT.read_text(encoding='utf-8'))['songs'].values() for v in x['at']}
     assert lb.HALF <= at
+
+
+def test_new_only_measures_clips_without_a_beat():
+    assert lb.jobs_of(NOW, OLD) == [('a', 'A1', None), ('a', 'A2', None), ('a', 'A3', None), ('b', 'B1', None)]
+    assert lb.jobs_of(NOW, OLD, new=True) == [('a', 'A3', None)]
+    assert lb.jobs_of(NOW, {}, new=True) == lb.jobs_of(NOW, OLD)
+
+
+def test_new_keeps_the_measured_ones(run):
+    got = run([('A3', 101.0, .25)], '--new')
+    assert {**got['a']['at'], 'A3': 0} == {'A1': [100.0, .1], 'A2': [100.4, .2], 'A3': 0} and got['b'] == OLD['b']
+
+
+def test_cut_off_measurement_is_measured_again(run, tmp_path):
+    """量到一半被關掉, 留下半個檔: 當成沒量過, 不能從此每次都停在它"""
+    tape(tmp_path / 'beats', 'A3', 101.0, .25)
+    half = tmp_path / 'beats' / 'A3.npz'
+    half.write_bytes(half.read_bytes()[:400])
+    assert run([], '--new')['b'] == OLD['b'] and not half.exists()
+
+
+def test_one_broken_audio_does_not_stop_the_others(run, tmp_path, monkeypatch):
+    (tmp_path / 'none').mkdir()
+    (tmp_path / 'none' / 'A3.m4a').write_bytes(b'x')
+    for m in ('librosa', 'torch', 'beat_this', 'beat_this.inference'):
+        monkeypatch.setitem(sys.modules, m, MagicMock())
+
+    def ffmpeg(cmd, check):
+        raise subprocess.CalledProcessError(1, cmd)
+    monkeypatch.setattr(lb.subprocess, 'run', ffmpeg)
+    monkeypatch.setattr(lb, 'ProcessPoolExecutor', ThreadPoolExecutor)
+    assert run([], '--new')['b'] == OLD['b']

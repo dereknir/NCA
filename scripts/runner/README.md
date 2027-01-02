@@ -34,8 +34,9 @@ bash scripts/runner/install-mac.sh
 3. **找出還沒跑的**：`auto_annotate.py --todo` 列出還沒審完、也還沒有機器結果的 shorts。
 4. **跑模型**：用 `auto_annotate.py` 跑，跑完自動做同錄音照抄。
 5. **寫進待審**：`auto_annotate.py --merge --include-c`，一律寫成 `status=auto`。done、skip，以及我動過的 pending（已經開始打、審核時改了歌、按了「退回手動」）都不動。
-6. **推上 develop**：commit 後 push。推不上去時（例如跑的時候在 annotator 存過審核），拿最新的 develop 重新合併再推，最多試 3 次。
-7. **重新載入**：annotator 直接從本機助手拿新的佇列、歌詞、機器建議，不用等網站重新部署，再從 GitHub 重拉 anchors（沒存的不會被蓋掉）。
+6. **補拍子**：上次以後審過的現場短片，用 `live_beats.py --new` 量一分鐘幾拍，觀眾揮手才對得上。音檔就是跑模型時下載的那些。沒裝 `beat-this` 或量不成就跳過，不影響標註。
+7. **推上 develop**：commit 後 push。推不上去時（例如跑的時候在 annotator 存過審核），拿最新的 develop 重新合併再推，最多試 3 次。
+8. **重新載入**：annotator 直接從本機助手拿新的佇列、歌詞、機器建議，不用等網站重新部署，再從 GitHub 重拉 anchors（沒存的不會被蓋掉）。
 
 本機助手只接受 annotator 網址（`nca-red.vercel.app`、自己的 Vercel 預覽 `nca-…-dereknirs-projects.vercel.app`、localhost）來的請求，也只做上面這件事。
 

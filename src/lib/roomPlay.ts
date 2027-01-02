@@ -35,7 +35,7 @@ export interface State {
   /** 哪一個近看開著 */
   opened(): NearKind | null;
   holding(): boolean;
-  floor(n: number): Store; restore(): View | null; fill(): void; setEdit(on: boolean): Promise<void>; build(): Promise<void>; load(): Promise<void>; zoomUi(): void; kit(): Promise<void>;
+  floor(n: number): Store; restore(): View | null; fill(): void; setEdit(on: boolean): Promise<void>; zoomUi(): void; again(e: unknown): Promise<void>;
 }
 
 export function start(page: State) {
@@ -58,6 +58,7 @@ export function start(page: State) {
     },
     open: (id: string) => void details(id),
     changed(it?: Item | Model) { save(it); fill(); room.paint(); },
+    ran() { ring(); },   // 電車自己開走了: 框跟著
   };
   const { turn, overBox, ghost: drift, changed } = hooks;
   Object.assign(room.on, { turn, overBox, ghost: drift, changed, moveIn: (id: string, first: boolean) => void page.tools?.moveIn(id, first) });
@@ -92,8 +93,10 @@ export function start(page: State) {
   }
 
   function refresh(it?: Item | Model) {
+    const was = root.contains(document.activeElement);
     merge(it); const kind = opened(); if (kind && !L[kind]) closeNear();
     fill(); room.paint(); page.near?.paint(); page.town?.paint();
+    if (was && document.activeElement === document.body) (opened() ? $('srBack') : lid).focus({ preventScroll: true }); else ring();   // 焦點那一件不在了
   }
 
   /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts) ---------- */
@@ -117,7 +120,7 @@ export function start(page: State) {
   /** 情景箱擺上櫃頂, 有的模型都站進去, 靠近看 */
   async function openNear(kind: NearKind) {
     if (opened() === kind) { page[kind === 'tray' ? 'near' : 'town']!.paint(); return; }
-    closeNear(true); page.inner = false; const here = page.store;
+    closeNear(true); page.inner = false; const here = page.store, from = document.activeElement as HTMLElement;
     const r = room.nearRect(kind), { vp: el, cv } = UI[kind], c = $<HTMLCanvasElement>(cv);
     if (r) { el.style.setProperty('--ox', `${r.x + r.w / 2}px`); el.style.setProperty('--oy', `${r.y + r.h / 2}px`); }
     try {
@@ -126,12 +129,12 @@ export function start(page: State) {
       else n = page.town ??= await (await import('./turn')).town(room.town, el, c, { ...hooks, close: closeNear, save });
       Object.assign(window, { [`__${kind}`]: n });
       await left(); if (opened() || page.store !== here || page.want !== page.at) return;   // 載的時候去了別間
-      const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch { if (opened() === kind) closeNear(); }
+      const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch (e) { if (opened() === kind) closeNear(); if (document.activeElement === document.body && keys.contains(from)) from.focus(); void page.again(e); }
   }
-  function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; $('srTower').hidden = on; zoomUi();
+  function nearUi(kind: NearKind, on: boolean) { swapped = performance.now(); UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; $('srTower').hidden = on; zoomUi();
     const g = box.querySelector<HTMLElement>('.' + kind), to = on ? [(g?.offsetLeft ?? 0) - 6, (g?.offsetTop ?? 0) - 6] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(to[0], to[1]);   // 捲到亮著的那一塊
   }
-  let scrolled = [0, 0];
+  let scrolled = [0, 0], swapped = -1e9;   // 上一次換畫面的時間
   /** pop: 瀏覽紀錄不用退 (按上一頁來的, 或是要換開另一個) */
   function closeNear(pop = false) {
     const kind = opened(), held = page.near?.holding; if (!kind) return;
@@ -152,11 +155,15 @@ export function start(page: State) {
   const dlg = $<HTMLDialogElement>('srDlg'), code = `${location.origin}/gacha/item.js`;
   let spin: Spinner | null = null;
   async function details(id: string) {
-    const { Spinner, fillInfo } = await import(/* @vite-ignore */ code) as ItemCode, o = name.get(id)!;
+    const m = await import(/* @vite-ignore */ code).catch(page.again) as ItemCode | void, o = name.get(id)!; if (!m) return;
+    const { Spinner, fillInfo } = m;
     await left(); if (dlg.open) return;
     spin ??= new Spinner($('srSpin'));
-    fillInfo($('srInfo'), o, page.songs.find(s => s.id === o.song)); spin.load(o, 2.4); dlg.showModal(); step(); dlg.focus();   // 不要一打開就框住關閉鈕
+    fillInfo($('srInfo'), o, page.songs.find(s => s.id === o.song)); spin.load(o, 2.4); swapped = performance.now(); dlg.showModal(); step(); dlg.focus();   // 不要一打開就框住關閉鈕
   }
+  // 手指放開就開了, 瀏覽器補的那一下 click 才到, 會落在剛開的小卡上 (關掉它, 或走它的連結): 沒有重新按下去的不算
+  addEventListener('pointerdown', () => { swapped = -1e9; }, true);
+  addEventListener('click', e => { if (e.detail && e.timeStamp - swapped < 500) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   dlg.addEventListener('click', e => { if ((e.target === dlg && e.detail < 2) || (e.target as Element).closest('.sh-x')) dlg.close(); });
   dlg.addEventListener('close', () => { spin?.stop(); step(); });
 
@@ -173,7 +180,8 @@ export function start(page: State) {
     if (b && i) b.ariaLabel = `${name.get(i.id)!.name}，${place(i)}`;
     if (b && r) b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
   };
-  const press = (i?: Item | Model) => { if (i) if (page.edit) turn(i, 1); else void details(i.id); };
+  const press = (i?: Item | Model) => { if (i) if (page.edit) { turn(i, 1); ring(); } else void details(i.id); };
+  root.addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); }, true);   // 按住不放只算一下
   const focused = (el: EventTarget | null) => L.items.find(i => i.id === (el as HTMLElement).dataset.id);
   /** 房間裡的: 走到 (el), 或按下去 (click) */
   function key(el: HTMLElement, click: boolean) {
