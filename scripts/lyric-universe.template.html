@@ -24,8 +24,9 @@
   body{background:var(--bg);color:var(--text);font-family:var(--px);line-height:1.7}
   main{max-width:944px;margin:0 auto;padding:0 24px 120px;font:12px/2 var(--px)}
   main b,main h2,main h3{font-weight:400}   /* 像素字沒有粗體, 瀏覽器硬加粗會糊 */
-  section{margin-top:72px;opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
-  section.vis{opacity:1;transform:none}
+  main section{margin-top:72px;opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+  main section.vis{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){main section{opacity:1;transform:none;transition:none}}
   h2{font-size:24px;line-height:1.5;margin-bottom:8px}
   h3{font-size:12px;color:var(--gold);letter-spacing:1px}
   .sub{color:var(--ink2);margin-bottom:24px;max-width:56em}
@@ -37,7 +38,7 @@
   button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;text-align:inherit;cursor:pointer}
   button:focus-visible,main a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   canvas,.spr{display:block;image-rendering:pixelated}
-  .spr{flex:none;background-size:100% 100%;background-repeat:no-repeat}
+  .spr{flex:none;width:calc(11*var(--dot));height:calc(11*var(--dot));background-size:100% 100%;background-repeat:no-repeat}
   /* 岩心: 左邊的名單跟管子裡的層同一個順序, 中間那條線 (天上 / 身邊) 對齊 */
   .core{display:grid;grid-template-columns:136px minmax(0,1fr);column-gap:24px}
   .core .alb-head{grid-column:2}
@@ -70,22 +71,6 @@
     .key div,.key div:first-child{display:contents}
     .key button{height:32px;gap:6px}
   }
-  /* 另外兩種看法: 一列一種意象 */
-  .tb .alb-head,.row{grid-template-columns:112px repeat(var(--nalb),minmax(0,1fr)) 40px;gap:8px}
-  .tb .alb-head{padding:0 10px 8px}
-  .row{display:grid;align-items:center;width:100%;padding:3px 8px;border:2px solid transparent}
-  .row:hover,.row[aria-expanded=true]{background:var(--panel);border-color:var(--line)}
-  .cell{display:flex;flex-wrap:wrap;gap:2px;align-items:center;min-height:22px}
-  .crater .cell{min-height:28px}
-  .crater .row{background:#4c506b;border-color:#4c506b}
-  .crater .row .t{color:#ecedf8}
-  .crater .ridge{display:block}
-  .crater .row:hover,.crater .row[aria-expanded=true]{background:#5c607c;border-color:#5c607c}
-  .zero{color:#56628c}
-  .crater .zero{color:#d5d8e9}
-  .icons .cell{max-width:calc(var(--five) + 8px)}
-  .few{opacity:.7}
-  @media(max-width:480px){.tb .alb-head,.row{grid-template-columns:72px repeat(var(--nalb),minmax(0,1fr)) 36px;gap:4px}.row{padding:3px 4px}.tb .alb-head{padding:0 6px 8px}}
   .refs{display:none;padding:4px 16px 16px;border-left:2px solid var(--line);margin:0 0 8px 12px}
   .refs.open{display:block}
   /* 例句: 日文是 16 格的點陣字 16px (站上引用歌詞的那一套), 中譯是粉圓 16px (跟歌詞頁一樣, 字型由 page-fonts.mjs 切成這頁的小檔); 曲名維持 12px */
@@ -118,7 +103,7 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
   .chips span{border:2px solid var(--line);padding:0 8px;line-height:20px;color:var(--ink2)}
   /* 採樣箱: 鋁框、網狀內襯, 一格一樣; 打開的那一格接在它那一排下面 */
-  .box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding:10px;background:var(--mesh) 0 0/var(--mesh-s) #1a1c2e;image-rendering:pixelated;
+  .box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding:10px;background:var(--mesh) 0 0/calc(4*var(--dot)) #1a1c2e;image-rendering:pixelated;
     border:2px solid #0a0b14;box-shadow:0 0 0 2px #6c718e,0 0 0 6px #9398b4,0 -2px 0 6px #d5d8e9,0 2px 0 6px #4c506b,inset 0 0 0 2px #2f324a}
   .slot{display:flex;flex-direction:column;justify-content:space-between;height:148px;padding:12px 16px;background:var(--bg);border:2px solid;border-color:#0a0b14 #4c506b #6c718e #0a0b14;overflow:hidden}
   .slot:hover{background:var(--panel)}
@@ -208,8 +193,8 @@
 
   <section id="s-imagery">
     <h2>意象，隨專輯呼吸</h2>
-    <p class="sub" id="im-sub"></p>
-    <div id="im"></div>
+    <p class="sub">一層是一種意象，厚度為每 100 行歌詞的出現次數。點選可看例句。</p>
+    <div id="im" class="core"></div>
     <div class="refs" id="im-refs"></div>
   </section>
 
@@ -272,31 +257,33 @@ const IMG = {
   '夢': ['1111111........122.......122.......122.......122.......1222222..........11111........12........12........12222...........', 'cdc6ff 9c90ee 6257b3 fff'],
   '水・海': ['.....1.........112........112.......11122......11122.....1111222...111112222..114122223..114422223...1122233.....22333...', '7fb9dd 2f7db0 1c4d78 e2f5ff'],
 };
-const P = (() => {
+// 像素大小: 跟頁首的月面同一套 (寬的大、窄的小), 取螢幕上的整數點
+const grain = () => {
   const c = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gd-c')) || 4, d = devicePixelRatio || 1;
   return Math.max(1, Math.floor(c / 2 * d + .01)) / d;
-})();
+};
+let P;
+const setGrain = () => { P = grain(); document.documentElement.style.setProperty('--dot', P + 'px'); };
+setGrain();
+// 視窗拉到另一種寬度、縮放、換螢幕: 大小不同了才全部重畫
+const onGrain = [];
+addEventListener('resize', () => { if (grain() !== P) { setGrain(); onGrain.forEach(f => f()); } });
 const px = css => Math.round(css / P);
 const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 // 意象的顏色混一點月面的灰, 跟頁首放在一起才不會太亮
 const ramp = k => IMG[k] ? IMG[k][1].split(' ').map(c => mix('#' + c, '#6c718e', .13)) : ['#c9cdde', '#9398b4', '#5c607c', '#ecedf8'];
 function cv(w, h, el = document.createElement('canvas')) {
-  el.width = w; el.height = h; el.style.width = w * P + 'px'; el.style.height = h * P + 'px';
+  el.width = w; el.height = h; el.style.width = `calc(${w}*var(--dot))`; el.style.height = `calc(${h}*var(--dot))`;
   return [el, el.getContext('2d', { willReadFrequently: true })];
 }
 function stamp(g, k, x, y, c = ramp(k)) {
   [...IMG[k][0]].forEach((ch, i) => { if (ch !== '.') { g.fillStyle = c[ch - 1]; g.fillRect(x + i % 11, y + (i / 11 | 0), 1, 1); } });
 }
 const art = {};
-function icon(k, part = 1) {   // part: 左邊幾成是亮的, 其餘留著暗的輪廓 (跟遊戲裡的半顆心一樣)
-  const on = Math.round(11 * part), id = k + on;
-  if (!art[id]) {
-    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 11;
-    stamp(g, k, 0, 0, ['#2b3048', '#2b3048', '#2b3048', '#2b3048']); g.clearRect(0, 0, on, 11);
-    const f = document.createElement('canvas'); f.width = f.height = 11; stamp(f.getContext('2d'), k, 0, 0);
-    g.drawImage(f, 0, 0, on, 11, 0, 0, on, 11); art[id] = c.toDataURL();
-  }
-  return `<span class="spr" style="width:${11 * P}px;height:${11 * P}px;background-image:url(${art[id]})"></span>`;
+const spr = url => `<span class="spr" style="background-image:url(${url})"></span>`;   // 11×11 的小圖
+function icon(k) {
+  if (!art[k]) { const c = document.createElement('canvas'); c.width = c.height = 11; stamp(c.getContext('2d'), k, 0, 0); art[k] = c.toDataURL(); }
+  return spr(art[k]);
 }
 // 每次畫都一樣的亂數
 const seed = str => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ h >>> 15, 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296; };
@@ -313,28 +300,18 @@ const refHtml = r =>
   `<div class="refline"><span class="ja">${esc(r.ja)}</span> <a href="${songUrl(r.song)}">${esc(r.title)} →</a><div class="zh">${esc(r.zh)}</div></div>`;
 
 
-/* S1 意象: 岩心 (預設)、小圖示 (?look=icons)、月面的坑 (?look=crater), 同一份資料 */
-const look = ({ icons: 'icons', crater: 'crater' })[new URLSearchParams(location.search).get('look')] || 'core';
-const im = document.getElementById('im'), imRefs = document.getElementById('im-refs');
-const one = v => v.toFixed(1).replace('.0', '');
-const say = g => `${g.group}，總計 ${g.total} 次。每 100 行：${g.perAlbum.map(p => `${p.album} ${one(p.density)}`).join('、')}`;
-const head = albums.map((a, i) => `<div><b>${esc(a)}</b><span>${loose(i) ? '僅 ' : ''}${DATA.fingerprints[i].songs} 首</span></div>`).join('');
-document.getElementById('im-sub').textContent = {
-  core: '一層是一種意象，厚度為每 100 行歌詞的出現次數。點選可看例句。',
-  icons: '一個圖示為每 100 行歌詞出現 1 次。點選可看例句。',
-  crater: '坑的大小為每 100 行歌詞的出現次數。點選可看例句。',
-}[look];
-
-// 畫布的寬度是量出來的: 手機轉向、拉視窗之後要重量, 不然窄的那一邊會被撐出左右捲動
-let refit = () => {};
-if (look === 'core') {
+/* S1 意象: 一張專輯一管岩心 */
+(function () {
+  const im = document.getElementById('im'), imRefs = document.getElementById('im-refs');
+  const one = v => v.toFixed(1).replace('.0', '');
+  const say = g => `${g.group}，總計 ${g.total} 次。每 100 行：${g.perAlbum.map(p => `${p.album} ${one(p.density)}`).join('、')}`;
+  const head = albums.map((a, i) => `<div><b>${esc(a)}</b><span>${loose(i) ? '僅 ' : ''}${DATA.fingerprints[i].songs} 首</span></div>`).join('');
   // 線的上面是天上的, 下面是身邊的; 變化最大的兩種 (夜、果実) 貼著線, 四管才比得出來
   const UP = ['月', '星', '光', '宇宙', '空', '煙', '夜'], DOWN = ['果実', '鼓動・体温', '愛・恋', '花', '夢', '水・海'];
   const by = new Map(DATA.imagery.map(g => [g.group, g]));
   const up = UP.filter(k => by.has(k)), down = [...DOWN.filter(k => by.has(k)), ...[...by.keys()].filter(k => !UP.includes(k) && !DOWN.includes(k))];
   const den = (k, i) => by.get(k).perAlbum[i].density;
   const sum = (ks, i) => ks.reduce((n, k) => n + den(k, i), 0);
-  im.className = 'core';
   const btn = k => `<button type="button" data-k="${esc(k)}" aria-expanded="false" aria-controls="im-refs" aria-label="${esc(say(by.get(k)))}">${icon(k)}<b>${esc(k)}</b><span>${by.get(k).total}</span></button>`;
   im.innerHTML = `<div class="alb-head" style="padding-left:36px">${head}</div><div class="key"><div><span class="t">總次數</span>${up.map(btn).join('')}</div><div>${down.map(btn).join('')}</div></div><div class="tubes"></div>`;
   const box = im.querySelector('.tubes');
@@ -380,18 +357,18 @@ if (look === 'core') {
     g.fillStyle = '#2f324a'; g.fillRect(x, y + h - 1, w, 1);
     if (c) { g.fillStyle = c; g.fillRect(x, y + 2, w, 2); g.fillStyle = mix(c, '#0a0b14', .4); g.fillRect(x + Math.round(w * .7), y + 2, w - Math.round(w * .7), 2); }
   };
-  // 層的名字: 薄的層擠在一起時, 整群以原來的中心往上下攤開, 每個隔 13px, 順序不變
+  // 層的名字: 薄的層擠在一起時, 整群以原來的中心往上下攤開, 每個隔 16px, 順序不變
   const names = c => {
     const G = [];
     for (const l of c.L) {
       G.push({ ks: [l.k], mid: (l.y + l.h / 2) * P });
       while (G.length > 1) {
         const b = G.at(-1), a = G.at(-2), n = a.ks.length, m = b.ks.length;
-        if (b.mid - a.mid >= (n + m) / 2 * 13) break;
+        if (b.mid - a.mid >= (n + m) / 2 * 16) break;
         G.splice(-2, 2, { ks: [...a.ks, ...b.ks], mid: (a.mid * n + b.mid * m) / (n + m) });
       }
     }
-    return G.flatMap(g => g.ks.map((k, i) => [k, g.mid + (i - (g.ks.length - 1) / 2) * 13]));
+    return G.flatMap(g => g.ks.map((k, i) => [k, g.mid + (i - (g.ks.length - 1) / 2) * 16]));
   };
   function drawCore(on) {
     g.clearRect(0, 0, can.width, H);
@@ -465,63 +442,12 @@ if (look === 'core') {
   key.addEventListener('pointerleave', () => hover());
   key.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) hover(e.target.dataset.k); });
   key.addEventListener('focusout', () => hover());
-  (refit = () => { fit(); drawCore(shown); })();
-} else {
-  // 一列一種意象。小圖示: 一個 = 每 100 行 1 次, 不滿 1 次的露出幾分之一; 月面的坑: 面積照次數
-  const maxD = Math.max(...DATA.imagery.flatMap(g => g.perAlbum.map(p => p.density)));
-  // 照頁首月面上的坑畫: 底是平的, 左壁背光、右壁受光; 坑外的邊左亮右暗。面積照次數, 不分級
-  const pits = {}, pit = d => {
-    const w = Math.max(7, Math.round(36 * Math.sqrt(d / maxD)));
-    if (pits[w]) return pits[w];
-    const h = Math.round(w * .56), m = Math.ceil(w * .08) + 1, [c, g] = cv(w + 2 * m, h + 2 * m);
-    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
-      const u = (x + .5 - c.width / 2) / (w / 2), v = (y + .5 - c.height / 2) / (h / 2), rim = Math.hypot(u, v) > 1;
-      if (rim && Math.hypot(u / (1 + 2.6 / w), v / (1 + 2.6 / h)) > 1) continue;
-      const s = Math.hypot(u - .36, v + .1), t = Math.hypot(u + .3, v + .06);
-      g.fillStyle = rim ? (u + v * .5 < -.1 ? '#8489a6' : '#3e415a') : s > 1 ? '#131524' : s > .84 ? '#2f324a' : t > 1.1 ? '#d5d8e9' : t > .94 ? '#9398b4' : '#434660';
-      g.fillRect(x, y, 1, 1);
-    }
-    return pits[w] = { w: c.width * P, h: c.height * P, url: c.toDataURL() };
-  };
-  // 月面的上緣: 表頭在天上, 第一列開始是地面
-  const ridge = () => {
-    const W = px(im.clientWidth), [c, g] = cv(W, 14);
-    for (let x = 0; x < W; x++) {
-      const y = 4 + Math.round(Math.sin(x / px(70) + 1) * 2 + Math.sin(x / px(29) + 2) * 1.2), e = 9 + Math.round(Math.sin(x / px(46) + 4) * 1.6 + Math.sin(x / px(19)) * 1);
-      [['#9398b4', y], ['#6c718e', y + 1], ['#4c506b', e]].forEach(([f, t]) => { g.fillStyle = f; g.fillRect(x, t, 1, 14 - t); });
-    }
-    c.className = 'ridge'; c.setAttribute('aria-hidden', 'true'); return c;
-  };
-  const cell = (k, p, i) => {
-    const d = p.density;
-    if (!d) return '<span class="cell zero">0</span>';
-    if (look === 'icons') {
-      const q = Math.max(.25, Math.round(d * 4) / 4), n = Math.floor(q), f = q - n;
-      return `<span class="cell${loose(i) ? ' few' : ''}">${icon(k).repeat(n)}${f ? icon(k, f) : ''}</span>`;
-    }
-    const s = pit(d);
-    return `<span class="cell${loose(i) ? ' few' : ''}"><span class="spr" style="width:${s.w}px;height:${s.h}px;background-image:url(${s.url})"></span></span>`;
-  };
-  im.className = 'tb ' + look;
-  im.style.setProperty('--five', 5 * 11 * P + 'px');   // 五個換一行: 一眼數得出來的範圍
-  im.innerHTML = `<div class="alb-head"><div></div>${head}<div class="t">總次數</div></div>` + DATA.imagery.map((g, i) =>
-    `<button type="button" class="row" aria-expanded="false" aria-controls="im-refs-${i}" aria-label="${esc(say(g))}"><span>${esc(g.group)}</span>${g.perAlbum.map((p, n) => cell(g.group, p, n)).join('')}<span class="t">${g.total}</span></button>
-    <div class="refs" id="im-refs-${i}">${g.refs.map(refHtml).join('')}</div>`).join('');
-  if (look === 'crater') {
-    im.querySelector('.alb-head').after(ridge());
-    refit = () => { const r = im.querySelector('.ridge'); r.style.width = '0'; r.replaceWith(ridge()); };
-  }
-  im.addEventListener('click', e => {
-    const row = e.target.closest('.row');
-    if (row) row.setAttribute('aria-expanded', String(row.nextElementSibling.classList.toggle('open')));
-  });
-}
-
-new ResizeObserver(([e]) => {
-  const w = Math.round(e.contentRect.width);
-  if (im.dataset.w !== undefined && im.dataset.w !== String(w)) refit();
-  im.dataset.w = w;
-}).observe(document.getElementById('s-imagery'));
+  // 畫布的寬度是量出來的: 手機轉向、拉視窗之後要重量
+  const redraw = () => { fit(); drawCore(shown); };
+  redraw(); onGrain.push(redraw);
+  let w0 = im.clientWidth;
+  new ResizeObserver(() => { if (im.clientWidth !== w0) { w0 = im.clientWidth; redraw(); } }).observe(im.parentElement);
+})();
 
 /* S2 採樣箱: 一格一樣, 打開的那一格接在它那一排下面 */
 (function () {
@@ -529,7 +455,7 @@ new ResizeObserver(([e]) => {
   // 網狀內襯
   const [mesh, mg] = cv(4, 4);
   mg.fillStyle = '#2f324a'; [[0, 0], [1, 1], [2, 2], [3, 3], [3, 1], [1, 3]].forEach(([x, y]) => mg.fillRect(x, y, 1, 1));
-  box.style.setProperty('--mesh', `url(${mesh.toDataURL()})`); box.style.setProperty('--mesh-s', `${4 * P}px`);
+  box.style.setProperty('--mesh', `url(${mesh.toDataURL()})`);
 
   const pick = (host, refs) => { host.querySelector('.pick').innerHTML = refs.map(refHtml).join(''); };
   const press = (host, b) => host.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -555,7 +481,7 @@ new ResizeObserver(([e]) => {
   // 一天
   const SKY = { '朝': ['#6ea8d8', '#f4dfae', '光', 2, 52], '昼': ['#4f9be0', '#a5d2f4', '光', 1, 12], '夕': ['#c65b5f', '#f0a45f', '光', 1, 72], '夜': ['#1c2a63', '#2c4187', '月', 4, 8], '深夜': ['#0c1029', '#171e47', '星', 2, 20], '夜明け': ['#453b78', '#d98a92', '星', 1, 60] };
   const [sunC, sg] = cv(11, 11); { const rows = [3, 2, 1, 0, 0, 0, 0, 0, 1, 2, 3]; rows.forEach((m, y) => { sg.fillStyle = y < 6 ? '#fff3c4' : '#ffd873'; sg.fillRect(m, y, 11 - 2 * m, 1); }); }
-  const sun = `<span class="spr" style="width:${11 * P}px;height:${11 * P}px;background-image:url(${sunC.toDataURL()})"></span>`;
+  const sun = spr(sunC.toDataURL());
 
   // 織紋
   function weave(w, k = 1) {
@@ -624,7 +550,10 @@ new ResizeObserver(([e]) => {
   });
   function place() {
     const n = two.matches ? 2 : 3;
-    box.insertBefore(drawer, btns[(Math.max(0, now) / n | 0) * n + n] ?? null);   // 真的搬過去, Tab 的順序才跟看到的一樣
+    const next = btns[(Math.max(0, now) / n | 0) * n + n] ?? null, f = document.activeElement;
+    if (drawer.nextElementSibling === next) return;
+    box.insertBefore(drawer, next);   // 真的搬過去, Tab 的順序才跟看到的一樣
+    if (drawer.contains(f)) f.focus({ preventScroll: true });   // 搬動會讓焦點掉出來
   }
   function show(i) {
     now = i;
@@ -633,9 +562,15 @@ new ResizeObserver(([e]) => {
     if (i >= 0) { drawer.setAttribute('aria-labelledby', SLOTS[i].id + '-t'); drawer.innerHTML = ''; SLOTS[i].open(drawer); drawer.querySelector(SLOTS[i].first || '[aria-pressed]')?.click(); }
     place();
   }
-  two.addEventListener('change', () => {
-    place();
-    SLOTS.forEach((s, i) => { const sp = btns[i].querySelector('.sp'); sp.innerHTML = ''; s.sp(sp); });
+  const previews = () => SLOTS.forEach((s, i) => { const sp = btns[i].querySelector('.sp'); sp.innerHTML = ''; s.sp(sp); });
+  two.addEventListener('change', () => { place(); previews(); });
+  onGrain.push(() => {
+    previews();
+    if (now < 0) return;
+    // 打開的那一格也重畫, 選到的那一個和焦點都留著
+    const all = () => [...drawer.querySelectorAll('button')], on = all().findIndex(b => b.getAttribute('aria-pressed') === 'true'), f = all().indexOf(document.activeElement);
+    show(now);
+    all()[on]?.click(); all()[f]?.focus({ preventScroll: true });
   });
   box.addEventListener('keydown', e => { if (e.key === 'Escape' && now >= 0) { const b = btns[now]; show(-1); b.focus(); } });
   place();
@@ -650,7 +585,7 @@ new ResizeObserver(([e]) => {
   }
   const svg = d3.select('#net');
   const H = 520, can = document.querySelector('#net-box canvas');
-  let W = 0, g2;
+  let W = 0, p0 = 0, ball = {}, g2;
   const nodes = DATA.network.nodes.map(d => ({ ...d }));
   const links = DATA.network.links.map(d => ({ ...d }));
   const maxN = d3.max(nodes, d => d.count);
@@ -670,8 +605,9 @@ new ResizeObserver(([e]) => {
     .stop();
   function size() {
     const w = document.getElementById('net').clientWidth || 600;
-    if (w === W) return;
-    W = w; svg.attr('viewBox', `0 0 ${W} ${H}`);
+    if (w === W && p0 === P) return;
+    if (p0 !== P) ball = {};
+    W = w; p0 = P; svg.attr('viewBox', `0 0 ${W} ${H}`);
     [, g2] = cv(px(W), px(H), can);
     nodes.forEach(d => {
       const p = AT[d.id], k = W < 480 ? 2 : 0;
@@ -680,7 +616,6 @@ new ResizeObserver(([e]) => {
   }
   size();
   // 星球: 平塗的球, 光從左上; 有意象的照意象的顏色, 其他是月岩的灰
-  const ball = {};
   function planet(d) {
     if (ball[d.id]) return ball[d.id];
     const n = Math.max(3, Math.round(r(d) / P)), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), [hi, mid, lo] = ramp(SKIN[d.id]), rnd = seed(d.id);
@@ -850,7 +785,9 @@ new ResizeObserver(([e]) => {
   sim.on('tick', step);
   if (nodes.some(d => d.hx == null)) sim.tick(200);
   step();
-  new ResizeObserver(() => { size(); step(); }).observe(document.getElementById('net-box'));
+  const resize = () => { size(); step(); };
+  new ResizeObserver(resize).observe(document.getElementById('net-box'));
+  onGrain.push(resize);
 })();
 
 /* 詞彙羈絆榜 (top 15 by G²) */
@@ -870,7 +807,7 @@ new ResizeObserver(([e]) => {
 const io = new IntersectionObserver(
   es => es.forEach(e => e.isIntersecting && e.target.classList.add('vis')),
   { threshold: 0.12 });
-document.querySelectorAll('section').forEach(s => io.observe(s));
+document.querySelectorAll('main section').forEach(s => io.observe(s));
 });
 </script>
 </body>
