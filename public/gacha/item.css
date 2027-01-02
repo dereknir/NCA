@@ -16,6 +16,13 @@
 .info .line .lbl+span{color:var(--text)}
 .info .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .info .links a{font-size:12px}
+/* 手指: 可以按的範圍 40 以上, 看起來一樣大 */
+@media (pointer:coarse){
+  .info a{position:relative;padding-block:12px}
+  .info .links{row-gap:24px}
+  .info .links a{margin-block:-12px}
+  dialog .x::after{content:'';position:absolute;inset:-6px}
+}
 dialog{margin:auto;background:var(--panel);color:var(--text);border:2px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.5);
        padding:16px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 dialog::backdrop{background:rgb(7 6 15 / .78)}

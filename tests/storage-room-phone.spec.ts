@@ -1,4 +1,5 @@
 import { test, expect, type CDPSession, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import type { StorageRoom } from '../src/lib/storageRoom';
 import type { TownNear } from '../src/lib/townNear';
 
@@ -6,9 +7,16 @@ import type { TownNear } from '../src/lib/townNear';
 // 手指要用 Input.dispatchTouchEvent 一步一步送, 瀏覽器才真的會捲 (synthesizeScrollGesture 在沒有視窗的 Chrome 不會捲, 量不出來)
 type Win = Window & { __storage: StorageRoom & { on: { near(kind: string): void } }; __town: TownNear & { dial: { angle: number } }; __cut: number };
 type Cdp = Pick<CDPSession, 'send'>;
-const open = async (page: Page, url = '/gacha/room/?own=all&room=music&t=12:00') => {
-  await page.addInitScript(() => { (window as unknown as Win).__cut = 0; addEventListener('pointercancel', () => { (window as unknown as Win).__cut++; }, true); });
-  await page.goto(url); await page.waitForFunction(() => '__storage' in window); await page.waitForTimeout(400);
+const ROOM = JSON.parse(readFileSync('public/gacha/room/room.json', 'utf8')), TOWN: string[] = ROOM.town.home.map((h: [string]) => h[0]);
+/** 擺了三件、情景箱和收藏盤都有; 什麼都沒擺 (收納箱是打開的), 有四十件 */
+const ITEMS = [['tokyo-marble-01', 'floor', 150, 180, 0], ['panda-girl-07', 'wall', 60, 110, 0], ['mashiro-04', 'tray', 2, 0, 0]], SET = [...ITEMS.map(i => i[0] as string), ...TOWN];
+const MANY = Object.keys(ROOM.things).filter(id => !id.endsWith('-stand') && !ROOM.things[id].tray && !TOWN.includes(id)).slice(0, 40);
+const open = async (page: Page, own = SET, items: unknown[] = ITEMS) => {
+  await page.addInitScript(([own, items]) => {
+    (window as unknown as Win).__cut = 0; addEventListener('pointercancel', () => { (window as unknown as Win).__cut++; }, true);
+    localStorage.setItem('nishina-gacha-objects', JSON.stringify({ v: 1, own: Object.fromEntries((own as string[]).map(i => [i, 1])), coins: 0, stock: 3, day: '2027-01-01' })); localStorage.setItem('nishina-storage-room', JSON.stringify({ v: 1, items }));
+  }, [own, items] as const);
+  await page.goto('/gacha/room/?t=12:00'); await page.waitForFunction(() => '__storage' in window); await page.waitForTimeout(400);
 };
 const finger = (cdp: Cdp, type: 'touchStart' | 'touchMove' | 'touchEnd', ...at: number[][]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(([x, y], id) => ({ x, y, id })) });
 /** 從 (x, y) 滑過去。回傳頁面捲了多少、手勢有沒有被打斷 */
@@ -40,7 +48,7 @@ test('手指斜著滑, 情景箱跟著轉', async ({ page }) => {
 });
 
 test('收納箱捲到最後拖一件進房間: 箱子留在那裡', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 664 }); await open(page, '/gacha/room/?own=all&t=12:00'); await expect(page.locator('#sr.edit')).toBeVisible(); await page.waitForTimeout(400);
+  await page.setViewportSize({ width: 390, height: 664 }); await open(page, MANY, []); await expect(page.locator('#sr.edit')).toBeVisible(); await page.waitForTimeout(400);
   const box = page.locator('#srBox'), left = () => box.evaluate(b => Math.round(b.scrollLeft)); await box.evaluate(b => { b.scrollLeft = b.scrollWidth; }); const was = await left(); expect(was).toBeGreaterThan(300);
   const b = (await box.boundingBox())!, cdp = await page.context().newCDPSession(page), from = [b.x + b.width / 2, b.y + 90], count = () => page.evaluate(() => (window as unknown as Win).__storage.layout.items.length);
   await finger(cdp, 'touchStart', from); for (let n = 1; n <= 12; n++) { await finger(cdp, 'touchMove', [from[0], from[1] - n * 20]); await page.waitForTimeout(16); }
@@ -53,6 +61,15 @@ test('小物的轉盤斜著轉, 後面的頁面不捲', async ({ page }) => {
   const cdp = await page.context().newCDPSession(page), c = await middle(page, '#srSpin'); for (const [dx, dy] of WAYS) expect(await swipe(page, cdp, c, dx * .7, dy * .7), `${dx}, ${dy}`).toEqual([0, 0]);
 });
 
+test('小卡的連結和關閉鈕: 手指按得到的範圍至少 40 高', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 }); await open(page);
+  for (const id of SET.slice(0, 3)) {
+    await page.evaluate(id => (window as unknown as Win).__storage.on.open(id), id); await expect(page.locator('#srDlg .links a').first()).toBeVisible();
+    const got = await page.locator('#srDlg').evaluate(d => [...d.querySelectorAll('a, .x')].map(a => { const r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = Math.round(r.top + r.height / 2); let n = 1; for (const s of [-1, 1]) for (let k = 1; k < 60 && a.contains(document.elementFromPoint(x, y + s * k)); k++) n++; return n; }));
+    expect(got.length).toBeGreaterThan(2); expect(Math.min(...got), `${id}: ${got}`).toBeGreaterThanOrEqual(40); await page.keyboard.press('Escape'); await expect(page.locator('#srDlg')).toBeHidden();
+  }
+});
+
 test('扭蛋: 手指按著旋鈕轉, 頁面不捲, 放開就抽一次', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 }); await page.addInitScript(() => { (window as unknown as Win).__cut = 0; addEventListener('pointercancel', () => { (window as unknown as Win).__cut++; }, true); });
   await page.goto('/gacha/'); await page.waitForLoadState('networkidle'); const cdp = await page.context().newCDPSession(page);
@@ -63,7 +80,7 @@ test('扭蛋: 手指按著旋鈕轉, 頁面不捲, 放開就抽一次', async ({
 });
 
 for (const [width, height] of [[320, 454], [360, 560], [375, 553], [390, 664], [412, 732], [430, 780], [667, 331], [844, 340]]) test(`一頁裝得下 ${width}x${height}: 房間、收納箱、小樓、按鈕都在第一個畫面, 不互相蓋住`, async ({ page }) => {
-  await page.setViewportSize({ width, height }); await open(page, '/gacha/room/?own=all&t=12:00'); await expect(page.locator('#srBox')).toBeVisible(); await page.waitForTimeout(400);
+  await page.setViewportSize({ width, height }); await open(page, MANY, []); await expect(page.locator('#srBox')).toBeVisible(); await page.waitForTimeout(400);
   const got = await page.evaluate(() => {
     const box = (css: string) => { const r = document.querySelector(css)!.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, all = Object.fromEntries(['#srCv', '#srBar', '#srLid', '#srBox', '#srTower'].map(k => [k, box(k)])), names = Object.keys(all), bad: string[] = [];
     for (const k of names) { const [l, t, r, b] = all[k]; if (l < 0 || t < 0 || r > innerWidth || b > innerHeight + 2) bad.push(`${k} 超出 ${all[k]}`); }
