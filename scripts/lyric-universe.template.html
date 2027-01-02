@@ -76,13 +76,14 @@
   .cell{display:flex;flex-wrap:wrap;gap:2px;align-items:center;min-height:22px}
   .crater .cell{min-height:28px}
   .crater .row{background:#4c506b;border-color:#4c506b}
-  .crater .row .t{color:#bec2da}
+  .crater .row .t{color:#ecedf8}
+  .crater .ridge{display:block}
   .crater .row:hover,.crater .row[aria-expanded=true]{background:#5c607c;border-color:#5c607c}
   .zero{color:#56628c}
-  .crater .zero{color:#9398b4}
+  .crater .zero{color:#d5d8e9}
   .icons .cell{max-width:calc(var(--five) + 8px)}
   .few{opacity:.7}
-  @media(max-width:480px){.tb .alb-head,.row{grid-template-columns:72px repeat(var(--nalb),minmax(0,1fr)) 24px;gap:4px}.row{padding:3px 4px}.tb .alb-head{padding:0 6px 8px}}
+  @media(max-width:480px){.tb .alb-head,.row{grid-template-columns:72px repeat(var(--nalb),minmax(0,1fr)) 36px;gap:4px}.row{padding:3px 4px}.tb .alb-head{padding:0 6px 8px}}
   .refs{display:none;padding:4px 16px 16px;border-left:2px solid var(--line);margin:0 0 8px 12px}
   .refs.open{display:block}
   /* 例句: 日文是 16 格的點陣字 16px (站上引用歌詞的那一套), 中譯是粉圓 16px (跟歌詞頁一樣, 字型由 page-fonts.mjs 切成這頁的小檔); 曲名維持 12px */
@@ -336,7 +337,7 @@ if (look === 'core') {
   im.className = 'core';
   im.style.setProperty('--datum', TOP * P + 'px');
   const btn = k => `<button type="button" data-k="${esc(k)}" aria-expanded="false" aria-controls="im-refs" aria-label="${esc(say(by.get(k)))}">${icon(k)}<b>${esc(k)}</b><span>${by.get(k).total}</span></button>`;
-  im.innerHTML = `<div class="alb-head" style="padding-left:36px">${head}</div><div class="key"><div><span class="t">總計</span>${up.map(btn).join('')}</div><div>${down.map(btn).join('')}</div></div><div class="tubes"></div>`;
+  im.innerHTML = `<div class="alb-head" style="padding-left:36px">${head}</div><div class="key"><div><span class="t">總次數</span>${up.map(btn).join('')}</div><div>${down.map(btn).join('')}</div></div><div class="tubes"></div>`;
   const box = im.querySelector('.tubes');
   const [can, g] = cv(px(box.clientWidth) || 320, H);
   can.setAttribute('aria-hidden', 'true');
@@ -411,13 +412,16 @@ if (look === 'core') {
           const ic = ramp(l.k); stamp(g, l.k, ix, iy, dim ? [hi, hi, mid, hi] : [mix(ic[0], '#ffffff', .55), ic[0], mid, ic[3]]);
         }
       }
-      // 玻璃: 左邊一道反光, 兩側的管壁; 右壁上每 1 次一道刻度
+      // 玻璃: 左邊一道反光, 兩側的管壁
       g.fillStyle = 'rgba(255,255,255,.34)'; g.fillRect(x + 2, c.y0, 1, c.y1 - c.y0);
       g.fillStyle = '#9fb0d8'; g.fillRect(x - 1, c.y0, 1, c.y1 - c.y0);
       g.fillStyle = '#56628c'; g.fillRect(x + w, c.y0, 1, c.y1 - c.y0);
+      // 引線: 從一層的中間接到它的名字; 名字攤開過的, 線就跟著斜過去。選了一種時旁邊是數字, 不畫線, 免得像負號
       g.fillStyle = '#9fb0d8';
-      for (let y = TOP - U; y > c.y0; y -= U) g.fillRect(x + w + 1, y, 2, 1);
-      for (let y = TOP; y < c.y1; y += U) g.fillRect(x + w + 1, y, y === TOP ? 5 : 2, 1);
+      if (!on && !phone) names(c).forEach(([, ty], n) => {
+        const l = c.L[n], m = l.y + (l.h - 1 >> 1), t = Math.round(ty / P);
+        for (let q = 0, y = m; q < 5; q++) { const e = Math.round(m + (t - m) * Math.max(0, q - 1) / 3); g.fillRect(x + w + 1 + q, Math.min(y, e), 1, Math.abs(e - y) + 1); y = e; }
+      });
       lid(x - 2, c.y0 - CAP, w + 4, CAP, loose(c.i) ? '' : albHex(c.i));
       lid(x - 2, c.y1, w + 4, CAP - 1);
     }
@@ -454,21 +458,31 @@ if (look === 'core') {
   key.addEventListener('focusout', () => hover());
   drawCore(null);
 } else {
-  // 一列一種意象。小圖示: 一個 = 每 100 行 1 次, 不滿 1 次的露出幾分之一; 月面的坑: 八種大小
+  // 一列一種意象。小圖示: 一個 = 每 100 行 1 次, 不滿 1 次的露出幾分之一; 月面的坑: 面積照次數
   const maxD = Math.max(...DATA.imagery.flatMap(g => g.perAlbum.map(p => p.density)));
-  // 照頁首月面上的坑畫: 由左到右一段一段變亮, 最深的只在左下角, 右壁整面受光; 小的只有暗底和右邊一道亮的
-  const PIT = [6, 9, 12, 16, 20, 25, 30, 36].map(w => {
-    const h = Math.round(w * .56), m = Math.ceil(w * .1) + 1, [c, g] = cv(w + 2 * m, h + 2 * m);
+  // 照頁首月面上的坑畫: 底是平的, 左壁背光、右壁受光; 坑外的邊左亮右暗。面積照次數, 不分級
+  const pits = {}, pit = d => {
+    const w = Math.max(7, Math.round(36 * Math.sqrt(d / maxD)));
+    if (pits[w]) return pits[w];
+    const h = Math.round(w * .56), m = Math.ceil(w * .08) + 1, [c, g] = cv(w + 2 * m, h + 2 * m);
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
-      const u = (x + .5 - c.width / 2) / (w / 2), v = (y + .5 - c.height / 2) / (h / 2), d = Math.hypot(u, v);
-      if (d > 1) { if (w > 8 && Math.hypot(u / 1.2, v / 1.24) < 1 && Math.abs(u) > .35) { g.fillStyle = u < 0 ? '#6c718e' : '#3e415a'; g.fillRect(x, y, 1, 1); } continue; }
-      const r = Math.hypot(u + .2, v), q = u - .22 * v * v + .1 * v;   // r: 右邊那道亮的; q: 明暗的分界順著坑底彎
-      g.fillStyle = w < 14 ? (r > .98 ? '#d5d8e9' : r > .8 ? '#9398b4' : '#131524')
-        : Math.hypot((u + .62) * .9, (v - .5) * 1.1) < .36 ? '#131524' : q < -.5 ? '#2f324a' : q < -.2 ? '#3e415a' : q < .08 ? '#5c607c' : q < .36 ? '#7f84a2' : q < .62 ? '#9398b4' : '#bec2da';
+      const u = (x + .5 - c.width / 2) / (w / 2), v = (y + .5 - c.height / 2) / (h / 2), rim = Math.hypot(u, v) > 1;
+      if (rim && Math.hypot(u / (1 + 2.6 / w), v / (1 + 2.6 / h)) > 1) continue;
+      const s = Math.hypot(u - .36, v + .1), t = Math.hypot(u + .3, v + .06);
+      g.fillStyle = rim ? (u + v * .5 < -.1 ? '#8489a6' : '#3e415a') : s > 1 ? '#131524' : s > .84 ? '#2f324a' : t > 1.1 ? '#d5d8e9' : t > .94 ? '#9398b4' : '#434660';
       g.fillRect(x, y, 1, 1);
     }
-    return { w: c.width * P, h: c.height * P, url: c.toDataURL() };
-  });
+    return pits[w] = { w: c.width * P, h: c.height * P, url: c.toDataURL() };
+  };
+  // 月面的上緣: 表頭在天上, 第一列開始是地面
+  const ridge = () => {
+    const W = px(im.clientWidth), [c, g] = cv(W, 14);
+    for (let x = 0; x < W; x++) {
+      const y = 4 + Math.round(Math.sin(x / px(70) + 1) * 2 + Math.sin(x / px(29) + 2) * 1.2), e = 9 + Math.round(Math.sin(x / px(46) + 4) * 1.6 + Math.sin(x / px(19)) * 1);
+      [['#9398b4', y], ['#6c718e', y + 1], ['#4c506b', e]].forEach(([f, t]) => { g.fillStyle = f; g.fillRect(x, t, 1, 14 - t); });
+    }
+    c.className = 'ridge'; c.setAttribute('aria-hidden', 'true'); return c;
+  };
   const cell = (k, p, i) => {
     const d = p.density;
     if (!d) return '<span class="cell zero">0</span>';
@@ -476,14 +490,15 @@ if (look === 'core') {
       const q = Math.max(.25, Math.round(d * 4) / 4), n = Math.floor(q), f = q - n;
       return `<span class="cell${loose(i) ? ' few' : ''}">${icon(k).repeat(n)}${f ? icon(k, f) : ''}</span>`;
     }
-    const s = PIT[Math.max(0, Math.ceil(Math.sqrt(d / maxD) * PIT.length) - 1)];
+    const s = pit(d);
     return `<span class="cell${loose(i) ? ' few' : ''}"><span class="spr" style="width:${s.w}px;height:${s.h}px;background-image:url(${s.url})"></span></span>`;
   };
   im.className = 'tb ' + look;
   im.style.setProperty('--five', 5 * 11 * P + 'px');   // 五個換一行: 一眼數得出來的範圍
-  im.innerHTML = `<div class="alb-head"><div></div>${head}<div class="t">總計</div></div>` + DATA.imagery.map((g, i) =>
+  im.innerHTML = `<div class="alb-head"><div></div>${head}<div class="t">總次數</div></div>` + DATA.imagery.map((g, i) =>
     `<button type="button" class="row" aria-expanded="false" aria-controls="im-refs-${i}" aria-label="${esc(say(g))}"><span>${esc(g.group)}</span>${g.perAlbum.map((p, n) => cell(g.group, p, n)).join('')}<span class="t">${g.total}</span></button>
     <div class="refs" id="im-refs-${i}">${g.refs.map(refHtml).join('')}</div>`).join('');
+  if (look === 'crater') im.querySelector('.alb-head').after(ridge());
   im.addEventListener('click', e => {
     const row = e.target.closest('.row');
     if (row) row.setAttribute('aria-expanded', String(row.nextElementSibling.classList.toggle('open')));
