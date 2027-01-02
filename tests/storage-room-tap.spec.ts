@@ -33,3 +33,11 @@ test('手指點小物: 剛好在小卡的連結底下, 不會被帶去那一頁'
   expect(at).not.toBeNull(); await page.keyboard.press('Escape'); await expect(dlg).toBeHidden(); await page.waitForTimeout(400);
   await tap(page, at![0], at![1]); await page.waitForTimeout(900); expect(page.url()).toBe(url); await expect(dlg).toBeVisible();
 });
+
+test('橫的手機: 放大、縮小按得到, 沒有被星球和標誌蓋住', async ({ page }) => {
+  await own(page, [DOLLS], [[DOLLS, 'floor', 312, 84, 0]]); await page.setViewportSize({ width: 915, height: 412 }); await open(page, 'front');
+  for (const [width, height] of [[667, 375], [844, 390], [860, 400], [861, 400], [915, 412], [932, 430]]) {
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(200);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#srBar button')].filter(b => b.checkVisibility()).flatMap(b => { const r = b.getBoundingClientRect(); return [.1, .5, .9].filter(f => !b.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2))).map(f => `${b.id || b.textContent} ${f}`); })), `${width}x${height}`).toEqual([]);
+  }
+});

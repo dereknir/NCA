@@ -235,6 +235,7 @@ import PageGround from '../../../components/PageGround.astro';
     .sr { flex-direction: row; min-height: 0; }
     .sr-bar { right: 72px; top: -48px; }   /* 跟標誌、星球同一排, 不壓到房間 */
     .sr-view { margin-left: 151px; }
+    @media (min-width: 861px) { .sr-bar { right: 122px; } }   /* 這麼寬的時候星球大一倍 */
     .sr-tower { left: 0; right: auto; bottom: 56px; }   /* 小樓在左邊, N247i 鈕的上面 */
     #srDlg { width: min(640px, calc(100vw - 24px)); }
     #srDlg .body { flex-direction: row; justify-content: center; gap: 20px; }
