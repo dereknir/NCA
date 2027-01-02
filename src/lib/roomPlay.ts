@@ -29,6 +29,7 @@ export interface State {
   edit: boolean;    // 收納箱開著
   inner: boolean;   // 近看的時候才打開的: Esc 先蓋箱子, 再回房間
   stale: boolean;   // 手上拿著東西的時候, 別的分頁改了存檔
+  going: boolean;   // 瀏覽紀錄正在退
   // 用到才載的
   things: Things | null; tools: ReturnType<typeof startEdit> | null; near: TrayNear | null; town: TownNear | null; tower: RoomTower | null; night: Night | null; play: Play | null;
   /** 哪一個近看開著 */
@@ -140,12 +141,11 @@ export function start(page: State) {
   }
   // 近看和小卡在瀏覽紀錄裡各記一步, 按一次上一頁關一層。都在點下去的時候記: 沒有點過、網頁自己補的, Chrome 的上一頁會跳過
   const depth = () => history.state?.depth ?? 0, layers = () => +!!opened() + +dlg.open;
-  let going = false;
-  /** 紀錄跟上現在開了幾層: 多開的記一步, 自己關掉的 (和重新整理之後沒了的) 退回去 */
-  const step = () => { const n = layers(), d = n - depth(); if (d > 0) history.pushState({ depth: n }, ''); else if (d && !going) { going = true; history.go(d); } };
+  /** 紀錄跟上現在開了幾層: 多開的記一步, 自己關掉的退回去 (重新整理之後沒了的, index.astro 開頁就退) */
+  const step = () => { const n = layers(), d = n - depth(); if (d > 0) history.pushState({ depth: n }, ''); else if (d && !page.going) { page.going = true; history.go(d); } };
   /** 等它退完, 才能再記下一步 */
-  const left = async () => { for (let n = 50; going && n--;) await new Promise(r => setTimeout(r, 9)); going = false; };
-  addEventListener('popstate', () => { going = false; while (depth() < layers()) if (dlg.open) dlg.close(); else closeNear(true); step(); });
+  const left = async () => { for (let n = 50; page.going && n--;) await new Promise(r => setTimeout(r, 9)); page.going = false; };
+  addEventListener('popstate', () => { page.going = false; while (depth() < layers()) if (dlg.open) dlg.close(); else closeNear(true); step(); });
   $('srBack').onclick = $('srDim').onclick = () => closeNear();
 
   /* ---------- 點一下看出處 (轉盤和說明跟扭蛋頁同一支, 第一次點才載) ---------- */
@@ -159,7 +159,6 @@ export function start(page: State) {
   }
   dlg.addEventListener('click', e => { if ((e.target === dlg && e.detail < 2) || (e.target as Element).closest('.sh-x')) dlg.close(); });
   dlg.addEventListener('close', () => { spin?.stop(); step(); });
-  step();
 
   /* ---------- 鍵盤: Tab 走到一件, Enter 看出處。布置的時候 Enter 是轉, 其他的鍵在 roomEdit.ts ---------- */
   function listNear() {

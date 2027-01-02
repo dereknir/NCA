@@ -286,7 +286,7 @@ import PageGround from '../../../components/PageGround.astro';
     const L = room.layout;
     /** 這一頁現在的樣子, 後來才載的幾份程式共用 */
     const page: State = {
-      room, root, box, lid, keys, name, songs: objs.songs, built, at, want: at, store, own: new Set(), lost: [], lostTown: [], lostBoxed: [], edit: false, inner: false, stale: false,
+      room, root, box, lid, keys, name, songs: objs.songs, built, at, want: at, store, own: new Set(), lost: [], lostTown: [], lostBoxed: [], edit: false, inner: false, stale: false, going: false,
       things: null, tools: null, near: null, town: null, tower: null, night: null, play: null,
       opened: () => page.near?.opened ? 'tray' : page.town?.opened ? 'town' : null, holding: () => room.holding || !!page.near?.holding || !!page.town?.holding,
       floor, restore, fill, setEdit, build, load, zoomUi, kit,
@@ -365,6 +365,7 @@ import PageGround from '../../../components/PageGround.astro';
       void build().catch(() => {}); then(p => { if (page.holding()) page.stale = true; else p.refresh(); if (page.edit && !page.tools && page.own.size) void setEdit(true); });   // 空的房間箱子一開頁就是打開的, 第一件來了才載布置
     });
 
+    const { depth } = history.state ?? {}; if (depth) { page.going = true; addEventListener('popstate', () => { page.going = false; }, { once: true }); history.go(-depth); }   // 近看的時候重新整理: 開頁就把多的紀錄退掉, 按一次上一頁才離得開
     await kit(); const saved = restore(); fill();
     // 先知道現在是白天還是晚上再畫; 太久沒回應就先畫白天的
     await show((demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
@@ -375,7 +376,6 @@ import PageGround from '../../../components/PageGround.astro';
     // 滑鼠、手指、鍵盤一碰到房間這一塊就先載好; 都沒碰, 開完閒下來再載 (之後沒有網路也能用)
     const ahead = () => { then(() => {}); void page.tower?.ahead(); }; for (const t of ['pointermove', 'pointerdown', 'keydown', 'focusin']) root.addEventListener(t, ahead, { once: true, capture: true });
     for (const t of ['focusin', 'click']) keys.addEventListener(t, e => then(p => p.key(e.target as HTMLElement, t === 'click')));
-    if (history.state?.depth) ahead();   // 近看的時候重新整理: 紀錄要退回去
     if (!demo) await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { page.tower = new m.RoomTower($('srTower'), d, n => then(p => p.go(n))); Object.assign(window, { __tower: page.tower }); return build(); }).catch(() => { page.tower = null; if (page.want) then(p => p.go(0)); });   // 載不到就只有第一間
     setTimeout(() => (window.requestIdleCallback ?? setTimeout)(ahead), 4000);
   })().catch(() => {

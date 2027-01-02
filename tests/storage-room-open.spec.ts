@@ -82,3 +82,12 @@ test('櫃頂擺滿了又有收藏盤的存檔: 房間照樣打得開, 擋到的�
   expect(items.length).toBeGreaterThan(3); items.push([CHARM, 'tray', 0, 0, 0]); await own(page, items.map(i => i[0] as string), items); await open(page);
   await expect.poll(() => page.evaluate(() => (window as unknown as Win).__storage.layout.items.map(i => i.id).sort())).toEqual(items.map(i => i[0]).sort());
 });
+
+test('近看的時候重新整理, 其他程式還沒載到: 按一次上一頁就離開', async ({ page, isMobile }) => {
+  await own(page, [CAT, CHARM], [[CHARM, 'tray', 2, 0, 0]]); await page.goto('/gacha/'); await open(page); const depth = () => page.evaluate(() => history.state?.depth ?? 0);
+  const r = await page.evaluate(() => { const { x, y, w, h } = (window as unknown as Win).__storage.nearRect('tray')!, v = document.querySelector('.sr-view')!.getBoundingClientRect(); return { x: v.x + x + w / 2, y: v.y + y + h / 2 }; });
+  await tap(page, r, isMobile); await expect(page.locator('#srNear')).toBeVisible(); await expect.poll(depth).toBe(1);
+  await page.route(/_astro\/roomPlay\./, async r => { await new Promise(f => setTimeout(f, 6000)); await r.continue().catch(() => {}); });
+  await page.reload(); await page.waitForFunction(() => '__storage' in window); await expect.poll(depth, { timeout: 2000 }).toBe(0);
+  await page.evaluate(() => history.back()); await page.waitForURL(/\/gacha\/$/, { timeout: 5000 });
+});
