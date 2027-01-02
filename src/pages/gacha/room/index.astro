@@ -15,6 +15,11 @@ import PageGround from '../../../components/PageGround.astro';
     <link rel="preload" as="fetch" crossorigin href="/gacha/room/room.json">
     <link rel="preload" as="fetch" crossorigin href="/gacha/objects.json">
     <link rel="stylesheet" href="/gacha/item.css">
+    <!-- 地面的圖網址要寫在頁面裡: 建置的時候才會加上代號 (src/integrations/minify-public-js.mjs) -->
+    <style is:inline>
+      .gd-gacha .gd-land { --img: url(/img/ground/europa/ground.webp); --img-25: url(/img/ground/europa/ground-25.webp); }
+      .gd-gacha .gd-sky { --img: url(/img/ground/europa/jupiter-low.webp); --img-25: url(/img/ground/europa/jupiter-low-25.webp); }
+    </style>
   </Fragment>
   <section class="sr" id="sr" data-planet="jupiter">
     <PageGround part="scene" />
@@ -58,8 +63,8 @@ import PageGround from '../../../components/PageGround.astro';
   .gd-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   .gd-scene::after { content: ''; position: absolute; inset: 0; background: #07070f; opacity: 0; transition: opacity .3s; }   /* 布置的時候, 房間外面暗一階 */
   .sr.edit .gd-scene::after { opacity: .5; }
-  .gd-gacha .gd-land { left: var(--gx); top: calc(var(--hz) - 110 * var(--gd-c)); width: calc(1040 * var(--gd-c)); height: calc(300 * var(--gd-c)); --img: url(/img/ground/europa/ground.webp); --img-25: url(/img/ground/europa/ground-25.webp); }
-  .gd-gacha .gd-sky { left: calc(50vw + 180 * var(--gd-c)); top: calc(var(--hz) - 92 * var(--gd-c)); width: calc(196 * var(--gd-c)); height: calc(196 * var(--gd-c)); --img: url(/img/ground/europa/jupiter-low.webp); --img-25: url(/img/ground/europa/jupiter-low-25.webp); background: var(--img) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+  .gd-gacha .gd-land { left: var(--gx); top: calc(var(--hz) - 110 * var(--gd-c)); width: calc(1040 * var(--gd-c)); height: calc(300 * var(--gd-c)); }
+  .gd-gacha .gd-sky { left: calc(50vw + 180 * var(--gd-c)); top: calc(var(--hz) - 92 * var(--gd-c)); width: calc(196 * var(--gd-c)); height: calc(196 * var(--gd-c)); background: var(--img) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
   .gd-gacha .gd-ship { left: max(24px, 50vw - 270 * var(--gd-c)); top: calc(var(--hz) - 30 * var(--gd-c)); width: calc(28 * var(--gd-c)); height: calc(40 * var(--gd-c)); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sr-bar { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 12px; }
