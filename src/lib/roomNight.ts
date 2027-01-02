@@ -61,7 +61,12 @@ class Night {
   private shift = shifted();
 
   constructor(private room: StorageRoom, private data: NightData, private lamp: Record<View, HTMLImageElement>) {
-    const { vp } = room;
+    this.cord.ariaLabel = `吊燈的拉繩，${STATE[0]}`; this.wall.ariaPressed = 'false';
+    for (const b of [this.cord, this.wall]) b.addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });   // 按住不放只算一下
+  }
+  /** 天色都載好了才接上房間: 少一張圖就整個不接, 還是白天的樣子 */
+  join() {
+    const { room } = this, { vp } = room; room.before = () => this.glaze(); room.after = () => this.paint();
     vp.addEventListener('pointerdown', e => this.down(e), true);
     vp.addEventListener('pointermove', e => { if (room.holding || e.buttons) return; const on = e.pointerType === 'mouse' && this.aim(e); vp.classList.toggle('on-lamp', !!on); this.haze(e.pointerType === 'mouse' && !on && this.behind(e)); });
     vp.addEventListener('pointerleave', () => this.haze(false));
@@ -103,7 +108,7 @@ class Night {
   private gone = (i: Item) => { const { held } = this.room; return !!held && (i === held || (held.id === TABLE && i.on === 'table')); };
   private update() {
     const { room, want } = this, { view } = room; if (this.tone === 'd') { this.stop(); this.cur = this.was = null; this.show(); return; }
-    const key = `${view} ${this.tone} ${room.stack.map(e => { const i = inside(e); return i ? this.gone(i) ? '' : i.id + spotKey(i) : e.near; }).join(' ')}`, id = `${key} ${want}`;
+    const key = `${view} ${this.tone} ${room.stack.flatMap(e => { const i = inside(e); return i ? this.gone(i) ? [] : i.id + spotKey(i) : e.near === 'town' ? room.town.items.map(m => [m.id, m.x, m.y, m.k].join()) : e.near ?? []; }).sort().join(' ')}`, id = `${key} ${want}`;
     const kept = this.kept.get(view), done = kept?.key === key && kept.lit.get(want); if (done) { this.stop(); this.settle(done, want); return; }
     if (this.job?.id === id) return;
     let N = this.lights.get(view); if (!N) this.lights.set(view, N = new this.code!.NightLight(room, this.pane.get(view)!.lit, this.data.glow));
@@ -140,7 +145,7 @@ class Night {
     let on = 1; if (!calm && this.step === 1 && ms < 900) on = START.find(([t]) => ms < t)![1]; else if (!calm && !this.step && ms < 160) on = (1 + Math.floor(ms / 40)) / 5;
     if (again) { g.clearRect(0, 0, W, H); g.drawImage(base.canvas, 0, 0); }
     const N = this.tone !== 'd' && this.lights.get(room.view);
-    if (N && !cur) N.dim(g, this.tone);
+    if (N && !cur) N.dim(g, this.tone, this.want);
     if (N && cur) {
       const wash = (g: CanvasRenderingContext2D, c: typeof cur) => N.wash(g, base.canvas, c.lit, this.tone, c.step);
       if (on < 1 && was) { const s = this.spare; s.canvas.width = W; s.canvas.height = H; s.drawImage(base.canvas, 0, 0); wash(s, cur); wash(g, was); g.globalAlpha = on; g.drawImage(s.canvas, 0, 0); g.globalAlpha = 1; } else wash(g, cur);
@@ -182,14 +187,19 @@ class Night {
   private haze(on: boolean) { if (this.ghost !== on) { this.ghost = on; this.go(); } }
   private down(e: PointerEvent) {
     const on = !this.room.holding && e.isPrimary && !e.button && this.aim(e); if (!on) return; e.stopPropagation(); e.preventDefault();
-    const sx = e.clientX, sy = e.clientY, end = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; removeEventListener('pointerup', end); removeEventListener('pointercancel', end); if (on === 'cord') this.free(u.type === 'pointercancel'); else if (u.type === 'pointerup' && Math.hypot(u.clientX - sx, u.clientY - sy) < SLOP * 3) this.flip(); };
-    addEventListener('pointerup', end); addEventListener('pointercancel', end); if (on === 'cord') this.pull();
+    const sx = e.clientX, sy = e.clientY, stop = new AbortController(), end = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; stop.abort(); if (on === 'cord') this.free(u.type === 'pointercancel'); else if (u.type === 'pointerup' && Math.hypot(u.clientX - sx, u.clientY - sy) < SLOP * 3) this.flip(); };
+    addEventListener('pointerup', end, stop); addEventListener('pointercancel', end, stop); addEventListener('blur', () => { stop.abort(); this.free(true); }, stop); if (on === 'cord') this.pull();
   }
   private due = 0;
   /** 繩子拉到底那一下才換 */
   private pull() { if (this.pulled) return; this.pulled = performance.now(); this.due = window.setTimeout(() => { this.due = 0; this.turn(NEXT[this.want]); }, this.calm.matches ? 0 : 80); this.go(); }
   private free(cancel = false) { if (cancel && this.due) { clearTimeout(this.due); this.due = 0; } setTimeout(() => { this.pulled = 0; this.freed = performance.now(); this.go(); }, Math.max(0, 110 - (performance.now() - this.pulled))); }
-  private flip() { this.turn(this.want ? 0 : 1); }
+  private flipped = -1e9; private queued = 0;
+  /** 連按不會一直閃: 兩次至少隔 0.4 秒, 太快的那一下等到時間再換; 等的時候又按一下就抵消 */
+  private flip() {
+    const t = performance.now(), wait = this.flipped + 400 - t; if (this.queued) { clearTimeout(this.queued); this.queued = 0; return; }
+    if (wait > 0) { this.queued = window.setTimeout(() => { this.queued = 0; this.flip(); }, wait); return; } this.flipped = t; this.turn(this.want ? 0 : 1);
+  }
   turn(step: number) { this.want = step; this.update(); this.go(); }
 
   /** 按鈕跟著房間放大縮小 */
@@ -206,6 +216,6 @@ export async function start(home: Promise<StorageRoom>) {
   const r = await fetch('/gacha/room/night/night.json'); if (!r.ok) throw new Error(`night.json ${r.status}`);
   const data = await r.json() as NightData; early(cityOf(s, data));
   const [iso, front] = await Promise.all((['iso', 'front'] as const).map(v => load(`/gacha/room/night/lamp-${v}.webp?v=${data.lamp[v].v}`))), room = await home, night = new Night(room, data, { iso, front });
-  await night.dusk(); room.before = () => night.glaze(); room.after = () => night.paint(); setInterval(() => { if (!room.holding) void night.dusk().then(on => { if (on) room.paint(); }, () => {}); }, 15000);
+  await night.dusk(); night.join(); room.paint(); setInterval(() => { if (!room.holding) void night.dusk().then(on => { if (on) room.paint(); }, () => {}); }, 15000);
   return night;
 }

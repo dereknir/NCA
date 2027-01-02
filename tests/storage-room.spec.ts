@@ -1013,7 +1013,7 @@ test('還蓋著就想拖東西: 東西不動, 箱子的蓋子掀一下; 拖空�
 type NightWin = Win & { __night: { step: number; tone: string; cur: { lit: { light: HTMLCanvasElement } } | null; job: unknown; dusk(ms: number): Promise<boolean>; turn(step: number): void } };
 const DESK = 'yoru-ni-natte-02', NIGHT: unknown[][] = [[TABLE, 'floor', 60, 150, 0], [DESK, 'floor', 200, 150, 0], [CAT, 'floor', 150, 230, 0]];
 /** 光圖算好、燈也不閃了 */
-const calm = (page: Page) => expect.poll(() => page.evaluate(async () => { const n = (window as unknown as NightWin).__night; await new Promise(r => setTimeout(r, 120)); return !n.job && (n.tone === 'd' || !!n.cur); }), { timeout: 15000 }).toBe(true);
+const calm = (page: Page) => expect.poll(() => page.evaluate(async () => { const n = (window as unknown as NightWin).__night; await new Promise(r => setTimeout(r, 120)); return !!n && !n.job && (n.tone === 'd' || !!n.cur); }), { timeout: 15000 }).toBe(true);
 /** 房間裡 (x, y, z) 那一點畫出來的顏色 (公分) */
 const colour = (page: Page, x: number, y: number, z: number) => page.evaluate(([x, y, z]) => { const s = (window as unknown as Win).__storage, [X, Y] = s.corner(x, y, z); return [...s.ctx.getImageData(X, Y, 1, 1).data.slice(0, 3)]; }, [x, y, z]);
 const sum = (c: number[]) => c[0] + c[1] + c[2];
@@ -1077,6 +1077,31 @@ test('晚上布置: 能動的照樣有一圈亮邊; 蓋上就沒有, 跟原來�
   /** 貓的輪廓左邊那一格平均多亮 */
   const side = () => page.evaluate(id => { const s = (window as unknown as Win).__storage, e = s.stack.find(e => e.it?.id === id)!, p = e.pic, g = new OffscreenCanvas(p.w, p.h).getContext('2d')!; g.drawImage(p.im, p.sx, p.sy, p.w, p.h, 0, 0, p.w, p.h); const a = g.getImageData(0, 0, p.w, p.h).data, c = s.ctx.getImageData(e.x - 1, e.y, p.w, p.h).data; let t = 0, n = 0; for (let y = 0; y < p.h; y++) { let x = 0; while (x < p.w && !a[(y * p.w + x) * 4 + 3]) x++; if (x === p.w) continue; const i = (y * p.w + x) * 4; t += c[i] + c[i + 1] + c[i + 2]; n++; } return t / n; }, CAT);
   const dark = await side(); await arrange(page); await calm(page); expect(await side()).toBeGreaterThan(dark + 150); await look(page); await calm(page); await expect.poll(whole).toBe(was);
+});
+
+test('晚上: 少載到一張圖就整個還是白天的樣子, 指著燈、點拉繩房間都還在; 一直沒回應也會先出來', async ({ page, isMobile }) => {
+  test.skip(isMobile, '跟手機一樣'); await own(page, [CAT], [[CAT, 'floor', 150, 200, 0]]); await page.emulateMedia({ reducedMotion: 'reduce' });
+  const whole = () => page.evaluate(() => (window as unknown as Win).__storage.ctx.canvas.toDataURL()), on = (x: number, y: number) => page.evaluate(([x, y]) => { const r = (window as unknown as Win).__storage.onScreen(x, y, 1, 1), v = document.getElementById('srVp')!.getBoundingClientRect(); return { x: v.left + r.x, y: v.top + r.y }; }, [x, y]);
+  for (const lost of ['**/img/room/sky/*', '**/night/city-*', '**/nightLight*']) {
+    await page.route(lost, r => r.abort()); await open(page, '?t=21:00', false); await page.waitForLoadState('networkidle'); const was = await whole(), a = await on(653, 400), b = await on(654, 535);
+    await page.mouse.move(a.x, a.y); await page.waitForTimeout(100); await page.mouse.click(b.x, b.y); await page.waitForTimeout(300); expect(await whole(), lost).toBe(was); expect(sum(await colour(page, 20, 20, 0))).toBeGreaterThan(400); await page.unroute(lost);
+  }
+  await page.route('**/night/night.json', () => {}); const from = Date.now(); await open(page, '?t=21:00', false); expect(Date.now() - from).toBeLessThan(8000); expect(sum(await colour(page, 20, 20, 0))).toBeGreaterThan(400);
+});
+
+test('吊燈: 按住開關不放只換一次, 連點不會一直閃', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手機一進來是正面'); await night(page); const wall = page.getByRole('button', { name: '牆上的開關' }); await wall.focus(); for (let n = 0; n < 20; n++) await page.keyboard.down('Enter'); await page.keyboard.up('Enter'); expect(await lampStep(page)).toBe(1);
+  const turns = await page.evaluate(async () => { const n = (window as unknown as NightWin).__night, b = document.querySelector('#srVp button[aria-label="牆上的開關"]') as HTMLElement; await new Promise(r => setTimeout(r, 500)); let was = n.step, turns = 0; for (const t = performance.now(); performance.now() - t < 2000;) { b.click(); await new Promise(r => setTimeout(r, 40)); if (n.step !== was) { was = n.step; turns++; } } return turns; }); expect(turns).toBeLessThanOrEqual(6);
+});
+
+test('晚上布置: 東西拿走, 原地不會留一塊亮的; 情景箱的玻璃罩是透的', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); await night(page, '?t=21:00', [CAT, CLOCK], [[CAT, 'floor', 150, 200, 0]]);
+  const [was, now, later] = await page.evaluate(async id => {
+    const s = (window as unknown as Win).__storage, L = s.layout, e = s.stack.find(e => e.it?.id === id)!, box = [e.x, e.y, e.pic.w, e.pic.h] as const, mean = () => { const d = s.ctx.getImageData(...box).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += d[i] + d[i + 1] + d[i + 2]; return t / d.length; };
+    const was = mean(); L.items = L.items.filter(i => i.id !== id); s.draw(); const now = mean(); await new Promise(r => setTimeout(r, 2500)); return [was, now, mean()];
+  }, CAT); expect(Math.abs(now - later)).toBeLessThan(6); expect(was - now).toBeGreaterThan(5);
+  await own(page, [CAR], []); await page.evaluate(() => localStorage.clear()); await page.addInitScript(car => { localStorage.setItem('nishina-gacha-objects', JSON.stringify({ v: 1, own: { [car]: 1 }, coins: 0, stock: 3, day: '2027-01-01' })); localStorage.removeItem('nishina-storage-room'); }, CAR); await page.reload(); await ready(page, false); await page.waitForLoadState('networkidle'); await calm(page);
+  const [inside, outside] = await page.evaluate(() => { const s = (window as unknown as Win).__storage, e = s.stack.find(e => e.near === 'town')!, at = (dx: number) => [...s.ctx.getImageData(e.x + dx, e.y + 60, 1, 1).data.slice(0, 3)]; return [at(12), at(-8)]; }); inside.forEach((v, n) => expect(Math.abs(v - outside[n])).toBeLessThan(12));
 });
 
 test('晚上布置: 拿起檯燈, 它照的光跟著收掉; 放下在新的地方亮', async ({ page, isMobile }) => {

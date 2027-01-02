@@ -16,7 +16,8 @@ interface Thing { n: number; id: string; on: Item['on']; box: number[]; pic: Pic
 interface Lamp { g: Glow; t: Thing; at: V3; col: V3; to: V3 | null }
 /** 擺法算好的部分: 換吊燈的段數不用重算 */
 interface Plan { things: Thing[]; who: Int16Array; P: Float32Array; N: Int8Array; lum: Uint8Array; inn: Uint8Array; sum: Float32Array; lamps: Lamp[]; solid: number[][]; thin: Thing[]; snap: Map<string, string>; moon?: Float32Array; sky?: Uint8Array; under?: Uint8Array }
-export interface Lit { light: HTMLCanvasElement; stars: number[][]; snap: Map<string, string> }
+/** things: 算的時候擺著的, 由後往前; left: 挪走之後原來的地方 */
+export interface Lit { light: HTMLCanvasElement; stars: number[][]; snap: Map<string, string>; things: Thing[]; left: Map<string, HTMLCanvasElement> }
 
 const RH = 240, CW = 38.75, CH = 26.75, BACK = 16, STEPS = 30;
 const AMB: Record<Tone, { wall: V3; wood: V3; thing: V3; shelf?: V3 }> = {
@@ -84,13 +85,23 @@ export class NightLight {
   /** 房間裡的一點畫在哪裡 */
   private spot(x: number, y: number, z: number) { const [ax, ay] = this.at; return this.iso ? [ax + 2 * (x - y), ay + x + y - 2.5 * z] : [ax + 2 * x, ay + .4 * (2 * y + BACK) - 2 * z]; }
 
+  private dome = { key: '', pic: null as Pic | null };
+  /** 這一件真的畫到的地方: 情景箱的玻璃罩是透的, 只算底座、街景、模型和罩子的邊 */
+  private shape(e: Entry): Pic {
+    const { room, dome } = this; if (e.near !== 'town') return e.pic;
+    const key = room.town.items.map(m => [m.id, m.x, m.y, m.k]).join(); if (dome.pic && dome.key === key) return dome.pic;
+    const { extra } = room.artOf(e.near)!, [lit, , glass] = extra, { w, h, ax, ay } = e.pic, g = canvas(w, h), [X, Y] = [e.x + ax, e.y + ay];
+    for (const p of [lit, glass, ...extra.slice(3, 3 + room.town.fixed.length)]) blit(g, p, ax - p.ax, ay - p.ay);
+    for (const m of room.models()) blit(g, m.art[0], m.X - X + ax - m.art[0].ax, m.Y - Y + ay - m.art[0].ay);
+    dome.key = key; return dome.pic = { im: g.canvas, sx: 0, sy: 0, w, h, ax, ay };
+  }
   /** 擺好的東西, 由後往前; gone: 手上的不算 */
   private things(gone: (i: Item) => boolean) {
     const { room } = this, out: Thing[] = []; let n = 1;
     const top = (o: typeof TOWN | typeof TRAY) => [o.x, o.y, SHELF.h, o.x + o.w, o.y + o.d, SHELF.h + o.h];
     for (const e of room.stack) {
       const i = inside(e); if (i && gone(i)) continue;
-      if (!i) { out.push({ n: e.near ? ++n : 1, id: e.near ?? 'sideboard', on: e.near ? 'tray' : 'floor', box: e.near ? top(e.near === 'town' ? TOWN : TRAY) : [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SHELF.h], pic: e.pic, x: e.x, y: e.y, k: 0 }); continue; }
+      if (!i) { out.push({ n: e.near ? ++n : 1, id: e.near ?? 'sideboard', on: e.near ? 'tray' : 'floor', box: e.near ? top(e.near === 'town' ? { ...TOWN, h: 5 } as typeof TOWN : TRAY) : [SHELF.x, SHELF.y, 0, SHELF.x + SHELF.w, SHELF.y + SHELF.d, SHELF.h], pic: this.shape(e), x: e.x, y: e.y, k: 0 }); continue; }
       const pic = room.body(i)!, [X, Y] = room.corner(i.x, i.y, i.z), a = room.artOf(i.id)!;
       out.push({ n: ++n, id: i.id, on: i.on, box: room.layout.box(i), pic, x: X - pic.ax, y: Y - pic.ay, k: i.k, shade: a.shadow[i.k % a.shadow.length], clip: e.cell });
     }
@@ -275,7 +286,7 @@ export class NightLight {
     const { W, H, is } = this, L: V3 = [l.at[0], l.at[1], l.at[2] + 4], out: number[][] = [];
     for (let k = 0; k < 700; k++) {
       const n = k + .5, th = n * 2.39996, z = 1 - 1.25 * n / 700, r = Math.sqrt(clamp(1 - z * z)), j = (q: number) => Math.sin(n * q) * .09, v = [Math.cos(th) * r + j(12.9), Math.sin(th) * r + j(78.2), z + j(37.7)], s = Math.min(...v.map((d, a) => d < 0 ? -L[a] / d : 9e9)), p = v.map((d, a) => L[a] + d * s);
-      if (s > 400 || p[2] > RH || p[0] < 0 || p[0] > ROOM_W || p[1] < 0 || p[1] > ROOM_D || this.blocked(A.solid, l.t.n, 0, p[0] + .01, p[1] + .01, p[2] + .01, ...L)) continue;
+      if (s > 400 || (!this.iso && p[0] < 1) || p[2] > RH || p[0] < 0 || p[0] > ROOM_W || p[1] < 0 || p[1] > ROOM_D || this.blocked(A.solid, l.t.n, 0, p[0] + .01, p[1] + .01, p[2] + .01, ...L)) continue;
       const [x, y] = this.spot(p[0], p[1], p[2]).map(Math.floor), q = y * W + x; if (x >= 0 && y >= 0 && x < W - 2 && y < H - 2 && !A.who[q] && ![0, 1, W, W + 1].some(d => is[q + d] >= Is.Glass)) out.push([x, y, +(k % 6 === 0)]);
     }
     return out;
@@ -285,7 +296,7 @@ export class NightLight {
   private under(x: number, y: number, z: number, nx: number, ny: number, nz: number, low: number, edge: number, far: number) { const a = HANG[0] - x, b = HANG[1] - y, c = HANG[2] - z, d = Math.sqrt(a * a + b * b + c * c); return (low + (1 - low) * clamp((a * nx + b * ny + c * nz) / d)) * clamp(edge - (d / far) ** 2); }
   /** 一個點大概多亮 (手上的、正在動的東西整件用一個顏色) */
   private glint(b: number[], tone: Tone, step: number): V3 {
-    const lamps = this.plan?.A.lamps ?? [], x = (b[0] + b[3]) / 2, y = (b[1] + b[4]) / 2, z = b[2] + (b[5] - b[2]) * .6, up = step === 1 || step === 2, out: V3 = [0, 0, 0], e = up ? ON_THING[step][0] + ON_THING[step][1] * this.under(x, y, z, 0, .6, .8, .35, 1.15, 300) : 0, bean = step ? this.under(x, y, z, 0, .6, .8, .25, 1.1, 300) * .3 * (tone === 'h' ? .3 : 1) : 0;
+    const { lamps } = this, x = (b[0] + b[3]) / 2, y = (b[1] + b[4]) / 2, z = b[2] + (b[5] - b[2]) * .6, up = step === 1 || step === 2, out: V3 = [0, 0, 0], e = up ? ON_THING[step][0] + ON_THING[step][1] * this.under(x, y, z, 0, .6, .8, .35, 1.15, 300) : 0, bean = step ? this.under(x, y, z, 0, .6, .8, .25, 1.1, 300) * .3 * (tone === 'h' ? .3 : 1) : 0;
     for (let a = 0; a < 3; a++) {
       let s = 0; for (const l of lamps) { const R = l.g.r * 1.3, d2 = (l.at[0] - x) ** 2 + (l.at[1] - y) ** 2 + (l.at[2] - z) ** 2; if (d2 < R * R) s += l.g.p * (1 - d2 / (R * R)) ** 2 / (1 + d2 / (l.g.r * .5) ** 2) * .7 * l.col[a] * POWER[tone]; }
       out[a] = Math.min(.97, Math.max(up ? e * BULB[step][a] + s * .5 : 0, AMB[tone].thing[a] + bean * BULB[3][a] + s));
@@ -294,16 +305,42 @@ export class NightLight {
   }
 
   /* ---------- 畫上去 ---------- */
+  /** 牆、木頭、小物大概多亮 */
+  private about(tone: Tone, step: number): V3[] {
+    const { wall, wood, thing } = AMB[tone]; if (step !== 1 && step !== 2) return [wall, wood, thing];
+    const on = ([low, more]: number[], amb: V3) => amb.map((v, a) => Math.max(v, (low + more * .6) * BULB[step][a])) as V3; return [on(LEVEL[step], wall), on(LEVEL[step], wood), on(ON_THING[step], thing)];
+  }
+  /** 空房間一張: 牆、木頭、插座各一個顏色, 玻璃是白的 */
+  private paper(wall: V3, wood: V3, plug: V3) {
+    const { W, H, is } = this, c = canvas(W, H), im = c.createImageData(W, H), to = ([r, g, b]: V3) => (255 << 24 | b * 255 << 16 | g * 255 << 8 | r * 255) >>> 0, by = [to(wall), to(wood), to(plug), 0xffffffff, to(wood)], d = new Uint32Array(im.data.buffer);
+    for (let n = 0; n < d.length; n++) d[n] = is[n] === 255 ? 0 : by[is[n]]; c.putImageData(im, 0, 0); return c;
+  }
+  private papers = new Map<string, HTMLCanvasElement>();
+  /** 挪走、拿在手上、跳起來的: 光圖在它原來的地方還是小物的亮度, 露出來的牆和地會太亮, 先乘回差多少 */
+  private vacate(g: CanvasRenderingContext2D, lit: Lit, tone: Tone, step: number) {
+    const { room } = this, now = new Map(room.stack.flatMap(e => { const i = inside(e); return i ? [[i.id, e] as [string, Entry]] : []; })), same = (t: Thing) => { const e = now.get(t.id); return !!e && lit.snap.get(t.id) === spotKey(inside(e)!); };
+    const off = lit.things.filter(t => lit.snap.has(t.id) && !same(t)), all = off.map(t => t.id).join(), key = `${tone}${step === 1 || step === 2 ? step : 0}`, white = [1, 1, 1] as V3;
+    for (const t of lit.things) {
+      const moved = off.includes(t), e = now.get(t.id); if (!moved && (!e || !lit.snap.has(t.id) || (e.x === t.x && e.y === t.y))) continue;
+      const name = `${t.id} ${moved ? all : ''}`; let c = lit.left.get(name);
+      if (!c) {
+        let paper = this.papers.get(key); if (!paper) { const [wall, wood, thing] = this.about(tone, step), part = (v: V3) => v.map((q, a) => Math.min(1, q / thing[a])) as V3; this.papers.set(key, paper = this.paper(part(wall), part(wood), white).canvas); }
+        const at = lit.things.indexOf(t), { w, h } = t.pic, s = this.cut(t.pic, t.x, t.y, t.clip, lit.things.slice(at + 1).map(o => ({ pic: o.pic, x: o.x, y: o.y, cell: o.clip }))); s.globalCompositeOperation = 'source-in'; s.drawImage(paper, -t.x, -t.y);
+        for (const o of lit.things.slice(0, at)) if (!(moved && off.includes(o)) && o.x < t.x + w && o.y < t.y + h && o.x + o.pic.w > t.x && o.y + o.pic.h > t.y) { const q = canvas(w, h); blit(q, o.pic, o.x - t.x, o.y - t.y); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, w, h); s.globalCompositeOperation = 'source-atop'; s.drawImage(q.canvas, 0, 0); }   // 後面是別的東西: 一樣亮
+        lit.left.set(name, c = s.canvas);
+      }
+      g.globalCompositeOperation = 'multiply'; g.drawImage(c, t.x, t.y); g.globalCompositeOperation = 'source-over';
+    }
+  }
   /** 光還在算 (慢的手機): 先整間暗下來, 窗外照舊 */
-  dim(g: CanvasRenderingContext2D, tone: Tone) {
-    const { W, H, is } = this, c = canvas(W, H), im = c.createImageData(W, H), to = ([r, g, b]: V3) => (255 << 24 | b * 255 << 16 | g * 255 << 8 | r * 255) >>> 0, { wall, wood, thing } = AMB[tone], by = [to(wall), to(wood), to(thing), 0xffffffff, to(wood)], d = new Uint32Array(im.data.buffer);
-    for (let n = 0; n < d.length; n++) d[n] = is[n] === 255 ? 0 : by[is[n]]; c.putImageData(im, 0, 0);
-    for (const e of this.room.stack) { const s = this.seen(e, e.pic), { width: w, height: h } = s.canvas; s.globalCompositeOperation = 'source-in'; s.fillStyle = css(thing); s.fillRect(0, 0, w, h); c.drawImage(s.canvas, e.x, e.y); }
+  dim(g: CanvasRenderingContext2D, tone: Tone, step: number) {
+    const [wall, wood, thing] = this.about(tone, step), c = this.paper(wall, wood, thing);
+    for (const e of this.room.stack) { const s = this.seen(e, this.shape(e)), { width: w, height: h } = s.canvas; s.globalCompositeOperation = 'source-in'; s.fillStyle = css(thing); s.fillRect(0, 0, w, h); c.drawImage(s.canvas, e.x, e.y); }
     g.globalCompositeOperation = 'multiply'; g.drawImage(c.canvas, 0, 0); g.globalCompositeOperation = 'source-over';
   }
   /** 乘上光圖; 動過的那幾件另外算 */
   wash(g: CanvasRenderingContext2D, base: HTMLCanvasElement, lit: Lit, tone: Tone, step: number) {
-    const { room } = this; g.globalCompositeOperation = 'multiply'; g.drawImage(lit.light, 0, 0); g.globalCompositeOperation = 'source-over';
+    const { room } = this; g.globalCompositeOperation = 'multiply'; g.drawImage(lit.light, 0, 0); g.globalCompositeOperation = 'source-over'; this.vacate(g, lit, tone, step);
     for (const [x, y, big] of lit.stars) { g.fillStyle = big ? '#cedcff' : '#8492d6'; g.fillRect(x, y, 2, big ? 2 : 1); }
     if (room.view === 'iso' && !step && tone !== 'h') { g.fillStyle = '#7eeca0'; for (const [x, y] of LED) if (!room.topAt(x, y)) g.fillRect(x, y, 1, 1); }   // 牆上的開關: 燈關著的時候亮一顆小綠燈
     for (const e of room.stack) {
@@ -315,18 +352,23 @@ export class NightLight {
   }
   /** 這張圖在畫面上看得到的部分 (前面的東西擋掉的挖掉) */
   private seen(e: Entry, pic: Pic) {
-    const g = canvas(e.pic.w, e.pic.h), { stack } = this.room; blit(g, pic, 0, 0);
-    if (e.cell) { const c = canvas(e.pic.w, e.pic.h); blit(c, e.cell.pic, e.cell.x - e.x, e.cell.y - e.y); g.globalCompositeOperation = 'destination-in'; g.drawImage(c.canvas, 0, 0); }
-    g.globalCompositeOperation = 'destination-out'; for (const o of stack.slice(stack.indexOf(e) + 1)) if (!o.cell && o.x < e.x + e.pic.w && o.y < e.y + e.pic.h && o.x + o.pic.w > e.x && o.y + o.pic.h > e.y) blit(g, o.pic, o.x - e.x, o.y - e.y);
+    const { stack } = this.room; return this.cut(pic, e.x, e.y, e.cell, stack.slice(stack.indexOf(e) + 1).map(o => ({ pic: this.shape(o), x: o.x, y: o.y, cell: o.cell })));
+  }
+  private cut(pic: Pic, x: number, y: number, cell: Thing['clip'], front: { pic: Pic; x: number; y: number; cell?: Thing['clip'] }[]) {
+    const { w, h } = pic, g = canvas(w, h); blit(g, pic, 0, 0);
+    if (cell) { const c = canvas(w, h); blit(c, cell.pic, cell.x - x, cell.y - y); g.globalCompositeOperation = 'destination-in'; g.drawImage(c.canvas, 0, 0); }
+    g.globalCompositeOperation = 'destination-out'; for (const o of front) if (!o.cell && o.x < x + w && o.y < y + h && o.x + o.pic.w > x && o.y + o.pic.h > y) blit(g, o.pic, o.x - x, o.y - y);
     return g;
   }
+  private sheet = canvas();   // 亮邊和格線, 每次重複用
   /** 布置: 能動的一圈亮邊、地板的格線 (roomFeel.ts)。光是乘上去的, 先畫會跟著暗掉, 所以最後才疊; 被擋住的挖掉 */
   trim(g: CanvasRenderingContext2D, step: number) {
-    const { room } = this, { rim, mat } = loose, s = room.zoom.s; if (!rim) return;
-    const { width: W, height: H } = g.canvas, c = canvas(W, H), cut = (g: CanvasRenderingContext2D, p: Pic, x: number, y: number) => { g.globalCompositeOperation = 'destination-out'; blit(g, p, x, y); g.globalCompositeOperation = 'source-over'; };
+    const { room, sheet: c } = this, { rim, mat } = loose, s = room.zoom.s; if (!rim) return;
+    const { width: W, height: H } = g.canvas; if (c.canvas.width !== W || c.canvas.height !== H) { c.canvas.width = W; c.canvas.height = H; } else c.clearRect(0, 0, W, H);
+    const cut = (g: CanvasRenderingContext2D, p: Pic, x: number, y: number) => { g.globalCompositeOperation = 'destination-out'; blit(g, p, x, y); g.globalCompositeOperation = 'source-over'; };
     if (mat) { mat(c); c.globalCompositeOperation = 'destination-in'; c.fillStyle = 'rgb(0 0 0 / .6)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
-    for (const { it, pic, x, y, cell } of room.stack) {
-      if (!cell) { if (it) rim(c, pic, x, y, s); cut(c, pic, x, y); continue; }
+    for (const e of room.stack) {
+      const { it, x, y, cell } = e, pic = this.shape(e); if (!cell) { if (it) rim(c, pic, x, y, s); cut(c, pic, x, y); continue; }
       const q = canvas(cell.pic.w, cell.pic.h); rim(q, pic, x - cell.x, y - cell.y, s); cut(q, pic, x - cell.x, y - cell.y); q.globalCompositeOperation = 'destination-in'; blit(q, cell.pic, 0, 0); c.drawImage(q.canvas, cell.x, cell.y);
     }
     g.globalAlpha = step === 1 || step === 2 ? .9 : .6; g.drawImage(c.canvas, 0, 0); g.globalAlpha = 1;
@@ -335,10 +377,12 @@ export class NightLight {
   embers(g: CanvasRenderingContext2D, tone: Tone) {
     const { room } = this;
     for (const e of room.stack) {
-      const i = inside(e), l = i && this.glows[i.id]; if (l && !(tone === 'h' && l.eve)) { const c = this.shining(e.pic, l); g.drawImage(this.seen(e, { ...e.pic, im: c.canvas, sx: 0, sy: 0 }).canvas, e.x, e.y); }
-      if (e.near && e.near === room.glow && e.pic === room.artOf(e.near)?.body[0]) room.edge(e.pic, e.x, e.y);
+      const i = inside(e), l = i && this.glows[i.id]; if (l && !(tone === 'h' && l.eve) && !(l.to && this.away(i.k))) { const c = this.shining(e.pic, l); g.drawImage(this.seen(e, { ...e.pic, im: c.canvas, sx: 0, sy: 0 }).canvas, e.x, e.y); }
+      if (e.near && e.near === room.glow && e.pic === room.artOf(e.near)?.body[0]) { const c = canvas(e.pic.w + 16, e.pic.h + 16); room.edge(e.pic, 8, 8, c); c.globalCompositeOperation = 'destination-out'; for (const o of room.stack.slice(room.stack.indexOf(e) + 1)) if (o.near !== e.near) blit(c, this.shape(o), o.x - e.x + 8, o.y - e.y + 8); g.drawImage(c.canvas, e.x - 8, e.y - 8); }
     }
   }
+  /** 轉到背對鏡頭: 螢幕看不到 */
+  private away(k: number) { let [x, y] = [0, 1]; for (; k--;) [x, y] = [-y, x]; return x * this.eye[0] + y * this.eye[1] < 0; }
   private shining(p: Pic, l: Glow) {
     let g = this.em.get(p); if (g) return g; g = canvas(p.w, p.h); const on = ember(p, l), d = pixels(p), im = g.createImageData(p.w, p.h), w = rgb(l.c);
     on.forEach((v, n) => { if (!v) return; const o = n * 4, top = Math.max(d[o], d[o + 1], d[o + 2], 1), up = (255 - (255 - top) * (1 - (l.lift ?? 0))) / top; for (let a = 0; a < 3; a++) im.data[o + a] = d[o + a] * up * (.84 + .16 * w[a] / 255) * 1.05 + .5; im.data[o + 3] = 255; });
@@ -347,7 +391,7 @@ export class NightLight {
 
 
   /* ---------- 算 ---------- */
-  private plan: { key: string; A: Plan } | null = null;
+  private plan: { key: string; A: Plan } | null = null; private lamps: Lamp[] = [];
   private store: Pick<Plan, 'who' | 'P' | 'N' | 'lum' | 'inn' | 'sum'> | null = null;
   /** 分段算: 每做完一盞燈停一下, 讓畫面先動。key: 擺法; 沒變的話只重算吊燈 */
   *work(key: string, tone: Tone, step: number, gone: (i: Item) => boolean): Generator<void, Lit> {
@@ -364,7 +408,7 @@ export class NightLight {
       }
       yield; yield* this.place(things, A); yield;
       for (const l of A.lamps) { yield* this.shine(A, l); yield; }
-      this.plan = { key, A };
+      this.plan = { key, A }; this.lamps = A.lamps;
     }
     const { A } = this.plan!, { who, P, N, sum, lamps } = A, up = step === 1 || step === 2, power = POWER[tone], amb = AMB[tone];
     const moon = tone === 'n' && !up ? A.moon ??= this.moon(A) : null; yield;
@@ -389,6 +433,6 @@ export class NightLight {
       for (let a = 0; a < 3; a++) d[q + a] = v[a] * 255 + .5;
     }
     g.putImageData(im, 0, 0);
-    return { light: g.canvas, stars: up ? [] : lamps.filter(l => l.g.stars).flatMap(l => this.stars(A, l)), snap: A.snap };
+    return { light: g.canvas, stars: up ? [] : lamps.filter(l => l.g.stars).flatMap(l => this.stars(A, l)), snap: A.snap, things: A.things, left: new Map() };
   }
 }

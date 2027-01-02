@@ -126,14 +126,14 @@ export class StorageRoom extends Stage {
   get cells() { return this.plate.get(this.view)!.cells; }
   body(i: Item) { const a = this.artOf(i.id); return a && a.body[i.k % a.body.length]; }
 
-  /** 換視角。載圖的時候又選了另一個就不換, 回傳 false。小物的圖少了幾張就先少畫那幾件, 房間自己的圖載不到才算失敗 */
-  async show(view: View) {
+  /** wait: 圖都載好了還要等的。換視角。載圖的時候又選了另一個就不換, 回傳 false。小物的圖少了幾張就先少畫那幾件, 房間自己的圖載不到才算失敗 */
+  async show(view: View, wait?: Promise<unknown>) {
     this.want = view;
     const d = this.data.views[view], [W, H] = d.size, url = (t: string, v: string) => load(`/gacha/room/room-${view}${t}.webp?v=${v}`);
     const plate = this.plate.get(view) ? null : Promise.all([url('', d.v), url('-dark', d.dark), url('-cells', d.cells)]);
     const things = Promise.allSettled([...this.fixtures, ...this.layout.items].map(i => i.id).map(id => this.fetch(id, view)));
     const [got] = await Promise.all([plate, this.fetch(SHELF_ID, view)]).catch(e => { if (this.want === view) this.want = this.plate.size ? this.view : null; throw e; });
-    await things;
+    await things; await wait;
     if (this.want !== view) return false;
     this.view = view;
     if (got) {
@@ -279,7 +279,7 @@ export class StorageRoom extends Stage {
   }
 
   /** 情景箱裡的模型: 圖和影子、角在畫面的哪裡、站在多高 */
-  private models() {
+  models() {
     const extra = this.artOf(TOWN_ID)!.extra, { road, ground } = this.data.town.views[this.view], first = 3 + this.town.fixed.length;
     return this.town.items.map(m => {
       const n = first + this.data.town.home.findIndex(h => h[0] === m.id) * 8 + m.k, [x0, y0, x1, y1] = m.box, at = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v / 2)));
@@ -305,8 +305,8 @@ export class StorageRoom extends Stage {
     const g = sized(p); blit(g, p, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(c, X - m.ax - x, Y - m.ay - y); this.ctx.drawImage(g.canvas, x, y);
   }
   /** 指著收藏盤、情景箱的時候, 一圈亮邊 */
-  edge(p: Pic, x: number, y: number) {
-    const d = Math.max(1, Math.round(1.6 / this.zoom.s)); this.ctx.drawImage(rim(p, d, '#e8c94a'), x - d, y - d);
+  edge(p: Pic, x: number, y: number, g = this.ctx) {
+    const d = Math.max(1, Math.round(1.6 / this.zoom.s)); g.drawImage(rim(p, d, '#e8c94a'), x - d, y - d);
   }
   light(on: NearKind | null) { if (this.glow !== on) { this.glow = on; this.paint(); } }
 
