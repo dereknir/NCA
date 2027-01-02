@@ -665,14 +665,17 @@ function knobHit(x, y) {
   const dx = (x - r.left) / r.width * SCENE_W - KNOB_HIT.x, dy = (y - r.top) / r.height * SCENE_H - KNOB_HIT.y;
   return dx * dx + dy * dy <= KNOB_HIT.r * KNOB_HIT.r;
 }
-mCv.addEventListener('click', e => { if (knobHit(e.clientX, e.clientY)) drawOne(); });
+mCv.addEventListener('click', e => { if (e.timeStamp - twisted > 500 && knobHit(e.clientX, e.clientY)) drawOne(); });
 mCv.addEventListener('mousemove', e => { if (!busy) mCv.classList.toggle('knob-hover', knobHit(e.clientX, e.clientY)); });
 mCv.addEventListener('mouseleave', () => mCv.classList.remove('knob-hover'));
 // 旋鈕跟著手: 按住先轉一格, 放開才抽; 次數用完時轉不過去, 放開就彈回原位
-let pressed = false;
-mCv.addEventListener('pointerdown', e => { if (DATA && !busy && knobHit(e.clientX, e.clientY)) { pressed = true; setScene({ knob: 1 }); } });
+let pressed = null, twisted = -1e9;
+mCv.addEventListener('pointerdown', e => { if (DATA && !busy && knobHit(e.clientX, e.clientY)) { pressed = e; setScene({ knob: 1 }); } });
+// 手指按著旋鈕轉: 頁面不跟著捲。滑遠了瀏覽器不會送 click, 放開就在這裡抽 (剛好兩個都送的, 只算一次)
+mCv.addEventListener('touchmove', e => { if (pressed && e.cancelable) e.preventDefault(); }, { passive: false });
+mCv.addEventListener('pointerup', e => { if (pressed && e.pointerType === 'touch' && Math.hypot(e.clientX - pressed.clientX, e.clientY - pressed.clientY) > 10) { twisted = e.timeStamp; drawOne(); } });
 for (const t of ['pointerup', 'pointercancel', 'pointerleave'])
-  mCv.addEventListener(t, () => { if (!pressed) return; pressed = false; if (!busy) setScene({ knob: 0 }); });
+  mCv.addEventListener(t, () => { if (!pressed) return; pressed = null; if (!busy) setScene({ knob: 0 }); });
 // 鍵盤: 機台本身可以按 (Enter / 空白鍵 = 轉旋鈕)
 // 空白鍵等放開才抽 (按鈕的慣例): 按下就抽的話, 放開那一下會落在剛跳出來的「收進收藏冊」上, 結果一閃就關掉
 mCv.addEventListener('keydown', e => {
