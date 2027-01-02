@@ -87,7 +87,8 @@ export class Hand {
     const it: Item = { id, on: this.layout.hung(id) ? 'wall' : 'floor', x: 0, y: 0, z: 0, k: 0 }, p = this.grab(e, it);   // 吊的先當成掛著的
     p.mode = 'move'; room.vp.classList.add('holding'); this.ghost(id, p); if (this.layout.kinds[id].tray) { this.raise(p, 'tray'); room.light('tray'); }
     room.taking.add(id);
-    try { do await room.fetch(id); while (!room.artOf(id)); }   // 載的時候換了視角: 再載那一張
+    const both = [id, `${id}-stand`].filter(k => room.has(k));   // 掛著的、放下來的都要有: 還沒載到就放手, 也知道要放成哪一種
+    try { do await Promise.all(both.map(k => room.fetch(k))); while (!both.every(k => room.artOf(k))); }   // 載的時候換了視角: 再載那一張
     catch { room.taking.delete(id); this.undo(p); if (this.press === p) this.hold(null); room.vp.classList.remove('holding'); this.ghost(null); room.on.changed(); return; }
     room.taking.delete(id);
     const b = room.body(it)!; p.dx = b.ax - b.w / 2; p.dy = b.ay - b.h / 2;
@@ -138,7 +139,7 @@ export class Hand {
       if (inside) { p.kids = L.kids(it).map(o => ({ ...o, x: o.x - it.x, y: o.y - it.y })); L.remove(it, ...L.kids(it)); room.paint(); }
       this.ghost(it.id, p); return;
     }
-    if (!room.look(it)) { this.ghost(it.id, p); return; }
+    if (room.taking.has(it.id) || !room.look(it)) { this.ghost(it.id, p); return; }
     if (L.kinds[it.id].tray) {   // 只進收藏盤: 靠近就落進格子, 離開就回到手上
       const at = this.trayAt(p.cx, p.cy), [w, d] = L.kinds[it.id].size;
       if (at && L.seat(it, at[0] - w / 2, at[1] - d / 2)) { if (!inside) L.add(it); } else if (inside) L.remove(it);
@@ -187,7 +188,7 @@ export class Hand {
     const p = this.press, { room } = this; if (!p || e.pointerId !== p.pid) return;
     this.hold(null); room.lifted = null; clearTimeout(p.timer); room.vp.classList.remove('holding'); this.ghost(null); room.light(null);
     if (!p.it) { if (e.type === 'pointerup' && !room.on.overBox(p.cx, p.cy) && this.onTown(p.cx, p.cy)) room.on.moveIn(p.model!, !!p.raised); else { this.undo(p); room.on.changed(); } return; }
-    p.late = !room.look(p.it);
+    p.late = room.taking.has(p.it.id) || !room.look(p.it);
     if (room.tapped(p)) { room.paint(); if (e.type === 'pointerup') room.on.turn(p.it, 1); return; }
     if (!p.late) this.settle(p);
     room.paint(); room.on.changed(p.it);

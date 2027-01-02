@@ -29,7 +29,8 @@ export function start({ room, keys, name, objs, ...page }: Page) {
   function lay(L: RoomLayout, own: Set<string>, s: any) {
     const kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), boxed: string[] = (s?.v === 1 && Array.isArray(s.boxed) ? s.boxed : []).filter((id: unknown) => T.has(id as string)), rows: Row[] = [], lost: unknown[][] = []; L.items = [];
     const mine = (id: unknown) => own.has(id as string) && T.has(id as string);
-    for (let r of s?.v === 1 && Array.isArray(s.items) ? [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE)) : []) {
+    const rank = (r: any) => r?.[0] === TABLE ? 0 : !s.hang && data.things[r?.[0]]?.was ? 2 : 1;   // 桌子先放; 圖換過、位置要換算的最後放, 才不會擠掉旁邊的
+    for (let r of s?.v === 1 && Array.isArray(s.items) ? [...s.items].sort((a, b) => rank(a) - rank(b)) : []) {
       if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || rows.some(o => o[0] === r[0])) continue;
       const t = data.things[r[0]];   // 圖換過以前存的: 本人留在原來的地方; 掛在長押下的那時候高度是固定的, 存的不一定準
       if (r[1] === 'wall' && !s.hang && (t?.rest === 'hook' || t?.rest === 'hang')) r = [r[0], r[1], r[2] + (t.was?.[0] ?? 0), t.was ? r[3] + t.was[1] : RAIL - (t.hook ?? t.size[2]), r[4]];

@@ -181,3 +181,16 @@ test('手機: 正面把燈籠從牆上拖到地上再拖回去', async ({ page, 
   await touch([await hold(page, LAMP), await spot(page, 120, 200, 0)]); expect((await where(page, LAMP))?.on).toBe('floor'); await touch([await hold(page, LAMP), await spot(page, 120, 0, 200)]);
   expect((await where(page, LAMP))?.on).toBe('wall'); expect(await seen(page)).toMatchObject({ miss: 0, forms: ['wall', 'stand', 'wall'] });
 });
+
+test('以前緊貼著燈籠、氣球掛的: 換算之後兩件都還在牆上', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); const SHIRT = 'haru-ichiban-03';
+  await own(page, [PALACE, SHIRT], [[PALACE, 'wall', 30, OLD[PALACE], 0], [SHIRT, 'wall', 60, 103.5, 0]]); await open(page, 'iso', false);
+  expect(await where(page, SHIRT)).toMatchObject({ on: 'wall', x: 60 }); expect(await where(page, PALACE)).toMatchObject({ on: 'wall' });
+});
+
+test('從收納箱拖到地上, 架子的圖還沒載到就放手: 載到之後站在那裡', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); await page.route('**/*-stand-iso.webp*', async r => { await new Promise(f => setTimeout(f, 1500)); await r.continue(); });
+  await own(page, [LAMP, CAT], [[CAT, 'floor', 200, 200, 0]]); await open(page); const b = (await page.locator(`#srBox [data-id="${LAMP}"]`).boundingBox())!, from = { x: b.x + b.width / 2, y: b.y + b.height / 2 }, to = await spot(page, 120, 140, 0);
+  await page.mouse.move(from.x, from.y); await page.mouse.down(); await trail(page, [from, to], 8); await page.mouse.up();
+  await expect.poll(() => where(page, LAMP)).toMatchObject({ on: 'floor' }); await expect.poll(async () => (await saved(page)).items.length).toBe(2);
+});
