@@ -223,7 +223,7 @@ export class TrayNear extends Stage {
     p.cx = e.clientX; p.cy = e.clientY;
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      p.mode = p.it ? 'move' : this.zoomed ? 'pan' : this.dial && this.drags(e, p) ? 'turn' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning'); else if (!this.dial && p.see && this.drags(e, p)) this.on.tug(); if (p.mode === 'turn') this.dial!.grab(p.cx);
+      p.mode = p.it ? 'move' : this.zoomed ? 'pan' : this.dial ? 'turn' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning'); else if (!this.dial && p.see) this.on.tug(); if (p.mode === 'turn') this.dial!.grab(p.cx);
     }
     if (p.mode === 'idle') return;
     if (p.mode === 'turn') { this.dial!.drag(p.cx); return; }

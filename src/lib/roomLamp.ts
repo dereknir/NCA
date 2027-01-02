@@ -13,9 +13,7 @@ export class RoomLamp {
   private since = -1e9; private tubes = -1e9; private from = 0;   // 什麼時候換的、燈管什麼時候關的、從哪一段換來
   private pulled = 0; private freed = -1e9; private due = 0; private flipped = -1e9; private queued = 0; private later = 0;
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
-  constructor(private night: Night) {
-    addEventListener('touchmove', e => { if (this.pulled && !this.slid && e.cancelable) e.preventDefault(); }, { passive: false });   // 拉著繩子的時候頁面不跟著捲
-  }
+  constructor(private night: Night) {}
   reset() { clearTimeout(this.queued); clearTimeout(this.due); clearTimeout(this.late); this.queued = this.due = 0; this.since = this.tubes = -1e9; this.label(0); }
   private label(n: number) { this.night.cord.ariaLabel = `吊燈的拉繩，${STATE[n]}`; this.night.wall.ariaPressed = String(!!n); }
 
@@ -24,7 +22,7 @@ export class RoomLamp {
   down(e: PointerEvent, on: 'cord' | 'wall') {
     const sx = e.clientX, sy = e.clientY, stop = new AbortController(), touch = e.pointerType === 'touch', end = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; stop.abort(); if (on === 'cord') { if (touch && u.type === 'pointerup' && !this.slid) this.step(); this.free(u.type === 'pointercancel'); } else if (u.type === 'pointerup' && Math.hypot(u.clientX - sx, u.clientY - sy) < SLOP * 3) this.flip(); };
     addEventListener('pointerup', end, stop); addEventListener('pointercancel', end, stop); addEventListener('blur', () => { stop.abort(); this.free(true); }, stop); if (on !== 'cord') return;
-    this.pull(touch); addEventListener('pointermove', u => { if (!touch || u.pointerId !== e.pointerId || this.slid) return; const dx = Math.abs(u.clientX - sx), dy = u.clientY - sy; if (dy < -SLOP || dx > Math.max(SLOP, dy)) { this.slid = true; this.free(true); } }, stop);   // 手指往上、往旁邊滑是要捲頁, 不是拉繩
+    this.pull(touch); addEventListener('pointermove', u => { if (!touch || u.pointerId !== e.pointerId || this.slid) return; const dx = Math.abs(u.clientX - sx), dy = u.clientY - sy; if (dy < -SLOP || dx > Math.max(SLOP, dy * 2)) { this.slid = true; this.free(true); } }, stop);   // 手指往上、往旁邊滑不是拉繩
   }
   private slid = false;
   private step() { this.set(NEXT[this.night.want]); }

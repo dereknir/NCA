@@ -112,8 +112,6 @@ export abstract class Stage {
     const near = (t: number, a: number, n: number, room: number) => a < 8 ? t + 8 - a : a + n > room - 8 ? t + room - 8 - a - n : t;
     z.tx = near(z.tx, r.x, r.w, this.vp.clientWidth); z.ty = near(z.ty, r.y, r.h, this.vp.clientHeight); this.place();
   }
-  /** 是在拖, 不是手指要捲頁 */
-  protected drags(e: PointerEvent, p: { sx: number; sy: number }) { return e.pointerType !== 'touch' || Math.abs(e.clientX - p.sx) > Math.abs(e.clientY - p.sy); }
   /** 沒有拖: 點一下, 或按久了一點 */
   tapped(p: { mode: string; n: number; sx: number; sy: number; cx: number; cy: number }) { return p.mode === 'pending' || (p.mode === 'lift' && !p.n && Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP); }
   /** 螢幕上的點是圖上的哪裡 */
