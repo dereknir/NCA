@@ -436,15 +436,15 @@
     if (!box || box.dataset.wired) return;
     box.dataset.wired = '1';
     const signal = fresh('roll'), quiet = { passive: true, signal }, root = document.documentElement, [home, uni] = box.children;
-    let over = false, up = false, stay = null, y0 = scrollY, t, mt;
+    let over = false, up = false, stay = null, y0 = scrollY, settled = false, t, mt;
     // 捲過多少算離開最上面: 最窄的是 /gacha/, 捲 18 指令列就碰到角落。播放頁的指令列 (路徑、「歌詞翻譯」) 緊接在角落下面,
-    // 按了播放會停在角落的高度, 所以一捲就收, 而且游標移上去是要按那一行, 不把角落叫出來蓋住它
+    // 按了播放會停在角落的高度, 所以一捲就收; 那一行還看得到的時候, 往回捲、游標移上去都不把角落叫出來蓋住它
     const line = document.querySelector('.flp.hall') && document.querySelector('.sh-hero--line'), top = line ? 8 : 16;
     const busy = () => !!line && line.getBoundingClientRect().bottom > 0;
     // 角落收起來的時候鍵盤走到角落 (或「目錄」): 先出來
     const away = () => root.classList.contains('hd-away');
     const byKey = () => away() && !!document.querySelector('.sh-corner :focus-visible, .toc-btn:focus-visible');
-    const show = () => !stay && (scrollY >= top || away()) && (up || over && !busy() || byKey() || root.classList.contains('universe-on'));
+    const show = () => !stay && (scrollY >= top || away()) && ((up || over) && !busy() || byKey() || root.classList.contains('universe-on'));
     const set = ms => { clearTimeout(t); t = setTimeout(() => root.classList.toggle('hd-on', show()), ms); };
     const peek = v => { if (v !== over) { over = v; set(v ? 50 : 380); } };
     document.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') peek(e.clientY < (over ? 72 : 56)); }, quiet);
@@ -459,12 +459,22 @@
     document.addEventListener('universe:open', () => set(0), { signal });
     document.addEventListener('universe:close', () => set(380), { signal });
 
+    // 剛打開 (或重新整理、按上一頁): 停在哪裡是瀏覽器放的, 字型到了還會再挪一點, 都不算有人在捲。停在中間的直接收好, 不滑
+    box.style.transition = 'none';
+    const settle = () => { settled = true; box.style.transition = ''; };
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, settle, { ...quiet, once: true });
+    Promise.all([document.fonts?.ready, document.readyState === 'complete' || new Promise(ok => addEventListener('load', ok, { once: true }))]).then(() => requestAnimationFrame(() => requestAnimationFrame(settle)));
     const roll = () => {
+      if (!settled) {
+        if (stay === null && scrollY >= top) measure();
+        up = false; y0 = scrollY; root.classList.toggle('hd-away', stay === false && y0 >= (away() ? top / 2 : top) && !root.matches('.gd-carry, .gd-show, .gd-fly'));
+        return set(0);
+      }
       const y = scrollY, d = y - (y0 < top ? 0 : y0);   // 一過最上面那段就收, 慢慢捲也一樣
       // 收了以後要往回多一點才出來: 手指停在那條線上, 角落才不會一直收放
       if (stay || y < (away() ? top / 2 : top) || root.matches('.gd-carry, .gd-show, .gd-fly')) { up = !stay && y >= top; root.classList.remove('hd-away'); }
       else if (Math.abs(d) < (y < top ? 12 : 8)) return;
-      else { up = d < 0; root.classList.toggle('hd-away', d > 0); }
+      else { up = d < 0 && !busy(); root.classList.toggle('hd-away', !up); }
       y0 = y; set(0);
     };
     addEventListener('scroll', roll, quiet);
@@ -485,6 +495,7 @@
     ro.observe(document.body);
     signal.addEventListener('abort', () => { ro.disconnect(); clearTimeout(mt); clearTimeout(t); });
     document.fonts?.ready.then(later);
+    roll();
   }
 
   /* 左上的窗: 地面沉下去, 小窗飛去變成房間的窗 (ground.js; 沒有地面的頁, 碰到那扇窗的時候才載)。載不到、不要動畫的直接去房間 */
