@@ -365,25 +365,56 @@ test('這一頁沒被按過就載好了: 顯示「再按一次播放」, 再按�
   await expect(page.locator('[data-say]')).toHaveText('');
 });
 
-// Safari / iPhone: 兩支播放器都要在點擊的同步流程裡碰過才准有聲播放 → 載好一律請使用者再按一次 (那一下把兩支都解鎖)
-test('Safari (iPhone) 的 UA: 載好不自己開播, 顯示「再按一次播放」', async ({ browser, baseURL }) => {
-  const ctx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
-    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+// Mac 的 Safari: 兩支播放器都要在點擊的同步流程裡碰過才准有聲播放 → 載好一律請使用者再按一次 (那一下把兩支都解鎖)
+test('Mac 的 Safari: 載好不自己開播, 顯示「再按一次播放」', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ baseURL,
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15' });
   const page = await ctx.newPage();
   const net = await stub(page);
   await page.goto(PAGE);
   const start = page.locator('[data-start]');
-  await start.tap();
+  await expect(start).toContainText('▶ 播放');
+  expect(net.api(), '電腦照舊: 按了才載').toBe(0);
+  await start.click();
   await expect(page.locator('.flp-pl iframe')).toHaveCount(2);
   await expect(start).toContainText('再按一次播放');
   expect((await yt(page))!.loads).toEqual([]);
-  await start.tap();
+  await start.click();
   await expect(start).toBeHidden();
   await expect(page.locator('.flp-pl.on')).toHaveCount(1);
   await expect(page.locator('.flp-seg.cur')).toHaveAttribute('data-i', '0');
   expect(net.api()).toBe(1);
   await ctx.close();
 });
+
+// iPhone、iPad: 開頁就先載, 載好了才給按, 按一下就播。載不到也要看得出來、能再試
+for (const path of [PAGE, '/live/partial/nishina-one-room/'])
+  test(`iPhone: 開頁先載播放器, 按一次就播 (${path})`, async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+    const page = await ctx.newPage();
+    const net = await stub(page, 'abort');
+    let go!: () => void;
+    net.hold = new Promise<void>(r => { go = r; });
+    await page.goto(path);
+    const start = page.locator('[data-start]'), play = page.locator('[data-play]');
+    await expect(start).toContainText('載入中');
+    await expect(start).toBeDisabled();
+    await expect(play).toBeDisabled();
+    await expect(page.locator('.hall'), '還沒按播放, 廳不要先開演').not.toHaveAttribute('data-on');
+    go();                                                  // 沒有網路: 馬上說, 按了重載
+    await expect(start).toContainText('連不上 YouTube');
+    net.mode = 'ok';
+    await start.tap();
+    await expect(start).toHaveText('▶ 播放');
+    await expect(play).toBeEnabled();
+    expect((await yt(page))!.loads, '沒按播放不會自己開播').toEqual([]);
+    await start.tap();
+    await expect(start).toBeHidden();
+    await expect(page.locator('.flp-pl.on')).toHaveCount(1);
+    expect((await yt(page))!.made).toBe(2);
+    await ctx.close();
+  });
 
 test('載入中再按一次播放鈕不會重複載', async ({ page }) => {
   const net = await stub(page, 'never');
