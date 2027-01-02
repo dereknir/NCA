@@ -115,8 +115,8 @@
   const load = (src, pri) => new Promise(ok => { const i = new Image(); if (pri) i.fetchPriority = pri; i.onload = i.onerror = ok; i.src = src; });
   // 窗外那幾張只有開場看得到, 已經在房間裡就不載
   const OUTSIDE = ['out', 'outsky', 'sash', 'frame'];
-  const ready = (st, on, k, pri) => Promise.all(Object.entries(sun.urls(st, on, k))
-    .filter(([n]) => html.classList.contains('rm-intro') || !OUTSIDE.includes(n)).map(([, u]) => load(u, pri)));
+  const ready = (st, on, k, pri) => Promise.all([load(sun.city(st), pri), ...Object.entries(sun.urls(st, on, k))
+    .filter(([n]) => html.classList.contains('rm-intro') || !OUTSIDE.includes(n)).map(([, u]) => load(u, pri))]);
   function change(w) {
     want = w;
     Promise.all([ready(w.s, w.on, w.k), hung && pick(hung, tone(w.s)).catch(() => {})]).then(() => { if (want === w) { sun.paint(w.s, w.on, w.k); set = w.s; lampOn = w.on; dress(); } });
@@ -444,11 +444,11 @@
 
   /* ---------- 窗外的流星 (晚上才有) ---------- */
   if (!still) {
-    const panes = [...stage.querySelectorAll('.rm-sky')];
+    const pane = stage.querySelector('.rm-sky');
     const shoot = () => {
       setTimeout(shoot, 7000 + Math.random() * 11000);
       if (set !== 'n') return;
-      const pane = panes[Math.random() * panes.length | 0], st = document.createElement('i');
+      const st = document.createElement('i');
       const x0 = 18 + Math.random() * (v(pane, 'w') - 18), y0 = Math.random() * v(pane, 'h') * .45;
       st.style.left = x0 * s + 'px'; st.style.top = y0 * s + 'px';
       pane.append(st);
@@ -585,7 +585,7 @@
       placeSash();
     }
 
-    // 外面那扇窗往右拉: 8 = 原本開著的縫, 72 = 全開 (原圖像素; 64px 的行程 ≈ 一扇窗寬 0.85m, 1px ≈ 13mm)。照真的拉窗算:
+    // 窗往右拉: 8 = 原本開著的縫, 72 = 開了一半, 人進得去 (原圖像素; 64px 的行程 ≈ 0.85m, 1px ≈ 13mm)。照真的拉窗算:
     // 這個大小的拉窗 13–15kg, 開了縫之後推著走只要 7–14N (毛刷的摩擦為主, 跟窗多重沒什麼關係) → 放手之後是乾摩擦在減速:
     // 每秒扣掉固定的速度 (AF), 速度直直往下掉、突然停住, 沒有慢慢靠上去的尾巴, 也不會倒退, 停在哪就在哪。
     // 拖的時候窗被手抓著, 就在手指那裡; 點一下 = 手從縫裡往右推一把 (TP 秒, 力慢慢加上去再收掉) 就放開讓它滑,

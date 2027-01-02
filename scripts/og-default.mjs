@@ -5,7 +5,7 @@
  *   --room <資料夾>  圖從別的資料夾讀 (預設 public/img/room), 房間的圖改版前先看效果用
  * public/img/room/ 的圖有改就重跑。
  *
- * 圖層跟首頁一樣疊 (src/components/RoomScene.astro、public/css/room.css): 天空 → 房間 (窗玻璃是透明的) → しっぽ → 放大鏡。
+ * 圖層跟首頁一樣疊 (src/components/RoomScene.astro、public/css/room.css): 天空 → 大樓 → 房間 (窗玻璃是透明的) → しっぽ → 放大鏡。
  * 用晚上開著檯燈的那一組, 天空是凌晨 2:47。圖 960×540, 裁 800×420, 放大 1.5 倍 (先放大 3 倍再兩格平均成一格, 每一格才一樣寬)。
  * 電腦的終端機上寫「にしな」。首頁上由 room.js 畫的三塊在這裡補: 海報貼 poster-n.webp; 月曆畫一個月的日期, 標頭留白 (圖是固定的, 不寫月份);
  * 書櫃上的鬧鐘是 2:47, 跟天空同一個時間。
@@ -18,7 +18,7 @@ import { ROOT, W, H, P, t, textLayer } from './og-lib.mjs';
 
 const flag = process.argv.indexOf('--room');
 const ROOM = flag > 0 ? path.resolve(process.argv[flag + 1]) : path.join(ROOT, 'public/img/room');
-const LAYERS = ['sky/a0', 'room', 'shippo', 'loupe'].map(n => path.join(ROOM, `${n}.webp`));
+const LAYERS = ['sky/a0', 'city-n', 'room', 'shippo', 'loupe'].map(n => path.join(ROOM, `${n}.webp`));
 // 位置都是圖上的格子 (首頁的座標 × 2)
 const CROP = { left: 36, top: 16, width: 800, height: 420 };
 const TERM = { left: 550, top: 284, width: 92, height: 38 };         // 終端機裡放字的地方 (游標那一行不動)

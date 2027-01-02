@@ -40,7 +40,7 @@
   }
   function piece(id, t, v) {
     const { s } = v, [x, y] = t.crop, at = `${-x * s}px ${-y * s}px/${480 * s}px ${270 * s}px no-repeat`, mask = t.plain ? '' : `url(${thingUrl(id + '-mask')}) 0 0/100% 100%`;
-    const e = layer('cut', place(v, t.crop), `background:var(--rm-room) ${at}${t.sky ? `,var(--rm-sky) ${at}` : ''};${mask && `-webkit-mask:${mask};mask:${mask}`}`), ink = inked(t);
+    const e = layer('cut', place(v, t.crop), `background:var(--rm-room) ${at}${t.sky ? `,var(--rm-city) ${at},var(--rm-sky) ${at}` : ''};${mask && `-webkit-mask:${mask};mask:${mask}`}`), ink = inked(t);
     if (ink) { const [, a, b, w, h] = t.ink; ink.style.cssText = `position:absolute;left:${(a - x) * s}px;top:${(b - y) * s}px;width:${w * s}px;height:${h * s}px`; e.append(ink); }
     return e;
   }
@@ -114,7 +114,7 @@
     const box = one('#gd-hand'), t = carry().things[hand.id];
     if (!t || !box) return done();
     if (hand.corner && root.classList.contains('rm-intro') && one('.rm-out-stage')) return outside(hand, box);
-    await Promise.race([Promise.all([...roomUrls(t.sky ? ['room', 'sky'] : ['room']), ...(t.inside ? [thingUrl(t.inside.img)] : [])].map(picture)), wait(2500)]);
+    await Promise.race([Promise.all([...roomUrls(t.sky ? ['room', 'city', 'sky'] : ['room']), ...(t.inside ? [thingUrl(t.inside.img)] : [])].map(picture)), wait(2500)]);
     if (t.ink) for (let i = 0; i < 20 && !one(t.ink[0] + '.on'); i++) await wait(50);
     // 直的畫面: 捲回出門時的地方, 那裡看不到這件東西的話就捲到它在正中間
     const pan = one('.rm-pan'), mid = (t.at[0] + t.at[2] / 2) * view().s, [was, left] = kept('gd-pan').split(' ');

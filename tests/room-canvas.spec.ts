@@ -26,7 +26,7 @@ test.describe('首頁房間的圖和畫布', () => {
   test('圖的尺寸: 房間那幾層 960×540, 外圈 962×542, 牆上的畫 132×132, 天空每一套都有, 窗外 960×800', async ({}, info) => {
     test.skip(info.project.name !== 'desktop', '讀檔案, 跑一次就好');
     const layers = ['room', 'room-off', 'loupe', 'loupe-off', 'shippo', 'room-d', 'room-d-on', 'loupe-d', 'shippo-d',
-      ...['h', 'k'].flatMap((s) => [`room-${s}`, `room-${s}-on`, `loupe-${s}`, `loupe-${s}-on`, `shippo-${s}`])], edges = ['room-edge', 'room-edge-d', 'room-edge-h', 'room-edge-k'];
+      ...['h', 'k'].flatMap((s) => [`room-${s}`, `room-${s}-on`, `loupe-${s}`, `loupe-${s}-on`, `shippo-${s}`]), ...['d', 'h', 'k', 'n'].map((s) => `city-${s}`)], edges = ['room-edge', 'room-edge-d', 'room-edge-h', 'room-edge-k'];
     for (const f of layers) expect(await size(`${f}.webp`), f).toBe('960×540');
     for (const f of edges) expect(await size(`${f}.webp`), f).toBe('962×542');
     for (const f of ['poster-d', 'poster-n', ...readdirSync(`${DIR}/posters`).map((f) => `posters/${f.replace(/\.webp$/, '')}`)]) expect(await size(`${f}.webp`), f).toBe('132×132');
@@ -49,7 +49,7 @@ test.describe('首頁房間的圖和畫布', () => {
       const { data, info: i } = await sharp(`${DIR}/${f}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       return { px: new Uint32Array(new Uint8Array(data).buffer), w: i.width, h: i.height };
     };
-    const files = readdirSync(DIR).filter((f) => /^(room|loupe|shippo|window)[\w-]*\.webp$/.test(f));
+    const files = readdirSync(DIR).filter((f) => /^(room|loupe|shippo|city|window)[\w-]*\.webp$/.test(f));
     expect(files.length).toBeGreaterThan(30);
     for (const f of files) {
       const [a, b] = await Promise.all([read(f), read(`x2/${f}`)]), ring = +f.startsWith('room-edge');   // 外圈那一格不加厚
@@ -218,14 +218,55 @@ test.describe('首頁房間的圖只載用得到的', () => {
     test.skip(info.project.name !== 'desktop', '讀檔案, 跑一次就好');
     for (const f of ['window-sash-d', 'window-sash-h', 'window-sash-n']) {
       const { data, info: i } = await sharp(`${DIR}/${f}.webp`).raw().toBuffer({ resolveWithObject: true });
-      // 上下兩塊玻璃的範圍 (窗扇的圖上, 480×400 的單位)
-      for (const [x0, y0, x1, y1] of [[170, 154, 239, 198], [170, 200, 239, 245]]) {
+      // 一整片玻璃的範圍 (窗扇的圖上, 480×400 的單位), 中間沒有框
+      for (const [x0, y0, x1, y1] of [[170, 154, 312, 245]]) {
         let lo = 255, hi = 0;
         for (let y = y0 * 2; y < y1 * 2; y++) for (let x = x0 * 2; x < x1 * 2; x++) { const a = data[(y * i.width + x) * 4 + 3]; lo = Math.min(lo, a); hi = Math.max(hi, a); }
         expect(lo, `${f}: 整塊都有`).toBeGreaterThan(0);
         expect(hi / 255, `${f}: 不擋住裡面`).toBeLessThan(.36);
       }
     }
+  });
+});
+
+test.describe('窗是一整片玻璃', () => {
+  const read = async (f: string) => { const { data, info } = await sharp(`${DIR}/${f}.webp`).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { a: (x: number, y: number) => data[(y * info.width + x) * 4 + 3], data, w: info.width }; };
+  const ROOMS = ['room', 'room-off', 'room-d', 'room-d-on', 'room-h', 'room-h-on', 'room-k', 'room-k-on'];
+
+  test('房間的圖: 直的橫的內框都沒有, 只有望遠鏡、窗簾擋在前面', async ({}, info) => {
+    test.skip(info.project.name !== 'desktop', '讀檔案, 跑一次就好');
+    for (const f of ROOMS) {
+      const { a } = await read(f);
+      let solid = 0;
+      for (let y = 40; y < 180; y++) for (let x = 310; x < 650; x++) if (a(x, y)) solid++;   // 玻璃上面七成: 窗簾以內、望遠鏡以上
+      expect(solid, `${f}: 玻璃上還有東西的格數`).toBe(0);
+    }
+  });
+
+  test('窗外原本那排大樓自己一層, 四種光各一張, 墊在房間後面、天空前面', async ({ page }, info) => {
+    const { a } = await read('city-d');
+    expect(a(620, 236), '大樓').toBe(255);
+    expect(a(620, 60), '天空那塊是空的').toBe(0);
+    for (const [set, t] of LIGHTS) {
+      if (info.project.name !== 'desktop' && set !== 'n') continue;
+      await page.addInitScript(() => { try { sessionStorage.setItem('rm-intro', '1'); } catch {} });
+      await page.clock.setFixedTime(at(t));
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('data-rm-set', set);
+      const urls = await page.locator('.rm-bg').evaluate((e) => [...getComputedStyle(e).backgroundImage.matchAll(/room\/(?:x2\/)?([\w\/-]+)\.webp/g)].map((m) => m[1]));
+      expect(urls.length).toBe(3);
+      expect(urls[0]).toMatch(/^room/); expect(urls[1]).toBe(`city-${set}`); expect(urls[2]).toMatch(/^sky\//);
+    }
+  });
+
+  test('開場的窗: 一扇, 中間沒有框; 拉開的那一截收進牆裡, 不會跑到牆上', async ({ page }) => {
+    const { a } = await read('window-sash-n');
+    for (const [x, y] of [[480, 398], [480, 320], [400, 398], [560, 398]]) expect(a(x, y), `${x},${y} 是玻璃`).toBeLessThan(.36 * 255);
+    await page.clock.install({ time: at('12:00') });
+    await page.goto('/');
+    const cut = await page.locator('.rm-ol-slide').evaluate((e) => { const m = getComputedStyle(e).clipPath.match(/inset\(0px ([\d.]+)%/); return m && 480 * (1 - +m[1] / 100); });
+    expect(cut, '裁在右邊窗框 (314–319) 的後面').toBeGreaterThan(314);
+    expect(cut).toBeLessThan(319);
   });
 });
 

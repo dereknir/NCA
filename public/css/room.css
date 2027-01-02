@@ -13,7 +13,7 @@
 .rm-pan::-webkit-scrollbar { display: none; }
 .rm-stage { --s: var(--rm-s, 2); position: relative; flex: none; margin: auto; width: calc(480px * var(--s)); height: calc(270px * var(--s)); }
 .rm-bg, .rm-shippo, .rm-loupe { position: absolute; inset: 0; background: var(--rm-room, url(/img/room/room.webp)) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
-.rm-bg { background-image: var(--rm-room, url(/img/room/room.webp)), var(--rm-sky, url(/img/room/sky/a0.webp)); }   /* 窗的玻璃是透明的, 天空疊在後面 */
+.rm-bg { background-image: var(--rm-room, url(/img/room/room.webp)), var(--rm-city, url(/img/room/city-n.webp)), var(--rm-sky, url(/img/room/sky/a0.webp)); }   /* 窗的玻璃是透明的, 大樓和天空疊在後面 */
 .rm-shippo { background-image: var(--rm-shippo, url(/img/room/shippo.webp)); }
 .rm-loupe { background-image: var(--rm-loupe, url(/img/room/loupe.webp)); pointer-events: none; }   /* 筆筒裡的放大鏡, 點的是上面的熱區 */
 /* 畫面比房間寬或高的時候, 牆、地板、天花板一路接到畫面邊: 房間外面那一圈像素拉長 (border-image 畫在外面, 不算進捲動範圍) */
@@ -47,7 +47,7 @@
 .rm-scan i { position: absolute; left: 0; right: 0; height: calc(var(--s) * 2px); background: rgb(143 176 224 / .12); animation: rm-scan 7s steps(46) infinite; }
 @keyframes rm-scan { from { top: -10%; } to { top: 110%; } }
 
-/* 窗外的流星 (左右兩片玻璃各自裁切, 才不會劃過窗框; 只有晚上) */
+/* 窗外的流星 (只在玻璃裡; 只有晚上) */
 .rm-sky { overflow: hidden; }
 .rm-sky i { position: absolute; width: calc(var(--s) * 9px); height: calc(var(--s) * 1px); transform-origin: left center; rotate: -26.6deg;
   background: linear-gradient(90deg, #ece8ff, rgb(236 232 255 / 0)); }
@@ -107,8 +107,9 @@
 :root[data-rm-set="k"] .rm-out { background: #555156; }
 .rm-out-stage { position: absolute; left: 0; top: 0; width: calc(480px * var(--k, 2)); height: calc(400px * var(--k, 2)); }
 .rm-ol { position: absolute; inset: 0; width: 100%; height: 100%; background: 0 0 / 100% 100% no-repeat; image-rendering: pixelated; pointer-events: none; }
-.rm-ol-base { background-image: var(--rm-out), var(--rm-outsky); }   /* 屋子、窗裡的房間、裡面那扇窗; 天空在後面 */
-.rm-ol-sash { background-image: var(--rm-sash); }      /* 外面那扇, 往右拉開 */
+.rm-ol-base { background-image: var(--rm-out), var(--rm-outsky); }   /* 屋子、窗裡的房間; 天空在後面 */
+.rm-ol-slide { clip-path: inset(0 34.1667% 0 0); }      /* 拉開的那一截收進牆裡: 裁在 x 316, 右邊窗框 (314–319) 的後面 */
+.rm-ol-sash { background-image: var(--rm-sash); }      /* 一整扇, 往右拉開 */
 .rm-ol-frame { background-image: var(--rm-frame); }
 .rm-op { position: absolute; left: calc(var(--x) * 100% / 480); top: calc(var(--y) * 100% / 400);
   width: calc(var(--w) * 100% / 480); height: calc(var(--h) * 100% / 400); }
