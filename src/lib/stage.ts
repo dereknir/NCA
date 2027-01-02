@@ -45,10 +45,11 @@ export abstract class Stage {
   private acts = new WeakMap<object, { from: number; ms: number; pic(t: number): Pic; go?(t: number): number[] }>();
   readonly zoom = { s: 1, tx: 0, ty: 0, fit: true };
   private auto = true;   // 沒按過放大縮小: 跟著視窗的大小
+  private seen = [0, 0, 0];   // 上一次擺的時候視窗多大、放多大
 
   /** size: 圖多大; 還沒有圖就回傳 null */
   constructor(readonly vp: HTMLElement, protected cv: HTMLCanvasElement, private size: () => readonly [number, number] | null) {
-    new ResizeObserver(() => this.auto ? this.start() : this.place()).observe(vp);
+    new ResizeObserver(() => { if (this.auto) return this.start(); const [w, h] = this.seen; if (w && vp.clientWidth) { this.zoom.tx += (vp.clientWidth - w) / 2; this.zoom.ty += (vp.clientHeight - h) / 2; } this.place(); }).observe(vp);   // 放大著改視窗大小: 中間的還在中間
   }
   abstract paint(): void;
   /** go: 離它站的地方幾個像素 (影子也跟著) */
@@ -73,7 +74,8 @@ export abstract class Stage {
     this.cv.style.width = `${this.cv.width * z.s}px`; this.cv.style.height = `${this.cv.height * z.s}px`;
     this.cv.style.transform = `translate(${z.tx}px, ${z.ty}px)`;
     this.cv.classList.toggle('smooth', Math.abs(z.s * d - Math.round(z.s * d)) > 1e-3);
-    this.vp.dispatchEvent(new Event('zoom'));
+    if (loose.rim && this.seen[2] !== z.s) this.paint();   // 亮邊的粗細跟著放大縮小
+    this.seen = [vw, vh, z.s]; this.vp.dispatchEvent(new Event('zoom'));
   }
   private scale(s: number, fit = false) {
     const z = this.zoom, cx = (this.vp.clientWidth / 2 - z.tx) / z.s, cy = (this.vp.clientHeight / 2 - z.ty) / z.s;
@@ -99,6 +101,8 @@ export abstract class Stage {
     const near = (t: number, a: number, n: number, room: number) => a < 8 ? t + 8 - a : a + n > room - 8 ? t + room - 8 - a - n : t;
     z.tx = near(z.tx, r.x, r.w, this.vp.clientWidth); z.ty = near(z.ty, r.y, r.h, this.vp.clientHeight); this.place();
   }
+  /** 是在拖, 不是手指要捲頁 */
+  protected drags(e: PointerEvent, p: { sx: number; sy: number }) { return e.pointerType !== 'touch' || Math.abs(e.clientX - p.sx) > Math.abs(e.clientY - p.sy); }
   /** 沒有拖: 點一下, 或按久了一點 */
   tapped(p: { mode: string; n: number; sx: number; sy: number; cx: number; cy: number }) { return p.mode === 'pending' || (p.mode === 'lift' && !p.n && Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP); }
   /** 螢幕上的點是圖上的哪裡 */
