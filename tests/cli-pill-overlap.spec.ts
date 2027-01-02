@@ -83,3 +83,20 @@ test('N247i 鈕: 頁面內容變高、變矮時重新判斷', async ({ page, isM
   await page.evaluate(() => document.getElementById('filler')!.remove());
   await expect.poll(() => away(page)).toBe(false);
 });
+
+test('N247i 鈕: 站內換頁的動畫還在跑的時候不判斷, 停好再看', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '桌機是指令列提示');
+  await page.setViewportSize({ width: 390, height: 844 });
+  // 換頁動畫放慢到 1.5 秒, 比內容淡入 (0.5 秒) 晚停: 動畫那一層蓋著的時候看不到底下的字
+  await page.addInitScript(() => document.addEventListener('astro:after-swap', () => {
+    const s = document.createElement('style');
+    s.textContent = '::view-transition-group(*), ::view-transition-new(*) { animation-duration: 1.5s !important; }';
+    document.head.append(s);
+  }));
+  await page.goto('/translations/');
+  await page.locator('a[href*="nishina-heavy-smoke"]').first().click();
+  await expect(page).toHaveURL(/heavy-smoke/);
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await away(page) || (await under(page)).length === 0).toBe(true);
+});
