@@ -41,3 +41,14 @@ test('橫的手機: 放大、縮小按得到, 沒有被星球和標誌蓋住', a
     expect(await page.evaluate(() => [...document.querySelectorAll('#srBar button')].filter(b => b.checkVisibility()).flatMap(b => { const r = b.getBoundingClientRect(); return [.1, .5, .9].filter(f => !b.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2))).map(f => `${b.id || b.textContent} ${f}`); })), `${width}x${height}`).toEqual([]);
   }
 });
+
+/** 每一種大小: 第一下放大至少大一成, 再縮小就回到整張 */
+const steps = async (page: Page, sizes: number[][]) => {
+  await own(page, [DOLLS], [[DOLLS, 'floor', 312, 84, 0]]); await open(page, 'front'); const zoom = () => page.evaluate(() => (window as unknown as { __storage: { zoom: { s: number } } }).__storage.zoom.s), press = (id: string) => page.locator(id).evaluate(b => (b as HTMLElement).click());
+  for (const view of ['front', 'iso']) for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height }); await page.locator(`#srViews [data-view="${view}"]`).evaluate(b => (b as HTMLElement).click()); await page.waitForTimeout(500); const all = await zoom();
+    await press('#srIn'); expect(await zoom() / all, `${view} ${width}x${height}`).toBeGreaterThan(1.1); await press('#srOut'); expect(await zoom()).toBeCloseTo(all, 5); await expect(page.locator('#srOut')).toHaveAttribute('aria-disabled', 'true');
+  }
+};
+test('桌機: 第一下放大就看得出來, 縮小回到整張', async ({ page }) => { test.slow(); await steps(page, [[1280, 720], [1366, 768], [1440, 900], [1536, 730], [1920, 950], [2048, 1000]]); });
+test('手機: 第一下放大就看得出來, 縮小回到整張', async ({ page }) => { test.slow(); await steps(page, [[360, 640], [390, 844], [412, 915], [414, 896], [430, 932], [915, 412]]); });

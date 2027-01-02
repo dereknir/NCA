@@ -95,10 +95,13 @@ export abstract class Stage {
     this.zoom.fit = true; this.place();
     if (!this.size()) return;
     this.auto = true;
-    const f = this.fitScale(), s = this.levels().filter(s => s <= f && s >= f * .8).pop(); if (s) this.scale(s);
+    const s = this.whole(); if (s) this.scale(s);
   }
-  get next() { return this.levels().find(s => s > this.zoom.s + 1e-6); }
-  get prev() { const f = this.fitScale(); return this.zoom.fit || this.zoom.s <= f * 1.02 ? undefined : this.levels().filter(s => s < this.zoom.s - 1e-6 && s > f).pop() ?? 0; }
+  private whole() { const f = this.fitScale(); return this.levels().filter(s => s <= f && s >= f * .8).pop(); }
+  /** 真的比整張大的那幾級: 只差一點點的, 按了像沒有反應, 跳過 */
+  private larger() { const f = this.fitScale(), w = (this.whole() ?? f) * 1.1; return this.levels().filter(s => s > f && s > w); }
+  get next() { return this.larger().find(s => s > this.zoom.s + 1e-6); }
+  get prev() { const f = this.fitScale(); return this.zoom.fit || this.zoom.s <= f * 1.02 ? undefined : this.larger().filter(s => s < this.zoom.s - 1e-6).pop() ?? 0; }
   /** 放大了沒有: 放大的時候按著拖是移畫面; 整個都看得到的時候是轉整個箱子 */
   get zoomed() { return this.prev !== undefined; }
   zoomIn() { const s = this.next; if (s) { this.auto = false; this.scale(s); } }
