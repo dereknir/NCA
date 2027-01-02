@@ -1,0 +1,74 @@
+---
+/**
+ * SongObjects — 歌曲頁最後: 這首歌的扭蛋小物, 一排, 點了去扭蛋。沒有小物的歌不放
+ * 抽到的是彩色, 點了直接打開那一件; 沒抽到的只有剪影。紀錄在瀏覽器裡, 所以頁面出來時全部是剪影, 由 script 換
+ * 小物的名字不寫在頁面裡: 抽到過的人捲到附近才去抓
+ */
+import { readFileSync } from 'node:fs';
+
+interface Props { songId: string }
+const { songId } = Astro.props;
+const gacha = JSON.parse(readFileSync('public/gacha/objects.json', 'utf-8')) as { cols: number; atlas: string; objects: { id: string; song: string; at: number }[] };
+const objects = gacha.objects.filter(o => o.song === songId);
+---
+
+{objects.length > 0 && (
+  <section class="sh-card so" data-so>
+    <a class="sh-label so-go" href="/gacha/"><span lang="ja">小物ガチャ</span><span aria-hidden="true">→</span></a>
+    <div class="so-row">
+      {objects.map(o => (
+        <a class="so-it" data-id={o.id} role="img" aria-label="尚未取得"><img src={`/gacha/obj/atlas.png?v=${gacha.atlas}`} alt="" loading="lazy" decoding="async"
+          style={`left:${-100 * (o.at % gacha.cols)}%;top:${-100 * Math.floor(o.at / gacha.cols)}%;width:${100 * gacha.cols}%`} /></a>
+      ))}
+    </div>
+  </section>
+)}
+
+<script is:inline>
+  (function () {
+    if (window.__songObjects) return;
+    window.__songObjects = true;
+    var names = null;
+    function paint() {
+      var box = document.querySelector('[data-so]'), own = {}, any = false;
+      if (!box) return;
+      try { var s = JSON.parse(localStorage.getItem('nishina-gacha-objects')); if (s.v === 1) own = s.own || {}; } catch (e) {}
+      box.querySelectorAll('[data-id]').forEach(function (a) {
+        var id = a.dataset.id, got = own[id] > 0;
+        a.classList.toggle('own', got);
+        a.setAttribute('aria-label', got ? names && names[id] || '已取得的小物' : '尚未取得');
+        if (got) { any = true; a.href = '/gacha/#' + id; a.removeAttribute('role'); }
+        else { a.removeAttribute('href'); a.setAttribute('role', 'img'); }
+      });
+      if (!any || names || box.dataset.wait) return;
+      box.dataset.wait = '1';
+      new IntersectionObserver(function (es, io) {
+        if (!es.some(function (e) { return e.isIntersecting; })) return;
+        io.disconnect();
+        fetch('/gacha/objects.json').then(function (r) { return r.json(); }).then(function (d) {
+          names = {}; d.objects.forEach(function (o) { names[o.id] = o.name; }); paint();
+        }).catch(function () {});
+      }, { rootMargin: '1200px' }).observe(box);
+    }
+    document.addEventListener('astro:page-load', paint);
+    addEventListener('pageshow', paint);   // 抽完按上一頁回來
+    addEventListener('storage', paint);    // 在別的分頁抽的
+  })();
+</script>
+
+<style is:global>
+  .so { position: relative; margin-top: 48px; padding: 14px 16px 16px; }
+  .so ~ nav { margin-top: 16px; }
+  .so-go { display: flex; justify-content: space-between; margin-bottom: 10px; text-decoration: none; }
+  .so-go::after { content: ''; position: absolute; inset: 0; z-index: 1; }   /* 整張卡都是去扭蛋的連結, 抽到的那幾件疊在上面自己連 */
+  .so:has(.so-go:hover) { border-color: var(--sh-gold); }
+  .so-go:focus-visible { outline: none; }
+  .so-go:focus-visible::after { outline: 2px solid var(--sh-gold); outline-offset: 2px; }
+  .so-row { display: flex; gap: 8px; }
+  .so-it { position: relative; flex: 0 1 96px; min-width: 0; aspect-ratio: 1; overflow: hidden; background: #34426b; }   /* 底色跟收藏冊一樣 */
+  .so-it img { position: absolute; max-width: none; height: auto; image-rendering: pixelated; pointer-events: none; filter: brightness(0); opacity: .6; }
+  .so-it.own { z-index: 2; background: #f1e7c8; }
+  .so-it.own img { filter: none; opacity: 1; }
+  .so-it.own:is(:hover, :focus-visible) { outline: 2px solid var(--sh-gold); }
+  @media (max-width: 640px) { .so-it { flex-basis: 64px; } }
+</style>

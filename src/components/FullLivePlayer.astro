@@ -136,7 +136,7 @@ const VOL_STEPS = 10;
   /* 播放器載入中: 不 disabled (鍵盤焦點會掉), 只換游標 + 一個閃的底線 */
   .flp-start[aria-busy="true"], .flp-ctl [aria-busy="true"] { cursor: progress; }
   /* 底線只是畫面上閃的, 「/ ''」讓報讀器不要把它念成名字的一部分 (以前會念「載入中_」) */
-  .flp-start[aria-busy="true"] span::after { content: '_' / ''; animation: sh-blink 1s steps(2) infinite; }
+  .flp-start:is([aria-busy="true"], :disabled) span::after { content: '_' / ''; animation: sh-blink 1s steps(2) infinite; }
   .flp-ctl { display: flex; gap: 8px; margin-top: 16px; }
   .flp-ctl button { flex: 1; font: 12px var(--sh-px); color: var(--sh-ink); background: rgb(10 10 21 / .6); border: 2px solid var(--sh-line);
     padding: 8px 6px; cursor: pointer; white-space: nowrap; }
@@ -410,7 +410,7 @@ const VOL_STEPS = 10;
     const song: FLSong | PLSong = JSON.parse(root.dataset.song!), ref = 'ref' in song ? song.ref : undefined;
     const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)! as unknown as T;
     const stage = q('[data-stage]'), lyrIn = q('[data-lyr-in]'), lyr = q('[data-lyr]'), list = q('[data-list]'), track = q('[data-track]');
-    const startBtn = q<HTMLButtonElement>('[data-start]'), playBtn = q('[data-play]'), coverEl = q('[data-cover]');
+    const startBtn = q<HTMLButtonElement>('[data-start]'), playBtn = q<HTMLButtonElement>('[data-play]'), coverEl = q('[data-cover]');
     const osdL = q('[data-osd-l]'), osdR = q('[data-osd-r]'), osdC = q('[data-osd-c]'), nosig = q('[data-nosig]');
     const ytA = q<HTMLAnchorElement>('[data-yt]'), ytHome = ytA.href, volEl = q('[data-vol]'), muteBtn = q('[data-mute]');
     const plEls = [...root.querySelectorAll<HTMLElement>('[data-pl]')];
@@ -580,7 +580,7 @@ const VOL_STEPS = 10;
         ytMute: (m: boolean) => { if (m) mocks[act].mute(); else mocks[act].unMute(); } };
     }
 
-    /* ---------- YouTube 播放器: 按了才載 ----------
+    /* ---------- YouTube 播放器: 按了才載 (iPhone、iPad 開頁就載) ----------
      * 第一次按 (播放 / 歌詞 / 片段 / 格子) → 載 iframe API、建兩支播放器 → 兩支都 onReady 才算好。
      * 問題是「按」跟「好」中間隔了一次網路: 好的時候那一下點擊可能已經不算數了, 這時候叫它播會被瀏覽器擋。
      *   這一頁被按過 (navigator.userActivation.hasBeenActive) → 直接從要去的那段開播, 使用者只按一次。
@@ -588,21 +588,26 @@ const VOL_STEPS = 10;
      *     看的是「這一頁有沒有被按過」(不會過期), 不是「剛剛才按」
      *   沒被按過 / Safari、iPhone、iPad → 舞台上換成「▶ 再按一次播放」, 那一下點擊裡開播 + 把兩支都解鎖 (見 unlock)
      *     (Safari 兩支播放器都要在點擊的同步流程裡碰過, 不然第一次換段另一支會被擋、歌聽到一半停下來 — 寧可開頭多按一下)
+     *   iPhone、iPad 開頁就先載 (pre), 載好以前播放鈕是關著的「載入中」, 載好了按一下就播。
+     *     載入中先點了歌詞或座位的人: 那一下已經過期, 還是「▶ 再按一次播放」
      *   直接開播還是被擋 → onAutoplayBlocked / 看門狗 (跟平常一樣等 12 秒: 慢網路第一支影片本來就會停 5~8 秒, 等短了會誤判)
      *     會換成「▶ 點一下繼續」
      * 載不到 (連不上 / 30 秒還沒好) → 「↻ 再試一次」: 卡住的 YT、建到一半沒好的播放器都清掉重來
      *   (放棄的當下就拆: 不然那批晚到的 onReady 會在「再試一次」的畫面上自己開播) */
     const W = window as any, API_WAIT = 30000;
-    const WEBKIT = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent));
+    const TOUCH = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // iPad 的 Safari 自稱 Mac
+    const WEBKIT = TOUCH || (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent));
     let api: 'idle' | 'loading' | 'ready' | 'error' = MOCK ? 'ready' : 'idle';
     let want: number | null = null, wantAt: number | undefined;   // 播放器好了之後要去的段 (載入中又點別的就改成新的) 和秒數 (沒有 = 段落開頭)
+    let pressed = false;                                   // 這次載入是使用者按出來的 (不是開頁先載的)
     let apiTimer = 0, gen = 0, hooked = false;             // gen = 第幾批播放器 (等太久放棄 / 重試丟掉的那批晚到的事件都不算數)
     let apiScript: HTMLScriptElement | null = null;
     const say = (t: string) => { const e = q('[data-say]'); if (e.textContent !== t) e.textContent = t; };
     // 控制列中間那顆也要跟著: 以前載入中它還寫「▶ 播放」, 再按沒有新反應, 鍵盤 / 報讀器不知道正在載。
     // 載好 (jump 會再改成「⏸ 暫停」) 或載不到都退回「▶ 播放」; 載入中再按照舊只改 want, 不會重複建播放器
-    const busy = (v: boolean) => {
-      for (const b of [startBtn, playBtn]) if (v) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+    // 開頁先載的時候不掛 aria-busy: 廳看到它就當成按了播放, 燈會先暗 (hallStage.ts 的 begin)
+    const busy = (v: boolean, pre = false) => {
+      for (const b of [startBtn, playBtn]) { b.disabled = pre; if (v && !pre) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); }
       playBtn.textContent = v ? '載入中' : '▶ 播放';
     };
     function makePlayers() {
@@ -624,10 +629,10 @@ const VOL_STEPS = 10;
       players = [];
       plEls.forEach(el => el.replaceChildren(document.createElement('div')));
     }
-    function loadApi(n: number, at?: number) {
-      want = n; wantAt = at;
-      if (api === 'loading') return;
-      api = 'loading'; busy(true); startBtn.hidden = false;
+    function loadApi(n: number, at?: number, pre = false) {
+      want = n; wantAt = at; pressed = !pre;
+      if (api === 'loading') return busy(true);
+      api = 'loading'; busy(true, pre); startBtn.hidden = false;
       startLabel('載入中', '正在接上 YouTube 播放器'); say('播放器載入中');
       clearTimeout(apiTimer); apiTimer = window.setTimeout(() => apiFail(false), API_WAIT);
       if (players.length) dropPlayers();                   // 還留著沒好的那批 (照理放棄時就拆了): 不拆的話 makePlayers 什麼都不做
@@ -643,7 +648,9 @@ const VOL_STEPS = 10;
       apiScript?.remove();                                 // 上次那支沒結果的 <script> 拿掉, 重試不要一直疊
       const s = apiScript = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
       s.onerror = () => { s.remove(); if (apiScript === s) apiScript = null; if (api === 'loading') apiFail(true); };
-      document.head.append(s);
+      // 開頁先載的等頁面自己的東西載完才接: 接早了, YouTube 慢的時候整頁的 load 會跟著等它
+      const add = () => { if (apiScript === s) document.head.append(s); };
+      if (pre && document.readyState !== 'complete') addEventListener('load', add, { once: true }); else add();
     }
     function apiFail(net: boolean) {
       clearTimeout(apiTimer); api = 'error'; busy(false);
@@ -656,8 +663,10 @@ const VOL_STEPS = 10;
       clearTimeout(apiTimer); isReady = true; api = 'ready'; busy(false);
       if (k >= 0) return;
       const ua = (navigator as any).userActivation;
-      if (want != null && !WEBKIT && (!ua || ua.hasBeenActive)) return jump(want, wantAt);
-      startLabel('▶ 再按一次播放', '播放器準備好了'); startBtn.hidden = false; say('播放器準備好了，再按一次播放');
+      if (want != null && pressed && !WEBKIT && (!ua || ua.hasBeenActive)) return jump(want, wantAt);
+      startBtn.hidden = false;
+      if (pressed) { startLabel('▶ 再按一次播放', '播放器準備好了'); say('播放器準備好了，再按一次播放'); }
+      else { startLabel('▶ 播放', ''); say('播放器準備好了'); }
     }
 
     /** 第 i 支現在播到哪。我們對停住的播放器按播放後, Chrome / Edge 會先回報 3、等 ~0.27 秒 (第一個 timeupdate) 才回報 1,
@@ -1226,7 +1235,7 @@ const VOL_STEPS = 10;
 
     /* ---------- 操作 (都在點擊的同步流程裡做, Safari 才會把播放器解鎖) ---------- */
     function jump(n: number, at?: number) {
-      if (!isReady) return loadApi(n, at);                 // 播放器還沒載: 先載, 好了再去第 n 段
+      if (!isReady) return loadApi(n, at, TOUCH && api === 'error');   // 播放器還沒載: 先載, 好了再去第 n 段 (iPhone 的「再試一次」跟開頁先載一樣)
       want = null; wantAt = undefined; say('');            // 開播了: 「載入中」「再按一次播放」那些過期的話清掉, 報讀器不會回頭又念到
       startBtn.hidden = true; delete startBtn.dataset.resume;
       paused = false; lost = false; playBtn.textContent = '⏸ 暫停';
@@ -1316,6 +1325,7 @@ const VOL_STEPS = 10;
     if (from) { [want, wantAt] = from; osdKind(segs[want]); }
     osdR.textContent = `— / ${total}`;
     setLine(from ? +hash![1] - 1 : -1);
+    if (!MOCK && TOUCH) loadApi(want ?? 0, wantAt, true);
   }
 
   document.querySelectorAll<HTMLElement>('[data-flp]').forEach(mount);

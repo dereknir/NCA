@@ -10,6 +10,7 @@ import LyricWords from '../../components/LyricWords.astro';
 import CopyLyrics from '../../components/CopyLyrics.astro';
 import LineLive from '../../components/LineLive.astro';
 import SongLiveHistory from '../../components/SongLiveHistory.astro';
+import SongObjects from '../../components/SongObjects.astro';
 import shortsData from '../../data/shorts_by_song.json';
 import { getCollection } from 'astro:content';
 import { existsSync, readFileSync } from 'node:fs';
@@ -170,7 +171,7 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
     {/* 還沒翻好的歌: 下面那個金色虛線框 (像施工中的告示) */}
     {isTranslated ? (
       <>
-        {/* ShortsShelf 由下方 inline script 移到 <h2>歌詞 / 翻譯</h2> 之前;
+        {/* ShortsShelf 由下方 inline script 移到 <h2>歌詞 / 翻譯</h2> 之前 (手機移到歌詞後面);
             未 hydrate 時暫留在此處,避免 shift 太明顯,故先隱藏。 */}
         {songShorts.length > 0 && (
           <div data-shelf-mount hidden>
@@ -206,6 +207,8 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
     <ArticleEnd shareText={`${artist}「${title}」中文歌詞翻譯`} translated={translatedAt} updated={songDates?.updated}
       source={`src/content/translations/${translation.id}.md`} />
 
+    <SongObjects songId={translation.id} />
+
     {(prevSong || nextSong) && (
       <nav class="mt-12 grid grid-cols-2 gap-4">
         {prevSong ? (
@@ -229,7 +232,8 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
   </article>
 
   <script is:inline>
-    /* 把 ShortsShelf 塞到「歌詞 / 翻譯」H2 之前;
+    /* 把 ShortsShelf 塞到「歌詞 / 翻譯」H2 之前, 手機塞到歌詞後面 (下一個 H2 之前), 先看到歌詞;
+       搬的是 DOM, 鍵盤、讀螢幕和目錄的順序跟看到的一樣。開頁時看一次寬度, 轉橫不再搬 (讀到一半整頁會跳)。
        (另一處搬移是 markCoda 把筆記結尾的總結段包進卡片) 不改動 markdown 內容順序、不動翻譯筆記 H3 結構。
        VT 語義: 同文腳本跨頁不重跑 → 掛 astro:page-load (首載也會觸發), 函式冪等
        (mount 已移除就 return), 不另行立即呼叫以免首載跑兩次。 */
@@ -238,13 +242,13 @@ const songShorts = (shortsData.by_song as Record<string, unknown[]>)[translation
         const mount = document.querySelector('[data-shelf-mount]');
         const prose = document.querySelector('[data-song-content]');
         if (!mount || !prose) return;
-        const lyricsH2 = Array.from(prose.querySelectorAll('h2')).find(function (h) {
-          return (h.textContent || '').indexOf('歌詞') >= 0;
-        });
+        const h2s = Array.from(prose.querySelectorAll('h2'));
+        const at = h2s.findIndex(function (h) { return (h.textContent || '').indexOf('歌詞') >= 0; });
+        const before = matchMedia('(max-width: 640px)').matches && at >= 0 && h2s[at + 1] || h2s[at];
         const shelfEl = mount.firstElementChild;
         if (!shelfEl) return;
-        if (lyricsH2 && lyricsH2.parentNode) {
-          lyricsH2.parentNode.insertBefore(shelfEl, lyricsH2);
+        if (before) {
+          before.before(shelfEl);
         } else {
           // 找不到 H2 就退化為插在文章開頭
           prose.parentNode.insertBefore(shelfEl, prose);

@@ -1025,6 +1025,10 @@ async function boot() {
   $('xferOpen').disabled = false;
   booting = false;
   askRestore();
+  // 從歌曲頁最後那排點過來的 (/gacha/#小物的 id): 直接打開那一件。沒抽到的不開
+  const linked = DATA.objects.find(o => '#' + o.id === location.hash);
+  if (linked) history.replaceState(history.state, '', location.pathname + location.search);
+  if (linked && owned(linked.id)) openItem(linked);
 }
 $('retry').onclick = boot;
 boot();
