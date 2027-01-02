@@ -1,0 +1,38 @@
+import { test, expect, type CDPSession, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import type { RoomTower } from '../src/lib/roomTower';
+import type { StorageRoom } from '../src/lib/storageRoom';
+import type { TownNear } from '../src/lib/townNear';
+import type { TrayNear } from '../src/lib/trayNear';
+
+// 收納房間: 每一件小物永遠剛好在一個地方。擺在哪一間、情景箱、收藏盤、收納箱都算, 不會不見, 也不會變兩個
+const ROOM = JSON.parse(readFileSync('public/gacha/room/room.json', 'utf8')), THINGS = ROOM.things, MODELS: string[] = ROOM.town.home.map((h: string[]) => h[0]);
+const ALL: string[] = JSON.parse(readFileSync('public/gacha/objects.json', 'utf8')).objects.map((o: { id: string }) => o.id);
+const CAT = 'tokyo-marble-01', MUG = 'hot-milk-04', TABLE = 'one-room-03', CHARMS = ALL.filter(i => THINGS[i]?.tray), KEY = 'nishina-storage-room', REST = 'nishina-storage-tower';
+type Win = Window & { __storage: StorageRoom; __tower: RoomTower; __tray?: TrayNear; __town?: TownNear };
+
+const own = (page: Page, ids: string[], items: unknown[] = []) => page.addInitScript(([ids, items]) => {
+  if (localStorage.getItem('nishina-gacha-objects')) return;
+  localStorage.setItem('nishina-gacha-objects', JSON.stringify({ v: 1, own: Object.fromEntries((ids as string[]).map(i => [i, 1])), coins: 0, stock: 3, day: '2027-01-01' }));
+  if ((items as unknown[]).length) localStorage.setItem('nishina-storage-room', JSON.stringify({ v: 1, items }));
+}, [ids, items] as const);
+const ready = (page: Page) => page.waitForFunction(() => '__storage' in window && (window as unknown as Win).__tower?.state.rooms > 0);
+const open = async (page: Page) => { await page.goto('/gacha/room/?t=12:00'); await ready(page); };
+const inRoom = (page: Page) => page.evaluate(() => (window as unknown as Win).__storage.layout.items.map(i => i.id).sort());
+const saved = (page: Page, key = KEY) => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
+const thumb = (page: Page, id: string) => page.locator(`#srBox [data-id="${id}"]`);
+const arrange = async (page: Page) => { if (await page.locator('#srLid').getAttribute('aria-expanded') === 'false') await page.locator('#srLid').evaluate(b => (b as HTMLElement).click()); await expect(page.locator('#sr.edit #srBox')).toBeVisible(); await page.waitForFunction(() => !!(window as unknown as Win).__storage.hand); };
+const late = (page: Page, file: RegExp, ms: number) => page.route(file, async r => { await new Promise(f => setTimeout(f, ms)); await r.continue().catch(() => {}); });
+
+test('擺放的程式還沒載到就換視角: 擺好的都還在, 視角照他選的', async ({ page, isMobile }) => {
+  await own(page, [CAT, MUG], [[CAT, 'floor', 60, 200, 0], [MUG, 'floor', 200, 200, 0]]); await late(page, /_astro\/roomThings\./, 2500);
+  await page.goto('/gacha/room/?t=12:00'); const other = page.locator('[data-view]').nth(isMobile ? 0 : 1), view = await other.getAttribute('data-view');
+  await page.waitForTimeout(900); await other.click(); await ready(page); await expect(page.locator(`[data-view="${view}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await saved(page)).view).toBe(view); expect(await inRoom(page)).toEqual([MUG, CAT].sort()); expect((await saved(page)).items).toHaveLength(2);
+});
+
+test('擺放的程式還沒載到就打開收納箱: 載好之後點得出來', async ({ page }) => {
+  await own(page, [CAT, MUG], [[CAT, 'floor', 60, 200, 0]]); await late(page, /_astro\/roomThings\./, 2000);
+  await page.goto('/gacha/room/?t=12:00'); await page.waitForTimeout(900); await page.locator('#srLid').click(); await ready(page);
+  await expect(page.locator('#sr.edit')).toBeVisible(); await expect.poll(() => page.evaluate(() => !!(window as unknown as Win).__storage.hand)).toBe(true); await thumb(page, MUG).click(); await expect.poll(() => inRoom(page)).toEqual([MUG, CAT].sort());
+});

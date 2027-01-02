@@ -356,7 +356,9 @@ import PageGround from '../../../components/PageGround.astro';
       zoomUi();
       for (const id of page.own) if (room.has(id)) void room.fetch(id).catch(() => {});   // 其他擁有的接著載, 拿出來才不用等
     }
-    for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.want) { await show(b.dataset.view as View); then(p => p.save()); } };
+    // 照存檔擺好。在這之前不能存: 房間還是空的, 存了就把擺好的蓋掉
+    const laid = kit().then(() => { const view = restore(); fill(); if (L.short) then(p => p.refresh()); return view; });
+    for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.want) { await show(b.dataset.view as View); await laid; then(p => p.save()); } };
 
     // 別的分頁抽到新的、改了擺法: 跟著換
     addEventListener('storage', async e => {
@@ -366,13 +368,12 @@ import PageGround from '../../../components/PageGround.astro';
     });
 
     const { depth } = history.state ?? {}; if (depth) { page.going = true; addEventListener('popstate', () => { page.going = false; }, { once: true }); history.go(-depth); }   // 近看的時候重新整理: 開頁就把多的紀錄退掉, 按一次上一頁才離得開
-    await kit(); const saved = restore(); fill();
-    // 先知道現在是白天還是晚上再畫; 太久沒回應就先畫白天的
-    await show((demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
-    if (!L.items.length) await setEdit(true);
+    const saved = await laid;
+    // 先知道現在是白天還是晚上再畫; 太久沒回應就先畫白天的。還在載就選了視角的, 照他選的
+    await show(room.want ?? (demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
+    if (page.edit ? !page.tools : !L.items.length) await setEdit(true);   // 還在載就打開了箱子的: 布置的程式這時候才載
     Object.assign(window, { __storage: room });
     if (room.want === null) throw new Error('房間的圖載不到');
-    if (L.short) then(p => p.refresh());
     // 滑鼠、手指、鍵盤一碰到房間這一塊就先載好; 都沒碰, 開完閒下來再載 (之後沒有網路也能用)
     const ahead = () => { then(() => {}); void page.tower?.ahead(); }; for (const t of ['pointermove', 'pointerdown', 'keydown', 'focusin']) root.addEventListener(t, ahead, { once: true, capture: true });
     for (const t of ['focusin', 'click']) keys.addEventListener(t, e => then(p => p.key(e.target as HTMLElement, t === 'click')));
