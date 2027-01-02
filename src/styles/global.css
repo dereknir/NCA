@@ -436,6 +436,8 @@ body {
    T — 中文行 = PX10 + 行高 2.15 / 字距 1px / 對比降半階
    繁中沒有 DotGothic16 等級的字型 (cubic-11 已是天花板且已內建於 PX), 故不對稱 */
 .lyrics-line :is(.ja, .zh) { text-wrap: balance; }   /* 一句歌詞折兩行時, 兩行差不多長 */
+.lyrics-line .nb { display: inline-block; }   /* 一段詞組, 只折在兩段之間 (translations/[id].astro 分的) */
+.lyrics-line :is(.ja, .zh)::after { content: ''; display: inline-block; }   /* 最後一行只有一段的時候, Chrome 會多拉一段下來, 變成一短一長; 後面多一個空的就不會 */
 .lyrics-line .ja, .lyrics-ja {
   font-family: 'DotGothic16', 'PX10-JA', 'PX10-ZH', 'DG-fb', var(--font-jp);
   font-size: 20px;

@@ -168,3 +168,35 @@ test('#5 足跡頁: 公演、出演都關掉不丟錯, 數字跟著變', async (
   expect(errors).toEqual([]);
   await expect(facts).toContainText('場次最多');
 });
+
+// 一句折成兩行的時候: 只折在詞組之間, 可以點的詞還在, 字沒有變, 也沒有凸出去
+test('手機上的歌詞不折在詞的中間', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '電腦版一行放得下');
+  for (const [song, n, want] of [['debbie', 6, '欲しがるように／弱っていってあげる'], ['panda-girl', 12, '才沒沒沒沒沒沒有這回事吧／今天也搞錯了愛的定義'],
+    ['friday-kids-china-town', 31, '表裏イッタイ／ボクノナニヲシッテンノ？']] as const) {
+    await page.goto(`/translations/nishina-${song}/`);
+    await expect(page.locator('.lyrics-line .ja .w').first()).toBeAttached();
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(() => document.fonts.ready);
+      const got = await page.evaluate(() => [...document.querySelectorAll('[data-song-content] .lyrics-line')].map((line) => [...line.querySelectorAll<HTMLElement>('.ja, .zh')].map((el) => {
+        const rows: string[] = [], right = el.getBoundingClientRect().right;
+        let top = -99, out = false, tall = false;
+        for (const nb of el.querySelectorAll('.nb')) {
+          const r = nb.getBoundingClientRect();
+          if (r.top - top > 12) { rows.push(''); top = r.top; }
+          rows[rows.length - 1] += nb.textContent;
+          out ||= r.right > right + 1; tall ||= r.height > 60;
+        }
+        return { rows: rows.join('／'), out, tall };
+      })));
+      expect(got[n - 1].map((l) => l.rows), `${song} ${width}`).toContain(want);
+      expect(got.flat().filter((l) => l.out || l.tall), `${song} ${width}`).toEqual([]);
+    }
+    const lost = await page.evaluate(() => {
+      const said = new Set([...document.querySelectorAll('[data-song-content] .lyrics-line .ja')].map((el) => el.textContent));
+      return Object.keys(JSON.parse(document.querySelector('[data-lyric-words]')!.textContent!).toks).filter((t) => !said.has(t));
+    });
+    expect(lost, song).toEqual([]);
+  }
+});
