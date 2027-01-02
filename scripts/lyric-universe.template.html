@@ -316,7 +316,7 @@ const refHtml = r =>
   const den = (k, i) => by.get(k).perAlbum[i].density;
   const sum = (ks, i) => ks.reduce((n, k) => n + den(k, i), 0);
   const btn = k => `<button type="button" data-k="${esc(k)}" aria-expanded="false" aria-controls="im-refs" aria-label="${esc(say(by.get(k)))}">${icon(k)}<b>${esc(k)}</b><span>${by.get(k).total}</span></button>`;
-  im.innerHTML = `<div class="alb-head" style="padding-left:36px">${head}</div><div class="key"><div><span class="t">總次數</span>${up.map(btn).join('')}</div><div>${down.map(btn).join('')}</div></div><div class="tubes"></div>`;
+  im.innerHTML = `<div class="alb-head" style="padding-left:36px">${head}</div><div class="key"><div><span class="t">總次數</span>${up.map(btn).join('')}</div><div>${down.map(btn).join('')}</div></div><div class="tubes" aria-hidden="true"></div>`;
   const box = im.querySelector('.tubes');
   const [can, g] = cv(1, 1), [land, lg] = cv(1, 1), CAP = 7;
   can.setAttribute('aria-hidden', 'true'); land.setAttribute('aria-hidden', 'true'); land.className = 'land';

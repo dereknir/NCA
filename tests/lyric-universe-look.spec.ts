@@ -235,3 +235,8 @@ test('歌詞宇宙: 窄手機的採樣箱, 預覽圖不被切掉、不壓到名�
     expect(bad, `${width}`).toEqual([]);
   }
 });
+
+test('歌詞宇宙: 管子旁邊的字不念, 名單的按鈕已經念過', async ({ page }) => {
+  await open(page);
+  expect(await page.locator('#s-imagery').ariaSnapshot()).not.toContain('天上');
+});
