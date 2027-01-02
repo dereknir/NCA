@@ -27,7 +27,7 @@ class Top extends StorageRoom {
   drawTown(town: Stand[], X: number, Y: number, others: Item[]) {
     const { ctx } = this, [lit, dark, glass, ...rest] = this.artOf(TOWN_ID)!.extra, z = SHELF.h + this.data.town.views[this.view].road / LIGHT[this.view].up;
     blit(ctx, lit, X - lit.ax, Y - lit.ay);
-    this.cast({ pic: dark, x: X - dark.ax, y: Y - dark.ay }, g => { for (const m of town) this.spill(g, m.art[1], m.X, m.Y, 0); for (const o of others) if (o.z + this.layout.dims(o.id, o.k)[2] > z) this.shade(g, o, z); });
+    this.cast({ pic: dark, x: X - dark.ax, y: Y - dark.ay }, g => { for (const m of town) this.spill(g, m.art[1], m.X, m.Y, 0); for (const o of others) if (this.layout.box(o)[5] > z) this.shade(g, o, z); });
     blit(ctx, glass, X - glass.ax, Y - glass.ay);
     for (const m of depthOrder([...town, ...this.town.fixed.map((f: Model, n) => ({ box: f.box, art: [rest[n]], X, Y }))])) blit(ctx, m.art[0], m.X - m.art[0].ax, m.Y - m.art[0].ay);
   }

@@ -10,7 +10,7 @@ import type { RoomLamp } from './roomLamp';
 import type { StorageRoom, View } from './storageRoom';
 import { blit, canvas, load, solid, type Pic } from './stage';
 
-interface NightData { lamp: Record<View, { v: string; box: [number, number, number, number]; cord: [number, number, number] }>; city: Record<Tone, string>; glow: Record<string, Glow> }
+interface NightData { lamp: Record<View, { v: string; box: [number, number, number, number]; cord: [number, number, number] }>; city: Record<Tone, string>; glow: Record<string, Glow>; parts?: Record<string, number[][]> }
 export type Tone = 'd' | 'h' | 'k' | 'n';   // 白天、薄明、傍晚、晚上 (跟主房間同一套)
 export type V3 = [number, number, number];
 /** 會亮的: 光從佔位的哪裡出來 (at, 寬深高的比例)、顏色 c、照多遠 r (公分)、多亮 p; em: 自己會亮的顏色, 在圖由上往下的 rows 之間

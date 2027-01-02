@@ -7,7 +7,7 @@
  * 影子不用算模型: 每件有一張「影子落在它站的那一面」的遮罩, 透過遮罩露出那一面在影子裡的樣子;
  * 落到更低或更高的面, 遮罩順著光平移; 落到後牆是同一張遮罩的斜投影。
  */
-import { RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, type Item, type Kind } from './roomLayout';
+import { RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, walled, type Item, type Kind } from './roomLayout';
 import type { Between } from './itemTurn';
 import type { Hand } from './roomHand';
 import type { TownData, TownLayout } from './townLayout';
@@ -16,14 +16,15 @@ import { SLOP, Stage, blit, canvas, cutUp, load, loose, rim, sized, solid, type 
 
 export type View = 'iso' | 'front';
 interface Sheet { v: string; at: [Cut[], Cut[], Cut[]] }
-interface ViewData { size: [number, number]; at: [number, number]; v: string; dark: string; cells: string; faces: Cut[]; shelf: Cut; boxes: [number, number, number, number][] }
+interface ViewData { size: [number, number]; at: [number, number]; v: string; dark: string; cells: string; faces: Cut[]; left?: Cut; shelf: Cut; boxes: [number, number, number, number][] }
 /** road: 路面離櫃頂幾個像素; ground: 每公分一格, 地面比路面高幾個像素 */
 interface TownView { road: number; ground: string[] }
 /** 櫃頂上能靠近看的 */
 export type NearKind = 'tray' | 'town';
 export type Spot = NearKind | 'lamp';   // 指得到、點得到, 又不是一件小物的
-export interface RoomData { views: Record<View, ViewData>; town: TownData & { views: Record<View, TownView> }; things: Record<string, Kind & Record<View, Sheet>> }
+export interface RoomData { views: Record<View, ViewData>; town: TownData & { views: Record<View, TownView> }; things: Record<string, Kind & Record<View, Sheet> & { grip?: Partial<Record<View, number[][]>> }> }
 interface Art { body: Pic[]; shadow: Pic[]; extra: Pic[] }
+/** grip (things): 每個方向, 小物本人的中心離佔位的角幾個像素; 掛著的兩張是後牆、左牆 */
 /** 影子落得到的一面: pic 是它在影子裡的樣子 (其他地方透明), 左上角在畫面的 (x, y); deep = 比牆面凹進去幾公分 */
 export interface Face { pic: Pic; x: number; y: number; deep?: number }
 type Point = number[];   // x、y
@@ -80,7 +81,7 @@ export class StorageRoom extends Stage {
 
   ctx: CanvasRenderingContext2D; bare = false;   // bare: 不畫影子 (晚上一直是)
   private art = new Map<string, Promise<Art>>(); private ready = new Map<string, Art>();
-  readonly plate = new Map<View, { lit: HTMLImageElement | HTMLCanvasElement; floor: Face; walls: Face[]; top: Face; cells: Face[] }>();
+  readonly plate = new Map<View, { lit: HTMLImageElement | HTMLCanvasElement; floor: Face; walls: Face[]; left?: Face; top: Face; cells: Face[] }>();
   /** 由後往前畫了哪些: 圖、左上角在畫面的哪裡。it 是 null 又沒有 near 的是長邊櫃, of 是它本人 (收藏盤裡的也有); 有 cell 的只從那一格的開口看得到 */
   stack: { it: Item | null; of: Item; near?: NearKind; pic: Pic; x: number; y: number; cell?: Face }[] = [];
   lamp: ((x: number, y: number) => boolean) | null = null;   // 這一格是不是吊燈 (roomNight.ts), 掛在最前面
@@ -109,7 +110,7 @@ export class StorageRoom extends Stage {
   /* ---------- 圖 ---------- */
   has(id: string) { return id in this.data.things; }
 
-  /** 這一件在現在這個視角的圖 (載過的直接拿) */
+  /** 這一件 (layout.as) 在現在這個視角的圖 (載過的直接拿) */
   fetch(id: string, view = this.view) {
     const key = `${id}-${view}`;
     let job = this.art.get(key);
@@ -118,7 +119,7 @@ export class StorageRoom extends Stage {
       job = load(`/gacha/room/${key}.webp?v=${v}`).then(im => {
         const [body, shadow, extra] = cutUp(im, at);
         const a = { body, shadow, extra }; this.ready.set(key, a);
-        if (view === this.view && (id === TRAY_ID || id === TOWN_ID || this.layout.items.some(i => i.id === id))) this.paint();   // 比擺出來晚載到的
+        if (view === this.view && (id === TRAY_ID || id === TOWN_ID || this.layout.items.some(i => this.layout.as(i) === id))) this.paint();   // 比擺出來晚載到的
         return a;
       });
       job.catch(() => setTimeout(() => { this.art.delete(key); this.paint(); }, 3000));   // 載不到: 隔一下再試 (畫的時候發現還缺就會再抓)
@@ -131,14 +132,17 @@ export class StorageRoom extends Stage {
   artOf(id: string) { return this.ready.get(`${id}-${this.view}`); }
   get floor() { return this.plate.get(this.view)!.floor; }
   get cells() { return this.plate.get(this.view)!.cells; }
-  body(i: Item) { const a = this.artOf(i.id); return a && a.body[i.k % a.body.length]; }
+  /** 正面視角看不到左牆 */
+  hides(i: Item, view = this.view) { return view === 'front' && i.on === 'left'; }
+  look(i: Item) { return this.hides(i) ? undefined : this.artOf(this.layout.as(i)); }
+  body(i: Item) { const a = this.look(i); return a && a.body[i.k % a.body.length]; }
 
   /** wait: 圖都載好了還要等的。換視角。載圖的時候又選了另一個就不換, 回傳 false。小物的圖少了幾張就先少畫那幾件, 房間自己的圖載不到才算失敗 */
   async show(view: View, wait?: Promise<unknown>) {
     this.want = view;
     const d = this.data.views[view], [W, H] = d.size, url = (t: string, v: string) => load(`/gacha/room/room-${view}${t}.webp?v=${v}`);
     const plate = this.plate.get(view) ? null : Promise.all([url('', d.v), url('-dark', d.dark), url('-cells', d.cells)]);
-    const things = Promise.allSettled([...this.fixtures, ...this.layout.items].map(i => i.id).map(id => this.fetch(id, view)));
+    const things = Promise.allSettled([...this.fixtures, ...this.layout.items].filter(i => !this.hides(i, view)).map(i => this.fetch(this.layout.as(i), view)));
     const [got] = await Promise.all([plate, this.fetch(SHELF_ID, view)]).catch(e => { if (this.want === view) this.want = this.plate.size ? this.view : null; throw e; });
     await things; await wait;
     if (this.want !== view) return false;
@@ -147,9 +151,9 @@ export class StorageRoom extends Stage {
       const [lit, dark, cells] = got, [w, h, ax, ay] = d.shelf, [X, Y] = this.corner(SHELF.x, SHELF.y, 0);
       const pic = (im: HTMLImageElement, sx: number, sy: number, w: number, h: number): Pic => ({ im, sx, sy, w, h, ax: 0, ay: 0 });
       let sy = 0, sx = w; if (view === 'iso') this.door.cut(lit, d.at);
-      const [floor, ...walls] = d.faces.map(([w, h, x, y], n): Face => { const f = { pic: pic(dark, 0, sy, w, h), x, y, deep: [0, 0, 4, 2][n] }; sy += h; return f; });
+      const [floor, ...walls] = [...d.faces, ...d.left ? [d.left] : []].map(([w, h, x, y], n): Face => { const f = { pic: pic(dark, 0, sy, w, h), x, y, deep: [0, 0, 4, 2][n] }; sy += h; return f; });
       this.plate.set(view, {
-        lit, floor, walls,
+        lit, floor, left: d.left && walls.pop(), walls,
         top: { pic: pic(cells, 0, 0, w, h), x: X - ax, y: Y - ay },
         cells: d.boxes.map(([x, y, bw, bh]) => { const f = { pic: pic(cells, sx, 0, bw, bh), x: X - ax + x, y: Y - ay + y }; sx += bw; return f; }),
       });
@@ -179,26 +183,29 @@ export class StorageRoom extends Stage {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; blit(g, f.pic, 0, 0); g.restore();
     this.ctx.drawImage(g.canvas, x, y, w, h, f.x + x, f.y + y, w, h);
   }
-  /** 地板和後牆上的影子。part: 只有手上的這幾件, 其他的已經畫好了 */
-  private under(P: { floor: Face; walls: Face[] }, items: Item[], part = false) {
+  /** 地板和牆上的影子。part: 只有手上的這幾件, 其他的已經畫好了 */
+  private under(P: { floor: Face; walls: Face[]; left?: Face }, items: Item[], part = false) {
     const low = items.filter(i => i.on !== 'tray' && typeof i.on !== 'number'), cast = (f: Face, at: () => Point[], masks: (g: CanvasRenderingContext2D) => void) => this.cast(f, masks, part ? at() : undefined);
     const mask = (i: Item) => this.mask(i)!, l = LIGHT[this.view];
     const corners = (m: Pic & { ax: number; ay: number }, [X, Y]: Point, dx: number, dy: number): Point[] => [[0, 0], [m.w, 0], [0, m.h], [m.w, m.h]].map(([u, v]) => [X - m.ax + u + dx, Y - m.ay + v + dy]);
     cast(P.floor, () => low.filter(mask).flatMap(i => corners(mask(i), this.corner(i.x, i.y, i.z), i.z * l.x, i.z * l.y)), g => { for (const i of low) this.shade(g, i, 0); });
     // 影子往後牆退的距離不到高度的六成: 離牆遠的不用算
-    const near = low.filter(i => i.on !== 'wall' && i.y < (i.z + this.layout.kinds[i.id].size[2]) * .6), hung = low.filter(i => i.on === 'wall' && this.artOf(i.id)!.extra[0]), [ex, ey] = l.deep;
+    const near = low.filter(i => !walled(i.on) && i.y < (i.z + this.layout.kinds[this.layout.as(i)].size[2]) * .6), [ex, ey] = l.deep;
+    // 掛著的有現成的影子: 後牆一張、左牆一張
+    const own = (i: Item) => this.look(i)?.extra[+(i.on === 'left')], [hung, side] = (['wall', 'left'] as const).map(on => low.filter(i => i.on === on && own(i))), foot = (i: Item) => this.corner(i.x, i.y, i.z), stick = (g: CanvasRenderingContext2D, i: Item) => { const m = own(i)!, [X, Y] = foot(i); blit(g, m, X - m.ax, Y - m.ay); };
+    if (P.left && side.length) cast(P.left, () => side.flatMap(i => corners(own(i)!, foot(i), 0, 0)), g => { for (const i of side) stick(g, i); });
     for (const f of P.walls) {
       const dx = Math.round(f.deep! * ex), dy = Math.round(f.deep! * ey);
       cast(f, () => [...near.filter(mask).flatMap(i => { const t = this.onWall(i); return corners(mask(i), this.corner(i.x, i.y, i.z), 0, 0).map(([u, v]) => [t[0] * u + t[2] * v + t[4] + dx, t[1] * u + t[3] * v + t[5] + dy]); }),
-        ...hung.flatMap(i => corners(this.artOf(i.id)!.extra[0], this.corner(i.x, 0, i.z), dx, dy))], g => {
+        ...hung.flatMap(i => corners(own(i)!, foot(i), dx, dy))], g => {
         g.translate(dx, dy);
         for (const i of near) this.shadeWall(g, i);
-        for (const i of hung) { const m = this.artOf(i.id)!.extra[0], [X, Y] = this.corner(i.x, 0, i.z); blit(g, m, X - m.ax, Y - m.ay); }
+        for (const i of hung) stick(g, i);
       });
     }
   }
   /** 這件的影子; 轉到一半的跟著轉 */
-  private mask(i: Item): Pic | undefined { const a = this.artOf(i.id); return a && (this.shot(i)?.shadow ?? a.shadow[i.k % a.shadow.length]); }
+  private mask(i: Item): Pic | undefined { const a = this.look(i); return a && (this.shot(i)?.shadow ?? a.shadow[i.k % a.shadow.length]); }
   /** 這件的影子落在高 z 公分的那一面 */
   protected shade(g: CanvasRenderingContext2D, i: Item, z: number) {
     const m = this.mask(i); if (!m) return;
@@ -239,9 +246,9 @@ export class StorageRoom extends Stage {
   draw() { if (this.plate.has(this.view)) { this.before?.(); this.compose(); this.after?.(); } }
   private compose() {
     const P = this.plate.get(this.view)!;
-    const { ctx } = this, items = [...this.fixtures, ...this.layout.items].filter(i => this.body(i)), free = items.filter(i => i.on !== 'wall' && i.on !== 'tray' && typeof i.on !== 'number');
-    const top = (i: Item) => i.z + this.layout.dims(i.id, i.k)[2];
-    for (const id of [...this.fixtures, ...this.layout.items].map(i => i.id)) if (!this.artOf(id)) this.fetch(id).catch(() => {});
+    const { ctx } = this, items = [...this.fixtures, ...this.layout.items].filter(i => this.body(i)), free = items.filter(i => !walled(i.on) && i.on !== 'tray' && typeof i.on !== 'number');
+    const top = (i: Item) => this.layout.box(i)[5];
+    for (const i of [...this.fixtures, ...this.layout.items]) if (!this.hides(i) && !this.look(i)) this.fetch(this.layout.as(i)).catch(() => {});
     this.warm?.();
     ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     const { held } = this, hand = items.filter(i => i === held || (held?.id === TABLE && i.on === 'table') || this.turning(i)), rest = [SHELF_ITEM, ...items.filter(i => !hand.includes(i))];

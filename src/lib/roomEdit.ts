@@ -7,7 +7,7 @@ import './roomPlay';   // 擺放規則的另一半在那一包裡
 import { flat, sway } from './quarter';
 import { dress, inRoom, rest, wake, type Loose } from './roomFeel';
 import { Hand } from './roomHand';
-import { type Item, type Where } from './roomLayout';
+import { walled, type Item, type Where } from './roomLayout';
 import type { Pic, Stage } from './stage';
 import type { NearKind, StorageRoom } from './storageRoom';
 import type { Model } from './townLayout';
@@ -28,18 +28,21 @@ export function start({ room, box, lid, keys, ...page }: Page) {
   const find = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-id="${id}"]`);
 
   /* ---------- 轉 ---------- */
-  room.between = between; room.warm = () => warm(L.items.filter(i => i.on !== 'tray').map(i => i.id), room.view); room.warm();
+  room.between = between; room.warm = () => {
+    warm(L.items.filter(i => i.on !== 'tray' && !walled(i.on)).map(i => L.as(i)), room.view);
+    for (const { id } of L.items) if (L.hung(id) && L.stands(id)) for (const on of ['wall', 'floor'] as const) void room.fetch(L.as({ id, on })).catch(() => {});   // 掛著的、放下來的兩種都先載好, 拖過去才不會空一格
+  }; room.warm();
   /** 從第 k 面轉 n 個四分之一圈, 中間的樣子是 room.between; 還沒載到就直接換面。go(t): 佔位的中心離終點多遠 (像素); h: 提起來多高照誰 */
   const play = (it: Item, k: number, n: number, h: number, P: ReturnType<typeof flat>, go: (t: number) => number[]) => {
-    const { view } = room, all = Math.abs(n), one = (m: number) => (k + m * Math.sign(n) + 8) % 4; if (still.matches || !ready(it.id, view)) return;
-    const half = (k: number) => { const [w, d] = L.dims(it.id, k); return P(w / 2, d / 2); };
+    const { view } = room, all = Math.abs(n), one = (m: number) => (k + m * Math.sign(n) + 8) % 4; if (still.matches || !ready(L.as(it), view)) return;
+    const half = (k: number) => { const [w, d] = L.dims(L.as(it), k); return P(w / 2, d / 2); };
     for (let m = 0; m < all; m++) {
       const end = go((m + 1) / all);
       room.play(it, wait.turn / Math.sqrt(all), (u, [x, y]) => {
-        const { t, up } = swing(u, h), at = half(it.k), to = t < .5 ? one(m) : one(m + 1), c = half(to), art = room.artOf(it.id)!, [dx, dy] = drift(view, up).map(Math.round);
+        const { t, up } = swing(u, h), at = half(it.k), to = t < .5 ? one(m) : one(m + 1), c = half(to), art = room.look(it)!, [dx, dy] = drift(view, up).map(Math.round);
         /** 佔位的中心在 (cx, cy) 的圖 → 這件現在站的地方 */
         const put = (p: Pic, cx: number, cy: number) => ({ ...p, ax: p.ax - cx, ay: p.ay - cy });
-        if (t && t < 1) { const X = x + at[0], Y = y + at[1], cx = Math.floor(X), cy = Math.floor(Y), p = room.view === view && room.between?.({ id: it.id, view, from: one(m), to: one(m + 1), t, up, at: [X - cx, Y - cy] }); if (p) return { ...put(p, cx, cy), shadow: put(p.shadow, cx, cy) }; }
+        if (t && t < 1) { const X = x + at[0], Y = y + at[1], cx = Math.floor(X), cy = Math.floor(Y), p = room.view === view && room.between?.({ id: L.as(it), view, from: one(m), to: one(m + 1), t, up, at: [X - cx, Y - cy] }); if (p) return { ...put(p, cx, cy), shadow: put(p.shadow, cx, cy) }; }
         const cx = Math.round(x + at[0] - c[0]), cy = Math.round(y + at[1] - c[1]);   // 提起來、放下的時候還沒轉: 用原本的圖
         return { ...put(art.body[to], cx, cy - Math.round(rise(view, up))), shadow: put(art.shadow[to], cx + dx, cy + dy) };
       }, u => { const q = go((m + swing(u, h).t) / all); return [q[0] - end[0], q[1] - end[1]]; });
@@ -48,13 +51,13 @@ export function start({ room, box, lid, keys, ...page }: Page) {
   const shake = (stage: Stage, it: object, p: Pic | undefined, hung = false) => { if (still.matches) return; if (stage.sway) stage.sway(it, wait.sway); else if (p) stage.play(it, wait.sway, t => sway(p, t, hung)); };
 
   function turnItem(it: Item, dk: number) {
-    const P = flat(room.view === 'iso', 2), all = [it, ...L.kids(it)], mid = (o: Item) => { const [w, d] = L.dims(o.id, o.k); return [o.x + w / 2, o.y + d / 2]; };
+    const P = flat(room.view === 'iso', 2), all = [it, ...L.kids(it)], mid = (o: Item) => { const [w, d] = L.dims(L.as(o), o.k); return [o.x + w / 2, o.y + d / 2]; };
     const was = all.map(o => ({ k: o.k, at: mid(o), pic: room.body(o) })), n = L.spin(it, dk), from = was[0].at, to = mid(it);
-    if (!n) shake(room, it, was[0].pic, ['wall', 'hook', 'hang'].includes(L.kinds[it.id].rest));
+    if (!n) shake(room, it, was[0].pic, walled(it.on) && L.kinds[it.id].rest !== 'lean');
     else all.forEach((o, m) => {   // 桌上的繞著桌子走
       const a = was[m], b = mid(o), x = a.at[0] - from[0], y = a.at[1] - from[1]; if (!a.pic) return;
       const on = (t: number) => { const r = t * n * Math.PI / 2, c = Math.cos(r), s = Math.sin(r); return [from[0] + (to[0] - from[0]) * t + x * c - y * s, from[1] + (to[1] - from[1]) * t + x * s + y * c]; }, [ex, ey] = on(1);
-      play(o, a.k, n, L.kinds[it.id].size[2], P, t => { const q = on(t); return P(q[0] + (b[0] - ex) * t - b[0], q[1] + (b[1] - ey) * t - b[1]); });
+      play(o, a.k, n, L.kinds[L.as(it)].size[2], P, t => { const q = on(t); return P(q[0] + (b[0] - ex) * t - b[0], q[1] + (b[1] - ey) * t - b[1]); });
     });
     return n;
   }
@@ -122,10 +125,10 @@ export function start({ room, box, lid, keys, ...page }: Page) {
   });
   const turnKey = (i: Item | Model, e: KeyboardEvent) => e.key.toLowerCase() === 'r' && (turn(i, e.shiftKey ? -1 : 1), true);
   on(keys.room, () => L.items, (i, e) => {
-    const dir = arrow(e, e.shiftKey ? 1 : 5), wall = i.on === 'wall';
-    if (dir) L.slide(i, i.x + dir[0], (wall ? i.z : i.y) + (wall ? -dir[1] : dir[1]));
+    const dir = arrow(e, e.shiftKey ? 1 : 5), [, u, v] = L.spotOf(i);
+    if (dir) L.slide(i, u + (i.on === 'left' ? -dir[0] : dir[0]), v + (walled(i.on) ? -dir[1] : dir[1]));   // 左牆的 y 在畫面上是往左
     else if (e.key === 'PageUp' || e.key === 'PageDown') {
-      const faces: Where[] = ['floor', 'table', 1, 2, 3, 4, 5, 6, 7, 8, 'top'], n = faces.indexOf(i.on), s = e.key === 'PageUp' ? 1 : -1;
+      const faces: Where[] = ['floor', 'table', 1, 2, 3, 4, 5, 6, 7, 8, 'top', 'wall', ...room.view === 'iso' ? ['left'] as const : []], n = faces.indexOf(i.on), s = e.key === 'PageUp' ? 1 : -1;
       for (let m = n + s; m >= 0 && m < faces.length; m += s) if (hand.toFace(i, faces[m])) break;
     } else if (!turnKey(i, e)) return;
     room.paint(); room.reveal(i); return true;

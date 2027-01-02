@@ -353,7 +353,7 @@ import PageGround from '../../../components/PageGround.astro';
     async function show(view: View, wait?: Promise<unknown>) {
       if (!await room.show(view, wait).catch(() => false)) return;
       for (const b of views) b.setAttribute('aria-pressed', String(b.dataset.view === view));
-      zoomUi();
+      zoomUi(); listKeys();   // 左牆上的從正面走不到
       for (const id of page.own) if (room.has(id)) void room.fetch(id).catch(() => {});   // 其他擁有的接著載, 拿出來才不用等
     }
     for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.want) { await show(b.dataset.view as View); then(p => p.save()); } };
