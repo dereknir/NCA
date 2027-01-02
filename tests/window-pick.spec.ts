@@ -6,6 +6,8 @@ type Scene = { id: string; kind: string; song: string; title: string; name: stri
 const LIST: Scene[] = JSON.parse(readFileSync('public/img/room/win/scenes.json', 'utf8')).scenes, scene = (id: string) => LIST.find((s) => s.id === id)!;
 const OBJ: { id: string; song: string }[] = JSON.parse(readFileSync('public/gacha/objects.json', 'utf8')).objects;
 const FAR = 'yoru_rooftop-far', FAR2 = 'slow_pampas-far', SKY = 'heavysmoke-sky', NEAR = 'plum_branch-near';
+// 一開始就能掛的那張 (room-window-pick.js 的 FREE); 集滿這幾首之後能掛的有幾張
+const FREE = 'kyomo-sky', count = (...ids: string[]) => LIST.filter((s) => s.id === FREE || ids.some((i) => scene(i).song === s.song)).length;
 const all = (...ids: string[]) => Object.fromEntries(OBJ.filter((o) => ids.some((i) => scene(i).song === o.song)).map((o) => [o.id, 1]));
 const label = (id: string) => `${scene(id).title}　${scene(id).name}`;
 
@@ -140,9 +142,9 @@ test.describe('挑窗景: 夾在布上的小圖', () => {
   test('點一張: 黃框移過去, 窗外先換好才拉開; 同一層換掉、不同層疊上去', async ({ page }) => {
     await room(page, all(FAR, FAR2, NEAR)); await open(page);
     await expect(pin(page, FAR)).toHaveAttribute('aria-pressed', 'false');
-    // 小圖有畫出來: 顏色夠多, 每張都不一樣 (三張和原本的窗外)
+    // 小圖有畫出來: 顏色夠多, 每張都不一樣 (能掛的和原本的窗外)
     const pics = () => group(page).locator('.rm-pin:not([aria-disabled]) canvas').evaluateAll((l) => l.map((e) => { const c = e as HTMLCanvasElement, d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, n = new Set(); for (let i = 0; i < d.length; i += 4) n.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return [n.size > 20, c.toDataURL()]; }));
-    await expect.poll(async () => { const p = await pics(); return [p.every((x) => x[0]), new Set(p.map((x) => x[1])).size]; }).toEqual([true, 4]);
+    await expect.poll(async () => { const p = await pics(); return [p.every((x) => x[0]), new Set(p.map((x) => x[1])).size]; }).toEqual([true, count(FAR, FAR2, NEAR) + 1]);
     const t0 = Date.now(); await pin(page, FAR).click(); expect(await view(page), '布還蓋著的時候就換好了').not.toBe(''); await expect(drape(page)).toHaveCount(1); await shut(page); expect(Date.now() - t0).toBeLessThan(2000);
     const one = await view(page); await page.waitForTimeout(150); expect(await view(page)).toBe(one);
     await open(page); await expect(pin(page, FAR)).toHaveAttribute('aria-pressed', 'true'); await pin(page, FAR2).click(); await shut(page); expect(await view(page)).not.toBe(one);
