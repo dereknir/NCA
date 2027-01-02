@@ -60,7 +60,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install deps
-        run: pip install pytest numpy pykakasi rapidfuzz
+        run: pip install pytest numpy pykakasi rapidfuzz fugashi unidic-lite
 
       - name: Test scripts (pytest)
         run: python -m pytest scripts/tests -q

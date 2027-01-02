@@ -25,6 +25,69 @@
  },
  "imagery": [
   {
+   "group": "愛・恋",
+   "total": 57,
+   "perAlbum": [
+    {
+     "album": "odds and ends",
+     "count": 13,
+     "density": 3.96
+    },
+    {
+     "album": "1999",
+     "count": 17,
+     "density": 4.8
+    },
+    {
+     "album": "日々散漫",
+     "count": 24,
+     "density": 2.69
+    },
+    {
+     "album": "單曲",
+     "count": 3,
+     "density": 3.3
+    }
+   ],
+   "refs": [
+    {
+     "song": "nishina-1999",
+     "title": "1999",
+     "idx": 17,
+     "ja": "誰もがきっと愛しき人の手を握る",
+     "zh": "所有人一定都會緊緊握住心愛之人的手"
+    },
+    {
+     "song": "nishina-1999",
+     "title": "1999",
+     "idx": 27,
+     "ja": "僕らはきっと変わらぬ愛を歌う",
+     "zh": "我們一定會歌唱著永恆不變的愛"
+    },
+    {
+     "song": "nishina-adaada",
+     "title": "婀娜婀娜",
+     "idx": 2,
+     "ja": "身を焦がすほどの恋がまたしたい",
+     "zh": "好想再談一場惹火燒身的戀愛"
+    },
+    {
+     "song": "nishina-ainikoi",
+     "title": "アイニコイ",
+     "idx": 9,
+     "ja": "愛をうたおう",
+     "zh": "來歌唱愛吧"
+    },
+    {
+     "song": "nishina-clover",
+     "title": "クローバー",
+     "idx": 10,
+     "ja": "恋をしたり 夢を見たり",
+     "zh": "但也談了場戀愛 做了些夢想"
+    }
+   ]
+  },
+  {
    "group": "夜",
    "total": 52,
    "perAlbum": [
@@ -84,69 +147,6 @@
      "idx": 14,
      "ja": "恋を静かに吹き消す夜",
      "zh": "靜靜地將這段戀情吹熄的夜晚"
-    }
-   ]
-  },
-  {
-   "group": "愛・恋",
-   "total": 46,
-   "perAlbum": [
-    {
-     "album": "odds and ends",
-     "count": 10,
-     "density": 3.05
-    },
-    {
-     "album": "1999",
-     "count": 14,
-     "density": 3.95
-    },
-    {
-     "album": "日々散漫",
-     "count": 21,
-     "density": 2.35
-    },
-    {
-     "album": "單曲",
-     "count": 1,
-     "density": 1.1
-    }
-   ],
-   "refs": [
-    {
-     "song": "nishina-1999",
-     "title": "1999",
-     "idx": 17,
-     "ja": "誰もがきっと愛しき人の手を握る",
-     "zh": "所有人一定都會緊緊握住心愛之人的手"
-    },
-    {
-     "song": "nishina-1999",
-     "title": "1999",
-     "idx": 27,
-     "ja": "僕らはきっと変わらぬ愛を歌う",
-     "zh": "我們一定會歌唱著永恆不變的愛"
-    },
-    {
-     "song": "nishina-adaada",
-     "title": "婀娜婀娜",
-     "idx": 2,
-     "ja": "身を焦がすほどの恋がまたしたい",
-     "zh": "好想再談一場惹火燒身的戀愛"
-    },
-    {
-     "song": "nishina-ainikoi",
-     "title": "アイニコイ",
-     "idx": 9,
-     "ja": "愛をうたおう",
-     "zh": "來歌唱愛吧"
-    },
-    {
-     "song": "nishina-clover",
-     "title": "クローバー",
-     "idx": 10,
-     "ja": "恋をしたり 夢を見たり",
-     "zh": "但也談了場戀愛 做了些夢想"
     }
    ]
   },
@@ -593,12 +593,12 @@
   },
   {
    "group": "水・海",
-   "total": 12,
+   "total": 14,
    "perAlbum": [
     {
      "album": "odds and ends",
-     "count": 3,
-     "density": 0.91
+     "count": 5,
+     "density": 1.52
     },
     {
      "album": "1999",
@@ -625,6 +625,13 @@
      "zh": "降下一場溫柔的雨吧"
     },
     {
+     "song": "nishina-darling",
+     "title": "ダーリン",
+     "idx": 6,
+     "ja": "流れて消えてく雫と結露した窓",
+     "zh": "滑落消失的水滴 與結滿露水的窗戶"
+    },
+    {
      "song": "nishina-in-your-eyes",
      "title": "in your eyes",
      "idx": 2,
@@ -644,13 +651,6 @@
      "idx": 0,
      "ja": "ネイビーブルーの海を飲み干し",
      "zh": "喝光海軍藍的海洋"
-    },
-    {
-     "song": "nishina-oto-ni-natteiku-yo",
-     "title": "音になっていくよ",
-     "idx": 2,
-     "ja": "夜を泳ぐメロとリズム",
-     "zh": "在夜裡遨遊的旋律與節奏"
     }
    ]
   },

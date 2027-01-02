@@ -77,6 +77,15 @@ def norm_lemma(w):
     lem = lem.replace('-代名詞', '').replace('-外国', '')
     return lem
 
+def forms(words):
+    """詞表的寫法加上斷詞給的原形 (「愛す」→「愛する」、「雫」→「滴」), 只收原本的寫法會漏算"""
+    out = set(words)
+    for t in words:
+        own = [norm_lemma(w) for w in tagger(t)]
+        if len(own) == 1:
+            out.add(own[0])
+    return out
+
 def kana_ratio(text):
     kana = len(re.findall(r'[ぁ-んァ-ヶ]', text))
     cjk = len(CJK.findall(text))
@@ -121,7 +130,7 @@ def ref(r):  # 引用永遠單句尺度
 # ---------- 1. 意象 × 專輯 ----------
 imagery_out = []
 for group, keys in IMAGERY.items():
-    keyset = set(keys)
+    keyset = forms(keys)
     per_album, refs, total = Counter(), [], 0
     seen_ja = set()   # 例句 dedupe: 同一段文字只留一次 (副歌反覆會撞)
     for r in records:
@@ -306,7 +315,7 @@ for i, (label, (rx, obj)) in enumerate(FOODS.items()):
     hits = [r for r in records if re.search(rx, r['ja'])]
     if hits:
         foods_out.append(dict(name=label, art=i, count=len(hits), songs=len({r['song'] for r in hits}), ref=ref(hits[0])))
-tastes_out = [dict(name=label, count=sum(l in keys for r in records for l in r['lemmas'])) for label, keys in TASTES.items()]
+tastes_out = [dict(name=label, count=sum(l in keys for r in records for l in r['lemmas'])) for label, keys in ((k, forms(v)) for k, v in TASTES.items())]
 
 # ---------- 8. 每首歌的織紋 (句對句: 第 i 句和第 j 句一樣就亮一格) ----------
 # 只輸出「哪幾句是同一句」的編號, 0 = 只唱一次; 句子本身不放進頁面
