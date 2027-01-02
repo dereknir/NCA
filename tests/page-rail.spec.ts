@@ -202,6 +202,16 @@ test.describe('有滑鼠的電腦', () => {
     }
   });
 
+  test('觸控筆電: 手指點了捲過去, 小卡自己收掉', async ({ page }) => {
+    await open(page, SONG);
+    await expect(rail(page)).toBeVisible();
+    const r = (await rail(page).boundingBox())!, n = await rail(page).locator('i').count(), touch = await page.context().newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x + 25, y: r.y + 5.5 * r.height / n }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => lit(page)).toBe(5);
+    await expect(card(page)).toHaveCSS('opacity', '0');
+  });
+
   test('鍵盤和讀螢幕的軟體走不到這一排', async ({ page }) => {
     await open(page, SONG);
     await expect(rail(page)).toHaveAttribute('aria-hidden', 'true');

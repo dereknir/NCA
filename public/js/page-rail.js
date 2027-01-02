@@ -28,7 +28,7 @@
       box = document.createElement('div'); box.className = 'pr'; box.ariaHidden = 'true';
       box.addEventListener('pointermove', aim);
       box.addEventListener('pointerleave', () => point(-1));
-      box.addEventListener('click', e => { aim(e); go(); });
+      box.addEventListener('click', e => { aim(e); go(); if (e.pointerType === 'touch') point(-1); });   // 手指點完沒有「離開」, 小卡自己收
       card = document.createElement('div'); card.className = 'pr-card';
       document.body.append(box);
     }
