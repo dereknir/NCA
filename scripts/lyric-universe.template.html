@@ -140,6 +140,7 @@
   .food{display:flex;flex-direction:column;align-items:center;width:78px;padding:4px 0;line-height:1.5}
   .food .spr,.slot .spr{width:64px;height:64px;background:url(/img/lyric-universe/food.webp) calc(var(--i)*-64px) 0/auto 64px}
   .weaves{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+  .weaves button{display:flex;align-items:flex-end;justify-content:center;min-width:24px;min-height:24px}
   .weaves button:hover canvas,.weaves button[aria-pressed=true] canvas{outline:2px solid var(--gold);outline-offset:0}
   #net-wrap{display:grid;grid-template-columns:1fr 260px;gap:12px;margin-top:8px}
   /* 寬高寫死: 沒寫寬度的 svg 先當 300px 寬, viewBox 照那個量, 整張圖連字被放大成 2 倍多 (像素字不在整數倍上) */

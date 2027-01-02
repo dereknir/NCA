@@ -240,3 +240,10 @@ test('歌詞宇宙: 管子旁邊的字不念, 名單的按鈕已經念過', asyn
   await open(page);
   expect(await page.locator('#s-imagery').ariaSnapshot()).not.toContain('天上');
 });
+
+test('歌詞宇宙: 再短的歌, 織紋也有 24px 可以點', async ({ page }) => {
+  await open(page);
+  await page.locator('#s-weave').click();
+  const small = await page.locator('#drawer .weaves button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width < 24 || r.height < 24).length);
+  expect(small).toBe(0);
+});
