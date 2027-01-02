@@ -57,6 +57,13 @@ test.describe('窗外的風景: 圖和清單', () => {
       }
     }
   });
+
+  test('原本那排大樓: 望遠鏡和電腦擋住的地方也是滿的 (小圖、別的窗沒有東西擋; 左右最外一格在窗簾後面, 不算)', async () => {
+    for (const set of 'dhkn') {
+      const { data } = await sharp(`${DIR}/city-${set}.webp`).ensureAlpha().extract({ left: 305, top: 246, width: GW - 2, height: 1 }).raw().toBuffer({ resolveWithObject: true });
+      expect(data.filter((v, i) => i % 4 === 3 && v < 255).length, set).toBe(0);
+    }
+  });
 });
 
 test.describe('窗外的風景: 掛在首頁', () => {
