@@ -29,7 +29,7 @@ const zooming = (page: Page, scope = 'body') => page.evaluate(scope => {
     return own.split(' ').filter(x => out.split(' ').includes(x)).join(' ') || 'none';
   };
   return [...new Set([...document.querySelectorAll(`${scope} :is(button, summary, label, select, [role=button])`)]
-    .filter(e => !e.closest('.wv') && !['none', 'manipulation'].includes(used(e)))   // .wv 是歌曲頁的波形: 直的要捲頁、橫的選句, 只能是 pan-y
+    .filter(e => !e.closest('.wv, .sr-vp, .sr-box') && !['none', 'manipulation'].includes(used(e)))   // 按住拖的地方直的要捲頁, 只能是 pan-y: 歌曲頁的波形、收納房間的房間和箱子
     .map(e => `${e.tagName.toLowerCase()}#${e.id}.${e.getAttribute('class')}: ${used(e)}`))];
 }, scope);
 

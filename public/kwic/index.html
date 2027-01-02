@@ -36,14 +36,14 @@
   #clr:hover{color:var(--hl)}
   #clr:focus-visible{outline:2px solid var(--hl);outline-offset:-4px}
   #clr[hidden]{display:none}
-  .sel{position:relative;display:flex}
+  .bar .sel{position:relative;display:flex}   /* 只管排序選單: 指令列選中的那一行也叫 sel */
   select{appearance:none;-webkit-appearance:none;background:var(--panel);border:2px solid var(--line);border-radius:0;
     padding:0 32px 0 12px;min-height:44px;color:var(--ink2);font:12px var(--px);cursor:pointer}
   select:focus-visible{outline:none;border-color:var(--hl)}
   /* iPhone: 選單的字小於 16px, 一點整頁就放大。用 16px 排再縮成 12px, 看起來跟按得到的範圍都不變 */
-  @media(pointer:coarse){.sel{width:108px;height:44px}select{flex:none;width:144px;height:58.667px;padding:0 42.667px 0 16px;border-width:2.667px;font-size:16px;transform:scale(.75);transform-origin:0 0}}
+  @media(pointer:coarse){.bar .sel{width:108px;height:44px}select{flex:none;width:144px;height:58.667px;padding:0 42.667px 0 16px;border-width:2.667px;font-size:16px;transform:scale(.75);transform-origin:0 0}}
   /* 下拉箭頭: 四排方塊疊成的倒三角 (14×8) */
-  .sel::after{content:'';position:absolute;right:10px;top:50%;width:14px;height:8px;margin-top:-4px;pointer-events:none;
+  .bar .sel::after{content:'';position:absolute;right:10px;top:50%;width:14px;height:8px;margin-top:-4px;pointer-events:none;
     --c:linear-gradient(var(--ink2),var(--ink2));
     background:var(--c) 0 0/14px 2px no-repeat,var(--c) 2px 2px/10px 2px no-repeat,var(--c) 4px 4px/6px 2px no-repeat,var(--c) 6px 6px/2px 2px no-repeat}
   label.tg{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:2px solid var(--line);
