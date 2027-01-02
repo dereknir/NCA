@@ -1158,10 +1158,12 @@ test('廳的程式比播放晚到: 一到就跟上正在播的那一段, 不用�
     late.length = 0; await open(page, r, { late }); await expect(seats(page), '廳還沒到').toHaveCount(0);
     await page.evaluate(i => document.querySelector<HTMLElement>(`.flp-seg[data-i="${i}"]`)!.click(), g.i);
     await until(page, `${r.song.id} 第 ${g.i + 1} 格唱第一句`, s => s.v === g.v && s.line === g.from, 3 + lead(g), .2);
+    await page.evaluate(() => { const w = window as any; w.__again = []; document.querySelector('[data-flp]')!.addEventListener('flp:seg', e => w.__again.push((e as CustomEvent).detail.seg)); });
     await expect.poll(() => late.length).toBeGreaterThan(0); await late[0].continue(); await expect(seats(page)).toHaveCount(r.seats.length);
     await run(page, .5); await expect(page.locator('.hall')).toHaveAttribute('data-on', ''); await art(page);
     await until(page, `${r.song.id} 燈和幕跟上, 唱到的座位亮起來`, s => s.light === 'live' && s.curtain === (r.complete ? 'open' : 'closed') && s.seat === s.line, 6);
     expect((await look(page)).seg, `${r.song.id} 還在同一段`).toBe(g.i);
+    expect(await page.evaluate(() => (window as any).__again), '補講的話只有廳聽到, 頁面上其他的 (票根) 不會再聽一次').toEqual([]);
   }
 });
 
