@@ -148,30 +148,12 @@ body:has(.sh-cli.open) .rm-snd { visibility: hidden; }   /* 指令列打開時�
   .rm-swipe { animation: none; }
 }
 
-/* 點窗簾挑窗景 (room-window-pick.js), 兩種挑法 */
+/* 點窗簾挑窗景 (room-window-pick.js) */
 /* 挑的時候, 窗上原本的入口 (星圖、月亮、望遠鏡) 先不能點, 點窗不會跑去別頁 */
 .picking .rm-hs:is([data-k="sky"], [data-k="moon"], [data-k="telescope"]) { visibility: hidden; }
-/* a: 直接在窗裡左右拖。三條看不到的帶子, 滑過去、鍵盤停到才框四個角; .rm-shut 是拉上的窗簾上面的字 */
-.rm-slide, .rm-pins { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--y) * var(--s) * 1px); width: calc(var(--w) * var(--s) * 1px); height: calc(var(--h) * var(--s) * 1px); }
-.rm-slide { overflow: hidden; }
-.rm-pins { left: calc(var(--x) * var(--s) * 1px + var(--l, 0px)); width: calc(var(--w) * var(--s) * 1px - var(--l, 0px) - var(--r, 0px)); }   /* 手機: 只占看得到的那一段 */
-.rm-band { position: absolute; left: 0; width: 100%; touch-action: none; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; }
-.rm-band.drag { cursor: grabbing; }
-/* 兩邊各一個箭頭: 看得出現在能換, 也看得出有三條 */
-.rm-band { filter: drop-shadow(calc(var(--s) * 1px) 0 #17132c) drop-shadow(calc(var(--s) * -1px) 0 #17132c) drop-shadow(0 calc(var(--s) * 1px) #17132c) drop-shadow(0 calc(var(--s) * -1px) #17132c); }
-.rm-band::before, .rm-band::after { content: ''; position: absolute; top: calc(50% - var(--s) * 4.5px); width: calc(var(--s) * 5px); height: calc(var(--s) * 9px); background: #ece8ff;
-  clip-path: polygon(0 44.4%, 20% 44.4%, 20% 33.3%, 40% 33.3%, 40% 22.2%, 60% 22.2%, 60% 11.1%, 80% 11.1%, 80% 0, 100% 0, 100% 100%, 80% 100%, 80% 88.9%, 60% 88.9%, 60% 77.8%, 40% 77.8%, 40% 66.7%, 20% 66.7%, 20% 55.6%, 0 55.6%); }
-.rm-band::before { left: calc(var(--l, 0px) + var(--s) * 4px); }
-.rm-band::after { right: calc(var(--r, 0px) + var(--s) * 4px); transform: scaleX(-1); }
-.rm-band.one::before, .rm-band.one::after { display: none; }
-.whole .rm-band { display: none; }
-.whole .rm-band:nth-of-type(3) { display: block; top: 0 !important; height: 94% !important; }   /* 遠景那條 (一條後面跟一個 .rm-shut) */
-.rm-band:focus-visible { outline: calc(var(--s) * 1px) solid #ece8ff; outline-offset: calc(var(--s) * -1px); }
-.rm-shut { position: absolute; left: calc(50% + (var(--l, 0px) - var(--r, 0px)) / 2); top: 50%; display: none; padding: 4px 10px; text-align: center; white-space: nowrap; pointer-events: none; color: #ece8ff; background: rgb(14 11 29 / .82); font: 12px/18px var(--sh-pxja, sans-serif); }
-.rm-shut b { display: block; font: 24px/28px var(--sh-px, monospace); }
-.rm-shut.on { display: block; }
-/* b: 小圖夾在窗簾桿上, 左右塞進窗簾後面。紙框的顏色跟著天光 */
-.rm-pins { --paper: #efe6d2; --gold: #e8c94a; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; outline: none; }
+/* 小圖夾在窗簾桿上, 左右塞進窗簾後面 (--l --r: 手機上窗在畫面外面的那兩段)。紙框的顏色跟著天光 */
+.rm-pins { position: absolute; left: calc(var(--x) * var(--s) * 1px + var(--l, 0px)); top: calc(var(--y) * var(--s) * 1px); width: calc(var(--w) * var(--s) * 1px - var(--l, 0px) - var(--r, 0px)); height: calc(var(--h) * var(--s) * 1px);
+  --paper: #efe6d2; --gold: #e8c94a; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; outline: none; }
 .rm-pins::-webkit-scrollbar { display: none; }
 :root[data-rm-set="h"] .rm-pins { --paper: #b3a99f; --gold: #d9b944; }
 :root[data-rm-set="k"] .rm-pins { --paper: #807a90; --gold: #d0b043; }

@@ -49,7 +49,7 @@
       if (sky?.front) out.push({ img: sky.front });
       return { t, names: on.map(s => s.name), layers: out.concat(got.filter(l => l !== sky && l !== far && l.img)) };
     }
-    let over = null;   // 正在挑 (room-window-pick.js): 窗外由它畫, 這裡先不畫
+    let heard = null;   // 正在挑 (room-window-pick.js): 窗外換好了跟它說一聲
     const covers = ls => ls.some(l => /^(sky|far|special)$/.test(l.s?.kind));
     function show(plan) {
       light = plan.t; layers = plan.layers; names = plan.names; gen++;
@@ -58,9 +58,9 @@
         if (!turn.has(l.s.id)) turn.set(l.s.id, now + between([5, 9]) * 1000);
         pic(l.s.once.t[light]).then(i => { l.once = i; tick(); });   // 不擋第一眼, 到了才排進去
       }
-      cover(!!over?.all || covers(layers));
+      cover(covers(layers));
       if (glide && !layers.some(l => l.s === glide.s)) glide = null;
-      syncHandle(); tick(); changed(); over?.shown();
+      syncHandle(); tick(); changed(); heard?.();
     }
     async function refresh(t = light) {
       light = t; const my = ++gen, plan = await prepare(t);
@@ -98,7 +98,6 @@
     }
     function tick(at) {
       clearTimeout(timer); cancelAnimationFrame(raf);
-      if (over?.all) return;
       const now = at ?? performance.now();
       if (glide) slide(now);
       const { out, next } = parts(now), q = fine() ? 2 : 1, key = q + out.map(p => p[0].src + p[1] + ',' + p[2]).join();
@@ -119,7 +118,7 @@
     function move(s, v) { pos[s.id] = clamp(v, ...ends(s)); placeHandle(s); }
     function rest(s) { if (!s.pull.glide) move(s, s.pull.handle[nearest(s)]); save({ pos }); }
     function syncHandle() {
-      const s = over?.all ? null : puller();
+      const s = puller();
       if (handle?.dataset.id !== s?.id) { handle?.remove(); handle = null; held = null; }
       if (!s) return;
       if (!handle) {
@@ -177,10 +176,8 @@
       e.preventDefault(); glide = null; move(s, h[clamp(to, 0, n)]); rest(s); tick();
     }
 
-    // 挑的時候借走: who = { all: 整片窗都由它畫, shown(): 窗外換好了 }, null = 還回來
-    function lend(who) { over = who; shown = ''; cover(!!who?.all || covers(layers)); syncHandle(); tick(); }
     return { prepare, show, refresh, names: () => names, bare: () => layers.every(l => l.s?.kind === 'far'),
-      kit: { canvas, city, fine, still, list, json, stored, save, load, pic, parts, paint, prepare, put, refresh, seen, covers, lend, light: () => light || null, set: t => { light ||= t; } } };
+      kit: { canvas, city, still, list, json, stored, save, load, parts, paint, prepare, put, seen, covers, watch: f => { heard = f; }, light: () => light || null, set: t => { light ||= t; } } };
   }
 
   window.RoomWindow = { create };
