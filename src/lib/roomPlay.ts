@@ -131,10 +131,10 @@ export function start(page: State) {
       await left(); if (opened() || page.store !== here || page.want !== page.at) return;   // 載的時候去了別間
       const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch (e) { if (opened() === kind) closeNear(); if (document.activeElement === document.body && keys.contains(from)) from.focus(); void page.again(e); }
   }
-  function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; $('srTower').hidden = on; zoomUi();
+  function nearUi(kind: NearKind, on: boolean) { swapped = performance.now(); UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; $('srTower').hidden = on; zoomUi();
     const g = box.querySelector<HTMLElement>('.' + kind), to = on ? [(g?.offsetLeft ?? 0) - 6, (g?.offsetTop ?? 0) - 6] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(to[0], to[1]);   // 捲到亮著的那一塊
   }
-  let scrolled = [0, 0];
+  let scrolled = [0, 0], swapped = -1e9;   // 上一次換畫面的時間
   /** pop: 瀏覽紀錄不用退 (按上一頁來的, 或是要換開另一個) */
   function closeNear(pop = false) {
     const kind = opened(), held = page.near?.holding; if (!kind) return;
@@ -159,8 +159,11 @@ export function start(page: State) {
     const { Spinner, fillInfo } = m;
     await left(); if (dlg.open) return;
     spin ??= new Spinner($('srSpin'));
-    fillInfo($('srInfo'), o, page.songs.find(s => s.id === o.song)); spin.load(o, 2.4); dlg.showModal(); step(); dlg.focus();   // 不要一打開就框住關閉鈕
+    fillInfo($('srInfo'), o, page.songs.find(s => s.id === o.song)); spin.load(o, 2.4); swapped = performance.now(); dlg.showModal(); step(); dlg.focus();   // 不要一打開就框住關閉鈕
   }
+  // 手指放開就開了, 瀏覽器補的那一下 click 才到, 會落在剛開的小卡上 (關掉它, 或走它的連結): 沒有重新按下去的不算
+  addEventListener('pointerdown', () => { swapped = -1e9; }, true);
+  addEventListener('click', e => { if (e.detail && e.timeStamp - swapped < 500) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   dlg.addEventListener('click', e => { if ((e.target === dlg && e.detail < 2) || (e.target as Element).closest('.sh-x')) dlg.close(); });
   dlg.addEventListener('close', () => { spin?.stop(); step(); });
 
