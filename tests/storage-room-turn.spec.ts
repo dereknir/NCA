@@ -4,27 +4,21 @@ import type { StorageRoom } from '../src/lib/storageRoom';
 import type { TownTurn } from '../src/lib/townTurn';
 import type { TrayTurn } from '../src/lib/trayTurn';
 
-// 近看轉著看 (情景箱、收藏盤): 拖著轉、停在八個地方、從背面也擺得了; 畫不動的裝置照原本的圖
+// 近看轉著看 (情景箱、收藏盤): 拖著轉、停在八個地方、從背面也擺得了; 沒有顯示卡的也一樣, 格子載不到才照原本的圖
 const THINGS = JSON.parse(readFileSync('public/gacha/room/room.json', 'utf8')).things, TRAY14 = Object.keys(THINGS).filter(i => THINGS[i].tray);
 const FOIL = 'himitsu-kichi-03', BUTTONS = 'momo-03', CAR = 'suisen-02';
 type Win = Window & { __storage: StorageRoom; __tray: TrayTurn; __town: TownTurn };
 type Kind = 'tray' | 'town';
 const VP = { tray: '#srNear', town: '#srTown' };
 
-/** 軟體畫一張要一兩秒: 轉著看的只在桌機跑一次, 不看動畫的用「減少動態」 */
+/** 轉著看的只在桌機跑一次, 不看動畫的用「減少動態」 */
 const heavy = (isMobile: boolean) => { test.skip(isMobile, '跟桌機同一段'); test.setTimeout(180_000); };
-/** soft: 測試的機器沒有顯示卡, 讓軟體畫的也算數 */
-const start = async (page: Page, kind: Kind, { soft = true, edit = false, twice = false } = {}) => {
-  await page.addInitScript(({ soft, tray, car }) => {
-    if (soft) {
-      const make = HTMLCanvasElement.prototype.getContext as (t: string, o?: object) => unknown, get = WebGL2RenderingContext.prototype.getParameter;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, t: string, o?: object) { return make.call(this, t, t === 'webgl2' ? { ...o, failIfMajorPerformanceCaveat: false } : o); } as never;
-      WebGL2RenderingContext.prototype.getParameter = function (n: number) { return n === 0x9246 || n === this.RENDERER ? 'test' : get.call(this, n); };
-    }
+const start = async (page: Page, kind: Kind, { edit = false, twice = false } = {}) => {
+  await page.addInitScript(({ tray, car }) => {
     if (localStorage.getItem('nishina-gacha-objects')) return;
     localStorage.setItem('nishina-gacha-objects', JSON.stringify({ v: 1, own: Object.fromEntries([...tray, car].map(i => [i, 1])), coins: 0, stock: 3, day: '2027-01-01' }));
     localStorage.setItem('nishina-storage-room', JSON.stringify({ v: 1, items: [['tokyo-marble-01', 'floor', 100, 200, 0], [tray[0], 'tray', 23.9, 1.7, 0], [tray[1], 'tray', 13.5, 19.5, 0]] }));
-  }, { soft, tray: [FOIL, BUTTONS, 'tokyo-marble-01'], car: CAR });
+  }, { tray: [FOIL, BUTTONS, 'tokyo-marble-01'], car: CAR });
   await page.goto('/gacha/room/'); await page.waitForFunction(() => '__storage' in window); await open(page, kind, edit, twice);
 };
 const open = async (page: Page, kind: Kind, edit = false, twice = false) => {
@@ -41,9 +35,11 @@ const spot = (page: Page, kind: Kind, id: string, dx = 0, dy = 0) => page.evalua
   return { x: v.left + r.x + r.w / 2, y: v.top + r.y + r.h / 2, dx: (b[0] - a[0]) * t.zoom.s, dy: (b[1] - a[1]) * t.zoom.s };
 }, [kind, id, dx, dy] as const);
 
-test('沒有顯示卡的裝置: 近看照原本的圖, 轉著看的格子一份都不載', async ({ page }) => {
-  const got: string[] = []; page.on('request', r => { if (/\/turn\//.test(r.url())) got.push(r.url()); });
-  await start(page, 'tray', { soft: false }); expect(await angle(page, 'tray')).toBe('none'); expect(got).toEqual([]);
+for (const kind of ['tray', 'town'] as const) test(`沒有顯示卡也轉得動: ${kind === 'tray' ? '收藏盤' : '情景箱'}跟著手轉, 一張一張都在變, 停下來是完整的一張`, async ({ page, isMobile }) => {
+  heavy(isMobile); await start(page, kind); expect(await page.evaluate(k => !!((window as unknown as Win)[`__${k}`].turner as unknown as { gl?: unknown }).gl, kind)).toBe(false);      // 測試的機器沒有顯示卡: 不經過 WebGL 的那一種
+  const c = await middle(page, kind), seen = new Set<string>(), angles = new Set<number>(), look = () => page.evaluate(k => { const t = (window as unknown as Win)[`__${k}`], cv = (t as unknown as { cv: HTMLCanvasElement }).cv; return { a: t.dial.angle, px: cv.toDataURL().length + cv.toDataURL().slice(-400), w: cv.width, full: t.turner.plan.size[0], shown: cv.getBoundingClientRect().width }; }, kind), at0 = await look(); expect(at0.w).toBe(at0.full);
+  await page.mouse.move(c.x, c.y); await page.mouse.down(); for (let k = 1; k <= 8; k++) { await page.mouse.move(c.x - k * 37, c.y, { steps: 2 }); await page.waitForTimeout(60); const now = await look(); seen.add(now.px); angles.add(now.a); expect(Math.abs(now.shown - at0.shown)).toBeLessThan(1.5); } await page.mouse.up();
+  expect(angles.size).toBeGreaterThan(5); expect(seen.size).toBeGreaterThan(5); await expect.poll(() => angle(page, kind), { timeout: 60000 }).not.toBe('busy'); await page.waitForTimeout(100); const end = await look(); expect(end.a % 45).toBe(0); expect(end.a).not.toBe(315); expect(end.w).toBe(end.full);
 });
 
 test('格子載不到: 退回原本的圖, 東西都還在', async ({ page }) => {

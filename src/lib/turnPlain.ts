@@ -16,8 +16,8 @@ const quarter = (nx: number, ny: number, k: number) => k === 1 ? [[ny - 1, 0, -1
 export class Plain extends Turner {
   private show!: Uint32Array<ArrayBuffer>; private was: { key: string; puts: string[] } | null = null; private dirty = new Uint8Array(0);      // show: 加上亮邊、真的拿去顯示的; dirty: 上一張改過的地方 (16×16 一格)
   /** 停著、只有幾件在動: 其他的先畫好留著, 之後只補動到的那一塊 */
-  private layer: { key: string; puts: string[]; move: Set<number>; deep: Float32Array; ix: Int32Array; who: Uint8Array; im: Uint32Array; rim: number; sunW: Float32Array; sunI: Uint8Array } | null = null;
-  private f = 1; private w = 0; private h = 0; private rate = 1; private rough = false;   // 轉著的時候畫幾倍大 (停著一定是 1), 這一張幾乘幾, 要不要用粗一倍的
+  private layer: { key: string; puts: string[]; move: Map<number, number>; deep: Float32Array; ix: Int32Array; who: Uint8Array; im: Uint32Array; rim: number; sunW: Float32Array; sunI: Uint8Array } | null = null;
+  private f = 1; private w = 0; private h = 0; private rate = 1; private rough = false; private low = .5; private avg = 20;   // 轉著的時候畫幾倍大 (停著一定是 1), 這一張幾乘幾, 要不要用粗一倍的
   private M = BIG; private reach = new Int32Array(9); private tiles = [new Float32Array(0), new Float32Array(0)]; private span = [0, 0]; private far = [new Float32Array(0), new Float32Array(0)]; private old: { key: string; age: number; now: Pick<Now, 'c' | 'u' | 'w'>[] } | null = null;   // M: 太陽那張圖多大 (連著畫的時候用一半); reach: 附近九個點; tiles: 每 8×8 格最近的, 一眼看出這附近有沒有影子 (全部的、只算東西的)
   private g: CanvasRenderingContext2D; private out!: ImageData; private im: Uint32Array; private deep: Float32Array; private ix: Int32Array; private who: Uint8Array; private mask: Uint8Array;
   private sunW = new Float32Array(BIG * BIG); private sunI = new Uint8Array(BIG * BIG); private stamps: { w: number; on: Uint8Array } | null = null; private last: Put[] = []; private stars: boolean[] = [];
@@ -54,14 +54,16 @@ export class Plain extends Turner {
     for (const i of first) to[count[key[i]]++] = i; const flats = big.map(z => ({ z, grid: new Int32Array(((nx + 7) >> 3) * ty * 64).fill(-1) })); for (let j = 0; j < n; j++) { const i = to[j], l = op[i] === 1 ? level[Z[i]] : -1; if (l >= 0) flats[l].grid[((X[i] >> 3) * ty + (Y[i] >> 3)) << 6 | (X[i] & 7) << 3 | (Y[i] & 7)] = j; } return { to, parts, flats };
   }
 
-  /** 粗一倍的: 每 2×2×2 格, 每一個露在外面的面只留一點。大平面照原本的 (那是一個像素問一次, 點多也不慢) */
+  /** 粗一倍的: 每 2×2×2 格, 每一個露在外面的面只留一點。點少了, 畫的時候記憶體才讀得快 */
   private coarse(m: Dots): Dots {
     if (m.small) return m.small; if (m.n < 4000) return m.small = m;
     const { n, rec, same } = m, [nx, ny, nz] = m.shape, cy = (ny + 1) >> 1, cz = (nz + 1) >> 1, cell = new Uint8Array(((nx + 1) >> 1) * cy * cz), to = new Int32Array(n + 1);
-    for (let k = 0; k < (same ? 1 : 4); k++) { if (k) cell.fill(0); for (const [j0, j1, , , plane] of m.parts) if (plane) to.fill(1, j0, j1); else for (let j = j0; j < j1; j++) { const J = j * 4, op = rec[J + 3] >> k * 8 & 31; if (!same && !(rec[J + 1] >> k & 1)) continue; const X = rec[J], c = (((X & 2047) >> 1) * cy + ((X >>> 11 & 2047) >> 1)) * cz + (X >>> 23); if (op & ~cell[c]) { cell[c] |= op; to[j] = 1; } } }
+    for (let k = 0; k < (same ? 1 : 4); k++) { if (k) cell.fill(0); for (const [j0, j1] of m.parts) for (let j = j0; j < j1; j++) { const J = j * 4, op = rec[J + 3] >> k * 8 & 31; if (!same && !(rec[J + 1] >> k & 1)) continue; const X = rec[J], c = (((X & 2047) >> 1) * cy + ((X >>> 11 & 2047) >> 1)) * cz + (X >>> 23); if (op & ~cell[c]) { cell[c] |= op; to[j] = 1; } } }
     let all = 0; for (let j = 0; j <= n; j++) { const on = to[j]; to[j] = on ? all : ~all; all += on; } const at = (j: number) => to[j] < 0 ? ~to[j] : to[j], thin = new Uint32Array(all * 4), over = m.over?.map(() => new Uint8Array(all)) ?? null;
-    for (const [j0, j1, , , plane] of m.parts) for (let j = j0; j < j1; j++) { const i = to[j]; if (i < 0) continue; const J = j * 4, I = i * 4; thin[I] = plane ? rec[J] : rec[J] & ~0x400801; thin[I + 1] = rec[J + 1]; thin[I + 2] = rec[J + 2]; thin[I + 3] = rec[J + 3]; over?.forEach((o, k) => { o[i] = m.over![k][j]; }); }
-    return m.small = { ...m, n: all, step: 2, rec: thin, over, list: [null, null, null, null], kinds2: [null, null, null, null], parts: m.parts.map(([a, b, ...c]) => [at(a), at(b), ...c]), flats: m.flats.map(({ z, grid }) => ({ z, grid: grid.map(j => j < 0 ? -1 : to[j]) })) };
+    for (const [j0, j1, , , plane] of m.parts) for (let j = j0; j < j1; j++) { const i = to[j]; if (i < 0) continue; const J = j * 4, I = i * 4; thin[I] = rec[J] & (plane ? ~0x801 : ~0x400801); thin[I + 1] = rec[J + 1]; thin[I + 2] = rec[J + 2]; thin[I + 3] = rec[J + 3]; over?.forEach((o, k) => { o[i] = m.over![k][j]; }); }
+    return m.small = { ...m, n: all, step: 2, rec: thin, over, list: [null, null, null, null], kinds2: [null, null, null, null], parts: m.parts.map(([a, b, ...c]) => [at(a), at(b), ...c]), flats: m.flats.map(({ z }, k) => {
+      const ty = (cy + 7) >> 3, grid = new Int32Array((((nx + 1) >> 1) + 7 >> 3) * ty * 64).fill(-1), [j0, j1] = m.parts.filter(p => p[4])[k]; for (let j = j0; j < j1; j++) { const i = to[j]; if (i < 0) continue; const X = rec[j * 4], x = (X & 2047) >> 1, y = (X >>> 11 & 2047) >> 1; grid[((x >> 3) * ty + (y >> 3)) << 6 | (x & 7) << 3 | (y & 7)] = i; } return { z, grid };
+    }) };
   }
   /** 第 k 個方向看得到哪幾點。null: 全部 */
   private seen(m: Dots, k: number) { if (m.same) return null; const was = m.list[k]; if (was) return was; let n = 0; const l = new Uint32Array(m.n); for (let j = 0; j < m.n; j++) if (m.rec[j * 4 + 1] >> k & 1 || (m.over && m.over[k][j] && m.over[k][j] !== 255)) l[n++] = j; return m.list[k] = l.slice(0, n); }
@@ -102,7 +104,8 @@ export class Plain extends Turner {
   draw(angle: number, list: Put[], S: number, look: Look = {}) {
     if (!list.every(i => this.items.has(i.id))) return; const t = performance.now(), still = Math.abs(angle / 45 - Math.round(angle / 45)) < 1e-6, most = Math.min(1, Math.max(.5, this.cv.getBoundingClientRect().width / this.plan.size[0] * devicePixelRatio));      // 螢幕上看到多大就畫多大, 再多也看不出來
     this.rate = Math.min(this.rate, most); this.size2(still ? 1 : this.rate); this.one(angle, list, look, still); const ms = performance.now() - t; if (still) return;
-    if (ms > 25) { this.rate *= Math.max(.8, Math.sqrt(22 / ms)); if (!this.rough && this.rate < .62) { this.rough = true; this.rate = .62; } this.rate = Math.max(.5, this.rate); }      // 慢就畫小一點, 再慢就用粗一倍的; 快了再回來
+    this.avg += (ms - this.avg) * .15; if (this.avg > 32) this.low = .42; else if (this.avg < 18) this.low = .5;      // 電腦正在忙的時候, 可以再小一點
+    if (ms > 25) { this.rate *= Math.max(.8, Math.sqrt(22 / ms)); if (!this.rough && this.rate < .62) { this.rough = true; this.rate = .62; } this.rate = Math.max(this.low, this.rate); }      // 慢就畫小一點, 再慢就用粗一倍的; 快了再回來
     else if (ms < 16) { this.rate = Math.min(this.rough ? .62 : 1, this.rate * 1.02); if (ms < 7) this.rough = false; }
   }
   private one(angle: number, list: Put[], { rim = 0, foot = null, lit = null }: Look, still: boolean) {
@@ -131,11 +134,13 @@ export class Plain extends Turner {
     };
     const plot = (q: number[] | null) => { if (!q) return []; const p = [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]].flatMap(([x, y]) => [this.at(x, y, 0), this.at(x, y, 160)]); return [wrap(p.map(a => a[0]), p.map(a => a[1]))]; };
     if (!sunny && this.stamps) this.stamp(list, v); let fix = [all]; const clear = new Set<Now>(); if (this.dirty.length !== ((W + 15) >> 4) * ((H + 15) >> 4)) this.dirty = new Uint8Array(((W + 15) >> 4) * ((H + 15) >> 4));
-    if (moved && (moved.length || keep)) {
+    if (moved && (moved.length || keep) && moved.length <= 4) {      // 一次換很多件的 (開始整理), 整張重畫
       let at = keep; if (!at || at.key !== key || puts.some((p, n) => !at!.move.has(n) && p !== at!.puts[n])) {      // 多一件在動: 不動的重畫一次
-        const move = new Set([...at?.key === key ? at.move : [], ...moved]), rest = solid.filter(q => !move.has(q.n)), B = M * M; if (sunny) this.cast(now.filter(q => !move.has(q.n)), back); wipe(); for (const q of rest) this.dots(q, cam); this.shade(now, [all], { foot: null, lit: null }, light, false, false);
+        const move = new Map(moved.map(n => [n, 0])); if (at?.key === key) for (const [n, t] of at.move) if (t < 12 && !move.has(n)) move.set(n, t);      // 剛剛還在動的也算
+        const rest = solid.filter(q => !move.has(q.n)), B = M * M; if (sunny) this.cast(now.filter(q => !move.has(q.n)), back); wipe(); for (const q of rest) this.dots(q, cam); this.shade(now, [all], { foot: null, lit: null }, light, false, false);
         at = this.layer = { key, puts, move, deep: deep.slice(), ix: this.ix.slice(), who: who.slice(), im: im.slice(), rim: -1, sunW: sunny ? this.sunW.slice(0, B) : this.sunW.subarray(0, 0), sunI: sunny ? this.sunI.slice(0, B) : this.sunI.subarray(0, 0) }; this.dirty.fill(1); this.span = [0, 0];
       }
+      for (const [n, t] of at.move) at.move.set(n, moved.includes(n) ? 0 : t + 1);      // 幾張沒動了
       const moving = now.filter(q => at!.move.has(q.n)), tw = (W + 15) >> 4, th = (H + 15) >> 4, next = new Uint8Array(tw * th), redo: number[][] = [], skin = glass.map(spread);
       const mark = ([x0, y0, x1, y1]: number[], to: Uint8Array) => { for (let y = y0 >> 4; y < (y1 + 15) >> 4; y++) for (let x = x0 >> 4; x < (x1 + 15) >> 4; x++) to[y * tw + x] = 1; }, hit = ([x0, y0, x1, y1]: number[], on: Uint8Array) => { for (let y = y0 >> 4; y < (y1 + 15) >> 4; y++) for (let x = x0 >> 4; x < (x1 + 15) >> 4; x++) if (on[y * tw + x]) return true; return false; };
       for (const p of [...moving.flatMap(spread), ...plot(foot), ...plot(lit)]) mark(p, next); const turned = next.slice(); for (let k = 0; k < next.length; k++) turned[k] |= this.dirty[k]; if (at.rim !== rim) { turned.fill(1); at.rim = rim; }
@@ -208,11 +213,11 @@ export class Plain extends Turner {
     }
     const { r, cs: [c, s], t } = q, at = t < .25 ? ka : kb, sh = at * 8, sm = (t < .5 ? ka : kb) * 8, list = this.seen(m, at), f = camera0(cam, r), fat = m.step, hw = fat * cam[0] * Math.max(Math.abs(c), Math.abs(s)), hh = fat * cam[1] * Math.max(Math.abs(c), Math.abs(s)), cx = mid[0] + hx + .5 - .5 * cam[2], cy = mid[1] + hy + .5, near = q.spin ? 0 : smooth(.75, 1, cam[2]), lid = m.clear ? Math.round(m.clear[2][1] * this.plan.vh) - 1 : 9999, keep = t < .25 ? 1 - smooth(.06, .24, t) : smooth(.26, .44, t), half = (NX + NY) / 2 + up;
     const [sx, sy] = m.shape, slide = near ? new Float32Array(2048).map((_, x) => (m.to[kb][x] + .5 + m.two[kb][x] * .5 - 1.25 * (x + .5)) * near * F) : null, [qx] = quarter(sx, sy, kb), gx = c + s > 0 ? 0 : 2, gy = c - s > 0 ? 1 : 3, see = 1 | 2 << ((gx - i.k) & 3) | 2 << ((gy - i.k) & 3), side = see & 30, mv = (fat - 1) / 2, x1 = f[1] * F, x2 = f[2] * F, y1 = f[4] * F, y2 = f[5] * F, z1 = f[7], z2 = f[8], x0 = (cx + f[0] - hw) * F - .5 + mv * (x1 + x2), y0 = (cy + f[3] - hh - .5 - mv * 2) * F - .5 + mv * (y1 + y2), z0 = f[6] + half, tall = (hh * 2 + fat) * F, flat = hh * 2 * F, width = hw * 2 * F, soft = n > 0, lidded = lid < 999, z9 = z0 + mv * (z1 + z2 + 1.6);
-    const ty = (sy + 7) >> 3, det = x1 * y2 - x2 * y1, ax = y2 / det, ay = -y1 / det, bx = -x2 / det, by = x1 / det;      // 往右一個像素、往下一個像素, 是平面上的幾格
+    const half2 = m.step - 1, ty = (((sy + half2) >> half2) + 7) >> 3, det = x1 * y2 - x2 * y1, ax = y2 / det, ay = -y1 / det, bx = -x2 / det, by = x1 / det;      // 往右一個像素、往下一個像素, 是平面上的幾格
     for (const { z, grid } of m.flats) for (let row = 0; row < H; row++) {
       const P = .5 - (cx + f[0]) * F, Q = row + .5 - (cy + f[3] - .5 - z) * F; let u = P * ax + Q * bx + .5, v = P * ay + Q * by + .5, c0 = 0, c1 = W; for (const [k, g, n] of [[u, ax, sx], [v, ay, sy]]) { if (Math.abs(g) < 1e-9) { if (k < 0 || k >= n) c1 = 0; continue; } const a = -k / g, b = (n - k) / g; c0 = Math.max(c0, Math.ceil(Math.min(a, b))); c1 = Math.min(c1, Math.ceil(Math.max(a, b))); }
       u += c0 * ax; v += c0 * ay; for (let o = row * W + c0, o1 = row * W + c1; o < o1; o++, u += ax, v += ay) {
-        let x = u | 0, y = v | 0; if (slide) { const k = slide[qx[0] + qx[1] * x + qx[2] * y]; x = u - k * ax | 0; y = v - k * ay | 0; } if (x >= sx || y >= sy || x < 0 || y < 0) continue; const dz = z0 + z1 * x + z2 * y + z; if (dz <= deep[o]) continue; const j = grid[((x >> 3) * ty + (y >> 3)) << 6 | (x & 7) << 3 | (y & 7)]; if (j >= 0) { deep[o] = dz; ix[o] = j; who[o] = n; }
+        let x = u | 0, y = v | 0; if (slide) { const k = slide[qx[0] + qx[1] * x + qx[2] * y]; x = u - k * ax | 0; y = v - k * ay | 0; } if (x >= sx || y >= sy || x < 0 || y < 0) continue; const dz = z0 + z1 * x + z2 * y + z; if (dz <= deep[o]) continue; x >>= half2; y >>= half2; const j = grid[((x >> 3) * ty + (y >> 3)) << 6 | (x & 7) << 3 | (y & 7)]; if (j >= 0) { deep[o] = dz; ix[o] = j; who[o] = n; }
       }
     }
     for (const [j0, j1, kind, , plane] of m.parts) {
@@ -245,14 +250,14 @@ export class Plain extends Turner {
       if (deep[o] === FAR) { o++; continue; } const n = who[o] & 127, q = now[n], m = q.m; if (clear !== !!m.clear) { o++; continue; }
       const p = pre[n], { rec } = m, { lut, soft, mode } = q, [, c1, c2] = q.c, [, u1, u2, u3] = q.u, [, w1, w2] = q.w, [Tc, Tu, Tw] = p.top, move = mode === 'move', sh = (move ? p.at : q.ka) * 8, mine = (h: number) => h === n || (tray && h === 64) ? 1 : 0, spots = !n && !!(foot || lit), ground = !n && !tray;
       if (move) {
-        const kind = p.kind!, [Xc, Xu, Xw] = p.X, [Yc, Yu, Yw] = p.Y, { gx, gy, lx, ly, xy, w, at } = p, D = soft ? 13 : 9, fade = ground ? 1 - w : soft ? 2 : 1;
+        const kind = p.kind!, [Xc, Xu, Xw] = p.X, [Yc, Yu, Yw] = p.Y, { gx, gy, lx, ly, xy, w, at } = p, D = soft ? 13 : 9, fade = ground ? 1 - w : soft ? 2 : 1; let was = -1, old = 0;      // 同一點佔好幾個像素的, 顏色算一次就好
         for (; o < end && deep[o] !== FAR && (who[o] & 127) === n; o++) {
-          const j = ix[o], J = j * 4, X = rec[J], x = X & 2047, y = X >>> 11 & 2047, g = rec[J + 3] >> sh, dc = c1 * x + c2 * y, du = u1 * x + u2 * y + u3 * (X >>> 22), dw = w1 * x + w2 * y; let d = 0;
+          const j = ix[o]; if (j === was) { im[o] = old; continue; } was = j; const J = j * 4, X = rec[J], x = X & 2047, y = X >>> 11 & 2047, g = rec[J + 3] >> sh, dc = c1 * x + c2 * y, du = u1 * x + u2 * y + u3 * (X >>> 22), dw = w1 * x + w2 * y; let d = 0;
           if (ground && (x < 12 || y < 12 || x >= NX - 12 || y >= NY - 12)) d = 0;
           else if (g & 1) { if (soft) d = around(Tc + dc | 0, Tu + du | 0, Tw + dw, false); else { const h = ask(Tc + dc | 0, Tu + du | 0, Tw + dw); d = n ? mine(h) : h ? 1 : 0; } }
           else { const a = g >> gx & 1, b = g >> gy & 1; let u = 0, v = 0; if (a && lx) { const h = ask(Xc + dc | 0, Xu + du | 0, Xw + dw); if (n ? mine(h) : h) u = lx; } if (b && ly) { const h = ask(Yc + dc | 0, Yu + du | 0, Yw + dw); if (n ? mine(h) : h) v = ly; } d = fade * (a && b ? v + (u - v) * xy : a ? u : v); }
           if (soft) { if (w) { const b = rec[J + 1] >> 16 + 2 * at & 3; if (b > d) d += (b - d) * w; } d = d * 4 + .5 | 0; } else d = d * 8 + .5 | 0;
-          let c = lut[kind[j] * D + d]; if (spots && g & 1) c = tint(c, x, y); im[o] = c;
+          let c = lut[kind[j] * D + d]; if (spots && g & 1) c = tint(c, x, y); im[o] = old = c;
         }
         continue;
       }
