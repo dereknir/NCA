@@ -105,7 +105,7 @@ export function start({ room, box, lid, keys, ...page }: Page) {
     if (T.has(id)) { if (!await moveIn(id)) find(box, id)?.classList.add('no'); else if (!e.detail) find(keys.town, id)?.focus(); return; }
     if (!room.has(id)) { void page.details(id); return; }
     b.classList.add('out'); const it = await hand.putOut(id);
-    if (!it && !room.taking.has(id)) { page.fill(); const b = find(box, id); b?.classList.add('no'); if (!e.detail) b?.focus(); }
+    if (it === null && !room.taking.has(id)) { page.fill(); const b = find(box, id); b?.classList.add('no'); if (!e.detail) b?.focus(); }
     if (it?.on === 'tray') { await page.openNear('tray'); if (!e.detail) find(keys.tray, it.id)?.focus(); return; }
     if (it) page.closeNear();
     if (it && !e.detail) find(keys.room, it.id)?.focus();   // 鍵盤拿出來的: 接著就能移動它

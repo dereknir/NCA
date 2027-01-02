@@ -110,8 +110,8 @@ export function start(page: State) {
     page.want = n; page.tower?.walk(n); const away = n !== page.at, now = ++trip; vp.inert = box.inert = away; root.classList.toggle('leaving', away); if (!away) { room.door.slide(0); room.paint(); return; }
     const to = page.floor(n), mine = to.own(), rows = to.read()?.items, ids = (Array.isArray(rows) ? rows : []).map(r => r?.[0]).filter(id => room.has(id) && mine(id));
     await Promise.all([calm.matches || wait(170), Promise.race([Promise.allSettled(ids.map(id => room.fetch(id))), wait(2500)])]);   // 太慢就先換過去, 圖到了再補上
-    while (room.taking.size && now === trip) await wait(20);   // 剛從收納箱點出來的還在載: 先放進這一間
-    if (now !== trip) return;
+    for (let n = 125; room.taking.size && now === trip && n--;) await wait(20);   // 剛從收納箱點出來的還在載: 先放進這一間
+    if (now !== trip) return; room.taking.clear();   // 太慢的就留在收納箱
     page.at = n; swap(to); room.door.slide(0); if (page.edit === !!L.items.length) void setEdit(!page.edit); room.draw(); save(); zoomUi();   // 空的房間一進去就是打開的, 其他是觀賞
     vp.inert = box.inert = false; root.classList.remove('leaving');
   }
