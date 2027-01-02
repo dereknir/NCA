@@ -632,6 +632,7 @@ test('星圖: 選單開著時改了視窗大小, 關掉以後地面還是原來�
   await page.locator('.rm-hs[data-k="sky"]').click();
   await page.waitForURL('**/star-map/', { timeout: T });
   await settled(page);
+  await page.getByRole('button', { name: '地面', exact: true }).dispatchEvent('click');      // 留在地面: 不然開場一秒多以後自己躺下, 地面會移走
   const thing = page.locator('.gd-thing'), { width, height } = page.viewportSize()!;
   await expect.poll(() => thing.evaluate(e => e.getAnimations().length)).toBe(0);
   const stood = await thing.boundingBox();
