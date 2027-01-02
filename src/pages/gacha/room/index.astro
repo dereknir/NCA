@@ -342,7 +342,7 @@ import PageGround from '../../../components/PageGround.astro';
     addEventListener('keydown', e => { if (e.key !== 'Escape' || document.querySelector('dialog[open]') || !(page.edit || page.opened())) return; if (page.opened() && !(page.edit && page.inner)) page.play!.closeNear(); else if (!page.holding()) void setEdit(false); e.preventDefault(); });
 
     /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts)。照現在有的重蓋一次 ---------- */
-    async function build() { page.built = count(); const { rooms } = page.built; if (page.want >= rooms) then(p => p.go(0)); await page.tower?.set(page.built, Array.from({ length: rooms }, (_, n) => { const s = floor(n); return page.things?.plan(new Set([...name.keys()].filter(s.own())), s.read()) ?? new RoomLayout(data.things); }), page.want < rooms ? page.want : 0); }
+    async function build() { page.built = count(); const { rooms } = page.built; if (page.want >= rooms) then(p => p.go(0)); await page.tower?.set(page.built, Array.from({ length: rooms }, (_, n) => { const s = floor(n); return page.things?.plan(new Set([...name.keys()].filter(s.own())), s.read()) ?? new RoomLayout(data.things); }), () => page.want < rooms ? page.want : 0); }
 
     /* ---------- 放大縮小、換視角 ---------- */
     const stage = () => page.near?.opened ? page.near : page.town?.opened ? page.town : room;

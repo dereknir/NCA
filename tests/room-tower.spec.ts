@@ -172,6 +172,12 @@ test('八間都開、前三間擺滿: 每一間照存的, 沒有一件在兩間;
   await page.reload(); await ready(page); expect((await state(page)).at).toBe(3); expect(await rows()).toEqual(was);
 });
 
+test('別的分頁剛存檔、小樓還在重新載, 這時候換間: 人在換過去的那一間', async ({ page, isMobile }) => {
+  test.skip(isMobile, '跑一次就好'); await own(page, 60, [[CAT, 'floor', 60, 200, 0]]); await open(page); expect((await state(page)).rooms).toBe(3); await visit(page, 2); await visit(page, 1);   // 先走一趟, 換間的程式都載好
+  await page.evaluate(k => { dispatchEvent(new StorageEvent('storage', { key: k })); document.querySelectorAll<HTMLElement>('#srTower button')[2].click(); }, REST);
+  await page.waitForTimeout(1500); expect((await state(page)).at).toBe(2); await expect(page.locator('#srTower button').nth(2)).toHaveAttribute('aria-current', 'true');
+});
+
 test('兩個分頁: 那邊把東西搬到第二間, 這邊就不在了; 抽到新的多一間', async ({ page, context, isMobile }) => {
   test.skip(isMobile, '跑一次就好'); await own(page, 49, [[CAT, 'floor', 60, 200, 0], [MUG, 'floor', 200, 200, 0]]); await open(page); const two = await context.newPage(); await own(two, 49); await open(two); await arrange(two);
   await two.evaluate(id => { const s = (window as unknown as Win).__storage; s.hand!.putAway(s.layout.items.find(i => i.id === id)!); }, MUG); await visit(two, 2); await two.locator(`#srBox [data-id="${MUG}"]`).click(); await expect.poll(() => inRoom(two)).toEqual([MUG]);

@@ -115,7 +115,9 @@ for (const seed of [11, 23, 37, 59]) test(`亂動一百步, 每一步每一件�
     if (what < 16) { const k = pick(['tray', 'town']); await p.evaluate(k => document.querySelector<HTMLElement>(`#srKeys [data-id="${k}"]`)?.click(), k); await p.waitForTimeout(150); return `靠近看 ${k}`; }
     if (what < 18) { const n = rnd(3); await p.evaluate(n => document.querySelectorAll<HTMLElement>('#srTower button')[n]?.click(), n); return `去第 ${n + 1} 間`; }
     if (what < 19) { await p.evaluate(() => document.querySelector<HTMLElement>('[data-view][aria-pressed="false"]')?.click()); return '換視角'; }
-    await p.reload(); await ready(p); return '重新整理';
+    await p.reload(); await p.waitForFunction(() => '__storage' in window && (window as unknown as Win).__tower?.state.rooms > 0, null, { timeout: 30_000 }).catch(async () => {   // 沒開好: 留下現場
+      const now = await p.evaluate(() => JSON.stringify({ 載到: document.readyState, 房間: '__storage' in window, 小樓: (window as unknown as Win).__tower?.state ?? null, 紀錄: [history.length, history.state], 箱子: document.getElementById('srBox')?.textContent?.slice(0, 40) })).catch(String); throw new Error(`重新整理之後沒開好: ${p.url()} ${now}\n${log.slice(-10).join('\n')}`);
+    }); return '重新整理';
   };
   for (let n = 0; n < 100; n++) {
     const p = rnd(3) ? page : two, other = p === page ? two : page, name = p === page ? '甲' : '乙'; let more = '';
