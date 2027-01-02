@@ -2,8 +2,9 @@
  * 收納房間的布置 (收納箱打開才載): 從收納箱拿東西出來、轉、鍵盤。觀賞的時候都不會動。
  * 鍵盤: Tab 走到一件, 方向鍵移動 (Shift 細調), R 或 Enter 轉, PageUp / PageDown 換一面, Delete 收回去。
  */
+import { between, drift, ready, rise, swing, warm } from './itemTurn';
 import './roomPlay';   // 擺放規則的另一半在那一包裡
-import { flat, quarter, sway, tall, type Side } from './quarter';
+import { flat, sway } from './quarter';
 import { dress, inRoom, rest, wake, type Loose } from './roomFeel';
 import { Hand } from './roomHand';
 import { type Item, type Where } from './roomLayout';
@@ -23,40 +24,42 @@ export interface Page {
 }
 
 export function start({ room, box, lid, keys, ...page }: Page) {
-  const L = room.layout, T = room.town, hand = room.hand = new Hand(room), still = matchMedia('(prefers-reduced-motion: reduce)'), wait = { quarter: 260, sway: 380 };
+  const L = room.layout, T = room.town, hand = room.hand = new Hand(room), still = matchMedia('(prefers-reduced-motion: reduce)'), wait = { turn: 350, sway: 380 };
   const find = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-id="${id}"]`);
 
   /* ---------- 轉 ---------- */
-  const ease = (t: number) => t * t * (3 - 2 * t);
-  /** 從第 k 面轉 n 個四分之一圈: look 是每一面的樣子; go(t) 是佔位的中心離終點多遠 (像素) */
-  const play = (stage: Stage, it: Item | Model, view: 'iso' | 'front' | 'town', k0: number, n: number, look: (k: number) => Side, P: ReturnType<typeof flat>, go: (t: number) => number[]) => {
-    if (still.matches) return;
-    const ks = path(k0, n), sides = ks.map(look), end = sides.at(-1)!, [cx, cy] = P(end.w / 2, end.d / 2), all = sides.length - 1;
-    stage.play(it, wait.quarter * Math.sqrt(all), u => {
-      const t = ease(u), k = Math.min(all - 1, Math.floor(t * all)), f = t * all - k, p = room.between?.({ id: it.id, view, from: ks[k], to: ks[k + 1], t: f, P }) ?? (n > 0 ? quarter(sides[k], sides[k + 1], f, P) : quarter(sides[k + 1], sides[k], 1 - f, P));
-      return { ...p, ax: p.ax - Math.round(cx), ay: p.ay - Math.round(cy) };
-    }, u => go(ease(u)));
+  room.between = between; room.warm = () => warm(L.items.filter(i => i.on !== 'tray').map(i => i.id), room.view); room.warm();
+  /** 從第 k 面轉 n 個四分之一圈, 中間的樣子是 room.between; 還沒載到就直接換面。go(t): 佔位的中心離終點多遠 (像素); h: 提起來多高照誰 */
+  const play = (it: Item, k: number, n: number, h: number, P: ReturnType<typeof flat>, go: (t: number) => number[]) => {
+    const { view } = room, all = Math.abs(n), one = (m: number) => (k + m * Math.sign(n) + 8) % 4; if (still.matches || !ready(it.id, view)) return;
+    const half = (k: number) => { const [w, d] = L.dims(it.id, k); return P(w / 2, d / 2); };
+    for (let m = 0; m < all; m++) {
+      const end = go((m + 1) / all);
+      room.play(it, wait.turn / Math.sqrt(all), (u, [x, y]) => {
+        const { t, up } = swing(u, h), at = half(it.k), to = t < .5 ? one(m) : one(m + 1), c = half(to), art = room.artOf(it.id)!, [dx, dy] = drift(view, up).map(Math.round);
+        /** 佔位的中心在 (cx, cy) 的圖 → 這件現在站的地方 */
+        const put = (p: Pic, cx: number, cy: number) => ({ ...p, ax: p.ax - cx, ay: p.ay - cy });
+        if (t && t < 1) { const X = x + at[0], Y = y + at[1], cx = Math.floor(X), cy = Math.floor(Y), p = room.view === view && room.between?.({ id: it.id, view, from: one(m), to: one(m + 1), t, up, at: [X - cx, Y - cy] }); if (p) return { ...put(p, cx, cy), shadow: put(p.shadow, cx, cy) }; }
+        const cx = Math.round(x + at[0] - c[0]), cy = Math.round(y + at[1] - c[1]);   // 提起來、放下的時候還沒轉: 用原本的圖
+        return { ...put(art.body[to], cx, cy - Math.round(rise(view, up))), shadow: put(art.shadow[to], cx + dx, cy + dy) };
+      }, u => { const q = go((m + swing(u, h).t) / all); return [q[0] - end[0], q[1] - end[1]]; });
+    }
   };
   const shake = (stage: Stage, it: object, p: Pic | undefined, hung = false) => { if (still.matches) return; if (stage.sway) stage.sway(it, wait.sway); else if (p) stage.play(it, wait.sway, t => sway(p, t, hung)); };
-  const path = (k: number, n: number) => Array.from({ length: Math.abs(n) + 1 }, (_, m) => (k + m * Math.sign(n) + 8) % 4);
-  /** h: 高 (公分); 沒有的從圖量 */
-  const side = (p: Pic, [w, d, h]: number[], P: ReturnType<typeof flat>): Side => { const c = P(w / 2, d / 2), s = { p, x: p.ax + c[0], y: p.ay + c[1], w, d }; return { ...s, low: h ? h < .7 * Math.min(w, d) : tall(s, P) < .3 * p.w }; };
 
   function turnItem(it: Item, dk: number) {
     const P = flat(room.view === 'iso', 2), all = [it, ...L.kids(it)], mid = (o: Item) => { const [w, d] = L.dims(o.id, o.k); return [o.x + w / 2, o.y + d / 2]; };
-    const was = all.map(o => ({ k: o.k, at: mid(o), ready: room.body(o) })), n = L.spin(it, dk), from = was[0].at, to = mid(it);
-    if (!n) shake(room, it, was[0].ready, ['wall', 'hook', 'hang'].includes(L.kinds[it.id].rest));
+    const was = all.map(o => ({ k: o.k, at: mid(o), pic: room.body(o) })), n = L.spin(it, dk), from = was[0].at, to = mid(it);
+    if (!n) shake(room, it, was[0].pic, ['wall', 'hook', 'hang'].includes(L.kinds[it.id].rest));
     else all.forEach((o, m) => {   // 桌上的繞著桌子走
-      const a = was[m], b = mid(o), x = a.at[0] - from[0], y = a.at[1] - from[1]; if (!a.ready) return;
+      const a = was[m], b = mid(o), x = a.at[0] - from[0], y = a.at[1] - from[1]; if (!a.pic) return;
       const on = (t: number) => { const r = t * n * Math.PI / 2, c = Math.cos(r), s = Math.sin(r); return [from[0] + (to[0] - from[0]) * t + x * c - y * s, from[1] + (to[1] - from[1]) * t + x * s + y * c]; }, [ex, ey] = on(1);
-      play(room, o, room.view, a.k, n, k => side(room.body({ ...o, k })!, L.dims(o.id, k), P), P, t => { const q = on(t); return P(q[0] + (b[0] - ex) * t - b[0], q[1] + (b[1] - ey) * t - b[1]); });
+      play(o, a.k, n, L.kinds[it.id].size[2], P, t => { const q = on(t); return P(q[0] + (b[0] - ex) * t - b[0], q[1] + (b[1] - ey) * t - b[1]); });
     });
     return n;
   }
   function turnModel(it: Model, dk: number) {
-    const near = page.town()!, P = flat(true, 12), mid = () => [(it.box[0] + it.box[2]) / 2, (it.box[1] + it.box[3]) / 2], k = it.k, from = mid(), ready = near.pics(it)?.[0], n = near.rotate(it, dk), to = mid();
-    if (!n) shake(near, it, ready);
-    else if (ready) play(near, it, 'town', k, n, k => side(near.pics({ ...it, k })![0], T.turn({ id: it.id, k }).fp, P), P, t => P((from[0] - to[0]) * (1 - t), (from[1] - to[1]) * (1 - t)));
+    const near = page.town()!, pic = near.pics(it)?.[0], n = near.rotate(it, dk); if (!n) shake(near, it, pic);   // 轉過去的樣子在 townTurn.ts
     return n;
   }
   /** 轉 dk 個四分之一圈, 轉不了的晃一下。回傳真的轉了幾個 */
