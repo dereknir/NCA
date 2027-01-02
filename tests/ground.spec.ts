@@ -27,7 +27,7 @@ const fromRoom = (page: Page, path: string) => page.addInitScript(([p, print]) =
 function groundImages(page: Page) {
   const got: string[] = [], failed: string[] = [];
   page.on('response', r => {
-    const name = r.url().split('/img/ground/')[1];
+    const name = r.url().split('/img/ground/')[1]?.split('?')[0];
     if (!name || name.startsWith('corner-')) return;
     got.push(name);
     if (r.status() >= 400) failed.push(name);
@@ -367,7 +367,7 @@ test('有一整片天色的頁先抓地面: 天色先到的話, 地面的位置�
     await page.goto(path, { waitUntil: 'networkidle' });
     page.off('request', hear);
     const land = `/img/ground/${world}/ground.webp`;
-    expect(await page.locator('link[rel="preload"][as="image"][href*="/img/ground/"]').evaluateAll(l => l.map(e => e.getAttribute('href'))), path).toEqual(ground.worlds[world].air ? [land, land.replace('.webp', '-25.webp')] : []);
+    expect(await page.locator('link[rel="preload"][as="image"][href*="/img/ground/"]').evaluateAll(l => l.map(e => e.getAttribute('href')!.replace(/\?v=\w{6}$/, ''))), path).toEqual(ground.worlds[world].air ? [land, land.replace('.webp', '-25.webp')] : []);
     if (ground.worlds[world].air) expect(asked, `${path} 各抓一次, 地面在前`).toEqual([land, `/img/ground/${world}/air.webp`]);
   }
 });
@@ -488,7 +488,7 @@ test('靜態子站放進去的跟一般頁面同一支程式印的一樣', async
   test.skip(isMobile, '只看 HTML, 跑一次就好');
   const corners = (await (await request.get('/about/')).text()).match(/<nav class="sh-corner"[\s\S]*?<\/nav>/)![0];
   for (const path of STATIC) {
-    const html = await (await request.get(path)).text(), g = groundOf(ground, path);
+    const html = (await (await request.get(path)).text()).replace(/(\/img\/ground\/[\w/-]+\.webp)\?v=\w+/g, '$1'), g = groundOf(ground, path);      // 建置的時候才加的代號不比
     expect(html, path).toContain(headHTML(g));
     expect(html, path).toContain(corners);
     expect(html, path).not.toContain('<!-- ground:');
@@ -546,6 +546,19 @@ test('地面的圖在瀏覽器留 10 分鐘; 跟著部署換的頁面、CSS、JS
   const kept = (path: string) => headers.filter(h => new RegExp(`^${h.source}$`).test(path)).flatMap(h => h.headers).filter(h => h.key === 'Cache-Control').map(h => h.value);
   for (const f of ['ship.webp', 'mars/ground.webp', 'things/note-idle.webp']) expect(kept(`/img/ground/${f}`), f).toEqual(['public, max-age=600']);
   for (const f of ['/', '/live/', '/css/site-shell.css', '/js/ground.js', '/sw.js']) expect(kept(f), f).toEqual([]);
+});
+
+test('地面的圖網址都帶內容的代號, 全站同一個: 換了圖就是新網址, 不用整頁重新整理', async ({ page, isMobile }) => {
+  test.skip(isMobile, '同一份檔案, 跑一次就好');
+  const bare: string[] = [], seen = new Set<string>();
+  for (const f of (readdirSync('dist', { recursive: true }) as string[]).filter(f => /\.(html|css|js)$/.test(f)))
+    for (const [url, , v] of readFileSync(`dist/${f}`, 'utf8').matchAll(/\/img\/ground\/(\$\{[^}]*\}|[^\s"'`()<>?$])*\.webp(?:\?v=(\w+))?/g)) v ? seen.add(v) : bare.push(`${f} ${url}`);
+  expect(bare).toEqual([]);
+  expect([...seen]).toHaveLength(1);
+  const asked: string[] = []; page.on('request', r => { if (r.url().includes('/img/ground/')) asked.push(r.url()); });
+  await page.goto('/', { waitUntil: 'networkidle' }); await page.goto('/about/', { waitUntil: 'networkidle' });
+  expect(asked.length).toBeGreaterThan(0);
+  expect(asked.filter(u => !u.endsWith(`?v=${[...seen][0]}`))).toEqual([]);
 });
 
 test('public/img/ground 的每一張圖都有頁面用到, 用到的都在', async ({ isMobile }) => {

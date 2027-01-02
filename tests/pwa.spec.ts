@@ -161,6 +161,26 @@ test.describe('service worker', () => {
     expect(hits).toBe(2);   // 原本那次 + 補要一次, 沒有重複要
   });
 
+  test('換版後第一次開: 樣式檔再慢也等新的, 不拿舊的配新的頁面; 頁面本身拿快取的時候才拿一起存的那一份, 不再等', async ({ page, context }) => {
+    test.setTimeout(60_000);
+    const css = '/css/site-shell.css', age = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--age').trim());
+    const keep = () => page.evaluate(async (css) => (await caches.open('shell-v3')).put(css, new Response(':root { --age: old }', { headers: { 'content-type': 'text/css' } })), css);
+    await withSW(page, '/about/');
+    await expect.poll(async () => (await cached(page)).includes(css)).toBe(true);
+    await keep();
+    let wait = 4600;      // 比 sw.js 等頁面的 4 秒久
+    await context.route((u) => u.pathname === css, async (r) => { await new Promise((ok) => setTimeout(ok, wait)); await r.continue().catch(() => {}); });
+    await page.goto('/about/');
+    expect(await age(), '頁面是新的').toBe('');
+    await keep();
+    wait = 30_000;
+    await context.route((u) => u.pathname === '/about/', () => {});      // 頁面一直不回
+    const t0 = Date.now();
+    await page.goto('/about/', { waitUntil: 'load' });
+    expect(await age(), '頁面是快取裡的').toBe('old');
+    expect(Date.now() - t0, '只等頁面那 4 秒').toBeLessThan(8000);
+  });
+
   test('資料檔、標注工具、404 不進快取; css 部署後馬上拿新版', async ({ page }) => {
     await withSW(page, '/');
     await page.evaluate(async () => {
@@ -177,7 +197,7 @@ test.describe('service worker', () => {
     expect(keys).not.toContain('/no-such-page-xyz/');
     // 未 hash 的 css: 先走網路 → 回應要跟伺服器上的一樣, 不是快取的舊版
     const css = await page.evaluate(async () => {
-      const c = await caches.open('shell-v2');
+      const c = await caches.open('shell-v3');
       await c.put('/css/site-shell.css', new Response('/* stale */', { headers: { 'content-type': 'text/css' } }));
       return (await fetch('/css/site-shell.css')).text();
     });

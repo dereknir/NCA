@@ -2,14 +2,15 @@
    原則: 只快取外殼 (頁面、CSS/JS、字型、圖示), 資料 (*.json)、圖片、影音都不攔, 一律走網路。
    - 頁面 (換頁, 以及翻譯頁圈內 ClientRouter 自己 fetch 的 HTML): 先走網路 (永遠最新版),
      斷線或 4 秒沒回才拿上次看過的; 沒看過就給離線頁 (503), 不假裝是別頁
-   - /css/ /js/ /fonts/ /icons/ (檔名不帶 hash, 部署會換內容; 選單的叉也在 icons): 一樣先走網路, 斷線才拿快取
+   - /css/ /js/ /fonts/ /icons/ (檔名不帶 hash, 部署會換內容; 選單的叉也在 icons): 一樣先走網路, 斷線才拿快取。再慢都等,
+     不然剛換版的時候會拿到新的頁面配舊的樣式; 頁面本身就是快取裡的 (斷線、太慢), 才直接拿一起存的那一份
    - /_astro/ (檔名帶 hash, 內容不會變): 先拿快取
    - /fonts/openhuninn/page/ (每頁自己的粉圓小檔, 檔名是內容 hash): 先拿快取, 另外放一個快取、自己的上限。
      資料一變就換檔名, 舊檔不會再用到, 放在外殼快取裡會越積越多、把 CSS/JS 擠掉 (看 30 頁就有 81 個)
    - /fonts/pixel/page/ (每頁自己的像素字小檔, 一樣是內容 hash): 同上, 再另外一個快取 (一頁最多 5 個, 40 頁 = 200)
    - 標注工具 (/annotate/)、後台 (/admin/)、跨網域、Range 請求、預抓都不存
    改快取規則時把 VERSION 加一, 舊的快取會在 activate 時清掉 */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `shell-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const FONTS = `page-fonts-${VERSION}`;
@@ -45,19 +46,25 @@ function fetchWithTimeout(req) {
   });
 }
 
+// 現在看的是快取裡那一份頁面的分頁
+const old = new Set();
+
 async function networkFirst(e, name, key) {
+  const page = name === PAGES, id = e.resultingClientId || e.clientId;
+  if (!page && old.has(id)) { const hit = await caches.match(key); if (hit) return hit; }
   const prefetch = /prefetch|prerender/.test(e.request.headers.get('Sec-Purpose') || '');
   try {
-    const res = await fetchWithTimeout(e.request);
+    const res = await (page ? fetchWithTimeout(e.request) : fetch(e.request));
+    if (page && !prefetch) old.delete(id);
     // 只存正常的 200 (404、轉址、預抓都不存); 存在背景做, 不擋頁面顯示
     const ok = res.status === 200 && res.type === 'basic' && !prefetch
-      && (name !== PAGES || (res.headers.get('content-type') || '').startsWith('text/html'));
+      && (!page || (res.headers.get('content-type') || '').startsWith('text/html'));
     if (ok) e.waitUntil(store(name, key, res.clone()));
     return res;
   } catch (err) {
     const hit = await caches.match(key, { ignoreSearch: true });
-    if (hit) return hit;
-    if (name !== PAGES) return Response.error();
+    if (hit) { if (page) old.add(id); return hit; }
+    if (!page) return Response.error();
     const off = await caches.match(OFFLINE);
     return off ? new Response(off.body, { status: 503, statusText: 'Offline', headers: off.headers }) : Response.error();
   }
