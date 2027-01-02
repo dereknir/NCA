@@ -111,3 +111,16 @@ test('情景箱八個角度: 點箱子裡面不會關掉, 點外面才回房間'
   for (const a of [0, 45, 90, 135, 180, 225, 270, 315]) { await face(page, 'town', a); for (const [x, y] of [[.5, .5], [.1, .9], [.9, .1]]) { const p = await on(x, y); await page.mouse.click(p.x, p.y); if (await page.locator('#srDlg').isVisible()) await page.keyboard.press('Escape'); await expect(near, `${a} 度 ${x} ${y}`).toBeVisible(); } }
   const b = (await near.boundingBox())!; await page.mouse.click(b.x + 12, b.y + b.height - 12); await expect(near).toBeHidden();
 });
+
+test('沒有顯示卡: 一件一件動過再放回去, 整張跟原來一模一樣', async ({ page, isMobile }) => {
+  heavy(isMobile);
+  for (const kind of ['tray', 'town'] as const) {
+    if (kind === 'tray') await start(page, kind); else { await page.keyboard.press('Escape'); await expect(page.locator(VP.tray)).toBeHidden(); await open(page, kind); }
+    for (const a of [180, 270, 315]) { await face(page, kind, a); expect(await page.evaluate(([k, a]) => {
+      const { cv, turner: t, puts } = (window as unknown as Win)[`__${k as 'tray'}`] as unknown as { cv: HTMLCanvasElement; puts: { o: number[] }[]; turner: { draw(a: number, l: object[], s: number, o: object): void } }, shot = () => new Uint32Array(cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data.buffer), l = [...puts], off = l.map((p, n) => n ? { ...p, o: [p.o[0] + 1, p.o[1], p.o[2]] } : p);
+      t.draw(+a, off, 1, {}); t.draw(+a, l, 1, {}); const was = shot();
+      for (let m = 1; m < l.length; m++) { for (const r of [20, 40]) t.draw(+a, l.map((p, n) => n === m ? { ...p, spin: { a: r, c: [p.o[0] + 30, p.o[1] + 30], up: 0 } } : p), 1, {}); t.draw(+a, l, 1, {}); } t.draw(+a, l, 1, {});
+      return shot().reduce((n, v, o) => n + +(v !== was[o]), 0);
+    }, [kind, a] as const), `${kind} ${a}`).toBe(0); }
+  }
+});
