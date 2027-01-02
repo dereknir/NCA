@@ -85,9 +85,10 @@ export const BUDGETS: Record<string, Budget> = {
   // 轉盤和說明搬成 item.js 給收納房間共用: 原本寫在頁面裡不算 JS, 搬出來 JS +6.1, 頁面本身少一樣多
   gacha: budget('/gacha/', measured(23.9, 50.7, 346), TARGET_OTHER, 171.1), // 21.8 / 689 / 789 / 0 → 套像素圖後 29.2 → 小物版 10.5 / 42.4 / 306 / 0.005 → 185 個 10.5 / 49.7 / 350
   // 收納房間: 空的房間 (還沒抽到東西) 和木衛二的地面。擺出來的小物一件一張圖, 平均 2 KB。收藏盤近看 (程式和 93 KB 的圖) 點開才載
-  // 天色、窗外、天花板的吊燈 (roomNight.ts 5.1) 開頁就要; 算光的 (nightLight.ts 8.9) 天黑才載, 所以白天晚上各量一次
-  'gacha-room': budget('/gacha/room/?t=12:00', measured(38.2, 37.9, 243.4), TARGET_OTHER, 209.5),
-  'gacha-room-night': budget('/gacha/room/?t=21:00', measured(48.9, 37.9, 253.4), TARGET_OTHER, 219.5),
+  // 天色、窗外、天花板的吊燈 (roomNight.ts) 開頁就要: 窗外跟著時間換、吊燈白天也掛著。算光的 (nightLight.ts) 天黑才載, 所以白天晚上各量一次
+  // JS 42 / 53 是晚上、小樓、轉動全部接完的上限, 不跟著量到的往上加
+  'gacha-room': budget('/gacha/room/?t=12:00', { ...measured(38.2, 37.9, 243.4), js: 42 }, TARGET_OTHER, 209.5),
+  'gacha-room-night': budget('/gacha/room/?t=21:00', { ...measured(48.9, 37.9, 253.4), js: 53 }, TARGET_OTHER, 219.5),
   year: budget('/year/2026/', measured(16.2, 205.5, 276.5)), // 10.9 / 484 / 530 / 0 (N49 粉圓只抓這頁用到的字) → N74 像素字每頁小檔後 210 / 262
   tags: budget('/translations/tags/', measured(20.8, 202.3, 280.2)), // 16.8 / 557 / 611 / 0 → N74 像素字每頁小檔後 216 / 276
   'tag-city': budget('/translations/tags/city/', measured(20.8, 191.8, 273)), // 16.8 / 561 / 618 / 0 (N59) → N74 像素字每頁小檔後 203 / 265
