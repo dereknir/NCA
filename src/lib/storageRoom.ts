@@ -11,6 +11,7 @@ import { RoomLayout, SHELF, TABLE, TABLE_Z, TOWN, TRAY, cellAt, type Item, type 
 import type { Between } from './quarter';
 import type { Hand } from './roomHand';
 import { TOWN_W, TownLayout, depthOrder, type Model, type TownData } from './townLayout';
+import { RoomDoor } from './roomDoor';
 import { SLOP, Stage, blit, canvas, cutUp, load, loose, rim, sized, solid, type Cut, type Pic } from './stage';
 
 export type View = 'iso' | 'front';
@@ -47,6 +48,9 @@ interface Hooks {
   /** 手上的東西離開房間、還沒放下的時候跟著指標走的那張小圖; null = 收起來 */
   ghost(id: string | null, x: number, y: number): void;
   open(id: string): void;
+  /** 左牆的拉門: 通到隔壁沒有、走過去 */
+  next(): boolean;
+  leave(): void;
   /** 觀賞的時候想拖這一件 */
   tug(): void;
   /** 打開近看 */
@@ -56,11 +60,11 @@ interface Hooks {
   /** 擺法變了 (要存檔、重畫收納箱)。it = 剛放手的那一件 */
   changed(it?: Item): void;
 }
-/** 按著: near 是按在收藏盤、情景箱上, see 是按在哪一件上 */
-interface Press { pid: number; sx: number; sy: number; tx: number; ty: number; mode: 'pending' | 'pan' | 'idle'; near?: NearKind; see?: string }
+/** 按著: near 是按在收藏盤、情景箱上, see 是按在哪一件上, door 是按在拉門上 */
+interface Press { pid: number; sx: number; sy: number; tx: number; ty: number; mode: 'pending' | 'pan' | 'idle'; near?: NearKind; see?: string; door?: boolean }
 
 export class StorageRoom extends Stage {
-  readonly layout: RoomLayout; readonly town: TownLayout;
+  readonly layout: RoomLayout; readonly town: TownLayout; readonly door = new RoomDoor();
   view: View = 'iso';
   want: View | null = null;   // 最後選的視角 (圖可能還在載); null = 沒載到
   readonly taking = new Set<string>();   // 從收納箱拿出來了、圖還在載的
@@ -95,8 +99,8 @@ export class StorageRoom extends Stage {
     const hold = (e: Event) => { if (this.holding && e.cancelable) e.preventDefault(); };   // 手上有東西時頁面不跟著捲
     addEventListener('wheel', hold, { passive: false }); addEventListener('touchmove', hold, { passive: false });
     vp.addEventListener('contextmenu', e => e.preventDefault());
-    vp.addEventListener('pointermove', e => { if (!this.press && !this.holding && e.pointerType === 'mouse') { const t = this.topAt(...this.artXY(e.clientX, e.clientY).map(Math.floor) as [number, number]); vp.classList.toggle('over', !!t?.it); vp.classList.toggle('on-tray', !!t?.near); this.light(t?.near ?? null); } });
-    vp.addEventListener('pointerleave', () => { if (!this.press && !this.holding) this.light(null); });
+    vp.addEventListener('pointermove', e => { if (!this.press && !this.holding && e.pointerType === 'mouse') { const at = this.artXY(e.clientX, e.clientY).map(Math.floor) as [number, number], t = this.topAt(...at), door = !t && this.atDoor(...at); vp.classList.toggle('over', !!t?.it); vp.classList.toggle('on-tray', !!t?.near || door); this.light(t?.near ?? null); this.ajar(door); } });
+    vp.addEventListener('pointerleave', () => { if (!this.press && !this.holding) { this.light(null); this.ajar(false); } });
   }
 
   /* ---------- 圖 ---------- */
@@ -139,7 +143,7 @@ export class StorageRoom extends Stage {
     if (got) {
       const [lit, dark, cells] = got, [w, h, ax, ay] = d.shelf, [X, Y] = this.corner(SHELF.x, SHELF.y, 0);
       const pic = (im: HTMLImageElement, sx: number, sy: number, w: number, h: number): Pic => ({ im, sx, sy, w, h, ax: 0, ay: 0 });
-      let sy = 0, sx = w;
+      let sy = 0, sx = w; if (view === 'iso') this.door.cut(lit, d.at);
       const [floor, ...walls] = d.faces.map(([w, h, x, y], n): Face => { const f = { pic: pic(dark, 0, sy, w, h), x, y, deep: [0, 0, 4, 2][n] }; sy += h; return f; });
       this.plate.set(view, {
         lit, floor, walls,
@@ -242,10 +246,10 @@ export class StorageRoom extends Stage {
     for (const id of [...this.fixtures, ...this.layout.items].map(i => i.id)) if (!this.artOf(id)) this.fetch(id).catch(() => {});
     ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     const { held } = this, hand = held ? items.filter(i => i === held || (held.id === TABLE && i.on === 'table')) : [], rest = [SHELF_ITEM, ...items.filter(i => !hand.includes(i))];
-    const key = (held || performance.now() < this.calm) && !this.bare ? this.view + !!loose.mat + rest.map(i => [i.id, i.on, i.x, i.y, i.z, i.k]).join() : '', { still } = this;
+    const key = (held || performance.now() < this.calm) && !this.bare ? this.view + this.door.now + !!loose.mat + rest.map(i => [i.id, i.on, i.x, i.y, i.z, i.k]).join() : '', { still } = this;
     if (key && key === still.key) ctx.drawImage(still.g.canvas, 0, 0);
     else {
-      ctx.drawImage(P.lit, 0, 0); if (!this.bare) loose.mat?.(ctx); this.under(P, rest); still.key = key;
+      ctx.drawImage(P.lit, 0, 0); if (this.view === 'iso' && this.door.draw(ctx)) this.paint(); if (!this.bare) loose.mat?.(ctx); this.under(P, rest); still.key = key;
       if (key) { still.g.canvas.width = this.cv.width; still.g.canvas.height = this.cv.height; still.g.drawImage(this.cv, 0, 0); }
     }
     if (hand.length) this.under(P, hand, true);
@@ -311,6 +315,8 @@ export class StorageRoom extends Stage {
   light(on: NearKind | null) { if (this.glow !== on) { this.glow = on; this.paint(); } }
 
   /* ---------- 點到哪一件 ---------- */
+  private atDoor(x: number, y: number) { return this.view === 'iso' && this.on.next() && this.door.has(x, y); }
+  private ajar(on: boolean) { if (this.door.slide(on ? 1 : 0)) this.paint(); }
   topAt(x: number, y: number) {
     for (let n = this.stack.length - 1; n >= 0; n--) { const e = this.stack[n]; if (solid(e.pic, x - e.x, y - e.y) && (!e.cell || solid(e.cell.pic, x - e.cell.x, y - e.cell.y))) return e; }
     return null;
@@ -328,29 +334,30 @@ export class StorageRoom extends Stage {
     const top = this.topAt(x, y);
     if (type === 'mouse' || top?.near) return top;
     if (top?.it) return (type === 'touch' && top.it.id === TABLE && this.around(x, y, NEAR_ON, o => o?.on === 'table')) || top;
-    return this.around(x, y, NEAR, (o, near) => !!o || !!near);
+    return this.atDoor(x, y) ? null : this.around(x, y, NEAR, (o, near) => !!o || !!near);
   }
 
   /* ---------- 指標: 點一下看它的出處 (收藏盤、情景箱是靠近看); 放大之後按著拖是移畫面。布置的時候按在東西上, 交給 hand ---------- */
   private down(e: PointerEvent) {
-    if (e.pointerType === 'touch' && !e.isPrimary) { this.press = null; this.vp.classList.remove('panning'); this.hand?.cancel(); return; }
+    if (e.pointerType === 'touch' && !e.isPrimary) { this.press = null; this.ajar(false); this.vp.classList.remove('panning'); this.hand?.cancel(); return; }
     if (this.press || this.holding || e.button > 0) return;
     const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(Math.floor(x), Math.floor(y), e.pointerType), { tx, ty } = this.zoom;
-    if (hit?.it && this.hand && this.on.edit()) this.hand.take(e, hit.it, x, y);
-    else this.press = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, tx, ty, mode: 'pending', near: hit?.near, see: hit?.it?.id };
+    if (hit?.it && this.hand && this.on.edit()) { this.ajar(false); this.hand.take(e, hit.it, x, y); }
+    else { const door = !hit && this.atDoor(x, y); if (door) this.ajar(true); this.press = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, tx, ty, mode: 'pending', near: hit?.near, see: hit?.it?.id, door }; }
     e.preventDefault();
   }
   private move(e: PointerEvent) {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
     if (e.pointerType === 'mouse' && !e.buttons) { this.up(e); return; }   // 放開的那一下沒有送到
     const dx = e.clientX - p.sx, dy = e.clientY - p.sy;
-    if (p.mode === 'pending' && Math.hypot(dx, dy) >= SLOP) { p.mode = this.zoomed ? 'pan' : 'idle'; if (this.zoomed) this.vp.classList.add('panning'); else if (p.see && this.drags(e, p)) this.on.tug(); }
+    if (p.mode === 'pending' && Math.hypot(dx, dy) >= SLOP) { p.mode = this.zoomed ? 'pan' : 'idle'; if (p.door) this.ajar(false); if (this.zoomed) this.vp.classList.add('panning'); else if (p.see && this.drags(e, p)) this.on.tug(); }
     if (p.mode === 'pan') { this.zoom.tx = p.tx + dx; this.zoom.ty = p.ty + dy; this.place(); }
   }
   private up(e: PointerEvent) {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
     this.press = null; this.vp.classList.remove('panning'); this.light(null);
-    if (p.mode === 'pending' && e.type === 'pointerup') if (p.near) this.on.near(p.near); else if (p.see) this.on.open(p.see);
+    if (p.door) this.ajar(false);
+    if (p.mode === 'pending' && e.type === 'pointerup') if (p.near) this.on.near(p.near); else if (p.see) this.on.open(p.see); else if (p.door) { this.door.slide(2); this.paint(); this.on.leave(); }
   }
   get holding() { return !!this.hand?.holding; }
   /** 這一件畫在螢幕的哪裡 (鍵盤的框、測試用) */

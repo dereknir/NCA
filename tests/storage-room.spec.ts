@@ -1122,6 +1122,13 @@ test('吊燈: 白天也掛著、也能拉, 房間只亮一點點; 關了跟原�
   for (const n of [1, 2, 3]) { await page.evaluate(n => (window as unknown as NightWin).__night.turn(n), n); await expect.poll(() => lampStep(page)).toBe(n); await calm(page); expect(await shade(), `第 ${n} 段`).toBeGreaterThan(off - 40); }   // 開著的燈罩不會比關著暗一大截
 });
 
+test('晚上換一間: 吊燈是關的, 前一間的光不帶過去', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); await night(page, '?t=21:00', [CLOCK], [[CLOCK, 'floor', 150, 200, 0]]); const bare = () => colour(page, 60, 150, 0);
+  await page.evaluate(() => (window as unknown as NightWin).__night.turn(1)); await expect.poll(() => lampStep(page)).toBe(1); await calm(page); const lit = sum(await bare());
+  await page.evaluate(() => { (window as unknown as { __swap: (s: unknown) => unknown }).__swap({ own: () => () => false, read: () => null, write: () => {} }); }); expect(await lampStep(page)).toBe(0); expect(lit - sum(await bare())).toBeGreaterThan(60);
+  await calm(page); expect(lit - sum(await bare())).toBeGreaterThan(60); await expect(page.getByRole('button', { name: '牆上的開關' })).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('吊燈不擋東西: 燈後面的點得到; 布置的時候只留淡淡的框', async ({ page, isMobile }) => {
   test.skip(isMobile, '桌機測'); await night(page, '?t=12:00', [CLOCK], [[CLOCK, 'wall', 40, 100, 0]]);
   // 掛鐘挪到吊燈後面

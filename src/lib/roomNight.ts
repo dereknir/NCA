@@ -61,7 +61,7 @@ class Night {
   private shift = shifted();
 
   constructor(private room: StorageRoom, private data: NightData, private lamp: Record<View, HTMLImageElement>) {
-    this.cord.ariaLabel = `吊燈的拉繩，${STATE[0]}`; this.wall.ariaPressed = 'false';
+    this.label();
     for (const b of [this.cord, this.wall]) b.addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });   // 按住不放只算一下
   }
   /** 天色都載好了才接上房間: 少一張圖就整個不接, 還是白天的樣子 */
@@ -112,7 +112,7 @@ class Night {
     const kept = this.kept.get(view), done = kept?.key === key && kept.lit.get(want); if (done) { this.stop(); this.settle(done, want); return; }
     if (this.job?.id === id) return;
     let N = this.lights.get(view); if (!N) this.lights.set(view, N = new this.code!.NightLight(room, this.pane.get(view)!.lit, this.data.glow));
-    this.stop(); const work = N.work(key, this.tone, want, this.gone), first = this.cur?.view !== view && this.tone !== 'd', job = this.job = { id, timer: 0 }; let ms = first ? N.slow ? 0 : 400 : 8, now = first;
+    this.stop(); const work = N.work(key, this.tone, want, this.gone), first = this.cur?.view !== view && this.tone !== 'd', job = this.job = { id, timer: 0 }; let ms = first ? N.slow || this.moved ? 0 : 400 : 8, now = first; this.moved = false;
     const run = () => {
       for (const t = performance.now(); performance.now() - t < ms;) {
         const r = work.next(); if (!r.done) continue;
@@ -122,13 +122,19 @@ class Night {
     };
     run();
   }
+  private moved = false;
+  /** 走到別間: 那一間的吊燈是關的, 這一間的光不帶過去 */
+  enter() {
+    this.stop(); clearTimeout(this.queued); clearTimeout(this.due); this.queued = this.due = this.want = this.step = 0; this.since = this.tubes = -1e9; this.cur = this.was = null; this.moved = true; this.label();
+  }
+  private label() { this.cord.ariaLabel = `吊燈的拉繩，${STATE[this.want]}`; this.wall.ariaPressed = String(!!this.want); }
   private stop() { if (this.job) clearTimeout(this.job.timer); this.job = null; }
   private settle(lit: Lit, step: number) { const view = this.room.view, c = this.cur; if (c?.lit === lit && c.step === step) return; this.was = c?.view === view && c.step !== step ? c : null; this.cur = { view, step, lit }; this.show(); }
   /** 吊燈換到 want 那一段 */
   private show() {
     const { want, step } = this; if (want === step) return; const t = performance.now(), tube = (n: number) => n === 1 || n === 2;
     this.since = (!tube(step) && tube(want) && t - this.tubes > 2000) || (step === 3 && !want) ? t : -1e9; if (tube(step) && !tube(want)) this.tubes = t; this.step = want;   // 剛關掉又開: 不閃, 一直按才不會刺眼
-    this.cord.ariaLabel = `吊燈的拉繩，${STATE[want]}`; this.wall.ariaPressed = String(!!want); this.go();
+    this.label(); this.go();
   }
 
   /* ---------- 畫 ---------- */

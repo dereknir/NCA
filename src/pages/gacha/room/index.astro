@@ -32,6 +32,7 @@ import PageGround from '../../../components/PageGround.astro';
       <div class="sr-vp sr-near" id="srTown" hidden><canvas id="srTownCv" role="img" aria-label="情景箱"></canvas><div id="srTownKeys" role="group" aria-label="情景箱裡的小物"></div></div>
     </div>
     <div class="sr-foot" id="srFoot">
+      <div class="sr-tower" id="srTower" role="group" aria-label="小樓"></div>
       <button type="button" class="sr-lid" id="srLid" aria-label="收納箱" aria-expanded="false" aria-controls="srBox"></button>
       <div class="sr-box" id="srBox" role="group" aria-label="收納箱裡的小物" hidden></div>
     </div>
@@ -50,7 +51,7 @@ import PageGround from '../../../components/PageGround.astro';
   /* 整頁剛好一個畫面: 上面 56 是兩個角落, 房間拿走剩下的高度, 收納箱在最下面。桌機的在這一段的最後面 */
   .sh-main:has(> .sr) { padding-top: 0; padding-bottom: 0; }
   html:has(#sr) { overflow-anchor: none; }   /* 進場時升上來的那一段, 重新整理不要算進捲動的位置 */
-  .sr { position: relative; display: flex; flex-direction: column; height: calc(100svh - 56px); min-height: 420px; --th: 48px; }
+  .sr { position: relative; display: flex; flex-direction: column; height: calc(100svh - 56px); min-height: 420px; --th: 48px; --c: 1px; --tw: calc(139 * var(--c)); }
   /* 房間站在扭蛋那顆木衛二上 (風景的樣式在 ground.css): --hz 地平線在畫面多高, 船停在房間左邊 */
   html.gd-gacha { --gd-c: 2px; --hz: 52svh; --gx: calc(50vw - 520 * var(--gd-c)); }
   .gd-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -120,7 +121,7 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-ghost[hidden] { display: none; }
 
   /* 收納箱: 主房間書桌下的那一個 (圖裡木地板上的影子裁掉)。打開的時候, 東西在旁邊排一排, 往上拖出來、拖回來收 */
-  .sr-foot { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 12px; height: 72px; flex: none; margin: 0 0 8px; }
+  .sr-foot { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 12px; height: 202px; flex: none; margin: 0 151px 8px 0; }
   .sr-lid { position: relative; width: 94px; height: 72px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .sr-lid::before, .sr-lid::after { content: ''; position: absolute; }
   .sr-lid::before { left: 2px; right: -6px; bottom: 0; height: 6px; background: rgb(6 8 20 / .55); clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 8px 100%); }   /* 地上的影子 */
@@ -146,11 +147,21 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-box { --from: 0 100% 0 0; position: relative; z-index: 0; flex: 1; min-width: 0; display: flex; height: 72px; padding: 6px; border: 2px solid #243154; background: #10162a; overflow: auto hidden; touch-action: pan-x; scrollbar-width: thin; overscroll-behavior-x: contain; }
   .sr-box.still { touch-action: none !important; }
 
+  /* 小樓 (roomTower.ts), 一格 --c。點得到的範圍是一格一格的, 其他地方按得到後面的房間 */
+  .sr-tower { position: absolute; right: -151px; bottom: 0; width: var(--tw); height: calc(202 * var(--c)); pointer-events: none; }
+  .sr-tower[hidden] { display: none; }
+  @media (prefers-reduced-motion: no-preference) { .sr-tower { transition: opacity .2s, visibility .2s; } }   /* 放大的房間會畫到它那裡: 淡出, 縮回來再出現 */
+  .sr-tower canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .sr-tower button { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .sr-tower button[aria-current] { cursor: default; }
+  .sr-tower button:focus-visible { outline: 2px solid var(--sh-gold); outline-offset: -2px; }
+  /* 換房間: 這間的燈關掉, 那間的燈打開 */
+  @media (prefers-reduced-motion: no-preference) { #srCv { transition: filter .26s; } .sr.leaving #srCv { filter: brightness(.16); transition-duration: .16s; } }
   /* 桌機、平板: 整頁一個畫面, 不捲。房間從最上面開始 (尖角在標誌和星球中間), 收納箱在指令鈕右邊。頁尾不放: 連結都在宇宙選單和關於本站 */
   @media (min-width: 700px) and (min-height: 481px) {
     html:has(#sr):not(.sr-foot-on) .site-footer { display: none; }
-    .sr { --lid: 24px; width: 100vw; height: 100svh; margin: -56px calc(50% - 50vw) 0; }
-    .sr-view { flex: none; position: absolute; inset: clamp(6px, (.5232 * (100svh - 118px) + 212px - 50vw) * 999, 100px) 0 112px; }   /* 正面的房間會碰到右上角的按鈕, 就從按鈕底下開始 */
+    .sr { --lid: 24px; --top: clamp(6px, (.5232 * (100svh - 118px) + 212px - 50vw) * 999, 100px); width: 100vw; height: 100svh; margin: -56px calc(50% - 50vw) 0; }
+    .sr-view { flex: none; position: absolute; inset: var(--top) 0 112px; }   /* 正面的房間會碰到右上角的按鈕, 就從按鈕底下開始 */
     .sr-bar { top: 56px; right: 20px; }
     .sr-near { inset: 56px 24px 0; }
     .sr-foot { position: absolute; left: var(--lid); right: 20px; bottom: 14px; margin: 0; }
@@ -173,6 +184,20 @@ import PageGround from '../../../components/PageGround.astro';
   }
   /* 整條的指令鈕右邊放不下箱子 (會碰到房間): 箱子改放在它上面 */
   @media (min-width: 1600px) and (min-height: 481px) and (min-aspect-ratio: 17/10) and (pointer: fine) { .sr { --lift: clamp(0px, (398px - var(--room)) * 999, 48px); --lid: calc(288px - var(--lift) * 17 / 3); } }
+  /* 桌機、平板的小樓: 右下角。房間 (上下留 --top、--low, 寬是高的 1.0464 倍) 旁邊放得下兩倍大就兩倍, 一倍也放不下就讓房間縮一點 */
+  @media (min-width: 700px) and (min-height: 481px) {
+    .sr { --low: 112px; --wide: calc((100svh - var(--top) - var(--low)) * 1.0464); --c: clamp(1px, min(100vw - var(--wide) - 604px, 100svh - 530px) * 999, 2px); }
+    .sr-view { bottom: clamp(var(--low), (var(--wide) + 334px - 100vw) * 999, 222px); }
+    .sr-foot { right: calc(32px + var(--tw)); height: 72px; }
+    .sr-tower { right: calc(-12px - var(--tw)); }
+    .sr.zoomed .sr-tower { opacity: 0; visibility: hidden; }
+  }
+  @media (min-width: 1240px) and (min-height: 481px) and (min-aspect-ratio: 17/10) {
+    .sr { --top: 6px; --low: 6px; }
+    .sr-view { bottom: 6px; }
+    .sr-foot { right: auto; }
+    .sr-tower { right: auto; left: calc(100vw - 20px - var(--tw)); }
+  }
   /* 直的畫面: 房間照寬度排, 剩下的高度都給收納箱 */
   @media (max-width: 699px) and (orientation: portrait) {
     html.gd-gacha { --hz: 100px; }   /* 下面都是收納箱: 地平線在房間的上緣, 船小一號停在遠處 */
@@ -180,20 +205,29 @@ import PageGround from '../../../components/PageGround.astro';
     .gd-gacha .gd-ship { --gd-c: 1px; left: 24px; top: 62px; }
     .sr-bar { position: static; justify-content: flex-end; }
     .sr-view { flex: none; aspect-ratio: 1.03; }
-    .sr-foot { flex: 1; min-height: 72px; max-height: 296px; align-items: flex-start; margin-top: 30px; }
-    .sr-box { height: 100%; display: grid; grid: repeat(auto-fill, 56px) / auto-flow 56px; align-content: start; }
+    .sr { min-height: calc(40px + (100vw - 32px) / 1.03 + 214px); }
+    .sr-foot { flex: 1; flex-direction: column; gap: 8px; height: auto; min-height: 72px; max-height: 296px; align-items: flex-start; margin: 30px 151px 8px 0; }   /* 左邊收納箱, 右邊小樓 */
+    .sr-box { width: 100%; height: auto; min-height: 0; display: grid; grid: repeat(auto-fill, 56px) / auto-flow 56px; align-content: start; }
     .sr-box.few { grid: auto / repeat(auto-fill, 56px); }   /* 不用捲的時候一列一列排 */
     .sr-box:has(> a) { place-content: center; }
+  }
+  @media (max-width: 699px) and (max-height: 799px) and (orientation: portrait) {   /* 矮的: 左下角的 N247i 會蓋到, 小物排在箱子右邊。390 寬剛好兩欄 */
+    .sr-foot { flex-direction: row; gap: 6px; margin-right: 146px; }
+    .sr-tower { right: -146px; }
+    .sr-box { width: auto; height: 100%; grid: repeat(auto-fill, 56px) / auto-flow 48px; }
+    .sr-box.few { grid: auto / repeat(auto-fill, 48px); }
+    .sr-box button { width: 48px; }
   }
   /* 橫的手機: 收納箱在右邊, 往左拖出來 */
   @media (max-height: 480px) and (orientation: landscape) {
     .sr { flex-direction: row; min-height: 0; }
     .sr-bar { right: 72px; top: -48px; }   /* 跟標誌、星球同一排, 不壓到房間 */
-    .sr-view { margin-left: 128px; }   /* N247i 鈕 */
+    .sr-view { margin-left: 151px; }
+    .sr-tower { left: 0; right: auto; bottom: 56px; }   /* 小樓在左邊, N247i 鈕的上面 */
     #srDlg { width: min(640px, calc(100vw - 24px)); }
     #srDlg .body { flex-direction: row; justify-content: center; gap: 20px; }
     #srDlg .info { flex: 1; min-width: 0; padding-top: 24px; }
-    .sr-foot { flex-direction: column; width: 136px; height: auto; margin-left: 12px; padding-top: 24px; align-items: flex-end; }
+    .sr-foot { position: static; flex-direction: column; width: 136px; height: auto; margin: 0 0 8px 12px; padding-top: 24px; align-items: flex-end; }
     .sr-box { width: 100%; min-height: 0; flex-wrap: wrap; align-content: start; overflow: hidden auto; touch-action: pan-y; }
   }
 </style>
@@ -204,34 +238,45 @@ import PageGround from '../../../components/PageGround.astro';
   import type { TrayNear } from '../../../lib/trayNear';
   import type { Model } from '../../../lib/townLayout';
   import type { TownNear } from '../../../lib/townNear';
-  import { TABLE, cellAt, type Item, type Row, type Where } from '../../../lib/roomLayout';
+  import type { RoomTower } from '../../../lib/roomTower';
+  import { RoomStore, floors, type Saved } from '../../../lib/roomStore';
+  import { RoomLayout, TABLE, cellAt, type Item, type Row, type Where } from '../../../lib/roomLayout';
 
   interface Thing { id: string; at: number; name: string; song: string }
   type Spinner = { load(o: Thing, push: number): void; stop(): void };
   type ItemCode = { Spinner: new (c: HTMLElement) => Spinner; fillInfo(box: HTMLElement, o: Thing, song: unknown): void };
-  const GACHA = 'nishina-gacha-objects', KEY = 'nishina-storage-room', TH = 48;
+  const GACHA = 'nishina-gacha-objects', KEY = 'nishina-storage-room', TOWER = 'nishina-storage-tower', TH = 48;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const json = (url: string) => fetch(url).then(r => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
   const read = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
 
   (async () => {
-    let made = (_: StorageRoom) => {}; const home = new Promise<StorageRoom>(f => { made = f; }), night = import('../../../lib/roomNight').then(m => m.start(home)); night.catch(() => {});   // 天色、窗外、燈。載不到就是白天的樣子
+    let made = (_: StorageRoom) => {}; const home = new Promise<StorageRoom>(f => { made = f; }), night = import('../../../lib/roomNight').then(m => m.start(home)); let dark: Awaited<typeof night> | null = null; night.then(n => { dark = n; }, () => {});   // 天色、窗外、燈。載不到就是白天的樣子
     const [data, objs] = await Promise.all([json('/gacha/room/room.json'), json('/gacha/objects.json')]) as [RoomData, { cols: number; atlas: string; objects: Thing[]; songs: { id: string }[] }];
     const root = $('sr'), vp = $('srVp'), box = $('srBox'), lid = $('srLid'), ghost = $('srGhost');
     const q = new URLSearchParams(location.search), all = q.get('own') === 'all';   // 試玩: ?own=all 全部都有
+    const SHOW = ['music', 'life', 'odd'], sample = (n: string) => json(`/gacha/room/rooms/${n}.json`);
+    let demo = all && SHOW.includes(q.get('room')!) ? await sample(q.get('room')!) : null;
+    const name = new Map(objs.objects.map(o => [o.id, o]));
     /** 這一間有哪些小物、擺法從哪裡讀、存到哪裡 */
     interface Store { own(): (id: string) => boolean; read(): any; write(s: object): void }
-    let store: Store = { own: () => { const own = read(GACHA)?.own ?? {}; return id => all || own[id] > 0; }, read: () => read(KEY), write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} } };
-    // 示範房間: ?own=all&room=music (life、odd)。沒有收藏盤和情景箱; 擺法只留在這一頁, 不讀也不寫存檔
-    let demo = all && ['music', 'life', 'odd'].includes(q.get('room')!) ? await json(`/gacha/room/rooms/${q.get('room')}.json`) : null;
-    if (demo) store = { own: () => id => !!data.things[id] && !data.things[id].tray, read: () => demo, write(s) { demo = s; } };
-    const name = new Map(objs.objects.map(o => [o.id, o]));
+    // 小樓: 在第幾間 (從 0 開始)、開了幾間。擺在別間的不算這一間有的; 收藏盤和情景箱的東西只在第一間
+    // 試玩: ?own=all&room=all 八間都開, 前三間是示範房間的擺法。全部存在另一個鍵, 不動自己的房間
+    const book = all && q.get('room') === 'all' ? new RoomStore(null, `${TOWER}-try`, await Promise.all(SHOW.map(sample))) : new RoomStore(KEY, TOWER), models = new Set(data.town.home.map(h => h[0] as string));
+    const has = () => { const own = read(GACHA)?.own ?? {}; return (id: string) => all || own[id] > 0; }, count = () => floors([...name.keys()].filter(has()).length);
+    let built = count(), at = Math.min(book.at, built.rooms - 1), want = at;   // want: 要去的那一間; 圖載好之前還在 at
+    const floor = (n: number): Store => ({ own: () => { const mine = has(), away = book.away(n, built.rooms); return id => mine(id) && !away.has(id) && !(n && (models.has(id) || data.things[id]?.tray)); }, read: () => book.get(n), write: s => book.put(n, s as Saved) });
+    let store = floor(at);
+    if (demo) { store = { own: () => id => !!data.things[id] && !data.things[id].tray, read: () => demo, write(s) { demo = s; } }; at = want = 0; }
     const owned = () => new Set([...name.keys()].filter(store.own()));
     let stale = false;   // 手上拿著東西的時候, 別的分頁改了存檔
     let own = owned(), lost: unknown[][] = [], lostTown: unknown[] = [];   // lost: 存檔裡有、現在沒有的小物 (紀錄被換掉了), 照樣留在存檔裡
 
     let edit = false, tug = 0, tools: ReturnType<typeof start> | null = null;   // 布置、布置才用得到的程式
+    let tower: RoomTower | null = null;
     const hooks = {
+      next: () => !!tower && (at ^ 1) < built.rooms,
+      leave: () => void go(at ^ 1),
       edit: () => edit && !!tools,
       turn: (it: Item | Model, dk: number) => tools?.turn(it, dk) ?? 0,
       /** 還蓋著就想拖: 蓋子自己掀一下、晃一晃 */
@@ -263,9 +308,12 @@ import PageGround from '../../../components/PageGround.astro';
       const items = L.items.map(i => [i.id, ...L.spotOf(i), i.k]);
       const s = { v: 1, view: room.view, items: [...items, ...lost.filter(r => !L.items.some(i => i.id === r[0]))], town: [...T.items.map(i => [i.id, i.x, i.y, i.k]), ...lostTown] };
       store.write(s);
+      void tower?.update(at, Object.assign(new RoomLayout(data.things), { items: L.items.map(i => ({ ...i })), tray: L.tray, town: L.town })).catch(() => {});
+      if (want >= built.rooms) void go(0);   // 手上拿著的時候件數變少, 這一間關了
     }
-    function restore(): View | null {
-      const s = store.read(), kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), rows: Row[] = []; L.items = []; lost = [];
+    /** 照存檔擺進 L。lost: 放不下的、現在沒有的; kept: 情景箱裡的 */
+    function lay(L: RoomLayout, own: Set<string>, s: any) {
+      const kept = (s?.v === 1 && Array.isArray(s.town) ? s.town as unknown[] : []).filter((r): r is unknown[] => Array.isArray(r) && typeof r[0] === 'string'), rows: Row[] = [], lost: unknown[][] = []; L.items = [];
       const mine = (id: unknown) => own.has(id as string) && T.has(id as string);
       for (const r of s?.v === 1 && Array.isArray(s.items) ? [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE)) : []) {
         if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || rows.some(o => o[0] === r[0])) continue;
@@ -277,9 +325,12 @@ import PageGround from '../../../components/PageGround.astro';
       // 有盤子的東西才有收藏盤, 有街景模型才有情景箱。櫃頂那裡擺了東西就先不出現, 等訪客自己把第一件拿出來
       L.tray = [...own].some(onTray) && (rows.some(r => onTray(r[0])) || !L.covered('tray', rows));
       L.town = [...own].some(mine) && (kept.some(r => mine(r[0])) || !L.covered('town', rows));
-      lostTown = kept.filter(r => !mine(r[0])); T.fill(L.town ? own : new Set(), kept);
       // 桌子先放, 桌上的才有地方站; 放不下的 (圖或尺寸改過) 回收納箱
       for (const r of L.lay(rows)) if (r[1] === 'table' && !L.table) lost.push(r);
+      return { lost, kept, lostTown: kept.filter(r => !mine(r[0])) };
+    }
+    function restore(): View | null {
+      const s = store.read(), got = lay(L, own, s); ({ lost, lostTown } = got); T.fill(L.town ? own : new Set(), got.kept);
       return s?.view === 'iso' || s?.view === 'front' ? s.view : null;
     }
 
@@ -300,7 +351,7 @@ import PageGround from '../../../components/PageGround.astro';
     }
 
     /** 換一間 (小樓): 換一組擺法, 整間重畫。回傳原本的那一組 */
-    function swap(to: Store) { const was = store; closeNear(); store = to; refresh(); return was; }
+    function swap(to: Store) { const was = store; closeNear(); store = to; dark?.enter(); refresh(); return was; }
 
     function art(el: HTMLElement, id: string) {
       const { at } = name.get(id)!, c = objs.cols;
@@ -337,12 +388,28 @@ import PageGround from '../../../components/PageGround.astro';
     lid.onclick = () => void setEdit(!edit);
     lid.addEventListener('pointerenter', () => { lid.classList.remove('shut'); void load().catch(() => {}); });   // 先載好, 點下去不用等
 
+    /* ---------- 小樓: 點別間, 大畫面就換成那一間 (roomTower.ts) ---------- */
+    const wait = (ms: number) => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let trip = 0;   // 又點了別間, 前一次的就不算
+    async function go(n: number) {
+      if (n === want || n >= built.rooms || holding() || opened()) return;
+      want = n; tower?.walk(n); const away = n !== at, now = ++trip; vp.inert = box.inert = away; root.classList.toggle('leaving', away); if (!away) { room.door.slide(0); room.paint(); return; }
+      const to = floor(n), mine = to.own(), rows = to.read()?.items, ids = (Array.isArray(rows) ? rows : []).map(r => r?.[0]).filter(id => room.has(id) && mine(id));
+      await Promise.all([calm.matches || wait(170), Promise.race([Promise.allSettled(ids.map(id => room.fetch(id))), wait(2500)])]);   // 太慢就先換過去, 圖到了再補上
+      while (room.taking.size && now === trip) await wait(20);   // 剛從收納箱點出來的還在載: 先放進這一間
+      if (now !== trip) return;
+      at = n; swap(to); room.door.slide(0); if (edit === !!L.items.length) void setEdit(!edit); room.draw(); save(); zoomUi();   // 空的房間一進去就是打開的, 其他是觀賞
+      vp.inert = box.inert = false; root.classList.remove('leaving');
+    }
+    /** 照現在有的重蓋一次 */
+    const build = async () => { built = count(); if (want >= built.rooms) void go(0); await tower?.set(built, Array.from({ length: built.rooms }, (_, n) => { const l = new RoomLayout(data.things), s = floor(n); lay(l, new Set([...name.keys()].filter(s.own())), s.read()); return l; }), want < built.rooms ? want : 0); };
+
     /* ---------- 近看: 收藏盤、情景箱, 一次開一個 ---------- */
     /** 情景箱擺上櫃頂, 有的模型都站進去, 靠近看 */
     async function moveIn() { if (stale) refresh(); if (!L.town) L.raise('town'); T.fill(own, []); hooks.changed(); await openNear('town'); }
     async function openNear(kind: NearKind) {
       if (opened() === kind) { stage().paint(); return; }
-      closeNear(true); inner = false;
+      closeNear(true); inner = false; const here = store;
       const r = room.nearRect(kind), { vp: el, cv } = UI[kind], c = $<HTMLCanvasElement>(cv);
       if (r) { el.style.setProperty('--ox', `${r.x + r.w / 2}px`); el.style.setProperty('--oy', `${r.y + r.h / 2}px`); }
       try {
@@ -350,10 +417,10 @@ import PageGround from '../../../components/PageGround.astro';
         if (kind === 'tray') { const { TrayNear } = await import('../../../lib/trayNear'); n = near ??= new TrayNear(L, el, c, { ...hooks, close: closeNear }); }
         else { const { TownNear } = await import('../../../lib/townNear'); n = town ??= new TownNear(T, el, c, { ...hooks, close: closeNear, save }); }
         Object.assign(window, { [`__${kind}`]: n });
-        await left(); if (opened()) return;
+        await left(); if (opened() || store !== here || want !== at) return;   // 載的時候去了別間
         const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch { if (opened() === kind) closeNear(); }
     }
-    function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; zoomUi();
+    function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; $('srTower').hidden = on; zoomUi();
       if (kind === 'tray') { const was = on ? [0, 0] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(was[0], was[1]); }   // 捲到放得進去的那幾件
     }
     let scrolled = [0, 0];
@@ -423,7 +490,7 @@ import PageGround from '../../../components/PageGround.astro';
     townKeys.addEventListener('focusin', e => { UI.town.vp.scrollTo(0, 0); const i = model(e); if (i) town!.reach(town!.rect(i)); ring(); });
     townKeys.addEventListener('click', e => press(model(e)));
 
-    function zoomUi() { const s = stage(), kind = opened(); $('srIn').ariaDisabled = String(!s.next); $('srOut').ariaDisabled = String(s.prev === undefined); (kind ? UI[kind].vp : vp).classList.toggle('fit', s.prev === undefined); backBar(kind); }
+    function zoomUi() { const s = stage(), kind = opened(); $('srIn').ariaDisabled = String(!s.next); $('srOut').ariaDisabled = String(s.prev === undefined); (kind ? UI[kind].vp : vp).classList.toggle('fit', s.prev === undefined); backBar(kind); root.classList.toggle('zoomed', room.zoomed); }
     /** 右上角按鈕底下畫到東西的時候, 按鈕墊底色 */
     const peek = Object.assign(document.createElement('canvas'), { width: 24, height: 6 }).getContext('2d', { willReadFrequently: true })!;
     function backBar(kind: NearKind | null) {
@@ -444,7 +511,8 @@ import PageGround from '../../../components/PageGround.astro';
 
     // 別的分頁抽到新的、改了擺法: 跟著換
     addEventListener('storage', e => {
-      if (e.key && e.key !== GACHA && e.key !== KEY) return;
+      if (e.key !== GACHA && !book.has(e.key)) return;
+      void build().catch(() => {});
       if (holding()) stale = true; else refresh();
     });
 
@@ -454,6 +522,7 @@ import PageGround from '../../../components/PageGround.astro';
     if (!L.items.length) await setEdit(true);
     Object.assign(window, { __storage: room, __swap: swap });
     if (room.want === null) throw new Error('房間的圖載不到');
+    if (!demo) await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { tower = new m.RoomTower($('srTower'), d, n => void go(n)); Object.assign(window, { __tower: tower }); return build(); }).catch(() => { tower = null; void go(0); });   // 載不到就只有第一間
   })().catch(() => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-btn'; b.textContent = '再試一次'; b.onclick = () => location.reload();
     $('srBox').hidden = false; $('srBox').replaceChildren(b);
