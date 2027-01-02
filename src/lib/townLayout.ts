@@ -26,9 +26,11 @@ export interface Model {
 
 export const TOWN_W = 80, TOWN_D = 40, G = 12;
 export const STEP = 1 / 6;             // 車在軌道上每一格 1/6 公分 = 近看的圖上 (2, 1) 像素
-const O = 12, BUF = 1.5, GAP = .5;     // 圖外圍那一圈; 車止佔的長度; 兩台車之間留的距離
-const COLS = 164, EPS = 1e-6;
-const ceil6 = (v: number) => Math.ceil(v * 6 - 1e-7) / 6, floor6 = (v: number) => Math.floor(v * 6 + 1e-7) / 6;
+export const GAP = .5;
+const O = 12, BUF = 1.5;     // 圖外圍那一圈; 車止佔的長度; 兩台車之間留的距離
+export const EPS = 1e-6;
+const COLS = 164;
+export const ceil6 = (v: number) => Math.ceil(v * 6 - 1e-7) / 6, floor6 = (v: number) => Math.floor(v * 6 + 1e-7) / 6;
 const overlap = (a: Flat, b: Flat) => a[0] < b[2] - EPS && b[0] < a[2] - EPS && a[1] < b[3] - EPS && b[1] < a[3] - EPS;
 
 /** 一個整個在另一個的後面 (沿 x 或沿 y) 就先畫 */
@@ -79,16 +81,7 @@ export class TownLayout {
   }
 
   /** 軌道上能停的範圍 (車身後端的 x) */
-  private range(t: Track, w: number): [number, number] { return [ceil6(t.x0 + (t.buffers.includes('x0') ? BUF : 0)), floor6(t.x1 - (t.buffers.includes('x1') ? BUF : 0) - w)]; }
-  /** 這台車往左往右最遠開到哪 (別台車前面留一點) */
-  limits(i: Model) {
-    const w = i.box[2] - i.box[0]; let [lo, hi] = this.range(i.track!, w);
-    for (const o of this.items) {
-      if (o === i || o.track !== i.track) continue;
-      if (o.box[2] <= i.box[0] + EPS) lo = Math.max(lo, ceil6(o.box[2] + GAP)); else if (o.box[0] >= i.box[2] - EPS) hi = Math.min(hi, floor6(o.box[0] - GAP - w));
-    }
-    return [lo, hi];
-  }
+  protected range(t: Track, w: number): [number, number] { return [ceil6(t.x0 + (t.buffers.includes('x0') ? BUF : 0)), floor6(t.x1 - (t.buffers.includes('x1') ? BUF : 0) - w)]; }
   /** 放到 (x, y): 電車在軌道附近就落到軌道上, 其他半公分一格。回傳放不放得下 */
   move(i: Model, x: number, y: number) {
     const t = this.turn(i), [w, d] = t.fp, cy = y + d / 2;
@@ -97,17 +90,6 @@ export class TownLayout {
     else { i.x = Math.min(TOWN_W - w, Math.max(0, Math.round(x * 2) / 2)); i.y = Math.min(TOWN_D - d, Math.max(0, Math.round(y * 2) / 2)); }
     return this.valid(this.put(i));
   }
-  /** 轉四分之一圈 (在軌道上是掉頭), 放不下就挪到旁邊, 那個方向都不行就轉半圈。回傳轉了幾個四分之一圈, 0 = 轉不了 */
-  rotate(i: Model, dk: number) {
-    const was = { ...i }, a = this.turn(i).fp, cx = i.x + a[0] / 2, cy = i.y + a[1] / 2;
-    for (const n of i.track ? [2 * dk] : [dk, 2 * dk]) {
-      i.k = (was.k + n + 4) % 4; const b = this.turn(i).fp;
-      for (const [dx, dy] of nudges(Math.max(...b) / 2)) if (this.move(i, cx - b[0] / 2 + dx, cy - b[1] / 2 + dy)) return n;
-      Object.assign(i, was);
-    }
-    return 0;
-  }
-
   /** 有哪幾件就擺哪幾件: 存過的照存的, 其他的在預設的位置, 被占了就找最近的空位, 沒有空位就挪開擋到的那幾件 */
   fill(own: Set<string>, saved: unknown[]) {
     this.items = [];

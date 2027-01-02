@@ -3,6 +3,7 @@
  * 布置 (收納箱開著): 點一下轉四分之一圈, 拖 = 移動 (影子是會落在哪裡, 放不下就沒有影子, 放手回原位), 按住再橫拖 = 一格一格轉。
  * 主線上的電車自己在兩端來回, 經過平交道之前等柵欄放到底。人和街景不能動。規則在 townLayout.ts, 圖由 scripts/gacha/build_room.py 打包。
  */
+import './townMoves';
 import { SLOP, Stage, blit, canvas, cutUp, load, loose, solid, type Cut, type Pic } from './stage';
 import { HOLD, LIFT, TURN, TURN_BACK } from './storageRoom';
 import { G, STEP, TOWN_D, TOWN_W, depthOrder, type Model, type TownLayout } from './townLayout';
