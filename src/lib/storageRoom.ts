@@ -145,7 +145,7 @@ export class StorageRoom extends Stage {
     const plate = this.plate.get(view) ? null : Promise.all([url('', d.v), url('-dark', d.dark), url('-cells', d.cells)]);
     const things = Promise.allSettled([...this.fixtures, ...this.layout.items].filter(i => !this.hides(i, view)).map(i => this.fetch(this.layout.as(i), view)));
     const [got] = await Promise.all([plate, this.fetch(SHELF_ID, view)]).catch(e => { if (this.want === view) this.want = this.plate.size ? this.view : null; throw e; });
-    await things; await wait;
+    await Promise.race([things, new Promise(r => setTimeout(r, 2500))]); await wait;   // 有幾張很慢就先畫, 到了再補上
     if (this.want !== view) return false;
     this.view = view;
     if (got) {

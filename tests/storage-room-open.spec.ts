@@ -91,3 +91,22 @@ test('近看的時候重新整理, 其他程式還沒載到: 按一次上一頁�
   await page.reload(); await page.waitForFunction(() => '__storage' in window); await expect.poll(depth, { timeout: 2000 }).toBe(0);
   await page.evaluate(() => history.back()); await page.waitForURL(/\/gacha\/$/, { timeout: 5000 });
 });
+
+// 開頁少了哪一個檔都不能留著空房間
+const shown = (page: Page) => page.evaluate(() => { const c = document.getElementById('srCv') as HTMLCanvasElement, s = (window as unknown as Win).__storage; return c.width > 300 && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0) && s ? s.layout.items.map(i => i.id) : []; }).catch(() => [] as string[]);
+for (const [what, file] of [['尺寸表', /gacha\/room\/room\.json/], ['小物名單', /gacha\/objects\.json/], ['擺放的程式', /_astro\/roomThings\./], ['房間的圖', /gacha\/room\/room-(iso|front)\.webp/]] as const) test(`開頁的時候${what}斷了一次: 自己會好, 不用按`, async ({ page }) => {
+  let n = 0; await page.route(file, r => n++ ? r.continue() : r.abort('connectionreset')); await own(page, [CAT], [[CAT, 'floor', 150, 200, 0]]); await page.goto('/gacha/room/?t=12:00');
+  await expect.poll(() => shown(page), { timeout: 10000 }).toEqual([CAT]); await expect(page.locator('#srBox .sh-btn')).toHaveCount(0); expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+});
+
+test('開頁的時候尺寸表一直沒有回應: 自己重新整理一次; 又沒有回應就有按鈕, 之後到了照樣開好', async ({ page, isMobile }) => {
+  test.skip(isMobile, '跑一次就好'); test.setTimeout(70_000); let n = 0, come = () => {}; const held = new Promise<void>(f => { come = f; }); await page.route(/gacha\/room\/room\.json/, async r => { n++; await held; await r.continue().catch(() => {}); });
+  await own(page, [CAT, CHARM], [[CAT, 'floor', 150, 200, 0]]); await page.goto('/gacha/room/?t=12:00'); await expect(page.locator('#srBox .sh-btn')).toHaveText('再試一次', { timeout: 50000 }); expect(n).toBe(2);
+  come(); await expect.poll(() => shown(page), { timeout: 8000 }).toEqual([CAT]); await expect(page.locator('#srBox .sh-btn')).toHaveCount(0); await page.locator('#srLid').click(); await expect(page.locator(`#srBox [data-id="${CHARM}"]`)).toBeVisible();
+});
+
+test('一件小物的圖很慢: 房間和其他的先出來, 到了再補上', async ({ page }) => {
+  const MUG = 'hot-milk-04'; let come = () => {}; const held = new Promise<void>(f => { come = f; }); await page.route(/room\/hot-milk-04-(iso|front)\.webp/, async r => { await held; await r.continue().catch(() => {}); });
+  await own(page, [CAT, MUG], [[CAT, 'floor', 60, 200, 0], [MUG, 'floor', 200, 200, 0]]); await page.goto('/gacha/room/?t=12:00'); await expect.poll(() => shown(page), { timeout: 8000 }).toEqual([CAT, MUG]);
+  const has = (id: string) => page.evaluate(id => (window as unknown as Win).__storage.stack.some(s => s.of.id === id), id); expect(await has(CAT)).toBe(true); expect(await has(MUG)).toBe(false); come(); await expect.poll(() => has(MUG)).toBe(true);
+});

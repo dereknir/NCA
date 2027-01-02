@@ -252,8 +252,9 @@ test('圖壞了: 少一張只少那一件; 換視角失敗了, 同一個鈕再�
   got = true; await btn.click(); await page.waitForTimeout(300); await expect(btn).toHaveAttribute('aria-pressed', 'false');
   broken = false; await btn.click(); await expect(btn).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => painted(page, 'clover-01'), { timeout: 8000 }).toBe(true);
-  await page.route('**/gacha/room/room.json', r => r.abort()); await page.reload();
-  await expect(page.locator('#srBox button')).toHaveText('再試一次');
+  let asked = 0; await page.route('**/gacha/room/room.json', r => { asked++; return r.abort(); }); await page.reload();
+  await expect(page.locator('#srBox button')).toHaveText('再試一次'); await page.waitForTimeout(1500); expect(asked, '自己只多試一次').toBe(2);
+  await page.unroute('**/gacha/room/room.json'); await page.locator('#srBox button').click(); await expect.poll(() => painted(page, CAT).catch(() => false), { timeout: 8000 }).toBe(true);
 });
 
 test('2 倍螢幕: 沒按過放大, 房間就跟著視窗; 放大之後鍵盤走到的那一件看得到', async ({ browser, isMobile, baseURL }) => {

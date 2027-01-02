@@ -279,6 +279,21 @@ import PageGround from '../../../components/PageGround.astro';
   const json = async (from: string | Response) => { const r = typeof from === 'string' ? await fetch(from) : from; if (!r.ok) throw new Error(`${r.url} ${r.status}`); return r.json(); };
   const read = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
 
+  const up = async (signal?: AbortSignal) => !!(await fetch(location.href, { method: 'HEAD', cache: 'no-store', signal }).catch(() => null))?.ok;
+  /** 開不好 (斷了一下、卡住): 連得上就自己重新整理一次, 還是不行就留一顆按鈕 */
+  const TRIED = 'sr-tried';
+  async function stuck() {
+    clearTimeout(slow);
+    try { if (!sessionStorage.getItem(TRIED) && await up(AbortSignal.timeout(4000)) && !opened) { sessionStorage.setItem(TRIED, '1'); location.reload(); return; } } catch {}
+    if (opened) return;   // 問的時候剛好載到了
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-btn'; b.textContent = '再試一次'; b.onclick = () => location.reload();
+    $('srBox').hidden = false; $('srBox').replaceChildren(b);
+  }
+  /** 卡住: 8 秒沒有一個檔載到。在背景的時候瀏覽器不畫, 不算 */
+  let slow = 0, files = -1, opened = false;
+  const watch = () => { const n = document.hidden ? -1 : performance.getEntriesByType('resource').length; if (n >= 0 && n === files) { void stuck(); return; } files = n; slow = window.setTimeout(watch, 8000); };
+  watch();
+
   // 這裡只有開頁要的: 照存檔畫出房間, 接住第一下。有小物才用得到的在 roomThings.ts, 碰到才用得到的在 roomPlay.ts, 布置在 roomEdit.ts
   (async () => {
     let made = (_: StorageRoom) => {}; const home = new Promise<StorageRoom>(f => { made = f; }), night = import('../../../lib/roomNight').then(m => m.start(home));   // 天色、窗外、燈。載不到就是白天的樣子
@@ -323,7 +338,7 @@ import PageGround from '../../../components/PageGround.astro';
     /** 先碰到了還在載: 記著, 載到就照順序做 */
     const then = (act: (p: Play) => unknown) => void play().then(act).catch(again);
     /** 程式沒載到 (斷線、網站剛更新): 瀏覽器會記住失敗, 再載也沒用。連得上就重新整理, 擺法都存著。剛按過才算, 不會自己一直重來 */
-    async function again(e: unknown) { if (/import/i.test(String(e)) && navigator.userActivation?.isActive && (await fetch(location.href, { method: 'HEAD', cache: 'no-store' }).catch(() => null))?.ok) location.reload(); }
+    async function again(e: unknown) { if (/import/i.test(String(e)) && navigator.userActivation?.isActive && await up()) location.reload(); }
 
     /** 照存檔擺。回傳上次的視角 */
     function restore(): View | null {
@@ -400,16 +415,15 @@ import PageGround from '../../../components/PageGround.astro';
     const saved = await laid;
     // 先知道現在是白天還是晚上再畫; 太久沒回應就先畫白天的。還在載就選了視角的, 照他選的
     await show(room.want ?? (demo ? null : saved) ?? (innerWidth >= 700 ? 'iso' : 'front'), Promise.race([night.then(n => Object.assign(window, { __night: n }), () => {}), new Promise(r => setTimeout(r, 1500))]));
+    if (room.want === null) throw new Error('房間的圖載不到');
+    opened = true; clearTimeout(slow); try { sessionStorage.removeItem(TRIED); } catch {}
+    if (box.querySelector('.sh-btn')) { box.hidden = !page.edit; fill(); }   // 按鈕出來之後才載到的
     if (page.edit ? !page.tools : !L.items.length) await setEdit(true);   // 還在載就打開了箱子的: 布置的程式這時候才載
     Object.assign(window, { __storage: room });
-    if (room.want === null) throw new Error('房間的圖載不到');
     // 滑鼠、手指、鍵盤一碰到房間這一塊就先載好; 都沒碰, 開完閒下來再載 (之後沒有網路也能用)
     const ahead = () => { then(() => {}); void page.tower?.ahead(); }; for (const t of ['pointermove', 'pointerdown', 'keydown', 'focusin']) root.addEventListener(t, ahead, { once: true, capture: true });
     for (const t of ['focusin', 'click']) keys.addEventListener(t, e => then(p => p.key(e.target as HTMLElement, t === 'click')));
     if (!demo) await Promise.all([import('../../../lib/roomTower'), json('/img/room-tower/tower.json')]).then(([m, d]) => { page.tower = new m.RoomTower($('srTower'), d, n => then(p => p.go(n))); Object.assign(window, { __tower: page.tower }); night.then(n => n.watch(o => page.tower?.look(o)), () => {}); return build(); }).catch(() => { page.tower = null; if (page.want) then(p => p.go(0)); });   // 載不到就只有第一間
     setTimeout(() => (window.requestIdleCallback ?? setTimeout)(ahead), 4000);
-  })().catch(() => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-btn'; b.textContent = '再試一次'; b.onclick = () => location.reload();
-    $('srBox').hidden = false; $('srBox').replaceChildren(b);
-  });
+  })().catch(stuck);
 </script>
