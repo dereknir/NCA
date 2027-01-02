@@ -116,3 +116,17 @@ test('歌詞宇宙: 網絡圖每個詞都有連到別的詞, 字不疊在一起�
   });
   expect(bad).toEqual([]);
 });
+
+// 手機由橫轉直: 圖照新的寬度重畫, 不會撐出左右捲動, 選的那一種還在
+for (const look of ['', '?look=icons', '?look=crater']) test(`歌詞宇宙${look}: 開著之後變窄, 不會左右捲動`, async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.goto('/lyric-universe/' + look);
+  await expect(page.locator('#box .slot')).toHaveCount(6);
+  const pick = page.locator('.key button[data-k="夜"]');
+  if (!look) await pick.click();
+  for (const [width, height] of [[320, 568], [412, 915], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => [innerWidth, document.documentElement.scrollWidth])).toEqual([width, width]);
+    if (!look) await expect(pick).toHaveAttribute('aria-expanded', 'true');
+  }
+});

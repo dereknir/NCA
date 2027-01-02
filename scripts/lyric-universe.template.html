@@ -53,6 +53,8 @@
   .key .t{padding:0 8px 4px 0;grid-column:1/-1}
   .key button:hover,.key button.on{background:var(--panel);color:var(--text)}
   .key button[aria-expanded=true]{box-shadow:inset 2px 0 var(--gold);color:var(--text)}
+  /* 變窄的那一瞬間畫布還是舊的寬度: 裁掉, 頁面才不會先被撐寬 (選單是照那時的寬度排的) */
+  #im{overflow-x:clip}
   .core{position:relative}
   .core .land{position:absolute;left:0}
   .key,.tubes{position:relative}
@@ -323,6 +325,8 @@ document.getElementById('im-sub').textContent = {
   crater: '坑的大小為每 100 行歌詞的出現次數。點選可看例句。',
 }[look];
 
+// 畫布的寬度是量出來的: 手機轉向、拉視窗之後要重量, 不然窄的那一邊會被撐出左右捲動
+let refit = () => {};
 if (look === 'core') {
   // 線的上面是天上的, 下面是身邊的; 變化最大的兩種 (夜、果実) 貼著線, 四管才比得出來
   const UP = ['月', '星', '光', '宇宙', '空', '煙', '夜'], DOWN = ['果実', '鼓動・体温', '愛・恋', '花', '夢', '水・海'];
@@ -330,41 +334,46 @@ if (look === 'core') {
   const up = UP.filter(k => by.has(k)), down = [...DOWN.filter(k => by.has(k)), ...[...by.keys()].filter(k => !UP.includes(k) && !DOWN.includes(k))];
   const den = (k, i) => by.get(k).perAlbum[i].density;
   const sum = (ks, i) => ks.reduce((n, k) => n + den(k, i), 0);
-  const phone = matchMedia('(max-width:760px)').matches;
-  const U = px(phone ? 15 : 19), CAP = 7;                       // 每 100 行 1 次 = 幾格
-  const TOP = Math.ceil(Math.max(...albums.map((a, i) => sum(up, i))) * U) + CAP + 2;
-  const H = TOP + Math.ceil(Math.max(...albums.map((a, i) => sum(down, i))) * U) + CAP + px(14);
   im.className = 'core';
-  im.style.setProperty('--datum', TOP * P + 'px');
   const btn = k => `<button type="button" data-k="${esc(k)}" aria-expanded="false" aria-controls="im-refs" aria-label="${esc(say(by.get(k)))}">${icon(k)}<b>${esc(k)}</b><span>${by.get(k).total}</span></button>`;
   im.innerHTML = `<div class="alb-head" style="padding-left:36px">${head}</div><div class="key"><div><span class="t">總次數</span>${up.map(btn).join('')}</div><div>${down.map(btn).join('')}</div></div><div class="tubes"></div>`;
   const box = im.querySelector('.tubes');
-  const [can, g] = cv(px(box.clientWidth) || 320, H);
-  can.setAttribute('aria-hidden', 'true');
-  box.append(can);
-  box.insertAdjacentHTML('beforeend', `<i class="end" style="top:${TOP * P - 22}px">天上</i><i class="end" style="top:${TOP * P + 30}px">身邊</i>`);
-  const IN = px(36);   // 線的左端留給兩個小字
-  const col = (can.width - IN) / albums.length, wide = Math.min(px(88), Math.round(col * .5)), cores = [];
-  albums.forEach((a, i) => {
-    const w = loose(i) ? Math.round(wide * .45) : wide, x = IN + Math.round(col * i) + (phone ? 2 : 4), L = [];
-    let y = TOP - Math.round(sum(up, i) * U), t = 0;
-    const y0 = y;
-    for (const k of [...up, ...down]) { t += den(k, i) * U; const e = Math.max(y + (den(k, i) ? 2 : 0), y0 + Math.round(t)); if (e > y) L.push({ k, y, h: e - y }); y = e; }
-    cores.push({ i, x, w, y0, y1: y, L });
-  });
-  // 管子穿過月面: 地面上是天上的, 地面下是身邊的。灰階跟頁首的月面同一組; 一直鋪到名單下面, 兩端收起來
-  const [land, lg] = cv(px(im.clientWidth), H);
-  land.className = 'land'; land.setAttribute('aria-hidden', 'true'); land.style.top = box.offsetTop + 'px';
-  for (let x = 0; x < land.width; x++) {
-    const w = (a, b, c) => Math.round(Math.sin(x / px(a) + c) * b + Math.sin(x / px(a * .41) + c * 2) * b * .6), e = Math.min(1, Math.min(x + 1, land.width - x) / px(phone ? 30 : 70)), k = 1 - (1 - e) ** 2;
-    const end = TOP + Math.round((H - TOP - px(5)) * k / 3) * 3 - w(52, 1.6, 3);
-    let y = TOP + w(70, 1.2, 1);
-    for (const [f, n] of [['#9398b4', 1], ['#6c718e', px(7) + w(46, 1.4, 4)], ['#4c506b', px(8) + w(60, 1.6, 2)], ['#2f324a', px(7) + w(38, 1.3, 5)], ['#131524', H]]) {
-      const h = Math.min(end - y, f === '#131524' ? H : Math.max(1, Math.round(n * k))); if (h <= 0) break;
-      lg.fillStyle = f; lg.fillRect(x, y, 1, h); y += h;
+  const [can, g] = cv(1, 1), [land, lg] = cv(1, 1), CAP = 7;
+  can.setAttribute('aria-hidden', 'true'); land.setAttribute('aria-hidden', 'true'); land.className = 'land';
+  box.append(can); im.prepend(land);
+  box.insertAdjacentHTML('beforeend', `<i class="end">天上</i><i class="end">身邊</i>`);
+  let phone, H, TOP, col, cores;
+  function fit() {
+    phone = matchMedia('(max-width:760px)').matches;
+    const U = px(phone ? 15 : 19);                       // 每 100 行 1 次 = 幾格
+    TOP = Math.ceil(Math.max(...albums.map((a, i) => sum(up, i))) * U) + CAP + 2;
+    H = TOP + Math.ceil(Math.max(...albums.map((a, i) => sum(down, i))) * U) + CAP + px(14);
+    im.style.setProperty('--datum', TOP * P + 'px');
+    box.querySelectorAll('.end').forEach((e, n) => { e.style.top = TOP * P + [-22, 30][n] + 'px'; });
+    can.style.width = land.style.width = '0';            // 先收起來, 量到的才是版面給的寬度
+    cv(px(box.clientWidth) || 320, H, can);
+    const IN = px(36);   // 線的左端留給兩個小字
+    col = (can.width - IN) / albums.length; cores = [];
+    const wide = Math.min(px(88), Math.round(col * .5));
+    albums.forEach((a, i) => {
+      const w = loose(i) ? Math.round(wide * .45) : wide, x = IN + Math.round(col * i) + (phone ? 2 : 4), L = [];
+      let y = TOP - Math.round(sum(up, i) * U), t = 0;
+      const y0 = y;
+      for (const k of [...up, ...down]) { t += den(k, i) * U; const e = Math.max(y + (den(k, i) ? 2 : 0), y0 + Math.round(t)); if (e > y) L.push({ k, y, h: e - y }); y = e; }
+      cores.push({ i, x, w, y0, y1: y, L });
+    });
+    // 管子穿過月面: 地面上是天上的, 地面下是身邊的。灰階跟頁首的月面同一組; 一直鋪到名單下面, 兩端收起來
+    cv(px(im.clientWidth), H, land); land.style.top = box.offsetTop + 'px';
+    for (let x = 0; x < land.width; x++) {
+      const w = (a, b, c) => Math.round(Math.sin(x / px(a) + c) * b + Math.sin(x / px(a * .41) + c * 2) * b * .6), e = Math.min(1, Math.min(x + 1, land.width - x) / px(phone ? 30 : 70)), k = 1 - (1 - e) ** 2;
+      const end = TOP + Math.round((H - TOP - px(5)) * k / 3) * 3 - w(52, 1.6, 3);
+      let y = TOP + w(70, 1.2, 1);
+      for (const [f, n] of [['#9398b4', 1], ['#6c718e', px(7) + w(46, 1.4, 4)], ['#4c506b', px(8) + w(60, 1.6, 2)], ['#2f324a', px(7) + w(38, 1.3, 5)], ['#131524', H]]) {
+        const h = Math.min(end - y, f === '#131524' ? H : Math.max(1, Math.round(n * k))); if (h <= 0) break;
+        lg.fillStyle = f; lg.fillRect(x, y, 1, h); y += h;
+      }
     }
   }
-  im.prepend(land);
   const lid = (x, y, w, h, c) => {
     ['#d5d8e9', '#9398b4', '#6c718e', '#4c506b'].forEach((f, n) => { const q = Math.round(w * [0, .22, .6, .85][n]); g.fillStyle = f; g.fillRect(x + q, y, w - q, h); });
     g.fillStyle = '#ecedf8'; g.fillRect(x + 1, y, Math.round(w * .5), 1);
@@ -456,7 +465,7 @@ if (look === 'core') {
   key.addEventListener('pointerleave', () => hover());
   key.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) hover(e.target.dataset.k); });
   key.addEventListener('focusout', () => hover());
-  drawCore(null);
+  (refit = () => { fit(); drawCore(shown); })();
 } else {
   // 一列一種意象。小圖示: 一個 = 每 100 行 1 次, 不滿 1 次的露出幾分之一; 月面的坑: 面積照次數
   const maxD = Math.max(...DATA.imagery.flatMap(g => g.perAlbum.map(p => p.density)));
@@ -498,12 +507,21 @@ if (look === 'core') {
   im.innerHTML = `<div class="alb-head"><div></div>${head}<div class="t">總次數</div></div>` + DATA.imagery.map((g, i) =>
     `<button type="button" class="row" aria-expanded="false" aria-controls="im-refs-${i}" aria-label="${esc(say(g))}"><span>${esc(g.group)}</span>${g.perAlbum.map((p, n) => cell(g.group, p, n)).join('')}<span class="t">${g.total}</span></button>
     <div class="refs" id="im-refs-${i}">${g.refs.map(refHtml).join('')}</div>`).join('');
-  if (look === 'crater') im.querySelector('.alb-head').after(ridge());
+  if (look === 'crater') {
+    im.querySelector('.alb-head').after(ridge());
+    refit = () => { const r = im.querySelector('.ridge'); r.style.width = '0'; r.replaceWith(ridge()); };
+  }
   im.addEventListener('click', e => {
     const row = e.target.closest('.row');
     if (row) row.setAttribute('aria-expanded', String(row.nextElementSibling.classList.toggle('open')));
   });
 }
+
+new ResizeObserver(([e]) => {
+  const w = Math.round(e.contentRect.width);
+  if (im.dataset.w !== undefined && im.dataset.w !== String(w)) refit();
+  im.dataset.w = w;
+}).observe(document.getElementById('s-imagery'));
 
 /* S2 採樣箱: 一格一樣, 打開的那一格接在它那一排下面 */
 (function () {
@@ -552,13 +570,13 @@ if (look === 'core') {
   const foodImg = f => `<span class="spr" style="--i:${f.art}"></span>`;
   const single = DATA.foods.every(f => f.songs === 1);
 
-  const small = matchMedia('(max-width:760px)').matches;
+  const two = matchMedia('(max-width:760px)');
   const SLOTS = [
     { id: 's-pron', name: '私、君、僕、あなた',
       sp: el => { el.innerHTML = `<div class="mini">${DATA.pronouns.map(p => `<div>${segs(p)}</div>`).join('')}</div>`; },
       open: el => { el.innerHTML = `<p class="sub">色段為各專輯的出現次數。</p><div class="bars">${DATA.pronouns.map(p => `<div class="brow"><div class="lab">${esc(p.label)}</div><div class="track">${segs(p)}</div><div class="n">${p.total}</div></div>`).join('')}</div>${legend}`; } },
     { id: 's-color', name: '歌詞世界的調色盤',
-      sp: el => DATA.colors.slice(0, small ? 4 : 5).forEach(c => el.append(ore(c.hex, Math.max(18, oreSize(c, small ? 44 : 56))))),
+      sp: el => DATA.colors.slice(0, two.matches ? 4 : 5).forEach(c => el.append(ore(c.hex, Math.max(18, oreSize(c, two.matches ? 44 : 56))))),
       open: el => {
         el.innerHTML = `<div class="palette">${DATA.colors.map((c, i) => `<button type="button" class="swatch" aria-pressed="false" data-i="${i}"><span class="nm">${esc(c.name)}</span><span class="ct">${c.count} 行</span></button>`).join('')}</div><div class="pick"></div>`;
         el.querySelectorAll('.swatch').forEach((b, i) => { b.prepend(ore(DATA.colors[i].hex, Math.max(28, oreSize(DATA.colors[i], 80)))); b.onclick = () => { press(el, b); pick(el, DATA.colors[i].refs); }; });
@@ -570,7 +588,7 @@ if (look === 'core') {
         el.querySelector('.day').onclick = e => { const b = e.target.closest('button'); if (b) { press(el, b); pick(el, [DATA.times[b.dataset.t].refs[b.dataset.i]]); } };
       } },
     { id: 's-food', name: '食物與飲料',
-      sp: el => { el.innerHTML = DATA.foods.slice(0, small ? 2 : 3).map(foodImg).join(''); el.style.gap = '0'; },
+      sp: el => { el.innerHTML = DATA.foods.slice(0, two.matches ? 2 : 3).map(foodImg).join(''); el.style.gap = '0'; },
       open: el => {
         el.innerHTML = `<p class="sub">${DATA.foods.length} 種${single ? '，每一種都只在一首歌裡出現' : ''}。味道的詞只有${DATA.tastes.filter(t => t.count).map(t => `${t.name}（${t.count} 次）`).join('與')}。</p><div class="foods">${DATA.foods.map((f, i) => `<button type="button" class="food" aria-pressed="false" data-i="${i}">${foodImg(f)}<span>${esc(f.name)}</span></button>`).join('')}</div><div class="pick"></div>`;
         el.querySelector('.foods').onclick = e => { const b = e.target.closest('button'); if (b) { press(el, b); pick(el, [DATA.foods[b.dataset.i].ref]); } };
@@ -582,7 +600,7 @@ if (look === 'core') {
         el.querySelectorAll('.weaves button').forEach((b, i) => { b.append(weave(cloth[i])); b.onclick = () => { press(el, b); const w = cloth[i]; el.querySelector('.pick').innerHTML = `<div class="refline"><a href="${songUrl(w.song)}">${esc(w.title)} →</a><div class="zh">${w.rep ? `${w.rows.length} 句，${Math.round(w.rep * 100)}% 重複出現` : `${w.rows.length} 句，沒有重複`}</div></div>`; }; });
       } },
     { id: 's-fp', name: '專輯的用詞指紋',
-      sp: el => { el.innerHTML = `<div class="tags">${DATA.fingerprints.map((f, i) => f.topTerms.slice(0, small ? 1 : 2).map(t => `<span ${albC(i)}>${esc(t.term)}</span>`).join('')).join('')}</div>`; },
+      sp: el => { el.innerHTML = `<div class="tags">${DATA.fingerprints.map((f, i) => f.topTerms.slice(0, two.matches ? 1 : 2).map(t => `<span ${albC(i)}>${esc(t.term)}</span>`).join('')).join('')}</div>`; },
       open: el => {
         el.innerHTML = `<p class="sub">各專輯用得特別多的詞，以及假名比例與每行字數。曲數少的專輯僅供參考。</p><div class="cards">${DATA.fingerprints.map((f, i) => `
   <div class="card"><h3>${esc(f.album)}</h3><div class="yr">${[f.year, `${f.songs} 曲`, `${f.lines} 行`].filter(Boolean).join('・')}</div>
@@ -593,7 +611,6 @@ if (look === 'core') {
   </div>`).join('')}</div>`;
       } },
   ];
-  const two = matchMedia('(max-width:760px)');
   let now = -1;
   const btns = SLOTS.map((s, i) => {
     const b = document.createElement('button');
@@ -616,7 +633,10 @@ if (look === 'core') {
     if (i >= 0) { drawer.setAttribute('aria-labelledby', SLOTS[i].id + '-t'); drawer.innerHTML = ''; SLOTS[i].open(drawer); drawer.querySelector(SLOTS[i].first || '[aria-pressed]')?.click(); }
     place();
   }
-  two.addEventListener('change', place);
+  two.addEventListener('change', () => {
+    place();
+    SLOTS.forEach((s, i) => { const sp = btns[i].querySelector('.sp'); sp.innerHTML = ''; s.sp(sp); });
+  });
   box.addEventListener('keydown', e => { if (e.key === 'Escape' && now >= 0) { const b = btns[now]; show(-1); b.focus(); } });
   place();
 })();
