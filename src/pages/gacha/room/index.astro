@@ -360,12 +360,13 @@ import PageGround from '../../../components/PageGround.astro';
     const laid = kit().then(() => { const view = restore(); fill(); if (L.short) then(p => p.refresh()); return view; });
     for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.want) { await show(b.dataset.view as View); await laid; then(p => p.save()); } };
 
-    // 別的分頁抽到新的、改了擺法: 跟著換
-    addEventListener('storage', async e => {
-      if (e.key !== GACHA && !book.has(e.key)) return;
+    // 別的分頁抽到新的、改了擺法: 跟著換。按上一頁回來 (瀏覽器留著的那一頁) 也看一次: 離開的時候不一定收得到通知
+    addEventListener('pageshow', e => { if (e.persisted) void renew(); });
+    addEventListener('storage', e => { if (e.key === GACHA || book.has(e.key)) void renew(); });
+    async function renew() {
       if (!page.things) await kit().catch(() => {});
       void build().catch(() => {}); then(p => { if (page.holding()) page.stale = true; else p.refresh(); if (page.edit && !page.tools && page.own.size) void setEdit(true); });   // 空的房間箱子一開頁就是打開的, 第一件來了才載布置
-    });
+    }
 
     const { depth } = history.state ?? {}; if (depth) { page.going = true; addEventListener('popstate', () => { page.going = false; }, { once: true }); history.go(-depth); }   // 近看的時候重新整理: 開頁就把多的紀錄退掉, 按一次上一頁才離得開
     const saved = await laid;

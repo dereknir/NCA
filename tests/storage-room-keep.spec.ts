@@ -36,3 +36,9 @@ test('擺放的程式還沒載到就打開收納箱: 載好之後點得出來', 
   await page.goto('/gacha/room/?t=12:00'); await page.waitForTimeout(900); await page.locator('#srLid').click(); await ready(page);
   await expect(page.locator('#sr.edit')).toBeVisible(); await expect.poll(() => page.evaluate(() => !!(window as unknown as Win).__storage.hand)).toBe(true); await thumb(page, MUG).click(); await expect.poll(() => inRoom(page)).toEqual([MUG, CAT].sort());
 });
+
+test('按上一頁回來 (瀏覽器留著的那一頁, 離開時收不到通知): 擺法和新抽到的都是現在的', async ({ page }) => {
+  await own(page, [CAT], [[CAT, 'floor', 60, 200, 0]]); await open(page);
+  await page.evaluate(([k, cat, mug]) => { localStorage.setItem('nishina-gacha-objects', JSON.stringify({ v: 1, own: { [cat]: 1, [mug]: 1 }, coins: 0, stock: 3, day: '2027-01-01' })); localStorage.setItem(k, JSON.stringify({ v: 1, items: [[cat, 'floor', 60, 200, 0], [mug, 'floor', 200, 200, 0]] })); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }, [KEY, CAT, MUG]);
+  await expect.poll(() => inRoom(page)).toEqual([MUG, CAT].sort()); await page.locator('[data-view][aria-pressed="false"]').click(); await expect.poll(async () => (await saved(page)).view).toBeTruthy(); expect((await saved(page)).items).toHaveLength(2);
+});
