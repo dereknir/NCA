@@ -84,9 +84,12 @@ const wrong = (page: Page) => page.evaluate(([first, rest, only]) => {
   return bad;
 }, [KEY, REST, [...CHARMS, ...MODELS]] as const);
 
-for (const [what, id] of [['擺得到別間的', MUG], ['只在第一間的', CHARMS[0]]] as const) test(`從收納箱點出來、圖一直沒到就換間 (${what}): 房間不會一直暗著, 那一件留在收納箱`, async ({ page }) => {
+for (const [what, id, pull] of [['點出來, 擺得到別間的', MUG, false], ['點出來, 只在第一間的', CHARMS[0], false], ['拖出來', MUG, true]] as const) test(`從收納箱拿出來、圖一直沒到就換間 (${what}): 房間不會一直暗著, 那一件留在收納箱`, async ({ page, isMobile }) => {
+  test.skip(pull && isMobile, '滑鼠');
   await own(page, [...new Set([CAT, MUG, CHARMS[0], ...ALL])].slice(0, 60), [[CAT, 'floor', 60, 200, 0]]); let come = () => {}; const held = new Promise<void>(f => { come = f; }); await page.route(new RegExp(`/room/${id}-(iso|front)\\.webp`), async r => { await held; await r.continue().catch(() => {}); });
-  await open(page); await arrange(page); await thumb(page, id).evaluate(b => (b as HTMLElement).click()); await page.evaluate(() => document.querySelectorAll<HTMLElement>('#srTower button')[1].click()); await expect(page.locator('#sr.leaving')).toHaveCount(1);
+  await open(page); await arrange(page);
+  if (pull) { await thumb(page, id).scrollIntoViewIfNeeded(); const r = (await thumb(page, id).boundingBox())!, v = (await page.locator('#srVp').boundingBox())!; await page.mouse.move(r.x + 20, r.y + 20); await page.mouse.down(); await page.mouse.move(v.x + v.width / 2, v.y + v.height * .6, { steps: 6 }); await page.mouse.up(); } else await thumb(page, id).evaluate(b => (b as HTMLElement).click());
+  expect(await page.evaluate(() => [...(window as unknown as Win).__storage.taking])).toEqual([id]); await page.evaluate(() => document.querySelectorAll<HTMLElement>('#srTower button')[1].click()); await expect(page.locator('#sr.leaving')).toHaveCount(1);
   await expect(page.locator('#sr.leaving')).toHaveCount(0, { timeout: 7000 }); expect(await page.evaluate(() => document.getElementById('srVp')!.inert)).toBe(false); expect(await inRoom(page)).toEqual([]);
   come(); await page.waitForTimeout(700); expect(await inRoom(page)).toEqual([]); await page.evaluate(() => document.querySelectorAll<HTMLElement>('#srTower button')[0].click()); await expect.poll(() => inRoom(page)).toEqual([CAT]);
   await expect(thumb(page, id)).toHaveCount(1); await expect.poll(() => wrong(page)).toEqual([]);
