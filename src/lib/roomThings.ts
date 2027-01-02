@@ -3,6 +3,7 @@
  * 抽過小物、存過擺法的人一開頁就載; 什麼都還沒有的人只有空的房間, 不載。
  */
 import { RoomLayout, TABLE, walled, type Item, type Row, type Where } from './roomLayout';
+import { RAIL } from './roomRules';
 import type { NearKind, StorageRoom } from './storageRoom';
 import { TownLayout } from './townLayout';
 // 其他程式要用這幾份的, 都從這裡拿: 直接 import 的話會被拆成好幾個小檔, 開頁多載 3 KB
@@ -30,7 +31,8 @@ export function start({ room, keys, name, objs, ...page }: Page) {
     const mine = (id: unknown) => own.has(id as string) && T.has(id as string);
     for (let r of s?.v === 1 && Array.isArray(s.items) ? [...s.items].sort((a, b) => +(b?.[0] === TABLE) - +(a?.[0] === TABLE)) : []) {
       if (!Array.isArray(r) || typeof r[0] !== 'string' || !name.has(r[0]) || rows.some(o => o[0] === r[0])) continue;
-      const was = r[1] === 'wall' && !s.hang && data.things[r[0]]?.was; if (was) r = [r[0], r[1], r[2] + was[0], r[3] + was[1], r[4]];   // 圖換過以前存的: 本人留在原來的地方
+      const t = data.things[r[0]];   // 圖換過以前存的: 本人留在原來的地方; 掛在長押下的那時候高度是固定的, 存的不一定準
+      if (r[1] === 'wall' && !s.hang && (t?.rest === 'hook' || t?.rest === 'hang')) r = [r[0], r[1], r[2] + (t.was?.[0] ?? 0), t.was ? r[3] + t.was[1] : RAIL - (t.hook ?? t.size[2]), r[4]];
       const [id, on, x, v, k] = r as [string, Where, number, number, number];
       if (!own.has(id) || !room.has(id)) { lost.push(r); continue; }
       if (![x, v].every(Number.isFinite) || ![0, 1, 2, 3].includes(k) || !(walled(on) || ['floor', 'table', 'top', 'tray'].includes(on as string) || (Number.isInteger(on) && +on >= 1 && +on <= 8))) continue;

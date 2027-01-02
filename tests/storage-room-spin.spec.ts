@@ -92,7 +92,8 @@ test('布置的時候換到別間: 那一間的小物也載', async ({ page, isM
 });
 
 test('房間放得下的每一件, 兩種視角都有格子', () => {
-  const things = JSON.parse(readFileSync('public/gacha/room/room.json', 'utf8')).things as Record<string, { tray?: unknown }>, miss = Object.keys(things).filter(i => !['sideboard', 'tray', 'town'].includes(i) && !things[i].tray).flatMap(i => [`${i}-iso`, `${i}-front`]).filter(k => !FILES[k]);
+  const things = JSON.parse(readFileSync('public/gacha/room/room.json', 'utf8')).things as Record<string, { tray?: unknown; rest: string }>, miss = Object.keys(things).filter(i => !['sideboard', 'tray', 'town', 'rinne-02-stand'].includes(i) && !things[i].tray && !['wall', 'hook', 'hang', 'lean'].includes(things[i].rest))   // 掛著的不轉, 肥皂泡直接換面
+    .flatMap(i => [`${i}-iso`, `${i}-front`]).filter(k => !FILES[k]);
   expect(miss).toEqual([]);
 });
 

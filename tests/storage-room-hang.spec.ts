@@ -143,6 +143,17 @@ test('以前存的燈籠: 本人還在原來的地方; 只換算一次, 沒有�
   await page.reload(); await page.waitForFunction(() => '__storage' in window); expect([await where(page, LAMP), await where(page, PALACE)]).toEqual(first);
 });
 
+test('以前存的燈籠畫在原來的地方 (斜角); 掛在長押下的以前不看存的高度', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); const SHIRT = 'haru-ichiban-03', RED = { [LAMP]: [681, 761, 328, 414, 3], [PALACE]: [592, 660, 254, 317, 1] };   // 換圖以前紅色的部分畫在哪裡 (左右上下), 差幾個像素以內
+  await own(page, [LAMP, PALACE, SHIRT], [[LAMP, 'wall', 80, OLD[LAMP], 0], [PALACE, 'wall', 30, OLD[PALACE], 0], [SHIRT, 'wall', 120, 0, 0]]); await open(page, 'iso', false);
+  const red = await page.evaluate(() => Object.fromEntries((window as unknown as Win).__storage.stack.filter(e => e.it).map(e => {
+    const { w, h } = e.pic, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; g.drawImage(e.pic.im, e.pic.sx, e.pic.sy, w, h, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, xs: number[] = [], ys: number[] = [];
+    for (let n = 0; n < w * h; n++) if (d[n * 4 + 3] && d[n * 4] > 140 && d[n * 4 + 1] < 90 && d[n * 4 + 2] < 90) { xs.push(e.x + n % w); ys.push(e.y + Math.floor(n / w)); }
+    return [e.it!.id, [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]]; })));
+  for (const [id, [l, r, t, b, most]] of Object.entries(RED)) red[id].forEach((v, n) => expect(Math.abs(v - [l, r, t, b][n]), `${id} ${n}`).toBeLessThanOrEqual(most));
+  expect((await where(page, SHIRT))?.z).toBe(Math.round(188 - THINGS[SHIRT].hook));
+});
+
 test('從收納箱拖出來: 一進房間是掛著的, 拖到地上換成架子', async ({ page, isMobile }) => {
   test.skip(isMobile, '桌機測'); await own(page, [LAMP, CAT], [[CAT, 'floor', 200, 200, 0]]); await open(page); const b = (await page.locator(`#srBox [data-id="${LAMP}"]`).boundingBox())!, from = { x: b.x + b.width / 2, y: b.y + b.height / 2 }; await page.evaluate(id => Promise.all([id, `${id}-stand`].map(k => (window as unknown as Win).__storage.fetch(k))), LAMP);
   await page.mouse.move(from.x, from.y); await page.mouse.down(); await trail(page, [from, await spot(page, 60, 0, 110)], 20); expect((await where(page, LAMP))?.on).toBe('wall'); await trail(page, [await spot(page, 60, 0, 110), await spot(page, 120, 150, 0)], 20); await page.mouse.up(); expect((await where(page, LAMP))?.on).toBe('floor');

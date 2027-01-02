@@ -15,14 +15,14 @@ const CAT = 'tokyo-marble-01', MUG = 'hot-milk-04', CLOCK = 'panda-girl-07';
 
 test('擺放規則: 怎麼拖怎麼轉都不會疊在一起, 也不會跑出去', () => {
   let seed = 7; const rnd = (n: number) => (seed = seed * 48271 % 2147483647) % n;
-  const L = new RoomLayout(THINGS), ids = Object.keys(THINGS).filter(i => !['sideboard', 'tray', 'town'].includes(i) && !THINGS[i].tray);
+  const L = new RoomLayout(THINGS), ids = Object.keys(THINGS).filter(i => !['sideboard', 'tray', 'town'].includes(i) && !i.endsWith('-stand') && !THINGS[i].tray);
   const add = (id: string) => { const i: Item = { id, on: 'floor', x: 0, y: 0, z: 0, k: 0 }; if (L.spot(i)) L.add(i); };
   add(TABLE); for (let n = 0; n < 30; n++) { const id = ids[rnd(ids.length)]; if (!L.items.some(i => i.id === id)) add(id); }
   expect(L.items.length).toBeGreaterThan(20);
-  const faces: Where[] = ['floor', 'table', 'top', 'wall', 1, 2, 3, 4, 5, 6, 7, 8];
+  const faces: Where[] = ['floor', 'table', 'top', 'wall', 'left', 1, 2, 3, 4, 5, 6, 7, 8];
   for (let n = 0; n < 1500; n++) {
     const i = L.items[rnd(L.items.length)], what = rnd(3);
-    if (what === 0) L.slide(i, rnd(360), i.on === 'wall' ? Math.round(i.z) : rnd(270));
+    if (what === 0) L.slide(i, rnd(360), rnd(270));
     else if (what === 1) L.turn(i, rnd(2) ? 1 : -1);
     else if (i.id !== TABLE) L.put(i, faces[rnd(faces.length)], rnd(360), rnd(270), 20);
     const bad = L.items.filter(o => !L.fits(o)).map(o => `${o.id} ${o.on}`);
@@ -141,7 +141,7 @@ test('長邊櫃八格: 靠著前緣放, 只從自己那一格的開口看得到;
   await own(page, [MUG]); await open(page, '?own=all');
   const bad = await page.evaluate(async mug => {
     const s = (window as unknown as Win).__storage, L = s.layout, out: string[] = [], views = (await (await fetch('/gacha/room/room.json')).json()).views, cv = document.getElementById('srCv') as HTMLCanvasElement;
-    for (const [id, t] of Object.entries(L.kinds)) for (const k of [0, 1]) if (t.size[2] > 26.75 && L.takes(id, 1, k)) out.push(`${id} 太高`);
+    for (const id of Object.keys(L.kinds)) for (const k of [0, 1]) if (L.kinds[L.as({ id, on: 1 })].size[2] > 26.75 && L.takes(id, 1, k)) out.push(`${id} 太高`);
     for (const view of ['iso', 'front'] as const) {
       L.items = []; await s.fetch(mug, view); await s.show(view); s.draw();
       const shot = () => cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data, empty = shot(), [ax, ay] = views[view].at, front = 46;
@@ -683,7 +683,7 @@ test('櫃頂擺了東西: 手指把第一件模型拖到櫃頂', async ({ page, 
 });
 
 test('點出來的東西看得到, 盡量不擋住別件', () => {
-  const all = Object.keys(THINGS).filter(i => !['sideboard', 'tray', 'town'].includes(i) && !THINGS[i].tray); let seed = 5, lost = 0, count = 0; const rnd = (n: number) => (seed = seed * 48271 % 2147483647) % n;
+  const all = Object.keys(THINGS).filter(i => !['sideboard', 'tray', 'town'].includes(i) && !i.endsWith('-stand') && !THINGS[i].tray); let seed = 5, lost = 0, count = 0; const rnd = (n: number) => (seed = seed * 48271 % 2147483647) % n;
   for (let n = 0; n < 40; n++) {
     const L = new RoomLayout(THINGS); L.tray = L.town = true;
     for (let m = 0; m < 12; m++) {
@@ -757,7 +757,7 @@ test('櫃頂後來多了情景箱、收藏盤: 只挪擋到的, 地上和桌上�
   const rows = (L: RoomLayout) => L.items.map(i => [i.id, ...L.spotOf(i), i.k] as Row), lay = (list: Row[], more: boolean) => { const L = new RoomLayout(THINGS); L.tray = L.town = more; const left = L.lay(list); return { L, left }; };
   const seen: Row[] = [['tsukushi-01', 'top', 200, 10, 0], ['weekly-02', 'top', 309, 10, 0], ['heavy-smoke-02', 'top', 214, 26, 0], ['u-plus-01', 'floor', 129, 161, 0]];
   const a = lay(seen, true); expect(a.left).toEqual([]); expect(rows(a.L)).toContainEqual(seen[3]);
-  const all = Object.keys(THINGS).filter(i => !['sideboard', 'tray', 'town'].includes(i) && !THINGS[i].tray); let seed = 11, moved = 0; const rnd = (n: number) => (seed = seed * 48271 % 2147483647) % n;
+  const all = Object.keys(THINGS).filter(i => !['sideboard', 'tray', 'town'].includes(i) && !i.endsWith('-stand') && !THINGS[i].tray); let seed = 11, moved = 0; const rnd = (n: number) => (seed = seed * 48271 % 2147483647) % n;
   for (let n = 0; n < 150; n++) {
     const L = new RoomLayout(THINGS); for (let m = 0; m < 14; m++) { const id = all[rnd(all.length)], i: Item = { id, on: 'floor', x: 0, y: 0, z: 0, k: rnd(4) }; if (!L.items.some(o => o.id === id) && (L.put(i, 'top', 190 + rnd(150), rnd(40), 20) || L.spot(i))) L.add(i); }
     const was = rows(L).sort((p, q) => +(q[0] === TABLE) - +(p[0] === TABLE)), { L: M, left } = lay(was, true), now = rows(M);

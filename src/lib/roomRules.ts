@@ -21,7 +21,9 @@ declare module './roomLayout' {
 }
 
 export const TABLE_R = 38, EPS = 1e-6;
-const CELL_W = 38.75, CELL_H = 26.75, RAIL = 188;
+const CELL_W = 38.75, CELL_H = 26.75;
+/** 長押的上緣多高 */
+export const RAIL = 188;
 /** 牆上能掛的幾塊: 牆面、長押上面的白牆 [從, 到, z0, z1]。左牆的拉門前面、開關那根柱子不行 */
 const WALLS = { wall: [[10, 178, 20, 174], [190, 349, 190, 228]], left: [[10, 166, 20, 174], [10, 166, 190, 228], [178, 266, 190, 228]] };
 
@@ -57,7 +59,7 @@ class Rules extends RoomLayout {
     const [w, , h] = this.kinds[id].size, { rest, hook, was } = this.kinds[id], back = on === 'wall';
     if (rest === 'lean') return back ? [[0, SHELF.x, 0, h]] : [];
     let all = WALLS[on as 'wall'];
-    if (rest !== 'wall') { const z = Math.round(RAIL - (hook ?? h) + (was?.[1] ?? 0)), [[a, b, low], ...rest] = all; all = [[a, b, Math.min(low, z), z + h], ...rest]; }   // 有鉤子的最高到以前固定的那個高度 (鉤住長押); 珠簾太長, 就只有那個高度
+    if (rest !== 'wall') { const z = Math.round(RAIL - (hook ?? h) + (was?.[1] ?? 0)), [[a, b, low], ...rest] = all; all = [[a, b, Math.min(low, z), z + h], ...rest]; }   // 掛在長押下的最高到那裡; 珠簾太長, 就只有那個高度
     const fit = all.filter(a => w <= a[1] - a[0] && h <= a[3] - a[2] + EPS);
     return fit.length || !back ? fit : [[2, 186, RAIL - h, RAIL]];   // 整面的窗簾: 從長押掛下來
   }

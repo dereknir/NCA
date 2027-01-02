@@ -38,7 +38,7 @@ const NOON = [0, .1, .065, .05], DUSK = [0, .2, .12];   // 天還亮的時候開
 const SKY: V3 = [270, -160, 700], SHADE: V3 = [.8, .79, .84];   // 夜裡散開的天光從哪裡來、淡影子乘多少
 const MOON: V3 = [-.3, 1, -.98], MOONC: V3 = [.168, .1974, .3276], PANE = [197, 344, 82, 169];   // 月光往房間裡走的方向、顏色; 窗玻璃
 const LOW: Record<string, number> = { 'darling-02': .55, 'yakan-hikou-01': .75 };   // 床墊、坐墊在佔位的幾成高 (床頭板、靠背比較高)
-const PARTS: Record<string, number[][]> = { 'debbie-03': [[0, 0, 0, 1, .5, 1], [.64, .6, .35, .94, .98, .39]] };   // 鋼琴是琴身和椅面; 放下來的小架子在 night.json 的 parts
+const PARTS: Record<string, number[][]> = { 'debbie-03': [[0, 0, 0, 1, .5, 1], [.64, .6, .35, .94, .98, .39]] };   // 鋼琴是琴身和椅面
 const GLASS = [0x9fcbe8, 0xb9daee, 0xd6eaf3], PLASTIC = [0xf6f3ea, 0xe4decf, 0xcfc8b6, 0xefebe0], EDGE = [0x3a3440, 0x2a2530];
 const WOOD = [0xb58652, 0x8d6740, 0xc79a66, 0x6f4f31, 0xa57a4a, 0xa3673b, 0x7a4b30, 0x3a2219, 0x24140f, 0xc9ced2, 0xb7bbc3, 0xe3e8ee, 0x9b979c, 0x8b858b, 0x2a2733, 0x2e2c31, ...EDGE];
 const PLUGS = { iso: [[214, 478, 231, 518], [561, 548, 579, 590]], front: [[25, 434, 43, 460]] };   // 牆上的開關和插座: 白的塑膠, 夜裡看得到
@@ -162,10 +162,10 @@ export class NightLight {
       const b = t.box, w = b[3] - b[0], d = b[4] - b[1], h = b[5] - b[2];
       if (t.id === TABLE) { out.push([t.n, b[0] + 2, b[1] + 2, 32, b[0] + 78, b[1] + 78, 34.6, 1]); continue; }
       if (t.n === 1) { out.push([1, ...b, 0]); continue; }
-      if (!t.shade || walled(t.on)) continue; const parts = PARTS[t.as];
+      if (!t.shade || walled(t.on)) continue;
       const a = pixels(t.pic); let area = 0; for (let n = 3; n < a.length; n += 4) if (a[n]) area++;
-      if (!parts && (area / (iso ? 5 * (w + d) * h + 4 * w * d : 2 * w * (2 * h + .8 * d)) <= .6 || Math.min(w, d) < 8 || h < 6)) continue;
-      const at = this.room.data.things[t.as].iso.at[0], wide = at[t.k % at.length][0] / (2 * (w + d)) >= .8, m = wide && !parts ? .06 : 0;
+      if (area / (iso ? 5 * (w + d) * h + 4 * w * d : 2 * w * (2 * h + .8 * d)) <= .6 || Math.min(w, d) < 8 || h < 6) continue;
+      const at = this.room.data.things[t.as].iso.at[0], wide = at[t.k % at.length][0] / (2 * (w + d)) >= .8, parts = PARTS[t.as], m = wide && !parts ? .06 : 0;
       for (const q of parts ?? [[0, 0, 0, 1, 1, LOW[t.as] ?? 1]]) { const [x0, y0, z0, x1, y1, z1] = within(b, turned(t.k, q)); out.push([t.n, x0 + w * m, y0 + d * m, z0, x1 - w * m, y1 - d * m, z1, wide ? 0 : 1]); }
     }
     return out;
@@ -433,7 +433,7 @@ export class Lights {
     const kept = this.kept.get(view), done = kept?.key === key && kept.lit.get(want); if (done) { this.stop(); this.settle(done, want); return; }
     if (this.job?.id === id) return;
     if (room.spinning && this.cur?.view === view) { this.stop(); return; }   // 轉完再算, 轉的那幾張才畫得順
-    let N = this.lights.get(view); if (!N) Object.assign(PARTS, this.night.data.parts), this.lights.set(view, N = new NightLight(room, this.night.pane.get(view)!.lit, this.night.data.glow));
+    let N = this.lights.get(view); if (!N) this.lights.set(view, N = new NightLight(room, this.night.pane.get(view)!.lit, this.night.data.glow));
     this.stop(); const work = N.work(key, tone, want, this.gone), first = this.cur?.view !== view && tone !== 'd', job = this.job = { id, timer: 0 }; let ms = first ? N.slow || this.moved ? 0 : 400 : 8, now = first; this.moved = false;
     const run = () => {
       for (const t = performance.now(); performance.now() - t < ms;) {
