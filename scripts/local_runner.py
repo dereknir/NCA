@@ -10,7 +10,8 @@ local_runner.py — 本機助手: 讓 annotator 網頁上的「🧠 跑模型」
   2. auto_annotate.py --todo 看哪幾支還沒跑 (沒審完、也還沒有機器結果的)
   3. auto_annotate.py 跑那幾支 (有 Qwen + ffmpeg 用 hybrid, 沒有就 whisper), 跑完自動同錄音照抄
   4. --merge --include-c: 結果一律 status=auto 進 🤖 待審 (done / skip / 我動過的 pending 都不動)
-  5. commit + push develop; 推不上去 (中間我在 annotator 存過) → 拿最新的 develop 重新合併再推
+  5. 上次以後審過的現場短片補上拍子 (live_beats.py --new, 音檔在這台的快取裡; 沒裝 beat_this 就跳過)
+  6. commit + push develop; 推不上去 (中間我在 annotator 存過) → 拿最新的 develop 重新合併再推
 只接受 annotator 的網址 (Origin 檢查), 只做上面這件事, 不接受任何其他指令。
 
 用法 (平常不用手動):
@@ -87,7 +88,7 @@ def git(*args, cwd=None, check=True):
 # ---------- 環境檢查 ----------
 PROBE = r'''
 import json, importlib.util as u
-r = {m: bool(u.find_spec(m)) for m in ["qwen_asr", "faster_whisper", "librosa", "rapidfuzz", "pykakasi", "yt_dlp", "torch"]}
+r = {m: bool(u.find_spec(m)) for m in ["qwen_asr", "faster_whisper", "librosa", "rapidfuzz", "pykakasi", "yt_dlp", "torch", "beat_this"]}
 dev = "cpu"
 try:
     import torch
@@ -169,6 +170,19 @@ def todo_list(engine):
     return json.loads(last[-1])['todo'] if last else []
 
 
+BEATS = 'data/live_beats.json'
+
+
+def add_beats():
+    """審過的現場短片補上拍子, 觀眾揮手才對得上。量不了不影響標註: 那幾支照整首的速度揮"""
+    if not ((env_info or {}).get('modules') or {}).get('beat_this'):
+        log('[beats] 沒有 beat_this, 新短片的拍子這次不量'); return
+    try:
+        py('scripts/live_beats.py', '--new')
+    except Exception as e:
+        log(f'[beats] 沒量成, 下次再量: {e}'); git('checkout', '--', BEATS, cwd=WT)
+
+
 def grades(ids):
     items = json.loads((WT / 'annotation/auto_anchors.json').read_text(encoding='utf-8'))['items']
     g = {'A': 0, 'B': 0, 'C': 0, 'err': 0}
@@ -188,7 +202,7 @@ def commit_push(ids, g):
             sync_worktree()
             cur_f = WT / 'annotation/auto_anchors.json'
             cur = json.loads(cur_f.read_text(encoding='utf-8'))
-            for v, r in mine['items'].items():
+            for v, r in mine['items'].items() if ids else ():   # 只補拍子的那次: 標註照遠端的, 不疊
                 if v not in cur['items'] or v in ids or r != cur['items'][v]:
                     cur['items'][v] = r        # 這次跑的 + 同錄音照抄更新過的 (peer 會改到未審的其他支)
             cur['meta'] = mine.get('meta', cur.get('meta'))
@@ -196,15 +210,18 @@ def commit_push(ids, g):
             cur_f.write_text(txt, encoding='utf-8')
             (WT / 'public/annotate/auto_anchors.json').write_text(txt, encoding='utf-8')
             py('scripts/auto_annotate.py', '--merge', '--include-c')
+            add_beats()
         run([sys.executable, 'scripts/check_sync.py'], cwd=WT)
-        git('add', 'annotation/auto_anchors.json', 'public/annotate/auto_anchors.json', 'annotation/shorts_anchors.json', cwd=WT)
-        if not git('status', '--porcelain', '--', 'annotation', 'public/annotate', cwd=WT).strip():
+        git('add', 'annotation/auto_anchors.json', 'public/annotate/auto_anchors.json', 'annotation/shorts_anchors.json', BEATS, cwd=WT)
+        if not git('status', '--porcelain', '--', 'annotation', 'public/annotate', BEATS, cwd=WT).strip():
             log('[push] 沒有變動, 不用推')
             return None
         # 英文 commit 訊息 (格式見 scripts/check_commit_msg.py)
         n = len(ids)
         msg = (f'chore(annotate): add model drafts for {n} short{"" if n == 1 else "s"}\n\n'
                f'Grades: A {g["A"]}, B {g["B"]}, C {g["C"]}' + (f'; failed: {g["err"]}' if g['err'] else '') + '.')
+        if not ids:
+            msg = 'chore(live): measure the beat of new live clips'
         git(*AUTHOR, 'commit', '--quiet', '-m', msg, cwd=WT)
         sha = git('rev-parse', '--short', 'HEAD', cwd=WT).strip()
         if NO_PUSH:
@@ -219,8 +236,9 @@ def commit_push(ids, g):
 
 
 def do_job():
+    global env_info
     try:
-        env = env_info or check_env()
+        env = env_info = env_info or check_env()
         if not env.get('ok'):
             raise RuntimeError('環境不完整: ' + '、'.join(env.get('missing') or []))
         eng = env['engine']
@@ -232,7 +250,8 @@ def do_job():
         with lock:
             job['n'] = len(ids)
         if not ids:
-            finish({'ran': 0, 'ids': [], 'commit': None, 'head': head}); return
+            add_beats()
+            finish({'ran': 0, 'ids': [], 'commit': commit_push([], grades([])), 'head': head}); return
         step('asr', f'跑模型 ({eng})')
 
         def prog(line):
@@ -250,6 +269,7 @@ def do_job():
         g = grades(ids)
         step('merge', '寫進待審')
         py('scripts/auto_annotate.py', '--merge', '--include-c')
+        add_beats()
         step('push', f'推上 {BRANCH}')
         sha = commit_push(ids, g)
         finish({'ran': len(ids), 'ids': ids, 'grades': g, 'commit': sha, 'head': head})

@@ -11,7 +11,7 @@ live_beats.py — 每一支現場影片一分鐘幾拍、第一拍在第幾秒 �
   第一輪收不成尺的 (漏了幾拍、中間多打半拍), 照整首的速度再找一次; 還是有四分之一以上不在尺上, 就是真的忽快忽慢, 不用
   差兩倍的換算過來: 只抓到一半的, 中間各補一拍; 抓成兩倍的, 留下聲音比較大的那一半 (另一半也打在聲音上, 挑錯了手還是在拍子上)
   換算完還差 15% 以上的不用 (多半是抓到三連音)
-  songs[歌].tempo   整首的速度: 沒量到、量不穩的影片照它揮, 只是不對拍; 每天新加的短片都是這樣, 重跑才會有
+  songs[歌].tempo   整首的速度: 沒量到、量不穩的影片照它揮, 只是不對拍
   songs[歌].at      {影片: [一分鐘幾拍, 第一拍在第幾秒]}   只有量得準的。長片的第一拍從這首歌開始的地方算
 一首歌有好幾支卻只有一支量得準, 不知道對不對, 就不寫, 網站用自己的預設速度。
 只讀 nca-audio-cache 裡有的音檔 (長片在 long/, 只量這首歌的那一段), 不下載; 量過的放在 nca-audio-cache/beats/, 重跑不用再量。
@@ -19,7 +19,8 @@ live_beats.py — 每一支現場影片一分鐘幾拍、第一拍在第幾秒 �
 只寫 data/live_beats.json, 不碰標註。
 
 環境: pip install beat_this librosa soundfile torch (跟其他腳本分開裝), 要有 ffmpeg
-    python scripts/live_beats.py [--songs nishina-1999,...] [--jobs 3] [--cache 放量過的資料夾]
+    python scripts/live_beats.py [--new] [--songs nishina-1999,...] [--jobs 3] [--cache 放量過的資料夾]
+新加的短片: 每天更新的機器沒有音檔, 由 scripts/local_runner.py 補 (--new): 標註工具按「跑模型」的時候, 順便量上次以後審過的那幾支
 """
 import argparse
 import json
@@ -159,20 +160,26 @@ def judge(q, near=None):
     return octave(bpm, near) if near else bpm, first, ''
 
 
+def jobs_of(songs, old, new=False) -> list:
+    """要量哪幾支 (同一支影片的同一段只量一次); new = 已經有拍子的跳過"""
+    return list({name(s, v, part): (s, v, part) for s, vs in songs.items() for v, part in vs.items()
+                 if not (new and v in old.get(s, {}).get('at', {}))}.values())
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument('--songs', default='')
+    a.add_argument('--new', action='store_true', help='只量還沒有拍子的')
     a.add_argument('--jobs', type=int, default=3)
     a.add_argument('--cache', type=Path, default=CACHE, help='量過的放哪')
     a = a.parse_args()
     songs = videos()
     if a.songs:
         songs = {k: songs[k] for k in a.songs.split(',')}
-    a.cache.mkdir(exist_ok=True)
-    jobs = list({name(s, v, part): (s, v, part) for s, vs in songs.items() for v, part in vs.items()}.values())
-    with ProcessPoolExecutor(a.jobs) as ex:
-        list(ex.map(partial(measure, cache=a.cache), jobs, chunksize=4))
+    a.cache.mkdir(parents=True, exist_ok=True)
     old = json.loads(OUT.read_text(encoding='utf-8'))['songs'] if OUT.exists() else {}
+    with ProcessPoolExecutor(a.jobs) as ex:
+        list(ex.map(partial(measure, cache=a.cache), jobs_of(songs, old, a.new), chunksize=4))
     out = {sid: x for sid, x in old.items() if a.songs and sid not in songs}
     why = Counter()
     for sid, vs in songs.items():

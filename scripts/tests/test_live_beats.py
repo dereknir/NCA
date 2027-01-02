@@ -76,3 +76,14 @@ def test_half_beat_is_moved(run, monkeypatch):
 def test_half_beat_list_names_measured_clips():
     at = {v for x in json.loads(lb.OUT.read_text(encoding='utf-8'))['songs'].values() for v in x['at']}
     assert lb.HALF <= at
+
+
+def test_new_only_measures_clips_without_a_beat():
+    assert lb.jobs_of(NOW, OLD) == [('a', 'A1', None), ('a', 'A2', None), ('a', 'A3', None), ('b', 'B1', None)]
+    assert lb.jobs_of(NOW, OLD, new=True) == [('a', 'A3', None)]
+    assert lb.jobs_of(NOW, {}, new=True) == lb.jobs_of(NOW, OLD)
+
+
+def test_new_keeps_the_measured_ones(run):
+    got = run([('A3', 101.0, .25)], '--new')
+    assert {**got['a']['at'], 'A3': 0} == {'A1': [100.0, .1], 'A2': [100.4, .2], 'A3': 0} and got['b'] == OLD['b']
