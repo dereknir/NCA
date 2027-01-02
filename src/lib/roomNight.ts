@@ -63,7 +63,10 @@ export class Night {
 
   constructor(readonly room: StorageRoom, readonly data: NightData, private pics: Record<View, HTMLImageElement>) {
     this.cord.ariaLabel = '吊燈的拉繩，關著'; this.wall.ariaPressed = 'false';
-    for (const b of [this.cord, this.wall]) b.addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });   // 按住不放只算一下
+    for (const b of [this.cord, this.wall]) {
+      b.addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });   // 按住不放只算一下
+      b.addEventListener('focus', () => { const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = b; room.vp.scrollTo(0, 0); room.reach({ x, y, w, h }); });   // 放大之後移到看得到
+    }
   }
   /** 天色都載好了才接上房間: 少一張圖就整個不接, 還是白天的樣子 */
   join() {

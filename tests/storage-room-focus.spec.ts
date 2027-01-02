@@ -57,6 +57,15 @@ test('收納箱裡按 Enter, 沒有地方放: 焦點還在那一件', async ({ p
   const mug = page.locator(`#srBox [data-id="${MUG}"]`); await mug.focus(); await page.keyboard.press('Enter'); await expect(mug).toHaveClass(/no/); await expect(mug).toBeFocused();
 });
 
+test('放大之後 Tab 到開關和拉繩: 畫面移過去看得到', async ({ page }) => {
+  await own(page, [CAT], [[CAT, 'floor', 300, 230, 0]]); await open(page); for (let n = 0; n < 4; n++) await page.locator('#srIn').evaluate(b => (b as HTMLElement).click());
+  for (const name of ['牆上的開關', /^吊燈的拉繩/]) {
+    await key(page, CAT).focus(); await page.waitForTimeout(100); const b = page.getByRole('button', { name }); await b.focus(); await page.waitForTimeout(100);
+    const [r, v] = [await b.boundingBox(), await page.locator('#srVp').boundingBox()]; expect(r!.x).toBeGreaterThanOrEqual(v!.x); expect(r!.y).toBeGreaterThanOrEqual(v!.y); expect(r!.x + r!.width).toBeLessThanOrEqual(v!.x + v!.width); expect(r!.y + r!.height).toBeLessThanOrEqual(v!.y + v!.height);
+    expect(await page.locator('#srVp').evaluate(v => [v.scrollLeft, v.scrollTop])).toEqual([0, 0]);
+  }
+});
+
 test('按住 Enter: 只算一下', async ({ page }) => {
   await own(page, [CAT, CHARM], [[CAT, 'floor', 60, 200, 0], [CHARM, 'tray', 2, 0, 0]]); await open(page); await key(page, 'tray').focus(); await page.waitForTimeout(500);
   for (let n = 0; n < 12; n++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80); } await page.keyboard.up('Enter'); await expect(page.locator('#srNear')).toBeVisible(); await page.waitForTimeout(400); await expect(page.locator('#srDlg')).toBeHidden();
