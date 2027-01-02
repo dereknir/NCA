@@ -111,6 +111,12 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-box button.tray { position: relative; background: #333543; box-shadow: inset 0 0 0 1px #282a36; }
   .sr-box button.tray::before { content: ''; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 0 3px #6c4b37; }
   .sr-box button.tray:hover { background: #4a4d5b; }
+  /* 情景箱的也排在一起, 裝在玻璃箱裡: 亮的邊線、斜的反光、底座, 顏色取自房間裡的那一個。玻璃墊在收藏盤的木框後面, 兩組相鄰的時候木框才完整 */
+  .sr-box button.town { position: relative; }
+  .sr-box button.town::before, .sr-box button.town::after { content: ''; position: absolute; }
+  .sr-box button.town::before { inset: -3px; z-index: -3; background: #27324a; box-shadow: inset 0 -3px #2e2c31, inset 0 0 0 2px #a9bccb; }
+  .sr-box button.town::after { inset: 0; z-index: -2; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcAQMAAABIw03XAAAABlBMVEUAAACpvMs3CCWsAAAAAnRSTlMALqpFwPcAAABhSURBVHjaPcyxDYJAAAXQdx8TKXEDRnAERmEsS0ehsGQIq6tJrhSJhdH+5aHbwknotzA8O66XMN1xzEV5PSLvhXMTfRNDFeMqphuOmbIv8mPSNzJUMq7kz+yL76YhDan4AOuiHt+6vs+HAAAAAElFTkSuQmCC) 0 0 / 56px 56px no-repeat #27324a; border-bottom: 3px solid #595458; box-shadow: inset 0 0 0 1px #738497; image-rendering: pixelated; }
+  .sr-box button.town:hover::after { background-color: #3b4a66; }
   .sr-box button.soon { opacity: .35; cursor: pointer; }   /* 還沒有房間圖的: 點了看出處 */
   .sr-box button.no { animation: sr-no .3s steps(2, jump-none); }   /* 沒有地方放 */
   @keyframes sr-no { 0%, 50%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
@@ -297,6 +303,8 @@ import PageGround from '../../../components/PageGround.astro';
     const opened = (): NearKind | null => near?.opened ? 'tray' : town?.opened ? 'town' : null;
     const stage = () => near?.opened ? near : town?.opened ? town : room;
     const onTray = (id: string) => !!data.things[id]?.tray;
+    /** 只能放在哪裡; 收納箱裡照這個排: 收藏盤、情景箱、其他 */
+    const goes = (id: string): NearKind | null => onTray(id) ? 'tray' : T.has(id) ? 'town' : null, rank = (id: string) => can(id) ? ['tray', 'town', null].indexOf(goes(id)) : 3;
     const can = (id: string) => room.has(id) || T.has(id);   // 拿得出來的
 
     const holding = () => room.holding || !!near?.holding || !!town?.holding;
@@ -356,11 +364,11 @@ import PageGround from '../../../components/PageGround.astro';
       el.style.cssText = `--img:url(/gacha/obj/atlas.png?v=${objs.atlas});--bw:${c * TH}px;--bx:${-(at % c) * TH}px;--by:${-Math.floor(at / c) * TH}px`;
     }
     function fill() {
-      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !(T.has(id) && L.town)).sort((a, b) => +can(b) - +can(a) || +onTray(b) - +onTray(a));   // 收藏盤的排最前面
+      const out = new Set(L.items.map(i => i.id)), inside = [...own].filter(id => !out.has(id) && !(T.has(id) && L.town)).sort((a, b) => rank(a) - rank(b));
       const { scrollLeft, scrollTop } = box;
       box.replaceChildren(...inside.map(id => {
         const b = document.createElement('button'), i = document.createElement('i');
-        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !can(id)); b.classList.toggle('tray', onTray(id)); b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
+        b.type = 'button'; b.dataset.id = id; b.ariaLabel = name.get(id)!.name; b.classList.toggle('soon', !can(id)); const k = goes(id); if (k) { b.classList.add(k); b.ariaLabel += `，${UI[k].name}`; } b.classList.toggle('out', room.taking.has(id)); art(i, id); b.append(i); return b;
       }));
       if (!inside.length) { const a = document.createElement('a'); a.href = '/gacha/'; a.className = 'sh-link'; a.textContent = '小物ガチャ'; box.append(a); }
       box.scrollLeft = scrollLeft; box.scrollTop = scrollTop; still(); listKeys();
