@@ -15,7 +15,7 @@ export class RoomLamp {
   constructor(private night: Night) {
     addEventListener('touchmove', e => { if (this.pulled && !this.slid && e.cancelable) e.preventDefault(); }, { passive: false });   // 拉著繩子的時候頁面不跟著捲
   }
-  reset() { clearTimeout(this.queued); clearTimeout(this.due); this.queued = this.due = 0; this.since = this.tubes = -1e9; this.label(0); }
+  reset() { clearTimeout(this.queued); clearTimeout(this.due); clearTimeout(this.late); this.queued = this.due = 0; this.since = this.tubes = -1e9; this.label(0); }
   private label(n: number) { this.night.cord.ariaLabel = `吊燈的拉繩，${STATE[n]}`; this.night.wall.ariaPressed = String(!!n); }
 
   /* ---------- 動作 ---------- */
@@ -26,14 +26,19 @@ export class RoomLamp {
     this.pull(touch); addEventListener('pointermove', u => { if (!touch || u.pointerId !== e.pointerId || this.slid) return; const dx = Math.abs(u.clientX - sx), dy = u.clientY - sy; if (dy < -SLOP || dx > Math.max(SLOP, dy)) { this.slid = true; this.free(true); } }, stop);   // 手指往上、往旁邊滑是要捲頁, 不是拉繩
   }
   private slid = false;
-  private step() { void this.night.turn(NEXT[this.night.want]); }
+  private step() { this.set(NEXT[this.night.want]); }
+  private began = -1e9; private late = 0;
+  /** 剛開 (還在閃) 就關掉又開: 等閃完那一段再亮, 一秒裡不會閃超過三次 */
+  private set(step: number) {
+    const wait = step && !this.night.want ? this.began + 1400 - performance.now() : 0; clearTimeout(this.late); if (wait > 0) this.late = window.setTimeout(() => void this.night.turn(step), wait); else void this.night.turn(step);
+  }
   /** 繩子拉到底那一下才換; 手指的等放開才算 */
   private pull(wait = false) { if (this.pulled) return; this.slid = false; this.pulled = performance.now(); if (!wait) this.due = window.setTimeout(() => { this.due = 0; this.step(); }, this.calm.matches ? 0 : 80); this.night.go(); }
   private free(cancel = false) { if (cancel && this.due) { clearTimeout(this.due); this.due = 0; } setTimeout(() => { this.pulled = 0; this.freed = performance.now(); this.night.go(); }, Math.max(0, 110 - (performance.now() - this.pulled))); }
   /** 連按不會一直閃: 兩次至少隔 0.4 秒, 太快的那一下等到時間再換; 等的時候又按一下就抵消 */
   private flip() {
     const t = performance.now(), wait = this.flipped + 400 - t; if (this.queued) { clearTimeout(this.queued); this.queued = 0; return; }
-    if (wait > 0) { this.queued = window.setTimeout(() => { this.queued = 0; this.flip(); }, wait); return; } this.flipped = t; void this.night.turn(this.night.want ? 0 : 1);
+    if (wait > 0) { this.queued = window.setTimeout(() => { this.queued = 0; this.flip(); }, wait); return; } this.flipped = t; this.set(this.night.want ? 0 : 1);
   }
 
   private soon = 0;
@@ -50,7 +55,7 @@ export class RoomLamp {
   /* ---------- 樣子 ---------- */
   /** 換了一段。剛關掉又開: 不閃, 一直按才不會刺眼 */
   changed(step: number, want: number) {
-    const t = performance.now(); this.since = (!tube(step) && tube(want) && t - this.tubes > 2000) || (step === 3 && !want) ? t : -1e9; if (tube(step) && !tube(want)) this.tubes = t; this.from = step; this.label(want);
+    const t = performance.now(); this.since = (!tube(step) && tube(want) && t - this.tubes > 2000) || (step === 3 && !want) ? t : -1e9; if (tube(step) && !tube(want)) this.tubes = t; if (want === 1 && this.since === t && !this.calm.matches) this.began = t; this.from = step; this.label(want);
   }
   /** 現在亮到幾成 */
   on(now: number) {
