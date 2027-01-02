@@ -74,6 +74,7 @@ export class StorageRoom extends Stage {
   // 接點: 另外載的程式接在這裡, 沒接就跟平常一樣
   hand: Hand | null = null;   // 布置 (roomHand.ts)
   held: Item | null = null; lifted: Item | null = null;   // 手上這一件; 抬起來的那一件
+  dip = 0;   // 手上掛著的, 已經拉到最低的位置下面幾個像素 (只有畫的時候算, 擺的位置不變)
   between: Between | null = null;   // 單件轉的中間畫面 (itemTurn.ts, 布置才有; 沒有就直接換面)
   warm: (() => void) | null = null;   // 布置的時候, 房間裡有的那幾件載轉的格子
   before: (() => void) | null = null;   // 每次要畫之前: 窗外換成現在的天色 (plate)
@@ -144,7 +145,7 @@ export class StorageRoom extends Stage {
     const plate = this.plate.get(view) ? null : Promise.all([url('', d.v), url('-dark', d.dark), url('-cells', d.cells)]);
     const things = Promise.allSettled([...this.fixtures, ...this.layout.items].filter(i => !this.hides(i, view)).map(i => this.fetch(this.layout.as(i), view)));
     const [got] = await Promise.all([plate, this.fetch(SHELF_ID, view)]).catch(e => { if (this.want === view) this.want = this.plate.size ? this.view : null; throw e; });
-    await things; await wait;
+    await Promise.race([things, new Promise(r => setTimeout(r, 2500))]); await wait;   // 有幾張很慢就先畫, 到了再補上
     if (this.want !== view) return false;
     this.view = view;
     if (got) {
@@ -264,7 +265,7 @@ export class StorageRoom extends Stage {
     const town = items.includes(TOWN_ITEM) ? this.models() : [];
     this.stack = [];
     for (const i of this.order(items)) {
-      const p = this.now(i, this.body(i)!), [X, Y] = this.corner(i.x, i.y, i.z), raised = this.lifted && (i === this.lifted || (this.lifted.id === TABLE && i.on === 'table')) ? up : 0;
+      const p = this.now(i, this.body(i)!), [X, Y] = this.corner(i.x, i.y, i.z), raised = this.lifted && (i === this.lifted || (this.lifted.id === TABLE && i.on === 'table')) ? up : i === held ? -this.dip : 0;
       const near: NearKind | undefined = i === TOWN_ITEM ? 'town' : i === TRAY_ITEM || i.on === 'tray' ? 'tray' : undefined;
       const cell = typeof i.on === 'number' && i !== SHELF_ITEM ? P.cells[i.on - 1] : undefined, e = { it: i === SHELF_ITEM || near ? null : i, of: i, near, pic: p, x: X - p.ax, y: Y - p.ay - raised, cell };
       if (cell) {   // 格子裡的只從開口看得到
@@ -333,7 +334,7 @@ export class StorageRoom extends Stage {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
     if (e.pointerType === 'mouse' && !e.buttons) { this.up(e); return; }   // 放開的那一下沒有送到
     const dx = e.clientX - p.sx, dy = e.clientY - p.sy;
-    if (p.mode === 'pending' && Math.hypot(dx, dy) >= SLOP) { p.mode = this.zoomed ? 'pan' : 'idle'; if (p.door) this.ajar(false); if (this.zoomed) this.vp.classList.add('panning'); else if (p.see && this.drags(e, p)) this.on.tug(); }
+    if (p.mode === 'pending' && Math.hypot(dx, dy) >= SLOP) { p.mode = this.zoomed ? 'pan' : 'idle'; if (p.door) this.ajar(false); if (this.zoomed) this.vp.classList.add('panning'); else if (p.see) this.on.tug(); }
     if (p.mode === 'pan') { this.zoom.tx = p.tx + dx; this.zoom.ty = p.ty + dy; this.place(); }
   }
   private up(e: PointerEvent) {

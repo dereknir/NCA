@@ -105,11 +105,14 @@ export function start({ room, box, lid, keys, ...page }: Page) {
     if (T.has(id)) { if (!await moveIn(id)) find(box, id)?.classList.add('no'); else if (!e.detail) find(keys.town, id)?.focus(); return; }
     if (!room.has(id)) { void page.details(id); return; }
     b.classList.add('out'); const it = await hand.putOut(id);
-    if (!it && !room.taking.has(id)) { page.fill(); const b = find(box, id); b?.classList.add('no'); if (!e.detail) b?.focus(); }
+    if (it === null && !room.taking.has(id)) { page.fill(); const b = find(box, id); b?.classList.add('no'); if (!e.detail) b?.focus(); }
     if (it?.on === 'tray') { await page.openNear('tray'); if (!e.detail) find(keys.tray, it.id)?.focus(); return; }
     if (it) page.closeNear();
     if (it && !e.detail) find(keys.room, it.id)?.focus();   // 鍵盤拿出來的: 接著就能移動它
   });
+  // iPhone: 箱子要橫的捲, 樣式擋不住連點兩下把整頁放大。同一個地方很快的第二下本來就不算, 直接擋掉
+  let tap = { t: -1e9, x: 0, y: 0 };
+  box.addEventListener('touchend', e => { const { clientX: x, clientY: y } = e.changedTouches[0], t = e.timeStamp; if (e.cancelable && t - tap.t < 400 && Math.hypot(x - tap.x, y - tap.y) < 40) e.preventDefault(); tap = { t, x, y }; }, { passive: false });
   box.addEventListener('dragstart', e => e.preventDefault());
   box.addEventListener('wheel', e => { if (!e.deltaX && box.scrollWidth > box.clientWidth) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 

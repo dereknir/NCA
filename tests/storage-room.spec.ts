@@ -253,8 +253,9 @@ test('圖壞了: 少一張只少那一件; 換視角失敗了, 同一個鈕再�
   got = true; await btn.click(); await page.waitForTimeout(300); await expect(btn).toHaveAttribute('aria-pressed', 'false');
   broken = false; await btn.click(); await expect(btn).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => painted(page, 'clover-01'), { timeout: 8000 }).toBe(true);
-  await page.route('**/gacha/room/room.json', r => r.abort()); await page.reload();
-  await expect(page.locator('#srBox button')).toHaveText('再試一次');
+  let asked = 0; await page.route('**/gacha/room/room.json', r => { asked++; return r.abort(); }); await page.reload();
+  await expect(page.locator('#srBox button')).toHaveText('再試一次'); await page.waitForTimeout(1500); expect(asked, '自己只多試一次').toBe(2);
+  await page.unroute('**/gacha/room/room.json'); await page.locator('#srBox button').click(); await expect.poll(() => painted(page, CAT).catch(() => false), { timeout: 8000 }).toBe(true);
 });
 
 test('2 倍螢幕: 沒按過放大, 房間就跟著視窗; 放大之後鍵盤走到的那一件看得到', async ({ browser, isMobile, baseURL }) => {
@@ -828,15 +829,16 @@ test('收藏盤: 點戒指中間的洞就是戒指', async ({ page }) => {
   for (const [u, v] of [[.5, .35], [.45, .45], [.55, .4]]) { await page.mouse.click(at.x + at.w * u, at.y + at.h * v); await expect(page.locator('#srDlg')).toBeVisible(); await expect(page.locator('#srDlg h2')).toHaveText(ring); await page.keyboard.press('Escape'); await expect(page.locator('#srDlg')).toBeHidden(); }
 });
 
-for (const on of ['房間', '情景箱', '收藏盤']) test(`兩指放大 (${on}): 第二指碰到就放回原位, 畫面放大`, async ({ page, isMobile }) => {
+for (const on of ['房間', '情景箱', '收藏盤']) test(`兩指放大 (${on}): 第二指碰到就放回原位, 換成那裡自己放大縮小, 整頁不放大`, async ({ page, isMobile }) => {
   test.skip(!isMobile, '手指'); const LIGHTER = 'mashiro-04';
   await own(page, [CAT, CAR, LIGHTER], [[CAT, 'floor', 60, 200, 0], [LIGHTER, 'tray', 1, 0, 0]]); await open(page); await page.waitForTimeout(500);
   const cdp = await page.context().newCDPSession(page), touch = (type: string, ...p: number[][]) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: p.map(([x, y], id) => ({ x, y, id })) });
   const state = () => page.evaluate(() => { const r = (window as unknown as Win).__storage; return JSON.stringify([r.layout.items.map(i => [i.id, ...r.layout.spotOf(i), i.k]).sort(), r.town.items.map(i => [i.id, i.x, i.y, i.k])]); });
   const pinch = async (c: { x: number; y: number }) => {
-    const was = await state(); await touch('touchStart', [c.x, c.y]); for (let n = 1; n <= 4; n++) await touch('touchMove', [c.x - n * 5, c.y - n * 4]); const a = [c.x - 20, c.y - 16], b = [c.x + 30, c.y + 30];
-    await touch('touchStart', a, b); for (let n = 1; n <= 8; n++) await touch('touchMove', [a[0] - n * 5, a[1] - n * 5], [b[0] + n * 8, b[1] + n * 8]); await touch('touchEnd'); await page.waitForTimeout(200);
-    expect(await state()).toBe(was); expect(await page.evaluate(() => visualViewport!.scale)).toBeGreaterThan(1.2);
+    const zoom = () => page.evaluate(on => { const w = window as unknown as Win; return (on === '房間' ? w.__storage : on === '情景箱' ? w.__town : w.__tray).zoom.s; }, on), all = await zoom(), was = await state(); await touch('touchStart', [c.x, c.y]); for (let n = 1; n <= 4; n++) await touch('touchMove', [c.x - n * 5, c.y - n * 4]); const a = [c.x - 20, c.y - 16], b = [c.x + 30, c.y + 30];
+    await touch('touchStart', a, b); for (let n = 1; n <= 8; n++) await touch('touchMove', [a[0] - n * 5, a[1] - n * 5], [b[0] + n * 8, b[1] + n * 8]); const big = await zoom();
+    for (let n = 7; n >= 0; n--) await touch('touchMove', [a[0] - n * 5, a[1] - n * 5], [b[0] + n * 8, b[1] + n * 8]); for (let n = 1; n <= 4; n++) await touch('touchMove', [a[0] + n * 4, a[1] + n * 4], [b[0] - n * 4, b[1] - n * 4]); await touch('touchEnd'); await page.waitForTimeout(200);
+    expect(await state()).toBe(was); expect(big).toBeGreaterThan(all * 1.1); expect(await zoom()).toBeCloseTo(all, 5); expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
   };
   if (on === '房間') await pinch(await at(page, CAT));
   else if (on === '情景箱') { await openTown(page); await pinch(await inTown(page, CAR)); }
@@ -993,11 +995,11 @@ test('觀賞只用鍵盤: Enter 看出處, 方向鍵、R、Delete 都不動; 打
   const shot = () => page.evaluate(() => (document.getElementById('srCv') as HTMLCanvasElement).toDataURL()); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForTimeout(500); const before = await shot(); await page.keyboard.press('Enter'); await page.waitForTimeout(300); expect(await shot()).not.toBe(before);
 });
 
-for (const [name, go, spot] of PLACES) test(`手機觀賞 (${name}): 壓在東西上直滑是捲頁面, 什麼都不動; 布置才拖得走`, async ({ page, isMobile }) => {
+for (const [name, go, spot] of PLACES) test(`手機觀賞 (${name}): 壓在東西上滑, 頁面和東西都不動; 布置才拖得走`, async ({ page, isMobile }) => {
   test.skip(!isMobile, '觸控'); await own(page, SETS, SET); await open(page, '', false); await page.waitForTimeout(500); await go(page); expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeGreaterThan(40);
   const cdp = await page.context().newCDPSession(page), touch = (type: string, x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const swipe = async (dx: number, dy: number) => { const c = await spot(page); await touch('touchStart', c.x, c.y); for (let n = 1; n <= 12; n++) { await touch('touchMove', c.x + dx * n / 12, c.y + dy * n / 12); await page.waitForTimeout(16); } await touch('touchEnd'); await page.waitForTimeout(150); };
-  const was = await all(page); await swipe(0, -90); expect(await page.evaluate(() => scrollY)).toBeGreaterThan(20); expect(await all(page)).toBe(was); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100); await swipe(60, 0); expect(await all(page)).toBe(was); await expect(page.locator('#srDlg')).toBeHidden();
+  const was = await all(page); await swipe(0, -90); expect(await page.evaluate(() => scrollY)).toBe(0); expect(await all(page)).toBe(was); await swipe(60, 0); expect(await all(page)).toBe(was); await expect(page.locator('#srDlg')).toBeHidden();
   await still(page); await arrange(page); await page.waitForTimeout(100); await swipe(name === '收藏盤' ? -30 : 50, name === '房間' ? 30 : 0); expect(await all(page)).not.toBe(was); expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
@@ -1153,10 +1155,10 @@ test('放大縮小之後亮邊馬上換成那個大小的粗細; 視窗拉窄再
   await page.setViewportSize({ width: 1100, height: 950 }); await page.waitForTimeout(150); await page.setViewportSize({ width: 2048, height: 1000 }); await page.waitForTimeout(150); m = await middle(); expect(m[0]).toBeCloseTo(.5, 1); expect(m[1]).toBeCloseTo(.5, 1);
 });
 
-test('手指從東西上往上滑是捲頁, 蓋子不動; 往旁邊拖才掀', async ({ page, isMobile }) => {
+test('手指從東西上往上、往旁邊拖: 頁面不動, 蓋子掀一下', async ({ page, isMobile }) => {
   test.skip(!isMobile, '手指'); await own(page, SETS, SET); await open(page, '', false); await page.waitForLoadState('networkidle'); const c = await at(page, CAT), cdp = await page.context().newCDPSession(page), tug = page.locator('#srLid.tug');
   const swipe = async (dx: number, dy: number) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [c] }); for (let n = 1; n <= 12; n++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: c.x + dx * n, y: c.y + dy * n }] }); await page.waitForTimeout(16); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-  await swipe(0, -10); expect(await tug.count()).toBe(0);   /* 當下就要沒有: 晃完也會變回 0 */ await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200); await swipe(7, 0); await expect(tug).toHaveCount(1);
+  for (const [dx, dy] of [[0, -10], [7, 0]]) { await swipe(dx, dy); await expect(tug).toHaveCount(1); expect(await page.evaluate(() => scrollY)).toBe(0); await expect(tug).toHaveCount(0); }
 });
 
 /* ---------- 晚上: 天色、窗外、會亮的小物、月光、天花板的吊燈 ---------- */
@@ -1239,7 +1241,7 @@ test('吊燈: 薄明的時候三段也分得開; 閃的時候燈罩跟著房間�
   }); expect(shade[1]).toBeLessThan(shade[0] + 90);
 });
 
-test('吊燈: 白天的繩子看得到; 手指從小球旁邊往上滑是捲頁, 不換段', async ({ page, isMobile }) => {
+test('吊燈: 白天的繩子看得到; 手指從小球旁邊往上滑不換段', async ({ page, isMobile }) => {
   await night(page, '?t=12:00'); const ball = () => page.evaluate(() => { const s = (window as unknown as Win).__storage, [x, , y] = (window as unknown as { __night: { data: { lamp: Record<string, { cord: number[] }> } } }).__night.data.lamp[s.view].cord, r = s.onScreen(x + 1, y + 2, 1, 1), v = document.getElementById('srVp')!.getBoundingClientRect(); return { x: v.left + r.x, y: v.top + r.y, px: [0, -12].map(dx => [...s.ctx.getImageData(x + dx, y - 20, 1, 1).data.slice(0, 3)].reduce((a, b) => a + b)) }; });
   const b = await ball(); expect(Math.abs(b.px[0] - b.px[1])).toBeGreaterThan(90); if (!isMobile) return;
   const swipe = (dy: number, type: string) => page.evaluate(([x, y, dy, type]) => { const vp = document.getElementById('srVp')!, fire = (t: string, y1: number, to: EventTarget) => to.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: x as number, clientY: y1 })); fire('pointerdown', y as number, vp); for (let n = 1; n < 6; n++) fire('pointermove', (y as number) + (dy as number) * n / 5, vp); fire(type as string, (y as number) + (dy as number), vp); }, [b.x, b.y, dy, type] as const);

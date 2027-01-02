@@ -46,6 +46,12 @@ test('格子載不到: 退回原本的圖, 東西都還在', async ({ page }) =>
   await page.route('**/tray/turn/_base.json*', r => r.abort()); await start(page, 'tray'); expect(await angle(page, 'tray')).toBe('none'); expect(await page.evaluate(() => (window as unknown as Win).__tray.items.length)).toBe(2);
 });
 
+test('顯示卡夠快, 可是編不過: 改用不用顯示卡的, 照樣轉得動', async ({ page, isMobile }) => {
+  heavy(isMobile); await page.addInitScript(() => { const P = WebGL2RenderingContext.prototype, draw = P.drawArrays, ask = P.getProgramParameter; P.drawArrays = function (m, f, n) { if (n !== 2e5) draw.call(this, m, f, n); }; P.getProgramParameter = function (p, k) { Object.assign(window, { __asked: true }); return k === this.LINK_STATUS ? false : ask.call(this, p, k); }; });
+  await start(page, 'tray'); expect(await page.evaluate(() => '__asked' in window)).toBe(true); expect(await angle(page, 'tray')).toBe(315); await page.keyboard.press('ArrowRight'); await expect.poll(() => angle(page, 'tray'), { timeout: 60000 }).toBe(270);
+  expect(await page.evaluate(() => { const { cv } = (window as unknown as Win).__tray as unknown as { cv: HTMLCanvasElement }; return document.getElementById('srNearCv') === cv && !!cv.getContext('2d'); })).toBe(true);
+});
+
 test('還在載的時候連點: 只建一份, 畫在看得到的那張畫布上', async ({ page, isMobile }) => {
   heavy(isMobile); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.route('**/tray/turn/_base.json*', async r => { await new Promise(d => setTimeout(d, 600)); await r.continue(); });
   await start(page, 'tray', { twice: true }); expect(await angle(page, 'tray')).toBe(315); expect(await page.evaluate(() => { const { cv } = (window as unknown as Win).__tray as unknown as { cv: HTMLCanvasElement }; return cv.isConnected && document.getElementById('srNearCv') === cv; })).toBe(true);
@@ -131,4 +137,20 @@ test('沒有顯示卡: 小鎮停在斜角再轉, 頭一張影子就在', async (
     const { turner: t, puts } = (window as unknown as Win).__town as unknown as { puts: object[]; turner: { sunW: Float32Array; draw(a: number, l: object[], s: number, o: object): void } }, l = [...puts], lit = () => t.sunW.some(v => v > -1e8);
     return [1, 2, 3].map(n => { for (let r = 0; r < 4; r++) t.draw(a - 10, l, 1, {}); for (let r = n; r; r--) t.draw(a - r, l, 1, {}); t.draw(a, l, 1, {}); const rest = lit(); t.draw(a + 2, l, 1, {}); return [rest, lit()]; });      // 影子幾張才重算一次: 停在哪一張都要試
   }, a), `${a} 度`).toEqual([[false, true], [false, true], [false, true]]); }
+});
+
+for (const kind of ['tray', 'town'] as const) test(`沒有顯示卡: ${kind === 'tray' ? '收藏盤' : '情景箱'}按著停住就在那個角度補一張完整的, 再動馬上換回快的`, async ({ page, isMobile }) => {
+  heavy(isMobile); await start(page, kind); const c = await middle(page, kind);
+  await page.evaluate(k => { const t = (window as unknown as Win)[`__${k}`] as unknown as { cv: HTMLCanvasElement; turner: { draw(...a: unknown[]): void } }, T = t.turner, draw = T.draw, log: number[][] = []; Object.assign(window, { __log: log }); T.draw = (...a) => { draw.apply(T, a); log.push([a[0] as number, t.cv.width]); }; }, kind);
+  const now = () => page.evaluate(k => { const t = (window as unknown as Win)[`__${k}`], { cv, turner } = t as unknown as { cv: HTMLCanvasElement; turner: { plan: { size: number[] } } }; return { a: t.dial.angle, busy: t.dial.busy, full: cv.width === turner.plan.size[0] && cv.height === turner.plan.size[1] }; }, kind);
+  await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x - 90, c.y, { steps: 6 });
+  await expect.poll(async () => (await now()).full, { timeout: 60000 }).toBe(true); const held = await now(); expect(held.busy).toBe(true); expect(Math.abs(held.a % 45)).toBeGreaterThan(1);
+  // 補的那張跟整張重畫一樣; 手還按著, 有一件在動, 只補它那一塊也一樣
+  expect(await page.evaluate(k => {
+    const t = (window as unknown as Win)[`__${k as 'tray'}`], { cv, turner: T, puts } = t as unknown as { cv: HTMLCanvasElement; puts: { o: number[] }[]; turner: { was: null; draw(a: number, l: object[], s: number, o: object): void } }, a = t.dial.angle, shot = () => new Uint32Array(cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data.buffer), l = [...puts], off = l.map((p, n) => n === 1 ? { ...p, o: [p.o[0] + 9, p.o[1], p.o[2]] } : p);
+    return [l, off, l].map(x => { T.draw(a, x, 1, {}); const some = shot(); T.was = null; T.draw(a, x, 1, {}); return shot().reduce((n, v, o) => n + +(v !== some[o]), 0); });
+  }, kind)).toEqual([0, 0, 0]);
+  await page.evaluate(() => { (window as unknown as { __log: number[][] }).__log.length = 0; }); await page.mouse.move(c.x - 120, c.y); const full = await page.evaluate(k => ((window as unknown as Win)[`__${k}`] as unknown as { turner: { plan: { size: number[] } } }).turner.plan.size[0], kind);
+  await expect.poll(() => page.evaluate(a => (window as unknown as { __log: number[][] }).__log.find(d => d[0] !== a)?.[1] ?? 9999, held.a)).toBeLessThan(full * .6);
+  await page.mouse.up(); await expect.poll(async () => { const n = await now(); return !n.busy && n.full && n.a % 45 === 0; }, { timeout: 60000 }).toBe(true);
 });

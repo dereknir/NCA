@@ -1,7 +1,7 @@
 /**
  * 收納房間的手 (收納箱打開才載, 由 roomEdit.ts 接上): 拿起來、移動、轉、從收納箱拿出來、拖回去收好。觀賞的時候沒有這一份, 什麼都搬不動。
  * 點一下 = 轉四分之一圈; 按著拖 = 移動; 按住不動 = 拿起來, 再橫拖 = 一格一格轉。
- * 吊的小物拖的時候換樣子: 掛著的看指標, 移到地板、桌面就放下來; 放下來的看底座, 過了牆腳才掛上去。兩邊看的不一樣, 在牆腳來回也不會一直換。
+ * 吊的小物拖的時候換樣子, 手一直抓著本人: 掛著的碰到地板、指標離開牆就放下來, 底座落在本人下面; 放下來的看底座, 過了牆腳才掛上去。兩邊看的不一樣, 在牆腳來回也不會一直換。
  */
 import { CELLS, SHELF, TABLE_Z, TOWN, TRAY, clamp, walled, type Item, type Where } from './roomLayout';
 import { SLOP, solid } from './stage';
@@ -27,7 +27,7 @@ export class Hand {
     addEventListener('pointercancel', e => this.up(e));
   }
   get holding() { return !!this.press; }
-  private hold(p: Press | null) { this.press = p; this.room.held = p?.it ?? null; }
+  private hold(p: Press | null) { this.press = p; this.room.held = p?.it ?? null; this.room.dip = 0; }
   private get layout() { return this.room.layout; }
   /** 圖上的一點落在高 z 公分的那一面的哪裡 */
   private ground(px: number, py: number, z: number): [number, number] {
@@ -46,6 +46,8 @@ export class Hand {
   private heart(i: Item): [number, number] {
     const { room } = this, g = room.data.things[this.layout.as(i)].grip?.[room.view], b = room.body(i)!, [x, y] = g ? g[i.k % g.length] : [b.w / 2 - b.ax, b.h / 2 - b.ay]; return [x, y];
   }
+  /** 同一件換成另一種樣子, 本人要留在原來的地方: 佔位的角差幾個像素 */
+  private shift(a: Item, b: Item) { const p = this.heart(a), q = this.heart(b); return [p[0] - q[0], p[1] - q[1]]; }
   /** 掛著的 (up)、放下來的, 接觸點在 (x, y): 該掛在哪一面牆; null = 不是牆 */
   private wall(i: Item, x: number, y: number): 'wall' | 'left' | null {
     const { room, layout } = this, up = walled(i.on); if (!layout.hung(i.id)) return null;
@@ -70,7 +72,7 @@ export class Hand {
   }
 
   /* ---------- 拿 ---------- */
-  /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
+  /** 第二根手指碰到: 放回原位, 換成兩指放大縮小 */
   cancel() { const p = this.press; if (!p) return; if (p.it) this.layout.items = p.was; this.undo(p); this.up({ type: 'pointercancel', pointerId: p.pid } as PointerEvent); p.late = false; }
   /** 按在房間裡的一件上, (x, y) 是圖上的哪裡 */
   take(e: PointerEvent, it: Item, x: number, y: number) {
@@ -89,8 +91,8 @@ export class Hand {
     room.taking.add(id);
     const both = [id, `${id}-stand`].filter(k => room.has(k));   // 掛著的、放下來的都要有: 還沒載到就放手, 也知道要放成哪一種
     try { do await Promise.all(both.map(k => room.fetch(k))); while (!both.every(k => room.artOf(k))); }   // 載的時候換了視角: 再載那一張
-    catch { room.taking.delete(id); this.undo(p); if (this.press === p) this.hold(null); room.vp.classList.remove('holding'); this.ghost(null); room.on.changed(); return; }
-    room.taking.delete(id);
+    catch { if (!room.taking.delete(id)) return; this.undo(p); if (this.press === p) this.hold(null); room.vp.classList.remove('holding'); this.ghost(null); room.on.changed(); return; }
+    if (!room.taking.delete(id)) return;   // 等太久, 已經換到別間了
     // 第二根手指碰到, 放回去了 / 載的時候別的分頁擺了同一件: 照那邊的
     if ((this.press !== p && !p.late) || this.layout.items.some(i => i.id === id)) { if (this.press !== p) room.on.changed(); return; }
     const b = room.body(it)!; p.dx = b.ax - b.w / 2; p.dy = b.ay - b.h / 2;
@@ -115,7 +117,8 @@ export class Hand {
   async putOut(id: string) {
     const { room, layout } = this; if (room.taking.has(id) || layout.items.some(i => i.id === id)) return null;
     room.taking.add(id);
-    try { await room.fetch(id); } catch { return null; } finally { room.taking.delete(id); }
+    const got = await room.fetch(id).catch(() => null); if (!room.taking.delete(id)) return;   // 等太久, 已經換到別間了
+    if (!got) return null;
     if (layout.items.some(i => i.id === id)) return null;   // 載的時候別的分頁擺了同一件
     const it: Item = { id, on: 'floor', x: 0, y: 0, z: 0, k: 0 };
     if (layout.kinds[id].tray && !layout.tray) layout.raise('tray');
@@ -148,20 +151,26 @@ export class Hand {
       if (at && L.seat(it, at[0] - w / 2, at[1] - d / 2)) { if (!inside) L.add(it); } else if (inside) L.remove(it);
       this.ghost(at ? null : it.id, p); room.paint(); return;
     }
-    const [x, y] = room.artXY(p.cx, p.cy), [on, tx, tv] = this.aim(it, x + p.dx, y + p.dy, x, y), [w, d] = L.dims(L.as(it), it.k);
+    const [x, y] = room.artXY(p.cx, p.cy), X = x + p.dx, Y = y + p.dy, [w, d] = L.dims(L.as(it), it.k); let [on, tx, tv] = this.aim(it, X, Y, x, y);
+    if (inside && walled(it.on) && L.stands(it.id)) {   // 掛著的要放下來: 落在哪裡看本人下面的底座。底座還在牆上、後面會卡進牆裡就不換
+      const hang = this.onWall(it.on, X, Y);
+      if (!walled(on) || (on === it.on && hang[1] < 0)) { const stand: Item = { ...it, on: 'floor' }, [a, b] = this.shift(it, stand); [on, tx, tv] = this.aim(stand, X + a, Y + b, x, y); if (walled(on) || (on === 'floor' && (it.on === 'left' ? tx : tv) < 0)) [on, tx, tv] = [it.on, ...hang]; }
+    }
     if (on !== it.on && (walled(on) || walled(it.on))) {   // 換樣子 (或換一面牆)。換不了就照原來的樣子跟著走
       if (this.change(p, it, on, tx, tv, x, y)) { if (!inside) { L.add(it); this.ghost(null); } }
       else if (!inside) this.ghost(it.id, p);
-      else if (walled(it.on)) { const [u, v] = this.onWall(it.on, x + p.dx, y + p.dy); L.hop(it, u, v) || L.slide(it, Math.round(u), Math.round(v)); }
+      else if (walled(it.on)) { const [u, v] = this.onWall(it.on, X, Y); L.hop(it, u, v) || L.slide(it, Math.round(u), Math.round(v)); }
     } else if (!inside) {
       if (!L.put(it, on, tx, tv, Math.max(w, d) / 2)) { this.ghost(it.id, p); return; }
       L.add(it); for (const o of p.kids) { o.x += it.x; o.y += it.y; if (L.put(o, 'table', o.x, o.y, 6)) L.add(o); }
       p.kids = []; this.ghost(null);
     } else if (on === it.on) L.hop(it, tx, tv) || L.slide(it, Math.round(tx), Math.round(tv));
     else L.put(it, on, tx, tv, 8);
+    // 牆腳那一段沒有地方掛, 矮的架子也還站不到地上: 畫的時候先跟著手往下
+    const { up } = LIGHT[room.view], low = walled(it.on) && L.stands(it.id) ? Math.min(...L.areas(it.id, it.on).map(a => a[2])) : -1; room.dip = it.z === low ? clamp(Math.round((low - this.onWall(it.on, x + p.dx, y + p.dy)[1]) * up), 0, low * up) : 0;
     room.paint();
   }
-  /** 掛著的和放下來的互換, 或換到另一面牆: 圖載好了、那裡放得下才換。掛上去的, 本人留在畫面上原來的地方; 放下來的, 底座在指標 */
+  /** 掛著的和放下來的互換, 或換到另一面牆: 圖載好了、那裡放得下才換。本人留在畫面上原來的地方; 剛從收納箱拖出來就放下來的, 底座在指標 */
   private change(p: Press, it: Item, on: Where, tx: number, tv: number, x: number, y: number) {
     const { room, layout: L } = this, next: Item = { ...it, on, k: on === 'left' ? 3 : on === 'wall' ? 0 : it.k };
     if (!room.look(next)) { if (!p.wait) { p.wait = true; void room.fetch(L.as(next)).then(() => { p.wait = false; if (this.press === p && p.mode === 'move') this.drag(p); }, () => { p.wait = false; }); } return false; }
@@ -169,7 +178,8 @@ export class Hand {
     if (walled(on)) {
       const [X, Y] = L.items.includes(it) ? room.corner(it.x, it.y, it.z) : [x + p.dx, y + p.dy], a = this.heart(it), b = this.heart(next), { w, h } = room.body(next)!;
       dx = clamp(X + a[0] - x, -w * WIDE, w * WIDE) - b[0]; dy = clamp(Y + a[1] - y, -h * TALL, h * TALL) - b[1]; [tx, tv] = this.onWall(on, x + dx, y + dy);
-    } else [dx, dy] = this.middle(next).map(n => -n);
+    } else if (L.items.includes(it)) { const [a, b] = this.shift(it, next); dx = p.dx + a; dy = p.dy + b; }
+    else [dx, dy] = this.middle(next).map(n => -n);
     const [w, d] = L.dims(L.as(next), next.k); if (!L.put(it, on, tx, tv, walled(on) ? 40 : Math.max(w, d) / 2 + 4)) return false;
     Object.assign(p, { dx, dy }); return true;
   }

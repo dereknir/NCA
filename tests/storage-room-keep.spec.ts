@@ -73,6 +73,7 @@ const wrong = (page: Page) => page.evaluate(([first, rest, only]) => {
   const w = window as unknown as Win, s = w.__storage, bad: string[] = []; if (!w.__tower || s.holding || s.taking.size || w.__tray?.holding || w.__town?.holding || document.querySelector('#sr.leaving')) return ['還沒停下來'];
   const read = (k: string) => JSON.parse(localStorage.getItem(k) ?? 'null'), mine = Object.keys(read('nishina-gacha-objects').own), ids = (r: { items?: unknown[][] } | null) => (r?.items ?? []).map(i => i[0] as string), { at, rooms } = w.__tower.state;
   const all = [ids(read(first)), ...(read(rest)?.rooms ?? []).slice(1, rooms).map(ids)], here = s.layout.items.map(i => i.id), town = s.town.items.map(i => i.id), box = [...document.querySelectorAll<HTMLElement>('#srBox [data-id]')].filter(b => !b.classList.contains('out')).map(b => b.dataset.id!);
+  const on = new Set(here.map(id => all.findIndex(r => r.includes(id)))); if (here.length && on.size === 1 && !on.has(at) && !on.has(-1)) return [`畫面是第 ${[...on][0] + 1} 間, 小樓說第 ${at + 1} 間`];
   for (const id of mine) {
     const kept = all.flatMap((r, n) => r.filter((i: string) => i === id).map(() => n)), n = (l: string[]) => l.filter(i => i === id).length, away = kept.filter(n => n !== at).length;
     if (kept.length > 1) bad.push(`${id} 存檔裡有 ${kept.length} 個: 第 ${kept} 間`);
@@ -82,6 +83,17 @@ const wrong = (page: Page) => page.evaluate(([first, rest, only]) => {
   }
   return bad;
 }, [KEY, REST, [...CHARMS, ...MODELS]] as const);
+
+for (const [what, id, pull] of [['點出來, 擺得到別間的', MUG, false], ['點出來, 只在第一間的', CHARMS[0], false], ['拖出來', MUG, true]] as const) test(`從收納箱拿出來、圖一直沒到就換間 (${what}): 房間不會一直暗著, 那一件留在收納箱`, async ({ page, isMobile }) => {
+  test.skip(pull && isMobile, '滑鼠');
+  await own(page, [...new Set([CAT, MUG, CHARMS[0], ...ALL])].slice(0, 60), [[CAT, 'floor', 60, 200, 0]]); let come = () => {}; const held = new Promise<void>(f => { come = f; }); await page.route(new RegExp(`/room/${id}-(iso|front)\\.webp`), async r => { await held; await r.continue().catch(() => {}); });
+  await open(page); await arrange(page);
+  if (pull) { await thumb(page, id).scrollIntoViewIfNeeded(); const r = (await thumb(page, id).boundingBox())!, v = (await page.locator('#srVp').boundingBox())!; await page.mouse.move(r.x + 20, r.y + 20); await page.mouse.down(); await page.mouse.move(v.x + v.width / 2, v.y + v.height * .6, { steps: 6 }); await page.mouse.up(); } else await thumb(page, id).evaluate(b => (b as HTMLElement).click());
+  expect(await page.evaluate(() => [...(window as unknown as Win).__storage.taking])).toEqual([id]); await page.evaluate(() => document.querySelectorAll<HTMLElement>('#srTower button')[1].click()); await expect(page.locator('#sr.leaving')).toHaveCount(1);
+  await expect(page.locator('#sr.leaving')).toHaveCount(0, { timeout: 7000 }); expect(await page.evaluate(() => document.getElementById('srVp')!.inert)).toBe(false); expect(await inRoom(page)).toEqual([]);
+  come(); await page.waitForTimeout(700); expect(await inRoom(page)).toEqual([]); await page.evaluate(() => document.querySelectorAll<HTMLElement>('#srTower button')[0].click()); await expect.poll(() => inRoom(page)).toEqual([CAT]);
+  await expect(thumb(page, id)).toHaveCount(1); await expect.poll(() => wrong(page)).toEqual([]);
+});
 
 /** 兩個分頁輪流亂動: 拖、點、收、轉、靠近看、換間、換視角、上一頁、重新整理, 有時候手上拿著的時候另一頁也在動 */
 for (const seed of [11, 23, 37, 59]) test(`亂動一百步, 每一步每一件都剛好在一個地方 (${seed})`, async ({ page, context, isMobile }) => {
