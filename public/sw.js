@@ -32,6 +32,9 @@ self.addEventListener('activate', (e) => {
 async function store(name, key, res) {
   const cache = await caches.open(name);
   await cache.put(key, res);
+  // Safari 重存同一個檔, 位置不會往後: 每一頁都用的樣式永遠排最前面, 滿了先丟的就是它。整個存好了再拿出來重放 (先拿掉的話, 下載斷在一半就沒了)
+  const hit = await cache.match(key);
+  if (hit) { await cache.delete(key); await cache.put(key, hit); }
   const keys = await cache.keys();
   for (let i = 0; i < keys.length - LIMIT[name]; i++) if (new URL(keys[i].url).pathname !== OFFLINE) await cache.delete(keys[i]);
 }
