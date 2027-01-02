@@ -28,6 +28,9 @@ export function solid(p: Pic, x: number, y: number) {
   return p.alpha[y * p.w + x] > 0;
 }
 
+/** 畫到的地方, 或左右和上面都被它圍住的洞 (戒指下面插在絨布裡, 是開的) */
+export const around = (p: Pic, x: number, y: number) => solid(p, x, y) || (x >= 0 && y >= 0 && x < p.w && y < p.h && [[1, 0], [-1, 0], [0, -1]].every(([dx, dy]) => { for (let i = x + dx, j = y + dy; i >= 0 && j >= 0 && i < p.w && j < p.h; i += dx, j += dy) if (solid(p, i, j)) return true; return false; }));
+
 export class Stage {
   readonly zoom = { s: 1, tx: 0, ty: 0, fit: true };
   private auto = true;   // 沒按過放大縮小: 跟著視窗的大小

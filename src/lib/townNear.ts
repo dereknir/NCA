@@ -166,7 +166,10 @@ export class TownNear extends Stage {
     const a = 1, h = 27.7, p = new Path2D(), edge: [number, number, number][] = [[-a, -a, h], [TOWN_W + a, -a, h], [TOWN_W + a, -a, -1.8], [TOWN_W + a, TOWN_D + a, -1.8], [-a, TOWN_D + a, -1.8], [-a, TOWN_D + a, h]]; for (const q of edge) p.lineTo(...this.at(...q));
     return !this.ctx.isPointInPath(p, x, y);
   }
+  /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
+  private cancel() { this.up({ type: 'pointercancel', pointerId: this.press!.pid } as PointerEvent); }
   private down(e: PointerEvent) {
+    if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0 || !this.near) return;
     const [x, y] = this.artXY(e.clientX, e.clientY), it = this.pick(x, y, e.pointerType), z = it ? this.height(it) : 0, [gx, gy] = this.plan(x, y, z);
     const p: Press = this.press = { pid: e.pointerId, type: e.pointerType, it, from: it ? { x: it.x, y: it.y, k: it.k } : { x: 0, y: 0, k: 0 }, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: (it?.x ?? 0) - gx, dy: (it?.y ?? 0) - gy, z, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', n: 0, done: 0, rx: 0, timer: 0, beside: !it && this.outside(x, y) };

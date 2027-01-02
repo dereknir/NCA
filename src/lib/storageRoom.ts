@@ -44,6 +44,7 @@ interface Hooks {
   changed(it?: Item): void;
 }
 interface Press {
+  was: Item[];   // 按下去的時候擺的樣子
   pid: number; type: string; it: Item | null; kids: Item[]; sx: number; sy: number; cx: number; cy: number;
   dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'lift' | 'pan'; n: number; done: number; rx: number; timer: number;
   near?: NearKind;   // 按在收藏盤、情景箱上
@@ -301,7 +302,10 @@ export class StorageRoom extends Stage {
   }
 
   /* ---------- 指標: 按著拖 = 移動; 按住不動 = 拿起來, 再橫拖 = 一格一格轉; 點一下 = 看它的出處 ---------- */
+  /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
+  private cancel() { const p = this.press!; if (p.it) this.layout.items = p.was; this.up({ type: 'pointercancel', pointerId: p.pid } as PointerEvent); p.late = false; }
   private down(e: PointerEvent) {
+    if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0) return;
     const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(Math.floor(x), Math.floor(y), e.pointerType), it = hit?.it ?? null;
     const p = this.grab(e, it); p.near = hit?.near;
@@ -312,7 +316,7 @@ export class StorageRoom extends Stage {
     e.preventDefault();
   }
   private grab(e: PointerEvent, it: Item | null) {
-    return this.press = { pid: e.pointerId, type: e.pointerType, it, kids: [], sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: 0, dy: 0, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', n: 0, done: 0, rx: 0, timer: 0 } as Press;
+    return this.press = { pid: e.pointerId, type: e.pointerType, it, was: this.layout.items.map(i => ({ ...i })), kids: [], sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, dx: 0, dy: 0, tx: this.zoom.tx, ty: this.zoom.ty, mode: 'pending', n: 0, done: 0, rx: 0, timer: 0 } as Press;
   }
   /** 從收納箱拖出來: 圖的中心跟著指標, 進了房間就是平常的移動 */
   async takeOut(id: string, e: PointerEvent) {

@@ -17,7 +17,7 @@ import PageGround from '../../../components/PageGround.astro';
   <section class="sr" id="sr" data-planet="jupiter">
     <PageGround part="scene" />
     <h1 class="sr-only">收納房間</h1>
-    <div class="sr-bar">
+    <div class="sr-bar" id="srBar">
       <button type="button" class="sr-btn" id="srBack" hidden>房間</button>
       <span role="group" aria-label="視角" id="srViews"><button type="button" class="sr-btn" data-view="iso" aria-pressed="false">斜角</button><button type="button" class="sr-btn" data-view="front" aria-pressed="false">正面</button></span>
       <span role="group" aria-label="縮放">
@@ -32,7 +32,7 @@ import PageGround from '../../../components/PageGround.astro';
     </div>
     <div class="sr-box" id="srBox" role="group" aria-label="收納箱"></div>
     <div class="sr-ghost" id="srGhost" aria-hidden="true" hidden><i></i></div>
-    <dialog id="srDlg" aria-labelledby="itemName">
+    <dialog id="srDlg" aria-labelledby="itemName" tabindex="-1">
       <button class="x sh-x" type="button" aria-label="關閉">esc</button>
       <div class="body">
         <canvas id="srSpin" class="spin" width="256" height="256" role="img" aria-label=""></canvas>
@@ -45,6 +45,7 @@ import PageGround from '../../../components/PageGround.astro';
 <style is:global>
   /* 整頁剛好一個畫面: 上面 56 是兩個角落, 房間拿走剩下的高度, 收納箱在最下面 */
   .sh-main:has(> .sr) { padding-top: 0; padding-bottom: 0; }
+  html:has(#sr) { overflow-anchor: none; }   /* 進場時升上來的那一段, 重新整理不要算進捲動的位置 */
   .sr { position: relative; display: flex; flex-direction: column; height: calc(100svh - 56px); min-height: 420px; --th: 48px; }
   /* 房間站在扭蛋那顆木衛二上 (風景的樣式在 ground.css): --hz 地平線在畫面多高, 船停在房間左邊 */
   html.gd-gacha { --gd-c: 2px; --hz: 52svh; --gx: calc(50vw - 520 * var(--gd-c)); }
@@ -55,6 +56,7 @@ import PageGround from '../../../components/PageGround.astro';
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sr-bar { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 12px; }
   .sr-bar span { display: flex; }
+  .sr-bar.back { background: #10162a; }   /* 圖在底下 */
   .sr-btn { min-width: 40px; height: 40px; padding: 0 10px; font: 12px var(--sh-px); letter-spacing: 1px; color: var(--sh-ink3); background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; display: grid; place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .sr-btn:hover:not([aria-disabled='true']) { color: var(--sh-ink); }
   .sr-btn[aria-pressed='true'] { color: #fff; border-color: rgb(var(--sh-accent)); }
@@ -89,6 +91,7 @@ import PageGround from '../../../components/PageGround.astro';
   #srDlg a { color: rgb(var(--sh-accent)); text-decoration: underline; }
   #srDlg .x { padding: 6px 12px; color: var(--text); background: #1a2440; border: 2px solid var(--line); cursor: pointer; }
   #srDlg .x:hover { border-color: var(--gold); }
+  #srDlg { outline: none; }
   #srDlg :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   #srSpin { image-rendering: pixelated; }
 
@@ -290,7 +293,7 @@ import PageGround from '../../../components/PageGround.astro';
     async function details(id: string) {
       const { Spinner, fillInfo } = await import(/* @vite-ignore */ code) as ItemCode, o = name.get(id)!;
       spin ??= new Spinner($('srSpin'));
-      fillInfo($('srInfo'), o, objs.songs.find(s => s.id === o.song)); spin.load(o, 2.4); dlg.showModal();
+      fillInfo($('srInfo'), o, objs.songs.find(s => s.id === o.song)); spin.load(o, 2.4); dlg.showModal(); dlg.focus();   // 不要一打開就框住關閉鈕
     }
     dlg.addEventListener('click', e => { if ((e.target === dlg && e.detail < 2) || (e.target as Element).closest('.sh-x')) dlg.close(); });
     dlg.addEventListener('close', () => spin?.stop());
@@ -359,13 +362,21 @@ import PageGround from '../../../components/PageGround.astro';
       e.preventDefault(); e.stopPropagation(); town!.reach(town!.rect(i)); ring(); save(i);
     });
 
-    function zoomUi() { const s = stage(), kind = opened(); $('srIn').ariaDisabled = String(!s.next); $('srOut').ariaDisabled = String(s.prev === undefined); (kind ? UI[kind].vp : vp).classList.toggle('fit', s.prev === undefined); }
+    function zoomUi() { const s = stage(), kind = opened(); $('srIn').ariaDisabled = String(!s.next); $('srOut').ariaDisabled = String(s.prev === undefined); (kind ? UI[kind].vp : vp).classList.toggle('fit', s.prev === undefined); backBar(kind); }
+    /** 右上角按鈕底下畫到東西的時候, 按鈕墊底色 */
+    const peek = Object.assign(document.createElement('canvas'), { width: 24, height: 6 }).getContext('2d', { willReadFrequently: true })!;
+    function backBar(kind: NearKind | null) {
+      const view = vp.parentElement!, bar = $('srBar'), { s, tx, ty } = stage().zoom; peek.clearRect(0, 0, 24, 6);
+      if (bar.offsetTop + bar.offsetHeight > view.offsetTop) peek.drawImage($<HTMLCanvasElement>(kind ? UI[kind].cv : 'srCv'), (bar.offsetLeft - view.offsetLeft - tx) / s, (bar.offsetTop - view.offsetTop - ty) / s, bar.offsetWidth / s, bar.offsetHeight / s, 0, 0, 24, 6);
+      bar.classList.toggle('back', peek.getImageData(0, 0, 24, 6).data.some((v, i) => i % 4 === 3 && v > 0));
+    }
     vp.addEventListener('zoom', zoomUi);
     $('srIn').onclick = () => stage().zoomIn(); $('srOut').onclick = () => stage().zoomOut();
     const views = root.querySelectorAll<HTMLButtonElement>('[data-view]');
     async function show(view: View) {
       if (!await room.show(view).catch(() => false)) return;
       for (const b of views) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+      zoomUi();
       for (const id of own) if (room.has(id)) void room.fetch(id).catch(() => {});   // 其他擁有的接著載, 拿出來才不用等
     }
     for (const b of views) b.onclick = async () => { if (b.dataset.view !== room.want) { await show(b.dataset.view as View); save(); } };

@@ -70,8 +70,8 @@ export class TownLayout {
   }
   valid(i: Model) {
     const b = i.box; if (b[0] < -EPS || b[1] < -EPS || b[2] > TOWN_W + EPS || b[3] > TOWN_D + EPS || (!i.track && this.onBed(b))) return false;
-    // 車止: 軌道上能停的範圍已經把它算進去了
-    if (this.fixed.some(o => o.kind === 'fixed' && !(i.track && o.track === i.track) && overlap(b, o.box))) return false;
+    // 街景和人都不能壓到。車止: 軌道上能停的範圍已經把它算進去了
+    if (this.fixed.some(o => !(i.track && o.track === i.track) && overlap(b, o.box))) return false;
     return !this.items.some(o => {   // 開著的車: 到站之前會經過的都算
       if (o === i) return false; const r = o.run, c = o.box;
       return overlap(b, r ? [Math.min(c[0], r.target) - GAP, c[1], Math.max(c[2], r.target + c[2] - c[0]) + GAP, c[3]] : c);
@@ -111,7 +111,7 @@ export class TownLayout {
     const rows = saved.filter((r): r is Spot => Array.isArray(r) && own.has(r[0]) && this.has(r[0]) && Number.isFinite(r[1]) && Number.isFinite(r[2]) && [0, 1, 2, 3].includes(r[3]) && !!this.data.turns[r[0]][r[3]]);
     for (const r of rows) { const i = this.make(r, 'star'); if (!this.items.some(o => o.id === i.id) && this.valid(i)) this.items.push(i); }
     const rest = this.data.home.filter(h => own.has(h[0]) && !this.items.some(o => o.id === h[0]));
-    for (const h of rest) { const i = this.make(h, 'star'); if (this.valid(i) || this.find(i)) this.items.push(i); else if (!this.squeeze(i)) { if (rows.length) this.fill(own, []); return; } }
+    for (const h of rest.map(h => rows.find(r => r[0] === h[0]) ?? h)) { const i = this.make(h, 'star'); if (this.valid(i) || this.find(i)) this.items.push(i); else if (!this.squeeze(i)) { if (rows.length) this.fill(own, []); return; } }
   }
   /** 離現在最近的空位 */
   private find(i: Model) {

@@ -3,7 +3,7 @@
  * 圖由 scripts/gacha/build_room.py 打包: 空盤子在五種光裡各一張, 每件帶著自己的影子遮罩, 透過遮罩露出盤子暗下來的樣子。
  */
 import { TRAY, trayCell, type Item, type RoomLayout } from './roomLayout';
-import { Stage, blit, canvas, cutUp, load, sized, solid, type Cut, type Pic } from './stage';
+import { Stage, around, blit, canvas, cutUp, load, sized, type Cut, type Pic } from './stage';
 import { inFront } from './storageRoom';
 
 interface Thing { v: string; at: Cut[][]; dx: number; dy: number; z: number }
@@ -66,7 +66,7 @@ export class TrayNear extends Stage {
     await this.ready; let job = this.jobs.get(id);
     if (!job) {
       const t = this.near!.things[id];
-      job = load(`/gacha/room/tray/${id}.webp?v=${t.v}`).then(im => { this.art.set(id, cutUp(im, t.at)); this.paint(); });
+      job = load(`/gacha/room/tray/${id}.webp?v=${t.v}`).then(im => { this.art.set(id, cutUp(im, t.at)); this.paint(); this.vp.dispatchEvent(new Event('zoom')); });   // 鍵盤的框等圖到了才量得到
       job.catch(() => setTimeout(() => { this.jobs.delete(id); this.paint(); }, 3000));
       this.jobs.set(id, job);
     }
@@ -154,17 +154,20 @@ export class TrayNear extends Stage {
   }
 
   /* ---------- 指標 ---------- */
-  /** 點到哪一件: 先看圖, 再看那一格 (小的東西不用點得很準) */
+  /** 點到哪一件: 先看圖 (戒指中間的洞也算), 再看那一格 (小的東西不用點得很準) */
   private pick(px: number, py: number, type: string) {
     const list = this.items.filter(i => this.art.has(i.id)).sort((a, b) => b.x + b.y - a.x - a.y), x = Math.floor(px), y = Math.floor(py);
-    const hit = list.find(i => { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.id, i.cell!); return solid(b, x - X + b.ax, y - Y + b.ay); }); if (hit) return hit;
+    const hit = list.find(i => { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.id, i.cell!); return around(b, x - X + b.ax, y - Y + b.ay); }); if (hit) return hit;
     const cell = this.cellAt(...this.plan(px, py), 0), far = (i: Item) => { const r = this.box(i); return Math.hypot(Math.max(r.x - px, px - r.x - r.w, 0), Math.max(r.y - py, py - r.y - r.h, 0)); };
     const near = list.filter(i => i.cell === cell).sort((a, b) => far(a) - far(b))[0];
     return near && (far(near) < 24 || far(near) * this.zoom.s < (type === 'mouse' ? 4 : NEAR)) ? near : null;
   }
   private box(i: Item) { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.id, i.cell!); return { x: X - b.ax, y: Y - b.ay, w: b.w, h: b.h }; }
 
+  /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
+  private cancel() { const it = this.press!.it; this.drop(); this.paint(); if (it) this.on.changed(it); }
   private down(e: PointerEvent) {
+    if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0 || !this.near) return;
     const [x, y] = this.artXY(e.clientX, e.clientY), it = this.pick(x, y, e.pointerType), p = this.grab(e, it);
     if (it) { const [X, Y] = this.corner(it.id, it.cell!); p.dx = X - x; p.dy = Y - y; p.cell = it.cell!; }
