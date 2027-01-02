@@ -222,3 +222,16 @@ test('歌詞宇宙: 每 100 行的數字只四捨五入一次', async ({ page })
     expect(label).toContain(`每 100 行：${want}`);
   }
 });
+
+test('歌詞宇宙: 窄手機的採樣箱, 預覽圖不被切掉、不壓到名字', async ({ page }) => {
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    await open(page);
+    const bad = await page.evaluate(() => [...document.querySelectorAll('#box .slot')].flatMap((s) => {
+      const q = s.getBoundingClientRect(), name = s.lastElementChild!.getBoundingClientRect();
+      return [...s.querySelectorAll('.sp canvas, .sp .mini, .sp .tags span')].map((e) => e.getBoundingClientRect())
+        .filter((r) => r.width && (r.left < q.left || r.right > q.right || r.top < q.top || r.bottom > name.top + 4)).map(() => s.id);
+    }));
+    expect(bad, `${width}`).toEqual([]);
+  }
+});

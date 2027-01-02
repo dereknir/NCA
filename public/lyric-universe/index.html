@@ -119,6 +119,8 @@
   .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;color:var(--ink2)}
   .tags span{padding:0 8px;line-height:22px;background:var(--panel);box-shadow:inset 3px 0 var(--c)}
   @media(max-width:760px){.box{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;margin-inline:0}.slot{height:128px;padding:8px 10px}.drawer{padding:12px}.mini{width:104px}}
+  @media(max-width:380px){#s-color canvas:nth-child(4){display:none}}
+  @media(max-width:350px){.mini{width:92px;gap:2px}.mini div{height:8px}}
   /* 一天: 一扇亮著的窗是一首歌 */
   .day{display:flex}
   .day>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;background:linear-gradient(var(--a) 62%,var(--b) 62%)}
