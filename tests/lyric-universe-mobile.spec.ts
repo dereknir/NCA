@@ -125,3 +125,17 @@ test('歌詞宇宙手機: 點圖上方的詞再按 Esc, 那個詞捲回畫面內
   expect(r.bottom).toBeLessThanOrEqual(r.ih);
   expect(errors).toEqual([]);
 });
+
+test('手機的專輯表頭: 名字之間看得出是分開的', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '電腦版很寬');
+  await page.goto('/lyric-universe/');
+  await expect(page.locator('.alb-head b').first()).toBeVisible();
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const gaps = await page.locator('.alb-head b').evaluateAll((list) => {
+      const box = list.map((b) => { const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect(); });
+      return box.slice(1).map((r, i) => r.left - box[i].right);
+    });
+    expect(Math.min(...gaps), `${width}`).toBeGreaterThanOrEqual(10);
+  }
+});
