@@ -219,7 +219,7 @@ export class Turner {
   }
 
   /* ---------- 畫 ---------- */
-  /** 停在第 v 面時, 這一件的方塊角落在哪一格 (圓的東西要落在偶數格上, 邊才不會變鋸齒) */
+  /** 停在第 v 面時, 這一件的方塊角落在哪一格 (圓的東西要落在偶數格上, 邊才平順) */
   private home(i: Put, v: number, even: boolean): XY {
     const [NX, NY] = this.plan.box, s = this.size(i.id), [a, b] = i.k & 1 ? [s[1], s[0]] : s, [x, y] = i.o, q: XY = v === 1 ? [NY - y - b, x] : v === 2 ? [NX - x - a, NY - y - b] : v === 3 ? [y, NX - x - a] : [x, y]; if (even && (q[0] + q[1]) & 1) q[0]++; return q;
   }
