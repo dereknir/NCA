@@ -34,17 +34,55 @@
   .hero-nums b{font-size:36px;line-height:1;display:block;min-height:36px}
   .hero-nums span{color:var(--dim);display:block;margin-top:8px}
   @media(max-width:620px){.hero-nums{grid-template-columns:1fr 1fr}}
-  /* 專輯欄一律等寬 (minmax(0,1fr): 不讓圓點把自己那欄撐寬), 每一列的圓點才會上下對齊、對到上面的專輯名 */
-  .row,.alb-head{display:grid;grid-template-columns:112px repeat(var(--nalb),minmax(0,1fr)) 48px;align-items:center;gap:8px}
-  .row{padding:8px;cursor:pointer;border:2px solid transparent}
-  .row:hover{background:var(--panel);border-color:var(--line)}
-  .row .t{color:var(--dim);text-align:right}
-  .cell{display:flex;justify-content:center;align-items:center;height:44px}
-  .dot{border-radius:50%;background:var(--teal);opacity:.85;max-width:100%;aspect-ratio:1}
-  .alb-head{padding:0 10px 8px;color:var(--dim);text-align:center;line-height:1.5;align-items:end}
-  .alb-head div{overflow-wrap:anywhere}
-  .alb-head div:last-child{text-align:right}
-  @media(max-width:480px){.row,.alb-head{grid-template-columns:72px repeat(var(--nalb),minmax(0,1fr)) 32px;gap:4px}}
+  button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;text-align:inherit;cursor:pointer}
+  button:focus-visible,main a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  canvas,.spr{display:block;image-rendering:pixelated}
+  .spr{flex:none;background-size:100% 100%;background-repeat:no-repeat}
+  /* 岩心: 左邊的名單跟管子裡的層同一個順序, 中間那條線 (天上 / 身邊) 對齊 */
+  .core{display:grid;grid-template-columns:136px minmax(0,1fr);column-gap:24px}
+  .core .alb-head{grid-column:2}
+  .alb-head{display:grid;grid-template-columns:repeat(var(--nalb),minmax(0,1fr));line-height:1.5;padding-bottom:16px;align-items:end}
+  .alb-head b{display:block;overflow-wrap:anywhere}
+  .alb-head span{color:var(--dim)}
+  .key{display:flex;flex-direction:column}
+  .key div{display:flex;flex-direction:column}
+  .key div:first-child{justify-content:flex-end;height:var(--datum)}
+  .key button{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px 0 4px;color:var(--ink2)}
+  .key button b{flex:1}
+  .key button span:last-child,.t{color:var(--dim);text-align:right}
+  .key .t{padding:0 8px 4px 0;grid-column:1/-1}
+  .key button:hover,.key button.on{background:var(--panel);color:var(--text)}
+  .key button[aria-expanded=true]{box-shadow:inset 2px 0 var(--gold);color:var(--text)}
+  .core{position:relative}
+  .core .land{position:absolute;left:0}
+  .key,.tubes{position:relative}
+  .key div:last-child{margin-top:26px}
+  .tubes{cursor:pointer}
+  .tubes i{position:absolute;font-style:normal;line-height:12px;color:#cdd5ea;pointer-events:none;white-space:nowrap;text-shadow:1px 0 #131524,-1px 0 #131524,0 1px #131524,0 -1px #131524}
+  .tubes .end{left:4px;color:var(--text)}
+  .tubes i.n{font-size:24px;line-height:24px;color:var(--text);text-shadow:2px 0 #0a0b14,-2px 0 #0a0b14,0 2px #0a0b14,0 -2px #0a0b14}
+  @media(max-width:760px){
+    .core{grid-template-columns:minmax(0,1fr)}
+    .core .alb-head,.core .tubes{grid-column:1}
+    .key{grid-row:3;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 0;margin-top:16px}
+    .key div,.key div:first-child{display:contents}
+    .key button{height:32px;gap:6px}
+  }
+  /* 另外兩種看法: 一列一種意象 */
+  .tb .alb-head,.row{grid-template-columns:112px repeat(var(--nalb),minmax(0,1fr)) 40px;gap:8px}
+  .tb .alb-head{padding:0 10px 8px}
+  .row{display:grid;align-items:center;width:100%;padding:3px 8px;border:2px solid transparent}
+  .row:hover,.row[aria-expanded=true]{background:var(--panel);border-color:var(--line)}
+  .cell{display:flex;flex-wrap:wrap;gap:2px;align-items:center;min-height:22px}
+  .crater .cell{min-height:28px}
+  .crater .row{background:#4c506b;border-color:#4c506b}
+  .crater .row .t{color:#bec2da}
+  .crater .row:hover,.crater .row[aria-expanded=true]{background:#5c607c;border-color:#5c607c}
+  .zero{color:#56628c}
+  .crater .zero{color:#9398b4}
+  .icons .cell{max-width:calc(var(--five) + 8px)}
+  .few{opacity:.7}
+  @media(max-width:480px){.tb .alb-head,.row{grid-template-columns:72px repeat(var(--nalb),minmax(0,1fr)) 24px;gap:4px}.row{padding:3px 4px}.tb .alb-head{padding:0 6px 8px}}
   .refs{display:none;padding:4px 16px 16px;border-left:2px solid var(--line);margin:0 0 8px 12px}
   .refs.open{display:block}
   /* 例句: 日文是 16 格的點陣字 16px (站上引用歌詞的那一套), 中譯是粉圓 16px (跟歌詞頁一樣, 字型由 page-fonts.mjs 切成這頁的小檔); 曲名維持 12px */
@@ -55,31 +93,72 @@
   .refline a:hover{color:var(--gold)}
   .bars .brow{display:flex;align-items:center;gap:12px;margin-top:12px}
   .bars .lab{width:48px}
-  .bars .track{flex:1;display:flex;height:24px;overflow:hidden;background:var(--panel);border:2px solid var(--line)}
-  .bars .seg{height:100%}
+  .bars .track{flex:1;display:flex;height:24px;overflow:hidden;background:var(--bg);border:2px solid var(--line)}
+  /* 一段一段的色塊: 上緣亮、下緣暗, 跟岩心同一種平塗 */
+  .seg{height:100%;background:linear-gradient(rgb(255 255 255 / .28) 4px,transparent 4px calc(100% - 4px),rgb(10 10 21 / .3) calc(100% - 4px)),var(--c)}
   .bars .n{width:36px;color:var(--dim);text-align:right}
   .legend{display:flex;gap:4px 16px;margin-top:16px;color:var(--dim);flex-wrap:wrap}
-  .legend i{display:inline-block;width:10px;height:10px;margin-right:6px}
-  .palette{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}
-  .swatch{text-align:center;cursor:pointer;line-height:1.5}
-  .swatch .c{margin:0 auto;border:2px solid var(--line)}
-  .swatch:hover .c{border-color:var(--gold)}
+  .legend i{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--c)}
+  .few-c{--c:repeating-linear-gradient(90deg,#7d89a8 0 2px,#3b4463 2px 4px)}
+  .palette{display:flex;gap:8px 24px;align-items:flex-end;flex-wrap:wrap}
+  .swatch{display:flex;flex-direction:column;align-items:center;line-height:1.5;padding:4px 8px}
   .swatch .nm{margin-top:8px}
   .swatch .ct{color:var(--dim)}
+  .swatch:hover,.swatch[aria-pressed=true],.food:hover,.food[aria-pressed=true]{background:var(--bg);box-shadow:inset 0 -2px var(--gold)}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:8px}
-  .card{background:var(--panel);border:2px solid var(--line);padding:16px}
+  .card{background:var(--bg);border:2px solid var(--line);padding:16px}
   .card h3{font-size:24px;line-height:1.25;color:var(--text);letter-spacing:0;overflow-wrap:anywhere}
   .card .yr{color:var(--dim);margin-top:4px}
   .card .stat{color:var(--ink2);margin-top:8px}
-  .card .kana{height:8px;background:var(--bg);border:2px solid var(--line);box-sizing:content-box;margin-top:2px;overflow:hidden}
-  .card .kana i{display:block;height:100%;background:var(--teal)}
+  .card .kana{height:8px;background:var(--panel);border:2px solid var(--line);box-sizing:content-box;margin-top:2px;overflow:hidden}
+  .card .kana i{display:block;height:100%;background:var(--c)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
   .chips span{border:2px solid var(--line);padding:0 8px;line-height:20px;color:var(--ink2)}
+  /* 採樣箱: 鋁框、網狀內襯, 一格一樣; 打開的那一格接在它那一排下面 */
+  .box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding:10px;background:var(--mesh) 0 0/var(--mesh-s) #1a1c2e;image-rendering:pixelated;
+    border:2px solid #0a0b14;box-shadow:0 0 0 2px #6c718e,0 0 0 6px #9398b4,0 -2px 0 6px #d5d8e9,0 2px 0 6px #4c506b,inset 0 0 0 2px #2f324a}
+  .slot{display:flex;flex-direction:column;justify-content:space-between;height:148px;padding:12px 16px;background:var(--bg);border:2px solid;border-color:#0a0b14 #4c506b #6c718e #0a0b14;overflow:hidden}
+  .slot:hover{background:var(--panel)}
+  .slot[aria-expanded=true]{background:var(--panel);border-color:var(--gold)}
+  .slot .sp{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:0}
+  .slot canvas{flex:none}
+  .drawer{grid-column:1/-1;background:var(--panel);border:2px solid var(--gold);padding:20px}
+  .drawer .sub{margin-bottom:16px}
+  .drawer .pick{min-height:64px}
+  .drawer .bars .brow:first-child{margin-top:0}
+  .mini{display:flex;flex-direction:column;gap:4px;width:160px}
+  .mini div{display:flex;height:14px}
+  .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;color:var(--ink2)}
+  .tags span{padding:0 8px;line-height:22px;background:var(--panel);box-shadow:inset 3px 0 var(--c)}
+  @media(max-width:760px){.box{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;margin-inline:0}.slot{height:128px;padding:8px 10px}.drawer{padding:12px}.mini{width:104px}}
+  /* 一天: 一扇亮著的窗是一首歌 */
+  .day{display:flex}
+  .day>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;background:linear-gradient(var(--a) 62%,var(--b) 62%)}
+  .day .lab{order:3;width:100%;text-align:center;background:var(--bg);padding-top:6px}
+  .day .top{flex:1;min-height:40px;padding-top:var(--y)}
+  .win{display:grid;grid-template-columns:repeat(var(--w),20px);gap:4px;padding:8px 8px 10px;background:#12131f;border-top:4px solid #2f324a;direction:ltr}
+  .win button{width:20px;height:20px;background:linear-gradient(90deg,transparent 8px,#8a5a1e 8px 10px,transparent 10px),linear-gradient(transparent 8px,#8a5a1e 8px 10px,transparent 10px),linear-gradient(#ffdf8a 10px,#f5b748 10px)}
+  .win button:hover,.win button[aria-pressed=true]{background:#fff6d8;box-shadow:0 0 0 2px var(--gold)}
+  @media(max-width:760px){
+    .day{flex-direction:column}
+    .day>div{flex-direction:row;align-items:stretch;background:linear-gradient(90deg,var(--a) 88px,#12131f 88px)}
+    .day .lab{order:0;width:48px;flex:none;background:none;padding:10px 0 0 8px;text-align:left;text-shadow:1px 1px #0a0b14}
+    .day .top{flex:none;width:40px;min-height:0;padding:8px 0 0}
+    .win{flex:1;border:0;grid-template-columns:repeat(auto-fill,20px);padding:8px}
+  }
+  .foods{display:flex;flex-wrap:wrap;gap:8px 4px}
+  .food{display:flex;flex-direction:column;align-items:center;width:78px;padding:4px 0;line-height:1.5}
+  .food .spr,.slot .spr{width:64px;height:64px;background:url(/img/lyric-universe/food.webp) calc(var(--i)*-64px) 0/auto 64px}
+  .weaves{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+  .weaves button:hover canvas,.weaves button[aria-pressed=true] canvas{outline:2px solid var(--gold);outline-offset:0}
   #net-wrap{display:grid;grid-template-columns:1fr 260px;gap:12px;margin-top:8px}
   /* 寬高寫死: 沒寫寬度的 svg 先當 300px 寬, viewBox 照那個量, 整張圖連字被放大成 2 倍多 (像素字不在整數倍上) */
-  #net{display:block;width:100%;height:524px;background:var(--panel);border:2px solid var(--line)}
-  #net text{fill:var(--text);font-size:12px;pointer-events:none}
-  #net circle{cursor:grab}
+  #net-box{position:relative;height:524px;background:var(--panel);border:2px solid var(--line);overflow:hidden}
+  #net-box canvas{position:absolute;left:0;top:0}
+  #net{position:absolute;inset:0;display:block;width:100%;height:520px}
+  #net text{fill:var(--text);font-size:12px;pointer-events:none;paint-order:stroke;stroke:#0f0f1d;stroke-width:4px}
+  #net text.on{fill:var(--gold)}
+  #net circle{cursor:grab;fill:transparent}
   /* 鍵盤焦點: 節點不畫 outline (Chrome 會框成 bbox), 改畫方框跟著節點走, 金色同全站 focus */
   #net circle:focus{outline:none}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -126,36 +205,23 @@
 
   <section id="s-imagery">
     <h2>意象，隨專輯呼吸</h2>
-    <p class="sub">圓點大小為每 100 行歌詞的出現次數，專輯長短不影響比較。點選任一列可看例句。</p>
-    <div class="alb-head" id="im-head"></div>
-    <div id="im-rows"></div>
+    <p class="sub" id="im-sub"></p>
+    <div id="im"></div>
+    <div class="refs" id="im-refs"></div>
   </section>
 
-  <section id="s-pron">
-    <h2>私、君、僕、あなた</h2>
-    <p class="sub">她用誰的口吻唱歌？色段為各專輯的出現次數。</p>
-    <div class="bars" id="pron-bars"></div>
-    <div class="legend" id="alb-legend"></div>
-  </section>
-
-  <section id="s-color">
-    <h2>歌詞世界的調色盤</h2>
-    <p class="sub">歌詞中出現的色彩詞，依出現行數排列。點選色塊可看例句。</p>
-    <div class="palette" id="palette"></div>
-    <div class="refs" id="color-refs"></div>
-  </section>
-
-  <section id="s-fp">
-    <h2>專輯的用詞指紋</h2>
-    <p class="sub">各專輯用得特別多的詞，以及假名比例與每行字數。曲數少的專輯僅供參考。</p>
-    <div class="cards" id="fp-cards"></div>
+  <section id="s-box">
+    <h2>採樣箱</h2>
+    <div class="box" id="box">
+      <div class="drawer" id="drawer" role="region" hidden></div>
+    </div>
   </section>
 
   <section id="s-net">
     <h2>詞彙共現網絡</h2>
-    <p class="sub">在同一行或相鄰兩行一起出現 3 次以上的詞。圓越大，出現的行數越多；點選可看例句，也可拖曳。副歌重複的行只計一次。</p>
+    <p class="sub">在同一行或相鄰兩行一起出現 3 次以上的詞。星球越大，出現的行數越多；點選可看例句，也可拖曳。副歌重複的行只計一次。</p>
     <div id="net-wrap">
-      <svg id="net" role="group" aria-label="詞彙共現網絡：方向鍵在詞之間移動，Enter 查看句子，Esc 收起"></svg>
+      <div id="net-box"><canvas aria-hidden="true"></canvas><svg id="net" role="group" aria-label="詞彙共現網絡：方向鍵在詞之間移動，Enter 查看句子，Esc 收起"></svg></div>
       <div id="netside"><div class="ph">點選一個詞，查看它出現的句子。</div></div>
       <div id="net-live" class="sr-only" aria-live="polite"></div>
     </div>
@@ -171,7 +237,7 @@
 </main>
 
 <!-- 資料放 application/json: 這頁的像素字小檔會把裡面的字一起收進去 (專輯名、詞、例句都是 JS 畫的) -->
-<script type="application/json" id="page-data">{"meta": {"songs": 43, "lines": 1665, "albums": [{"name": "odds and ends", "year": "2021"}, {"name": "1999", "year": "2022"}, {"name": "日々散漫", "year": "2026"}, {"name": "單曲", "year": null}], "generated": "analyze_lyrics.py", "note": "統計皆為描述性事實;引用一律單句"}, "imagery": [{"group": "夜", "total": 52, "perAlbum": [{"album": "odds and ends", "count": 23, "density": 7.01}, {"album": "1999", "count": 19, "density": 5.37}, {"album": "日々散漫", "count": 8, "density": 0.9}, {"album": "單曲", "count": 2, "density": 2.2}], "refs": [{"song": "nishina-1999", "title": "1999", "idx": 8, "ja": "地球が滅亡する素敵な夜のこと", "zh": "關於地球毀滅的那美好的夜晚"}, {"song": "nishina-1999", "title": "1999", "idx": 16, "ja": "いつかはきっとすぐ訪れる夜のこと", "zh": "關於那總有一天 必定很快就會到來的夜晚"}, {"song": "nishina-bugs", "title": "bugs", "idx": 0, "ja": "午前3時夏夜の頬擦り", "zh": "凌晨 3 點夏夜的臉頰輕蹭"}, {"song": "nishina-centi", "title": "centi", "idx": 4, "ja": "見えない夜の Citylights", "zh": "也看不清的夜晚 Citylights（城市燈火）"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 14, "ja": "恋を静かに吹き消す夜", "zh": "靜靜地將這段戀情吹熄的夜晚"}]}, {"group": "愛・恋", "total": 46, "perAlbum": [{"album": "odds and ends", "count": 10, "density": 3.05}, {"album": "1999", "count": 14, "density": 3.95}, {"album": "日々散漫", "count": 21, "density": 2.35}, {"album": "單曲", "count": 1, "density": 1.1}], "refs": [{"song": "nishina-1999", "title": "1999", "idx": 17, "ja": "誰もがきっと愛しき人の手を握る", "zh": "所有人一定都會緊緊握住心愛之人的手"}, {"song": "nishina-1999", "title": "1999", "idx": 27, "ja": "僕らはきっと変わらぬ愛を歌う", "zh": "我們一定會歌唱著永恆不變的愛"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 2, "ja": "身を焦がすほどの恋がまたしたい", "zh": "好想再談一場惹火燒身的戀愛"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 9, "ja": "愛をうたおう", "zh": "來歌唱愛吧"}, {"song": "nishina-clover", "title": "クローバー", "idx": 10, "ja": "恋をしたり 夢を見たり", "zh": "但也談了場戀愛 做了些夢想"}]}, {"group": "鼓動・体温", "total": 30, "perAlbum": [{"album": "odds and ends", "count": 5, "density": 1.52}, {"album": "1999", "count": 1, "density": 0.28}, {"album": "日々散漫", "count": 23, "density": 2.58}, {"album": "單曲", "count": 1, "density": 1.1}], "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 10, "ja": "鼓動が早まる時", "zh": "心跳加速之時"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 20, "ja": "御心のままの生き様", "zh": "隨心所欲的生存之道"}, {"song": "nishina-bugs", "title": "bugs", "idx": 30, "ja": "鼓動上げて", "zh": "加快心跳"}, {"song": "nishina-centi", "title": "centi", "idx": 0, "ja": "小さな胸の奥", "zh": "在小小的心靈深處"}, {"song": "nishina-debbie", "title": "debbie", "idx": 27, "ja": "貴方だけに心から祈りを", "zh": "只為你獻上打從心底的祈禱"}]}, {"group": "空", "total": 29, "perAlbum": [{"album": "odds and ends", "count": 4, "density": 1.22}, {"album": "1999", "count": 8, "density": 2.26}, {"album": "日々散漫", "count": 13, "density": 1.46}, {"album": "單曲", "count": 4, "density": 4.4}], "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 49, "ja": "見上げる空に群青", "zh": "仰望天空呈現一片群青色"}, {"song": "nishina-centi", "title": "centi", "idx": 1, "ja": "流れ込む夜空色", "zh": "流入了夜空的色彩"}, {"song": "nishina-centi", "title": "centi", "idx": 22, "ja": "空っぽの空に", "zh": "對著空蕩蕩的天空"}, {"song": "nishina-centi", "title": "centi", "idx": 24, "ja": "見上げた空の", "zh": "仰望的天空"}, {"song": "nishina-clover", "title": "クローバー", "idx": 0, "ja": "口笛を吹けば空高く弾んだ", "zh": "一吹起口哨 哨音就高高彈上了天空"}]}, {"group": "果実", "total": 24, "perAlbum": [{"album": "odds and ends", "count": 0, "density": 0.0}, {"album": "1999", "count": 1, "density": 0.28}, {"album": "日々散漫", "count": 23, "density": 2.58}, {"album": "單曲", "count": 0, "density": 0.0}], "refs": [{"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 9, "ja": "クランベリージャムジャム", "zh": "蔓越莓果醬 果醬"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 25, "ja": "クランベリージャム", "zh": "蔓越莓果醬"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 0, "ja": "そういえば今朝実家からリンゴ届いてたよ", "zh": "對了 今天早上老家寄了蘋果過來喔"}, {"song": "nishina-plum", "title": "plum", "idx": 0, "ja": "甘いだけのピーチに成り下がれない", "zh": "無法淪為只有甜味的桃子"}, {"song": "nishina-plum", "title": "plum", "idx": 2, "ja": "つまらないフルーツ", "zh": "是種無趣的水果"}]}, {"group": "花", "total": 21, "perAlbum": [{"album": "odds and ends", "count": 4, "density": 1.22}, {"album": "1999", "count": 4, "density": 1.13}, {"album": "日々散漫", "count": 10, "density": 1.12}, {"album": "單曲", "count": 3, "density": 3.3}], "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 19, "ja": "艶やかにさぁ魅惑の花になる", "zh": "艷麗地 化作一朵魅惑之花吧"}, {"song": "nishina-clover", "title": "クローバー", "idx": 1, "ja": "足踏み鳴らせば花が笑った", "zh": "一踏響腳步 花兒就笑了"}, {"song": "nishina-debbie", "title": "debbie", "idx": 15, "ja": "刺のある花も夢を見ている", "zh": "帶刺的花朵也做著夢"}, {"song": "nishina-debbie", "title": "debbie", "idx": 32, "ja": "刺のある花より密やかに", "zh": "比帶刺的花朵更隱密地"}, {"song": "nishina-glory", "title": "グローリー", "idx": 10, "ja": "素知らぬ顔して花は揺れ", "zh": "花朵卻裝作若無其事地搖曳著"}]}, {"group": "星", "total": 16, "perAlbum": [{"album": "odds and ends", "count": 5, "density": 1.52}, {"album": "1999", "count": 3, "density": 0.85}, {"album": "日々散漫", "count": 8, "density": 0.9}, {"album": "單曲", "count": 0, "density": 0.0}], "refs": [{"song": "nishina-1999", "title": "1999", "idx": 24, "ja": "抱きしめ抱え星になるんだろう", "zh": "全都緊緊擁在懷裡 抱著它們化作星星的吧"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 12, "ja": "ベランダの空には星が1つ", "zh": "陽台外的夜空裡有一顆星星"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 16, "ja": "遠くで1つ星が壊れたよ", "zh": "遠處有一顆星星碎裂了喔"}, {"song": "nishina-momo", "title": "モモ", "idx": 5, "ja": "お星様が落っこちそうね", "zh": "星星好像快要掉下來了呢"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 6, "ja": "いつかお星様になるなら", "zh": "如果有一天會變成星星的話"}]}, {"group": "夢", "total": 15, "perAlbum": [{"album": "odds and ends", "count": 3, "density": 0.91}, {"album": "1999", "count": 6, "density": 1.69}, {"album": "日々散漫", "count": 5, "density": 0.56}, {"album": "單曲", "count": 1, "density": 1.1}], "refs": [{"song": "nishina-centi", "title": "centi", "idx": 11, "ja": "夢さえ見つけられずに", "zh": "夢想都還沒能找到"}, {"song": "nishina-clover", "title": "クローバー", "idx": 10, "ja": "恋をしたり 夢を見たり", "zh": "但也談了場戀愛 做了些夢想"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 24, "ja": "あどけなく愚かに夢を見てる", "zh": "天真無邪又愚蠢地做著夢"}, {"song": "nishina-debbie", "title": "debbie", "idx": 15, "ja": "刺のある花も夢を見ている", "zh": "帶刺的花朵也做著夢"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 14, "ja": "幼いほどに夢を見続ける", "zh": "如同孩子般不斷做著夢的"}]}, {"group": "宇宙", "total": 15, "perAlbum": [{"album": "odds and ends", "count": 3, "density": 0.91}, {"album": "1999", "count": 6, "density": 1.69}, {"album": "日々散漫", "count": 4, "density": 0.45}, {"album": "單曲", "count": 2, "density": 2.2}], "refs": [{"song": "nishina-1999", "title": "1999", "idx": 0, "ja": "もしも地球最後の日は", "zh": "如果地球的最後一天到來"}, {"song": "nishina-1999", "title": "1999", "idx": 8, "ja": "地球が滅亡する素敵な夜のこと", "zh": "關於地球毀滅的那美好的夜晚"}, {"song": "nishina-kyou-mo-kyou-tote-remix", "title": "今日も今日とて remix", "idx": 3, "ja": "地球が滅亡だとか", "zh": "還是地球就要毀滅了之類的"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 17, "ja": "宇宙空間でんぐり返し", "zh": "在宇宙空間中翻個筋斗"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 23, "ja": "青くて丸い地球儀溢れ出したら急に", "zh": "當那青藍圓潤的地球儀 情感突然滿溢而出時"}]}, {"group": "水・海", "total": 12, "perAlbum": [{"album": "odds and ends", "count": 3, "density": 0.91}, {"album": "1999", "count": 4, "density": 1.13}, {"album": "日々散漫", "count": 4, "density": 0.45}, {"album": "單曲", "count": 1, "density": 1.1}], "refs": [{"song": "nishina-clover", "title": "クローバー", "idx": 25, "ja": "優しさの雨を降らせて", "zh": "降下一場溫柔的雨吧"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 2, "ja": "透明不自由泳ぐ二つの", "zh": "在透明的不自由中游動著的兩塊"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 39, "ja": "優しく冷える夜の海", "zh": "溫柔地冷卻著的夜之海"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 0, "ja": "ネイビーブルーの海を飲み干し", "zh": "喝光海軍藍的海洋"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 2, "ja": "夜を泳ぐメロとリズム", "zh": "在夜裡遨遊的旋律與節奏"}]}, {"group": "煙", "total": 10, "perAlbum": [{"album": "odds and ends", "count": 10, "density": 3.05}, {"album": "1999", "count": 0, "density": 0.0}, {"album": "日々散漫", "count": 0, "density": 0.0}, {"album": "單曲", "count": 0, "density": 0.0}], "refs": [{"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 5, "ja": "空っぽの煙をただ見つめて", "zh": "只是呆呆地望著空虛的煙霧"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 8, "ja": "ヘビースモーク", "zh": "Heavy Smoke"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 26, "ja": "煙みたいな女に貴方は依存する", "zh": "如煙霧一般的女人"}]}, {"group": "光", "total": 8, "perAlbum": [{"album": "odds and ends", "count": 1, "density": 0.3}, {"album": "1999", "count": 2, "density": 0.56}, {"album": "日々散漫", "count": 3, "density": 0.34}, {"album": "單曲", "count": 2, "density": 2.2}], "refs": [{"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 1, "ja": "月の灯りももう食べ尽くしたよ", "zh": "連月光也已經吃得一乾二淨了喔"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 23, "ja": "君が沈んだ布団を抜け出し パソコンの明かりに潜り込んで", "zh": "鑽出你深陷其中的被窩 潛入電腦的亮光之中"}, {"song": "nishina-rinne", "title": "輪廻", "idx": 2, "ja": "その姿は光の粒", "zh": "那身影是光之微粒"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 10, "ja": "点滅する光", "zh": "閃爍的燈光"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 49, "ja": "高層ビル柔らかい光", "zh": "高樓 柔和的光"}]}, {"group": "月", "total": 7, "perAlbum": [{"album": "odds and ends", "count": 1, "density": 0.3}, {"album": "1999", "count": 1, "density": 0.28}, {"album": "日々散漫", "count": 5, "density": 0.56}, {"album": "單曲", "count": 0, "density": 0.0}], "refs": [{"song": "nishina-haru-ichiban", "title": "春一番", "idx": 20, "ja": "いつしかの3月9日", "zh": "不知不覺播放著的那首《3月9日》"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 24, "ja": "朧げ月の上に流れ込むため息", "zh": "朦朧月色之上 傾注了聲聲嘆息"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 1, "ja": "月の灯りももう食べ尽くしたよ", "zh": "連月光也已經吃得一乾二淨了喔"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 21, "ja": "月まで靴を飛ばそうおあいこじゃ嫌", "zh": "把鞋子踢飛到月亮上去吧 平手我可不要"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 50, "ja": "月まで靴を飛ばそう", "zh": "把鞋子踢飛到月亮上去吧"}]}], "pronouns": [{"label": "私", "total": 50, "perAlbum": [{"album": "odds and ends", "count": 18, "density": 5.49}, {"album": "1999", "count": 10, "density": 2.82}, {"album": "日々散漫", "count": 19, "density": 2.13}, {"album": "單曲", "count": 3, "density": 3.3}]}, {"label": "君", "total": 35, "perAlbum": [{"album": "odds and ends", "count": 5, "density": 1.52}, {"album": "1999", "count": 12, "density": 3.39}, {"album": "日々散漫", "count": 16, "density": 1.79}, {"album": "單曲", "count": 2, "density": 2.2}]}, {"label": "僕", "total": 29, "perAlbum": [{"album": "odds and ends", "count": 8, "density": 2.44}, {"album": "1999", "count": 8, "density": 2.26}, {"album": "日々散漫", "count": 10, "density": 1.12}, {"album": "單曲", "count": 3, "density": 3.3}]}, {"label": "あなた", "total": 24, "perAlbum": [{"album": "odds and ends", "count": 10, "density": 3.05}, {"album": "1999", "count": 4, "density": 1.13}, {"album": "日々散漫", "count": 9, "density": 1.01}, {"album": "單曲", "count": 1, "density": 1.1}]}, {"label": "おまえ", "total": 5, "perAlbum": [{"album": "odds and ends", "count": 0, "density": 0.0}, {"album": "1999", "count": 1, "density": 0.28}, {"album": "日々散漫", "count": 4, "density": 0.45}, {"album": "單曲", "count": 0, "density": 0.0}]}], "colors": [{"name": "青", "hex": "#3b82d6", "count": 9, "refs": [{"song": "nishina-centi", "title": "centi", "idx": 25, "ja": "青さで傷つくような僕を", "zh": "那份蔚藍彷彿會刺傷我一般 這樣的我"}, {"song": "nishina-clover", "title": "クローバー", "idx": 24, "ja": "あの雲間の先に青く澄んだ空", "zh": "在那雲隙的前方 是一片蔚藍清澈的天空"}, {"song": "nishina-debbie", "title": "debbie", "idx": 6, "ja": "ただ青く遠い空で", "zh": "只是在那蔚藍遙遠的天空中"}, {"song": "nishina-haru-ichiban", "title": "春一番", "idx": 0, "ja": "青い春にくたびれたシャツ", "zh": "青春裡那件穿舊了的襯衫"}]}, {"name": "赤", "hex": "#d64545", "count": 4, "refs": [{"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 41, "ja": "赤よりも青く", "zh": "比紅色更湛藍"}, {"song": "nishina-mashiro", "title": "真白", "idx": 22, "ja": "そっと口づけて赤く食べ残した罠", "zh": "輕輕吻上 留下鮮紅吃剩的陷阱"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 20, "ja": "1, 2, 3から始まったように赤い糸絡まった夜", "zh": "宛如從 1, 2, 3 開始般 紅線交纏的夜晚"}, {"song": "nishina-seiran-yuuei", "title": "青藍遊泳", "idx": 13, "ja": "赤い奇跡を僕らは見つけた", "zh": "我們發現了紅色的奇蹟"}]}, {"name": "白", "hex": "#e8e8ee", "count": 3, "refs": [{"song": "nishina-clover", "title": "クローバー", "idx": 2, "ja": "あの白詰草の足元にクローバー", "zh": "在那白三葉草的腳邊 長著幸運草"}]}, {"name": "金", "hex": "#d4af37", "count": 2, "refs": [{"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 12, "ja": "いつか有り余るほど金を持ったら", "zh": "如果哪天我們擁有了花不完的錢"}, {"song": "nishina-nekoze", "title": "ねこぜ", "idx": 2, "ja": "稼いだお金を", "zh": "把賺來的錢"}]}, {"name": "黒", "hex": "#2a2d38", "count": 2, "refs": [{"song": "nishina-toumei-na-kuro", "title": "透明な黒と鉄分のある赤", "idx": 11, "ja": "透明なまま黒に染まってゆく", "zh": "我寧願保持著透明 逐漸染上黑色"}, {"song": "nishina-yoru-ni-natte", "title": "夜になって", "idx": 0, "ja": "黒くて長い髪に", "zh": "被那烏黑的長髮"}]}, {"name": "群青", "hex": "#2b4a9b", "count": 1, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 49, "ja": "見上げる空に群青", "zh": "仰望天空呈現一片群青色"}]}], "fingerprints": [{"album": "odds and ends", "year": "2021", "songs": 10, "lines": 328, "kanaRatio": 0.728, "avgLineChars": 9.8, "topTerms": [{"term": "ヘビー", "score": 10.8}, {"term": "スモーク", "score": 9.6}, {"term": "夜", "score": 6.4}, {"term": "ダーリン", "score": 5.5}, {"term": "深い", "score": 4.9}, {"term": "連れ去る", "score": 4.8}, {"term": "拘束", "score": 4.8}, {"term": "ダンス", "score": 4.8}]}, {"album": "1999", "year": "2022", "songs": 11, "lines": 354, "kanaRatio": 0.715, "avgLineChars": 10.9, "topTerms": [{"term": "夜", "score": 6.4}, {"term": "レイ", "score": 6.0}, {"term": "要る", "score": 5.5}, {"term": "天使", "score": 4.8}, {"term": "グンナイモモ", "score": 4.8}, {"term": "愛", "score": 4.3}, {"term": "壊れる", "score": 4.2}, {"term": "怖い", "score": 3.6}]}, {"album": "日々散漫", "year": "2026", "songs": 20, "lines": 892, "kanaRatio": 0.708, "avgLineChars": 9.2, "topTerms": [{"term": "ジャム", "score": 13.2}, {"term": "出会う", "score": 9.6}, {"term": "甘い", "score": 7.6}, {"term": "呪う", "score": 7.2}, {"term": "クランベリー", "score": 7.2}, {"term": "囁く", "score": 7.2}, {"term": "トゥインクル", "score": 7.2}, {"term": "リトル", "score": 7.2}]}, {"album": "單曲", "year": null, "songs": 2, "lines": 91, "kanaRatio": 0.696, "avgLineChars": 10.1, "topTerms": [{"term": "口笛", "score": 3.6}, {"term": "弾む", "score": 3.6}, {"term": "足", "score": 3.6}, {"term": "踏み鳴らす", "score": 3.6}, {"term": "白", "score": 3.6}, {"term": "草", "score": 3.6}, {"term": "足元", "score": 3.6}, {"term": "クローバー", "score": 3.6}]}], "network": {"method": {"window": "歌內連續 2 行", "nWindows": 1353, "minPair": 3, "dedup": "同曲同 ja 行唯一化 (去除 312 個副歌重複行)"}, "nodes": [{"id": "夜", "count": 35, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 8, "ja": "地球が滅亡する素敵な夜のこと", "zh": "關於地球毀滅的那美好的夜晚"}, {"song": "nishina-1999", "title": "1999", "idx": 16, "ja": "いつかはきっとすぐ訪れる夜のこと", "zh": "關於那總有一天 必定很快就會到來的夜晚"}, {"song": "nishina-bugs", "title": "bugs", "idx": 0, "ja": "午前3時夏夜の頬擦り", "zh": "凌晨 3 點夏夜的臉頰輕蹭"}, {"song": "nishina-centi", "title": "centi", "idx": 4, "ja": "見えない夜の Citylights", "zh": "也看不清的夜晚 Citylights（城市燈火）"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 14, "ja": "恋を静かに吹き消す夜", "zh": "靜靜地將這段戀情吹熄的夜晚"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 21, "ja": "触れたら壊れてしまいそうな夜の隙間", "zh": "彷彿一觸碰就會碎裂的夜晚縫隙"}]}, {"id": "優しい", "count": 25, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 20, "ja": "夢見がちな優しいあの子も", "zh": "還是那個愛做夢的溫柔孩子"}, {"song": "nishina-clover", "title": "クローバー", "idx": 25, "ja": "優しさの雨を降らせて", "zh": "降下一場溫柔的雨吧"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 28, "ja": "恋を優しく吹き消す夜 woo, woo, woo, woo", "zh": "溫柔地將這段戀情吹熄的夜晚 woo woo woo woo"}, {"song": "nishina-debbie", "title": "debbie", "idx": 21, "ja": "優しさで切り裂いてよ", "zh": "用溫柔將我撕裂吧"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 17, "ja": "その優しさが痛い", "zh": "那份溫柔實在令人心痛"}, {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 2, "ja": "吹きこぼれぬよう優しい口づけを", "zh": "為了不讓它溢出而落下溫柔的吻"}]}, {"id": "笑う", "count": 21, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 2, "ja": "幼く笑う横顔を 半分照らして", "zh": "照亮你稚氣笑著的半邊側臉"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 11, "ja": "女は一層綺麗に笑う", "zh": "女人會笑得更加迷人"}, {"song": "nishina-centi", "title": "centi", "idx": 26, "ja": "風は笑っていつか解いてゆくかな", "zh": "風兒笑著 總有一天會將我解開（釋懷）吧"}, {"song": "nishina-clover", "title": "クローバー", "idx": 1, "ja": "足踏み鳴らせば花が笑った", "zh": "一踏響腳步 花兒就笑了"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 26, "ja": "ほら笑って", "zh": "看吧 笑一個"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 37, "ja": "はっははー笑っちゃおう", "zh": "哈哈哈——就一笑置之吧"}]}, {"id": "愛", "count": 21, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 27, "ja": "僕らはきっと変わらぬ愛を歌う", "zh": "我們一定會歌唱著永恆不變的愛"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 9, "ja": "愛をうたおう", "zh": "來歌唱愛吧"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 34, "ja": "誰か永遠の愛を教えておくれよ", "zh": "誰來教教我何謂永遠的愛吧"}, {"song": "nishina-friday-kids-china-town", "title": "FRIDAY KIDS CHINA TOWN", "idx": 19, "ja": "飛び交うミサイル愛をめがけてkaboom", "zh": "交錯飛舞的飛彈瞄準著愛 kaboom（轟隆）"}, {"song": "nishina-glory", "title": "グローリー", "idx": 1, "ja": "愛なんか歌えなかった", "zh": "根本無法歌唱愛"}, {"song": "nishina-kyou-mo-kyou-tote-remix", "title": "今日も今日とて remix", "idx": 0, "ja": "恋と愛の違いとか", "zh": "戀與愛的差別啦"}]}, {"id": "言う", "count": 20, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 22, "ja": "言えなかった大好きも", "zh": "沒能說出口的「最喜歡你」也好"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 4, "ja": "最近の生活といえば", "zh": "說到最近的生活"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 9, "ja": "つまんないこと言うのやめなよ", "zh": "別再說些無聊的話了"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 7, "ja": "言いたい事など1つもない", "zh": "想說的話一句也沒有"}, {"song": "nishina-clover", "title": "クローバー", "idx": 16, "ja": "さよならと遠くで誰かが言えば", "zh": "如果遠方有誰說了句「再見」"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 12, "ja": "さよならは私が言ってあげる", "zh": "那句「再見」 就由我來替你說吧"}]}, {"id": "分かる", "count": 17, "refs": [{"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 12, "ja": "敵も味方もわかんない???", "zh": "連是敵是友都分不清了嗎？？？"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 8, "ja": "わかってるのに", "zh": "一直都心知肚明"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 16, "ja": "ずっとわかってたよ", "zh": "我一直都明白的喔"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 23, "ja": "わからなかった本当は最後まで", "zh": "其實直到最後我都還是不明白"}, {"song": "nishina-glory", "title": "グローリー", "idx": 0, "ja": "誰にでも解る言葉で", "zh": "用誰都能懂的話語"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 24, "ja": "本当は分かってる", "zh": "其實我心裡很清楚"}]}, {"id": "知る", "count": 16, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 13, "ja": "終末を知った僕らの 鮮やかな日々", "zh": "知曉了末日將至的我們 那色彩鮮豔的日子"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 5, "ja": "僕は何も知らずに踊ってる", "zh": "我什麼都不知道地跟著起舞"}, {"song": "nishina-bugs", "title": "bugs", "idx": 1, "ja": "人の痛みなど誰も知らずに", "zh": "誰也不會去懂他人的痛苦"}, {"song": "nishina-bugs", "title": "bugs", "idx": 22, "ja": "世間様とか何様だ知らんフリ", "zh": "世人算什麼東西 裝作不知道"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 24, "ja": "ヘイダーリン 知らなかったでしょう?", "zh": "Hey Darling 你一定不知道吧？"}, {"song": "nishina-friday-kids-china-town", "title": "FRIDAY KIDS CHINA TOWN", "idx": 31, "ja": "って知ったこっちゃない", "zh": "才不管你那麼多呢"}]}, {"id": "泣く", "count": 16, "refs": [{"song": "nishina-darling", "title": "ダーリン", "idx": 11, "ja": "泣いちゃう所が好きよ", "zh": "反而自己哭出來的這一點 我很喜歡喔"}, {"song": "nishina-debbie", "title": "debbie", "idx": 1, "ja": "喜ぶように泣いてみせてあげる", "zh": "我會哭給你看 好讓你歡喜"}, {"song": "nishina-debbie", "title": "debbie", "idx": 16, "ja": "春の風はきっと泣き続ける", "zh": "春風一定會不斷哭泣"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 0, "ja": "泣けないあいつも", "zh": "連哭都哭不出來的那傢伙"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 4, "ja": "ずっとどこかで泣いてる", "zh": "總是在某處哭泣著"}, {"song": "nishina-mashiro", "title": "真白", "idx": 1, "ja": "泣いたあの子は末っ子", "zh": "哭泣的那個女孩是家裡的老么"}]}, {"id": "空", "count": 14, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 49, "ja": "見上げる空に群青", "zh": "仰望天空呈現一片群青色"}, {"song": "nishina-centi", "title": "centi", "idx": 22, "ja": "空っぽの空に", "zh": "對著空蕩蕩的天空"}, {"song": "nishina-centi", "title": "centi", "idx": 24, "ja": "見上げた空の", "zh": "仰望的天空"}, {"song": "nishina-clover", "title": "クローバー", "idx": 0, "ja": "口笛を吹けば空高く弾んだ", "zh": "一吹起口哨 哨音就高高彈上了天空"}, {"song": "nishina-clover", "title": "クローバー", "idx": 24, "ja": "あの雲間の先に青く澄んだ空", "zh": "在那雲隙的前方 是一片蔚藍清澈的天空"}, {"song": "nishina-debbie", "title": "debbie", "idx": 6, "ja": "ただ青く遠い空で", "zh": "只是在那蔚藍遙遠的天空中"}]}, {"id": "夢", "count": 14, "refs": [{"song": "nishina-centi", "title": "centi", "idx": 11, "ja": "夢さえ見つけられずに", "zh": "夢想都還沒能找到"}, {"song": "nishina-clover", "title": "クローバー", "idx": 10, "ja": "恋をしたり 夢を見たり", "zh": "但也談了場戀愛 做了些夢想"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 24, "ja": "あどけなく愚かに夢を見てる", "zh": "天真無邪又愚蠢地做著夢"}, {"song": "nishina-debbie", "title": "debbie", "idx": 15, "ja": "刺のある花も夢を見ている", "zh": "帶刺的花朵也做著夢"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 14, "ja": "幼いほどに夢を見続ける", "zh": "如同孩子般不斷做著夢的"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 9, "ja": "昼夜問わず夢を見た", "zh": "不分日夜地做著夢"}]}, {"id": "踊る", "count": 13, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 14, "ja": "水面下踊り出す", "zh": "在水面下翩翩起舞"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 1, "ja": "口の中で氷が踊ってる", "zh": "冰塊在嘴裡跳躍起舞"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 5, "ja": "僕は何も知らずに踊ってる", "zh": "我什麼都不知道地跟著起舞"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 15, "ja": "踊るように踊らせている", "zh": "彷彿在跳舞般 被你玩弄於股掌之間"}, {"song": "nishina-bugs", "title": "bugs", "idx": 31, "ja": "踊り乱れる", "zh": "狂舞繚亂"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 13, "ja": "そうなりゃ皆纏め踊るだけさ", "zh": "既然這樣那就把大家湊在一起跳舞吧"}]}, {"id": "甘い", "count": 13, "refs": [{"song": "nishina-bugs", "title": "bugs", "idx": 4, "ja": "そうよ甘いの今日は存分に", "zh": "是啊 今天就盡情享受這份甜美吧"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 2, "ja": "甘くて酸っぱい魅惑の JAM", "zh": "酸酸甜甜的魅惑果醬（JAM）"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 2, "ja": "ほんのり甘いのが染み渡る", "zh": "微甜的滋味滲透蔓延"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 22, "ja": "甘い肌", "zh": "甜美的肌膚"}, {"song": "nishina-plum", "title": "plum", "idx": 0, "ja": "甘いだけのピーチに成り下がれない", "zh": "無法淪為只有甜味的桃子"}, {"song": "nishina-plum", "title": "plum", "idx": 21, "ja": "甘いとこは我が物顔で頂きましょうよ", "zh": "甜美的部分就理直氣壯地收下吧"}]}, {"id": "大人", "count": 12, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 7, "ja": "大人になりすぎちゃったかな？", "zh": "是不是變得太像個大人了呢？"}, {"song": "nishina-bugs", "title": "bugs", "idx": 3, "ja": "ご機嫌とるの大人は上手に", "zh": "大人們很擅長討人歡心"}, {"song": "nishina-centi", "title": "centi", "idx": 9, "ja": "まだ大人になれない let it be", "zh": "依舊無法成為大人 let it be（順其自然吧）"}, {"song": "nishina-centi", "title": "centi", "idx": 30, "ja": "まだ大人になれない Let it be", "zh": "依舊無法成為大人 Let it be"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 26, "ja": "大人みたく言うから 打ち明けられなかった", "zh": "因為你總是像個大人般說著這些 讓我無法對你坦白"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 18, "ja": "大人ぶった二人で smokey time, yeah", "zh": "故作大人的兩人 smokey time, yeah（煙霧迷濛的時光）"}]}, {"id": "声", "count": 12, "refs": [{"song": "nishina-clover", "title": "クローバー", "idx": 23, "ja": "ラララ声にすれば叶う気がした", "zh": "啦啦啦 只要唱出聲 就覺得願望能夠實現"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 3, "ja": "貴方を想い声を紡ぐ", "zh": "此刻我更想念著你而編織著話語"}, {"song": "nishina-glory", "title": "グローリー", "idx": 31, "ja": "大きな声で歌おうか", "zh": "大聲地唱出來吧"}, {"song": "nishina-haru-ichiban", "title": "春一番", "idx": 2, "ja": "揺れるハンガー 子供が笑う声", "zh": "搖晃的衣架 孩子們的笑聲"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 4, "ja": "綺麗なその声もしゃがれて", "zh": "連那好聽的聲音也變得沙啞"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 16, "ja": "少し低くて落ち着く声", "zh": "稍微低沉而令人安心的聲音"}]}, {"id": "星", "count": 11, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 24, "ja": "抱きしめ抱え星になるんだろう", "zh": "全都緊緊擁在懷裡 抱著它們化作星星的吧"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 12, "ja": "ベランダの空には星が1つ", "zh": "陽台外的夜空裡有一顆星星"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 16, "ja": "遠くで1つ星が壊れたよ", "zh": "遠處有一顆星星碎裂了喔"}, {"song": "nishina-momo", "title": "モモ", "idx": 5, "ja": "お星様が落っこちそうね", "zh": "星星好像快要掉下來了呢"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 6, "ja": "いつかお星様になるなら", "zh": "如果有一天會變成星星的話"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 34, "ja": "とげとげ星のマーク", "zh": "刺刺的星星記號"}]}, {"id": "花", "count": 11, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 19, "ja": "艶やかにさぁ魅惑の花になる", "zh": "艷麗地 化作一朵魅惑之花吧"}, {"song": "nishina-clover", "title": "クローバー", "idx": 1, "ja": "足踏み鳴らせば花が笑った", "zh": "一踏響腳步 花兒就笑了"}, {"song": "nishina-debbie", "title": "debbie", "idx": 15, "ja": "刺のある花も夢を見ている", "zh": "帶刺的花朵也做著夢"}, {"song": "nishina-debbie", "title": "debbie", "idx": 32, "ja": "刺のある花より密やかに", "zh": "比帶刺的花朵更隱密地"}, {"song": "nishina-glory", "title": "グローリー", "idx": 10, "ja": "素知らぬ顔して花は揺れ", "zh": "花朵卻裝作若無其事地搖曳著"}, {"song": "nishina-glory", "title": "グローリー", "idx": 33, "ja": "花の代わりに", "zh": "代替那些花朵"}]}, {"id": "風", "count": 11, "refs": [{"song": "nishina-centi", "title": "centi", "idx": 26, "ja": "風は笑っていつか解いてゆくかな", "zh": "風兒笑著 總有一天會將我解開（釋懷）吧"}, {"song": "nishina-clover", "title": "クローバー", "idx": 22, "ja": "鼻歌吹かせば風そよぎ遊んだ", "zh": "只要哼起歌 微風就會在一旁嬉戲"}, {"song": "nishina-debbie", "title": "debbie", "idx": 16, "ja": "春の風はきっと泣き続ける", "zh": "春風一定會不斷哭泣"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 19, "ja": "風は追い越してく", "zh": "微風從身旁超越而去"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 5, "ja": "風が炎を揺らせば", "zh": "當風吹晃了火焰"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 15, "ja": "もしも臆病風が吹き込んで 君をさらってしまってもちゃんと", "zh": "如果吹進了一陣膽怯的風 將你給捲走 我也"}]}, {"id": "愛しい", "count": 10, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 17, "ja": "誰もがきっと愛しき人の手を握る", "zh": "所有人一定都會緊緊握住心愛之人的手"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 22, "ja": "覗けば愛しい思い出ばかりで苦しくなる", "zh": "窺探其中 盡是些惹人憐愛的回憶 反而讓人痛苦"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 26, "ja": "さよなら私の愛しい人", "zh": "再見了 我心愛的人"}, {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 6, "ja": "くだらなくて愛しき ふたりぼっちの秘密さ", "zh": "無聊卻又惹人憐愛的 只屬於我們兩人的秘密"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 10, "ja": "醜さが愛しさを", "zh": "如果醜陋正將惹人憐愛"}, {"song": "nishina-sugar-spot", "title": "シュガースポット", "idx": 20, "ja": "でもちょっと愛しい", "zh": "但又有些惹人憐愛"}]}, {"id": "手", "count": 10, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 17, "ja": "誰もがきっと愛しき人の手を握る", "zh": "所有人一定都會緊緊握住心愛之人的手"}, {"song": "nishina-clover", "title": "クローバー", "idx": 17, "ja": "僕らはまたねと手を振り返し進む", "zh": "我們會揮著手回敬一句「下次見」 然後繼續前進"}, {"song": "nishina-debbie", "title": "debbie", "idx": 17, "ja": "奏でる手を止めないでよ", "zh": "請別停下演奏的雙手"}, {"song": "nishina-friday-kids-china-town", "title": "FRIDAY KIDS CHINA TOWN", "idx": 32, "ja": "鬼さんこちらで手のなる方へ", "zh": "當鬼的來這邊 朝著拍手的方向來"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 1, "ja": "新品のセブンスターまた手を伸ばして", "zh": "又伸向了全新的一包 Seven Stars（七星香菸）"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 10, "ja": "両の手を私が握って拘束する", "zh": "那就由我來握住你的雙手 把你束縛住"}]}, {"id": "心", "count": 10, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 20, "ja": "御心のままの生き様", "zh": "隨心所欲的生存之道"}, {"song": "nishina-debbie", "title": "debbie", "idx": 27, "ja": "貴方だけに心から祈りを", "zh": "只為你獻上打從心底的祈禱"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 21, "ja": "そっと心に宿りたい", "zh": "想要悄悄地棲息在你的心底"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 40, "ja": "その心に灯りたい", "zh": "想要點亮你的那顆心"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 24, "ja": "高鳴る心、ばくばく", "zh": "高鳴的心臟 撲通撲通"}, {"song": "nishina-sugar-spot", "title": "シュガースポット", "idx": 18, "ja": "どんどんどんどん心の奥", "zh": "不斷地不斷地在內心深處"}]}, {"id": "消える", "count": 10, "refs": [{"song": "nishina-centi", "title": "centi", "idx": 20, "ja": "どこかへ消えちゃおうよ", "zh": "消失到某個地方去吧"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 6, "ja": "流れて消えてく雫と結露した窓", "zh": "滑落消失的水滴 與結滿露水的窗戶"}, {"song": "nishina-glory", "title": "グローリー", "idx": 5, "ja": "いつか消えるもんに名付ける", "zh": "總是用來為終將消失的事物命名"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 25, "ja": "掴もうとしたら消えちゃうくらいの", "zh": "你所依賴的 是那種一旦想抓住就會消失的"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 5, "ja": "消えない傷触れあったり", "zh": "互相觸碰無法抹滅的傷痕"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 23, "ja": "終電は消えて途切れそうな", "zh": "末班車已駛離 彷彿快要中斷的"}]}, {"id": "愛する", "count": 10, "refs": [{"song": "nishina-glory", "title": "グローリー", "idx": 11, "ja": "君のこと愛しているって", "zh": "訴說著「我愛你」"}, {"song": "nishina-glory", "title": "グローリー", "idx": 26, "ja": "僕のこと愛してるって", "zh": "訴說著 它愛著我"}, {"song": "nishina-glory", "title": "グローリー", "idx": 38, "ja": "君を愛せる", "zh": "就能夠去愛你"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 31, "ja": "食べ尽くした孤独を愛した", "zh": "愛上了吃盡的孤獨"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 24, "ja": "ねぇ 私のことちゃんと愛してる？", "zh": "「吶 你有好好愛著我嗎？」"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 14, "ja": "愛すべき愚か者たち", "zh": "可愛的愚蠢傢伙們"}]}, {"id": "最後", "count": 9, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 0, "ja": "もしも地球最後の日は", "zh": "如果地球的最後一天到來"}, {"song": "nishina-1999", "title": "1999", "idx": 21, "ja": "最後は等しく身を委ねる", "zh": "到最後都將平等地委身於此"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 43, "ja": "最後にはその身一つの魅力", "zh": "最終憑藉的 還是這副身軀本身的魅力"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 20, "ja": "今日で最後ね", "zh": "今天就是最後一天了呢"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 9, "ja": "せめて最後は綺麗にリボンをかける", "zh": "至少在最後 漂亮地為這段感情繫上緞帶吧"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 23, "ja": "わからなかった本当は最後まで", "zh": "其實直到最後我都還是不明白"}]}, {"id": "生きる", "count": 9, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 44, "ja": "思うがままにさ生きよ", "zh": "就隨心所欲地活著吧"}, {"song": "nishina-debbie", "title": "debbie", "idx": 2, "ja": "夜は儚く生きるに長い", "zh": "夜晚太過虛幻 要度過卻又漫長"}, {"song": "nishina-debbie", "title": "debbie", "idx": 19, "ja": "朝は眩しく生きるに脆い", "zh": "早晨太過耀眼 活著是如此脆弱"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 27, "ja": "音楽なんかなくて生きていけるのに", "zh": "明明沒有音樂也能活得下去"}, {"song": "nishina-rinne", "title": "輪廻", "idx": 20, "ja": "巡り巡り生きる思想 身体 感情", "zh": "輪迴流轉 生生不息的思想 身體與感情"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 54, "ja": "人の間を彷徨い生きることがほら人間だったり", "zh": "在人與人之間徘徊著活下去 你看 這或許就是「人間」"}]}, {"id": "青い", "count": 9, "refs": [{"song": "nishina-centi", "title": "centi", "idx": 25, "ja": "青さで傷つくような僕を", "zh": "那份蔚藍彷彿會刺傷我一般 這樣的我"}, {"song": "nishina-clover", "title": "クローバー", "idx": 24, "ja": "あの雲間の先に青く澄んだ空", "zh": "在那雲隙的前方 是一片蔚藍清澈的天空"}, {"song": "nishina-debbie", "title": "debbie", "idx": 6, "ja": "ただ青く遠い空で", "zh": "只是在那蔚藍遙遠的天空中"}, {"song": "nishina-haru-ichiban", "title": "春一番", "idx": 0, "ja": "青い春にくたびれたシャツ", "zh": "青春裡那件穿舊了的襯衫"}, {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 3, "ja": "ラムネの青いビー玉", "zh": "彈珠汽水的藍色玻璃珠"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 41, "ja": "赤よりも青く", "zh": "比紅色更湛藍"}]}, {"id": "幸せ", "count": 9, "refs": [{"song": "nishina-clover", "title": "クローバー", "idx": 3, "ja": "幸せはいつもそばに", "zh": "幸福總是在我們身邊"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 32, "ja": "飽き飽きするのが幸せ", "zh": "感到厭煩這件事本身就是幸福"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 25, "ja": "2人は幸せだったわ", "zh": "我們兩個人 曾經很幸福呢"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 32, "ja": "幸せは貰うんじゃなく", "zh": "幸福不是別人給予的"}, {"song": "nishina-glory", "title": "グローリー", "idx": 20, "ja": "幸せの最中演じる", "zh": "不過是在幸福之中演出來的戲碼"}, {"song": "nishina-nekoze", "title": "ねこぜ", "idx": 6, "ja": "私の幸せ", "zh": "我的幸福"}]}, {"id": "地球", "count": 8, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 0, "ja": "もしも地球最後の日は", "zh": "如果地球的最後一天到來"}, {"song": "nishina-1999", "title": "1999", "idx": 8, "ja": "地球が滅亡する素敵な夜のこと", "zh": "關於地球毀滅的那美好的夜晚"}, {"song": "nishina-kyou-mo-kyou-tote-remix", "title": "今日も今日とて remix", "idx": 3, "ja": "地球が滅亡だとか", "zh": "還是地球就要毀滅了之類的"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 23, "ja": "青くて丸い地球儀溢れ出したら急に", "zh": "當那青藍圓潤的地球儀 情感突然滿溢而出時"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 26, "ja": "常人も変人も凡人も地球人も異星人も", "zh": "常人 怪人 凡人 地球人 外星人"}, {"song": "nishina-u-plus", "title": "U+", "idx": 8, "ja": "地球の陰謀をこの時代に暴きたい", "zh": "地球的陰謀 我都想在這個時代揭穿"}]}, {"id": "変わる", "count": 8, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 9, "ja": "小さな街で2人は永遠に変わる", "zh": "在這座小鎮裡 我們兩人將化作永恆"}, {"song": "nishina-1999", "title": "1999", "idx": 27, "ja": "僕らはきっと変わらぬ愛を歌う", "zh": "我們一定會歌唱著永恆不變的愛"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 7, "ja": "変わって欲しいとこなんてない", "zh": "我沒有任何希望你改變的地方"}, {"song": "nishina-rinne", "title": "輪廻", "idx": 9, "ja": "変わることを拒めはしない様に", "zh": "彷彿無法抗拒改變一般"}, {"song": "nishina-sugar-spot", "title": "シュガースポット", "idx": 14, "ja": "繰り返す日々が甘く変わる", "zh": "日復一日的生活變得甜美"}, {"song": "nishina-sugar-spot", "title": "シュガースポット", "idx": 38, "ja": "痛みも打ち身も甘く変わる", "zh": "痛楚與瘀青都變得甜美"}]}, {"id": "気付く", "count": 8, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 1, "ja": "気づけばリスクや楽なものばかり", "zh": "猛然察覺總是只挑避險與輕鬆的路走"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 21, "ja": "気づかないふりして笑ってくれた", "zh": "你都裝作沒發現 笑著包容我"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 21, "ja": "今更気づく全て", "zh": "事到如今才察覺到這一切"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 20, "ja": "ふと居ないことに気づいて", "zh": "突然發現你不在身邊"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 28, "ja": "君もずっと気づいていたんだろう", "zh": "你其實也一直都有察覺到吧"}, {"song": "nishina-tougenkyou", "title": "桃源郷", "idx": 9, "ja": "気づいてしまってるのに", "zh": "明明早就察覺到了"}]}, {"id": "恋", "count": 8, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 2, "ja": "身を焦がすほどの恋がまたしたい", "zh": "好想再談一場惹火燒身的戀愛"}, {"song": "nishina-clover", "title": "クローバー", "idx": 10, "ja": "恋をしたり 夢を見たり", "zh": "但也談了場戀愛 做了些夢想"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 14, "ja": "恋を静かに吹き消す夜", "zh": "靜靜地將這段戀情吹熄的夜晚"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 28, "ja": "恋を優しく吹き消す夜 woo, woo, woo, woo", "zh": "溫柔地將這段戀情吹熄的夜晚 woo woo woo woo"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 0, "ja": "皮肉なものね恋の終わりに", "zh": "真諷刺呢 在戀情的終點"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 10, "ja": "ねぇいつかは終わる恋をしていたのね 私達も", "zh": "吶 原來我們也談了一場總有一天會結束的戀愛呢"}]}, {"id": "詰まる", "count": 8, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 9, "ja": "つまんないこと言うのやめなよ", "zh": "別再說些無聊的話了"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 33, "ja": "同じ味じゃつまんない???", "zh": "同樣的味道很無聊吧？？？"}, {"song": "nishina-nekoze", "title": "ねこぜ", "idx": 10, "ja": "つまらない時も", "zh": "即使在覺得無聊的時候"}, {"song": "nishina-plum", "title": "plum", "idx": 2, "ja": "つまらないフルーツ", "zh": "是種無趣的水果"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 2, "ja": "つまらないシーンはスキップして", "zh": "跳過那些無聊的場景"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 11, "ja": "夢中になれない大人はつまらない", "zh": "無法忘我投入的大人最無趣了"}]}, {"id": "鼓動", "count": 8, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 10, "ja": "鼓動が早まる時", "zh": "心跳加速之時"}, {"song": "nishina-bugs", "title": "bugs", "idx": 30, "ja": "鼓動上げて", "zh": "加快心跳"}, {"song": "nishina-glory", "title": "グローリー", "idx": 34, "ja": "ただ鼓動を鳴らすように", "zh": "只是為了讓心跳聲迴響"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 31, "ja": "頼りない鼓動二つで slowly dance, yeah", "zh": "伴隨著兩個不甚可靠的心跳聲 slowly dance, yeah（緩慢共舞）"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 11, "ja": "無我夢中で跳ねる鼓動が", "zh": "忘我跳動著的心跳聲"}, {"song": "nishina-plum", "title": "plum", "idx": 4, "ja": "鼓動が早まる理由を見せつけ合おうよ", "zh": "互相展現心跳加速的理由吧"}]}, {"id": "孤独", "count": 8, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 28, "ja": "時に人知れず孤独な塊", "zh": "有時是不為人知的孤獨皮囊"}, {"song": "nishina-debbie", "title": "debbie", "idx": 12, "ja": "孤独すらも突き放せば", "zh": "若能連孤獨都一把推開"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 19, "ja": "孤独はここだけにしか", "zh": "孤獨彷彿只有這裡才有"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 31, "ja": "食べ尽くした孤独を愛した", "zh": "愛上了吃盡的孤獨"}, {"song": "nishina-slow-motion", "title": "スローモーション", "idx": 4, "ja": "無機質な孤独 Em7", "zh": "無機質的孤獨 Em7（和弦）"}, {"song": "nishina-toumei-na-kuro", "title": "透明な黒と鉄分のある赤", "idx": 29, "ja": "孤独なほど麗しく", "zh": "若是越孤獨"}]}, {"id": "皆", "count": 8, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 31, "ja": "誰しも皆んなが", "zh": "要是每個人都能"}, {"song": "nishina-bugs", "title": "bugs", "idx": 10, "ja": "どーせみんなエゴイストだもん", "zh": "反正大家都是利己主義者嘛"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 13, "ja": "そうなりゃ皆纏め踊るだけさ", "zh": "既然這樣那就把大家湊在一起跳舞吧"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 42, "ja": "そうなりゃみんな纏め踊るだけさ", "zh": "既然這樣那就把大家湊在一起跳舞吧"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 9, "ja": "みんなの前で", "zh": "在大家面前"}, {"song": "nishina-seiran-yuuei", "title": "青藍遊泳", "idx": 3, "ja": "僕らみんな他人になる", "zh": "我們都將成為陌生人"}]}, {"id": "自分", "count": 8, "refs": [{"song": "nishina-bugs", "title": "bugs", "idx": 36, "ja": "他人事にした自分事", "zh": "把自己的事當作別人的事"}, {"song": "nishina-clover", "title": "クローバー", "idx": 7, "ja": "あの日の自分をふと思い浮かべています", "zh": "我忽然想起了那一天的自己"}, {"song": "nishina-glory", "title": "グローリー", "idx": 16, "ja": "自分を語れなかった", "zh": "來訴說自己"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 22, "ja": "そんな自分が怖かった", "zh": "那樣的自己真讓人害怕"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 29, "ja": "自分すら愛せず誰を愛す？", "zh": "連自己都不愛 還能愛誰？"}, {"song": "nishina-tougenkyou", "title": "桃源郷", "idx": 17, "ja": "自分勝手のままじゃいれない", "zh": "都這麼任性下去"}]}, {"id": "全て", "count": 8, "refs": [{"song": "nishina-dress-code", "title": "ドレスコード", "idx": 25, "ja": "全て分かりあう事なんてない", "zh": "「我們是不可能完全理解彼此的」"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 27, "ja": "全て思い出と綺麗にリボンをかける", "zh": "將一切當作回憶 漂亮地為它繫上緞帶"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 21, "ja": "今更気づく全て", "zh": "事到如今才察覺到這一切"}, {"song": "nishina-rinne", "title": "輪廻", "idx": 10, "ja": "悲劇喜劇は全て必ず糧を育む", "zh": "悲劇與喜劇必定都會孕育成養分"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 16, "ja": "君のせいだよ全て", "zh": "全都是你害的"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 18, "ja": "僕のせいだよ全て", "zh": "全都是我害的"}]}, {"id": "出会う", "count": 8, "refs": [{"song": "nishina-dress-code", "title": "ドレスコード", "idx": 30, "ja": "出会えて良かったなんて", "zh": "說什麼「能遇見你真是太好了」"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 22, "ja": "ねぇ誰かと出会ってまた恋をしてね 私より早く", "zh": "吶 去遇見某個人 再次談場戀愛吧 要比我更快喔"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 1, "ja": "初めて出会った時から", "zh": "從初次相遇的那一刻起"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 26, "ja": "きみに出会う為の過不足", "zh": "為了與你相遇而經歷的那些過剩與不足"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 29, "ja": "そんなくだらんこと出会えて本当によかった", "zh": "能和這些無聊的事物相遇 真是太好了"}, {"song": "nishina-plum", "title": "plum", "idx": 36, "ja": "来世で出会う青い2人に期待して左様なら", "zh": "期待著來世相遇時青澀的兩人 再見了"}]}, {"id": "ラブ", "count": 8, "refs": [{"song": "nishina-glory", "title": "グローリー", "idx": 30, "ja": "らららラブソングを", "zh": "啦啦啦 將情歌"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 13, "ja": "ラブアンドミュージック", "zh": "Love and Music"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 36, "ja": "1人寂しくはさせない アイラブユー", "zh": "我不會讓你一個人寂寞的 I love you"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 11, "ja": "ないないないないないないでしょう今日もラブ履き違え", "zh": "才沒沒沒沒沒沒有這回事吧 今天也搞錯了愛的定義"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 32, "ja": "一体なんなんなんなんでしょう？今日もラブ履き違え", "zh": "到底算什什什什麼嘛？今天也搞錯了愛的定義"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 40, "ja": "ないないないないないでしょう今日もラブ履き違え", "zh": "才沒沒沒沒沒有這回事吧 今天也搞錯了愛的定義"}]}, {"id": "悲しみ", "count": 8, "refs": [{"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 11, "ja": "かき混ぜれば解けてゆく悲しみさえ切ない", "zh": "連攪拌後逐漸消散的悲傷 都令人感到無奈心酸"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 25, "ja": "悲しみが優しさを", "zh": "如果悲傷正將溫柔"}, {"song": "nishina-tokyo-marble", "title": "東京マーブル", "idx": 8, "ja": "悲しみの向こうもう一度フォーリンラブ", "zh": "在悲傷的彼端 再一次 Fall in love（墜入愛河）"}, {"song": "nishina-twinkle-little-star", "title": "Twinkle Little Star", "idx": 0, "ja": "かなしみは続きゃしないね", "zh": "悲傷不會一直持續呢"}, {"song": "nishina-twinkle-little-star", "title": "Twinkle Little Star", "idx": 36, "ja": "数多悲しみや試練を", "zh": "將無數的悲傷與考驗"}, {"song": "nishina-wawon", "title": "わをん", "idx": 2, "ja": "哀、かなしみを含むことも知った", "zh": "哀 原來其中也蘊含著悲傷"}]}, {"id": "リズム", "count": 8, "refs": [{"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 7, "ja": "Boys and girls 臆病なリズム", "zh": "Boys and girls 膽怯的節奏"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 2, "ja": "夜を泳ぐメロとリズム", "zh": "在夜裡遨遊的旋律與節奏"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 14, "ja": "レイドバックすれ違うリズムも", "zh": "即使是 Laid-back 般交錯的節奏"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 42, "ja": "スタッカート途切れるリズムも", "zh": "即使是斷奏般中斷的節奏"}, {"song": "nishina-plum", "title": "plum", "idx": 3, "ja": "頬張る君の口伝う果汁とリズム", "zh": "順著你大口咬下的嘴邊流下的果汁與節奏"}, {"song": "nishina-plum", "title": "plum", "idx": 30, "ja": "頬張る君の顰める顔 腰つきとリズム", "zh": "大口咬下的你那皺起的眉頭 腰部的姿態與節奏"}]}], "links": [{"source": "空", "target": "青い", "count": 5, "pmi": 3.88, "ppmi": 3.88, "g2": 19.9}, {"source": "悲しみ", "target": "愛しい", "count": 4, "pmi": 4.17, "ppmi": 4.17, "g2": 17.4}, {"source": "変わる", "target": "甘い", "count": 4, "pmi": 3.82, "ppmi": 3.82, "g2": 15.3}, {"source": "皆", "target": "踊る", "count": 4, "pmi": 3.7, "ppmi": 3.7, "g2": 14.7}, {"source": "ラブ", "target": "悲しみ", "count": 3, "pmi": 4.08, "ppmi": 4.08, "g2": 12.4}, {"source": "孤独", "target": "愛する", "count": 3, "pmi": 3.66, "ppmi": 3.66, "g2": 10.6}, {"source": "夜", "target": "恋", "count": 4, "pmi": 2.55, "ppmi": 2.55, "g2": 8.6}, {"source": "声", "target": "笑う", "count": 4, "pmi": 2.49, "ppmi": 2.49, "g2": 8.0}, {"source": "愛", "target": "知る", "count": 4, "pmi": 2.2, "ppmi": 2.2, "g2": 6.6}, {"source": "優しい", "target": "恋", "count": 3, "pmi": 2.54, "ppmi": 2.54, "g2": 6.2}, {"source": "泣く", "target": "風", "count": 3, "pmi": 2.57, "ppmi": 2.57, "g2": 6.2}, {"source": "優しい", "target": "最後", "count": 3, "pmi": 2.26, "ppmi": 2.26, "g2": 5.1}, {"source": "優しい", "target": "泣く", "count": 4, "pmi": 1.8, "ppmi": 1.8, "g2": 4.8}, {"source": "夜", "target": "甘い", "count": 4, "pmi": 1.77, "ppmi": 1.77, "g2": 4.7}, {"source": "優しい", "target": "夜", "count": 6, "pmi": 1.3, "ppmi": 1.3, "g2": 4.2}, {"source": "リズム", "target": "夜", "count": 3, "pmi": 1.94, "ppmi": 1.94, "g2": 4.1}, {"source": "夜", "target": "愛しい", "count": 3, "pmi": 1.62, "ppmi": 1.62, "g2": 3.0}, {"source": "泣く", "target": "笑う", "count": 3, "pmi": 1.64, "ppmi": 1.64, "g2": 3.0}, {"source": "夜", "target": "泣く", "count": 3, "pmi": 0.99, "ppmi": 0.99, "g2": 1.2}], "topPairs": [{"a": "空", "b": "青い", "count": 5, "pmi": 3.88, "g2": 19.9}, {"a": "悲しみ", "b": "愛しい", "count": 4, "pmi": 4.17, "g2": 17.4}, {"a": "変わる", "b": "甘い", "count": 4, "pmi": 3.82, "g2": 15.3}, {"a": "皆", "b": "踊る", "count": 4, "pmi": 3.7, "g2": 14.7}, {"a": "ラブ", "b": "悲しみ", "count": 3, "pmi": 4.08, "g2": 12.4}, {"a": "孤独", "b": "愛する", "count": 3, "pmi": 3.66, "g2": 10.6}, {"a": "夜", "b": "恋", "count": 4, "pmi": 2.55, "g2": 8.6}, {"a": "声", "b": "笑う", "count": 4, "pmi": 2.49, "g2": 8.0}, {"a": "愛", "b": "知る", "count": 4, "pmi": 2.2, "g2": 6.6}, {"a": "優しい", "b": "恋", "count": 3, "pmi": 2.54, "g2": 6.2}, {"a": "泣く", "b": "風", "count": 3, "pmi": 2.57, "g2": 6.2}, {"a": "優しい", "b": "最後", "count": 3, "pmi": 2.26, "g2": 5.1}, {"a": "優しい", "b": "泣く", "count": 4, "pmi": 1.8, "g2": 4.8}, {"a": "夜", "b": "甘い", "count": 4, "pmi": 1.77, "g2": 4.7}, {"a": "優しい", "b": "夜", "count": 6, "pmi": 1.3, "g2": 4.2}]}}</script>
+<script type="application/json" id="page-data">{"meta": {"songs": 43, "lines": 1665, "albums": [{"name": "odds and ends", "year": "2021"}, {"name": "1999", "year": "2022"}, {"name": "日々散漫", "year": "2026"}, {"name": "單曲", "year": null}], "generated": "analyze_lyrics.py", "note": "統計皆為描述性事實;引用一律單句"}, "imagery": [{"group": "夜", "total": 52, "perAlbum": [{"album": "odds and ends", "count": 23, "density": 7.01}, {"album": "1999", "count": 19, "density": 5.37}, {"album": "日々散漫", "count": 8, "density": 0.9}, {"album": "單曲", "count": 2, "density": 2.2}], "refs": [{"song": "nishina-1999", "title": "1999", "idx": 8, "ja": "地球が滅亡する素敵な夜のこと", "zh": "關於地球毀滅的那美好的夜晚"}, {"song": "nishina-1999", "title": "1999", "idx": 16, "ja": "いつかはきっとすぐ訪れる夜のこと", "zh": "關於那總有一天 必定很快就會到來的夜晚"}, {"song": "nishina-bugs", "title": "bugs", "idx": 0, "ja": "午前3時夏夜の頬擦り", "zh": "凌晨 3 點夏夜的臉頰輕蹭"}, {"song": "nishina-centi", "title": "centi", "idx": 4, "ja": "見えない夜の Citylights", "zh": "也看不清的夜晚 Citylights（城市燈火）"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 14, "ja": "恋を静かに吹き消す夜", "zh": "靜靜地將這段戀情吹熄的夜晚"}]}, {"group": "愛・恋", "total": 46, "perAlbum": [{"album": "odds and ends", "count": 10, "density": 3.05}, {"album": "1999", "count": 14, "density": 3.95}, {"album": "日々散漫", "count": 21, "density": 2.35}, {"album": "單曲", "count": 1, "density": 1.1}], "refs": [{"song": "nishina-1999", "title": "1999", "idx": 17, "ja": "誰もがきっと愛しき人の手を握る", "zh": "所有人一定都會緊緊握住心愛之人的手"}, {"song": "nishina-1999", "title": "1999", "idx": 27, "ja": "僕らはきっと変わらぬ愛を歌う", "zh": "我們一定會歌唱著永恆不變的愛"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 2, "ja": "身を焦がすほどの恋がまたしたい", "zh": "好想再談一場惹火燒身的戀愛"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 9, "ja": "愛をうたおう", "zh": "來歌唱愛吧"}, {"song": "nishina-clover", "title": "クローバー", "idx": 10, "ja": "恋をしたり 夢を見たり", "zh": "但也談了場戀愛 做了些夢想"}]}, {"group": "鼓動・体温", "total": 30, "perAlbum": [{"album": "odds and ends", "count": 5, "density": 1.52}, {"album": "1999", "count": 1, "density": 0.28}, {"album": "日々散漫", "count": 23, "density": 2.58}, {"album": "單曲", "count": 1, "density": 1.1}], "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 10, "ja": "鼓動が早まる時", "zh": "心跳加速之時"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 20, "ja": "御心のままの生き様", "zh": "隨心所欲的生存之道"}, {"song": "nishina-bugs", "title": "bugs", "idx": 30, "ja": "鼓動上げて", "zh": "加快心跳"}, {"song": "nishina-centi", "title": "centi", "idx": 0, "ja": "小さな胸の奥", "zh": "在小小的心靈深處"}, {"song": "nishina-debbie", "title": "debbie", "idx": 27, "ja": "貴方だけに心から祈りを", "zh": "只為你獻上打從心底的祈禱"}]}, {"group": "空", "total": 29, "perAlbum": [{"album": "odds and ends", "count": 4, "density": 1.22}, {"album": "1999", "count": 8, "density": 2.26}, {"album": "日々散漫", "count": 13, "density": 1.46}, {"album": "單曲", "count": 4, "density": 4.4}], "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 49, "ja": "見上げる空に群青", "zh": "仰望天空呈現一片群青色"}, {"song": "nishina-centi", "title": "centi", "idx": 1, "ja": "流れ込む夜空色", "zh": "流入了夜空的色彩"}, {"song": "nishina-centi", "title": "centi", "idx": 22, "ja": "空っぽの空に", "zh": "對著空蕩蕩的天空"}, {"song": "nishina-centi", "title": "centi", "idx": 24, "ja": "見上げた空の", "zh": "仰望的天空"}, {"song": "nishina-clover", "title": "クローバー", "idx": 0, "ja": "口笛を吹けば空高く弾んだ", "zh": "一吹起口哨 哨音就高高彈上了天空"}]}, {"group": "果実", "total": 24, "perAlbum": [{"album": "odds and ends", "count": 0, "density": 0.0}, {"album": "1999", "count": 1, "density": 0.28}, {"album": "日々散漫", "count": 23, "density": 2.58}, {"album": "單曲", "count": 0, "density": 0.0}], "refs": [{"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 9, "ja": "クランベリージャムジャム", "zh": "蔓越莓果醬 果醬"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 25, "ja": "クランベリージャム", "zh": "蔓越莓果醬"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 0, "ja": "そういえば今朝実家からリンゴ届いてたよ", "zh": "對了 今天早上老家寄了蘋果過來喔"}, {"song": "nishina-plum", "title": "plum", "idx": 0, "ja": "甘いだけのピーチに成り下がれない", "zh": "無法淪為只有甜味的桃子"}, {"song": "nishina-plum", "title": "plum", "idx": 2, "ja": "つまらないフルーツ", "zh": "是種無趣的水果"}]}, {"group": "花", "total": 21, "perAlbum": [{"album": "odds and ends", "count": 4, "density": 1.22}, {"album": "1999", "count": 4, "density": 1.13}, {"album": "日々散漫", "count": 10, "density": 1.12}, {"album": "單曲", "count": 3, "density": 3.3}], "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 19, "ja": "艶やかにさぁ魅惑の花になる", "zh": "艷麗地 化作一朵魅惑之花吧"}, {"song": "nishina-clover", "title": "クローバー", "idx": 1, "ja": "足踏み鳴らせば花が笑った", "zh": "一踏響腳步 花兒就笑了"}, {"song": "nishina-debbie", "title": "debbie", "idx": 15, "ja": "刺のある花も夢を見ている", "zh": "帶刺的花朵也做著夢"}, {"song": "nishina-debbie", "title": "debbie", "idx": 32, "ja": "刺のある花より密やかに", "zh": "比帶刺的花朵更隱密地"}, {"song": "nishina-glory", "title": "グローリー", "idx": 10, "ja": "素知らぬ顔して花は揺れ", "zh": "花朵卻裝作若無其事地搖曳著"}]}, {"group": "星", "total": 16, "perAlbum": [{"album": "odds and ends", "count": 5, "density": 1.52}, {"album": "1999", "count": 3, "density": 0.85}, {"album": "日々散漫", "count": 8, "density": 0.9}, {"album": "單曲", "count": 0, "density": 0.0}], "refs": [{"song": "nishina-1999", "title": "1999", "idx": 24, "ja": "抱きしめ抱え星になるんだろう", "zh": "全都緊緊擁在懷裡 抱著它們化作星星的吧"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 12, "ja": "ベランダの空には星が1つ", "zh": "陽台外的夜空裡有一顆星星"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 16, "ja": "遠くで1つ星が壊れたよ", "zh": "遠處有一顆星星碎裂了喔"}, {"song": "nishina-momo", "title": "モモ", "idx": 5, "ja": "お星様が落っこちそうね", "zh": "星星好像快要掉下來了呢"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 6, "ja": "いつかお星様になるなら", "zh": "如果有一天會變成星星的話"}]}, {"group": "夢", "total": 15, "perAlbum": [{"album": "odds and ends", "count": 3, "density": 0.91}, {"album": "1999", "count": 6, "density": 1.69}, {"album": "日々散漫", "count": 5, "density": 0.56}, {"album": "單曲", "count": 1, "density": 1.1}], "refs": [{"song": "nishina-centi", "title": "centi", "idx": 11, "ja": "夢さえ見つけられずに", "zh": "夢想都還沒能找到"}, {"song": "nishina-clover", "title": "クローバー", "idx": 10, "ja": "恋をしたり 夢を見たり", "zh": "但也談了場戀愛 做了些夢想"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 24, "ja": "あどけなく愚かに夢を見てる", "zh": "天真無邪又愚蠢地做著夢"}, {"song": "nishina-debbie", "title": "debbie", "idx": 15, "ja": "刺のある花も夢を見ている", "zh": "帶刺的花朵也做著夢"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 14, "ja": "幼いほどに夢を見続ける", "zh": "如同孩子般不斷做著夢的"}]}, {"group": "宇宙", "total": 15, "perAlbum": [{"album": "odds and ends", "count": 3, "density": 0.91}, {"album": "1999", "count": 6, "density": 1.69}, {"album": "日々散漫", "count": 4, "density": 0.45}, {"album": "單曲", "count": 2, "density": 2.2}], "refs": [{"song": "nishina-1999", "title": "1999", "idx": 0, "ja": "もしも地球最後の日は", "zh": "如果地球的最後一天到來"}, {"song": "nishina-1999", "title": "1999", "idx": 8, "ja": "地球が滅亡する素敵な夜のこと", "zh": "關於地球毀滅的那美好的夜晚"}, {"song": "nishina-kyou-mo-kyou-tote-remix", "title": "今日も今日とて remix", "idx": 3, "ja": "地球が滅亡だとか", "zh": "還是地球就要毀滅了之類的"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 17, "ja": "宇宙空間でんぐり返し", "zh": "在宇宙空間中翻個筋斗"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 23, "ja": "青くて丸い地球儀溢れ出したら急に", "zh": "當那青藍圓潤的地球儀 情感突然滿溢而出時"}]}, {"group": "水・海", "total": 12, "perAlbum": [{"album": "odds and ends", "count": 3, "density": 0.91}, {"album": "1999", "count": 4, "density": 1.13}, {"album": "日々散漫", "count": 4, "density": 0.45}, {"album": "單曲", "count": 1, "density": 1.1}], "refs": [{"song": "nishina-clover", "title": "クローバー", "idx": 25, "ja": "優しさの雨を降らせて", "zh": "降下一場溫柔的雨吧"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 2, "ja": "透明不自由泳ぐ二つの", "zh": "在透明的不自由中游動著的兩塊"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 39, "ja": "優しく冷える夜の海", "zh": "溫柔地冷卻著的夜之海"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 0, "ja": "ネイビーブルーの海を飲み干し", "zh": "喝光海軍藍的海洋"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 2, "ja": "夜を泳ぐメロとリズム", "zh": "在夜裡遨遊的旋律與節奏"}]}, {"group": "煙", "total": 10, "perAlbum": [{"album": "odds and ends", "count": 10, "density": 3.05}, {"album": "1999", "count": 0, "density": 0.0}, {"album": "日々散漫", "count": 0, "density": 0.0}, {"album": "單曲", "count": 0, "density": 0.0}], "refs": [{"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 5, "ja": "空っぽの煙をただ見つめて", "zh": "只是呆呆地望著空虛的煙霧"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 8, "ja": "ヘビースモーク", "zh": "Heavy Smoke"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 26, "ja": "煙みたいな女に貴方は依存する", "zh": "如煙霧一般的女人"}]}, {"group": "光", "total": 8, "perAlbum": [{"album": "odds and ends", "count": 1, "density": 0.3}, {"album": "1999", "count": 2, "density": 0.56}, {"album": "日々散漫", "count": 3, "density": 0.34}, {"album": "單曲", "count": 2, "density": 2.2}], "refs": [{"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 1, "ja": "月の灯りももう食べ尽くしたよ", "zh": "連月光也已經吃得一乾二淨了喔"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 23, "ja": "君が沈んだ布団を抜け出し パソコンの明かりに潜り込んで", "zh": "鑽出你深陷其中的被窩 潛入電腦的亮光之中"}, {"song": "nishina-rinne", "title": "輪廻", "idx": 2, "ja": "その姿は光の粒", "zh": "那身影是光之微粒"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 10, "ja": "点滅する光", "zh": "閃爍的燈光"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 49, "ja": "高層ビル柔らかい光", "zh": "高樓 柔和的光"}]}, {"group": "月", "total": 7, "perAlbum": [{"album": "odds and ends", "count": 1, "density": 0.3}, {"album": "1999", "count": 1, "density": 0.28}, {"album": "日々散漫", "count": 5, "density": 0.56}, {"album": "單曲", "count": 0, "density": 0.0}], "refs": [{"song": "nishina-haru-ichiban", "title": "春一番", "idx": 20, "ja": "いつしかの3月9日", "zh": "不知不覺播放著的那首《3月9日》"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 24, "ja": "朧げ月の上に流れ込むため息", "zh": "朦朧月色之上 傾注了聲聲嘆息"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 1, "ja": "月の灯りももう食べ尽くしたよ", "zh": "連月光也已經吃得一乾二淨了喔"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 21, "ja": "月まで靴を飛ばそうおあいこじゃ嫌", "zh": "把鞋子踢飛到月亮上去吧 平手我可不要"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 50, "ja": "月まで靴を飛ばそう", "zh": "把鞋子踢飛到月亮上去吧"}]}], "pronouns": [{"label": "私", "total": 50, "perAlbum": [{"album": "odds and ends", "count": 18, "density": 5.49}, {"album": "1999", "count": 10, "density": 2.82}, {"album": "日々散漫", "count": 19, "density": 2.13}, {"album": "單曲", "count": 3, "density": 3.3}]}, {"label": "君", "total": 35, "perAlbum": [{"album": "odds and ends", "count": 5, "density": 1.52}, {"album": "1999", "count": 12, "density": 3.39}, {"album": "日々散漫", "count": 16, "density": 1.79}, {"album": "單曲", "count": 2, "density": 2.2}]}, {"label": "僕", "total": 29, "perAlbum": [{"album": "odds and ends", "count": 8, "density": 2.44}, {"album": "1999", "count": 8, "density": 2.26}, {"album": "日々散漫", "count": 10, "density": 1.12}, {"album": "單曲", "count": 3, "density": 3.3}]}, {"label": "あなた", "total": 24, "perAlbum": [{"album": "odds and ends", "count": 10, "density": 3.05}, {"album": "1999", "count": 4, "density": 1.13}, {"album": "日々散漫", "count": 9, "density": 1.01}, {"album": "單曲", "count": 1, "density": 1.1}]}, {"label": "おまえ", "total": 5, "perAlbum": [{"album": "odds and ends", "count": 0, "density": 0.0}, {"album": "1999", "count": 1, "density": 0.28}, {"album": "日々散漫", "count": 4, "density": 0.45}, {"album": "單曲", "count": 0, "density": 0.0}]}], "colors": [{"name": "青", "hex": "#3b82d6", "count": 9, "refs": [{"song": "nishina-centi", "title": "centi", "idx": 25, "ja": "青さで傷つくような僕を", "zh": "那份蔚藍彷彿會刺傷我一般 這樣的我"}, {"song": "nishina-clover", "title": "クローバー", "idx": 24, "ja": "あの雲間の先に青く澄んだ空", "zh": "在那雲隙的前方 是一片蔚藍清澈的天空"}, {"song": "nishina-debbie", "title": "debbie", "idx": 6, "ja": "ただ青く遠い空で", "zh": "只是在那蔚藍遙遠的天空中"}, {"song": "nishina-haru-ichiban", "title": "春一番", "idx": 0, "ja": "青い春にくたびれたシャツ", "zh": "青春裡那件穿舊了的襯衫"}]}, {"name": "赤", "hex": "#d64545", "count": 4, "refs": [{"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 41, "ja": "赤よりも青く", "zh": "比紅色更湛藍"}, {"song": "nishina-mashiro", "title": "真白", "idx": 22, "ja": "そっと口づけて赤く食べ残した罠", "zh": "輕輕吻上 留下鮮紅吃剩的陷阱"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 20, "ja": "1, 2, 3から始まったように赤い糸絡まった夜", "zh": "宛如從 1, 2, 3 開始般 紅線交纏的夜晚"}, {"song": "nishina-seiran-yuuei", "title": "青藍遊泳", "idx": 13, "ja": "赤い奇跡を僕らは見つけた", "zh": "我們發現了紅色的奇蹟"}]}, {"name": "白", "hex": "#e8e8ee", "count": 3, "refs": [{"song": "nishina-clover", "title": "クローバー", "idx": 2, "ja": "あの白詰草の足元にクローバー", "zh": "在那白三葉草的腳邊 長著幸運草"}]}, {"name": "金", "hex": "#d4af37", "count": 2, "refs": [{"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 12, "ja": "いつか有り余るほど金を持ったら", "zh": "如果哪天我們擁有了花不完的錢"}, {"song": "nishina-nekoze", "title": "ねこぜ", "idx": 2, "ja": "稼いだお金を", "zh": "把賺來的錢"}]}, {"name": "黒", "hex": "#2a2d38", "count": 2, "refs": [{"song": "nishina-toumei-na-kuro", "title": "透明な黒と鉄分のある赤", "idx": 11, "ja": "透明なまま黒に染まってゆく", "zh": "我寧願保持著透明 逐漸染上黑色"}, {"song": "nishina-yoru-ni-natte", "title": "夜になって", "idx": 0, "ja": "黒くて長い髪に", "zh": "被那烏黑的長髮"}]}, {"name": "群青", "hex": "#2b4a9b", "count": 1, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 49, "ja": "見上げる空に群青", "zh": "仰望天空呈現一片群青色"}]}], "fingerprints": [{"album": "odds and ends", "year": "2021", "songs": 10, "lines": 328, "kanaRatio": 0.728, "avgLineChars": 9.8, "topTerms": [{"term": "ヘビー", "score": 10.8}, {"term": "スモーク", "score": 9.6}, {"term": "夜", "score": 6.4}, {"term": "ダーリン", "score": 5.5}, {"term": "深い", "score": 4.9}, {"term": "連れ去る", "score": 4.8}, {"term": "拘束", "score": 4.8}, {"term": "ダンス", "score": 4.8}]}, {"album": "1999", "year": "2022", "songs": 11, "lines": 354, "kanaRatio": 0.715, "avgLineChars": 10.9, "topTerms": [{"term": "夜", "score": 6.4}, {"term": "レイ", "score": 6.0}, {"term": "要る", "score": 5.5}, {"term": "天使", "score": 4.8}, {"term": "グンナイモモ", "score": 4.8}, {"term": "愛", "score": 4.3}, {"term": "壊れる", "score": 4.2}, {"term": "怖い", "score": 3.6}]}, {"album": "日々散漫", "year": "2026", "songs": 20, "lines": 892, "kanaRatio": 0.708, "avgLineChars": 9.2, "topTerms": [{"term": "ジャム", "score": 13.2}, {"term": "出会う", "score": 9.6}, {"term": "甘い", "score": 7.6}, {"term": "呪う", "score": 7.2}, {"term": "クランベリー", "score": 7.2}, {"term": "囁く", "score": 7.2}, {"term": "トゥインクル", "score": 7.2}, {"term": "リトル", "score": 7.2}]}, {"album": "單曲", "year": null, "songs": 2, "lines": 91, "kanaRatio": 0.696, "avgLineChars": 10.1, "topTerms": [{"term": "口笛", "score": 3.6}, {"term": "弾む", "score": 3.6}, {"term": "足", "score": 3.6}, {"term": "踏み鳴らす", "score": 3.6}, {"term": "白", "score": 3.6}, {"term": "草", "score": 3.6}, {"term": "足元", "score": 3.6}, {"term": "クローバー", "score": 3.6}]}], "network": {"method": {"window": "歌內連續 2 行", "nWindows": 1353, "minPair": 3, "dedup": "同曲同 ja 行唯一化 (去除 312 個副歌重複行)"}, "nodes": [{"id": "夜", "count": 35, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 8, "ja": "地球が滅亡する素敵な夜のこと", "zh": "關於地球毀滅的那美好的夜晚"}, {"song": "nishina-1999", "title": "1999", "idx": 16, "ja": "いつかはきっとすぐ訪れる夜のこと", "zh": "關於那總有一天 必定很快就會到來的夜晚"}, {"song": "nishina-bugs", "title": "bugs", "idx": 0, "ja": "午前3時夏夜の頬擦り", "zh": "凌晨 3 點夏夜的臉頰輕蹭"}, {"song": "nishina-centi", "title": "centi", "idx": 4, "ja": "見えない夜の Citylights", "zh": "也看不清的夜晚 Citylights（城市燈火）"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 14, "ja": "恋を静かに吹き消す夜", "zh": "靜靜地將這段戀情吹熄的夜晚"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 21, "ja": "触れたら壊れてしまいそうな夜の隙間", "zh": "彷彿一觸碰就會碎裂的夜晚縫隙"}]}, {"id": "優しい", "count": 25, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 20, "ja": "夢見がちな優しいあの子も", "zh": "還是那個愛做夢的溫柔孩子"}, {"song": "nishina-clover", "title": "クローバー", "idx": 25, "ja": "優しさの雨を降らせて", "zh": "降下一場溫柔的雨吧"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 28, "ja": "恋を優しく吹き消す夜 woo, woo, woo, woo", "zh": "溫柔地將這段戀情吹熄的夜晚 woo woo woo woo"}, {"song": "nishina-debbie", "title": "debbie", "idx": 21, "ja": "優しさで切り裂いてよ", "zh": "用溫柔將我撕裂吧"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 17, "ja": "その優しさが痛い", "zh": "那份溫柔實在令人心痛"}, {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 2, "ja": "吹きこぼれぬよう優しい口づけを", "zh": "為了不讓它溢出而落下溫柔的吻"}]}, {"id": "笑う", "count": 21, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 2, "ja": "幼く笑う横顔を 半分照らして", "zh": "照亮你稚氣笑著的半邊側臉"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 11, "ja": "女は一層綺麗に笑う", "zh": "女人會笑得更加迷人"}, {"song": "nishina-centi", "title": "centi", "idx": 26, "ja": "風は笑っていつか解いてゆくかな", "zh": "風兒笑著 總有一天會將我解開（釋懷）吧"}, {"song": "nishina-clover", "title": "クローバー", "idx": 1, "ja": "足踏み鳴らせば花が笑った", "zh": "一踏響腳步 花兒就笑了"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 26, "ja": "ほら笑って", "zh": "看吧 笑一個"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 37, "ja": "はっははー笑っちゃおう", "zh": "哈哈哈——就一笑置之吧"}]}, {"id": "愛", "count": 21, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 27, "ja": "僕らはきっと変わらぬ愛を歌う", "zh": "我們一定會歌唱著永恆不變的愛"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 9, "ja": "愛をうたおう", "zh": "來歌唱愛吧"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 34, "ja": "誰か永遠の愛を教えておくれよ", "zh": "誰來教教我何謂永遠的愛吧"}, {"song": "nishina-friday-kids-china-town", "title": "FRIDAY KIDS CHINA TOWN", "idx": 19, "ja": "飛び交うミサイル愛をめがけてkaboom", "zh": "交錯飛舞的飛彈瞄準著愛 kaboom（轟隆）"}, {"song": "nishina-glory", "title": "グローリー", "idx": 1, "ja": "愛なんか歌えなかった", "zh": "根本無法歌唱愛"}, {"song": "nishina-kyou-mo-kyou-tote-remix", "title": "今日も今日とて remix", "idx": 0, "ja": "恋と愛の違いとか", "zh": "戀與愛的差別啦"}]}, {"id": "知る", "count": 16, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 13, "ja": "終末を知った僕らの 鮮やかな日々", "zh": "知曉了末日將至的我們 那色彩鮮豔的日子"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 5, "ja": "僕は何も知らずに踊ってる", "zh": "我什麼都不知道地跟著起舞"}, {"song": "nishina-bugs", "title": "bugs", "idx": 1, "ja": "人の痛みなど誰も知らずに", "zh": "誰也不會去懂他人的痛苦"}, {"song": "nishina-bugs", "title": "bugs", "idx": 22, "ja": "世間様とか何様だ知らんフリ", "zh": "世人算什麼東西 裝作不知道"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 24, "ja": "ヘイダーリン 知らなかったでしょう?", "zh": "Hey Darling 你一定不知道吧？"}, {"song": "nishina-friday-kids-china-town", "title": "FRIDAY KIDS CHINA TOWN", "idx": 31, "ja": "って知ったこっちゃない", "zh": "才不管你那麼多呢"}]}, {"id": "泣く", "count": 16, "refs": [{"song": "nishina-darling", "title": "ダーリン", "idx": 11, "ja": "泣いちゃう所が好きよ", "zh": "反而自己哭出來的這一點 我很喜歡喔"}, {"song": "nishina-debbie", "title": "debbie", "idx": 1, "ja": "喜ぶように泣いてみせてあげる", "zh": "我會哭給你看 好讓你歡喜"}, {"song": "nishina-debbie", "title": "debbie", "idx": 16, "ja": "春の風はきっと泣き続ける", "zh": "春風一定會不斷哭泣"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 0, "ja": "泣けないあいつも", "zh": "連哭都哭不出來的那傢伙"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 4, "ja": "ずっとどこかで泣いてる", "zh": "總是在某處哭泣著"}, {"song": "nishina-mashiro", "title": "真白", "idx": 1, "ja": "泣いたあの子は末っ子", "zh": "哭泣的那個女孩是家裡的老么"}]}, {"id": "空", "count": 14, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 49, "ja": "見上げる空に群青", "zh": "仰望天空呈現一片群青色"}, {"song": "nishina-centi", "title": "centi", "idx": 22, "ja": "空っぽの空に", "zh": "對著空蕩蕩的天空"}, {"song": "nishina-centi", "title": "centi", "idx": 24, "ja": "見上げた空の", "zh": "仰望的天空"}, {"song": "nishina-clover", "title": "クローバー", "idx": 0, "ja": "口笛を吹けば空高く弾んだ", "zh": "一吹起口哨 哨音就高高彈上了天空"}, {"song": "nishina-clover", "title": "クローバー", "idx": 24, "ja": "あの雲間の先に青く澄んだ空", "zh": "在那雲隙的前方 是一片蔚藍清澈的天空"}, {"song": "nishina-debbie", "title": "debbie", "idx": 6, "ja": "ただ青く遠い空で", "zh": "只是在那蔚藍遙遠的天空中"}]}, {"id": "踊る", "count": 13, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 14, "ja": "水面下踊り出す", "zh": "在水面下翩翩起舞"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 1, "ja": "口の中で氷が踊ってる", "zh": "冰塊在嘴裡跳躍起舞"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 5, "ja": "僕は何も知らずに踊ってる", "zh": "我什麼都不知道地跟著起舞"}, {"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 15, "ja": "踊るように踊らせている", "zh": "彷彿在跳舞般 被你玩弄於股掌之間"}, {"song": "nishina-bugs", "title": "bugs", "idx": 31, "ja": "踊り乱れる", "zh": "狂舞繚亂"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 13, "ja": "そうなりゃ皆纏め踊るだけさ", "zh": "既然這樣那就把大家湊在一起跳舞吧"}]}, {"id": "甘い", "count": 13, "refs": [{"song": "nishina-bugs", "title": "bugs", "idx": 4, "ja": "そうよ甘いの今日は存分に", "zh": "是啊 今天就盡情享受這份甜美吧"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 2, "ja": "甘くて酸っぱい魅惑の JAM", "zh": "酸酸甜甜的魅惑果醬（JAM）"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 2, "ja": "ほんのり甘いのが染み渡る", "zh": "微甜的滋味滲透蔓延"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 22, "ja": "甘い肌", "zh": "甜美的肌膚"}, {"song": "nishina-plum", "title": "plum", "idx": 0, "ja": "甘いだけのピーチに成り下がれない", "zh": "無法淪為只有甜味的桃子"}, {"song": "nishina-plum", "title": "plum", "idx": 21, "ja": "甘いとこは我が物顔で頂きましょうよ", "zh": "甜美的部分就理直氣壯地收下吧"}]}, {"id": "声", "count": 12, "refs": [{"song": "nishina-clover", "title": "クローバー", "idx": 23, "ja": "ラララ声にすれば叶う気がした", "zh": "啦啦啦 只要唱出聲 就覺得願望能夠實現"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 3, "ja": "貴方を想い声を紡ぐ", "zh": "此刻我更想念著你而編織著話語"}, {"song": "nishina-glory", "title": "グローリー", "idx": 31, "ja": "大きな声で歌おうか", "zh": "大聲地唱出來吧"}, {"song": "nishina-haru-ichiban", "title": "春一番", "idx": 2, "ja": "揺れるハンガー 子供が笑う声", "zh": "搖晃的衣架 孩子們的笑聲"}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "idx": 4, "ja": "綺麗なその声もしゃがれて", "zh": "連那好聽的聲音也變得沙啞"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 16, "ja": "少し低くて落ち着く声", "zh": "稍微低沉而令人安心的聲音"}]}, {"id": "風", "count": 11, "refs": [{"song": "nishina-centi", "title": "centi", "idx": 26, "ja": "風は笑っていつか解いてゆくかな", "zh": "風兒笑著 總有一天會將我解開（釋懷）吧"}, {"song": "nishina-clover", "title": "クローバー", "idx": 22, "ja": "鼻歌吹かせば風そよぎ遊んだ", "zh": "只要哼起歌 微風就會在一旁嬉戲"}, {"song": "nishina-debbie", "title": "debbie", "idx": 16, "ja": "春の風はきっと泣き続ける", "zh": "春風一定會不斷哭泣"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 19, "ja": "風は追い越してく", "zh": "微風從身旁超越而去"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 5, "ja": "風が炎を揺らせば", "zh": "當風吹晃了火焰"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 15, "ja": "もしも臆病風が吹き込んで 君をさらってしまってもちゃんと", "zh": "如果吹進了一陣膽怯的風 將你給捲走 我也"}]}, {"id": "愛しい", "count": 10, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 17, "ja": "誰もがきっと愛しき人の手を握る", "zh": "所有人一定都會緊緊握住心愛之人的手"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 22, "ja": "覗けば愛しい思い出ばかりで苦しくなる", "zh": "窺探其中 盡是些惹人憐愛的回憶 反而讓人痛苦"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 26, "ja": "さよなら私の愛しい人", "zh": "再見了 我心愛的人"}, {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 6, "ja": "くだらなくて愛しき ふたりぼっちの秘密さ", "zh": "無聊卻又惹人憐愛的 只屬於我們兩人的秘密"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 10, "ja": "醜さが愛しさを", "zh": "如果醜陋正將惹人憐愛"}, {"song": "nishina-sugar-spot", "title": "シュガースポット", "idx": 20, "ja": "でもちょっと愛しい", "zh": "但又有些惹人憐愛"}]}, {"id": "愛する", "count": 10, "refs": [{"song": "nishina-glory", "title": "グローリー", "idx": 11, "ja": "君のこと愛しているって", "zh": "訴說著「我愛你」"}, {"song": "nishina-glory", "title": "グローリー", "idx": 26, "ja": "僕のこと愛してるって", "zh": "訴說著 它愛著我"}, {"song": "nishina-glory", "title": "グローリー", "idx": 38, "ja": "君を愛せる", "zh": "就能夠去愛你"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 31, "ja": "食べ尽くした孤独を愛した", "zh": "愛上了吃盡的孤獨"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 24, "ja": "ねぇ 私のことちゃんと愛してる？", "zh": "「吶 你有好好愛著我嗎？」"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 14, "ja": "愛すべき愚か者たち", "zh": "可愛的愚蠢傢伙們"}]}, {"id": "最後", "count": 9, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 0, "ja": "もしも地球最後の日は", "zh": "如果地球的最後一天到來"}, {"song": "nishina-1999", "title": "1999", "idx": 21, "ja": "最後は等しく身を委ねる", "zh": "到最後都將平等地委身於此"}, {"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 43, "ja": "最後にはその身一つの魅力", "zh": "最終憑藉的 還是這副身軀本身的魅力"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 20, "ja": "今日で最後ね", "zh": "今天就是最後一天了呢"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 9, "ja": "せめて最後は綺麗にリボンをかける", "zh": "至少在最後 漂亮地為這段感情繫上緞帶吧"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 23, "ja": "わからなかった本当は最後まで", "zh": "其實直到最後我都還是不明白"}]}, {"id": "青い", "count": 9, "refs": [{"song": "nishina-centi", "title": "centi", "idx": 25, "ja": "青さで傷つくような僕を", "zh": "那份蔚藍彷彿會刺傷我一般 這樣的我"}, {"song": "nishina-clover", "title": "クローバー", "idx": 24, "ja": "あの雲間の先に青く澄んだ空", "zh": "在那雲隙的前方 是一片蔚藍清澈的天空"}, {"song": "nishina-debbie", "title": "debbie", "idx": 6, "ja": "ただ青く遠い空で", "zh": "只是在那蔚藍遙遠的天空中"}, {"song": "nishina-haru-ichiban", "title": "春一番", "idx": 0, "ja": "青い春にくたびれたシャツ", "zh": "青春裡那件穿舊了的襯衫"}, {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 3, "ja": "ラムネの青いビー玉", "zh": "彈珠汽水的藍色玻璃珠"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 41, "ja": "赤よりも青く", "zh": "比紅色更湛藍"}]}, {"id": "変わる", "count": 8, "refs": [{"song": "nishina-1999", "title": "1999", "idx": 9, "ja": "小さな街で2人は永遠に変わる", "zh": "在這座小鎮裡 我們兩人將化作永恆"}, {"song": "nishina-1999", "title": "1999", "idx": 27, "ja": "僕らはきっと変わらぬ愛を歌う", "zh": "我們一定會歌唱著永恆不變的愛"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 7, "ja": "変わって欲しいとこなんてない", "zh": "我沒有任何希望你改變的地方"}, {"song": "nishina-rinne", "title": "輪廻", "idx": 9, "ja": "変わることを拒めはしない様に", "zh": "彷彿無法抗拒改變一般"}, {"song": "nishina-sugar-spot", "title": "シュガースポット", "idx": 14, "ja": "繰り返す日々が甘く変わる", "zh": "日復一日的生活變得甜美"}, {"song": "nishina-sugar-spot", "title": "シュガースポット", "idx": 38, "ja": "痛みも打ち身も甘く変わる", "zh": "痛楚與瘀青都變得甜美"}]}, {"id": "恋", "count": 8, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 2, "ja": "身を焦がすほどの恋がまたしたい", "zh": "好想再談一場惹火燒身的戀愛"}, {"song": "nishina-clover", "title": "クローバー", "idx": 10, "ja": "恋をしたり 夢を見たり", "zh": "但也談了場戀愛 做了些夢想"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 14, "ja": "恋を静かに吹き消す夜", "zh": "靜靜地將這段戀情吹熄的夜晚"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 28, "ja": "恋を優しく吹き消す夜 woo, woo, woo, woo", "zh": "溫柔地將這段戀情吹熄的夜晚 woo woo woo woo"}, {"song": "nishina-dress-code", "title": "ドレスコード", "idx": 0, "ja": "皮肉なものね恋の終わりに", "zh": "真諷刺呢 在戀情的終點"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 10, "ja": "ねぇいつかは終わる恋をしていたのね 私達も", "zh": "吶 原來我們也談了一場總有一天會結束的戀愛呢"}]}, {"id": "孤独", "count": 8, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 28, "ja": "時に人知れず孤独な塊", "zh": "有時是不為人知的孤獨皮囊"}, {"song": "nishina-debbie", "title": "debbie", "idx": 12, "ja": "孤独すらも突き放せば", "zh": "若能連孤獨都一把推開"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 19, "ja": "孤独はここだけにしか", "zh": "孤獨彷彿只有這裡才有"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 31, "ja": "食べ尽くした孤独を愛した", "zh": "愛上了吃盡的孤獨"}, {"song": "nishina-slow-motion", "title": "スローモーション", "idx": 4, "ja": "無機質な孤独 Em7", "zh": "無機質的孤獨 Em7（和弦）"}, {"song": "nishina-toumei-na-kuro", "title": "透明な黒と鉄分のある赤", "idx": 29, "ja": "孤独なほど麗しく", "zh": "若是越孤獨"}]}, {"id": "皆", "count": 8, "refs": [{"song": "nishina-adaada", "title": "婀娜婀娜", "idx": 31, "ja": "誰しも皆んなが", "zh": "要是每個人都能"}, {"song": "nishina-bugs", "title": "bugs", "idx": 10, "ja": "どーせみんなエゴイストだもん", "zh": "反正大家都是利己主義者嘛"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 13, "ja": "そうなりゃ皆纏め踊るだけさ", "zh": "既然這樣那就把大家湊在一起跳舞吧"}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 42, "ja": "そうなりゃみんな纏め踊るだけさ", "zh": "既然這樣那就把大家湊在一起跳舞吧"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 9, "ja": "みんなの前で", "zh": "在大家面前"}, {"song": "nishina-seiran-yuuei", "title": "青藍遊泳", "idx": 3, "ja": "僕らみんな他人になる", "zh": "我們都將成為陌生人"}]}, {"id": "ラブ", "count": 8, "refs": [{"song": "nishina-glory", "title": "グローリー", "idx": 30, "ja": "らららラブソングを", "zh": "啦啦啦 將情歌"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 13, "ja": "ラブアンドミュージック", "zh": "Love and Music"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 36, "ja": "1人寂しくはさせない アイラブユー", "zh": "我不會讓你一個人寂寞的 I love you"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 11, "ja": "ないないないないないないでしょう今日もラブ履き違え", "zh": "才沒沒沒沒沒沒有這回事吧 今天也搞錯了愛的定義"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 32, "ja": "一体なんなんなんなんでしょう？今日もラブ履き違え", "zh": "到底算什什什什麼嘛？今天也搞錯了愛的定義"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 40, "ja": "ないないないないないでしょう今日もラブ履き違え", "zh": "才沒沒沒沒沒有這回事吧 今天也搞錯了愛的定義"}]}, {"id": "悲しみ", "count": 8, "refs": [{"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 11, "ja": "かき混ぜれば解けてゆく悲しみさえ切ない", "zh": "連攪拌後逐漸消散的悲傷 都令人感到無奈心酸"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 25, "ja": "悲しみが優しさを", "zh": "如果悲傷正將溫柔"}, {"song": "nishina-tokyo-marble", "title": "東京マーブル", "idx": 8, "ja": "悲しみの向こうもう一度フォーリンラブ", "zh": "在悲傷的彼端 再一次 Fall in love（墜入愛河）"}, {"song": "nishina-twinkle-little-star", "title": "Twinkle Little Star", "idx": 0, "ja": "かなしみは続きゃしないね", "zh": "悲傷不會一直持續呢"}, {"song": "nishina-twinkle-little-star", "title": "Twinkle Little Star", "idx": 36, "ja": "数多悲しみや試練を", "zh": "將無數的悲傷與考驗"}, {"song": "nishina-wawon", "title": "わをん", "idx": 2, "ja": "哀、かなしみを含むことも知った", "zh": "哀 原來其中也蘊含著悲傷"}]}, {"id": "リズム", "count": 8, "refs": [{"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 7, "ja": "Boys and girls 臆病なリズム", "zh": "Boys and girls 膽怯的節奏"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 2, "ja": "夜を泳ぐメロとリズム", "zh": "在夜裡遨遊的旋律與節奏"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 14, "ja": "レイドバックすれ違うリズムも", "zh": "即使是 Laid-back 般交錯的節奏"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 42, "ja": "スタッカート途切れるリズムも", "zh": "即使是斷奏般中斷的節奏"}, {"song": "nishina-plum", "title": "plum", "idx": 3, "ja": "頬張る君の口伝う果汁とリズム", "zh": "順著你大口咬下的嘴邊流下的果汁與節奏"}, {"song": "nishina-plum", "title": "plum", "idx": 30, "ja": "頬張る君の顰める顔 腰つきとリズム", "zh": "大口咬下的你那皺起的眉頭 腰部的姿態與節奏"}]}], "links": [{"source": "空", "target": "青い", "count": 5, "pmi": 3.88, "ppmi": 3.88, "g2": 19.9}, {"source": "悲しみ", "target": "愛しい", "count": 4, "pmi": 4.17, "ppmi": 4.17, "g2": 17.4}, {"source": "変わる", "target": "甘い", "count": 4, "pmi": 3.82, "ppmi": 3.82, "g2": 15.3}, {"source": "皆", "target": "踊る", "count": 4, "pmi": 3.7, "ppmi": 3.7, "g2": 14.7}, {"source": "ラブ", "target": "悲しみ", "count": 3, "pmi": 4.08, "ppmi": 4.08, "g2": 12.4}, {"source": "孤独", "target": "愛する", "count": 3, "pmi": 3.66, "ppmi": 3.66, "g2": 10.6}, {"source": "夜", "target": "恋", "count": 4, "pmi": 2.55, "ppmi": 2.55, "g2": 8.6}, {"source": "声", "target": "笑う", "count": 4, "pmi": 2.49, "ppmi": 2.49, "g2": 8.0}, {"source": "愛", "target": "知る", "count": 4, "pmi": 2.2, "ppmi": 2.2, "g2": 6.6}, {"source": "優しい", "target": "恋", "count": 3, "pmi": 2.54, "ppmi": 2.54, "g2": 6.2}, {"source": "泣く", "target": "風", "count": 3, "pmi": 2.57, "ppmi": 2.57, "g2": 6.2}, {"source": "優しい", "target": "最後", "count": 3, "pmi": 2.26, "ppmi": 2.26, "g2": 5.1}, {"source": "優しい", "target": "泣く", "count": 4, "pmi": 1.8, "ppmi": 1.8, "g2": 4.8}, {"source": "夜", "target": "甘い", "count": 4, "pmi": 1.77, "ppmi": 1.77, "g2": 4.7}, {"source": "優しい", "target": "夜", "count": 6, "pmi": 1.3, "ppmi": 1.3, "g2": 4.2}, {"source": "リズム", "target": "夜", "count": 3, "pmi": 1.94, "ppmi": 1.94, "g2": 4.1}, {"source": "夜", "target": "愛しい", "count": 3, "pmi": 1.62, "ppmi": 1.62, "g2": 3.0}, {"source": "泣く", "target": "笑う", "count": 3, "pmi": 1.64, "ppmi": 1.64, "g2": 3.0}, {"source": "夜", "target": "泣く", "count": 3, "pmi": 0.99, "ppmi": 0.99, "g2": 1.2}], "topPairs": [{"a": "空", "b": "青い", "count": 5, "pmi": 3.88, "g2": 19.9}, {"a": "悲しみ", "b": "愛しい", "count": 4, "pmi": 4.17, "g2": 17.4}, {"a": "変わる", "b": "甘い", "count": 4, "pmi": 3.82, "g2": 15.3}, {"a": "皆", "b": "踊る", "count": 4, "pmi": 3.7, "g2": 14.7}, {"a": "ラブ", "b": "悲しみ", "count": 3, "pmi": 4.08, "g2": 12.4}, {"a": "孤独", "b": "愛する", "count": 3, "pmi": 3.66, "g2": 10.6}, {"a": "夜", "b": "恋", "count": 4, "pmi": 2.55, "g2": 8.6}, {"a": "声", "b": "笑う", "count": 4, "pmi": 2.49, "g2": 8.0}, {"a": "愛", "b": "知る", "count": 4, "pmi": 2.2, "g2": 6.6}, {"a": "優しい", "b": "恋", "count": 3, "pmi": 2.54, "g2": 6.2}, {"a": "泣く", "b": "風", "count": 3, "pmi": 2.57, "g2": 6.2}, {"a": "優しい", "b": "最後", "count": 3, "pmi": 2.26, "g2": 5.1}, {"a": "優しい", "b": "泣く", "count": 4, "pmi": 1.8, "g2": 4.8}, {"a": "夜", "b": "甘い", "count": 4, "pmi": 1.77, "g2": 4.7}, {"a": "優しい", "b": "夜", "count": 6, "pmi": 1.3, "g2": 4.2}]}, "times": [{"label": "朝", "refs": [{"song": "nishina-debbie", "title": "debbie", "idx": 19, "ja": "朝は眩しく生きるに脆い", "zh": "早晨太過耀眼 活著是如此脆弱"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 8, "ja": "朝の日差しも届かぬ様 close the curtain", "zh": "為了不讓早晨的陽光照進來 close the curtain（拉上窗簾）"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 15, "ja": "ベイビートゥルー朝日が登る前", "zh": "Baby True 在朝陽升起前"}, {"song": "nishina-mashiro", "title": "真白", "idx": 16, "ja": "バイバイ朝が連れ去った", "zh": "Bye-bye 早晨將一切帶走了"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 0, "ja": "そういえば今朝実家からリンゴ届いてたよ", "zh": "對了 今天早上老家寄了蘋果過來喔"}]}, {"label": "昼", "refs": [{"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 9, "ja": "昼夜問わず夢を見た", "zh": "不分日夜地做著夢"}, {"song": "nishina-one-room", "title": "ワンルーム", "idx": 3, "ja": "ねぇまだ寝てるのもうお昼だよ", "zh": "欸 你還在睡啊 都已經中午了喔"}]}, {"label": "夕", "refs": [{"song": "nishina-clover", "title": "クローバー", "idx": 4, "ja": "帰り道の夕暮れ 夕飯の匂い", "zh": "回家路上的晚霞 晚餐飄來的香氣"}, {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 38, "ja": "なんて馬鹿げた噂 夕陽に染まる", "zh": "這種荒謬的傳聞 被夕陽染紅"}]}, {"label": "夜", "refs": [{"song": "nishina-1999", "title": "1999", "idx": 8, "ja": "地球が滅亡する素敵な夜のこと", "zh": "關於地球毀滅的那美好的夜晚"}, {"song": "nishina-bugs", "title": "bugs", "idx": 0, "ja": "午前3時夏夜の頬擦り", "zh": "凌晨 3 點夏夜的臉頰輕蹭"}, {"song": "nishina-centi", "title": "centi", "idx": 1, "ja": "流れ込む夜空色", "zh": "流入了夜空的色彩"}, {"song": "nishina-darling", "title": "ダーリン", "idx": 14, "ja": "恋を静かに吹き消す夜", "zh": "靜靜地將這段戀情吹熄的夜晚"}, {"song": "nishina-debbie", "title": "debbie", "idx": 2, "ja": "夜は儚く生きるに長い", "zh": "夜晚太過虛幻 要度過卻又漫長"}, {"song": "nishina-friday-kids-china-town", "title": "FRIDAY KIDS CHINA TOWN", "idx": 6, "ja": "今宵幕が上がれば後悔混じりの開演(show time)", "zh": "今晚帷幕一升起 就是夾雜著後悔的 showtime"}, {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 8, "ja": "子供みたいな夜に笑って溶けて沈んだ", "zh": "在宛如孩童般的夜晚裡笑著 融化著 沉沒了"}, {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 0, "ja": "上手に眠れない夜の隅", "zh": "在無法安然入睡的夜晚角落"}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "idx": 9, "ja": "昼夜問わず夢を見た", "zh": "不分日夜地做著夢"}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "idx": 7, "ja": "眠れぬ夜", "zh": "在無法入眠的夜晚"}, {"song": "nishina-mashiro", "title": "真白", "idx": 7, "ja": "言えない忘れたい溶けない夜と", "zh": "無法訴說 想要忘記 卻又無法消融的夜晚 與"}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "idx": 2, "ja": "夜を泳ぐメロとリズム", "zh": "在夜裡遨遊的旋律與節奏"}, {"song": "nishina-rendezvous", "title": "ランデブー", "idx": 1, "ja": "今夜は逃避行してみようよ", "zh": "今晚就來嘗試一場私奔吧"}, {"song": "nishina-seiran-yuuei", "title": "青藍遊泳", "idx": 0, "ja": "門出の夜に忍び込んで", "zh": "在啟程之夜潛入"}, {"song": "nishina-slow-motion", "title": "スローモーション", "idx": 0, "ja": "わざと狂わすチューニング掻き鳴らす夜", "zh": "刻意弄亂調音 用力刷彈著吉他的夜晚"}, {"song": "nishina-tokyo-marble", "title": "東京マーブル", "idx": 5, "ja": "夜の帳に流れるピアノ", "zh": "夜幕低垂 流洩而出的鋼琴聲"}, {"song": "nishina-tougenkyou", "title": "桃源郷", "idx": 6, "ja": "寂しい夜は激しく強く", "zh": "在寂寞的夜晚顯得激烈又強烈"}, {"song": "nishina-toumei-na-kuro", "title": "透明な黒と鉄分のある赤", "idx": 1, "ja": "酔いどれ、月夜花乱れ", "zh": "微醺沉醉 月夜下繁花繚亂"}, {"song": "nishina-twinkle-little-star", "title": "Twinkle Little Star", "idx": 13, "ja": "夜空の星を頼りに今日も歩くよ", "zh": "今天也依賴著夜空的星光邁步前行喔"}, {"song": "nishina-yakan-hikou", "title": "夜間飛行", "idx": 2, "ja": "夜は甘いドロップス", "zh": "夜晚是甜美的糖果"}, {"song": "nishina-yoru-ni-natte", "title": "夜になって", "idx": 6, "ja": "夜になって見えなくなったら奪い合いましょう", "zh": "當夜幕降臨 當我們不被看見時 就互相奪取彼此吧"}]}, {"label": "深夜", "refs": [{"song": "nishina-ainikoi", "title": "アイニコイ", "idx": 12, "ja": "Ah 怒った顔と夜更け過ぎ3時", "zh": "Ah 生氣的臉龐和深夜過後的 3 點"}, {"song": "nishina-bugs", "title": "bugs", "idx": 0, "ja": "午前3時夏夜の頬擦り", "zh": "凌晨 3 點夏夜的臉頰輕蹭"}, {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 5, "ja": "真夜中1時のドンキでこっそりポテチを買った", "zh": "半夜 1 點在唐吉訶德偷偷買了洋芋片"}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 23, "ja": "終電は消えて途切れそうな", "zh": "末班車已駛離 彷彿快要中斷的"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 6, "ja": "深夜渋谷はスクランブル", "zh": "深夜的澀谷一團混亂"}]}, {"label": "夜明け", "refs": [{"song": "nishina-centi", "title": "centi", "idx": 36, "ja": "その先の朝焼けを抱きしめ続けている", "zh": "都一直擁抱著那前方的晨曦"}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "idx": 48, "ja": "東京も夜明け朝靄のしらべ", "zh": "東京也天亮了 晨霧的旋律"}]}], "foods": [{"name": "ジャム", "art": 0, "count": 6, "songs": 1, "ref": {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 9, "ja": "クランベリージャムジャム", "zh": "蔓越莓果醬 果醬"}}, {"name": "ホットミルク", "art": 1, "count": 2, "songs": 1, "ref": {"song": "nishina-hot-milk", "title": "ホットミルク", "idx": 1, "ja": "ミルクを注いで", "zh": "注入牛奶"}}, {"name": "メロンソーダ", "art": 2, "count": 1, "songs": 1, "ref": {"song": "nishina-1999", "title": "1999", "idx": 11, "ja": "飲み干したメロンソーダの", "zh": "喝光了的哈密瓜汽水"}}, {"name": "バナナ", "art": 3, "count": 4, "songs": 1, "ref": {"song": "nishina-sugar-spot", "title": "シュガースポット", "idx": 13, "ja": "シュガースポット", "zh": "Sugar Spot"}}, {"name": "ピーチ", "art": 4, "count": 2, "songs": 1, "ref": {"song": "nishina-plum", "title": "plum", "idx": 0, "ja": "甘いだけのピーチに成り下がれない", "zh": "無法淪為只有甜味的桃子"}}, {"name": "プラム", "art": 5, "count": 1, "songs": 1, "ref": {"song": "nishina-plum", "title": "plum", "idx": 29, "ja": "オーバー目に引く plum のルージュ", "zh": "稍稍畫出唇線外的 plum（李子色）唇膏"}}, {"name": "さくらんぼ", "art": 6, "count": 1, "songs": 1, "ref": {"song": "nishina-1999", "title": "1999", "idx": 12, "ja": "さくらんぼだけ残ってる", "zh": "只留下了那顆櫻桃"}}, {"name": "リンゴ", "art": 7, "count": 1, "songs": 1, "ref": {"song": "nishina-one-room", "title": "ワンルーム", "idx": 0, "ja": "そういえば今朝実家からリンゴ届いてたよ", "zh": "對了 今天早上老家寄了蘋果過來喔"}}, {"name": "いちご", "art": 8, "count": 1, "songs": 1, "ref": {"song": "nishina-yakan-hikou", "title": "夜間飛行", "idx": 3, "ja": "いつもいちごの味", "zh": "總是草莓的口味"}}, {"name": "ハニー", "art": 9, "count": 1, "songs": 1, "ref": {"song": "nishina-yakan-hikou", "title": "夜間飛行", "idx": 10, "ja": "夜とハニーとトラップ 甘く溶かしてゆく", "zh": "夜晚 蜂蜜與陷阱 甜膩地逐漸融化"}}, {"name": "ケーキ", "art": 10, "count": 2, "songs": 1, "ref": {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 6, "ja": "It's a piece of cake", "zh": "It's a piece of cake"}}, {"name": "アイスクリン", "art": 11, "count": 1, "songs": 1, "ref": {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 9, "ja": "冷蔵庫の中のアイスクリン 暗闇で観るバラエティ", "zh": "冰箱裡的冰淇淋 在黑暗中看的綜藝節目"}}, {"name": "チョコ", "art": 12, "count": 1, "songs": 1, "ref": {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 4, "ja": "ビックリマンチョコのおまけで出たへんてこなシール", "zh": "Bikkuriman 巧克力附贈的奇怪貼紙"}}, {"name": "ガム", "art": 13, "count": 2, "songs": 1, "ref": {"song": "nishina-weekly", "title": "weekly", "idx": 9, "ja": "チューイングガムの味も", "zh": "連口香糖的味道"}}, {"name": "ポテチ", "art": 14, "count": 1, "songs": 1, "ref": {"song": "nishina-himitsu-kichi", "title": "秘密基地", "idx": 5, "ja": "真夜中1時のドンキでこっそりポテチを買った", "zh": "半夜 1 點在唐吉訶德偷偷買了洋芋片"}}, {"name": "ハム", "art": 15, "count": 1, "songs": 1, "ref": {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "idx": 29, "ja": "かびたパンにハムを乗せたらハイチーズ", "zh": "在發霉的麵包上放上火腿然後喊聲起司（拍照）"}}, {"name": "ラーメン", "art": 16, "count": 1, "songs": 1, "ref": {"song": "nishina-panda-girl", "title": "パンダガール", "idx": 2, "ja": "ラーメン？パンダ？？ガール？？？半分こじゃないの1/2", "zh": "拉麵？熊貓？？女孩？？？不是說好一人一半的 1/2 嗎"}}, {"name": "揚鶏", "art": 17, "count": 1, "songs": 1, "ref": {"song": "nishina-friday-kids-china-town", "title": "FRIDAY KIDS CHINA TOWN", "idx": 14, "ja": "揚鶏臆病少年(FRIED CRISPY CHICKEN BOY)", "zh": "Fried crispy chicken boy（膽小的炸雞少年）"}}, {"name": "コーラ", "art": 18, "count": 1, "songs": 1, "ref": {"song": "nishina-one-room", "title": "ワンルーム", "idx": 17, "ja": "蓋を失くしたコカコーラ", "zh": "弄丟了瓶蓋的可口可樂"}}, {"name": "ビール", "art": 19, "count": 1, "songs": 1, "ref": {"song": "nishina-nekoze", "title": "ねこぜ", "idx": 7, "ja": "ビールは今日もうまい", "zh": "今天的啤酒也很好喝呢"}}, {"name": "ハイネケン", "art": 20, "count": 1, "songs": 1, "ref": {"song": "nishina-mashiro", "title": "真白", "idx": 13, "ja": "ハイネケン飲みほして", "zh": "將海尼根一飲而盡"}}, {"name": "お酒", "art": 21, "count": 1, "songs": 1, "ref": {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "idx": 8, "ja": "公園で一杯酒はどうだい", "zh": "在公園裡喝杯酒如何呀"}}], "tastes": [{"name": "甘い", "count": 17}, {"name": "酸っぱい", "count": 2}, {"name": "苦い", "count": 0}, {"name": "辛い", "count": 0}], "weave": [{"song": "nishina-1999", "title": "1999", "album": "1999", "rep": 0.3, "rows": [0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 3, 0, 0, 0, 0, 1, 0, 0, 4, 0, 0, 0, 0, 0, 0, 1, 2, 0, 3, 4]}, {"song": "nishina-adaada", "title": "婀娜婀娜", "album": "日々散漫", "rep": 0.359, "rows": [1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 1, 2, 3, 0, 4, 5, 6, 7, 8, 9, 10, 11]}, {"song": "nishina-ainikoi", "title": "アイニコイ", "album": "1999", "rep": 0.417, "rows": [0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 3, 4, 5, 0, 0, 0, 0, 0, 1, 2, 0, 3, 4, 5]}, {"song": "nishina-bugs", "title": "bugs", "album": "日々散漫", "rep": 0.383, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 5, 6, 7, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 0]}, {"song": "nishina-centi", "title": "centi", "album": "odds and ends", "rep": 0.351, "rows": [0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0, 1, 2, 3, 0, 0]}, {"song": "nishina-clover", "title": "クローバー", "album": "單曲", "rep": 0.419, "rows": [1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 4]}, {"song": "nishina-cranberry-jam", "title": "クランベリージャムをかけて", "album": "日々散漫", "rep": 0.408, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0, 1, 5, 6, 7, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0, 1, 5, 6, 7, 8, 8]}, {"song": "nishina-darling", "title": "ダーリン", "album": "odds and ends", "rep": 0.207, "rows": [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0]}, {"song": "nishina-debbie", "title": "debbie", "album": "1999", "rep": 0.176, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0]}, {"song": "nishina-dress-code", "title": "ドレスコード", "album": "日々散漫", "rep": 0.0, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"song": "nishina-friday-kids-china-town", "title": "FRIDAY KIDS CHINA TOWN", "album": "1999", "rep": 0.349, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 5, 1, 2, 3, 4, 0, 0]}, {"song": "nishina-glory", "title": "グローリー", "album": "日々散漫", "rep": 0.227, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 2, 2, 3, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0]}, {"song": "nishina-haru-ichiban", "title": "春一番", "album": "日々散漫", "rep": 0.259, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 2, 0, 2]}, {"song": "nishina-heavy-smoke", "title": "ヘビースモーク", "album": "odds and ends", "rep": 0.625, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 1, 4, 5, 0, 0, 0, 0, 1, 6, 7, 1, 4, 8, 0, 0, 0, 1, 2, 3, 1, 4, 5, 1, 6, 7, 1, 4, 8, 8]}, {"song": "nishina-himitsu-kichi", "title": "秘密基地", "album": "odds and ends", "rep": 0.0, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"song": "nishina-hot-milk", "title": "ホットミルク", "album": "日々散漫", "rep": 0.432, "rows": [1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 5, 6, 1, 0, 0, 0, 2, 7, 7, 7, 7]}, {"song": "nishina-in-your-eyes", "title": "in your eyes", "album": "日々散漫", "rep": 0.458, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 1, 7, 8, 9, 10, 11, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 1, 7, 8, 9, 10, 11]}, {"song": "nishina-its-a-piece-of-cake", "title": "It's a piece of cake", "album": "日々散漫", "rep": 0.105, "rows": [0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2]}, {"song": "nishina-kedamono-no-friends", "title": "ケダモノのフレンズ", "album": "odds and ends", "rep": 0.283, "rows": [0, 0, 0, 1, 0, 0, 0, 0, 2, 3, 0, 4, 5, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2, 3, 0, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0]}, {"song": "nishina-kyou-mo-kyou-tote-remix", "title": "今日も今日とて remix", "album": "日々散漫", "rep": 0.0, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"song": "nishina-mashiro", "title": "真白", "album": "odds and ends", "rep": 0.455, "rows": [0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6]}, {"song": "nishina-momo", "title": "モモ", "album": "1999", "rep": 0.348, "rows": [0, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3, 3]}, {"song": "nishina-nekoze", "title": "ねこぜ", "album": "日々散漫", "rep": 0.524, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 7, 8, 9, 10, 11, 0, 0, 1, 2, 3, 4, 5, 0, 6, 7, 8, 9, 10, 11]}, {"song": "nishina-one-room", "title": "ワンルーム", "album": "1999", "rep": 0.0, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"song": "nishina-oto-ni-natteiku-yo", "title": "音になっていくよ", "album": "日々散漫", "rep": 0.208, "rows": [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 3, 4]}, {"song": "nishina-panda-girl", "title": "パンダガール", "album": "日々散漫", "rep": 0.418, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 7, 8, 9, 10]}, {"song": "nishina-plum", "title": "plum", "album": "日々散漫", "rep": 0.216, "rows": [1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0]}, {"song": "nishina-rendezvous", "title": "ランデブー", "album": "odds and ends", "rep": 0.421, "rows": [0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 0, 0, 0, 0, 0, 1, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 2, 3, 4, 5, 1, 6, 0, 0, 0]}, {"song": "nishina-rinne", "title": "輪廻", "album": "日々散漫", "rep": 0.0, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, {"song": "nishina-seiran-yuuei", "title": "青藍遊泳", "album": "1999", "rep": 0.24, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3]}, {"song": "nishina-slow-motion", "title": "スローモーション", "album": "1999", "rep": 0.5, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 0, 0, 0, 0, 1, 2, 3, 0, 0, 0, 1, 2, 3, 4, 5, 6]}, {"song": "nishina-sugar-spot", "title": "シュガースポット", "album": "日々散漫", "rep": 0.333, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 1, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9]}, {"song": "nishina-tadaima-sokari", "title": "ただいまそかり", "album": "單曲", "rep": 0.2, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 0, 3, 0, 2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4]}, {"song": "nishina-tokyo-marble", "title": "東京マーブル", "album": "1999", "rep": 0.348, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 0, 0, 0, 0, 0, 0, 0, 1, 6, 7, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 7, 4, 5, 0, 0, 1, 2, 3, 0, 0]}, {"song": "nishina-tougenkyou", "title": "桃源郷", "album": "odds and ends", "rep": 0.194, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 0]}, {"song": "nishina-toumei-na-kuro", "title": "透明な黒と鉄分のある赤", "album": "odds and ends", "rep": 0.45, "rows": [1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 1, 2, 3, 4, 5, 6, 0, 7]}, {"song": "nishina-tsukushi", "title": "つくし", "album": "日々散漫", "rep": 0.333, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 6]}, {"song": "nishina-twinkle-little-star", "title": "Twinkle Little Star", "album": "日々散漫", "rep": 0.25, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 2, 3, 0, 0, 0, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 2, 3, 0, 0, 0, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 4, 0, 0, 0, 0, 0]}, {"song": "nishina-u-plus", "title": "U+", "album": "1999", "rep": 0.405, "rows": [0, 0, 0, 0, 0, 0, 1, 2, 0, 3, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 6, 3, 4, 5, 0, 2, 0, 6, 3, 4, 5, 0]}, {"song": "nishina-wawon", "title": "わをん", "album": "日々散漫", "rep": 0.241, "rows": [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 0, 0, 0, 0, 2, 3, 0]}, {"song": "nishina-weekly", "title": "weekly", "album": "日々散漫", "rep": 0.517, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 6, 7, 8, 9, 10, 0, 0, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 0, 3, 4, 0, 5, 6, 7, 8, 9, 10, 11, 12]}, {"song": "nishina-yakan-hikou", "title": "夜間飛行", "album": "odds and ends", "rep": 0.273, "rows": [0, 0, 0, 0, 0, 1, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 3]}, {"song": "nishina-yoru-ni-natte", "title": "夜になって", "album": "1999", "rep": 0.276, "rows": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0, 1, 2, 3, 4]}]}</script>
 <script>
 // d3 改放站上 (/js/d3-lyric-universe.min.js) 而且 defer, 不擋畫面; 主程式等它跑完
 addEventListener('DOMContentLoaded', () => {
@@ -179,10 +245,58 @@ const DATA = JSON.parse(document.getElementById('page-data').textContent);
 // 站內歌曲頁
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const songUrl = id => `/translations/${encodeURIComponent(id)}/`;
-const ALB_COLORS = ['#7c8db5', '#3aa981', '#e2603a', '#8a63c9', '#e1518e'];
 const albums = DATA.meta.albums.map(a => a.name);
-const albColor = a => ALB_COLORS[albums.indexOf(a) % ALB_COLORS.length];
+// 專輯一套顏色 (取自封面: 格子布的紅、月亮的白、水色), 只用在專輯; 單曲不是一張專輯, 畫成條紋。意象另外一套, 在下面的 IMG
+const ALB = ['#c8553d', '#e4dcc3', '#4fb3bf'];
+const loose = i => !DATA.meta.albums[i].year;
+const albC = i => loose(i) ? 'class="few-c"' : `style="--c:${ALB[i % ALB.length]}"`;
+const albHex = i => loose(i) ? '#7d89a8' : ALB[i % ALB.length];
 document.documentElement.style.setProperty('--nalb', albums.length);
+
+/* 像素: 一格 (P) 跟上面的月面一樣大, 而且一定是整數個螢幕點 */
+const IMG = {
+  '夜': ['...1111......1122...4..1122...444.122.....4.1122.......1122.......1122......111222....12.11222..122..11222222.....3333...', '6f93f2 3a5bcf 22357f f4e9a8'],
+  '月': ['...11111.....1111122...112311222.1123311122211123112222111111222231121112223312331222233.122222333...2233333.....33333...', 'fbf3cf e3d597 a89a66 fff'],
+  '星': ['.....1..........1.........112........112....11111122222.111112222...1111222....1112222...111222223..1122.2233..12.....33.', 'ffe98a f0c53c b98420 fff'],
+  '空': ['...............111.......11111.....1111111...11111111..111111111221111111122211211122222.222222222...3333333.............', 'cfeaff 86c2f5 4f86c4 fff'],
+  '宇宙': ['.........44...11112.44..1111224...111112442..111124422..111244222..112442223..144422233...4422233..44.22333...44.........', '9b82ee 6a4cc9 402b86 e9c9ff'],
+  '光': ['...11111.....1111122...111111222..114141422..114141422..111414222...1141222.....11422.......333........133........333....', 'fff0c0 ffb950 b8722a d4591e'],
+  '煙': ['.......1.........11.........1..........11..........11..........1.........11..............332222214..332222214............', 'c9c8d2 8f8d9c 5d5b6c ff7a4a'],
+  '果実': ['......33........3344.......34444..111.3.222.11122222222112222222231122222222312222222233.222222233..222222333...222.333..', 'ff7d8e cf2450 7f1238 74c05a'],
+  '鼓動・体温': ['..11...11...1222.1222.12222222222122224222221222442242244444242444.222244223...2224223.....222233......223.........3.....', 'ffa493 ee5a5e a42f4a ffe9dc'],
+  '愛・恋': ['..11...22...1112.1222.11112222222111222222231112222222312222222233.222222233...2222233.....22233.......233.........3.....', 'ffd0df f58fb4 b9547f fff'],
+  '花': ['....111.......11112....11.112.22.1111142222211114442222.111.4.222...1122222...111222223..1122.2233...22...33.............', 'eab2f4 c56bd8 83409a ffe07a'],
+  '夢': ['1111111........122.......122.......122.......122.......1222222..........11111........12........12........12222...........', 'cdc6ff 9c90ee 6257b3 fff'],
+  '水・海': ['.....1.........112........112.......11122......11122.....1111222...111112222..114122223..114422223...1122233.....22333...', '7fb9dd 2f7db0 1c4d78 e2f5ff'],
+};
+const P = (() => {
+  const c = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gd-c')) || 4, d = devicePixelRatio || 1;
+  return Math.max(1, Math.floor(c / 2 * d + .01)) / d;
+})();
+const px = css => Math.round(css / P);
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+// 意象的顏色混一點月面的灰, 跟頁首放在一起才不會太亮
+const ramp = k => IMG[k] ? IMG[k][1].split(' ').map(c => mix('#' + c, '#6c718e', .13)) : ['#c9cdde', '#9398b4', '#5c607c', '#ecedf8'];
+function cv(w, h, el = document.createElement('canvas')) {
+  el.width = w; el.height = h; el.style.width = w * P + 'px'; el.style.height = h * P + 'px';
+  return [el, el.getContext('2d', { willReadFrequently: true })];
+}
+function stamp(g, k, x, y, c = ramp(k)) {
+  [...IMG[k][0]].forEach((ch, i) => { if (ch !== '.') { g.fillStyle = c[ch - 1]; g.fillRect(x + i % 11, y + (i / 11 | 0), 1, 1); } });
+}
+const art = {};
+function icon(k, part = 1) {   // part: 左邊幾成是亮的, 其餘留著暗的輪廓 (跟遊戲裡的半顆心一樣)
+  const on = Math.round(11 * part), id = k + on;
+  if (!art[id]) {
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 11;
+    stamp(g, k, 0, 0, ['#2b3048', '#2b3048', '#2b3048', '#2b3048']); g.clearRect(0, 0, on, 11);
+    const f = document.createElement('canvas'); f.width = f.height = 11; stamp(f.getContext('2d'), k, 0, 0);
+    g.drawImage(f, 0, 0, on, 11, 0, 0, on, 11); art[id] = c.toDataURL();
+  }
+  return `<span class="spr" style="width:${11 * P}px;height:${11 * P}px;background-image:url(${art[id]})"></span>`;
+}
+// 每次畫都一樣的亂數
+const seed = str => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ h >>> 15, 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296; };
 
 /* hero */
 document.getElementById('hero').innerHTML = [
@@ -195,64 +309,302 @@ document.getElementById('hero').innerHTML = [
 const refHtml = r =>
   `<div class="refline"><span class="ja">${esc(r.ja)}</span> <a href="${songUrl(r.song)}">${esc(r.title)} →</a><div class="zh">${esc(r.zh)}</div></div>`;
 
-/* S1 意象 dot matrix */
-document.getElementById('im-head').innerHTML =
-  `<div></div>${albums.map(a => `<div>${esc(a)}</div>`).join('')}<div>總計</div>`;
-const maxD = Math.max(...DATA.imagery.flatMap(g => g.perAlbum.map(p => p.density)));
-document.getElementById('im-rows').innerHTML = DATA.imagery.map((g, i) => {
-  const cells = g.perAlbum.map(p => {
-    // 直徑取偶數: 置中時圓心落在整數 px, 每一列才對得齊
-    const d = p.density ? Math.max(8, Math.round(Math.sqrt(p.density / maxD) * 20) * 2) : 0;
-    return `<div class="cell">${d ? `<div class="dot" title="${esc(p.album)}：${p.count} 次"
-      style="width:${d}px"></div>` : ''}</div>`;
-  }).join('');
-  return `<div class="row" data-i="${i}"><div class="g">${esc(g.group)}</div>${cells}
-    <div class="t">${g.total}</div></div>
-    <div class="refs" id="im-refs-${i}">${g.refs.map(refHtml).join('')}</div>`;
-}).join('');
-document.getElementById('im-rows').addEventListener('click', e => {
-  const row = e.target.closest('.row');
-  if (row) document.getElementById('im-refs-' + row.dataset.i).classList.toggle('open');
-});
 
-/* S2 人稱 stacked bars */
-const maxP = Math.max(...DATA.pronouns.map(p => p.total));
-document.getElementById('pron-bars').innerHTML = DATA.pronouns.map(p => {
-  const segs = p.perAlbum.filter(x => x.count).map(x =>
-    `<div class="seg" style="width:${x.count / maxP * 100}%;background:${albColor(x.album)}"
-      title="${esc(x.album)}: ${x.count}"></div>`).join('');
-  return `<div class="brow"><div class="lab">${esc(p.label)}</div>
-    <div class="track">${segs}</div><div class="n">${p.total}</div></div>`;
-}).join('');
-document.getElementById('alb-legend').innerHTML =
-  albums.map(a => `<span><i style="background:${albColor(a)}"></i>${esc(a)}</span>`).join('');
+/* S1 意象: 岩心 (預設)、小圖示 (?look=icons)、月面的坑 (?look=crater), 同一份資料 */
+const look = ({ icons: 'icons', crater: 'crater' })[new URLSearchParams(location.search).get('look')] || 'core';
+const im = document.getElementById('im'), imRefs = document.getElementById('im-refs');
+const one = v => v.toFixed(1).replace('.0', '');
+const say = g => `${g.group}，總計 ${g.total} 次。每 100 行：${g.perAlbum.map(p => `${p.album} ${one(p.density)}`).join('、')}`;
+const head = albums.map((a, i) => `<div><b>${esc(a)}</b><span>${loose(i) ? '僅 ' : ''}${DATA.fingerprints[i].songs} 首</span></div>`).join('');
+document.getElementById('im-sub').textContent = {
+  core: '一層是一種意象，厚度為每 100 行歌詞的出現次數。點選可看例句。',
+  icons: '一個圖示為每 100 行歌詞出現 1 次。點選可看例句。',
+  crater: '坑的大小為每 100 行歌詞的出現次數。點選可看例句。',
+}[look];
 
-/* S3 色彩牆 */
-const maxC = Math.max(...DATA.colors.map(c => c.count), 1);
-document.getElementById('palette').innerHTML = DATA.colors.map((c, i) => {
-  const d = Math.max(36, Math.round(Math.sqrt(c.count / maxC) * 48) * 2);
-  return `<div class="swatch" data-i="${i}"><div class="c" style="width:${d}px;height:${d}px;background:${esc(c.hex)}"></div>
-    <div class="nm">${esc(c.name)}</div><div class="ct">${c.count} 行</div></div>`;
-}).join('');
-document.getElementById('palette').addEventListener('click', e => {
-  const sw = e.target.closest('.swatch');
-  if (!sw) return;
-  const c = DATA.colors[+sw.dataset.i];
-  const box = document.getElementById('color-refs');
-  box.innerHTML = c.refs.map(refHtml).join('');
-  box.classList.add('open');
-});
+if (look === 'core') {
+  // 線的上面是天上的, 下面是身邊的; 變化最大的兩種 (夜、果実) 貼著線, 四管才比得出來
+  const UP = ['月', '星', '光', '宇宙', '空', '煙', '夜'], DOWN = ['果実', '鼓動・体温', '愛・恋', '花', '夢', '水・海'];
+  const by = new Map(DATA.imagery.map(g => [g.group, g]));
+  const up = UP.filter(k => by.has(k)), down = [...DOWN.filter(k => by.has(k)), ...[...by.keys()].filter(k => !UP.includes(k) && !DOWN.includes(k))];
+  const den = (k, i) => by.get(k).perAlbum[i].density;
+  const sum = (ks, i) => ks.reduce((n, k) => n + den(k, i), 0);
+  const phone = matchMedia('(max-width:760px)').matches;
+  const U = px(phone ? 15 : 19), CAP = 7;                       // 每 100 行 1 次 = 幾格
+  const TOP = Math.ceil(Math.max(...albums.map((a, i) => sum(up, i))) * U) + CAP + 2;
+  const H = TOP + Math.ceil(Math.max(...albums.map((a, i) => sum(down, i))) * U) + CAP + px(14);
+  im.className = 'core';
+  im.style.setProperty('--datum', TOP * P + 'px');
+  const btn = k => `<button type="button" data-k="${esc(k)}" aria-expanded="false" aria-controls="im-refs" aria-label="${esc(say(by.get(k)))}">${icon(k)}<b>${esc(k)}</b><span>${by.get(k).total}</span></button>`;
+  im.innerHTML = `<div class="alb-head" style="padding-left:36px">${head}</div><div class="key"><div><span class="t">總計</span>${up.map(btn).join('')}</div><div>${down.map(btn).join('')}</div></div><div class="tubes"></div>`;
+  const box = im.querySelector('.tubes');
+  const [can, g] = cv(px(box.clientWidth) || 320, H);
+  can.setAttribute('aria-hidden', 'true');
+  box.append(can);
+  box.insertAdjacentHTML('beforeend', `<i class="end" style="top:${TOP * P - 22}px">天上</i><i class="end" style="top:${TOP * P + 30}px">身邊</i>`);
+  const IN = px(36);   // 線的左端留給兩個小字
+  const col = (can.width - IN) / albums.length, wide = Math.min(px(88), Math.round(col * .5)), cores = [];
+  albums.forEach((a, i) => {
+    const w = loose(i) ? Math.round(wide * .45) : wide, x = IN + Math.round(col * i) + (phone ? 2 : 4), L = [];
+    let y = TOP - Math.round(sum(up, i) * U), t = 0;
+    const y0 = y;
+    for (const k of [...up, ...down]) { t += den(k, i) * U; const e = Math.max(y + (den(k, i) ? 2 : 0), y0 + Math.round(t)); if (e > y) L.push({ k, y, h: e - y }); y = e; }
+    cores.push({ i, x, w, y0, y1: y, L });
+  });
+  // 管子穿過月面: 地面上是天上的, 地面下是身邊的。灰階跟頁首的月面同一組; 一直鋪到名單下面, 兩端收起來
+  const [land, lg] = cv(px(im.clientWidth), H);
+  land.className = 'land'; land.setAttribute('aria-hidden', 'true'); land.style.top = box.offsetTop + 'px';
+  for (let x = 0; x < land.width; x++) {
+    const w = (a, b, c) => Math.round(Math.sin(x / px(a) + c) * b + Math.sin(x / px(a * .41) + c * 2) * b * .6), e = Math.min(1, Math.min(x + 1, land.width - x) / px(phone ? 30 : 70)), k = 1 - (1 - e) ** 2;
+    const end = TOP + Math.round((H - TOP - px(5)) * k / 3) * 3 - w(52, 1.6, 3);
+    let y = TOP + w(70, 1.2, 1);
+    for (const [f, n] of [['#9398b4', 1], ['#6c718e', px(7) + w(46, 1.4, 4)], ['#4c506b', px(8) + w(60, 1.6, 2)], ['#2f324a', px(7) + w(38, 1.3, 5)], ['#131524', H]]) {
+      const h = Math.min(end - y, f === '#131524' ? H : Math.max(1, Math.round(n * k))); if (h <= 0) break;
+      lg.fillStyle = f; lg.fillRect(x, y, 1, h); y += h;
+    }
+  }
+  im.prepend(land);
+  const lid = (x, y, w, h, c) => {
+    ['#d5d8e9', '#9398b4', '#6c718e', '#4c506b'].forEach((f, n) => { const q = Math.round(w * [0, .22, .6, .85][n]); g.fillStyle = f; g.fillRect(x + q, y, w - q, h); });
+    g.fillStyle = '#ecedf8'; g.fillRect(x + 1, y, Math.round(w * .5), 1);
+    g.fillStyle = '#2f324a'; g.fillRect(x, y + h - 1, w, 1);
+    if (c) { g.fillStyle = c; g.fillRect(x, y + 2, w, 2); g.fillStyle = mix(c, '#0a0b14', .4); g.fillRect(x + Math.round(w * .7), y + 2, w - Math.round(w * .7), 2); }
+  };
+  // 層的名字: 薄的層擠在一起時, 整群以原來的中心往上下攤開, 每個隔 13px, 順序不變
+  const names = c => {
+    const G = [];
+    for (const l of c.L) {
+      G.push({ ks: [l.k], mid: (l.y + l.h / 2) * P });
+      while (G.length > 1) {
+        const b = G.at(-1), a = G.at(-2), n = a.ks.length, m = b.ks.length;
+        if (b.mid - a.mid >= (n + m) / 2 * 13) break;
+        G.splice(-2, 2, { ks: [...a.ks, ...b.ks], mid: (a.mid * n + b.mid * m) / (n + m) });
+      }
+    }
+    return G.flatMap(g => g.ks.map((k, i) => [k, g.mid + (i - (g.ks.length - 1) / 2) * 13]));
+  };
+  function drawCore(on) {
+    g.clearRect(0, 0, can.width, H);
+    for (const c of cores) {
+      const { x, w } = c, a = Math.round(w * .12), b = Math.round(w * .24), d = Math.round(w * .78);
+      for (const l of c.L) {
+        let [hi, mid, lo] = ramp(l.k);
+        if (on && l.k !== on) [hi, mid, lo] = [hi, mid, lo].map(t => mix(mix(t, '#4c506b', .55), '#0f0f1d', .62));
+        const rnd = seed(l.k + c.i);
+        g.fillStyle = mid; g.fillRect(x, l.y, w, l.h);
+        g.fillStyle = mix(hi, mid, .45); g.fillRect(x + a, l.y, b - a, l.h);
+        g.fillStyle = mix(mid, lo, .55); g.fillRect(x + d, l.y, w - d, l.h);
+        // 層裡的碎屑: 平塗的小塊, 不撒滿
+        for (let n = Math.floor(w * l.h / 70); n > 0 && l.h > 4; n--) {
+          const s = rnd() < .4 ? 3 : 2; g.fillStyle = rnd() < .5 ? mix(mid, lo, .6) : mix(mid, hi, .5);
+          g.fillRect(x + 2 + Math.floor(rnd() * (w - 5)), l.y + 2 + Math.floor(rnd() * (l.h - 4)), s, 1);
+        }
+        // 層跟層的交界: 高高低低的一道, 像沉積的土
+        if (l.h > 2) {
+          g.fillStyle = mix(lo, '#0a0b14', .25);
+          for (let q = 0, up1 = 0; q < w;) { const n = 3 + Math.floor(rnd() * 5); g.fillRect(x + q, l.y + l.h - 1 - (l.h > 7 ? up1 : 0), Math.min(n, w - q), 1 + (l.h > 7 ? up1 : 0)); q += n; up1 = rnd() < .45 ? 1 : 0; }
+        }
+        if (l.h >= 14 && w > 16) {
+          const ix = x + Math.round(w / 2) - 5, iy = l.y + Math.round((l.h - 1) / 2) - 5, dim = on && l.k !== on;
+          const edge = dim ? lo : mix(lo, '#0a0b14', .35);
+          for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) stamp(g, l.k, ix + ox, iy + oy, [edge, edge, edge, edge]);
+          const ic = ramp(l.k); stamp(g, l.k, ix, iy, dim ? [hi, hi, mid, hi] : [mix(ic[0], '#ffffff', .55), ic[0], mid, ic[3]]);
+        }
+      }
+      // 玻璃: 左邊一道反光, 兩側的管壁; 右壁上每 1 次一道刻度
+      g.fillStyle = 'rgba(255,255,255,.34)'; g.fillRect(x + 2, c.y0, 1, c.y1 - c.y0);
+      g.fillStyle = '#9fb0d8'; g.fillRect(x - 1, c.y0, 1, c.y1 - c.y0);
+      g.fillStyle = '#56628c'; g.fillRect(x + w, c.y0, 1, c.y1 - c.y0);
+      g.fillStyle = '#9fb0d8';
+      for (let y = TOP - U; y > c.y0; y -= U) g.fillRect(x + w + 1, y, 2, 1);
+      for (let y = TOP; y < c.y1; y += U) g.fillRect(x + w + 1, y, y === TOP ? 5 : 2, 1);
+      lid(x - 2, c.y0 - CAP, w + 4, CAP, loose(c.i) ? '' : albHex(c.i));
+      lid(x - 2, c.y1, w + 4, CAP - 1);
+    }
+    // 字: 沒選的時候是層的名字, 選了是四管各幾次
+    const tag = (c, y, t, cls) => `<i class="${cls}" style="left:${(c.x + c.w + 7) * P}px;top:${Math.round(y * P)}px">${t}</i>`;
+    box.querySelectorAll('i:not(.end)').forEach(e => e.remove());
+    box.insertAdjacentHTML('beforeend', cores.map(c => on
+      ? (l => tag(c, l ? l.y + l.h / 2 - 12 / P : TOP - 12 / P, one(den(on, c.i)), 'n'))(c.L.find(l => l.k === on))
+      : phone ? '' : names(c).map(([k, y]) => tag(c, y / P - 6 / P, esc(k), '')).join('')).join(''));
+    im.querySelectorAll('.key button').forEach(b => b.classList.toggle('on', b.dataset.k === on));
+  }
+  let pinned = null;
+  const at = e => {
+    const r = can.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * can.width, y = (e.clientY - r.top) / r.height * H;
+    const c = cores.find(c => x >= c.x - 3 && x < c.x + Math.max(c.w + 4, col * .9)); return c && c.L.find(l => y >= l.y && y < l.y + l.h)?.k;
+  };
+  const open = k => {
+    pinned = pinned === k ? null : k;
+    im.querySelectorAll('.key button').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.k === pinned)));
+    imRefs.innerHTML = pinned ? by.get(pinned).refs.map(refHtml).join('') : '';
+    imRefs.classList.toggle('open', !!pinned);
+    drawCore(pinned);
+  };
+  let shown = null;
+  const hover = k => { k = k || pinned; if (k !== shown) drawCore(shown = k); };
+  can.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') hover(at(e)); });
+  can.addEventListener('pointerleave', () => hover());
+  can.addEventListener('click', e => { const k = at(e); if (k) open(k); shown = pinned; });
+  const key = im.querySelector('.key');
+  key.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { open(b.dataset.k); shown = pinned; } });
+  key.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') hover(e.target.closest('button')?.dataset.k); });
+  key.addEventListener('pointerleave', () => hover());
+  key.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) hover(e.target.dataset.k); });
+  key.addEventListener('focusout', () => hover());
+  drawCore(null);
+} else {
+  // 一列一種意象。小圖示: 一個 = 每 100 行 1 次, 不滿 1 次的露出幾分之一; 月面的坑: 八種大小
+  const maxD = Math.max(...DATA.imagery.flatMap(g => g.perAlbum.map(p => p.density)));
+  // 照頁首月面上的坑畫: 由左到右一段一段變亮, 最深的只在左下角, 右壁整面受光; 小的只有暗底和右邊一道亮的
+  const PIT = [6, 9, 12, 16, 20, 25, 30, 36].map(w => {
+    const h = Math.round(w * .56), m = Math.ceil(w * .1) + 1, [c, g] = cv(w + 2 * m, h + 2 * m);
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+      const u = (x + .5 - c.width / 2) / (w / 2), v = (y + .5 - c.height / 2) / (h / 2), d = Math.hypot(u, v);
+      if (d > 1) { if (w > 8 && Math.hypot(u / 1.2, v / 1.24) < 1 && Math.abs(u) > .35) { g.fillStyle = u < 0 ? '#6c718e' : '#3e415a'; g.fillRect(x, y, 1, 1); } continue; }
+      const r = Math.hypot(u + .2, v), q = u - .22 * v * v + .1 * v;   // r: 右邊那道亮的; q: 明暗的分界順著坑底彎
+      g.fillStyle = w < 14 ? (r > .98 ? '#d5d8e9' : r > .8 ? '#9398b4' : '#131524')
+        : Math.hypot((u + .62) * .9, (v - .5) * 1.1) < .36 ? '#131524' : q < -.5 ? '#2f324a' : q < -.2 ? '#3e415a' : q < .08 ? '#5c607c' : q < .36 ? '#7f84a2' : q < .62 ? '#9398b4' : '#bec2da';
+      g.fillRect(x, y, 1, 1);
+    }
+    return { w: c.width * P, h: c.height * P, url: c.toDataURL() };
+  });
+  const cell = (k, p, i) => {
+    const d = p.density;
+    if (!d) return '<span class="cell zero">0</span>';
+    if (look === 'icons') {
+      const q = Math.max(.25, Math.round(d * 4) / 4), n = Math.floor(q), f = q - n;
+      return `<span class="cell${loose(i) ? ' few' : ''}">${icon(k).repeat(n)}${f ? icon(k, f) : ''}</span>`;
+    }
+    const s = PIT[Math.max(0, Math.ceil(Math.sqrt(d / maxD) * PIT.length) - 1)];
+    return `<span class="cell${loose(i) ? ' few' : ''}"><span class="spr" style="width:${s.w}px;height:${s.h}px;background-image:url(${s.url})"></span></span>`;
+  };
+  im.className = 'tb ' + look;
+  im.style.setProperty('--five', 5 * 11 * P + 'px');   // 五個換一行: 一眼數得出來的範圍
+  im.innerHTML = `<div class="alb-head"><div></div>${head}<div class="t">總計</div></div>` + DATA.imagery.map((g, i) =>
+    `<button type="button" class="row" aria-expanded="false" aria-controls="im-refs-${i}" aria-label="${esc(say(g))}"><span>${esc(g.group)}</span>${g.perAlbum.map((p, n) => cell(g.group, p, n)).join('')}<span class="t">${g.total}</span></button>
+    <div class="refs" id="im-refs-${i}">${g.refs.map(refHtml).join('')}</div>`).join('');
+  im.addEventListener('click', e => {
+    const row = e.target.closest('.row');
+    if (row) row.setAttribute('aria-expanded', String(row.nextElementSibling.classList.toggle('open')));
+  });
+}
 
-/* S4 指紋卡 */
-document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
+/* S2 採樣箱: 一格一樣, 打開的那一格接在它那一排下面 */
+(function () {
+  const box = document.getElementById('box'), drawer = document.getElementById('drawer');
+  // 網狀內襯
+  const [mesh, mg] = cv(4, 4);
+  mg.fillStyle = '#2f324a'; [[0, 0], [1, 1], [2, 2], [3, 3], [3, 1], [1, 3]].forEach(([x, y]) => mg.fillRect(x, y, 1, 1));
+  box.style.setProperty('--mesh', `url(${mesh.toDataURL()})`); box.style.setProperty('--mesh-s', `${4 * P}px`);
+
+  const pick = (host, refs) => { host.querySelector('.pick').innerHTML = refs.map(refHtml).join(''); };
+  const press = (host, b) => host.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  const legend = `<div class="legend">${albums.map((a, i) => `<span><i ${albC(i)}></i>${esc(a)}</span>`).join('')}</div>`;
+
+  // 人稱
+  const maxP = Math.max(...DATA.pronouns.map(p => p.total));
+  const segs = p => p.perAlbum.map((x, i) => x.count ? `<div ${albC(i).replace('class="', 'class="seg ').replace('style="', `class="seg" style="width:${x.count / maxP * 100}%;`)}${loose(i) ? ` style="width:${x.count / maxP * 100}%"` : ''} title="${esc(x.album)}: ${x.count}"></div>` : '').join('');
+
+  // 石頭: 顏色詞。一顆石頭三個面, 大小照行數
+  const maxC = Math.max(...DATA.colors.map(c => c.count), 1);
+  function ore(hex, css) {
+    const n = Math.max(8, px(css)), [c, g] = cv(n, n), lit = mix(hex, '#ffffff', .38), dk = mix(hex, '#0a0b14', .42), rim = mix(hex, '#ffffff', .7);
+    const pts = [[.28, .1], [.66, .02], [.96, .36], [.9, .8], [.55, .98], [.12, .86], [.02, .42]], mid = [.48, .42];
+    const face = (q, f) => { g.fillStyle = f; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = (x + .5) / n, Y = (y + .5) / n; let s = 0; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; s += ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0]) >= 0) ? 1 : 0; }); if (s === q.length) g.fillRect(x, y, 1, 1); } };
+    const t = [lit, mix(hex, '#ffffff', .14), hex, dk, dk, mix(hex, '#0a0b14', .2), lit];
+    pts.forEach((a, i) => face([mid, a, pts[(i + 1) % pts.length]], t[i]));
+    g.fillStyle = rim; for (let i = 0; i < n * .2; i++) g.fillRect(Math.round(n * .3) + i, Math.round(n * .2), 1, 1);
+    return c;
+  }
+  const oreSize = (c, k) => Math.round(Math.sqrt(c.count / maxC) * k);
+
+  // 一天
+  const SKY = { '朝': ['#6ea8d8', '#f4dfae', '光', 2, 52], '昼': ['#4f9be0', '#a5d2f4', '光', 1, 12], '夕': ['#c65b5f', '#f0a45f', '光', 1, 72], '夜': ['#1c2a63', '#2c4187', '月', 4, 8], '深夜': ['#0c1029', '#171e47', '星', 2, 20], '夜明け': ['#453b78', '#d98a92', '星', 1, 60] };
+  const [sunC, sg] = cv(11, 11); { const rows = [3, 2, 1, 0, 0, 0, 0, 0, 1, 2, 3]; rows.forEach((m, y) => { sg.fillStyle = y < 6 ? '#fff3c4' : '#ffd873'; sg.fillRect(m, y, 11 - 2 * m, 1); }); }
+  const sun = `<span class="spr" style="width:${11 * P}px;height:${11 * P}px;background-image:url(${sunC.toDataURL()})"></span>`;
+
+  // 織紋
+  function weave(w, k = 1) {
+    const n = w.rows.length, [c, g] = cv(n * k, n * k), i = albums.indexOf(w.album), on = albHex(i), dot = mix(on, '#0a0b14', .5);
+    g.fillStyle = '#1a1c2e'; g.fillRect(0, 0, n * k, n * k);
+    w.rows.forEach((a, y) => w.rows.forEach((b, x) => { if (x === y || (a && a === b)) { g.fillStyle = x === y ? dot : on; g.fillRect(x * k, y * k, k, k); } }));
+    return c;
+  }
+  const cloth = [...DATA.weave].sort((a, b) => albums.indexOf(a.album) - albums.indexOf(b.album) || b.rep - a.rep);
+  const top = [...DATA.weave].sort((a, b) => b.rep - a.rep);
+
+  const foodImg = f => `<span class="spr" style="--i:${f.art}"></span>`;
+  const single = DATA.foods.every(f => f.songs === 1);
+
+  const small = matchMedia('(max-width:760px)').matches;
+  const SLOTS = [
+    { id: 's-pron', name: '私、君、僕、あなた',
+      sp: el => { el.innerHTML = `<div class="mini">${DATA.pronouns.map(p => `<div>${segs(p)}</div>`).join('')}</div>`; },
+      open: el => { el.innerHTML = `<p class="sub">色段為各專輯的出現次數。</p><div class="bars">${DATA.pronouns.map(p => `<div class="brow"><div class="lab">${esc(p.label)}</div><div class="track">${segs(p)}</div><div class="n">${p.total}</div></div>`).join('')}</div>${legend}`; } },
+    { id: 's-color', name: '歌詞世界的調色盤',
+      sp: el => DATA.colors.slice(0, small ? 4 : 5).forEach(c => el.append(ore(c.hex, Math.max(18, oreSize(c, small ? 44 : 56))))),
+      open: el => {
+        el.innerHTML = `<div class="palette">${DATA.colors.map((c, i) => `<button type="button" class="swatch" aria-pressed="false" data-i="${i}"><span class="nm">${esc(c.name)}</span><span class="ct">${c.count} 行</span></button>`).join('')}</div><div class="pick"></div>`;
+        el.querySelectorAll('.swatch').forEach((b, i) => { b.prepend(ore(DATA.colors[i].hex, Math.max(28, oreSize(DATA.colors[i], 80)))); b.onclick = () => { press(el, b); pick(el, DATA.colors[i].refs); }; });
+      } },
+    { id: 's-day', name: '一天', first: '[data-t="3"]',
+      sp: el => { el.style.cssText = 'align-items:stretch;gap:0;margin:-4px 0 8px;min-height:0'; el.innerHTML = DATA.times.map(t => `<div style="flex:1;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:2px;padding:4px 2px;background:linear-gradient(${SKY[t.label][0]} 62%,${SKY[t.label][1]} 62%)">${t.refs.map(() => '<i style="width:6px;height:6px;background:#ffdf8a;box-shadow:0 0 0 1px #12131f"></i>').join('')}</div>`).join(''); },
+      open: el => {
+        el.innerHTML = `<p class="sub">一扇窗是一首歌。</p><div class="day">${DATA.times.map((t, n) => { const [a, b, k, w, y] = SKY[t.label]; return `<div style="--a:${a};--b:${b};--w:${w};--y:${y}px"><div class="lab">${esc(t.label)}</div><div class="top">${k === '光' ? sun : icon(k)}</div><div class="win">${t.refs.map((r, i) => `<button type="button" aria-pressed="false" data-t="${n}" data-i="${i}" aria-label="${esc(t.label)}：${esc(r.title)}"></button>`).join('')}</div></div>`; }).join('')}</div><div class="pick"></div>`;
+        el.querySelector('.day').onclick = e => { const b = e.target.closest('button'); if (b) { press(el, b); pick(el, [DATA.times[b.dataset.t].refs[b.dataset.i]]); } };
+      } },
+    { id: 's-food', name: '食物與飲料',
+      sp: el => { el.innerHTML = DATA.foods.slice(0, small ? 2 : 3).map(foodImg).join(''); el.style.gap = '0'; },
+      open: el => {
+        el.innerHTML = `<p class="sub">${DATA.foods.length} 種${single ? '，每一種都只在一首歌裡出現' : ''}。味道的詞只有${DATA.tastes.filter(t => t.count).map(t => `${t.name}（${t.count} 次）`).join('與')}。</p><div class="foods">${DATA.foods.map((f, i) => `<button type="button" class="food" aria-pressed="false" data-i="${i}">${foodImg(f)}<span>${esc(f.name)}</span></button>`).join('')}</div><div class="pick"></div>`;
+        el.querySelector('.foods').onclick = e => { const b = e.target.closest('button'); if (b) { press(el, b); pick(el, [DATA.foods[b.dataset.i].ref]); } };
+      } },
+    { id: 's-weave', name: '每首歌的織紋',
+      sp: el => top.slice(0, 2).forEach(w => el.append(weave(w))),
+      open: el => {
+        el.innerHTML = `<p class="sub">一格是兩句歌詞的比對，相同就亮起；線越多，重複越多。</p><div class="weaves">${cloth.map((w, i) => `<button type="button" aria-pressed="false" data-i="${i}" aria-label="${esc(w.title)}，重複的句子 ${Math.round(w.rep * 100)}%"></button>`).join('')}</div>${legend}<div class="pick"></div>`;
+        el.querySelectorAll('.weaves button').forEach((b, i) => { b.append(weave(cloth[i])); b.onclick = () => { press(el, b); const w = cloth[i]; el.querySelector('.pick').innerHTML = `<div class="refline"><a href="${songUrl(w.song)}">${esc(w.title)} →</a><div class="zh">${w.rep ? `${w.rows.length} 句，${Math.round(w.rep * 100)}% 重複出現` : `${w.rows.length} 句，沒有重複`}</div></div>`; }; });
+      } },
+    { id: 's-fp', name: '專輯的用詞指紋',
+      sp: el => { el.innerHTML = `<div class="tags">${DATA.fingerprints.map((f, i) => f.topTerms.slice(0, small ? 1 : 2).map(t => `<span ${albC(i)}>${esc(t.term)}</span>`).join('')).join('')}</div>`; },
+      open: el => {
+        el.innerHTML = `<p class="sub">各專輯用得特別多的詞，以及假名比例與每行字數。曲數少的專輯僅供參考。</p><div class="cards">${DATA.fingerprints.map((f, i) => `
   <div class="card"><h3>${esc(f.album)}</h3><div class="yr">${[f.year, `${f.songs} 曲`, `${f.lines} 行`].filter(Boolean).join('・')}</div>
     <div class="stat">假名比例 ${(f.kanaRatio * 100).toFixed(0)}%</div>
-    <div class="kana"><i style="width:${f.kanaRatio * 100}%"></i></div>
+    <div class="kana"><i style="width:${f.kanaRatio * 100}%;--c:${albHex(i)}"></i></div>
     <div class="stat">平均每行 ${f.avgLineChars} 字</div>
-    ${f.topTerms.length
-      ? `<div class="chips">${f.topTerms.map(t => `<span>${esc(t.term)}</span>`).join('')}</div>`
-      : '<div class="stat">曲數過少，不列特徵詞。</div>'}
-  </div>`).join('');
+    ${f.topTerms.length ? `<div class="chips">${f.topTerms.map(t => `<span>${esc(t.term)}</span>`).join('')}</div>` : '<div class="stat">曲數過少，不列特徵詞。</div>'}
+  </div>`).join('')}</div>`;
+      } },
+  ];
+  const two = matchMedia('(max-width:760px)');
+  let now = -1;
+  const btns = SLOTS.map((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'slot'; b.id = s.id;
+    b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'drawer');
+    b.innerHTML = `<span class="sp" aria-hidden="true"></span><span id="${s.id}-t">${esc(s.name)}</span>`;
+    box.insertBefore(b, drawer);
+    s.sp(b.querySelector('.sp'));
+    b.onclick = () => show(now === i ? -1 : i);
+    return b;
+  });
+  function place() {
+    const n = two.matches ? 2 : 3;
+    box.insertBefore(drawer, btns[(Math.max(0, now) / n | 0) * n + n] ?? null);   // 真的搬過去, Tab 的順序才跟看到的一樣
+  }
+  function show(i) {
+    now = i;
+    btns.forEach((b, n) => b.setAttribute('aria-expanded', String(n === i)));
+    drawer.hidden = i < 0;
+    if (i >= 0) { drawer.setAttribute('aria-labelledby', SLOTS[i].id + '-t'); drawer.innerHTML = ''; SLOTS[i].open(drawer); drawer.querySelector(SLOTS[i].first || '[aria-pressed]')?.click(); }
+    place();
+  }
+  two.addEventListener('change', place);
+  box.addEventListener('keydown', e => { if (e.key === 'Escape' && now >= 0) { const b = btns[now]; show(-1); b.focus(); } });
+  place();
+})();
 
 /* S5 共現網絡 (d3-force) */
 (function () {
@@ -262,33 +614,85 @@ document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
     return;
   }
   const svg = d3.select('#net');
-  const W = document.getElementById('net').clientWidth || 600, H = 520;
-  svg.attr('viewBox', `0 0 ${W} ${H}`);
+  const H = 520, can = document.querySelector('#net-box canvas');
+  let W = 0, g2;
   const nodes = DATA.network.nodes.map(d => ({ ...d }));
   const links = DATA.network.links.map(d => ({ ...d }));
   const maxN = d3.max(nodes, d => d.count);
-  const r = d => 6 + Math.sqrt(d.count / maxN) * 22;
-
+  const r = d => Math.round(9 + Math.sqrt(d.count / maxN) * 21);
+  // 每個詞的位置: 先算好再用手調, [寬的 x y, 窄的 x y] (百分比)。歌詞更新後多出來的詞沒有位置, 由力學自己找空的地方
+  const AT = {
+    '夜': [47, 45, 50, 45], '優しい': [29, 36, 25, 34], '恋': [32, 60, 24, 55], '最後': [10, 22, 10, 20], '泣く': [44, 15, 47, 20],
+    '風': [25, 9, 24, 7], '笑う': [65, 13, 74, 14], '声': [84, 9, 90, 5], 'リズム': [68, 35, 82, 32], '甘い': [56, 73, 60, 67], '変わる': [45, 91, 42, 80],
+    '愛しい': [71, 58, 82, 51], '悲しみ': [89, 47, 90, 66], 'ラブ': [90, 24, 76, 78], '空': [7, 50, 9, 69], '青い': [13, 70, 22, 77],
+    '愛': [8, 90, 12, 92], '知る': [26, 85, 34, 94], '皆': [74, 78, 62, 92], '踊る': [89, 69, 86, 90], '孤独': [66, 92, 8, 44], '愛する': [88, 91, 10, 56],
+  };
+  const SKIN = { '夜': '夜', '恋': '愛・恋', '愛': '愛・恋', '愛しい': '愛・恋', '愛する': '愛・恋', 'ラブ': '愛・恋', '空': '空', '青い': '空', '甘い': '果実', '星': '星', '花': '花', '夢': '夢', '心': '鼓動・体温', '鼓動': '鼓動・体温', '地球': '宇宙' };
   const sim = d3.forceSimulation(nodes)
-    .force('link', d3.forceLink(links).id(d => d.id).distance(80).strength(l => Math.min(1, l.count / 8)))
-    .force('charge', d3.forceManyBody().strength(-160))
-    .force('center', d3.forceCenter(W / 2, H / 2))
-    .force('collide', d3.forceCollide().radius(d => r(d) + 6));
-
-  const link = svg.append('g').attr('aria-hidden', 'true').selectAll('line').data(links).join('line')
-    .attr('stroke', '#2a3a63').attr('stroke-width', d => Math.min(5, d.count * 0.7)).attr('stroke-opacity', .7);
+    .force('link', d3.forceLink(links).id(d => d.id).distance(90).strength(.03))
+    .force('collide', d3.forceCollide().radius(d => r(d) + 12).strength(.5))
+    .force('home', a => nodes.forEach(d => { if (d.hx != null) { d.vx += (d.hx - d.x) * .5 * a; d.vy += (d.hy - d.y) * .5 * a; } }))
+    .stop();
+  function size() {
+    const w = document.getElementById('net').clientWidth || 600;
+    if (w === W) return;
+    W = w; svg.attr('viewBox', `0 0 ${W} ${H}`);
+    [, g2] = cv(px(W), px(H), can);
+    nodes.forEach(d => {
+      const p = AT[d.id], k = W < 480 ? 2 : 0;
+      if (p) { d.x = d.hx = Math.round(p[k] / 100 * W); d.y = d.hy = Math.round(p[k + 1] / 100 * H); } else if (d.x == null) { d.x = W / 2; d.y = H / 2; }
+    });
+  }
+  size();
+  // 星球: 平塗的球, 光從左上; 有意象的照意象的顏色, 其他是月岩的灰
+  const ball = {};
+  function planet(d) {
+    if (ball[d.id]) return ball[d.id];
+    const n = Math.max(3, Math.round(r(d) / P)), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), [hi, mid, lo] = ramp(SKIN[d.id]), rnd = seed(d.id);
+    c.width = c.height = n * 2;
+    const band = rnd() < .4, pits = Array.from({ length: Math.min(5, 2 + Math.floor(n / 4)) }, () => { const a = rnd() * 6.3, q = .2 + rnd() * .5; return [Math.cos(a) * q, Math.sin(a) * q, Math.max(1.3 / n, .12 + rnd() * .12)]; });
+    for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) {
+      const u = (x + .5 - n) / n, v = (y + .5 - n) / n, q = u * u + v * v;
+      if (q > 1) continue;
+      const t = Math.hypot(u + .42, v + .46);
+      let f = t < .42 ? hi : t < .95 ? mid : t < 1.28 ? mix(mid, lo, .6) : lo;
+      if (band && Math.floor((v + u * .18) * 5 + 9) % 3 === 0) f = mix(f, t < .95 ? hi : mid, .3);
+      if (!band) for (const [a, b, s] of pits) { if (Math.hypot(u - a, v - b) < s) f = mix(mid, lo, .8); else if (Math.hypot(u - a - 1 / n, v - b - 1 / n) < s) f = hi; }
+      g.fillStyle = f; g.fillRect(x, y, 1, 1);
+    }
+    return ball[d.id] = c;
+  }
+  let hot = null;
+  // 軌道: 跟選單的宇宙圖一樣, 一點一點的弧線; 一起出現越多次, 點越密
+  function paint() {
+    g2.clearRect(0, 0, can.width, can.height);
+    for (const l of links) {
+      const a = l.source, b = l.target, dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, on = hot && (a === hot || b === hot);
+      const mx = (a.x + b.x) / 2 - dy * .16, my = (a.y + b.y) / 2 + dx * .16, n = Math.round(len * 1.05 / (l.count > 4 ? 6 : l.count > 3 ? 8 : 10));
+      g2.fillStyle = on ? '#e8c94a' : hot ? '#333c60' : '#7486bd';
+      for (let i = 1; i < n; i++) {
+        const t = i / n, x = (1 - t) ** 2 * a.x + 2 * t * (1 - t) * mx + t * t * b.x, y = (1 - t) ** 2 * a.y + 2 * t * (1 - t) * my + t * t * b.y;
+        if (Math.hypot(x - a.x, y - a.y) < r(a) + 5 || Math.hypot(x - b.x, y - b.y) < r(b) + 5) continue;
+        g2.fillRect(Math.round(x / P), Math.round(y / P), on || l.count > 4 ? 2 : 1, on || l.count > 4 ? 2 : 1);
+      }
+    }
+    for (const d of nodes) { const c = planet(d); g2.drawImage(c, Math.round(d.x / P) - c.width / 2, Math.round(d.y / P) - c.height / 2); }
+    label.attr('class', d => d === hot ? 'on' : null);
+  }
   const node = svg.append('g').selectAll('circle').data(nodes).join('circle')
-    .attr('r', r).attr('fill', '#534AB7').attr('stroke', '#8a94ff').attr('stroke-width', .6)
+    .attr('r', d => Math.max(16, r(d)))
     .call(d3.drag()
       .on('start', (e, d) => { if (!e.active) sim.alphaTarget(.3).restart(); d.fx = d.x; d.fy = d.y; })
       .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
-      .on('end', (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = d.fy = null; }))
+      .on('end', (e, d) => { if (!e.active) sim.alphaTarget(0); d.hx = d.x; d.hy = d.y; d.fx = d.fy = null; }))   // 放在哪就留在哪
     // 鍵盤: 整張圖只佔一個 Tab 停點 (roving tabindex), 進來後方向鍵換詞
     .attr('role', 'button')
     .attr('tabindex', (d, i) => i === 0 ? 0 : -1)
     .attr('aria-pressed', 'false')
     .attr('data-name', d => d.id)
     .attr('aria-label', d => `${d.id}, 出現 ${d.count} 行`)
+    .on('pointerenter', (e, d) => { if (e.pointerType === 'mouse' && !pinned) { hot = d; paint(); } })
+    .on('pointerleave', () => { if (!pinned) { hot = null; paint(); } })
     .on('click', function (e, d) { pin(this, d); });
   const label = svg.append('g').attr('aria-hidden', 'true').selectAll('text').data(nodes).join('text')
     .text(d => d.id).attr('text-anchor', 'middle');
@@ -304,6 +708,7 @@ document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
     side.innerHTML = `<b class="w">${esc(d.id)}</b><span class="c">出現 ${d.count} 行</span>`
       + d.refs.map(refHtml).join('');
     pinned = el;
+    hot = d; paint();
     rove(el);
     showSide();
   }
@@ -340,6 +745,7 @@ document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
       else if (r.bottom > innerHeight - 8) scrollBy({ top: r.bottom - (innerHeight - 8), behavior: 'instant' });
     }
     pinned = null;
+    hot = null; paint();
   }
   let stop = node.node();   // 目前的 Tab 停點
   function rove(el) {
@@ -357,7 +763,7 @@ document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
   const placeRing = () => {
     if (!focused) return;
     const h = Math.ceil(r(focused)) + 4;
-    ring.selectAll('rect').attr('x', focused.x - h).attr('y', focused.y - h).attr('width', h * 2).attr('height', h * 2);
+    ring.selectAll('rect').attr('x', Math.round(focused.x) - h).attr('y', Math.round(focused.y) - h).attr('width', h * 2).attr('height', h * 2);
   };
   node.on('focus', function (e, d) {
     rove(this);
@@ -398,15 +804,18 @@ document.getElementById('fp-cards').innerHTML = DATA.fingerprints.map(f => `
   document.getElementById('net').addEventListener('keydown', e => { if (e.key === 'Escape') unpin(); });
   side.addEventListener('keydown', e => { if (e.key === 'Escape') unpin(); });
 
-  sim.on('tick', () => {
+  const step = () => {
     const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    nodes.forEach(d => { d.x = cl(d.x, 30, W - 30); d.y = cl(d.y, 26, H - 26); });
-    link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
-        .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    nodes.forEach(d => { const k = Math.max(r(d), d.id.length * 6) + 4; d.x = cl(d.x, k, W - k); d.y = cl(d.y, r(d) + 4, H - r(d) - 20); });
     node.attr('cx', d => d.x).attr('cy', d => d.y);
-    label.attr('x', d => Math.round(d.x)).attr('y', d => Math.round(d.y) + 4);   // 像素字落在整數 px 才不糊
+    label.attr('x', d => Math.round(d.x)).attr('y', d => Math.round(d.y) + r(d) + 14);   // 字在星球下面, 落在整數 px 才不糊
+    paint();
     placeRing();
-  });
+  };
+  sim.on('tick', step);
+  if (nodes.some(d => d.hx == null)) sim.tick(200);
+  step();
+  new ResizeObserver(() => { size(); step(); }).observe(document.getElementById('net-box'));
 })();
 
 /* 詞彙羈絆榜 (top 15 by G²) */

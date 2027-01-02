@@ -48,6 +48,22 @@ COLORS = {
     '紫': '#8a63c9', '灰': '#9aa0a8', '虹': '#7cc4e8',
 }
 COLOR_ALIAS = {'青い': '青', '白い': '白', '黒い': '黒', '赤い': '赤', '蒼い': '蒼', '黄色い': '黄色'}
+# 一天的時刻: 照字面找, 一句可以同時算進兩格 (「昼夜問わず」)。數的是歌, 不是次數
+TIMES = {
+    '朝': r'朝(?![焼靄])', '昼': r'昼', '夕': r'夕',
+    '夜': r'(?<!深)(?<!真)夜(?![中更明])|今宵', '深夜': r'深夜|真夜中|夜更け|終電|午前[1-4１-４]時', '夜明け': r'夜明け|朝焼け',
+}
+# 吃的喝的: (寫法, 扭蛋小物的編號; 沒有對應的小物就留空)。圖是 public/img/lyric-universe/food.webp, 照這裡的順序排, 新的加在最後面
+FOODS = {
+    'ジャム': (r'ジャム', ''), 'ホットミルク': (r'ミルク', 'hot-milk-04'), 'メロンソーダ': (r'メロンソーダ', '1999-02'),
+    'バナナ': (r'シュガースポット', 'sugar-spot-01'), 'ピーチ': (r'ピーチ', ''), 'プラム': (r'plum', 'plum-01'),
+    'さくらんぼ': (r'さくらんぼ', ''), 'リンゴ': (r'リンゴ|林檎', ''), 'いちご': (r'いちご', 'yakan-hikou-02'), 'ハニー': (r'ハニー', 'yakan-hikou-03'),
+    'ケーキ': (r'cake', 'its-a-piece-of-cake-02'), 'アイスクリン': (r'アイスクリン', ''), 'チョコ': (r'チョコ', 'himitsu-kichi-04'),
+    'ガム': (r'チューイングガム', 'weekly-01'), 'ポテチ': (r'ポテチ', ''), 'ハム': (r'パンにハム', 'cranberry-jam-04'),
+    'ラーメン': (r'ラーメン', 'panda-girl-06'), '揚鶏': (r'揚鶏', ''), 'コーラ': (r'コカコーラ', 'one-room-01'),
+    'ビール': (r'ビール', 'nekoze-01'), 'ハイネケン': (r'ハイネケン', 'mashiro-03'), 'お酒': (r'一杯酒', 'its-a-piece-of-cake-04'),
+}
+TASTES = {'甘い': ['甘い', '甘ったるい'], '酸っぱい': ['酸っぱい'], '苦い': ['苦い'], '辛い': ['辛い']}
 # 網絡圖停用詞(語法化名詞/感嘆/外文碎片以 CJK 過濾另行處理)
 STOP = {'事', '物', '時', '今', '中', '侭', '本当', '気', '人', '日', '今日', '明日', '振り',
         '様', '方', '訳', '筈', '所', '為', '奴', '之', '達'}
@@ -203,7 +219,7 @@ for song_id, song_records in records_by_song.items():
 
 freq = Counter()
 for r in dedup_records:
-    for l in set(r['lemmas']):
+    for l in dict.fromkeys(r['lemmas']):   # 照出現的順序, 同分的詞每次跑排法才一樣
         if CJK.search(l) and l not in STOP:
             freq[l] += 1
 node_vocab = [w for w, _ in freq.most_common(40)]
@@ -257,6 +273,7 @@ for (a, b), c in win_pair.items():
         g2=round(dunning_g2(c, win_word[a], win_word[b], n_windows), 1),
     ))
 links.sort(key=lambda e: -e['g2'])
+linked = {w for e in links for w in (e['source'], e['target'])}   # 沒跟誰一起出現的詞不放進圖裡
 
 network = dict(
     method=dict(
@@ -265,11 +282,37 @@ network = dict(
         minPair=MIN_PAIR,
         dedup=f'同曲同 ja 行唯一化 (去除 {duplicates_skipped} 個副歌重複行)',
     ),
-    nodes=[dict(id=w, count=freq[w], refs=node_refs[w]) for w in node_vocab],
+    nodes=[dict(id=w, count=freq[w], refs=node_refs[w]) for w in node_vocab if w in linked],
     links=links,
     topPairs=[dict(a=e['source'], b=e['target'], count=e['count'],
                    pmi=e['pmi'], g2=e['g2']) for e in links[:15]],
 )
+
+# ---------- 6. 一天的時刻 ----------
+times_out = []
+for label, rx in TIMES.items():
+    first = {}
+    for r in records:
+        if re.search(rx, r['ja']):
+            first.setdefault(r['song'], ref(r))
+    times_out.append(dict(label=label, refs=list(first.values())))
+
+# ---------- 7. 吃的喝的 ----------
+foods_out = []
+for i, (label, (rx, obj)) in enumerate(FOODS.items()):
+    hits = [r for r in records if re.search(rx, r['ja'])]
+    if hits:
+        foods_out.append(dict(name=label, art=i, count=len(hits), songs=len({r['song'] for r in hits}), ref=ref(hits[0])))
+tastes_out = [dict(name=label, count=sum(l in keys for r in records for l in r['lemmas'])) for label, keys in TASTES.items()]
+
+# ---------- 8. 每首歌的織紋 (句對句: 第 i 句和第 j 句一樣就亮一格) ----------
+# 只輸出「哪幾句是同一句」的編號, 0 = 只唱一次; 句子本身不放進頁面
+weave_out = []
+for s in songs:
+    keys = [re.sub(r'[\W_]', '', unicodedata.normalize('NFKC', r['ja'])).lower() for r in records_by_song[s['id']]]
+    times_sung, ids = Counter(keys), {}
+    row = [ids.setdefault(k, len(ids) + 1) if times_sung[k] > 1 else 0 for k in keys]
+    weave_out.append(dict(song=s['id'], title=s['title'], album=s['album'], rep=round(sum(1 for i in row if i) / len(row), 3), rows=row))
 
 # ---------- 輸出 ----------
 out = dict(
@@ -277,7 +320,8 @@ out = dict(
               albums=[dict(name=a, year=y) for a, y in albums],
               generated='analyze_lyrics.py', note='統計皆為描述性事實;引用一律單句'),
     imagery=imagery_out, pronouns=pron_out, colors=colors_out,
-    fingerprints=fingerprints, network=network)
+    fingerprints=fingerprints, network=network,
+    times=times_out, foods=foods_out, tastes=tastes_out, weave=weave_out)
 
 OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
 json.dump(out, open(OUT_JSON, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
