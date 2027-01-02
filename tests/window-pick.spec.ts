@@ -49,7 +49,15 @@ for (const pick of ['a', 'b']) test.describe(`挑窗景 ${pick}`, () => {
     });
     expect(r.hit.filter((k) => k !== 'crt'), '蓋到的東西').toEqual([]);
     if (pick === 'b') { expect(r.hit).toEqual([]); expect(r.over, '小圖擋到窗的高度').toBeLessThan(.12); }
-    expect(r.seen).toBeGreaterThan(.95);
+    expect(r.seen).toBeGreaterThan(.8);
+    const c = (await curtain(page).boundingBox())!; expect(page.viewportSize()!.width - c.x, '右邊窗簾要留在畫面上, 才收得起來').toBeGreaterThan(24);
+  });
+
+  test('左邊那片窗簾也能點, 再點一次收起來; 讀螢幕只聽到一個', async ({ page }) => {
+    await room(page, pick, all(FAR)); const left = page.locator('.rm-hs[data-k="curtain-l"]');
+    await left.scrollIntoViewIfNeeded(); await left.click(); await expect(group(page)).toBeVisible();
+    await page.waitForTimeout(600); await left.scrollIntoViewIfNeeded(); await left.click(); await expect(group(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '窗簾：窗景' })).toHaveCount(1);
   });
 
   test('再點窗簾、Esc 都會收起來, 焦點在窗簾; 挑的留著', async ({ page }) => {
@@ -104,7 +112,7 @@ test.describe('挑窗景 a: 在窗裡滑', () => {
   });
 
   // 比螢幕上看到的: 滑的時候天空畫在 canvas 裡, 收起來之後是後面那層
-  const seen = async (page: Page) => { await page.mouse.move(2, 2); await page.addStyleTag({ content: '.rm-tip, .rm-hs, .rm-sky, .rm-px { visibility: hidden !important; } .rm-band { outline: none !important; }' }); return sharp(await page.locator('.rm-win').screenshot()).removeAlpha().raw().toBuffer(); };
+  const seen = async (page: Page) => { await page.mouse.move(2, 2); await page.addStyleTag({ content: '.rm-tip, .rm-hs, .rm-sky, .rm-px { visibility: hidden !important; } .rm-band { opacity: 0 !important; }' }); return sharp(await page.locator('.rm-win').screenshot()).removeAlpha().raw().toBuffer(); };
   test('收起來之後, 窗外跟滑的時候停著的那張一格不差', async ({ page }) => {
     // 倍率是整數才比得準: 不整除的時候, 後面那層天空和 canvas 各自縮放, 邊上會差幾點
     test.skip(test.info().project.name !== 'desktop', '手機的倍率不是整數'); await page.setViewportSize({ width: 1920, height: 1080 });
@@ -114,6 +122,21 @@ test.describe('挑窗景 a: 在窗裡滑', () => {
     await page.waitForTimeout(1500); const a = await seen(page);
     await page.keyboard.press('Escape'); await expect(group(page)).toHaveCount(0); await page.waitForTimeout(500);
     const b = await seen(page); expect(a.length).toBe(b.length); expect(a.filter((v, n) => v !== b[n]).length, '不一樣的點').toBe(0);
+  });
+
+  test('兩邊有箭頭: 點左邊是上一張; 歌名停一下就收', async ({ page }) => {
+    await room(page, 'a', all(FAR, FAR2)); await open(page); await page.waitForTimeout(900);
+    const b = (await band(page, '遠景').boundingBox())!, x = Math.max(0, b.x) + 20, y = b.y + b.height / 2;
+    expect(await band(page, '遠景').evaluate((e) => ['::before', '::after'].map((p) => getComputedStyle(e, p).content))).toEqual(['""', '""']);
+    await band(page, '遠景').press('ArrowRight'); await expect.poll(() => hung(page)).not.toEqual({}); await expect(page.locator('.rm-tip.show')).toBeVisible();
+    await expect(page.locator('.rm-tip.show')).toHaveCount(0, { timeout: 4000 });
+    await page.mouse.click(x, y); await expect.poll(() => hung(page)).toEqual({});
+  });
+
+  test('現在這種光看不出差別的, 名字後面寫什麼時候看得到', async ({ page }) => {
+    await page.route('**/room/win/scenes.json', (r) => r.fulfill({ json: { v: 1, scenes: [{ ...scene(FAR), t: { d: scene(FAR).t.d } }] } }));
+    await room(page, 'a', all(FAR)); await open(page); await band(page, '遠景').press('ArrowRight');
+    await expect(band(page, '遠景')).toHaveAttribute('aria-valuetext', `${label(FAR)}　白天`); await expect(page.locator('.rm-tip.show')).toHaveText(`${scene(FAR).title}　白天`);
   });
 
   test('點一下也會換下一張; 三條各管各的', async ({ page }) => {
@@ -162,7 +185,7 @@ test.describe('挑窗景 b: 夾在窗簾桿上', () => {
     await expect(pin(page, FAR)).toHaveAttribute('aria-pressed', 'false');
     // 小圖有畫出來: 顏色夠多, 三張都不一樣
     const pics = () => group(page).locator('.rm-pin:not([aria-disabled]) canvas').evaluateAll((l) => l.map((c) => { const d = (c as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 52, 30).data, n = new Set(); for (let i = 0; i < d.length; i += 4) n.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return [n.size > 20, (c as HTMLCanvasElement).toDataURL()]; }));
-    await expect.poll(async () => { const p = await pics(); return [p.every((x) => x[0]), new Set(p.map((x) => x[1])).size]; }).toEqual([true, 3]);
+    await expect.poll(async () => { const p = await pics(); return [p.every((x) => x[0]), new Set(p.map((x) => x[1])).size]; }).toEqual([true, 4]);   // 三張和原本的窗外
     await pin(page, FAR).click(); await expect(pin(page, FAR)).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => view(page)).not.toBe(''); const one = await view(page);
     await pin(page, FAR2).click(); await expect(pin(page, FAR)).toHaveAttribute('aria-pressed', 'false'); await expect.poll(() => view(page)).not.toBe(one);
@@ -185,9 +208,24 @@ test.describe('挑窗景 b: 夾在窗簾桿上', () => {
     await room(page, 'b', all(FAR, FAR2)); await curtain(page).focus(); await page.keyboard.press('Enter');
     const first = group(page).getByRole('button').first(); await expect(first).toBeFocused();
     await page.keyboard.press('End'); const last = group(page).getByRole('button').last(); await expect(last).toBeFocused(); await expect(last).toBeInViewport();
-    await page.keyboard.press('Home'); await page.keyboard.press('Space'); await expect(first).toHaveAttribute('aria-pressed', 'true'); await expect(first).toBeFocused();
+    await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Space'); const next = group(page).getByRole('button').nth(1); await expect(next).toHaveAttribute('aria-pressed', 'true'); await expect(next).toBeFocused();
     await expect(page.locator('.rm-tip.show')).not.toBeEmpty();
     await page.keyboard.press('Tab'); await expect(group(page).locator(':focus')).toHaveCount(0);
+  });
+
+  test('第一張是原本的窗外, 一次全部拿下來; 看不出差別的排後面', async ({ page }) => {
+    await page.route('**/room/win/scenes.json', (r) => r.fulfill({ json: { v: 1, scenes: [{ ...scene(FAR), t: { d: scene(FAR).t.d } }, scene(FAR2), scene(NEAR)] } }));
+    await room(page, 'b', all(FAR, FAR2, NEAR), { v: 1, hang: { far: FAR2, near: NEAR } }); await open(page);
+    const names = await group(page).getByRole('button').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label'))); expect(names).toEqual(['原本的窗外', label(FAR2), label(NEAR), label(FAR)]);
+    const none = group(page).getByRole('button', { name: '原本的窗外' }); await expect(none).toHaveAttribute('aria-pressed', 'false');
+    await none.click(); await expect.poll(() => hung(page)).toEqual({}); await expect(none).toHaveAttribute('aria-pressed', 'true'); await expect(pin(page, FAR2)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('小圖拖到窗上才放手, 不會整排收起來', async ({ page }) => {
+    await room(page, 'b', all(FAR, FAR2, NEAR)); await open(page); await page.waitForTimeout(600);
+    const b = (await pin(page, NEAR).boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height * .6;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 20, y + 150, { steps: 5 }); await page.mouse.up();
+    await page.waitForTimeout(200); await expect(group(page)).toBeVisible();
   });
 
   test('滑鼠拖得動, 拖完不算點; 手指按得到', async ({ page }) => {

@@ -11,7 +11,10 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
   const { canvas, still } = kit, GW = 352, GH = 208, X0 = 304, Y0 = 40, DRAG = .35 * 980 * 2, FREE = 'kyomo-sky', q = new URLSearchParams(location.search);
   const ALL = q.get('own') === 'all', WAY = q.get('pick') === 'b' ? 'b' : 'a';   // 試看用: ?own=all 全部能掛, ?pick= 換挑法
   const mod = (i, n) => (i % n + n) % n, el = (t, c, a = {}) => { const e = document.createElement(t); e.className = c; for (const k in a) e.setAttribute(k, a[k]); return e; };
-  let now = null;   // 開著的那一種
+  let now = null, down = false, bye = 0;   // now = 開著的那一種
+  // 名牌停一下就收, 不一直蓋著景色 (hold = 滑鼠還停在上面)
+  const hush = () => { clearTimeout(bye); hideTip(); };
+  const label = (e, text, hold) => { clearTimeout(bye); tag(e, text); if (!hold) bye = setTimeout(hideTip, 2200); };
 
   /* ---------- 解鎖 ---------- */
   // 全部的窗景: 能掛的在前, 還沒集滿的一首歌一張 (寫收了幾件)。小物的清單載不到, 就只有以前解鎖過的
@@ -27,6 +30,11 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
   const view = (img, f = img.naturalWidth / 960) => [img, X0 * f, Y0 * f, GW * f, GH * f, 0, 0, GW, GH];   // 房間那幾張圖裡, 玻璃那一塊
   // 拉上的窗簾: 房間左邊那片的布, 一幅一幅接過去 (圖上 x 256–303)
   const cloth = (img, w, h, f = img.naturalWidth / 960) => Array.from({ length: Math.ceil(w / 48) }, (_, i) => [img, 256 * f, 44 * f, Math.min(48, w - i * 48) * f, h * f, i * 48, 0, Math.min(48, w - i * 48), h]);
+
+  // 現在這種光看不出差別的 (只有晚上的星星…), 名字後面寫什麼時候看得到
+  const WHEN = { n: '夜晚', k: '傍晚', h: '傍晚', d: '白天' };
+  const has = (s, l) => s.t[l] || s.front?.[l];
+  const when = i => { const l = kit.light(), k = i.shut == null && !has(i.s, l) && Object.keys(WHEN).find(k => has(i.s, k)); return k ? '　' + WHEN[k] : ''; };
 
   /* ---------- a: 在窗裡滑 ---------- */
   function slideWay(items) {
@@ -76,7 +84,7 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
       if (moving) raf = requestAnimationFrame(draw); else if (next < Infinity) timer = setTimeout(() => { raf = requestAnimationFrame(draw); }, Math.max(0, next - 8));
     }
 
-    const speak = tr => { const i = at(tr, tr.to); tr.e.setAttribute('aria-valuenow', mod(tr.to, tr.list.length)); tr.e.setAttribute('aria-valuetext', i ? i.text : '原本的窗外'); };
+    const speak = tr => { const i = at(tr, tr.to); tr.e.classList.toggle('one', tr.list.length < 2); tr.e.setAttribute('aria-valuenow', mod(tr.to, tr.list.length)); tr.e.setAttribute('aria-valuetext', i ? i.text + when(i) : '原本的窗外'); };
     // 停在第 to 張。拉上的窗簾不能掛, 掛著的照舊; 整片的跟別層只能有一邊
     function rest(tr, to, v = 0) {
       last = tr; tr.to = to; tr.nudge = 0; speak(tr); near(tr, 2);
@@ -91,7 +99,11 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
       }
       draw();
     }
-    const name = tr => { const i = at(tr, tr.to); if (i && i.shut == null) tag({ getBoundingClientRect: () => { const r = box.getBoundingClientRect(); return { left: r.left, width: r.width, bottom: r.top + 4 }; } }, i.s.title); else hideTip(); };
+    const name = tr => {
+      const i = at(tr, tr.to);
+      if (!i || i.shut != null) return hush();
+      label({ getBoundingClientRect: () => { const r = box.getBoundingClientRect(), l = Math.max(0, r.left); return { left: l, width: Math.min(innerWidth, r.right) - l, bottom: r.top + 4 }; } }, i.s.title + when(i));
+    };
     const px = () => box.clientWidth / GW;
     for (const tr of tracks) {
       const e = tr.e; speak(tr);
@@ -113,7 +125,10 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
         if (held?.id !== ev.pointerId) return;
         const { log, from, far } = held, t = performance.now(), a = log[0], b = log.at(-1); held = null; e.classList.remove('drag');
         if (tr.list.length < 2) return;
-        if (far < 4) return rest(tr, from + (ev.type === 'pointerup' ? 1 : 0));
+        if (far < 4) {   // 點一下: 靠左邊那個箭頭是上一張, 其他地方是下一張
+          const r = box.getBoundingClientRect(), l = Math.max(0, r.left), w = Math.min(innerWidth, r.right) - l;
+          return rest(tr, from + (ev.type !== 'pointerup' ? 0 : ev.clientX < l + w * .3 ? -1 : 1));
+        }
         // 放手那一刻的速度 (張/秒), 照摩擦力會再滑多遠 → 停在最近的那張。拖過兩成、或輕輕一甩, 至少換一張; 一次最多六張
         const dt = log.length > 1 && t - b[0] < 60 ? (b[0] - a[0]) / 1000 : 0, v = dt > .005 ? (b[1] - a[1]) / dt : 0, g = v * GW, d = tr.pos - from;
         let to = Math.round(tr.pos + Math.sign(g) * g * g / (2 * DRAG) / GW);
@@ -148,19 +163,21 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
   /* ---------- b: 夾在窗簾桿上 ---------- */
   function pinWay(items) {
     const box = el('div', 'rm-pins', { role: 'group', 'aria-label': '窗景', style: '--x:152;--y:5;--w:176;--h:26' }), row = el('div', ''), songs = new Set(), W = 52, H = 30;
-    const KINDS = ['sky', 'far', 'special', 'weather', 'near', 'glass'], order = items.slice().sort((a, b) => (a.shut != null) - (b.shut != null) || KINDS.indexOf(a.s.kind) - KINDS.indexOf(b.s.kind));
+    const KINDS = ['sky', 'far', 'special', 'weather', 'near', 'glass'], now0 = kit.light(), order = items.slice().sort((a, b) => (a.shut != null) - (b.shut != null) || !has(a.s, now0) - !has(b.s, now0) || KINDS.indexOf(a.s.kind) - KINDS.indexOf(b.s.kind));
     const pins = []; let held = null, raf = 0, moved = false, eye = null, quiet = true, wish = null;
+    order.unshift(null);   // 第一張: 原本的窗外, 一次還原
     for (const i of order) {
+      if (!i) { const b = el('button', 'rm-pin', { type: 'button', 'aria-label': '原本的窗外', tabindex: -1 }), c = document.createElement('canvas'); c.width = W; c.height = H; b.append(c); b.item = null; b.addEventListener('click', () => { if (moved) return; focus(b, false); hush(); kit.put({}).catch(() => {}); mark(); }); b.addEventListener('focus', hush); pins.push(b); row.append(b); continue; }
       if (i.shut != null) { if (songs.has(i.s.song)) continue; songs.add(i.s.song); }
       const b = el('button', 'rm-pin', { type: 'button', 'aria-label': i.text, tabindex: -1 }), c = document.createElement('canvas'); c.width = W; c.height = H; b.append(c); b.item = i;
       if (i.shut != null) { b.setAttribute('aria-disabled', 'true'); const n = document.createElement('span'); n.textContent = i.shut; b.append(n); }
-      const say = () => { if (quiet) wish = b; else tag(b, i.s.title); };
+      const say = hold => { if (quiet) wish = b; else label(b, i.s.title + when(i), hold === true); };
       b.addEventListener('click', () => { if (moved) return; focus(b, false); if (i.shut == null) hang(i.s); say(); });
-      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) say(); }); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !held) say(); }); b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) say(); }); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !held) say(true); }); b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hush(); });
       pins.push(b); row.append(b);
     }
     box.append(row);
-    const mark = () => { const on = kit.seen(window.__hung()); for (const b of pins) if (b.item.shut == null) b.setAttribute('aria-pressed', on.includes(b.item.s.id)); };
+    const mark = () => { const on = kit.seen(window.__hung()); for (const b of pins) if (b.item?.shut == null) b.setAttribute('aria-pressed', b.item ? on.includes(b.item.s.id) : !on.length); };
     // 掛上去, 已經掛著就拿下來; 改挑別層 = 不要整片的了
     function hang({ kind, id }) {
       const h = { ...window.__hung() };
@@ -170,8 +187,8 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
     // 小圖: 現在這種光掛上去的樣子
     async function paint(b) {
       const t = kit.light(), i = b.item, c = b.firstChild.getContext('2d');
-      if (i.shut != null) { const r = await kit.load(room()); if (r) kit.paint(c, cloth(r, W, H), 1); return; }
-      const [s, city, plan] = await Promise.all([kit.load(sky()), kit.load(kit.city(t)), kit.prepare(t, { [i.s.kind]: i.s.id })]);
+      if (i?.shut != null) { const r = await kit.load(room()); if (r) kit.paint(c, cloth(r, W, H), 1); return; }
+      const [s, city, plan] = await Promise.all([kit.load(sky()), kit.load(kit.city(t)), kit.prepare(t, i ? { [i.s.kind]: i.s.id } : {})]);
       if (t !== kit.light()) return;
       const o = document.createElement('canvas'), g = o.getContext('2d', { willReadFrequently: true }); o.width = GW; o.height = GH; g.imageSmoothingEnabled = false;
       for (const [im, a, d, w, h, x, y, e, f] of [...s ? [view(s)] : [], ...city && !kit.covers(plan.layers) ? [view(city)] : [], ...kit.parts(0, plan.layers, true).out]) g.drawImage(im, a, d, w, h, x, y, e, f);
@@ -187,7 +204,7 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
       }
       c.putImageData(o, 0, 0);
     }
-    function focus(b, go = true) { for (const p of pins) p.tabIndex = p === b ? 0 : -1; if (go) { b.focus({ preventScroll: true }); const l = b.offsetLeft, r = l + b.offsetWidth; if (l < box.scrollLeft + 8) box.scrollLeft = l - 24; else if (r > box.scrollLeft + box.clientWidth - 8) box.scrollLeft = r - box.clientWidth + 24; if (!quiet) tag(b, b.item.s.title); } }
+    function focus(b, go = true) { for (const p of pins) p.tabIndex = p === b ? 0 : -1; if (go) { b.focus({ preventScroll: true }); const l = b.offsetLeft, r = l + b.offsetWidth; if (l < box.scrollLeft + 8) box.scrollLeft = l - 24; else if (r > box.scrollLeft + box.clientWidth - 8) box.scrollLeft = r - box.clientWidth + 24; if (!b.item) hush(); else if (!quiet) label(b, b.item.s.title + when(b.item)); } }
     box.addEventListener('keydown', e => {
       const i = pins.indexOf(document.activeElement), to = { ArrowRight: i + 1, ArrowLeft: i - 1, PageDown: i + 5, PageUp: i - 5, Home: 0, End: pins.length - 1 }[e.key];
       if (i < 0 || to == null) return;
@@ -198,12 +215,12 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
     const drag = e => {
       if (!held) return; const d = e.clientX - held.x, t = performance.now();
       if (!moved && Math.abs(d) < 4) return;
-      if (!moved) { moved = true; hideTip(); }
+      if (!moved) { moved = true; hush(); }
       box.scrollLeft = held.left - d; held.log.push([t, e.clientX]); while (t - held.log[0][0] > 90) held.log.shift();
     };
     const drop = () => {
       if (!held) return; const { log } = held, t = performance.now(), a = log[0], b = log.at(-1); held = null; if (!moved) return;
-      const k = box.clientWidth / GW, v = log.length > 1 && t - b[0] < 60 && b[0] > a[0] ? -(b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0, dir = Math.sign(v), x0 = box.scrollLeft, acc = DRAG * k, dur = Math.abs(v) / acc;
+      const k = canvas.getBoundingClientRect().width / GW, v = log.length > 1 && t - b[0] < 60 && b[0] > a[0] ? -(b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0, dir = Math.sign(v), x0 = box.scrollLeft, acc = DRAG * k, dur = Math.abs(v) / acc;
       if (!v || still) return;
       const go = n => { const u = Math.min(dur, (n - t) / 1000); box.scrollLeft = x0 + v * u - dir * acc * u * u / 2; if (u < dur) raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go);
     };
@@ -216,7 +233,7 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
         focus(on, false); box.scrollLeft = on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2;
         eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && !e.target.seen) { e.target.seen = true; paint(e.target).catch(() => {}); } }, { root: box, rootMargin: '0px 200px' });
         for (const b of pins) eye.observe(b);
-        const calm = () => { quiet = false; if (wish) tag(wish, wish.item.s.title); };   // 都停好了名牌才放得對
+        const calm = () => { quiet = false; if (wish) label(wish, wish.item.s.title + when(wish.item)); };   // 都停好了名牌才放得對
         if (still) requestAnimationFrame(calm); else row.animate([{ transform: `translateX(${box.clientWidth}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.15,.75,.3,1)' }).onfinish = calm;   // 從右邊那片窗簾後面拉出來
         return on;
       },
@@ -226,19 +243,27 @@ window.RoomWindowPick = ({ kit, stage, pan, spot, sky, room, tag, hideTip }) => 
   }
 
   /* ---------- 開、關 ---------- */
-  const away = e => { if (!now.box.contains(e.target) && !spot.contains(e.target)) close(false); };
+  // 窗有多少在畫面外面 (手機): 箭頭、字、那排小圖都放在看得到的那一段
+  function frame() {
+    if (!now) return; const r = canvas.getBoundingClientRect();
+    now.box.style.setProperty('--l', Math.max(0, -r.left) + 'px'); now.box.style.setProperty('--r', Math.max(0, r.right - innerWidth) + 'px');
+  }
+  const press = e => { down = now.box.contains(e.target); };   // 從裡面拖出來放手的, 不算點外面
+  const away = e => { if (!down && !now.box.contains(e.target) && !e.target.closest?.('[data-act="view"]')) close(false); };
   const esc = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
   async function open(t) {
     kit.set(t); const items = await shelf();
     if (now) return;
     now = (WAY === 'b' ? pinWay : slideWay)(items); stage.append(now.box); stage.classList.add('picking'); spot.setAttribute('aria-expanded', 'true'); hideTip();
-    const r = canvas.getBoundingClientRect(); pan.scrollLeft += r.left + r.width / 2 - innerWidth / 2;   // 手機: 先捲到窗在正中間
+    // 手機放不下整片窗: 捲到窗盡量在中間, 但右邊那片窗簾 (再點一次就是挑好了) 要留在畫面上
+    const r = canvas.getBoundingClientRect(), c = spot.getBoundingClientRect(); pan.scrollLeft += Math.max(r.left + r.width / 2 - innerWidth / 2, c.left + c.width * .7 - innerWidth);
+    frame();
     kit.lend(now); now.start().focus({ preventScroll: true });
-    addEventListener('click', away, true); addEventListener('keydown', esc);
+    down = false; addEventListener('pointerdown', press, true); addEventListener('click', away, true); addEventListener('keydown', esc);
   }
   function close(back = true) {
-    const w = now; now = null; w.end(); w.box.remove(); stage.classList.remove('picking'); hideTip(); spot.setAttribute('aria-expanded', 'false');
-    removeEventListener('click', away, true); removeEventListener('keydown', esc);
+    const w = now; now = null; w.end(); w.box.remove(); stage.classList.remove('picking'); hush(); spot.setAttribute('aria-expanded', 'false');
+    removeEventListener('pointerdown', press, true); removeEventListener('click', away, true); removeEventListener('keydown', esc);
     kit.lend(null); kit.refresh().catch(() => {});
     if (back) { spot.focus({ preventScroll: true }); hideTip(); }
   }
