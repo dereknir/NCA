@@ -2,6 +2,7 @@
  * 像素圖的共用零件: 圖怎麼切、在視窗裡多大、移到哪 (收納房間和收藏盤近看都用)。
  * 圖上一個像素是整數個螢幕點時最銳利; 全景可以不是整數。
  */
+import type { Dial } from './turner';
 export type Cut = [number, number, number, number];   // 寬、高、佔位的角在這一塊裡的 x、y
 /** 圖上的一塊: 從 im 的 (sx, sy) 切 w × h, (ax, ay) 對到佔位的角 */
 export interface Pic { im: HTMLImageElement | HTMLCanvasElement; sx: number; sy: number; w: number; h: number; ax: number; ay: number; alpha?: Uint8ClampedArray; g?: CanvasRenderingContext2D }
@@ -44,6 +45,8 @@ export abstract class Stage {
   /** 正在轉、正在晃的那幾件: 這一刻畫成什麼樣子 (quarter.ts) */
   private acts = new WeakMap<object, { from: number; ms: number; pic(t: number): Pic; go?(t: number): number[] }>();
   readonly zoom = { s: 1, tx: 0, ty: 0, fit: true };
+  dial: Dial | null = null;   // 整個箱子轉得動的才有 (townTurn.ts、trayTurn.ts)
+  protected pad = [0, 0];     // 畫布比 size 多出來的左邊、上緣: 很高的東西站在最後面、轉到一半的尖角也畫得下
   private auto = true;   // 沒按過放大縮小: 跟著視窗的大小
   private seen = [0, 0, 0];   // 上一次擺的時候視窗多大、放多大
 
@@ -54,7 +57,7 @@ export abstract class Stage {
   abstract paint(): void;
   /** go: 離它站的地方幾個像素 (影子也跟著) */
   play(it: object, ms: number, pic: (t: number) => Pic, go?: (t: number) => number[]) { this.acts.set(it, { from: performance.now(), ms, pic, go }); this.paint(); }
-  private act(it: object) { const a = this.acts.get(it), t = a && (performance.now() - a.from) / a.ms; return t! < 1 ? { ...a!, t: t! } : null; }
+  protected act(it: object) { const a = this.acts.get(it), t = a && (performance.now() - a.from) / a.ms; return t! < 1 ? { ...a!, t: t! } : null; }
   protected away(it: object) { const a = this.act(it); return a?.go?.(a.t).map(Math.round) ?? [0, 0]; }
   /** 這一件平常的圖是 p, 這一刻要畫的 */
   protected now(it: object, p: Pic): Pic {
@@ -72,7 +75,7 @@ export abstract class Stage {
     const fix = (t: number, room: number, size: number, more: number) => { const mid = (room - size) / 2, far = Math.max(0, -mid) + more; return Math.round(Math.max(mid - far, Math.min(mid + far, t)) * d) / d; };
     z.tx = fix(z.tx, vw, W * z.s, slack); z.ty = fix(z.ty, vh, H * z.s, slack / 4);
     this.cv.style.width = `${this.cv.width * z.s}px`; this.cv.style.height = `${this.cv.height * z.s}px`;
-    this.cv.style.transform = `translate(${z.tx}px, ${z.ty}px)`;
+    this.cv.style.transform = `translate(${z.tx - this.pad[0] * z.s}px, ${z.ty - this.pad[1] * z.s}px)`;
     this.cv.classList.toggle('smooth', Math.abs(z.s * d - Math.round(z.s * d)) > 1e-3);
     if (loose.rim && this.seen[2] !== z.s) this.paint();   // 亮邊的粗細跟著放大縮小
     this.seen = [vw, vh, z.s]; this.vp.dispatchEvent(new Event('zoom'));
@@ -91,7 +94,7 @@ export abstract class Stage {
   }
   get next() { return this.levels().find(s => s > this.zoom.s + 1e-6); }
   get prev() { const f = this.fitScale(); return this.zoom.fit || this.zoom.s <= f * 1.02 ? undefined : this.levels().filter(s => s < this.zoom.s - 1e-6 && s > f).pop() ?? 0; }
-  /** 放大了沒有: 放大的時候按著拖是移畫面; 整個都看得到的時候先不做事, 留給轉整個箱子用 */
+  /** 放大了沒有: 放大的時候按著拖是移畫面; 整個都看得到的時候是轉整個箱子 */
   get zoomed() { return this.prev !== undefined; }
   zoomIn() { const s = this.next; if (s) { this.auto = false; this.scale(s); } }
   zoomOut() { const s = this.prev; if (s) this.scale(s); else if (s === 0) this.start(); }
@@ -108,5 +111,9 @@ export abstract class Stage {
   /** 螢幕上的點是圖上的哪裡 */
   artXY(x: number, y: number): [number, number] { const r = this.cv.getBoundingClientRect(); return [(x - r.left) / this.zoom.s, (y - r.top) / this.zoom.s]; }
   /** 圖上的一塊在視窗的哪裡 */
-  protected onScreen(x: number, y: number, w: number, h: number) { const { s, tx, ty } = this.zoom; return { x: tx + x * s, y: ty + y * s, w: w * s, h: h * s }; }
+  protected onScreen(x: number, y: number, w: number, h: number) { const { s, tx, ty } = this.zoom; return { x: tx + (x - this.pad[0]) * s, y: ty + (y - this.pad[1]) * s, w: w * s, h: h * s }; }
+  /** 鍵盤的上下左右是箱子的哪個方向 */
+  way(d: number[] | undefined) { return d; }
+  /** 轉不了, 晃一下: 有自己的晃法才有 */
+  sway?(it: object, ms: number): void;
 }

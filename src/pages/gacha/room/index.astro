@@ -345,8 +345,8 @@ import PageGround from '../../../components/PageGround.astro';
       if (r) { el.style.setProperty('--ox', `${r.x + r.w / 2}px`); el.style.setProperty('--oy', `${r.y + r.h / 2}px`); }
       try {
         let n: TrayNear | TownNear;
-        if (kind === 'tray') { const { TrayNear } = await import('../../../lib/trayNear'); n = near ??= new TrayNear(L, el, c, { ...hooks, close: closeNear }); }
-        else { const { TownNear } = await import('../../../lib/townNear'); n = town ??= new TownNear(T, el, c, { ...hooks, close: closeNear, save }); }
+        if (kind === 'tray') { n = near ??= await (await import('../../../lib/turn')).tray(L, el, c, { ...hooks, close: closeNear }); }
+        else { n = town ??= await (await import('../../../lib/turn')).town(T, el, c, { ...hooks, close: closeNear, save }); }
         Object.assign(window, { [`__${kind}`]: n });
         await left(); if (opened()) return;
         const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch { if (opened() === kind) closeNear(); }

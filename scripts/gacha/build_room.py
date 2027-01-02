@@ -1,11 +1,12 @@
 """收納房間 (/gacha/room/): 把本機算好的房間和小物整理成網站用的圖和資料。
 
-    python3 scripts/gacha/build_room.py [--town | --tray] [房間資料夾]      預設 ~/nca-gacha-objects/room; --town 只重做情景箱, --tray 只重做收藏盤和裡面的 14 件
+    python3 scripts/gacha/build_room.py [--town | --tray | --turn] [房間資料夾]      預設 ~/nca-gacha-objects/room; --town 只重做情景箱, --tray 只重做收藏盤和裡面的 14 件, --turn 只重做近看轉著看的格子
 
 讀 (房間資料夾底下):
   sprites/<視角>/<id>-<方向>{,-shade,-shadow,-wall}.png、<id>.json    每件四個方向的圖、影子遮罩、接地點、能放哪
   out/tray-web/                       收藏盤拆開的圖層和 14 件小東西 (tray_web.py)
   out/case-web/                       情景箱: 空的小鎮、13 件模型、罩子的邊 (case_web.py)
+  ../turn/out/site/                   近看轉著看的格子 (pack_site.py)
   ../diorama/web/index.html           情景箱近看的圖和數字 (白天)
   batch/plate/<視角>{-lit,-shade,-region,-cells}.png、<視角>.json     空房間、整間都在影子裡的樣子、地板和後牆、長邊櫃八格
 
@@ -20,7 +21,7 @@
   room.json               大小、能放哪、每塊圖在哪 (格式見 sheet())
   tray/                   收藏盤近看: level0–4 (空盤子在五種光裡)、walls (隔板、每一點多高)、<id>、tray.json
 """
-import base64, hashlib, io, json, sys
+import base64, hashlib, io, json, shutil, sys
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
 import numpy as np
@@ -233,7 +234,17 @@ def add_tray(room):
     room['things']['tray'] = dict(size=TRAY['iso']['size_cm'], rest='tabletop', **{v: tray(v) for v in VIEWS}); tray_near()
 
 
+def add_turn():
+    """近看轉著看的格子 (src/lib/turner.ts): _base 是底座和街景、空盤子, 其他一件一份。turn.json 的 files 是每一份的版本。格子包在 json 裡: 不明的檔案有的下載工具會攔走, 網頁拿到空的"""
+    for kind in ('town', 'tray'):
+        src, out = SRC.parent / 'turn/out/site' / kind, OUT / kind / 'turn'; shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True); plan = json.loads((src / 'turn.json').read_text()); plan['files'] = {}
+        for f in sorted(src.glob('*.*')):
+            if f.name != 'turn.json': shutil.copyfile(f, out / f.name); plan['files'][f.stem] = hashlib.sha256(f.read_bytes()).hexdigest()[:8]
+        (out / 'turn.json').write_text(json.dumps(plan, separators=(',', ':')) + '\n')
+
+
 def main():
+    if '--turn' in sys.argv: add_turn(); return
     if '--town' in sys.argv:
         room = json.loads((OUT / 'room.json').read_text()); add_town(room); (OUT / 'room.json').write_text(json.dumps(room, ensure_ascii=False, separators=(',', ':')) + '\n'); return
     if '--tray' in sys.argv:
@@ -245,7 +256,7 @@ def main():
     ids = [o['id'] for o in json.loads((ROOT / 'public/gacha/objects.json').read_text())['objects']]
     HOME_IDS = {i['id'] for i in diorama()['items']}
     have = [i for i in ids if i not in HOME_IDS and i not in unchecked() and all((SRC / 'sprites' / c / f'{i}{t}').exists() for c in VIEWS.values() for t in ('.json', '-3-shade.png'))]
-    room = {'views': {v: plates(v) for v in VIEWS}, 'things': {}}; add_tray(room); add_town(room)
+    room = {'views': {v: plates(v) for v in VIEWS}, 'things': {}}; add_tray(room); add_town(room); add_turn()
     jobs = [(oid, v) for oid in [SHELF] + have for v in VIEWS]
     with Pool(max(1, cpu_count() - 4)) as pool: packed = dict(zip(jobs, pool.starmap(pack, jobs, chunksize=4)))
     for oid in [SHELF] + have: room['things'][oid] = thing(oid, {v: packed[oid, v] for v in VIEWS})

@@ -9,8 +9,8 @@ import { depthOrder } from './townLayout';
 
 interface Thing { v: string; at: Cut[][] }
 /** planes: 影子算的三個高度 (圖上幾個像素); ray: 高一個像素的地方, 影子在圖上偏多少; slope: 光線走一公分降多少; rim、div: 框和隔板比絨布高幾公分 (tray_web.py) */
-interface Near { size: [number, number]; origin: [number, number]; margin: [number, number]; lift: number; g: number; vh: number; planes: number[]; ray: [number, number]; slope: number; rim: number; div: number; levels: string[]; walls: string; things: Record<string, Thing> }
-interface Hooks {
+export interface Near { size: [number, number]; origin: [number, number]; margin: [number, number]; lift: number; g: number; vh: number; planes: number[]; ray: [number, number]; slope: number; rim: number; div: number; levels: string[]; walls: string; things: Record<string, Thing> }
+export interface Hooks {
   edit(): boolean;
   turn(it: Item, dk: number): number;
   overBox(x: number, y: number): boolean;
@@ -20,7 +20,7 @@ interface Hooks {
   tug(): void;
   changed(it?: Item): void;
 }
-interface Press { pid: number; it: Item | null; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'pan' | 'idle'; at: [number, number] | null; see?: string; beside: boolean }
+interface Press { pid: number; it: Item | null; sx: number; sy: number; cx: number; cy: number; dx: number; dy: number; tx: number; ty: number; mode: 'pending' | 'move' | 'pan' | 'turn' | 'idle'; at: [number, number] | null; see?: string; beside: boolean }
 
 const HEAD = 96;           // 盤子上緣再往上留的高度: 最高的打火機站在最後一排也畫得下
 const NEAR = 10;
@@ -33,18 +33,17 @@ const pixels = (p: Pic) => { const g = canvas(p.w, p.h); blit(g, p, 0, 0); retur
 
 export class TrayNear extends Stage {
   opened = false;
-  private ctx: CanvasRenderingContext2D;
-  private near: Near | null = null;
+  private ctx!: CanvasRenderingContext2D;
+  protected near: Near | null = null;
   private light: HTMLImageElement[] = []; private walls!: Pic; private relief!: Uint8ClampedArray;   // 盤子的每一點多高
   private tray = canvas();   // 盤子加上所有的影子
-  private art = new Map<string, Pic[][]>(); private jobs = new Map<string, Promise<void>>();
+  protected art = new Map<string, Pic[][]>(); private jobs = new Map<string, Promise<void>>();
   private looks = new Map<string, { key: string; body: Pic; front: Pic; clear: HTMLCanvasElement[]; cast: Pic[] }>();   // 每一件在它現在的位置上的樣子
-  private press: Press | null = null;
-  private frame = 0; private sig = ''; private ready: Promise<void> | null = null;
+  protected press: Press | null = null;
+  private frame = 0; private sig = ''; protected ready: Promise<void> | null = null;
 
-  constructor(private layout: RoomLayout, vp: HTMLElement, cv: HTMLCanvasElement, private on: Hooks) {
+  constructor(protected layout: RoomLayout, vp: HTMLElement, cv: HTMLCanvasElement, protected on: Hooks) {
     super(vp, cv, () => this.near ? [this.near.size[0], this.near.size[1] + HEAD] : null);
-    this.ctx = cv.getContext('2d')!;
     vp.addEventListener('pointerdown', e => this.down(e));
     addEventListener('pointermove', e => this.move(e));
     addEventListener('pointerup', e => this.up(e)); addEventListener('pointercancel', e => this.up(e));
@@ -64,42 +63,44 @@ export class TrayNear extends Stage {
     await Promise.allSettled(this.items.map(i => this.fetch(i.id))); if (!this.opened) return;
     this.start(); this.draw();
   }
-  private async load() {
-    const r = await fetch('/gacha/room/tray/tray.json'); if (!r.ok) throw new Error(`tray.json ${r.status}`);
+  protected async load() {
+    const r = await fetch('/gacha/room/tray/tray.json'); if (!r.ok) throw new Error(`tray.json ${r.status}`); this.ctx = this.cv.getContext('2d')!;
     const near = await r.json() as Near, [walls, ...levels] = await Promise.all([load(`/gacha/room/tray/walls.webp?v=${near.walls}`), ...near.levels.map((v, n) => load(`/gacha/room/tray/level${n}.webp?v=${v}`))]);
     this.light = levels; this.walls = { im: walls, sx: 0, sy: 0, w: walls.width, h: walls.height, ax: 0, ay: 0 }; this.relief = pixels(this.walls);
     this.cv.width = near.size[0]; this.cv.height = near.size[1] + HEAD; this.tray = canvas(...near.size); this.near = near;
   }
   close() { this.opened = false; this.drop(); }
+  protected forget() { this.jobs.clear(); }
   async fetch(id: string) {
     await this.ready; let job = this.jobs.get(id);
     if (!job) {
-      const t = this.near!.things[id];
-      job = load(`/gacha/room/tray/${id}.webp?v=${t.v}`).then(im => { this.art.set(id, cutUp(im, t.at)); this.paint(); this.vp.dispatchEvent(new Event('zoom')); });   // 鍵盤的框等圖到了才量得到
+      job = this.art1(id).then(art => { this.art.set(id, art); this.paint(); this.vp.dispatchEvent(new Event('zoom')); });   // 鍵盤的框等圖到了才量得到
       job.catch(() => setTimeout(() => { this.jobs.delete(id); this.paint(); }, 3000));
       this.jobs.set(id, job);
     }
     return job;
   }
 
+  protected async art1(id: string): Promise<Pic[][]> { const t = this.near!.things[id]; return cutUp(await load(`/gacha/room/tray/${id}.webp?v=${t.v}`), t.at); }
+
   /* ---------- 公分和像素 ---------- */
   /** 盤子上的一點 (公分) 在圖上的哪裡 */
-  private corner(u: number, v: number): [number, number] {
+  protected corner(u: number, v: number): [number, number] {
     const { g, vh, margin, lift, origin } = this.near!; let X = Math.round((u + margin[0]) * g); const Y = Math.round((v + margin[1]) * g); X += (X + Y) % 2;
     return [X - Y + origin[0], (X + Y) / 2 - Math.round((TRAY.felt + lift) * vh) + origin[1] + HEAD];
   }
   /** 圖上的一點落在絨布上的哪裡 (從盤子的左後角算) */
-  private plan(px: number, py: number): [number, number] {
+  protected plan(px: number, py: number): [number, number] {
     const { g, vh, margin, lift, origin } = this.near!, u = (px - origin[0]) / 2, v = py - HEAD - origin[1] + (TRAY.felt + lift) * vh;
     return [(v + u) / g - margin[0], (v - u) / g - margin[1]];
   }
-  private onTray(x: number, y: number, slack: number) { return x >= -slack && y >= -slack && x <= TRAY.w + slack && y <= TRAY.d + slack; }
+  protected onTray(x: number, y: number, slack: number) { return x >= -slack && y >= -slack && x <= TRAY.w + slack && y <= TRAY.d + slack; }
 
   /* ---------- 畫 ---------- */
   paint() { if (this.opened && !this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); }); }
 
   /** 現在看起來的擺法: 拿在手上的那一件在它會落下的地方 */
-  private shown() {
+  protected shown() {
     const p = this.press; if (!p?.it || p.mode !== 'move') return this.items;
     const it = { ...p.it }, rest = this.items.filter(i => i !== p.it); return p.at && this.layout.seat(it, ...p.at) ? [...rest, it] : rest;
   }
@@ -175,24 +176,25 @@ export class TrayNear extends Stage {
 
   /* ---------- 指標 ---------- */
   /** 點到哪一件: 先看圖 (戒指中間的洞也算), 再看那一格 (小的東西不用點得很準) */
-  private pick(px: number, py: number, type: string) {
+  protected pick(px: number, py: number, type: string): Item | null {
     const list = this.items.filter(i => this.art.has(i.id)).sort((a, b) => b.u! + b.v! - a.u! - a.v!), x = Math.floor(px), y = Math.floor(py);
-    const hit = list.find(i => { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.u!, i.v!); return around(b, x - X + b.ax, y - Y + b.ay); }); if (hit) return hit;
+    const hit = list.find(i => this.touch(i, x, y)); if (hit) return hit;
     const at = this.plan(px, py), cell = this.onTray(...at, 0) ? cellAt(...at) : null, far = (i: Item) => { const r = this.box(i); return Math.hypot(Math.max(r.x - px, px - r.x - r.w, 0), Math.max(r.y - py, py - r.y - r.h, 0)); };
     const near = list.filter(i => cellAt(i.u!, i.v!) === cell).sort((a, b) => far(a) - far(b))[0];
     return near && (far(near) < 24 || far(near) * this.zoom.s < (type === 'mouse' ? 4 : NEAR)) ? near : null;
   }
+  protected touch(i: Item, x: number, y: number) { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.u!, i.v!); return around(b, x - X + b.ax, y - Y + b.ay); }
   body(id: string) { return this.art.get(id)?.[0][0]; }
-  private box(i: Item) { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.u!, i.v!); return { x: X - b.ax, y: Y - b.ay, w: b.w, h: b.h }; }
+  protected box(i: Item) { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.u!, i.v!); return { x: X - b.ax, y: Y - b.ay, w: b.w, h: b.h }; }
 
   /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
   private cancel() { const it = this.press!.it; this.drop(); this.paint(); if (it) this.on.changed(it); }
   private down(e: PointerEvent) {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
     if (this.press || e.button > 0 || !this.near) return;
-    const [x, y] = this.artXY(e.clientX, e.clientY), hit = this.pick(x, y, e.pointerType), it = this.on.edit() ? hit : null, p = this.grab(e, it); p.see = hit?.id;
+    const [x, y] = this.artXY(e.clientX, e.clientY), busy = !!this.dial?.busy, hit = busy ? null : this.pick(x, y, e.pointerType), it = this.on.edit() ? hit : null, p = this.grab(e, it); p.see = hit?.id;
     if (it) { const [X, Y] = this.corner(it.u!, it.v!); p.dx = X - x; p.dy = Y - y; p.at = [it.u!, it.v!]; }
-    else p.beside = !hit && !this.onTray(...this.plan(x, y), .3);
+    else p.beside = !busy && !hit && !this.onTray(...this.plan(x, y), .3);
     e.preventDefault();
   }
   private grab(e: PointerEvent, it: Item | null): Press {
@@ -201,9 +203,11 @@ export class TrayNear extends Stage {
   /** 從收納箱拖出來 */
   takeOut(id: string, e: PointerEvent) {
     const p = this.grab(e, { id, on: 'tray', x: 0, y: 0, z: 0, k: 0 }); p.mode = 'move'; this.vp.classList.add('holding');
-    const hold = () => { const a = this.art.get(id); if (a) { const b = a[0][0]; p.dx = b.ax - b.w / 2; p.dy = b.ay - b.h / 2; } if (this.press === p) this.drag(p); };
+    const hold = () => { if (this.art.has(id)) [p.dx, p.dy] = this.middle(id); if (this.press === p) this.drag(p); };
     hold(); this.fetch(id).then(hold, () => {});
   }
+  /** 從收納箱拿出來的: 角離它的中間幾個像素 */
+  protected middle(id: string) { const b = this.art.get(id)![0][0]; return [b.ax - b.w / 2, b.ay - b.h / 2]; }
   private drag(p: Press) {
     const it = p.it!; if (!this.near) { this.on.ghost(it.id, p.cx, p.cy); return; }   // 還在載: 先只有小圖跟著
     const [w, d] = this.layout.kinds[it.id].size, out = this.on.overBox(p.cx, p.cy), [x, y] = this.artXY(p.cx, p.cy), at = this.plan(x + p.dx, y + p.dy);
@@ -216,14 +220,15 @@ export class TrayNear extends Stage {
     p.cx = e.clientX; p.cy = e.clientY;
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      p.mode = p.it ? 'move' : this.zoomed ? 'pan' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning'); else if (p.see && this.drags(e, p)) this.on.tug();
+      p.mode = p.it ? 'move' : this.zoomed ? 'pan' : this.dial && this.drags(e, p) ? 'turn' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning'); else if (!this.dial && p.see && this.drags(e, p)) this.on.tug(); if (p.mode === 'turn') this.dial!.grab(p.cx);
     }
     if (p.mode === 'idle') return;
+    if (p.mode === 'turn') { this.dial!.drag(p.cx); return; }
     if (p.mode === 'pan') { this.zoom.tx = p.tx + p.cx - p.sx; this.zoom.ty = p.ty + p.cy - p.sy; this.place(); } else this.drag(p);
   }
   private up(e: PointerEvent) {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
-    this.drop();
+    this.drop(); if (p.mode === 'turn') this.dial!.drop(e.type !== 'pointerup');
     if (p.mode === 'pending') { if (e.type === 'pointerup') { if (p.it) this.on.turn(p.it, 1); else if (p.see) this.on.open(p.see); else if (p.beside) this.on.close(); } return; }
     if (!p.it) return;
     const inside = this.layout.items.includes(p.it);
