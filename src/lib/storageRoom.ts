@@ -21,6 +21,7 @@ interface ViewData { size: [number, number]; at: [number, number]; v: string; da
 interface TownView { road: number; ground: string[] }
 /** 櫃頂上能靠近看的 */
 export type NearKind = 'tray' | 'town';
+export type Spot = NearKind | 'lamp';   // 指得到、點得到, 又不是一件小物的
 export interface RoomData { views: Record<View, ViewData>; town: TownData & { views: Record<View, TownView> }; things: Record<string, Kind & Record<View, Sheet>> }
 interface Art { body: Pic[]; shadow: Pic[]; extra: Pic[] }
 /** 影子落得到的一面: pic 是它在影子裡的樣子 (其他地方透明), 左上角在畫面的 (x, y); deep = 比牆面凹進去幾公分 */
@@ -30,7 +31,7 @@ type Point = number[];   // x、y
 // 光往下一公分, 影子在畫面上往右、往下幾個像素; 高度一公分幾個像素
 // deep: 牆面往後凹一公分, 影子在畫面上再往右、往下幾個像素
 export const LIGHT = { iso: { x: 2.374, y: 2.5, up: 2.5, deep: [4, 4.21] }, front: { x: 1.333, y: 1.6, up: 2, deep: [2.67, 3.2] } };
-const BACK = 16;   // 正面視角: 後牆在深度的第幾格 (深度一格壓成 0.4 像素)
+export const BACK = 16;   // 正面視角: 後牆在深度的第幾格 (深度一格壓成 0.4 像素)
 
 // 手感 (螢幕像素): 按住 HOLD 毫秒拿起來; 拿起來之後橫拖每 TURN 轉一格, 往回要多退 TURN_BACK
 export const HOLD = 300, TURN = 36, TURN_BACK = 6;
@@ -54,14 +55,14 @@ interface Hooks {
   /** 觀賞的時候想拖這一件 */
   tug(): void;
   /** 打開近看 */
-  near(kind: NearKind): void;
+  near(kind: Spot): void;
   /** 第一件街景模型放到情景箱上了 */
   moveIn(id: string, first: boolean): void;
   /** 擺法變了 (要存檔、重畫收納箱)。it = 剛放手的那一件 */
   changed(it?: Item): void;
 }
 /** 按著: near 是按在收藏盤、情景箱上, see 是按在哪一件上, door 是按在拉門上 */
-interface Press { pid: number; sx: number; sy: number; tx: number; ty: number; mode: 'pending' | 'pan' | 'idle'; near?: NearKind; see?: string; door?: boolean }
+interface Press { pid: number; sx: number; sy: number; tx: number; ty: number; mode: 'pending' | 'pan' | 'idle'; near?: Spot; see?: string; door?: boolean }
 
 export class StorageRoom extends Stage {
   readonly layout: RoomLayout; readonly town: TownLayout; readonly door = new RoomDoor(() => this.paint());
@@ -73,7 +74,7 @@ export class StorageRoom extends Stage {
   held: Item | null = null; lifted: Item | null = null;   // 手上這一件; 抬起來的那一件
   between: Between | null = null;   // 單件轉的中間畫面 (沒接就用 quarter.ts 算的)
   before: (() => void) | null = null;   // 每次要畫之前: 窗外換成現在的天色 (plate)
-  after: (() => void) | null = null;   // 每畫完一次: 晚上在 ctx 上改成夜裡的樣子 (flat()、stack)
+  after: (() => void) | null = null;   // 每畫完一次: 晚上在 ctx 上改成夜裡的樣子 (stack)
 
   ctx: CanvasRenderingContext2D; bare = false;   // bare: 不畫影子 (晚上一直是)
   private art = new Map<string, Promise<Art>>(); private ready = new Map<string, Art>();
@@ -81,7 +82,8 @@ export class StorageRoom extends Stage {
   /** 由後往前畫了哪些: 圖、左上角在畫面的哪裡。it 是 null 又沒有 near 的是長邊櫃, of 是它本人 (收藏盤裡的也有); 有 cell 的只從那一格的開口看得到 */
   stack: { it: Item | null; of: Item; near?: NearKind; pic: Pic; x: number; y: number; cell?: Face }[] = [];
   private rims = new Map<string, HTMLCanvasElement>();
-  glow: NearKind | null = null;   // 亮邊: 指著它、手上拿著收藏盤的東西
+  lamp: ((x: number, y: number) => boolean) | null = null;   // 這一格是不是吊燈 (roomNight.ts), 掛在最前面
+  glow: Spot | null = null;   // 亮邊: 指著它、手上拿著收藏盤的東西
   private press: Press | null = null;
   private frame = 0;
   private still = { key: '', g: canvas() };   // 手上拿著東西、東西在原地跳的時候: 房間和其他東西落在地上、牆上的影子, 不用每一格重算
@@ -162,11 +164,6 @@ export class StorageRoom extends Stage {
     const [ax, ay] = this.data.views[this.view].at, i = x * 2, j = y * 2, { up } = LIGHT[this.view], k = Math.round((z + 8) * up) - 8 * up;
     return this.view === 'iso' ? [ax + i - j, ay + Math.floor((i + j) / 2) - k] : [ax + i, ay + Math.floor(.4 * (j + BACK) + .5) - k];
   }
-  /** 圖上的一點落在高 z 公分的那一面的哪裡 */
-  ground(px: number, py: number, z: number): [number, number] {
-    const [ax, ay] = this.data.views[this.view].at, u = (px - ax) / 2, v = py - ay + z * LIGHT[this.view].up;
-    return this.view === 'iso' ? [(v + u) / 2, (v - u) / 2] : [u, (v / .4 - BACK) / 2];
-  }
 
   /* ---------- 畫 ---------- */
   paint() { if (!this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); }); }
@@ -237,8 +234,6 @@ export class StorageRoom extends Stage {
   }
 
   draw() { if (this.plate.has(this.view)) { this.before?.(); this.compose(); this.after?.(); } }
-  /** 同一個畫面, 沒有影子 */
-  flat() { const { ctx, cv, bare } = this, g = canvas(cv.width, cv.height); this.ctx = g; this.bare = true; this.compose(); this.ctx = ctx; this.bare = bare; return g.canvas; }
   private compose() {
     const P = this.plate.get(this.view)!;
     const { ctx } = this, items = [...this.fixtures, ...this.layout.items].filter(i => this.body(i)), free = items.filter(i => i.on !== 'wall' && i.on !== 'tray' && typeof i.on !== 'number');
@@ -310,19 +305,20 @@ export class StorageRoom extends Stage {
   }
   /** 指著收藏盤、情景箱的時候, 一圈亮邊。手上拿著要放進去的: 粗一點, 顏色跟它在收納箱裡的框同一種 (木頭、玻璃), 亮一些才看得到 */
   edge(p: Pic, x: number, y: number, g = this.ctx) {
-    const held = this.holding && this.glow, d = Math.max(1, Math.round((held ? 3 : 1.6) / this.zoom.s)); g.drawImage(rim(p, d, held ? { tray: '#b0602c', town: '#e6f4fb' }[held] : '#e8c94a'), x - d, y - d);
+    const held = this.holding && this.glow as NearKind, d = Math.max(1, Math.round((held ? 3 : 1.6) / this.zoom.s)); g.drawImage(rim(p, d, held ? { tray: '#b0602c', town: '#e6f4fb' }[held] : '#e8c94a'), x - d, y - d);
   }
-  light(on: NearKind | null) { if (this.glow !== on) { this.glow = on; this.paint(); } }
+  light(on: Spot | null) { if (this.glow !== on) { this.glow = on; this.paint(); } }
 
   /* ---------- 點到哪一件 ---------- */
   private atDoor(x: number, y: number) { return this.view === 'iso' && this.on.next() && this.door.has(x, y); }
   private ajar(on: boolean) { if (this.door.slide(on ? 1 : 0)) this.paint(); }
-  topAt(x: number, y: number) {
+  topAt(x: number, y: number): { it: Item | null; near?: Spot } | null {
+    if (this.lamp?.(x, y)) return { it: null, near: 'lamp' };
     for (let n = this.stack.length - 1; n >= 0; n--) { const e = this.stack[n]; if (solid(e.pic, x - e.x, y - e.y) && (!e.cell || solid(e.cell.pic, x - e.cell.x, y - e.cell.y))) return e; }
     return null;
   }
-  private around(x: number, y: number, css: number, want: (i: Item | null, near?: NearKind) => boolean) {
-    const R = Math.max(1, Math.ceil(css / this.zoom.s)); let best: { it: Item | null; near?: NearKind } | null = null, bd = R * R + 1;
+  private around(x: number, y: number, css: number, want: (i: Item | null, near?: Spot) => boolean) {
+    const R = Math.max(1, Math.ceil(css / this.zoom.s)); let best: { it: Item | null; near?: Spot } | null = null, bd = R * R + 1;
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const d = dx * dx + dy * dy; if (d >= bd) continue;
       const e = this.topAt(x + dx, y + dy); if (e && want(e.it, e.near)) { best = e; bd = d; }
