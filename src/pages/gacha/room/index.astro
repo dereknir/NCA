@@ -291,7 +291,7 @@ import PageGround from '../../../components/PageGround.astro';
       open: (id: string) => void details(id),
       changed(it?: Item | Model) { save(it); fill(); room.paint(); },
     };
-    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: kind => void openNear(kind), moveIn: () => void moveIn() });
+    const room = new StorageRoom(data, vp, $<HTMLCanvasElement>('srCv'), { ...hooks, near: kind => void openNear(kind as NearKind), moveIn: () => void moveIn() });
     made(room);
     const L = room.layout, T = room.town;
     let near: TrayNear | null = null, town: TownNear | null = null;   // 近看: 第一次打開才載

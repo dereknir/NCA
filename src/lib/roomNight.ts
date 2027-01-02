@@ -8,7 +8,7 @@
 import type { Lights } from './nightLight';
 import type { RoomLamp } from './roomLamp';
 import type { StorageRoom, View } from './storageRoom';
-import { blit, canvas, load, type Pic } from './stage';
+import { blit, canvas, load, solid, type Pic } from './stage';
 
 interface NightData { lamp: Record<View, { v: string; box: [number, number, number, number]; cord: [number, number, number] }>; city: Record<Tone, string>; glow: Record<string, Glow> }
 export type Tone = 'd' | 'h' | 'k' | 'n';   // 白天、薄明、傍晚、晚上 (跟主房間同一套)
@@ -19,6 +19,7 @@ export interface Glow { at: V3; c: string; r: number; p: number; rows: [number, 
 
 const PANE = { x: 304, y: 40, w: 352, h: 208 };   // 窗外: 主房間那張天空 (960 × 540) 的這一塊
 const FRONT = [202.75, 157.75];   // 擋在吊燈前面的: 比這裡靠近鏡頭
+export const RIM = 6;   // 指著的時候一圈亮邊, 留給它的空位
 const SWITCH = [214, 478, 17, 40], WINDOW = [188, 360, 74, 180], GLASS = [0x9fcbe8, 0xb9daee, 0xd6eaf3];   // 牆上的開關; 窗戶在後牆的哪裡 (公分), 玻璃的顏色
 const AMBIENT: Record<Tone, number[]> = { d: [.95, .945, .94], h: [.8, .79, .85], k: [.63, .62, .78], n: [.5, .47, .6] };
 const css = (c: number[]) => `rgb(${c.map(v => Math.round(v * 255))})`;
@@ -44,7 +45,7 @@ export class Night {
   private sky = ''; private out = canvas(PANE.w, PANE.h); readonly pane = new Map<View, { lit: CanvasImageSource; g: CanvasRenderingContext2D; glass: number[]; at: string }>();
   private lights: Lights | null = null; private lamp: RoomLamp | null = null;   // 算光的、拉繩和開著的燈: 用到才載
   readonly base = canvas();   // 剛畫好、還沒乘光圖的房間
-  ghost = false; private frame = 0; private tint = new Map<string, HTMLCanvasElement>();
+  private frame = 0; private tint = new Map<string, HTMLCanvasElement>();
   readonly cord = this.key('吊燈的拉繩', () => void this.tap('cord')); readonly wall = this.key('牆上的開關', () => void this.tap('wall'));
   private shift = shifted();
 
@@ -54,10 +55,9 @@ export class Night {
   }
   /** 天色都載好了才接上房間: 少一張圖就整個不接, 還是白天的樣子 */
   join() {
-    const { room } = this, { vp } = room; room.before = () => this.glaze(); room.after = () => this.paint();
+    const { room } = this, { vp } = room; const { near } = room.on; room.lamp = (x, y) => this.body(x, y); room.on.near = k => k === 'lamp' ? void this.tap('cord') : near(k); room.before = () => this.glaze(); room.after = () => this.paint();
     vp.addEventListener('pointerdown', e => this.down(e), true);
-    vp.addEventListener('pointermove', e => { if (room.holding || e.buttons) return; const on = e.pointerType === 'mouse' && this.aim(e); vp.classList.toggle('on-lamp', !!on); if (!on) this.lamp?.hover(e); else this.lamp?.haze(false); });
-    vp.addEventListener('pointerleave', () => this.lamp?.haze(false));
+    vp.addEventListener('pointermove', e => { if (room.holding || e.buttons) return; vp.classList.toggle('on-lamp', e.pointerType === 'mouse' && !!this.aim(e)); });
     vp.addEventListener('zoom', () => this.place());
     for (const t of ['pointermove', 'pointerdown', 'focusin']) vp.addEventListener(t, this.reach, { once: true, capture: true });
   }
@@ -106,18 +106,23 @@ export class Night {
     if (again) { g.clearRect(0, 0, base.canvas.width, base.canvas.height); g.drawImage(base.canvas, 0, 0); }
     this.lights?.draw(g, on); this.hang(g, on, now); lamp?.next(now, on);
   }
-  /** 吊燈和拉繩。布置的時候、指著它後面的時候只留淡淡的框 */
+  private front = (e: StorageRoom['stack'][0]) => e.it && ((this.room.view === 'iso' && e.it.x >= FRONT[0]) || e.it.y >= FRONT[1]);
+  /** 這一格是不是吊燈: 被前面的東西擋住的不算; 布置的時候只剩淡框, 也不算 */
+  private body(x: number, y: number) {
+    const { room } = this, [a, b] = this.data.lamp[room.view].box; return !room.on.edit() && this.cell(room.view, 0).getContext('2d')!.getImageData(x - a, y - b, 1, 1).data[3] > 0 && !room.stack.some(e => this.front(e) && solid(e.pic, x - e.x, y - e.y));
+  }
+  /** 吊燈和拉繩。布置的時候只留淡淡的框 */
   private hang(g: CanvasRenderingContext2D, on: number, now: number) {
     const { room, step, lamp } = this, { view } = room, { box: [bx, by, w], cord: [cx, y0, y1] } = this.data.lamp[view], lit = (step === 1 || step === 2) && on > .5;
-    const c = canvas(w, y1 + 24 - by), put = (n: number, a = 1) => { c.globalAlpha = a; c.drawImage(this.cell(view, n), 0, 0); c.globalAlpha = 1; };
-    if (this.ghost || room.on.edit()) put(5);
+    const c = canvas(w + 2 * RIM, y1 + 24 - by + RIM), put = (n: number, a = 1) => { c.globalAlpha = a; c.drawImage(this.cell(view, n), 0, 0); c.globalAlpha = 1; }; c.translate(RIM, RIM);
+    if (room.on.edit()) put(5);
     else if (lamp) lamp.glow(c, put, on, now); else put(0);
     const x = cx - bx, y = y1 - by + (lamp?.sway(now) ?? 0), glow = !lit && this.tone !== 'd' && this.tone !== 'h';
     c.fillStyle = glow ? '#9690ac' : '#a8a190'; c.fillRect(x, y0 - by, room.zoom.s < .8 ? 2 : 1, y - y0 + by); if (!glow) { c.fillRect(x - 2, y, 6, 4); c.fillRect(x - 1, y - 1, 4, 6); }   // 縮得很小的時候繩子粗一點, 不然看不到
     if (glow) for (let j = -6; j < 10; j++) for (let i = -6; i < 10; i++) { const r = Math.hypot(i - 1.5, j - 1.5); if (r < 7.2) { c.fillStyle = `rgb(120 255 150 / ${r < 3.4 ? .4 : r < 5.2 ? .22 : .1})`; c.fillRect(x - 1 + i, y + j, 1, 1); } }   // 尾端的夜光小球
     for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { if (i % 3 === 0 && j % 3 === 0) continue; c.fillStyle = !glow ? j < 2 ? '#f6f4e8' : '#d6d2c2' : (i === 1 && j < 2) || (!i && j === 1) ? '#d6ffd6' : j < 3 ? '#8cfaa0' : '#62d67e'; c.fillRect(x - 1 + i, y + j, 1, 1); }
-    c.globalCompositeOperation = 'destination-out'; for (const e of room.stack) if (e.it && ((view === 'iso' && e.it.x >= FRONT[0]) || e.it.y >= FRONT[1])) blit(c, e.pic, e.x - bx, e.y - by);
-    g.drawImage(c.canvas, bx, by);
+    c.globalCompositeOperation = 'destination-out'; for (const e of room.stack) if (this.front(e)) blit(c, e.pic, e.x - bx, e.y - by);
+    g.drawImage(c.canvas, bx - RIM, by - RIM);
   }
   /** 吊燈的第 n 格 (night_web.py); 沒亮的時候跟小物一樣暗下來 */
   cell(view: View, n: number) {
@@ -135,7 +140,7 @@ export class Night {
     const [a, b, w, h] = SWITCH, m = (mouse ? 3 : 14) / s; return room.view === 'iso' && !top && x > a - m && y > b - m && x < a + w + m && y < b + h + m ? 'wall' : null;
   }
   /** 碰到燈: 拉繩的動作、開著的樣子在另一份 (roomLamp.ts), 滑鼠或手指進到房間就先載 */
-  private reach = () => this.hand ??= import('./roomLamp').then(m => { this.lamp = new m.RoomLamp(this); }).catch(() => { this.hand = null; });
+  private reach = () => this.hand ??= import('./roomLamp').then(m => { this.lamp = new m.RoomLamp(this); this.go(); }).catch(() => { this.hand = null; });
   private hand: Promise<void> | null = null;
   private async tap(on: 'cord' | 'wall') { await this.reach(); this.lamp?.tap(on); }
   private down(e: PointerEvent) {

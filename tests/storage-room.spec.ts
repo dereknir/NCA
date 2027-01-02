@@ -914,7 +914,7 @@ test('接點: 沒有影子的那張圖、每一格是哪一件; 每畫完一次�
   test.skip(isMobile, '跟手機一樣'); await own(page, SETS, SET); await open(page, '', false); await page.waitForLoadState('networkidle');
   const r = await page.evaluate(id => {
     const s = (window as unknown as Win).__storage, W = s.ctx.canvas.width, H = s.ctx.canvas.height, get = (g: CanvasRenderingContext2D) => g.getImageData(0, 0, W, H).data; let calls = 0;
-    s.after = null; s.draw(); const sun = get(s.ctx), flat = get((s.flat() as HTMLCanvasElement).getContext('2d')!), again = get(s.ctx); s.after = () => { calls++; }; s.draw(); s.flat(); s.after = null;
+    s.after = null; s.draw(); const sun = get(s.ctx), bare = s as unknown as { bare: boolean }; bare.bare = true; s.draw(); const flat = get(s.ctx); bare.bare = false; s.draw(); const again = get(s.ctx); s.after = () => { calls++; }; s.draw(); s.after = null;
     let darker = 0, lighter = 0, moved = 0; for (let n = 0; n < sun.length; n += 4) { const d = sun[n] + sun[n + 1] + sun[n + 2] - flat[n] - flat[n + 1] - flat[n + 2]; if (d < -9) darker++; else if (d > 9) lighter++; if (sun[n] !== again[n]) moved++; }
     return { darker, lighter, moved, calls, last: s.stack.filter(e => e.it?.id === id).length, near: s.stack.filter(e => e.near).map(e => e.near) };
   }, CAT);
@@ -1148,12 +1148,34 @@ test('吊燈: 白天的繩子看得到; 手指從小球旁邊往上滑是捲頁,
   await swipe(0, 'pointerup'); await expect.poll(() => lampStep(page)).toBe(1); await page.waitForTimeout(400); await swipe(-60, 'pointerup'); await page.waitForTimeout(500); expect(await lampStep(page)).toBe(1); await swipe(30, 'pointerup'); await expect.poll(() => lampStep(page)).toBe(2);
 });
 
-test('吊燈不擋東西: 燈後面的點得到; 布置的時候只留淡淡的框', async ({ page, isMobile }) => {
-  test.skip(isMobile, '桌機測'); await night(page, '?t=12:00', [CLOCK], [[CLOCK, 'wall', 40, 100, 0]]);
-  // 掛鐘挪到吊燈後面
-  const c = await page.evaluate(id => { const s = (window as unknown as Win).__storage, i = s.layout.items.find(i => i.id === id)!, v = document.getElementById('srVp')!.getBoundingClientRect(); if (!s.layout.put(i, 'wall', 32, 92, 9)) throw new Error('掛不上去'); s.draw(); const r = s.rect(i)!, l = s.onScreen(653, 410, 1, 1); return { x: v.left + r.x + r.w / 2, y: v.top + r.y + r.h / 2, lx: v.left + l.x, ly: v.top + l.y, r: [v.left + r.x, v.top + r.y, r.w, r.h] }; }, CLOCK);
-  const solid = await colour(page, 180, 135, 212); await arrange(page); await page.waitForTimeout(200); const faint = await colour(page, 180, 135, 212); expect(Math.abs(sum(solid) - sum(faint))).toBeGreaterThan(60); await look(page);
-  const x = Math.max(c.r[0] + 4, Math.min(c.r[0] + c.r[2] - 4, c.lx)), y = Math.max(c.r[1] + 4, Math.min(c.r[1] + c.r[3] - 4, c.ly)); await page.mouse.click(x, y); await expect(page.locator('#srDlg')).toBeVisible();
+/** 掛鐘掛在吊燈後面: 被燈蓋住的一點、露出來的一點 (螢幕上的位置) */
+const behind = (page: Page) => page.evaluate(id => {
+  const s = (window as unknown as Win).__storage as unknown as { view: string; layout: { items: { id: string }[]; put(i: unknown, on: string, x: number, z: number, s: number): boolean }; draw(): void; stack: { it: { id: string } | null; x: number; y: number; pic: { w: number; h: number } }[]; lamp(x: number, y: number): boolean; topAt(x: number, y: number): { it: { id: string } | null } | null; onScreen(x: number, y: number, w: number, h: number): { x: number; y: number } };
+  const i = s.layout.items.find(i => i.id === id)!, [u, z] = s.view === 'iso' ? [32, 84] : [150, 118], lamp = s.lamp; if (!s.layout.put(i, 'wall', u, z, 9)) throw new Error('掛不上去'); s.draw();
+  const e = s.stack.find(e => e.it?.id === id)!, v = document.getElementById('srVp')!.getBoundingClientRect(), under: number[][] = [], free: number[][] = [], near = [-4, 0, 4].flatMap(x => [-4, 0, 4].map(y => [x, y]));
+  const on = (x: number, y: number) => near.map(([a, b]) => { const l = lamp.call(s, x + a, y + b); s.lamp = () => false; const own = s.topAt(x + a, y + b)?.it?.id === id; s.lamp = lamp; return own ? l ? 2 : 1 : 0; });
+  for (let y = e.y; y < e.y + e.pic.h; y += 2) for (let x = e.x; x < e.x + e.pic.w; x += 2) { const q = on(x, y); if (q.every(k => k === 2)) under.push([x, y]); if (q.every(k => k === 1)) free.push([x, y]); }
+  const spot = (a: number[][]) => { const [x, y] = a[a.length >> 1], r = s.onScreen(x, y, 1, 1); return { x: v.left + r.x, y: v.top + r.y }; }; return { under: spot(under), free: spot(free) };
+}, CLOCK);
+/** 吊燈那一塊的每一格 (不含外面一圈) */
+const lampLook = (page: Page) => page.evaluate(() => { const s = (window as unknown as Win).__storage as unknown as { view: string; ctx: CanvasRenderingContext2D; lamp(x: number, y: number): boolean }, [a, b, w, h] = (window as unknown as { __night: { data: { lamp: Record<string, { box: number[] }> } } }).__night.data.lamp[s.view].box, d = s.ctx.getImageData(a, b, w, h).data, out: number[] = []; for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) if (s.lamp(a + x, b + y)) out.push(d[(y * w + x) * 4], d[(y * w + x) * 4 + 1], d[(y * w + x) * 4 + 2]); return out.join(); });
+
+test('吊燈: 指著燈身, 樣子不變、外面一圈亮邊; 點下去換一段, 後面露出來的照樣點得到', async ({ page, isMobile }) => {
+  for (const view of isMobile ? ['front'] : ['iso', 'front']) {
+    await night(page, '?t=12:00', [CLOCK], [[CLOCK, 'wall', 40, 100, 0]]); if (view === 'front' && !isMobile) { await page.locator('[data-view=front]').click(); await page.waitForFunction(() => (window as unknown as Win).__storage.view === 'front'); await page.waitForLoadState('networkidle'); }
+    const { under, free } = await behind(page);
+    if (isMobile) { await page.touchscreen.tap(under.x, under.y); await expect.poll(() => lampStep(page)).toBe(1); await expect(page.locator('#srDlg')).toBeHidden(); await page.touchscreen.tap(free.x, free.y); await expect(page.locator('#srDlg')).toBeVisible(); return; }
+    const whole = () => page.evaluate(() => (window as unknown as Win).__storage.ctx.canvas.toDataURL()); await page.mouse.move(5, 5); await page.waitForTimeout(200); const was = [await lampLook(page), await whole()];
+    await page.mouse.move(under.x, under.y); await page.mouse.move(under.x + 1, under.y); await page.waitForTimeout(600); expect(await lampLook(page)).toBe(was[0]); expect(await whole()).not.toBe(was[1]);
+    await page.mouse.click(under.x, under.y); await expect.poll(() => lampStep(page)).toBe(1); await expect(page.locator('#srDlg')).toBeHidden(); await page.mouse.click(free.x, free.y); await expect(page.locator('#srDlg')).toBeVisible(); expect(await lampStep(page)).toBe(1);
+  }
+});
+
+test('吊燈: 布置的時候只留淡淡的框, 後面的照樣拿得到', async ({ page, isMobile }) => {
+  test.skip(isMobile, '桌機測'); await night(page, '?t=12:00', [CLOCK], [[CLOCK, 'wall', 40, 100, 0]]); const { under } = await behind(page);
+  const solid = await colour(page, 180, 135, 190); await arrange(page); await page.waitForTimeout(200); const faint = await colour(page, 180, 135, 190); expect(Math.abs(sum(solid) - sum(faint))).toBeGreaterThan(60);
+  const where = () => page.evaluate(id => { const i = (window as unknown as Win).__storage.layout.items.find(i => i.id === id)!; return [i.x, i.z].join(); }, CLOCK), was = await where();
+  await page.mouse.move(under.x, under.y); await page.mouse.down(); await page.mouse.move(under.x + 60, under.y + 20, { steps: 6 }); await page.mouse.up(); await expect.poll(where).not.toBe(was); expect(await lampStep(page)).toBe(0);
 });
 
 test('晚上布置: 能動的照樣有一圈亮邊; 蓋上就沒有, 跟原來一樣', async ({ page }) => {
@@ -1167,7 +1189,7 @@ test('晚上: 少載到一張圖就整個還是白天的樣子, 指著燈、點�
   test.skip(isMobile, '跟手機一樣'); await own(page, [CAT], [[CAT, 'floor', 150, 200, 0]]); await page.emulateMedia({ reducedMotion: 'reduce' });
   const whole = () => page.evaluate(() => (window as unknown as Win).__storage.ctx.canvas.toDataURL()), on = (x: number, y: number) => page.evaluate(([x, y]) => { const r = (window as unknown as Win).__storage.onScreen(x, y, 1, 1), v = document.getElementById('srVp')!.getBoundingClientRect(); return { x: v.left + r.x, y: v.top + r.y }; }, [x, y]);
   for (const lost of ['**/img/room/sky/*', '**/night/city-*', '**/nightLight*']) {
-    await page.route(lost, r => r.abort()); await open(page, '?t=21:00', false); await page.waitForLoadState('networkidle'); const was = await whole(), a = await on(653, 400), b = await on(654, 535);
+    await page.route(lost, r => r.abort()); await open(page, '?t=21:00', false); await page.waitForLoadState('networkidle'); const was = await whole(), a = await on(653, 455), b = await on(654, 590);
     await page.mouse.move(a.x, a.y); await page.waitForTimeout(100); await page.mouse.click(b.x, b.y); await page.waitForTimeout(300); expect(await whole(), lost).toBe(was); expect(sum(await colour(page, 20, 20, 0))).toBeGreaterThan(400); await page.unroute(lost);
   }
   await page.route('**/night/night.json', () => {}); const from = Date.now(); await open(page, '?t=21:00', false); expect(Date.now() - from).toBeLessThan(8000); expect(sum(await colour(page, 20, 20, 0))).toBeGreaterThan(400);

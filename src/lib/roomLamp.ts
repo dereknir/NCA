@@ -3,7 +3,8 @@
  * 點燈管的日光燈, 開的時候先閃兩下; 關了燈管還會亮一下子。小燈泡不閃。
  */
 import type { Night } from './roomNight';
-import { SLOP, canvas } from './stage';
+import { RIM } from './roomNight';
+import { SLOP, canvas, rim } from './stage';
 
 const NEXT = [1, 2, 3, 0], STATE = ['關著', '全亮', '亮一圈', '亮小燈泡'], tube = (n: number) => n === 1 || n === 2;
 const AFTER = 8000, START = [[260, .06], [310, .62], [440, .08], [500, .74], [660, .1], [760, .84], [900, .93]];   // 燈管留的光退多久; 開燈: 到幾毫秒之前亮幾成
@@ -41,15 +42,11 @@ export class RoomLamp {
     if (wait > 0) { this.queued = window.setTimeout(() => { this.queued = 0; this.flip(); }, wait); return; } this.flipped = t; this.set(this.night.want ? 0 : 1);
   }
 
-  private soon = 0;
-  /** 指著燈停一下, 就變成淡淡的框, 看得到後面 */
-  hover(e: PointerEvent) {
-    const { room, data } = this.night, [x, y] = room.artXY(e.clientX, e.clientY), [a, b, w, h] = data.lamp[room.view].box;
-    this.haze(e.pointerType === 'mouse' && x > a && x < a + w && y > b && y < b + h && this.night.cell(room.view, 0).getContext('2d')!.getImageData(x - a, y - b, 1, 1).data[3] > 0);
-  }
-  haze(on: boolean) {
-    const { night } = this, set = (v: boolean) => { night.ghost = v; night.go(); }; if (on && (night.ghost || this.soon)) return;
-    clearTimeout(this.soon); this.soon = on ? window.setTimeout(() => { this.soon = 0; set(true); }, 220) : 0; if (!on && night.ghost) set(false);
+  private rims = new Map<string, HTMLCanvasElement>();
+  /** 滑鼠指著燈: 跟收藏盤一樣一圈亮邊 */
+  private edge(c: CanvasRenderingContext2D) {
+    const { view, zoom } = this.night.room, d = Math.min(RIM, Math.max(1, Math.round(1.6 / zoom.s))), key = view + d, im = this.night.cell(view, 0); let r = this.rims.get(key);
+    if (!r) this.rims.set(key, r = rim({ im, sx: 0, sy: 0, w: im.width, h: im.height, ax: 0, ay: 0 }, d, '#e8c94a')); c.drawImage(r, -d, -d);
   }
 
   /* ---------- 樣子 ---------- */
@@ -69,7 +66,7 @@ export class RoomLamp {
   /** 繩子往下幾格 */
   sway(now: number) { const s = now - this.freed; return this.calm.matches ? 0 : this.pulled ? Math.round(7 * Math.min(1, (now - this.pulled) / 80)) : s < 50 ? 4 : s < 110 ? -2 : s < 170 ? 1 : 0; }
   glow(c: CanvasRenderingContext2D, put: (n: number, a?: number) => void, on: number, now: number) {
-    const { step } = this.night, left = this.left(now); if (on < 1) { put(0); put(tube(step) ? step : this.from || 3, tube(step) ? Math.min(1, on * 1.15) : 1 - on); return; }
+    const { step } = this.night, left = this.left(now); if (this.night.room.glow === 'lamp') this.edge(c); if (on < 1) { put(0); put(tube(step) ? step : this.from || 3, tube(step) ? Math.min(1, on * 1.15) : 1 - on); return; }
     put(step); if (!step && left > 0 && !this.calm.matches) { c.globalCompositeOperation = 'lighter'; put(4, Math.ceil(left * left * 8) / 8); c.globalCompositeOperation = 'source-over'; }
   }
   /** 開著的燈罩不會比關著暗: 天還亮的時候小燈泡是白的燈罩中間透一點橘, 晚上是整片燈罩透一點點暖色 */
