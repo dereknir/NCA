@@ -303,9 +303,9 @@ export class StorageRoom extends Stage {
     if (!c) { const g = inFront(m, cell); g.globalCompositeOperation = 'source-in'; blit(g, lit, m.ax - lit.ax, m.ay - lit.ay); this.rims.set(key, c = g.canvas); }
     const g = sized(p); blit(g, p, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(c, X - m.ax - x, Y - m.ay - y); this.ctx.drawImage(g.canvas, x, y);
   }
-  /** 指著收藏盤、情景箱的時候, 一圈亮邊 */
+  /** 指著收藏盤、情景箱的時候, 一圈亮邊。手上拿著要放進去的: 粗一點, 顏色跟它在收納箱裡的框同一種 (木頭、玻璃), 亮一些才看得到 */
   edge(p: Pic, x: number, y: number, g = this.ctx) {
-    const d = Math.max(1, Math.round(1.6 / this.zoom.s)); g.drawImage(rim(p, d, '#e8c94a'), x - d, y - d);
+    const held = this.holding && this.glow, d = Math.max(1, Math.round((held ? 3 : 1.6) / this.zoom.s)); g.drawImage(rim(p, d, held ? { tray: '#b0602c', town: '#e6f4fb' }[held] : '#e8c94a'), x - d, y - d);
   }
   light(on: Spot | null) { if (this.glow !== on) { this.glow = on; this.paint(); } }
 

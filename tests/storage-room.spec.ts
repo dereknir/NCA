@@ -580,6 +580,17 @@ test('櫃頂擺了東西, 收藏盤和情景箱先不出現; 自己把第一件�
   await page.reload(); await ready(page); expect(await shown(page)).toEqual([true, true]); expect(await spots(page)).toEqual(end);
 });
 
+test('收納箱: 只能放收藏盤、情景箱的各有自己的框, 排在最前面, 名字念得出屬於哪裡', async ({ page }) => {
+  await own(page, [CAT, TORII, YARN, MUG, VASE, CAR, RING], FULL); await open(page);
+  const list = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#srBox button')].map(b => {
+    const kind = ['tray', 'town'].find(k => b.classList.contains(k)) ?? '', ring = getComputedStyle(b, '::before'), r = b.getBoundingClientRect();
+    return { id: b.dataset.id!, kind, label: b.ariaLabel!.split('，')[1] ?? '', ring: ring.content === 'none' ? '' : ring.boxShadow, h: r.height };
+  }));
+  expect(list.map(b => b.kind)).toEqual(['tray', 'tray', 'town', 'town', '']); expect(list.map(b => b.label)).toEqual(['收藏盤', '收藏盤', '情景箱', '情景箱', '']);
+  expect(list.slice(2, 4).map(b => b.id).sort()).toEqual([CAR, TORII].sort()); expect(new Set(list.map(b => b.h)).size).toBe(1);
+  expect(new Set(list.map(b => b.ring)).size).toBe(3); expect(list[4].ring).toBe('');
+});
+
 test('櫃頂擺了東西: 只用鍵盤也能把第一件模型放進情景箱', async ({ page, isMobile }) => {
   test.skip(isMobile, '鍵盤在桌機上測');
   await own(page, [MUG, CAR], [FULL[0]]); await open(page); await page.locator(`#srBox [data-id="${CAR}"]`).focus(); await page.keyboard.press('Enter');
