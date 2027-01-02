@@ -161,9 +161,10 @@ export class Night {
   }
 
   /* ---------- 拉繩和牆上的開關 ---------- */
+  /** 布置的時候先算東西: 直接點到的、比拉繩的小球近的, 都不是要拉燈 */
   private aim(e: PointerEvent): 'cord' | 'wall' | null {
-    const { room } = this, [x, y] = room.artXY(e.clientX, e.clientY), { s } = room.zoom, mouse = e.pointerType === 'mouse', [cx, y0, y1] = this.data.lamp[room.view].cord, far = Math.hypot(x - cx - .5, y - y1 - 2) * s, top = room.topAt(Math.floor(x), Math.floor(y));
-    if (far <= (mouse || room.on.edit() ? 7 : 12) || (!top && (far <= (mouse ? 10 : 22) || (Math.abs(x - cx) * s <= 4 && y > y0 && y < y1)))) return 'cord';
+    const { room } = this, [x, y] = room.artXY(e.clientX, e.clientY), { s } = room.zoom, mouse = e.pointerType === 'mouse', edit = room.on.edit(), [cx, y0, y1] = this.data.lamp[room.view].cord, far = Math.hypot(x - cx - .5, y - y1 - 2) * s, X = Math.floor(x), Y = Math.floor(y), top = room.topAt(X, Y);
+    if ((far <= (mouse || edit ? 7 : 12) || (!top && (far <= (mouse ? 10 : 22) || (Math.abs(x - cx) * s <= 4 && y > y0 && y < y1)))) && !(edit && room.around(X, Y, Math.min(far, 12), i => !!i))) return 'cord';
     const [a, b, w, h] = SWITCH, m = (mouse ? 3 : 14) / s; return room.view === 'iso' && !top && x > a - m && y > b - m && x < a + w + m && y < b + h + m ? 'wall' : null;
   }
   /** 碰到燈: 拉繩的動作、開著的樣子在另一份 (roomLamp.ts), 滑鼠或手指進到房間就先載 */

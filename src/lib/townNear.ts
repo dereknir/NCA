@@ -150,9 +150,13 @@ export class TownNear extends Stage {
   private kick() {
     if (this.ride || !this.opened || !this.near) return;
     const g = this.gate, up = this.near.angles.at(-1)!;
-    if (this.still.matches) { const on = this.demand(); g.angle = on ? 0 : up; g.lamp = on ? 'left' : 'off'; return; }   // 不要動畫的: 柵欄直接到位, 燈不閃
+    if (this.still.matches) {   // 不要動畫的: 柵欄直接到位, 燈不閃; 開到一半的直接到站
+      for (const i of this.items) if (i.run) { i.x = i.run.target; i.run = null; this.town.put(i); this.on.save(i); this.wait(STAY); }
+      const on = this.demand(); g.angle = on ? 0 : up; g.lamp = on ? 'left' : 'off'; return;
+    }
     const busy = () => this.items.some(i => i.run) || g.angle < up || g.lamp !== 'off' || this.demand(); if (!busy()) return;
     const frame = (now: number) => {
+      if (this.still.matches) { this.ride = 0; this.kick(); this.draw(); this.on.ran(); return; }
       this.acc += Math.min(.1, (now - this.last) / 1000); this.last = now;
       while (this.acc >= DT) { this.step(); this.acc -= DT; }
       this.draw(); this.on.ran(); this.ride = this.opened && busy() ? requestAnimationFrame(frame) : 0;   // 畫完才放開: 畫的時候也會叫 kick, 先放開就會一張排兩張
@@ -177,7 +181,7 @@ export class TownNear extends Stage {
     const a = 1, h = 27.7, p = new Path2D(), edge: [number, number, number][] = [[-a, -a, h], [TOWN_W + a, -a, h], [TOWN_W + a, -a, -1.8], [TOWN_W + a, TOWN_D + a, -1.8], [-a, TOWN_D + a, -1.8], [-a, TOWN_D + a, h]]; for (const q of edge) p.lineTo(...this.at(...q));
     return !this.ctx.isPointInPath(p, x, y);
   }
-  /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
+  /** 第二根手指碰到: 放回原位, 換成兩指放大縮小 */
   private cancel() { this.up({ type: 'pointercancel', pointerId: this.press!.pid } as PointerEvent); }
   /** 點到的是上一次畫的那一件; 別的分頁剛改過、還沒重畫的話, 要拿現在的 */
   private down(e: PointerEvent) {
@@ -212,7 +216,7 @@ export class TownNear extends Stage {
     p.cx = e.clientX; p.cy = e.clientY;
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      clearTimeout(p.timer); p.mode = p.it ? 'move' : this.zoomed ? 'pan' : this.dial && this.drags(e, p) ? 'turn' : 'idle'; if (p.it) this.grab(p); else if (p.mode !== 'idle') this.vp.classList.add('panning'); else if (!this.dial && p.see && this.drags(e, p)) this.on.tug(); if (p.mode === 'turn') this.dial!.grab(p.cx);
+      clearTimeout(p.timer); p.mode = p.it ? 'move' : this.zoomed ? 'pan' : this.dial ? 'turn' : 'idle'; if (p.it) this.grab(p); else if (p.mode !== 'idle') this.vp.classList.add('panning'); else if (!this.dial && p.see) this.on.tug(); if (p.mode === 'turn') this.dial!.grab(p.cx);
     }
     if (p.mode === 'idle') return;
     if (p.mode === 'turn') { this.dial!.drag(p.cx); return; }

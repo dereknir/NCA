@@ -190,7 +190,7 @@ export class TrayNear extends Stage {
   body(id: string) { return this.art.get(id)?.[0][0]; }
   protected box(i: Item) { const b = this.art.get(i.id)![0][0], [X, Y] = this.corner(i.u!, i.v!); return { x: X - b.ax, y: Y - b.ay, w: b.w, h: b.h }; }
 
-  /** 第二根手指碰到: 放回原位, 讓瀏覽器放大 */
+  /** 第二根手指碰到: 放回原位, 換成兩指放大縮小 */
   private cancel() { const it = this.press!.it; this.drop(); this.paint(); if (it) this.on.changed(it); }
   private down(e: PointerEvent) {
     if (e.pointerType === 'touch' && !e.isPrimary) { if (this.press) this.cancel(); return; }
@@ -223,7 +223,7 @@ export class TrayNear extends Stage {
     p.cx = e.clientX; p.cy = e.clientY;
     if (p.mode === 'pending') {
       if (Math.hypot(p.cx - p.sx, p.cy - p.sy) < SLOP) return;
-      p.mode = p.it ? 'move' : this.zoomed ? 'pan' : this.dial && this.drags(e, p) ? 'turn' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning'); else if (!this.dial && p.see && this.drags(e, p)) this.on.tug(); if (p.mode === 'turn') this.dial!.grab(p.cx);
+      p.mode = p.it ? 'move' : this.zoomed ? 'pan' : this.dial ? 'turn' : 'idle'; if (p.mode !== 'idle') this.vp.classList.add(p.it ? 'holding' : 'panning'); else if (!this.dial && p.see) this.on.tug(); if (p.mode === 'turn') this.dial!.grab(p.cx);
     }
     if (p.mode === 'idle') return;
     if (p.mode === 'turn') { this.dial!.drag(p.cx); return; }

@@ -33,8 +33,8 @@
   /** canvas: 夾在天空和房間圖中間的那張。city(光): 原本那排大樓的網址。fine(): 一格不是整數個點, 放大兩倍畫讓瀏覽器平均縮小。
    *  before: 把手放在誰前面 (月亮的前面, 月亮才永遠點得到)。cover(要不要): 原本那排大樓被換掉、或改由這裡畫。asleep(): 現在看不到窗, 先不動。
    *  changed(哪幾層, 光): 窗外換好了。drew(): canvas 剛換了一格 (收納房間要再畫進自己的窗裡) */
-  function create({ canvas, city, fine, still, before, cover, asleep, changed, drew }) {
-    const ctx = canvas.getContext('2d'), imgs = new Map(), turn = new Map(), t0 = performance.now();
+  function create({ canvas, city, fine, before, cover, asleep, changed, drew }) {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)'), ctx = canvas.getContext('2d'), imgs = new Map(), turn = new Map(), t0 = performance.now();
     let light = '', gen = 0, layers = [], names = [], shown = '', timer = 0, raf = 0, handle = null, held = null, glide = null;
     let pos = { ...stored().pos };
 
@@ -61,7 +61,7 @@
     function show(plan) {
       light = plan.t; layers = plan.layers; names = plan.names; gen++;
       const now = performance.now();
-      for (const l of layers) if (l.s?.once?.t[light] && !still) {
+      for (const l of layers) if (l.s?.once?.t[light] && !calm.matches) {
         if (!turn.has(l.s.id)) turn.set(l.s.id, now + between([5, 9]) * 1000);
         pic(l.s.once.t[light]).then(i => { l.once = i; tick(); });   // 不擋第一眼, 到了才排進去
       }
@@ -80,7 +80,7 @@
     /* ---------- 畫 ---------- */
     const cut = (img, { box: [x, y, w, h], cols }, i) => [img, i % cols * w, Math.floor(i / cols) * h, w, h, x, y, w, h];
     // 這一刻每一層畫哪張圖的哪一塊, 和多久以後會換
-    function parts(now, ls = layers, quiet = still) {
+    function parts(now, ls = layers, quiet = calm.matches) {
       const out = []; let next = Infinity;
       for (const { s, img, city, once } of ls) {
         if (city) { const f = img.naturalWidth / 960; out.push([img, X0 * f, Y0 * f, GW * f, GH * f, 0, 0, GW, GH]); }   // 房間那張 960×540 的 (或放大兩倍的), 只取玻璃那一塊
@@ -90,7 +90,7 @@
           out.push(cut(img, s.loop, quiet ? at : Math.floor(u / ms) % n));
           if (!quiet) next = Math.min(next, ms - u % ms);
         } else out.push([img, 0, 0, GW, GH, 0, 0, GW, GH]);
-        if (once) {
+        if (once && !quiet) {
           const { ms, n, every } = s.once; let from = turn.get(s.id);
           if (now >= from + ms * n) turn.set(s.id, from = now + between(every) * 1000);
           if (now >= from) { out.push(cut(once, s.once, Math.floor((now - from) / ms))); next = Math.min(next, ms - (now - from) % ms); }
@@ -148,6 +148,7 @@
       const pct = Math.round(i / (h.length - 1) * 100);
       handle.setAttribute('aria-valuenow', pct); handle.setAttribute('aria-valuetext', `${axis === 'y' ? '放下' : '拉開'} ${pct}%`);
     }
+    calm.addEventListener('change', () => tick());   // 中途改成不要動畫: 停在不動時的樣子
     new ResizeObserver(() => { const s = puller(); if (s && handle) placeHandle(s); }).observe(canvas);
     const spot = (e, s) => { const r = canvas.getBoundingClientRect(); return s.pull.axis === 'y' ? (e.clientY - r.top) / r.height * GH : (e.clientX - r.left) / r.width * GW; };
     function down(e) {
@@ -167,7 +168,7 @@
       const { s, last } = held, now = performance.now(); held = null; handle.classList.remove('drag');
       // 放手那一刻的速度: 最後 90ms 的平均; 放手前手已經停住 (60ms 沒動) 就是 0
       const a = last[0], b = last.at(-1), dt = last.length > 1 && now - b[0] < 60 ? (b[0] - a[0]) / 1000 : 0, v = dt > .005 ? clamp((b[1] - a[1]) / dt, -VMAX, VMAX) : 0;
-      if (s.pull.glide && !still && e.type === 'pointerup' && v) { glide = { s, v, from: where(s), t: null }; return tick(); }
+      if (s.pull.glide && !calm.matches && e.type === 'pointerup' && v) { glide = { s, v, from: where(s), t: null }; return tick(); }
       rest(s); tick();
     }
     // 滑出去: 等減速, v²/2a 之後停; 撞到軌道盡頭布擠在一起, 不反彈
@@ -184,7 +185,7 @@
     }
 
     return { prepare, show, refresh, names: () => names, bare: () => layers.every(l => l.s?.kind === 'far'),
-      kit: { canvas, city, still, list, json, stored, save, load, parts, paint, prepare, put, seen, covers, watch: f => { heard = f; }, light: () => light || null, set: t => { light ||= t; } } };
+      kit: { canvas, city, get still() { return calm.matches; }, list, json, stored, save, load, parts, paint, prepare, put, seen, covers, watch: f => { heard = f; }, light: () => light || null, set: t => { light ||= t; } } };
   }
 
   window.RoomWindow = { create };

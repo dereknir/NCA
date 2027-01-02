@@ -304,7 +304,7 @@ export class StorageRoom extends Stage {
     for (let n = this.stack.length - 1; n >= 0; n--) { const e = this.stack[n]; if (solid(e.pic, x - e.x, y - e.y) && (!e.cell || solid(e.cell.pic, x - e.cell.x, y - e.cell.y))) return e; }
     return null;
   }
-  private around(x: number, y: number, css: number, want: (i: Item | null, near?: Spot) => boolean) {
+  around(x: number, y: number, css: number, want: (i: Item | null, near?: Spot) => boolean) {
     const R = Math.max(1, Math.ceil(css / this.zoom.s)); let best: { it: Item | null; near?: Spot } | null = null, bd = R * R + 1;
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const d = dx * dx + dy * dy; if (d >= bd) continue;
@@ -334,7 +334,7 @@ export class StorageRoom extends Stage {
     const p = this.press; if (!p || e.pointerId !== p.pid) return;
     if (e.pointerType === 'mouse' && !e.buttons) { this.up(e); return; }   // 放開的那一下沒有送到
     const dx = e.clientX - p.sx, dy = e.clientY - p.sy;
-    if (p.mode === 'pending' && Math.hypot(dx, dy) >= SLOP) { p.mode = this.zoomed ? 'pan' : 'idle'; if (p.door) this.ajar(false); if (this.zoomed) this.vp.classList.add('panning'); else if (p.see && this.drags(e, p)) this.on.tug(); }
+    if (p.mode === 'pending' && Math.hypot(dx, dy) >= SLOP) { p.mode = this.zoomed ? 'pan' : 'idle'; if (p.door) this.ajar(false); if (this.zoomed) this.vp.classList.add('panning'); else if (p.see) this.on.tug(); }
     if (p.mode === 'pan') { this.zoom.tx = p.tx + dx; this.zoom.ty = p.ty + dy; this.place(); }
   }
   private up(e: PointerEvent) {

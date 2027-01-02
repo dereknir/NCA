@@ -1,5 +1,5 @@
 // 小物的 360 度轉盤和說明 (出處、連結): 扭蛋 (/gacha/) 和收納房間 (/gacha/room/) 共用
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const N = 48, S = 128, RADIUS = 40;          // 轉盤: 48 格、每格 128px; 拖的距離換算角度用的半徑 (格)
 // 小物的圖, 網址帶著那張圖自己的版本 (objects.json: 每件轉盤的 v、收藏冊縮圖的 atlas), 換了哪張就只有那張的網址變:
 // WebKit (Safari) 在同一個分頁裡重新整理、離開再回來, 會直接沿用記憶體裡的舊圖, 收藏冊的小圖和點開的轉盤會一新一舊
@@ -25,7 +25,7 @@ export class Spinner {
     this.still = !!o.still;
     this.canvas.classList.toggle('still', this.still);
     this.canvas.setAttribute('aria-label', this.still ? o.name : `${o.name} 的 360 度轉盤`);
-    if (reduced || this.still) push = 0;
+    if (reduced.matches || this.still) push = 0;
     this.theta = -coast(push); this.omega = 0; this.img = null;
     this.ctx.clearRect(0, 0, 256, 256);
     const img = new Image();
@@ -68,6 +68,7 @@ export class Spinner {
     this.ctx.drawImage(this.img, k * S, 0, S, S, 0, 0, 256, 256);
   }
 }
+reduced.addEventListener('change', () => { if (reduced.matches) for (const s of spinning) s.omega = 0; });   // 轉到一半改成不要動畫: 停在現在這一格
 let lastT = 0;
 function tick(now) {
   const dt = Math.max(0, Math.min(.05, (now - lastT) / 1000)); lastT = now;
