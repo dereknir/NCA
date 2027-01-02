@@ -200,16 +200,17 @@ def commit_push(ids, g):
             # 遠端在這段時間有新的 commit (多半是我在 annotator 存了審核): 從最新的重來, 只把這次的結果疊上去
             log(f'[push] 遠端有新變動, 拿最新的 {BRANCH} 重新合併 (第 {attempt + 1} 次)')
             sync_worktree()
-            cur_f = WT / 'annotation/auto_anchors.json'
-            cur = json.loads(cur_f.read_text(encoding='utf-8'))
-            for v, r in mine['items'].items() if ids else ():   # 只補拍子的那次: 標註照遠端的, 不疊
-                if v not in cur['items'] or v in ids or r != cur['items'][v]:
-                    cur['items'][v] = r        # 這次跑的 + 同錄音照抄更新過的 (peer 會改到未審的其他支)
-            cur['meta'] = mine.get('meta', cur.get('meta'))
-            txt = json.dumps(cur, ensure_ascii=False, indent=1)
-            cur_f.write_text(txt, encoding='utf-8')
-            (WT / 'public/annotate/auto_anchors.json').write_text(txt, encoding='utf-8')
-            py('scripts/auto_annotate.py', '--merge', '--include-c')
+            if ids:                            # 只補拍子的那次: 標註照遠端的, 一個字都不動
+                cur_f = WT / 'annotation/auto_anchors.json'
+                cur = json.loads(cur_f.read_text(encoding='utf-8'))
+                for v, r in mine['items'].items():
+                    if v not in cur['items'] or v in ids or r != cur['items'][v]:
+                        cur['items'][v] = r    # 這次跑的 + 同錄音照抄更新過的 (peer 會改到未審的其他支)
+                cur['meta'] = mine.get('meta', cur.get('meta'))
+                txt = json.dumps(cur, ensure_ascii=False, indent=1)
+                cur_f.write_text(txt, encoding='utf-8')
+                (WT / 'public/annotate/auto_anchors.json').write_text(txt, encoding='utf-8')
+                py('scripts/auto_annotate.py', '--merge', '--include-c')
             add_beats()
         run([sys.executable, 'scripts/check_sync.py'], cwd=WT)
         git('add', 'annotation/auto_anchors.json', 'public/annotate/auto_anchors.json', 'annotation/shorts_anchors.json', BEATS, cwd=WT)

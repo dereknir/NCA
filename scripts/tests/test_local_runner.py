@@ -73,3 +73,20 @@ def test_without_beats_the_drafts_still_go_up(go, how):
 
 def test_nothing_new_pushes_nothing(go):
     assert go(beat_this=False)[0] == 'first'
+
+
+def test_beats_alone_leave_newer_drafts_alone(go, tmp_path, monkeypatch):
+    """量拍子的時候, 另一台推了新的標註: 重新合併之後, 標註要跟那一台推的一模一樣"""
+    lr, repo, theirs, real = sys.modules['local_runner'], tmp_path / 'repo', '{"meta": {"updated": "new"}, "items": {"x": {"grade": "A"}}}', []
+
+    def add_beats(once=lr.add_beats):
+        once()
+        if not real:
+            real.append(1)
+            for f in ANCHORS[:2]:
+                (repo / f).write_text(theirs)
+            sh('commit', '-qam', 'theirs', cwd=repo)
+            sh('push', '-q', 'origin', 'develop', cwd=repo)
+    monkeypatch.setattr(lr, 'add_beats', add_beats)
+    assert go()[1] == [BEATS]
+    assert sh('show', f'develop:{ANCHORS[0]}', cwd=tmp_path / 'far.git') == theirs
