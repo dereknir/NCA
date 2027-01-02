@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 // 加到主畫面 (N14): manifest 齊全、service worker 規則 (見 public/sw.js)。
 // 本機 127.0.0.1 平常不註冊 SW (免得其他測試吃到快取), 這裡用 __swTest 打開。
@@ -312,4 +313,15 @@ test.describe('service worker', () => {
     expect(shell.filter((p) => p.startsWith('/fonts/openhuninn/page/'))).toEqual([]);
     for (const p of shellBefore) expect(shell).toContain(p);
   });
+});
+
+// Safari 重存同一個檔, 位置留在原本那裡 (Chrome、Firefox 會排到最後)。每一頁都用到的樣式最早存, 改版幾次快取滿了, 先丟的就是它, 斷線時整頁沒樣式
+test('外殼快取滿了只丟改版換掉的舊檔: 重存不會往後排的瀏覽器 (Safari) 也一樣', async ({}, info) => {
+  test.skip(info.project.name !== 'desktop', '不開頁面, 跑一次就好');
+  const files = new Map<string, Response>(), gone: string[] = [];      // Map 重設同一個 key 也是留在原本的位置
+  const cache = { keys: async () => [...files.keys()].map((url) => ({ url })), put: async (k: string, r: Response) => { files.set(k, r); }, delete: async (k: { url: string }) => { gone.push(new URL(k.url).pathname); return files.delete(k.url); } };
+  const store = runInNewContext(readFileSync('public/sw.js', 'utf-8') + '\nstore', { self: { addEventListener() {} }, caches: { open: async () => cache }, URL }) as (name: string, key: string, res: Response) => Promise<void>;
+  for (const p of ['/offline.html', ...Array.from({ length: 200 }, (_, i) => `/_astro/${i}.css`)]) for (const f of ['/css/site-shell.css', p]) await store('shell-v2', 'https://a.test' + f, new Response(''));
+  expect(files.size).toBe(150);
+  expect(gone, '最早存的先丟; 一直在用的、離線頁一次都沒離開過').toEqual(Array.from({ length: 52 }, (_, i) => `/_astro/${i}.css`));
 });

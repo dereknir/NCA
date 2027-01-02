@@ -32,8 +32,10 @@ self.addEventListener('activate', (e) => {
 async function store(name, key, res) {
   const cache = await caches.open(name);
   await cache.put(key, res);
-  const keys = await cache.keys();
-  for (let i = 0; i < keys.length - LIMIT[name]; i++) if (new URL(keys[i].url).pathname !== OFFLINE) await cache.delete(keys[i]);
+  // 排前面的先丟。外殼只丟 /_astro/ 的: 改版會換檔名, 越積越多; 其他的檔名固定, 就那幾十個。
+  // Safari 重存同一個檔, 位置不會往後, 每一頁都用的樣式會一直排最前面, 不分開的話先丟的就是它, 斷線時整頁沒樣式
+  const keys = await cache.keys(), old = keys.filter((k) => name !== SHELL || new URL(k.url).pathname.startsWith('/_astro/'));
+  for (const k of old.slice(0, Math.max(0, keys.length - LIMIT[name]))) await cache.delete(k);
 }
 
 // 同一頁的 /about 與 /about/ 存成同一筆
