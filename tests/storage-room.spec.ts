@@ -506,6 +506,7 @@ test('情景箱: 兩台電車都在主線時輪流開, 不相撞', async ({ page
 test('小鎮的車靠左開', () => {
   const home = Object.fromEntries((ROOM.town.home as [string, number, number, number][]).map(h => [h[0], h])), mid = 35.3, lane = (id: string) => home[id][2] + ROOM.town.turns[id][home[id][3]].fp[1] / 2;
   expect([home[CAR][3], lane(CAR) < mid]).toEqual([0, true]); expect([home['centi-02'][3], lane('centi-02') > mid]).toEqual([3, true]);   // 往右開的在裡面那一線, 往左開的在靠鏡頭那一線
+  expect(home['slow-motion-02'][3]).toBe(2);   // 停在裡面那一側的旅行車, 車頭跟那一線同方向
 });
 
 const VASE = 'weekly-02', FULL = [[MUG, 'top', 220, 20, 0], [VASE, 'top', 309, 10, 0]];   // 擺在情景箱、收藏盤要站的地方
