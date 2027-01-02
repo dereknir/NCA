@@ -289,7 +289,7 @@ import PageGround from '../../../components/PageGround.astro';
       room, root, box, lid, keys, name, songs: objs.songs, built, at, want: at, store, own: new Set(), lost: [], lostTown: [], lostBoxed: [], edit: false, inner: false, stale: false, going: false,
       things: null, tools: null, near: null, town: null, tower: null, night: null, play: null,
       opened: () => page.near?.opened ? 'tray' : page.town?.opened ? 'town' : null, holding: () => room.holding || !!page.near?.holding || !!page.town?.holding,
-      floor, restore, fill, setEdit, build, load, zoomUi, kit,
+      floor, restore, fill, setEdit, build, load, zoomUi, kit, again,
     };
     made(room); night.then(n => { page.night = n; }, () => {});
 
@@ -299,7 +299,9 @@ import PageGround from '../../../components/PageGround.astro';
     let asked: Promise<Play> | null = null;
     const play = () => asked ??= import('../../../lib/roomPlay').then(m => page.play = m.start(page)).catch(e => { asked = null; throw e; });
     /** 先碰到了還在載: 記著, 載到就照順序做 */
-    const then = (act: (p: Play) => unknown) => void play().then(act).catch(() => {});
+    const then = (act: (p: Play) => unknown) => void play().then(act).catch(again);
+    /** 程式沒載到 (斷線、網站剛更新): 瀏覽器會記住失敗, 再載也沒用。連得上就重新整理, 擺法都存著。剛按過才算, 不會自己一直重來 */
+    async function again(e: unknown) { if (/import/i.test(String(e)) && navigator.userActivation?.isActive && (await fetch(location.href, { method: 'HEAD', cache: 'no-store' }).catch(() => null))?.ok) location.reload(); }
 
     /** 照存檔擺。回傳上次的視角 */
     function restore(): View | null {
@@ -325,7 +327,7 @@ import PageGround from '../../../components/PageGround.astro';
     async function setEdit(on: boolean) {
       if (!on && box.contains(document.activeElement)) lid.focus();
       page.edit = on; page.inner = on && !!page.opened(); lid.ariaExpanded = String(on); lid.classList.toggle('shut', !on); lid.classList.remove('tug'); box.classList.toggle('in', !on); listKeys();
-      if (on) { box.hidden = false; if (page.own.size) await load().catch(() => setEdit(false)); }
+      if (on) { box.hidden = false; if (page.own.size) await load().catch(e => { void again(e); return setEdit(false); }); }
       if (page.edit !== on) return;
       root.classList.toggle('edit', on); page.tools?.edit(on); room.paint();
       if (!on) { await Promise.allSettled(box.getAnimations().map(a => a.finished)); box.hidden = !page.edit; }   // 東西滑回箱子裡, 才收起來

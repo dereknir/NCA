@@ -35,7 +35,7 @@ export interface State {
   /** 哪一個近看開著 */
   opened(): NearKind | null;
   holding(): boolean;
-  floor(n: number): Store; restore(): View | null; fill(): void; setEdit(on: boolean): Promise<void>; build(): Promise<void>; load(): Promise<void>; zoomUi(): void; kit(): Promise<void>;
+  floor(n: number): Store; restore(): View | null; fill(): void; setEdit(on: boolean): Promise<void>; build(): Promise<void>; load(): Promise<void>; zoomUi(): void; kit(): Promise<void>; again(e: unknown): Promise<void>;
 }
 
 export function start(page: State) {
@@ -126,7 +126,7 @@ export function start(page: State) {
       else n = page.town ??= await (await import('./turn')).town(room.town, el, c, { ...hooks, close: closeNear, save });
       Object.assign(window, { [`__${kind}`]: n });
       await left(); if (opened() || page.store !== here || page.want !== page.at) return;   // 載的時候去了別間
-      const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch { if (opened() === kind) closeNear(); }
+      const ready = n.open(); nearUi(kind, true); step(); await ready; listNear(); } catch (e) { if (opened() === kind) closeNear(); void page.again(e); }
   }
   function nearUi(kind: NearKind, on: boolean) { UI[kind].vp.hidden = $('srDim').hidden = !on; vp.inert = on; $('srViews').hidden = on; $('srBack').hidden = !on; $('srTower').hidden = on; zoomUi();
     const g = box.querySelector<HTMLElement>('.' + kind), to = on ? [(g?.offsetLeft ?? 0) - 6, (g?.offsetTop ?? 0) - 6] : scrolled; if (on) scrolled = [box.scrollLeft, box.scrollTop]; box.scrollTo(to[0], to[1]);   // 捲到亮著的那一塊
@@ -152,7 +152,8 @@ export function start(page: State) {
   const dlg = $<HTMLDialogElement>('srDlg'), code = `${location.origin}/gacha/item.js`;
   let spin: Spinner | null = null;
   async function details(id: string) {
-    const { Spinner, fillInfo } = await import(/* @vite-ignore */ code) as ItemCode, o = name.get(id)!;
+    const m = await import(/* @vite-ignore */ code).catch(page.again) as ItemCode | void, o = name.get(id)!; if (!m) return;
+    const { Spinner, fillInfo } = m;
     await left(); if (dlg.open) return;
     spin ??= new Spinner($('srSpin'));
     fillInfo($('srInfo'), o, page.songs.find(s => s.id === o.song)); spin.load(o, 2.4); dlg.showModal(); step(); dlg.focus();   // 不要一打開就框住關閉鈕

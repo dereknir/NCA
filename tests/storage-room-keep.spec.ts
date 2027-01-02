@@ -46,6 +46,12 @@ test('點出來、圖還在載, 別的分頁擺了同一件: 只有一個, 在�
   expect(await inRoom(page)).toEqual([MUG, CAT].sort()); expect((await saved(page)).items).toEqual([[CAT, 'floor', 60, 200, 0], [MUG, 'floor', 200, 200, 0]]);
 });
 
+for (const [what, file, press, done] of [['打開收納箱', /_astro\/roomEdit\./, '#srLid', '#sr.edit'], ['點小物', /gacha\/item\.js/, `#srKeys [data-id="${CAT}"]`, '#srDlg[open]'], ['靠近看收藏盤', /_astro\/trayNear\./, '#srKeys [data-id="tray"]', '#srNear:visible']] as const) test(`斷線的時候${what}: 連回來再按就好了`, async ({ page }) => {
+  await own(page, [CAT, CHARMS[0]], [[CAT, 'floor', 150, 200, 0], [CHARMS[0], 'tray', 2, 0, 0]]); let cut = true; await page.route(u => file.test(u.href) || u.pathname === '/gacha/room/', r => cut && (r.request().method() === 'HEAD' || file.test(r.request().url())) ? r.abort() : r.continue());
+  await open(page); const go = async () => { await page.locator(press).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(700); }; await go(); await expect(page.locator(done)).toHaveCount(0);
+  cut = false; await expect(async () => { await ready(page); await go(); await expect(page.locator(done)).toHaveCount(1, { timeout: 1500 }); }).toPass({ timeout: 15000 });
+});
+
 test('手指從收納箱拖出來、圖還在載, 第二根手指碰到: 那一件回到收納箱, 看得到', async ({ page, isMobile }) => {
   test.skip(!isMobile, '手指'); await own(page, [CAT, MUG], [[CAT, 'floor', 60, 200, 0]]); await open(page); await arrange(page); await page.waitForTimeout(400);
   await page.evaluate(id => { const s = (window as unknown as Win).__storage, get = s.fetch.bind(s); s.fetch = async (i, v) => { const a = await get(i, v); if (i === id) { await new Promise(f => setTimeout(f, 900)); } return a; }; }, MUG);
@@ -68,7 +74,7 @@ const wrong = (page: Page) => page.evaluate(([first, rest, only]) => {
   const read = (k: string) => JSON.parse(localStorage.getItem(k) ?? 'null'), mine = Object.keys(read('nishina-gacha-objects').own), ids = (r: { items?: unknown[][] } | null) => (r?.items ?? []).map(i => i[0] as string), { at, rooms } = w.__tower.state;
   const all = [ids(read(first)), ...(read(rest)?.rooms ?? []).slice(1, rooms).map(ids)], here = s.layout.items.map(i => i.id), town = s.town.items.map(i => i.id), box = [...document.querySelectorAll<HTMLElement>('#srBox [data-id]')].filter(b => !b.classList.contains('out')).map(b => b.dataset.id!);
   for (const id of mine) {
-    const kept = all.flatMap((r, n) => r.filter(i => i === id).map(() => n)), n = (l: string[]) => l.filter(i => i === id).length, away = kept.filter(n => n !== at).length;
+    const kept = all.flatMap((r, n) => r.filter((i: string) => i === id).map(() => n)), n = (l: string[]) => l.filter(i => i === id).length, away = kept.filter(n => n !== at).length;
     if (kept.length > 1) bad.push(`${id} 存檔裡有 ${kept.length} 個: 第 ${kept} 間`);
     if (at && only.includes(id)) { if (n(here) + n(town) + n(box)) bad.push(`${id} 不該在第 ${at} 間`); continue; }
     if (n(here) + n(town) + n(box) + away !== 1) bad.push(`${id}: 房間 ${n(here)}、情景箱 ${n(town)}、收納箱 ${n(box)}、別間 ${away}`);
