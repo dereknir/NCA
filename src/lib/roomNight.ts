@@ -107,12 +107,12 @@ class Night {
   /* ---------- 算光圖 ---------- */
   private gone = (i: Item) => { const { held } = this.room; return !!held && (i === held || (held.id === TABLE && i.on === 'table')); };
   private update() {
-    const { room, want } = this, { view } = room; if (this.tone === 'd') { this.stop(); this.cur = this.was = null; this.show(); return; }
+    const { room, want } = this, { view } = room; if (this.tone === 'd' && !(want && this.code)) { this.stop(); this.cur = this.was = null; this.show(); if (want) void import('./nightLight').then(m => { this.code = m; this.update(); this.go(); }, () => {}); return; }   // 白天拉了燈才載
     const key = `${view} ${this.tone} ${room.stack.flatMap(e => { const i = inside(e); return i ? this.gone(i) ? [] : i.id + spotKey(i) : e.near === 'town' ? room.town.items.map(m => [m.id, m.x, m.y, m.k].join()) : e.near ?? []; }).sort().join(' ')}`, id = `${key} ${want}`;
     const kept = this.kept.get(view), done = kept?.key === key && kept.lit.get(want); if (done) { this.stop(); this.settle(done, want); return; }
     if (this.job?.id === id) return;
     let N = this.lights.get(view); if (!N) this.lights.set(view, N = new this.code!.NightLight(room, this.pane.get(view)!.lit, this.data.glow));
-    this.stop(); const work = N.work(key, this.tone, want, this.gone), first = this.cur?.view !== view, job = this.job = { id, timer: 0 }; let ms = first ? N.slow ? 0 : 400 : 8, now = first;
+    this.stop(); const work = N.work(key, this.tone, want, this.gone), first = this.cur?.view !== view && this.tone !== 'd', job = this.job = { id, timer: 0 }; let ms = first ? N.slow ? 0 : 400 : 8, now = first;
     const run = () => {
       for (const t = performance.now(); performance.now() - t < ms;) {
         const r = work.next(); if (!r.done) continue;
@@ -144,13 +144,13 @@ class Night {
     const { room, base, cur, was } = this, g = room.ctx, now = performance.now(), ms = now - this.since, calm = this.calm.matches, { width: W, height: H } = room.ctx.canvas;
     let on = 1; if (!calm && this.step === 1 && ms < 900) on = START.find(([t]) => ms < t)![1]; else if (!calm && !this.step && ms < 160) on = (1 + Math.floor(ms / 40)) / 5;
     if (again) { g.clearRect(0, 0, W, H); g.drawImage(base.canvas, 0, 0); }
-    const N = this.tone !== 'd' && this.lights.get(room.view);
-    if (N && !cur) N.dim(g, this.tone, this.want);
-    if (N && cur) {
+    const N = this.lights.get(room.view), dark = this.tone !== 'd';
+    if (N && dark && !cur) N.dim(g, this.tone, this.want);
+    if (N && cur?.view === room.view && (dark || on > .5)) {
       const wash = (g: CanvasRenderingContext2D, c: typeof cur) => N.wash(g, base.canvas, c.lit, this.tone, c.step);
       if (on < 1 && was) { const s = this.spare; s.canvas.width = W; s.canvas.height = H; s.drawImage(base.canvas, 0, 0); wash(s, cur); wash(g, was); g.globalAlpha = on; g.drawImage(s.canvas, 0, 0); g.globalAlpha = 1; } else wash(g, cur);
     }
-    if (N) { N.embers(g, this.tone); N.trim(g, this.step); }
+    if (N && dark) { N.embers(g, this.tone); N.trim(g, this.step); }
     this.hang(g, on, now);
     const left = 1 - (now - this.tubes) / AFTER; clearTimeout(this.later);
     if (on < 1 || this.pulled || now - this.freed < 180) this.go(); else if (!this.step && left > 0 && !calm) this.later = window.setTimeout(() => this.go(), 250);
@@ -171,9 +171,14 @@ class Night {
   }
   /** 吊燈的第 n 格 (night_web.py); 沒亮的時候跟小物一樣暗下來 */
   private cell(view: View, n: number) {
-    const dim = (n === 0 || n === 5) && !(this.step === 1 || this.step === 2), key = `${view}${n}${dim ? this.tone : ''}`; let c = this.tint.get(key); if (c) return c;
+    const dim = (n === 0 || n === 5) && !(this.step === 1 || this.step === 2), day = n > 0 && n < 4 && (this.tone === 'd' || this.tone === 'h'), key = `${view}${n}${dim || day ? this.tone : ''}`; let c = this.tint.get(key); if (c) return c;
     const { box: [, , w, h] } = this.data.lamp[view], g = canvas(w, h), im = this.lamp[view]; g.drawImage(im, -n * w, 0);
     if (dim) { g.globalCompositeOperation = 'multiply'; g.fillStyle = css(AMBIENT[this.tone]); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, -n * w, 0); }
+    if (day) {   // 天還亮的時候開燈: 不會比關著暗; 小燈泡是白的燈罩中間透一點橘
+      const o = canvas(w, h), a = AMBIENT[this.tone]; o.drawImage(im, 0, 0); const q = o.getImageData(0, 0, w, h), d = q.data, b = g.getImageData(0, 0, w, h).data;
+      for (let i = 0; i < d.length; i += 4) { const t = n < 3 ? 0 : Math.min(1, Math.max(0, (b[i] - b[i + 2] - 60) / 80)); [0, .14, .42].forEach((v, k) => d[i + k] = Math.max(b[i + k] * (n === 2 ? 1.03 : 1), d[i + k] * (a[k] + (1 - a[k]) * t) * (1 - v * t))); }
+      g.putImageData(q, 0, 0);
+    }
     this.tint.set(key, c = g.canvas); return c;
   }
 

@@ -1114,6 +1114,14 @@ test('吊燈: 一段比一段亮, 沒有一件東西反而變暗; 剛關掉又�
   expect(dips).toBe(0); expect(await lampStep(page)).toBe(1);
 });
 
+test('吊燈: 白天也掛著、也能拉, 房間只亮一點點; 關了跟原來一樣', async ({ page }) => {
+  await night(page, '?t=12:00'); const whole = () => page.evaluate(() => (window as unknown as Win).__storage.ctx.canvas.toDataURL()), was = await whole(), floor = sum(await colour(page, 150, 170, 0));
+  await page.getByRole('button', { name: '吊燈的拉繩' }).press('Enter'); await expect.poll(() => lampStep(page)).toBe(1); await expect.poll(async () => sum(await colour(page, 150, 170, 0)) - floor, { timeout: 10000 }).toBeGreaterThan(8); await calm(page); expect(sum(await colour(page, 150, 170, 0)) - floor).toBeLessThan(90);
+  await page.evaluate(() => (window as unknown as NightWin).__night.turn(0)); await expect.poll(whole).toBe(was);
+  const shade = () => page.evaluate(() => { const s = (window as unknown as Win).__storage, [x, y, w, h] = (window as unknown as { __night: { data: { lamp: Record<string, { box: number[] }> } } }).__night.data.lamp[s.view].box, d = s.ctx.getImageData(x + Math.round(w * .3), y + Math.round(h * .5), 1, 1).data; return d[0] + d[1]; }), off = await shade();
+  for (const n of [1, 2, 3]) { await page.evaluate(n => (window as unknown as NightWin).__night.turn(n), n); await expect.poll(() => lampStep(page)).toBe(n); await calm(page); expect(await shade(), `第 ${n} 段`).toBeGreaterThan(off - 40); }   // 開著的燈罩不會比關著暗一大截
+});
+
 test('吊燈不擋東西: 燈後面的點得到; 布置的時候只留淡淡的框', async ({ page, isMobile }) => {
   test.skip(isMobile, '桌機測'); await night(page, '?t=12:00', [CLOCK], [[CLOCK, 'wall', 40, 100, 0]]);
   // 掛鐘挪到吊燈後面

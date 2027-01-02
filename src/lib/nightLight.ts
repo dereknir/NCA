@@ -29,6 +29,7 @@ const AMB: Record<Tone, { wall: V3; wood: V3; thing: V3; shelf?: V3 }> = {
 const POWER: Record<Tone, number> = { d: 0, h: .35, k: .84, n: 1 };   // 小物的燈照到旁邊剩幾成
 // 吊燈 (1 兩圈都亮、2 剩一圈、3 小燈泡): 光的中心、顏色; 最暗多亮、最亮再加多少 (牆和地、小物)
 const HANG: V3 = [180, 135, 210], BULB: V3[] = [[0, 0, 0], [.985, .985, 1], [.985, .98, .985], [1, .58, .26]], LEVEL = [[0, 0], [.5, .5], [.34, .42]], ON_THING = [[0, 0], [.64, .36], [.54, .36]];
+const NOON = [0, .17, .11, .07];   // 白天開燈, 最亮的地方加多少
 const SKY: V3 = [270, -160, 700], SHADE: V3 = [.8, .79, .84];   // 夜裡散開的天光從哪裡來、淡影子乘多少
 const MOON: V3 = [-.3, 1, -.98], MOONC: V3 = [.168, .1974, .3276], PANE = [197, 344, 82, 169];   // 月光往房間裡走的方向、顏色; 窗玻璃
 const LOW: Record<string, number> = { 'darling-02': .55, 'yakan-hikou-01': .75 };   // 床墊、坐墊在佔位的幾成高 (床頭板、靠背比較高)
@@ -340,6 +341,7 @@ export class NightLight {
   }
   /** 乘上光圖; 動過的那幾件另外算 */
   wash(g: CanvasRenderingContext2D, base: HTMLCanvasElement, lit: Lit, tone: Tone, step: number) {
+    if (tone === 'd') { g.globalCompositeOperation = 'screen'; g.drawImage(lit.light, 0, 0); g.globalCompositeOperation = 'source-over'; return; }
     const { room } = this; g.globalCompositeOperation = 'multiply'; g.drawImage(lit.light, 0, 0); g.globalCompositeOperation = 'source-over'; this.vacate(g, lit, tone, step);
     for (const [x, y, big] of lit.stars) { g.fillStyle = big ? '#cedcff' : '#8492d6'; g.fillRect(x, y, 2, big ? 2 : 1); }
     if (room.view === 'iso' && !step && tone !== 'h') { g.fillStyle = '#7eeca0'; for (const [x, y] of LED) if (!room.topAt(x, y)) g.fillRect(x, y, 1, 1); }   // 牆上的開關: 燈關著的時候亮一顆小綠燈
@@ -402,7 +404,7 @@ export class NightLight {
       const things = this.things(gone), A: Plan = { ...this.store, things, lamps: [], solid: this.solids(things), thin: [], snap: new Map(this.room.stack.flatMap(e => { const i = inside(e); return i && !gone(i) ? [[i.id, spotKey(i)] as [string, string]] : []; })) };
       const box = new Set(A.solid.map(s => s[0])); A.thin = things.filter(t => !box.has(t.n) && typeof t.on !== 'number' && (t.on === 'wall' || t.shade) && t.id !== 'eden-04');
       for (const t of things) {
-        const g = this.glows[t.id]; if (!g || (tone === 'h' && g.eve)) continue;
+        const g = this.glows[t.id]; if (!g || tone === 'd' || (tone === 'h' && g.eve)) continue;
         let [a, b] = [g.at[0] - .5, g.at[1] - .5], [fx, fy] = [0, 1]; for (let k = t.k; k--;) { [a, b] = [-b, a]; [fx, fy] = [-fy, fx]; }
         const o = t.box, s = Math.hypot(1, g.down ?? 0); A.lamps.push({ g, t, col: rgb(g.c).map(v => v / 255) as V3, at: [o[0] + (o[3] - o[0]) * (a + .5), o[1] + (o[4] - o[1]) * (b + .5), o[2] + (o[5] - o[2]) * g.at[2]], to: g.to ? [fx / s, fy / s, -(g.down ?? 0) / s] : null });
       }
@@ -412,7 +414,7 @@ export class NightLight {
     }
     const { A } = this.plan!, { who, P, N, sum, lamps } = A, up = step === 1 || step === 2, power = POWER[tone], amb = AMB[tone];
     const moon = tone === 'n' && !up ? A.moon ??= this.moon(A) : null; yield;
-    const shade = A.sky ??= this.shaded(A, SKY, lamps.filter(l => l.g.p).map(l => l.t.n)); yield;
+    const shade = tone === 'd' ? null : A.sky ??= this.shaded(A, SKY, lamps.filter(l => l.g.p).map(l => l.t.n)); yield;
     const under = step ? A.under ??= this.shaded(A, HANG, []) : null; yield;
     const warm = [0, 1, 2].map(a => Math.min(.055, lamps.reduce((s, l) => s + l.g.p * (l.g.r / 175) ** 2 * POWER[tone] * .022 * l.col[a], 0)));   // 燈越多, 整間越暖一點 (牆和天花板反射的)
     const g = canvas(W, H), im = g.createImageData(W, H), d = im.data, v = [0, 0, 0], s = [0, 0, 0];
@@ -420,12 +422,16 @@ export class NightLight {
     const tiers = (v: number[]) => { const top = Math.max(v[0], v[1], v[2]), q = top * STEPS >= .5 ? Math.floor(Math.min(top, 1) * STEPS + .5) / STEPS / 12 : 0; for (let a = 0; a < 3; a++) v[a] = q && Math.round(v[a] / top * 12) * q; };
     for (let n = 0, o = 0, q = 0; n < size; n++, o += 3, q += 4) {
       if (n % 2e5 === 0) yield; const w = who[n]; if (w < 0) continue; d[q + 3] = 255;
+      if (tone === 'd') {   // 白天開燈: 只亮一點點, 加上去的
+        const f = w || is[n] < Is.Glass ? Math.round(this.under(P[o], P[o + 1], P[o + 2], N[o] / 127, N[o + 1] / 127, N[o + 2] / 127, .35, 1.15, 300) * (under![n] ? .6 : 1) * 8) / 8 * NOON[step] : 0;
+        for (let a = 0; a < 3; a++) d[q + a] = f * BULB[step][a] * 255 + .5; continue;
+      }
       const c = w ? -1 : is[n]; if (c === Is.Glass) { d[q] = d[q + 1] = d[q + 2] = 255; continue; }
       const m = moon ? moon[n] : 0; for (let a = 0; a < 3; a++) { v[a] = sum[o + a] * power + m * MOONC[a]; s[a] = sum[o + a] * power * .5; }
       if (under && c !== Is.Out) { const f = this.under(P[o], P[o + 1], P[o + 2], N[o] / 127, N[o + 1] / 127, N[o + 2] / 127, .25, 1.1, 300) * (under[n] ? .6 : 1) * .3 * (tone === 'h' ? .3 : 1); for (let a = 0; a < 3; a++) v[a] += f * BULB[3][a]; }
       tiers(v); const base = w ? w === 1 ? amb.shelf ?? amb.thing : amb.thing : c === Is.Plug ? amb.thing : c === Is.Wall ? amb.wall : amb.wood, glow = (a: number) => base[a] + (c === Is.Out ? 0 : warm[a]);
       let k = 1; if (w > 1) for (let a = 0; a < 3; a++) if (v[a] > 0) k = Math.min(k, Math.max(0, .97 - glow(a)) / v[a]);   // 小物最亮到白天的樣子
-      for (let a = 0; a < 3; a++) v[a] = glow(a) * (shade[n] ? SHADE[a] : 1) + v[a] * k;
+      for (let a = 0; a < 3; a++) v[a] = glow(a) * (shade![n] ? SHADE[a] : 1) + v[a] * k;
       if (up && c !== Is.Out) {   // 開燈: 跟沒開的比, 取亮的, 哪一格都不會比小燈泡暗
         const [low, more] = (w ? ON_THING : LEVEL)[step], f = low + more * Math.floor(clamp(this.under(P[o], P[o + 1], P[o + 2], N[o] / 127, N[o + 1] / 127, N[o + 2] / 127, .35, 1.15, 300)) * 24 + .5) / 24; tiers(s);
         for (let a = 0; a < 3; a++) { const e = f * BULB[step][a] * (under![n] ? SHADE[a] : 1); v[a] = Math.max(v[a], e + Math.min(s[a], Math.max(0, (w ? .97 : 9) - e))); }
