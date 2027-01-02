@@ -228,14 +228,17 @@ node_set = set(node_vocab)
 # 滑窗 (歌內連續 2 行) → 統計含詞 / 含詞對 的窗數
 win_word = Counter()
 win_pair = Counter()
+pair_times = Counter()   # 給人看的次數: 同一行算一次, 相鄰兩行算一次 (滑窗會把同一行算兩次)
 node_refs = defaultdict(list)
 node_seen = defaultdict(set)
 n_windows = 0
 for i, r in enumerate(dedup_records):
-    window = set(r['lemmas'])
+    here, below = set(r['lemmas']) & node_set, set()
     if i + 1 < len(dedup_records) and dedup_records[i + 1]['song'] == r['song']:
-        window |= set(dedup_records[i + 1]['lemmas'])
-    hits = sorted(window & node_set)
+        below = set(dedup_records[i + 1]['lemmas']) & node_set
+    hits = sorted(here | below)
+    pair_times.update(combinations(sorted(here), 2))
+    pair_times.update({tuple(sorted((a, b))) for a in here for b in below if a != b})
     n_windows += 1
     for a in hits:
         win_word[a] += 1
@@ -284,7 +287,7 @@ network = dict(
     ),
     nodes=[dict(id=w, count=freq[w], refs=node_refs[w]) for w in node_vocab if w in linked],
     links=links,
-    topPairs=[dict(a=e['source'], b=e['target'], count=e['count'],
+    topPairs=[dict(a=e['source'], b=e['target'], count=pair_times[e['source'], e['target']],
                    pmi=e['pmi'], g2=e['g2']) for e in links[:15]],
 )
 

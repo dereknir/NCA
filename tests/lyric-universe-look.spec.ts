@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
 // 歌詞宇宙: 意象的岩心用滑鼠和鍵盤都打得開, 採樣箱一次打開一格, 網絡圖的字不疊在一起。
@@ -163,4 +164,31 @@ test('歌詞宇宙: 說明視窗看得到字; 不要動畫的人段落直接在'
   await page.keyboard.press('?');
   await expect(page.locator('dialog.sh-help section').first()).toBeVisible();
   expect(await faint('dialog.sh-help section')).toBe(0);
+});
+
+// ---- 數字: 直接從歌詞原文用字面再數一次, 跟頁面上的對 ----
+type Line = { index: number; ja?: string };
+const songs: { id: string; lines: Line[] }[] = JSON.parse(readFileSync('data/lyrics.json', 'utf8')).songs
+  .filter((s: any) => s.artist === 'にしな' && !s.instrumental && !s.exclude_from_lyric_analysis)
+  .map((s: any) => ({ id: s.id, lines: s.lyric_lines.filter((l: Line) => l.ja) }));
+const pageData = (page: Page) => page.evaluate(() => JSON.parse(document.getElementById('page-data')!.textContent!));
+
+test('歌詞宇宙: 羈絆榜的次數, 同一行只算一次', async ({ page }) => {
+  await open(page);
+  // 副歌重複的行只留一次, 同一行算一次、相鄰兩行算一次
+  const together = (a: RegExp, b: RegExp) => songs.reduce((n, s) => {
+    const rows = [...new Set(s.lines.map((l) => l.ja!.normalize('NFKC').replace(/\s/g, '')))];
+    return n + rows.reduce((m, x, i) => {
+      const y = rows[i + 1] ?? '';
+      return m + Number(a.test(x) && b.test(x)) + Number((a.test(x) && b.test(y)) || (b.test(x) && a.test(y)));
+    }, 0);
+  }, 0);
+  let seen = 0;   // 歌詞更新之後榜上的詞會換, 不在榜上的就跳過
+  for (const [a, b, ra, rb] of [['悲しみ', '愛しい', /悲しみ/, /愛し/], ['変わる', '甘い', /変わ/, /甘/], ['泣く', '笑う', /泣/, /笑/]] as const) {
+    const row = page.locator('#bond-list li').filter({ hasText: a }).filter({ hasText: b });
+    if (!await row.count()) continue;
+    seen++;
+    await expect(row.locator('.stat'), `${a} × ${b}`).toHaveText(`${together(ra, rb)} 次`);
+  }
+  expect(seen).toBeGreaterThan(0);
 });
