@@ -301,3 +301,19 @@ test('換版以前就開著的翻譯頁: 點下一頁整頁重載一次, 沒換�
   expect(loads, '換了版, 只重載一次').toEqual([song]);
   expect(await page.evaluate(() => (window as any).__shellV)).toBe('another');
 });
+
+test('出演足跡: 每一顆章都叫得出是哪一場, 按了報讀器知道蓋了沒', async ({ page, isMobile }) => {
+  const all = page.locator('#side button.stx');
+  for (const pick of isMobile ? ['東京'] : ['', '東京']) {      // 手機沒選縣的時候沒有清單
+    await page.goto('/live/footprint/' + (pick && '?pref=' + encodeURIComponent(pick)));
+    await expect(all.first()).toBeVisible();
+    const rows = await all.evaluateAll((list) => list.map((b) => ({ name: b.getAttribute('aria-label') ?? '', show: b.closest('.ev')!.querySelector('a')!.textContent!.trim() })));
+    for (const r of rows) expect(r.name, r.show).toMatch(/^參加過 \d{4}\.\d/);
+    for (const r of rows) expect(r.name).toContain(r.show);
+    expect(new Set(rows.map((r) => r.name)).size, '名稱都不一樣').toBe(rows.length);
+  }
+  const one = all.first(), name = (await one.getAttribute('aria-label'))!;
+  await expect(one).toHaveAttribute('aria-pressed', 'false');
+  await one.click();
+  await expect(page.getByRole('button', { name, exact: true, pressed: true })).toBeFocused();
+});
